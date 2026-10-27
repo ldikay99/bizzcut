@@ -1,0 +1,453 @@
+"""Understand a raw video in one command: transcript with word times, silences, shots, motion, contact sheets
+and a speech-aware cut proposal that keeps silent moments where something is happening on screen.
+Built for long talking videos (minutes to half an hour) as well as short clips.
+
+usage: python -m studio.analyze <video> [--model small] [--lang en] [--fast] [--device auto|cpu|cuda] [--force]
+  --fast:   greedy decoding (beam 1), about 2x faster transcription, slightly less accurate
+  --device: auto = CUDA when an NVIDIA GPU is usable, else CPU int8 on all cores
+Everything is cached in <video folder>/<stem>.studio/, keyed by the video's signature, so a second run is instant.
+
+Review material in <stem>.studio/sheets/:
+  sheet_N.png     timestamped tiles (2 fps for short videos; a coarser rate for long ones, at most ~12 sheets)
+  shots_N.png     long videos: one row per shot - start / middle / end frame, time range, first words said
+"""
+import argparse, json, math, re, shutil, subprocess, sys, time, wave
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from .common import CPUS, FONTS, load_json, probe, run, save_json, signature, workdir
+
+SILENCE_DB, SILENCE_MIN = -35, 0.3
+MOTION_BIN = 0.25          # seconds per motion sample
+PAD_IN, PAD_OUT = 0.12, 0.25
+OUTRO_HOLD = 1.0           # the very last shot keeps a beat after the last word (reaction / smile)
+KEEP_PAUSE = 0.7           # pauses inside a shot shorter than this always stay (natural rhythm)
+JUMP_PAUSE = 0.8           # mid-shot pauses at least this long (and visually still) are proposed as jump cuts
+MIN_CUT = 0.15             # don't bother removing slivers shorter than this
+MIN_KEEP = 0.4
+CUT_ABS, CUT_REL = 26.0, 3.5   # hard cut: frame diff (0-255, 90px gray) above CUT_ABS and CUT_REL x local median
+MIN_SHOT = 0.3
+LONG = 90.0                # seconds: above this the video gets shot sheets, coarse sheets and a compact summary
+MAX_SHEETS, TILES = 12, 40 # coarse sheets: at most MAX_SHEETS sheets of TILES tiles
+SHOTS_PER_SHEET = 8
+PROGRESS_EVERY = 30.0      # print transcription progress every this many seconds of audio (long videos)
+
+
+# ---------- cache ----------
+class Cache:
+    def __init__(self, wd, force):
+        self.p = wd / 'cache.json'; self.d = {} if force else load_json(self.p, {})
+
+    def ok(self, stage, key, *files):
+        return self.d.get(stage) == key and all(Path(f).exists() for f in files)
+
+    def mark(self, stage, key):
+        self.d[stage] = key; save_json(self.p, self.d)
+
+
+def timed(name, fn, times):
+    t = time.perf_counter(); r = fn(); times[name] = time.perf_counter() - t; return r
+
+
+def hms(t):
+    t = max(0.0, float(t)); return f'{int(t // 3600)}:{int(t // 60) % 60:02d}:{t % 60:05.2f}' if t >= 3600 else f'{int(t // 60)}:{t % 60:05.2f}'
+
+
+# ---------- audio / transcript ----------
+def extract_audio(video, wav):
+    run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav])
+
+
+def read_wav(wav):
+    with wave.open(str(wav), 'rb') as w:
+        return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+
+
+def pick_device(device):
+    """('cuda', 'float16') when an NVIDIA GPU is usable, else ('cpu', 'int8')."""
+    if device in ('auto', 'cuda'):
+        try:
+            import ctranslate2
+            if ctranslate2.get_cuda_device_count() > 0: return 'cuda', 'float16'
+        except Exception:
+            pass
+        if device == 'cuda': print('  CUDA requested but not available - using CPU', flush=True)
+    return 'cpu', 'int8'
+
+
+def load_model(model_name, device):
+    from faster_whisper import WhisperModel
+    dev, ct = pick_device(device)
+    try:
+        return WhisperModel(model_name, device=dev, compute_type=ct, cpu_threads=CPUS), dev, ct
+    except Exception as ex:                       # e.g. CUDA present but cuDNN/cuBLAS missing
+        if dev == 'cpu': raise
+        print(f'  {dev} failed ({str(ex).splitlines()[0][:80]}) - using CPU', flush=True)
+        return WhisperModel(model_name, device='cpu', compute_type='int8', cpu_threads=CPUS), 'cpu', 'int8'
+
+
+def transcribe(wav, model_name, lang, beam=5, device='auto', batched=None, log=print):
+    """Word-timed transcript. Long audio goes through faster-whisper's batched pipeline (VAD chunks decoded in
+    parallel: 106 s vs 260 s for 6.5 min on a 4-core-class laptop CPU, identical cut proposal); short clips use the
+    sequential decoder."""
+    t0 = time.perf_counter()
+    audio = read_wav(wav)          # a numpy array, not a path: faster-whisper's own decoder breaks with the installed PyAV
+    dur = len(audio) / 16000
+    m, dev, ct = load_model(model_name, device)
+    use_batched = batched if batched is not None else dur > LONG   # measured: same cuts/word times, 2.5x faster on CPU
+    if use_batched:
+        from faster_whisper import BatchedInferencePipeline
+        segs, info = BatchedInferencePipeline(m).transcribe(audio, language=lang, word_timestamps=True, beam_size=beam,
+                                                            batch_size=16 if dev == 'cuda' else 8)
+    else:
+        segs, info = m.transcribe(audio, language=lang, word_timestamps=True, vad_filter=False, beam_size=beam)
+    segments, words = [], []; nxt = PROGRESS_EVERY
+    for s in segs:
+        segments.append({'s': round(s.start, 2), 'e': round(s.end, 2), 'text': s.text.strip()})
+        words += [{'w': w.word.strip(), 's': round(w.start, 2), 'e': round(w.end, 2)} for w in (s.words or [])]
+        if dur > LONG and s.end >= nxt:
+            el = time.perf_counter() - t0; eta = el / max(s.end, 1) * (dur - s.end)
+            log(f'  transcribing {hms(s.end)} / {hms(dur)}  ({el:.0f}s elapsed, ~{eta:.0f}s left)'); nxt = s.end + PROGRESS_EVERY
+    words.sort(key=lambda w: w['s'])
+    return {'language': info.language, 'prob': round(info.language_probability, 3), 'model': model_name,
+            'device': dev, 'compute_type': ct, 'batched': bool(use_batched), 'segments': segments}, words
+
+
+def detect_silences(wav, dur):
+    err = run(['ffmpeg', '-v', 'info', '-i', wav, '-af', f'silencedetect=noise={SILENCE_DB}dB:d={SILENCE_MIN}', '-f', 'null', '-']).stderr
+    starts = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', err)]
+    ends = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', err)]
+    if len(ends) < len(starts): ends.append(dur)
+    return [{'s': round(s, 3), 'e': round(e, 3)} for s, e in zip(starts, ends)]
+
+
+# ---------- video: ONE decode pass for motion, cuts and review frames ----------
+def video_pass(video, info, frames_dir):
+    """Decodes the video once: 90-px grey frames at full rate (motion + hard cuts) are piped back, and
+    2 fps 240-px JPEGs (review sheets) are written to frames_dir. Returns per-frame diffs and the effective fps."""
+    portrait = info['w'] <= info['h']
+    gw, gh = (90, 160) if portrait else (160, 90)
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    for f in frames_dir.glob('f_*.jpg'): f.unlink()
+    fc = f"[0:v]split[a][b];[a]scale={gw}:{gh},format=gray[g];[b]fps=2,scale={'240:-2' if portrait else '-2:240'}[s]"
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(video), '-an', '-filter_complex', fc,
+                          '-map', '[g]', '-f', 'rawvideo', 'pipe:1', '-map', '[s]', '-q:v', '5', str(frames_dir / 'f_%06d.jpg')],
+                         stdout=subprocess.PIPE, bufsize=0)
+    n = gw * gh; buf = bytearray(n); mv = memoryview(buf); prev = None; diffs = []
+    while True:
+        got = 0
+        while got < n:
+            r = p.stdout.readinto(mv[got:])
+            if not r: break
+            got += r
+        if got < n: break
+        cur = np.frombuffer(buf, np.uint8).astype(np.int16)
+        diffs.append(0.0 if prev is None else float(np.abs(cur - prev).mean())); prev = cur
+    p.wait()
+    return diffs
+
+
+def find_cuts(diffs, fps, dur):
+    """Hard cuts from the grey frame diffs: a spike well above the local level (camera moves don't qualify)."""
+    d = np.asarray(diffs, np.float32); cuts = []
+    if len(d) < 3: return cuts
+    w = max(3, int(fps * 0.5))
+    for i in range(1, len(d)):
+        if d[i] < CUT_ABS: continue
+        nb = np.concatenate([d[max(1, i - w):i], d[i + 1:i + 1 + w]])
+        if d[i] >= CUT_REL * max(1.0, float(np.median(nb)) if len(nb) else 1.0):
+            t = round(i / fps, 3)
+            if 0.2 < t < dur - 0.2 and (not cuts or t - cuts[-1] >= MIN_SHOT): cuts.append(t)
+    return cuts
+
+
+def shots_from(cuts, dur):
+    b = [0.0] + cuts + [round(dur, 3)]
+    return [{'s': b[i], 'e': b[i + 1]} for i in range(len(b) - 1)]
+
+
+# ---------- review sheets ----------
+def _font(size):
+    from PIL import ImageFont
+    try:
+        f = ImageFont.truetype(str(FONTS / 'Inter.ttf'), int(size))
+        try: f.set_variation_by_axes([24, 640])
+        except Exception: pass
+        return f
+    except Exception:
+        return ImageFont.load_default()
+
+
+def _frame_at(frames_dir, t, count):
+    """The 2 fps JPEG nearest to time t (fps filter frame k shows t = k / 2)."""
+    from PIL import Image
+    k = min(count, max(1, int(round(t * 2)) + 1))
+    p = frames_dir / f'f_{k:06d}.jpg'
+    return Image.open(p).convert('RGB') if p.exists() else None
+
+
+def build_sheets(frames_dir, out_dir, dur, shots):
+    """Timestamped tile sheets (2 fps when short, coarser when long) and, for long videos, one row per shot."""
+    from PIL import Image, ImageDraw
+    out_dir.mkdir(exist_ok=True)
+    for f in list(out_dir.glob('sheet_*.png')) + list(out_dir.glob('shots_*.png')): f.unlink()
+    count = len(list(frames_dir.glob('f_*.jpg'))); memo = {}
+    def frame(t, side=0):
+        """side -1/+1: round toward the earlier/later sample so a shot's end/start frame never leaks across a cut"""
+        x = t * 2; k = min(count, max(1, (math.floor(x) if side < 0 else math.ceil(x) if side > 0 else int(round(x))) + 1))
+        if k not in memo: memo[k] = _frame_at(frames_dir, t, count)
+        return memo[k]
+    if not count: return {'sheets': [], 'shot_sheets': [], 'sheet_step': None}
+    sample = frame(0); tw = 180; th = int(tw * sample.height / sample.width)
+    # coarse step: 0.5 s for short videos, otherwise the nicest step that keeps <= MAX_SHEETS sheets
+    step = 0.5
+    if dur > LONG:
+        need = dur / (MAX_SHEETS * TILES)
+        step = next((s for s in (1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300) if s >= need), math.ceil(need))
+    times = list(np.arange(0, dur, step)); f_ts = _font(15); sheets = []
+    for si in range(0, len(times), TILES):
+        chunk = times[si:si + TILES]; cols = 10; rows = math.ceil(len(chunk) / cols)
+        sh = Image.new('RGB', (cols * tw, rows * th), (0, 0, 0)); d = ImageDraw.Draw(sh)
+        for j, t in enumerate(chunk):
+            im = frame(t)
+            if im is None: continue
+            x, y = (j % cols) * tw, (j // cols) * th; sh.paste(im.resize((tw, th)), (x, y))
+            lab = hms(t); bw = d.textlength(lab, font=f_ts) + 8
+            d.rectangle([x + 3, y + 3, x + 3 + bw, y + 23], fill=(0, 0, 0)); d.text((x + 7, y + 5), lab, font=f_ts, fill=(255, 220, 0))
+        p = out_dir / f'sheet_{len(sheets) + 1}.png'; sh.save(p); sheets.append(str(p))
+    shot_sheets = []
+    if dur > LONG and shots:
+        fw = 150; fh = int(fw * sample.height / sample.width); txt_w = 560; rh = fh + 10
+        f_big, f_small = _font(22), _font(17)
+        for si in range(0, len(shots), SHOTS_PER_SHEET):
+            grp = shots[si:si + SHOTS_PER_SHEET]
+            sh = Image.new('RGB', (3 * fw + 20 + txt_w, len(grp) * rh), (16, 16, 18)); d = ImageDraw.Draw(sh)
+            for r, s in enumerate(grp):
+                y = r * rh + 5; a, b = s['s'], s['e']; pad = min(0.6, (b - a) / 4)
+                for c, (t, side) in enumerate(((a + pad, 1), ((a + b) / 2, 0), (b - pad, -1))):
+                    im = frame(t, side)
+                    if im is not None: sh.paste(im.resize((fw, fh)), (c * fw + (c * 4), y))
+                x = 3 * fw + 20
+                d.text((x, y + 4), f"#{si + r + 1}  {hms(a)} - {hms(b)}  ({b - a:.1f}s)", font=f_big, fill=(255, 220, 0))
+                words = (s.get('text') or '(no speech)').split(); line, lines = '', []
+                for w in words[:40]:
+                    if d.textlength(line + ' ' + w, font=f_small) > txt_w - 20: lines.append(line); line = w
+                    else: line = (line + ' ' + w).strip()
+                    if len(lines) == 4: break
+                if line and len(lines) < 4: lines.append(line)
+                for k, ln in enumerate(lines): d.text((x, y + 38 + k * 24), ln, font=f_small, fill=(230, 230, 230))
+            p = out_dir / f'shots_{len(shot_sheets) + 1}.png'; sh.save(p); shot_sheets.append(str(p))
+    return {'sheets': sheets, 'shot_sheets': shot_sheets, 'sheet_step': step}
+
+
+# ---------- reasoning ----------
+def bin_motion(diffs, fps, cuts, dur):
+    """Per-MOTION_BIN energy, ignoring the spike a hard cut causes."""
+    d = np.array(diffs, np.float32)
+    for c in cuts:
+        i = int(round(c * fps)); d[max(0, i - 1):i + 2] = 0
+    nb = int(np.ceil(dur / MOTION_BIN)); out = []
+    for b in range(nb):
+        a, z = int(b * MOTION_BIN * fps), int((b + 1) * MOTION_BIN * fps)
+        seg = d[a:z]; out.append(round(float(seg.mean()) if len(seg) else 0.0, 3))
+    return out
+
+
+def motion_in(motion, s, e):
+    a, z = int(s / MOTION_BIN), max(int(s / MOTION_BIN) + 1, int(np.ceil(e / MOTION_BIN)))
+    seg = motion[a:z]; return float(np.mean(seg)) if seg else 0.0
+
+
+def refine_words(words, silences, cuts):
+    """Whisper glues words across pauses and cuts; pull word edges out of detected silence and off hard cuts."""
+    out = []; si = 0; ci = 0
+    for i, w in enumerate(words):
+        s, e = w['s'], w['e']
+        while si < len(silences) and silences[si]['e'] < s - 5: si += 1     # silences/cuts are sorted: scan a window
+        for sl in silences[si:]:
+            if sl['s'] > e: break
+            if sl['s'] <= s < sl['e'] < e: s = sl['e']                      # starts inside a silence
+            if s < sl['s'] < e <= sl['e']: e = sl['s']                      # ends inside a silence
+            glued = i > 0 and abs(words[i - 1]['e'] - w['s']) < 0.02
+            if glued and s < sl['s'] and sl['e'] < e and sl['e'] - sl['s'] >= 0.3: s = sl['e']  # pause hidden inside
+        while ci < len(cuts) and cuts[ci] < s - 5: ci += 1
+        for c in cuts[ci:]:                                                 # nobody says a word across a hard cut
+            if c > e: break
+            if s < c < e: s, e = (c, e) if e - c >= c - s else (s, c)
+        out.append({**w, 's': round(s, 3), 'e': round(max(e, s + 0.05), 3)})
+    return out
+
+
+def suggest(shots, words, motion, dur, fps, visual_thr):
+    keep, dead, keep_flags = [], [], []
+    snap = lambda t: round(round(t * fps) / fps, 3)
+
+    def gap(s, e, where):
+        """Decide one silent stretch: True = keep it."""
+        if e - s < MIN_CUT: return True
+        m = motion_in(motion, s, e)
+        if m >= visual_thr:
+            keep_flags.append({'s': round(s, 2), 'e': round(e, 2), 'reason': 'visual', 'where': where, 'motion': round(m, 2)}); return True
+        kind = 'jump cut' if where == 'pause' else 'dead air'
+        dead.append({'s': round(s, 2), 'e': round(e, 2), 'reason': f'{kind} ({where})', 'kind': kind, 'motion': round(m, 2)}); return False
+
+    wi = 0
+    for k, sh in enumerate(shots):
+        while wi < len(words) and (words[wi]['s'] + words[wi]['e']) / 2 < sh['s']: wi += 1
+        ws = []
+        while wi < len(words) and (words[wi]['s'] + words[wi]['e']) / 2 < sh['e']: ws.append(words[wi]); wi += 1
+        if not ws:  # a shot with no speech is B-roll: keep it, it is there to show something
+            keep.append({'s': sh['s'], 'e': sh['e'], 'reason': 'b-roll (no speech)'}); continue
+        last = k == len(shots) - 1
+        a = max(sh['s'], ws[0]['s'] - PAD_IN)
+        if gap(sh['s'], a, 'head'): a = sh['s']
+        pieces, cur = [], a
+        for w0, w1 in zip(ws, ws[1:]):
+            g0, g1 = w0['e'] + PAD_OUT, w1['s'] - PAD_IN
+            if w1['s'] - w0['e'] < JUMP_PAUSE or g1 <= g0: continue                  # < 0.8 s: natural rhythm, keep
+            if not gap(g0, g1, 'pause'): pieces.append((cur, g0)); cur = g1
+        z = min(sh['e'], ws[-1]['e'] + (OUTRO_HOLD if last else PAD_OUT))
+        if gap(z, sh['e'], 'tail'): z = sh['e']
+        pieces.append((cur, z))
+        keep += [{'s': snap(p0), 'e': snap(p1), 'reason': 'speech'} for p0, p1 in pieces if p1 - p0 >= MIN_KEEP]
+    return keep, dead, keep_flags
+
+
+# ---------- main ----------
+def analyze(video, model='small', lang=None, force=False, fast=False, device='auto', batched=None, log=print):
+    video = Path(video).resolve(); wd = workdir(video); cache = Cache(wd, force); sig = signature(video)
+    times = {}; t0 = time.perf_counter()
+    info = probe(video); dur = info['dur']
+    wav = wd / 'audio16k.wav'; frames_dir = wd / '_frames2fps'
+    if info['has_audio'] and not cache.ok('audio', sig, wav):
+        timed('audio', lambda: extract_audio(video, wav), times); cache.mark('audio', sig)
+    if dur > LONG: log(f'{video.name}: {hms(dur)} long - analysing (transcription is the slow part)...')
+
+    beam = 1 if fast else 5
+    tkey = f'{sig}:{model}:{lang}:{beam}:{batched}'
+    def t_transcript():
+        if not info['has_audio']: return {'language': None, 'prob': 0, 'model': model, 'segments': []}, []
+        if cache.ok('transcript', tkey, wd / 'transcript.json', wd / 'words.json'):
+            return load_json(wd / 'transcript.json'), load_json(wd / 'words.json')
+        tr, ws = transcribe(wav, model, lang, beam, device, batched, log); save_json(wd / 'transcript.json', tr); save_json(wd / 'words.json', ws)
+        cache.mark('transcript', tkey); return tr, ws
+
+    def t_video():
+        """motion diffs + cuts (one decode); keeps the 2 fps frames only until the sheets are built"""
+        if cache.ok('video', sig, wd / 'motion_raw.json', wd / 'scenes.json') and cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json'):
+            return load_json(wd / 'motion_raw.json'), load_json(wd / 'scenes.json')
+        diffs = video_pass(video, info, frames_dir)
+        fps_eff = len(diffs) / dur if dur else info['fps']
+        cuts = find_cuts(diffs, fps_eff, dur)
+        raw = {'fps': fps_eff, 'diffs': [round(x, 2) for x in diffs]}; sc = {'cuts': cuts, 'shots': shots_from(cuts, dur)}
+        save_json(wd / 'motion_raw.json', raw); save_json(wd / 'scenes.json', sc); cache.mark('video', sig)
+        return raw, sc
+
+    def cached_stage(name, fn, path):
+        if cache.ok(name, sig, path): return load_json(path)
+        r = fn(); save_json(path, r); cache.mark(name, sig); return r
+
+    with ThreadPoolExecutor(3) as ex:
+        jt = ex.submit(timed, 'transcribe', t_transcript, times)
+        js = ex.submit(timed, 'silences', lambda: cached_stage('silences', lambda: detect_silences(wav, dur) if info['has_audio'] else [], wd / 'silences.json'), times)
+        jv = ex.submit(timed, 'video', t_video, times)
+        (tr, words_raw), silences, (raw, scenes) = jt.result(), js.result(), jv.result()
+    if isinstance(raw, list): raw = {'fps': min(info['fps'], 60), 'diffs': raw}      # cache from the previous version
+    fps = raw['fps']; diffs = raw['diffs']
+
+    motion = bin_motion(diffs, fps, scenes['cuts'], dur)
+    # "something is happening" = clearly above this clip's own resting level (a still talking head)
+    rest = float(np.percentile([m for m in motion if m > 0] or [0], 30))
+    visual_thr = round(max(0.9, rest * 1.8), 2)
+    words = refine_words(words_raw, silences, scenes['cuts'])
+    snap_fps = min(info['fps'], 60)
+    keep, dead, visual = suggest(scenes['shots'], words, motion, dur, snap_fps, visual_thr)
+    after = sum(k['e'] - k['s'] for k in keep)
+    shots = []; wi = 0
+    for sh in scenes['shots']:
+        ws = []
+        while wi < len(words) and (words[wi]['s'] + words[wi]['e']) / 2 < sh['e']:
+            if (words[wi]['s'] + words[wi]['e']) / 2 >= sh['s']: ws.append(words[wi]['w'])
+            wi += 1
+        shots.append({**sh, 'text': ' '.join(ws), 'motion': round(motion_in(motion, sh['s'], sh['e']), 2)})
+
+    def t_sheets():
+        if cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json'): return load_json(wd / 'sheets.json')
+        if not frames_dir.exists() or not any(frames_dir.glob('f_*.jpg')): video_pass(video, info, frames_dir)
+        r = build_sheets(frames_dir, wd / 'sheets', dur, shots); save_json(wd / 'sheets.json', r); cache.mark('sheets', f'{sig}:{tkey}')
+        return r
+    sheets = timed('sheets', t_sheets, times)
+    shutil.rmtree(frames_dir, ignore_errors=True)                                  # review frames are scratch
+
+    removed = {}
+    for d in dead: removed[d['kind']] = round(removed.get(d['kind'], 0) + d['e'] - d['s'], 2)
+    a = {'video': str(video), 'signature': sig, 'probe': info, 'language': tr['language'], 'language_prob': tr['prob'],
+         'model': tr.get('model', model), 'transcriber': {k: tr.get(k) for k in ('device', 'compute_type', 'batched')},
+         'duration': round(dur, 3), 'long': dur > LONG, 'shots': shots, 'cuts': scenes['cuts'],
+         'silences': silences, 'words': words, 'transcript': tr['segments'],
+         'motion': {'bin': MOTION_BIN, 'values': motion, 'rest': round(rest, 2), 'visual_threshold': visual_thr},
+         'suggested_keep': keep, 'dead_air': dead, 'kept_visual_silences': visual,
+         'removed': {**removed, 'total': round(dur - after, 2)},
+         'duration_after': round(after, 3), 'sheets': sheets['sheets'], 'shot_sheets': sheets['shot_sheets'],
+         'sheet_step': sheets['sheet_step'],
+         'files': {k: str(wd / f) for k, f in [('audio', 'audio16k.wav'), ('words', 'words.json'), ('transcript', 'transcript.json'),
+                                               ('silences', 'silences.json'), ('scenes', 'scenes.json')]}}
+    save_json(wd / 'analysis.json', a)
+    times['total'] = time.perf_counter() - t0
+    return a, times
+
+
+def summary(a, times, show=12):
+    p = a['probe']; long = a.get('long'); f = hms if long else (lambda t: f'{t:6.2f}')
+    tr = a.get('transcriber') or {}
+    print(f"\n{Path(a['video']).name}  {p['w']}x{p['h']} @ {p['fps']:.2f}fps  {hms(a['duration'])}  language={a['language']} ({a['language_prob']})"
+          + (f"  [whisper {a['model']} on {tr.get('device')}{' batched' if tr.get('batched') else ''}]" if tr.get('device') else ''))
+    print(f"motion: rest {a['motion']['rest']}  visual threshold {a['motion']['visual_threshold']}")
+    shots = a['shots']; n = len(shots)
+    print(f"\nSHOTS ({n})" + (f" - first {show}; all in analysis.json and sheets/shots_*.png" if long and n > show else ''))
+    for i, s in enumerate(shots[:show if long else n], 1):
+        text = s['text'] or '(no speech)'
+        if long and len(text) > 90: text = text[:87] + '...'
+        print(f"  {i}. {f(s['s'])}-{f(s['e'])}  motion {s['motion']:5.2f}  {text}")
+    dead = a['dead_air']; rm = a.get('removed', {})
+    print(f"\nPROPOSED CUTS ({len(dead)}): " + '  '.join(f"{k} {v:.1f}s" for k, v in rm.items() if k != 'total'))
+    for d in dead[:show if long else len(dead)]:
+        print(f"  - {f(d['s'])}-{f(d['e'])}  {d['e'] - d['s']:.2f}s  {d['reason']}  motion {d['motion']}")
+    if long and len(dead) > show: print(f"  ... {len(dead) - show} more in analysis.json (dead_air)")
+    vis = a['kept_visual_silences']
+    if vis:
+        print(f'KEPT SILENCES ({len(vis)}, something is happening on screen)')
+        for d in vis[:show if long else len(vis)]: print(f"  + {f(d['s'])}-{f(d['e'])}  {d['where']}  motion {d['motion']}")
+        if long and len(vis) > show: print(f"  ... {len(vis) - show} more in analysis.json (kept_visual_silences)")
+    keep = a['suggested_keep']
+    print(f'\nSUGGESTED KEEP ({len(keep)} segments)')
+    if long:
+        print('  ' + '  '.join(f"{hms(k['s'])}-{hms(k['e'])}" for k in keep[:show]) + (f'  ... +{len(keep) - show} (analysis.json)' if len(keep) > show else ''))
+    else:
+        print('  ' + '  '.join(f"{k['s']:.2f}-{k['e']:.2f}" for k in keep))
+    print(f"\nTOTAL {hms(a['duration'])} -> {hms(a['duration_after'])}  (removes {rm.get('total', 0):.1f}s)")
+    sh = a.get('sheets', []); ss = a.get('shot_sheets', [])
+    print(f"sheets: {len(sh)} tile sheets (every {a.get('sheet_step')}s)" + (f", {len(ss)} shot sheets" if ss else ''))
+    print('timings: ' + '  '.join(f'{k} {v:.1f}s' for k, v in times.items()))
+    print(f"files: {Path(a['video']).parent / (Path(a['video']).stem + '.studio')}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('video'); ap.add_argument('--model', default='small'); ap.add_argument('--lang'); ap.add_argument('--force', action='store_true')
+    ap.add_argument('--fast', action='store_true', help='beam 1: ~2x faster transcription, slightly less accurate')
+    ap.add_argument('--device', default='auto', choices=['auto', 'cpu', 'cuda'])
+    ap.add_argument('--batched', choices=['auto', 'on', 'off'], default='auto',
+                    help='faster-whisper batched pipeline (auto: on for videos longer than 90 s)')
+    a = ap.parse_args()
+    try: sys.stdout.reconfigure(encoding='utf-8')
+    except Exception: pass
+    res, times = analyze(a.video, a.model, a.lang, a.force, a.fast, a.device, {'auto': None, 'on': True, 'off': False}[a.batched],
+                         log=lambda *x: print(*x, flush=True))
+    summary(res, times)
+
+
+if __name__ == '__main__':
+    main()

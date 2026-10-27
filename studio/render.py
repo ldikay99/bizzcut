@@ -1,0 +1,349 @@
+"""Fast parallel renderer for effect plans.
+
+    python -m studio.render <video> <plan.json> <out.mp4> [--width 1080] [--workers N] [--encoder x264|qsv]
+    python -m studio.render <video> <plan.json> <check.png> --still 2.5,10,21.6      (instant check frames)
+
+How it is fast:
+  * tracking (mask + face) is computed once per video and cached (studio.track)
+  * frames with no active effect never enter Python float maths: decode -> encode
+  * effect stretches are split into chunks rendered on all cores; chunks are encoded
+    separately and joined with a stream copy (no second encode)
+  * check frames seek straight to the frame instead of decoding the whole video
+Quality: the person mask is refined at output resolution with a fast guided filter,
+so edges (hair, helmet) stay sharp when graphics sit behind the person.
+"""
+import argparse, hashlib, json, math, os, shutil, subprocess, sys, tempfile, time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .common import CPUS, Frames, fx, load_json, out_size, probe, run, workdir
+from .track import track
+from . import effects_pro  # noqa: F401  (registers the reel-studio effects in every worker process)
+
+PASS_CHUNK = 240   # frames per pass-through job
+# matte edge: radius at 1/4 size, guided-filter eps, contrast gain. Tuned on hair/helmet edges with text behind the person.
+MATTE = dict(zip(("r", "eps", "gain"), map(float, os.environ.get("RS_MATTE", "2 5e-4 2.6").split())))
+MATTE["r"] = int(MATTE["r"])
+
+
+# ---------- plan ----------
+def plan_meta(path_or_obj):
+    """Top-level plan options: grade (creator|cinematic|natural|none), sfx (true/false), music (path), music_db."""
+    p = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
+    meta = {k: v for k, v in p.items() if k != 'effects'} if isinstance(p, dict) else {}
+    meta.setdefault('grade', 'creator'); meta.setdefault('sfx', True)
+    return meta
+
+
+def load_plan(path_or_obj):
+    plan = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
+    plan = plan.get('effects', plan) if isinstance(plan, dict) else plan
+    F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)
+    for d in plan:
+        name = d['fx'].lower().lstrip('/'); name = F.ALIASES.get(name, name)
+        if name in F.LOOK_NAMES: name, look = F.LOOK_NAMES[name]; d.setdefault('look', look)
+        if name not in F.EFFECTS: sys.exit(f"Unknown effect '{d['fx']}'.")
+        d['fx'] = name
+    return plan
+
+
+def resolve_refs(plan, video, fps):
+    """images='@3.2|@15|clip.mp4@2|folder' -> a folder of extracted stills (cached), so card effects can use
+    frames from this video (or other clips) as references."""
+    wd = workdir(video)
+    for d in plan:
+        spec = d.get('images')
+        if not spec or os.path.isdir(spec) or '@' not in spec: continue
+        d['_spec'] = spec   # kept for live cards (refs live=1), which play from these times
+        key = hashlib.sha1(spec.encode()).hexdigest()[:10]; folder = wd / 'refs' / key
+        if not folder.exists():
+            folder.mkdir(parents=True)
+            for j, item in enumerate(spec.split('|')):
+                src, _, t = item.rpartition('@'); src = src or str(video)
+                cap = cv2.VideoCapture(src); cap.set(cv2.CAP_PROP_POS_MSEC, float(t) * 1000); ok, f = cap.read(); cap.release()
+                if ok: cv2.imwrite(str(folder / f'{j:02d}.png'), f)
+        d['images'] = str(folder)
+    return plan
+
+
+# ---------- per-frame context ----------
+class MaskBuffers:
+    """Full-size float buffers reused every frame. On Windows a fresh 8 MB array costs ~5 ms of page faults;
+    writing into a buffer that already exists is 3-5x faster and keeps parallel workers from fighting over the memory manager."""
+    def __init__(self, W, H):
+        self.A = np.empty((H, W), np.float32); self.B = np.empty((H, W), np.float32); self.g = np.empty((H, W), np.uint8)
+
+
+def person_mask(gray_full, gray_small, conf_small, buf, out, r=8, eps=2e-3, gain=1.6):
+    """Person matte at full resolution from the low-res model confidence.
+    He et al. fast guided filter: the linear coefficients are solved at low res, then applied to the
+    full-res image, so the matte follows real full-res edges (hair, helmet rim) instead of a blurry upscale.
+    The contrast step (m - .5) * gain + .5 is folded into the coefficients."""
+    box = lambda x: cv2.boxFilter(x, -1, (2 * r + 1, 2 * r + 1))
+    I = gray_small; p = conf_small
+    mI, mp_ = box(I), box(p)
+    a = (box(cv2.multiply(I, p)) - cv2.multiply(mI, mp_)) / (box(cv2.multiply(I, I)) - cv2.multiply(mI, mI) + eps)
+    b = mp_ - cv2.multiply(a, mI)
+    H, W = gray_full.shape
+    cv2.resize(box(a) * np.float32(gain / 255), (W, H), dst=buf.A, interpolation=cv2.INTER_LINEAR)
+    cv2.resize(box(b) * np.float32(gain) + np.float32(0.5 - 0.5 * gain), (W, H), dst=buf.B, interpolation=cv2.INTER_LINEAR)
+    cv2.multiply(buf.A, gray_full, dst=out, dtype=cv2.CV_32F); cv2.add(out, buf.B, dst=out)
+    cv2.threshold(out, 1.0, 1.0, cv2.THRESH_TRUNC, dst=out); cv2.threshold(out, 0.0, 0.0, cv2.THRESH_TOZERO, dst=out)
+    return out
+
+
+class Scene:
+    def __init__(self, src, W, H, trk, conf, grade=None):
+        self.F = fx(); self.W, self.H = W, H; self.trk = trk; self.conf = conf; self.src = src; self.grade = grade
+        self.frames = Frames(src, None)                      # native size; we upscale ourselves and keep the native for guidance
+        self.gs = (W // 4, H // 4)                           # guided-filter coefficient size (they are smooth; s=4 as in the paper)
+        self.rgb = np.empty((H, W, 3), np.uint8); self.img = np.empty((H, W, 3), np.float32); self.m = np.empty((H, W), np.float32)
+        self.u8 = np.empty((H, W, 3), np.uint8); self.buf = MaskBuffers(W, H)
+
+    def frame(self, i):
+        """(output-size rgb uint8, native rgb uint8). The output-size array is a reused buffer."""
+        nat = self.frames.get(i)
+        if nat is None: return None, None
+        nat = self.grade_at(i, nat)
+        if (nat.shape[1], nat.shape[0]) == (self.W, self.H): return nat, nat
+        up = self.W > nat.shape[1]
+        cv2.resize(nat, (self.W, self.H), dst=self.rgb, interpolation=cv2.INTER_CUBIC if up else cv2.INTER_AREA)
+        return self.rgb, nat
+
+    def grade_at(self, i, rgb):
+        """Colour-grade a camera frame of this video with its shot's LUT (studio.grade)."""
+        if not self.grade: return rgb
+        from .grade import apply
+        s = int(self.trk['shot'][min(i, len(self.trk['shot']) - 1)]); return apply(rgb, self.grade['luts'][min(s, len(self.grade['luts']) - 1)], self.grade['sat'])
+
+    def ctx(self, i, fps, rgb=None, nat=None):
+        F = self.F
+        if rgb is None: rgb, nat = self.frame(i)
+        if rgb is None: return None
+        c = F.Ctx(); c.W, c.H, c.t, c.fps = self.W, self.H, i / fps, fps
+        c.img = np.multiply(rgb, np.float32(1 / 255), out=self.img)
+        ci = min(i, len(self.conf) - 1)
+        gsm = cv2.resize(cv2.cvtColor(nat if nat is not None else rgb, cv2.COLOR_RGB2GRAY), self.gs, interpolation=cv2.INTER_AREA).astype(np.float32) * np.float32(1 / 255)
+        conf = cv2.resize(np.asarray(self.conf[ci]), self.gs, interpolation=cv2.INTER_LINEAR).astype(np.float32) * np.float32(1 / 255)
+        cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY, dst=self.buf.g)
+        c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
+        fxn, fyn, fwn = self.trk['face'][ci]; c.fx, c.fy, c.fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
+        c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at
+        return c
+
+    def to_u8(self, img):
+        return cv2.convertScaleAbs(img, dst=self.u8, alpha=255.0)
+
+
+def make_fxs(plan, fps, thumbs_from=None):
+    F = fx(); fxs = [F.Fx(dict(d), fps) for d in plan]
+    for f in fxs:
+        if f.name in F.CARD_FX or f.name in getattr(F, 'PRO_CARD_FX', ()):
+            folder = f.o.get('images'); has = folder and os.path.isdir(folder) and os.listdir(folder)
+            f.cards = F.load_cards(folder, [] if has or not thumbs_from else thumbs_from())   # thumbs only as a fallback
+    return fxs
+
+
+def _thumbs(src, n=10):
+    from PIL import Image
+    fr = Frames(src, None); cnt = int(fr.cap.get(cv2.CAP_PROP_FRAME_COUNT)); out = []
+    for j in range(n):
+        f = fr.get(int(cnt * (j + 0.5) / n))
+        if f is not None:
+            h, w = f.shape[:2]; out.append(Image.fromarray(cv2.resize(f, (540, int(540 * h / w)), interpolation=cv2.INTER_AREA)))
+    fr.close(); return out
+
+
+def apply_fx(c, fxs, t):
+    F = fx(); act = [f for f in fxs if f.start <= t < f.end]
+    for f in act:
+        c.lt = t - f.start; F.EFFECTS[f.name][0](c, f)
+    return len(act) > 0
+
+
+def to_u8(img): return cv2.convertScaleAbs(img, alpha=255.0)
+
+
+# ---------- jobs ----------
+def encoder_cmd(W, H, fps, dst, encoder):
+    from .hw import ENC_ARGS
+    base = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', f'{fps:.6g}', '-i', '-']
+    pix = ['-pix_fmt', 'yuv420p'] if encoder == 'libx264' else ['-pix_fmt', 'nv12'] if encoder in ('h264_qsv', 'h264_amf') else ['-pix_fmt', 'yuv420p']
+    return base + ENC_ARGS[encoder] + pix + ['-color_range', 'tv', '-video_track_timescale', '30000', '-an', str(dst)]
+
+
+def _job(args):
+    (kind, src, a, b, W, H, fps, plan, trk_path, dst, encoder, stills, grade) = args
+    cv2.setNumThreads(2); t0 = time.perf_counter()
+    trk = trk_path                                               # dict(face, shot, folder, n, shape) - small
+    from .track import ConfStore
+    conf = ConfStore(trk['folder'], trk['n'], trk['shape'])
+    sc = Scene(src, W, H, trk, conf, grade)
+    # opt-in ffmpeg-only pass-through: same pixels (~1.5 levels), but not faster after the Python optimisations
+    if kind == 'pass' and os.environ.get('RS_PASS', 'python') == 'ffmpeg':
+        return _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0)
+    if kind == 'pass':
+        enc = subprocess.Popen(encoder_cmd(W, H, fps, dst, encoder), stdin=subprocess.PIPE)
+        for i in range(a, b):
+            f, _ = sc.frame(i)
+            if f is None: break
+            enc.stdin.write(memoryview(np.ascontiguousarray(f)))
+        enc.stdin.close(); enc.wait(); return kind, a, b, time.perf_counter() - t0
+    fxs = make_fxs(plan, fps, lambda: _thumbs(src)); t_setup0 = time.perf_counter()
+    # warm up effects that began before this chunk (cached assets, freeze frames) on their own first frame
+    for f in fxs:
+        k0 = int(round(f.start * fps))
+        if k0 < a and f.end * fps > a:
+            c = sc.ctx(k0, fps)
+            if c is not None: c.lt = 0.0; fx().EFFECTS[f.name][0](c, f)
+    if stills is not None:
+        for i in range(a, b):
+            c = sc.ctx(i, fps); apply_fx(c, fxs, i / fps)
+            if not cv2.imwrite(stills[i], cv2.cvtColor(sc.to_u8(c.img), cv2.COLOR_RGB2BGR)): raise IOError(f'could not write {stills[i]}')
+        return kind, a, b, time.perf_counter() - t0
+    enc = subprocess.Popen(encoder_cmd(W, H, fps, dst, encoder), stdin=subprocess.PIPE)
+    t_first = None
+    for i in range(a, b):
+        rgb, nat = sc.frame(i)
+        if t_first is None: t_first = time.perf_counter()
+        if rgb is None: break
+        t = i / fps
+        if any(f.start <= t < f.end for f in fxs):
+            c = sc.ctx(i, fps, rgb, nat); apply_fx(c, fxs, t); rgb = sc.to_u8(c.img)
+        enc.stdin.write(memoryview(np.ascontiguousarray(rgb)))
+    enc.stdin.close(); enc.wait()
+    if os.environ.get('RS_DEBUG'): print(f'job {a}-{b}: init {t_setup0 - t0:.2f}s warm+seek {t_first - t_setup0:.2f}s frames {time.perf_counter() - t_first:.2f}s', flush=True)
+    return kind, a, b, time.perf_counter() - t0
+
+
+def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
+    """Frames with no effect: one ffmpeg process decodes, scales (Keys cubic, like the Python path), grades with the
+    shot's 3-D LUT and encodes - multi-threaded C instead of Python, same pixels within ~1 level."""
+    from .hw import ENC_ARGS
+    vf = [f"select='between(n\\,{a}\\,{b - 1})'", 'setpts=N/FRAME_RATE/TB']
+    if grade:                                                    # grade at source size (like the Python path), then scale
+        from .grade import to_cube
+        s = int(trk['shot'][a]); cube = Path(dst).with_suffix(f'.s{s}.cube')
+        to_cube(grade['luts'][min(s, len(grade['luts']) - 1)], grade['sat'], cube)
+        vf.append(f"lut3d=file='{cube.as_posix().replace(':', chr(92) + ':')}':interp=tetrahedral")
+    vf.append(f'scale={W}:{H}:flags=bicubic:param0=0:param1=0.75')
+    pix = 'nv12' if encoder in ('h264_qsv', 'h264_amf') else 'yuv420p'
+    seek = max(0.0, a / fps - 3.0)                                 # fast seek near, then exact frame selection
+    first = int(round(seek * fps))
+    vf[0] = f"select='between(n\\,{a - first}\\,{b - 1 - first})'"
+    run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{seek:.6f}', '-i', src, '-an', '-vf', ','.join(vf) + f',format={pix}',
+         '-r', f'{fps:.6g}', '-frames:v', str(b - a), *ENC_ARGS[encoder], '-pix_fmt', pix, '-color_range', 'tv',
+         '-video_track_timescale', '30000', str(dst)])
+    return 'pass', a, b, time.perf_counter() - t0
+
+
+def plan_jobs(n, fps, plan, workers, shot=None):
+    active = np.zeros(n, bool)
+    for d in plan:
+        active[max(0, int(math.floor(float(d['start']) * fps))):min(n, int(math.ceil(float(d['end']) * fps)))] = True
+    runs, i = [], 0
+    while i < n:
+        j = i
+        while j < n and active[j] == active[i]: j += 1
+        if not active[i] and shot is not None:                     # pass runs split at shot changes (one LUT each)
+            k = i
+            for c in range(i + 1, j + 1):
+                if c == j or shot[c] != shot[k]: runs.append(('pass', k, c)); k = c
+        else:
+            runs.append(('fx' if active[i] else 'pass', i, j))
+        i = j
+    fx_frames = int(active.sum()); target = max(12, math.ceil(fx_frames / (workers * 2)))
+    jobs = []
+    for kind, a, b in runs:
+        size = target if kind == 'fx' else PASS_CHUNK; pieces = max(1, math.ceil((b - a) / size)); step = math.ceil((b - a) / pieces)
+        for s in range(a, b, step): jobs.append((kind, s, min(b, s + step)))
+    return jobs, fx_frames
+
+
+def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=None, log=print):
+    T0 = time.perf_counter(); video = str(video); info = probe(video); fps = info['fps']
+    if fps > 31: sys.exit('Source above 30 fps: run it through `studio.cut` first (it outputs CFR 30).')
+    W, H = out_size(info['w'], info['h'], width)
+    meta = plan_meta(plan); plan = resolve_refs(load_plan(plan), video, fps)
+    need = set()                                                 # only frames inside effect windows need tracking
+    if stills:
+        need = {int(round(float(t) * fps)) + k for t in stills for k in (-1, 0, 1)}
+    else:
+        for d in plan: need.update(range(max(0, int(float(d['start']) * fps) - 3), int(math.ceil(float(d['end']) * fps)) + 3))
+    trk = track(video, need=sorted(need), log=log)
+    trk_path = {'face': trk['face'], 'shot': trk['shot'], 'folder': trk['folder'], 'n': len(trk['shot']), 'shape': trk['conf'].shape}
+    from .hw import profile
+    prof = profile(log=log); n = len(trk["shot"])
+    workers = workers or prof['workers']                       # measured per machine (studio.hw)
+    encoder = prof['encoder'] if encoder == 'auto' else {'x264': 'libx264', 'qsv': 'h264_qsv', 'nvenc': 'h264_nvenc', 'amf': 'h264_amf'}.get(encoder, encoder)
+    for d in plan: d['end'] = min(float(d['end']), n / fps)
+    from .grade import plan_grade
+    grade = plan_grade(video, trk, meta['grade'])
+    t1 = time.perf_counter()
+    Path(dst).parent.mkdir(parents=True, exist_ok=True)
+    if stills:
+        idx = sorted({min(n - 1, int(round(float(s) * fps))) for s in stills})
+        paths = {i: (dst if len(idx) == 1 else str(Path(dst).with_name(f'{Path(dst).stem}_{i / fps:.2f}.png'))) for i in idx}
+        args = [('fx', video, i, i + 1, W, H, fps, plan, trk_path, None, encoder, paths, grade) for i in idx]
+        with ProcessPoolExecutor(min(workers, len(args))) as ex: list(ex.map(_job, args))
+        for i in idx: log('saved', paths[i])
+        log(f'stills: {len(idx)} in {time.perf_counter() - T0:.1f}s'); return [paths[i] for i in idx]
+    jobs, fx_frames = plan_jobs(n, fps, plan, workers, trk['shot'])
+    tmp = Path(tempfile.mkdtemp(prefix='rs_render_', dir=workdir(video)))
+    import atexit; atexit.register(shutil.rmtree, tmp, True)      # no scratch left behind, even if the render fails
+    args = [(k, video, a, b, W, H, fps, plan, trk_path, str(tmp / f'{j:04d}.mp4'), encoder, None, grade) for j, (k, a, b) in enumerate(jobs)]
+    log(f'render: {n} frames ({fx_frames} with effects) -> {len(jobs)} jobs on {workers} workers, {W}x{H}, {encoder}')
+    done = 0; busy = {'fx': 0.0, 'pass': 0.0}; nfr = {'fx': 0, 'pass': 0}
+    with ProcessPoolExecutor(workers) as ex:
+        futs = [ex.submit(_job, a_) for a_ in sorted(args, key=lambda x: -(x[3] - x[2]) * (5 if x[0] == 'fx' else 1))]
+        for fu in as_completed(futs):
+            k_, a_, b_, dt_ = fu.result(); done += 1; busy[k_] += dt_; nfr[k_] += b_ - a_
+            if done % max(1, len(jobs) // 8) == 0 or done == len(jobs): log(f'  {done}/{len(jobs)} jobs  {time.perf_counter() - t1:.1f}s')
+    wall = time.perf_counter() - t1
+    log(f'  workers busy {sum(busy.values()):.0f}s over {wall:.0f}s wall (x{sum(busy.values()) / max(wall, 1e-3):.1f}); '
+        f"fx {busy['fx'] / max(1, nfr['fx']) * 1000:.0f} ms/frame, pass {busy['pass'] / max(1, nfr['pass']) * 1000:.0f} ms/frame (per worker)")
+    lst = tmp / 'list.txt'; lst.write_text(''.join(f"file '{(tmp / f'{j:04d}.mp4').as_posix()}'\n" for j in range(len(jobs))))
+    acodec = run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', video]).stdout.strip()
+    from . import sfx as SFX
+    from .master import PRESETS, master
+    ev = SFX.events(plan) if meta.get('sfx') and acodec else []
+    mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else (mcfg or {})
+    music = None; music_db = float(meta.get('music_db', -22))
+    if acodec and mcfg.get('file') and os.path.exists(str(mcfg['file'])):   # arrange the track to the edit, level it to the voice
+        from .music import arrange, auto_marks
+        from .master import integrated
+        hits, drops = auto_marks(plan)
+        if 'hits' in mcfg: hits = [float(h) for h in mcfg['hits']]
+        if 'drops' in mcfg: drops = [tuple(map(float, d)) for d in mcfg['drops']]
+        music = tmp / 'music.wav'; arrange(mcfg['file'], music, n / fps, hits, drops, ending=mcfg.get('ending', 'fade'), log=log)
+        voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
+        music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
+    if acodec:   # voice + sound design (+ music ducked under the voice) -> one master: expander, glue, level, limiter
+        import inspect
+        kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
+        sfx_wav = SFX.render_track(ev, n / fps, tmp / 'sfx.wav', **kw) if ev else None
+        loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
+        log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
+        master(video, tmp / 'mix.m4a', sfx_wav, music, target, float(meta.get('ceiling', -1.0)), music_db,
+               float(mcfg.get('duck', 4)), float(mcfg.get('carve', 4)), log=log)
+        amap = ['-i', str(tmp / 'mix.m4a'), '-map', '0:v', '-map', '1:a', '-c:a', 'copy']
+    else:
+        amap = ['-map', '0:v']
+    run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, *amap,
+         '-c:v', 'copy', '-shortest', '-movflags', '+faststart', dst])
+    shutil.rmtree(tmp, ignore_errors=True)
+    log(f'done: {dst}  ({time.perf_counter() - T0:.1f}s total, {(time.perf_counter() - T0) / (n / fps):.2f}s per second of video)')
+    return dst
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('video'); ap.add_argument('plan'); ap.add_argument('out')
+    ap.add_argument('--width', type=int, default=1080); ap.add_argument('--workers', type=int)
+    ap.add_argument('--encoder', default='auto', help='auto (measured best) | x264 | nvenc | qsv | amf | h264_videotoolbox')
+    ap.add_argument('--still')
+    a = ap.parse_args()
+    render(a.video, a.plan, a.out, a.width, a.workers, a.encoder, a.still.split(',') if a.still else None)

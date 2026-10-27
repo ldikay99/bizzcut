@@ -1,0 +1,170 @@
+# Reel Studio - system contract
+
+Three parts, one source of truth (the project file). Everything else is derived and cached.
+
+```
+web/      React + Vite + TypeScript editor (browser)           talks to server only (REST + WebSocket)
+server/   Node + TypeScript (Fastify) API, jobs, media, CLI    runs the engine as subprocesses, never imports Python
+studio/   Python engine (analysis, matting, effects, render)   CLI only: python -m studio <cmd> ... --json
+```
+
+The AI works from the terminal (edits project files and/or calls the `reel` CLI); the server watches project
+files and pushes changes to every open editor, so AI edits and human edits meet in the same timeline.
+
+## 1. Project = a `<stem>.studio/` folder next to the source video
+
+| file | owner | meaning |
+|---|---|---|
+| `plan.json` | editor / AI | **the project document** (below). Saved by the server; AI may edit it directly. |
+| `edl.json` | editor / AI | kept segments of the source: `{"segments":[{"start","end"}], "fps":30, "audio":"voice"}` |
+| `cut.mp4`, `cut.timeline.json` | engine (`cut`) | edited base video (CFR 30) + map source->edit time, `cuts` (edit-time cut points) |
+| `analysis.json`, `words.json`, `sheets/` | engine (`analyze`) | transcript (source time), shots, silences, contact sheets |
+| `words_out.json` | engine / AI | corrected words in **edit time** `[{w,s,e}]` - captions read this |
+| `history/NNNNNN.json` | server | every saved revision of plan.json (server-side safety net; undo/redo itself is client-side) |
+| `renders/preview.mp4`, `renders/still_<t>.png` | engine | draft preview video, still frames |
+| `cut.studio/` | engine | caches for the cut (tracking chunks, render chunk cache, refs) - never edit |
+| final deliverable | engine | `<source folder>/<name>_editado_FINAL.mp4` (one file, overwritten) |
+
+### plan.json
+```jsonc
+{
+  "version": 2,
+  "grade": "creator",            // creator | cinematic | natural | none
+  "sfx": true,                    // automatic sound design
+  "loudness": "loud",             // loud | social | reference | number (LUFS)
+  "ceiling": -1.0,
+  "music": {"file": "...", "under_voice": 9, "duck": 4, "carve": 4},   // optional
+  "effects": [
+    {
+      "id": "c_7f3a",             // stable id (server assigns if missing)
+      "track": "overlay",         // camera | overlay | text | captions | transitions | audio (UI lane)
+      "fx": "orbit",              // effect name from the catalog
+      "start": 0.0, "end": 3.0,   // seconds, edit time
+      "enabled": true,            // false = kept in the project but not rendered
+      "label": "Hook orbit",      // optional, UI only
+      "images": "@7.6|@12.4",     // effect params: any other key, values are strings or numbers
+      "count": "6"
+    }
+  ]
+}
+```
+Render order = camera effects, then overlay/text/captions by start, then transitions (the engine sorts by
+`track`; unknown keys are passed to the effect as params and ignored if unused).
+
+## 2. Engine CLI (Python) - all commands accept `--json`
+
+With `--json` the command prints **one JSON object per line** on stdout and nothing else:
+```
+{"event":"stage","stage":"track","msg":"..."}
+{"event":"progress","stage":"render","done":5,"total":11}
+{"event":"log","msg":"free text"}
+{"event":"result","ok":true, ...command-specific fields...}
+{"event":"error","msg":"...","detail":"traceback"}
+```
+| command | result fields |
+|---|---|
+| `python -m studio catalog --json` | `effects: [EffectSpec]`, `templates: [Template]` |
+| `python -m studio analyze <video> --json` | `analysis: <path>`, `duration`, `language` |
+| `python -m studio cut <video> <edl.json> <out.mp4> --json` | `out`, `timeline`, `duration` |
+| `python -m studio render <cut> <plan> <out.mp4> [--draft] --json` | `out`, `seconds`, `cached_chunks`, `rendered_chunks` |
+| `python -m studio render <cut> <plan> <out.png> --still 12.5 --json` | `stills: [paths]` |
+| `python -m studio master <video> <out> --json` | `lufs`, `true_peak` |
+
+`--draft`: 540-px short side, fast encoder, simple audio mix (no master) - for the editor's preview.
+Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches.
+
+### EffectSpec (catalog)
+```jsonc
+{
+  "name": "orbit", "label": "Orbit", "category": "motion",    // motion|text|cards|camera|grade|transition|social|data|captions|background
+  "track": "overlay",                                          // default lane
+  "desc": "your reels circle your head...",
+  "default_duration": 3.0,
+  "params": [
+    {"key": "count", "type": "int", "default": 6, "min": 1, "max": 12, "label": "Cards"},
+    {"key": "images", "type": "media", "default": "", "help": "@t frames of this video, clip.mp4@t, or a folder"},
+    {"key": "color", "type": "color", "default": "#FFD60A"},
+    {"key": "text", "type": "text", "default": "", "multiline": true, "help": "lines separated by |"},
+    {"key": "dir", "type": "enum", "options": ["left","right","up","down"], "default": "left"},
+    {"key": "at", "type": "time", "default": null}            // absolute edit time (transitions/taps)
+  ]
+}
+```
+param types: `int | float | text | color | enum | bool | time | media | words`.
+
+### Template
+A named, reusable group of clips with relative times: `{"name","label","desc","clips":[{fx,start,end,params}]}`.
+Inserting a template at time T offsets every clip by T.
+
+## 3. Server API (Node, default http://127.0.0.1:5178)
+
+```
+GET    /api/health                         {ok, engine:{python, doctor}}
+GET    /api/catalog                        cached `catalog --json`
+GET    /api/projects                       [{id, name, source, duration, updated}]   (scans MEDIA_ROOTS)
+POST   /api/projects {source}              create project for a video (runs analyze + default cut) -> job
+GET    /api/projects/:id                   {id, plan, edl, timeline, words, analysis(summary), media:{cut, preview, final}}
+PUT    /api/projects/:id/plan              body: plan -> validates, assigns ids, writes plan.json + history revision
+PUT    /api/projects/:id/edl               body: edl -> writes, re-runs cut (job)
+PUT    /api/projects/:id/words             body: words_out -> writes
+GET    /api/projects/:id/history           [{rev, at, summary}]     GET /api/projects/:id/history/:rev -> plan
+POST   /api/projects/:id/preview           draft render -> job        POST /api/projects/:id/render -> final render job
+POST   /api/projects/:id/still {t}         -> {url}
+GET    /api/jobs/:jobId                    {id, kind, state: queued|running|done|error, progress, result, error}
+GET    /media/:id/<file>                   files inside the project folder + the final video, with HTTP Range support
+WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api"}
+```
+`:id` = url-safe id of the project folder (base64url of its absolute path, or a short hash mapped in memory).
+Jobs: one queue; renders of the same project coalesce (a new preview request cancels the running preview).
+File watcher: an external write to plan.json/words_out.json/edl.json broadcasts `{type:"project"}`.
+
+### `reel` CLI (server package bin) - for the AI and power users
+```
+reel ls                                    list projects
+reel open <video|project>                  create/open, print id + editor URL
+reel plan <id> [--get | --set plan.json]   read/replace the plan (goes through the server = UI updates live)
+reel add <id> <fx> <start> <end> [k=v ...] add a clip;  reel mv <id> <clipId> <start> [end];  reel rm <id> <clipId>
+reel set <id> <clipId> k=v ...             change params
+reel preview <id> | reel render <id> | reel still <id> <t>
+```
+
+## 4. AI connectors - provider-agnostic (MCP + OpenAPI)
+Any AI or program must be able to do everything a person can do in the editor.
+- **MCP server** (`server/src/mcp/`, Model Context Protocol, official TypeScript SDK): transports **stdio**
+  (`reel mcp`) and **Streamable HTTP** (`/mcp` on the same server). Tools call the same service layer as the REST
+  API, so edits made through MCP appear live in open editors. Tools (JSON-schema'd, small, composable):
+  `list_projects, open_project(source), get_project(id), get_plan(id), set_plan(id, plan), add_clip, update_clip,
+  move_clip, remove_clip, list_effects(category?), list_templates, apply_template(id, name, at), get_transcript(id),
+  set_words(id, words), set_edl(id, segments), set_settings(id, grade/sfx/loudness/music...), list_music,
+  preview(id) -> job, still(id, t) -> image content, export(id, preset|options) -> job, job_status(jobId),
+  history(id), revert(id, rev), undo(id), redo(id)`. Resources: `project://{id}/plan`, `project://{id}/transcript`,
+  `catalog://effects`. Long jobs return a job id; `job_status` polls (also pushed as MCP progress notifications).
+- **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
+  any provider with function calling or any HTTP client can drive it without MCP.
+- Optional auth: `REEL_TOKEN` env -> required `Authorization: Bearer` on REST/MCP-HTTP when set (local default: off,
+  bound to 127.0.0.1).
+- Server-side undo/redo for API/MCP clients: `POST /api/projects/:id/undo|redo` walk the revision history
+  (the web editor keeps its own fast in-memory stack and saves revisions).
+
+## 5. Export
+`POST /api/projects/:id/export {preset | options}` -> job -> file in `<source folder>/exports/`.
+Presets (`GET /api/export/presets`): `reels-1080` (9:16 1080x1920 H.264 high, AAC 256k, -10 LUFS),
+`reels-4k` (2160x3840), `youtube-1080` (16:9; vertical sources get a blurred-fill or face-tracked crop),
+`youtube-4k`, `square-1080` (1:1), `master-prores` (ProRes 422 HQ, PCM 48k), `web-small` (720p, small file),
+`audio-wav` / `audio-mp3`. Options: `width, height, fps, codec (h264|hevc|prores|vp9|av1), quality (crf or bitrate),
+reframe (fit|fill-blur|face-crop), audio_codec, audio_bitrate, loudness`. Hardware encoders are used when the
+machine profile says they work. Engine: `python -m studio export <render.mp4|cut+plan> <out> --preset ... --json`.
+
+## 6. Filters
+- Image filters are effects with `category: "grade"` (whole frame or a time range): exposure, contrast, saturation,
+  temperature/tint, curves, LUT (.cube), vignette, sharpen, grain, blur, black & white, film looks. They stack in
+  the `grade` lane in order.
+- Audio filters are plan settings under `"audio": {...}` (voice: denoise strength, de-reverb, EQ preset, de-ess,
+  compression; music/sfx levels) plus clip-level `track: "audio"` items (e.g. mute, duck, sound effect at t).
+
+## 7. Rules
+- No AI/tool attribution anywhere (commits, code comments, UI, docs). Third-party license notices live only in
+  `THIRD_PARTY_NOTICES.md` (legal requirement for bundled MIT/OFL/Apache components).
+- Prefer permissively licensed models/libraries (MIT, Apache-2.0, BSD). Flag anything GPL/non-commercial.
+- Large binaries (models, music, videos) are not committed; `setup_env.py` / scripts download them.
+- Clean folders: scratch in the OS temp dir, removed after use.
