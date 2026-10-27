@@ -1,7 +1,7 @@
 """Fast parallel renderer for effect plans.
 
-    python -m studio.render <video> <plan.json> <out.mp4> [--width 1080] [--workers N] [--encoder x264|qsv]
-    python -m studio.render <video> <plan.json> <check.png> --still 2.5,10,21.6      (instant check frames)
+    python -m studio.render <video> <plan.json> <out.mp4> [--width 1080] [--workers N] [--encoder auto] [--draft] [--json]
+    python -m studio.render <video> <plan.json> <check.png> --still 2.5,10,21.6 [--json]     (instant check frames)
 
 How it is fast:
   * tracking (mask + face) is computed once per video and cached (studio.track)
@@ -9,6 +9,7 @@ How it is fast:
   * effect stretches are split into chunks rendered on all cores; chunks are encoded
     separately and joined with a stream copy (no second encode)
   * check frames seek straight to the frame instead of decoding the whole video
+  * fixed 60-frame chunks are cached by content: editing one clip re-renders only the chunks it touches
 Quality: the person mask is refined at output resolution with a fast guided filter,
 so edges (hair, helmet) stay sharp when graphics sit behind the person.
 """
@@ -19,9 +20,16 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .common import CPUS, Frames, fx, load_json, out_size, probe, run, workdir
+from .common import CPUS, Frames, emit, fx, json_cli, load_json, log as _log, out_size, probe, run, run_cli, signature, workdir
 from .track import track
 from . import effects_pro  # noqa: F401  (registers the reel-studio effects in every worker process)
+for _m in ('effects_bg', 'filters'):                          # optional effect packs (background replacement, image filters)
+    try: __import__(f'studio.{_m}')
+    except ImportError: pass
+
+GRID = 60          # render chunk size in frames (fixed grid -> stable cache keys)
+LANE_ORDER = {'camera': 0, 'grade': 1, 'transitions': 9}   # everything else (overlay, text, captions...) = 5
+DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-threads', '2']
 
 PASS_CHUNK = 240   # frames per pass-through job
 # matte edge: radius at 1/4 size, guided-filter eps, contrast gain. Tuned on hair/helmet edges with text behind the person.
@@ -42,6 +50,11 @@ def load_plan(path_or_obj):
     plan = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
     plan = plan.get('effects', plan) if isinstance(plan, dict) else plan
     F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)
+    plan = [dict(d) for d in plan if str(d.get('enabled', True)).lower() not in ('false', '0', 'no')]
+    from .catalog import _category
+    for d in plan:                                              # lane: explicit, else from the catalog category
+        d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
+    plan.sort(key=lambda d: LANE_ORDER.get(d['track'], 5))      # stable: keeps the user's layering inside a lane
     for d in plan:
         name = d['fx'].lower().lstrip('/'); name = F.ALIASES.get(name, name)
         if name in F.LOOK_NAMES: name, look = F.LOOK_NAMES[name]; d.setdefault('look', look)
@@ -171,8 +184,9 @@ def to_u8(img): return cv2.convertScaleAbs(img, alpha=255.0)
 def encoder_cmd(W, H, fps, dst, encoder):
     from .hw import ENC_ARGS
     base = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', f'{fps:.6g}', '-i', '-']
-    pix = ['-pix_fmt', 'yuv420p'] if encoder == 'libx264' else ['-pix_fmt', 'nv12'] if encoder in ('h264_qsv', 'h264_amf') else ['-pix_fmt', 'yuv420p']
-    return base + ENC_ARGS[encoder] + pix + ['-color_range', 'tv', '-video_track_timescale', '30000', '-an', str(dst)]
+    pix = ['-pix_fmt', 'nv12'] if encoder in ('h264_qsv', 'h264_amf') else ['-pix_fmt', 'yuv420p']
+    args = DRAFT_ARGS if encoder == 'draft' else ENC_ARGS[encoder]
+    return base + args + pix + ['-color_range', 'tv', '-video_track_timescale', '30000', '-an', str(dst)]
 
 
 def _job(args):
@@ -241,30 +255,91 @@ def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
 
 
 def plan_jobs(n, fps, plan, workers, shot=None):
+    """Fixed 60-frame grid: a chunk is 'fx' if any frame has an active effect, else 'pass'. Stable boundaries make
+    chunk results cacheable across plan edits."""
     active = np.zeros(n, bool)
     for d in plan:
         active[max(0, int(math.floor(float(d['start']) * fps))):min(n, int(math.ceil(float(d['end']) * fps)))] = True
-    runs, i = [], 0
-    while i < n:
-        j = i
-        while j < n and active[j] == active[i]: j += 1
-        if not active[i] and shot is not None:                     # pass runs split at shot changes (one LUT each)
-            k = i
-            for c in range(i + 1, j + 1):
-                if c == j or shot[c] != shot[k]: runs.append(('pass', k, c)); k = c
-        else:
-            runs.append(('fx' if active[i] else 'pass', i, j))
-        i = j
-    fx_frames = int(active.sum()); target = max(12, math.ceil(fx_frames / (workers * 2)))
-    jobs = []
-    for kind, a, b in runs:
-        size = target if kind == 'fx' else PASS_CHUNK; pieces = max(1, math.ceil((b - a) / size)); step = math.ceil((b - a) / pieces)
-        for s in range(a, b, step): jobs.append((kind, s, min(b, s + step)))
-    return jobs, fx_frames
+    jobs = [('fx' if active[g:min(n, g + GRID)].any() else 'pass', g, min(n, g + GRID)) for g in range(0, n, GRID)]
+    return jobs, int(active.sum())
 
 
-def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=None, log=print):
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'grade.py', 'track.py', 'common.py', 'matting.py', '../vendor/fx.py')
+AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py')
+_CODE_VER = {}
+def code_version(files=VIDEO_CODE):
+    """Changes whenever the code that produces a cached result changes (video chunks / audio mix)."""
+    if files not in _CODE_VER:
+        root = Path(__file__).resolve().parent; h = hashlib.sha1()
+        for name in files:
+            f = (root / name).resolve()
+            if f.exists(): st = f.stat(); h.update(f'{name}:{st.st_size}:{int(st.st_mtime)}'.encode())
+        _CODE_VER[files] = h.hexdigest()[:12]
+    return _CODE_VER[files]
+
+
+def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig):
+    """Content key of one rendered chunk: everything that can change its pixels."""
+    t0, t1 = a / fps, b / fps
+    fxs = [d for d in plan if float(d['start']) < t1 and float(d['end']) > t0] if kind == 'fx' else []
+    shots = sorted({int(x) for x in trk['shot'][a:b]})
+    g = None if not grade else [grade['look'], grade['sat']] + [grade['luts'][min(s_, len(grade['luts']) - 1)].tobytes().hex()[:64] for s_ in shots]
+    face = np.round(trk['face'][a:b], 4).tobytes().hex() if kind == 'fx' else ''
+    blob = json.dumps([code_version(), vid_sig, kind, a, b, W, H, encoder, g, fxs, hashlib.sha1(face.encode()).hexdigest()], sort_keys=True, default=str)
+    return hashlib.sha1(blob.encode()).hexdigest()[:20]
+
+
+def mix_audio(video, plan, meta, duration, tmp, log=_log):
+    """Voice + sound design (+ music arranged to the edit, ducked under the voice) -> one master
+    (expander, glue, level, limiter). Cached by content in <video>.studio/audio_cache. Returns the .m4a path or None."""
+    acodec = run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', video]).stdout.strip()
+    if not acodec: return None
+    vsig = signature(video)
+    from . import sfx as SFX
+    from .master import PRESETS, master
+    ev = SFX.events(plan) if meta.get('sfx') else []
+    mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else (mcfg or {})
+    msig = signature(mcfg['file']) if mcfg.get('file') and os.path.exists(str(mcfg['file'])) else ''
+    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db')}],
+                                   sort_keys=True, default=str).encode()).hexdigest()[:20]
+    acache = workdir(video) / 'audio_cache'; acache.mkdir(exist_ok=True); amix = acache / f'{akey}.m4a'
+    if amix.exists():
+        log('  audio: unchanged, reusing the mix'); return amix
+    music = None; music_db = float(meta.get('music_db', -22))
+    if mcfg.get('file') and os.path.exists(str(mcfg['file'])):   # arrange the track to the edit, level it to the voice
+        from .music import arrange, auto_marks
+        from .master import integrated
+        hits, drops = auto_marks(plan)
+        if 'hits' in mcfg: hits = [float(h) for h in mcfg['hits']]
+        if 'drops' in mcfg: drops = [tuple(map(float, d)) for d in mcfg['drops']]
+        music = Path(tmp) / 'music.wav'; arrange(mcfg['file'], music, duration, hits, drops, ending=mcfg.get('ending', 'fade'), log=log)
+        voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
+        music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
+    import inspect
+    kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
+    sfx_wav = SFX.render_track(ev, duration, Path(tmp) / 'sfx.wav', **kw) if ev else None
+    loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
+    log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
+    mkw = {'audio': meta['audio']} if meta.get('audio') and 'audio' in inspect.signature(master).parameters else {}
+    master(video, Path(tmp) / 'mix.m4a', sfx_wav, music, target, float(meta.get('ceiling', -1.0)), music_db,
+           float(mcfg.get('duck', 4)), float(mcfg.get('carve', 4)), log=log, **mkw)
+    for f in acache.glob('*.m4a'): f.unlink(missing_ok=True)          # keep only the latest mix
+    shutil.move(str(Path(tmp) / 'mix.m4a'), amix)
+    return amix
+
+
+def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=None, draft=False, log=_log,
+           audio_only=False, emit_result=True):
     T0 = time.perf_counter(); video = str(video); info = probe(video); fps = info['fps']
+    if audio_only:                                              # just the mastered mix (exports to wav/mp3)
+        meta = plan_meta(plan); plan_l = load_plan(plan); tmp = Path(tempfile.mkdtemp(prefix='rs_audio_'))
+        try:
+            amix = mix_audio(video, plan_l, meta, info['dur'], tmp, log)
+            shutil.copy(amix, dst)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if emit_result: emit('result', ok=True, out=str(dst), seconds=round(time.perf_counter() - T0, 2))
+        return dst
     if fps > 31: sys.exit('Source above 30 fps: run it through `studio.cut` first (it outputs CFR 30).')
     W, H = out_size(info['w'], info['h'], width)
     meta = plan_meta(plan); plan = resolve_refs(load_plan(plan), video, fps)
@@ -279,6 +354,7 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     prof = profile(log=log); n = len(trk["shot"])
     workers = workers or prof['workers']                       # measured per machine (studio.hw)
     encoder = prof['encoder'] if encoder == 'auto' else {'x264': 'libx264', 'qsv': 'h264_qsv', 'nvenc': 'h264_nvenc', 'amf': 'h264_amf'}.get(encoder, encoder)
+    if draft: encoder = 'draft'                                 # editor preview: fast encode (size comes from --width)
     for d in plan: d['end'] = min(float(d['end']), n / fps)
     from .grade import plan_grade
     grade = plan_grade(video, trk, meta['grade'])
@@ -290,60 +366,60 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
         args = [('fx', video, i, i + 1, W, H, fps, plan, trk_path, None, encoder, paths, grade) for i in idx]
         with ProcessPoolExecutor(min(workers, len(args))) as ex: list(ex.map(_job, args))
         for i in idx: log('saved', paths[i])
-        log(f'stills: {len(idx)} in {time.perf_counter() - T0:.1f}s'); return [paths[i] for i in idx]
+        log(f'stills: {len(idx)} in {time.perf_counter() - T0:.1f}s')
+        emit('result', ok=True, stills=[paths[i] for i in idx], seconds=round(time.perf_counter() - T0, 2)); return [paths[i] for i in idx]
     jobs, fx_frames = plan_jobs(n, fps, plan, workers, trk['shot'])
     tmp = Path(tempfile.mkdtemp(prefix='rs_render_', dir=workdir(video)))
     import atexit; atexit.register(shutil.rmtree, tmp, True)      # no scratch left behind, even if the render fails
-    args = [(k, video, a, b, W, H, fps, plan, trk_path, str(tmp / f'{j:04d}.mp4'), encoder, None, grade) for j, (k, a, b) in enumerate(jobs)]
-    log(f'render: {n} frames ({fx_frames} with effects) -> {len(jobs)} jobs on {workers} workers, {W}x{H}, {encoder}')
+    cache = workdir(video) / 'render_cache' / f'{W}x{H}_{encoder}'; cache.mkdir(parents=True, exist_ok=True)
+    vsig = signature(video)
+    keys = [chunk_key(k, a, b, fps, plan, W, H, encoder, grade, trk, vsig) for k, a, b in jobs]
+    files = [cache / f'{key}.mp4' for key in keys]
+    todo = [j for j, f in enumerate(files) if not f.exists()]
+    args = [(jobs[j][0], video, jobs[j][1], jobs[j][2], W, H, fps, plan, trk_path, str(tmp / f'{j:05d}.mp4'), encoder, None, grade) for j in todo]
+    log(f'render: {n} frames ({fx_frames} with effects), {len(jobs)} chunks: {len(jobs) - len(todo)} cached, {len(todo)} to render on {workers} workers, {W}x{H}, {encoder}')
+    emit('stage', stage='render', msg=f'{len(todo)} of {len(jobs)} chunks to render')
     done = 0; busy = {'fx': 0.0, 'pass': 0.0}; nfr = {'fx': 0, 'pass': 0}
-    with ProcessPoolExecutor(workers) as ex:
-        futs = [ex.submit(_job, a_) for a_ in sorted(args, key=lambda x: -(x[3] - x[2]) * (5 if x[0] == 'fx' else 1))]
-        for fu in as_completed(futs):
-            k_, a_, b_, dt_ = fu.result(); done += 1; busy[k_] += dt_; nfr[k_] += b_ - a_
-            if done % max(1, len(jobs) // 8) == 0 or done == len(jobs): log(f'  {done}/{len(jobs)} jobs  {time.perf_counter() - t1:.1f}s')
+    if args:
+        with ProcessPoolExecutor(min(workers, len(args))) as ex:
+            futs = {ex.submit(_job, a_): a_ for a_ in sorted(args, key=lambda x: -(x[3] - x[2]) * (5 if x[0] == 'fx' else 1))}
+            for fu in as_completed(futs):
+                k_, a_, b_, dt_ = fu.result(); done += 1; busy[k_] += dt_; nfr[k_] += b_ - a_
+                j = jobs.index((k_, a_, b_)); os.replace(futs[fu][9], files[j])   # into the cache
+                emit('progress', stage='render', done=done, total=len(args))
+                if done % max(1, len(args) // 8) == 0 or done == len(args): log(f'  {done}/{len(args)} chunks  {time.perf_counter() - t1:.1f}s')
+    keep = set(files)                                            # cache holds the latest render of this size only
+    for f in cache.glob('*.mp4'):
+        if f not in keep: f.unlink(missing_ok=True)
     wall = time.perf_counter() - t1
     log(f'  workers busy {sum(busy.values()):.0f}s over {wall:.0f}s wall (x{sum(busy.values()) / max(wall, 1e-3):.1f}); '
         f"fx {busy['fx'] / max(1, nfr['fx']) * 1000:.0f} ms/frame, pass {busy['pass'] / max(1, nfr['pass']) * 1000:.0f} ms/frame (per worker)")
-    lst = tmp / 'list.txt'; lst.write_text(''.join(f"file '{(tmp / f'{j:04d}.mp4').as_posix()}'\n" for j in range(len(jobs))))
-    acodec = run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', video]).stdout.strip()
-    from . import sfx as SFX
-    from .master import PRESETS, master
-    ev = SFX.events(plan) if meta.get('sfx') and acodec else []
-    mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else (mcfg or {})
-    music = None; music_db = float(meta.get('music_db', -22))
-    if acodec and mcfg.get('file') and os.path.exists(str(mcfg['file'])):   # arrange the track to the edit, level it to the voice
-        from .music import arrange, auto_marks
-        from .master import integrated
-        hits, drops = auto_marks(plan)
-        if 'hits' in mcfg: hits = [float(h) for h in mcfg['hits']]
-        if 'drops' in mcfg: drops = [tuple(map(float, d)) for d in mcfg['drops']]
-        music = tmp / 'music.wav'; arrange(mcfg['file'], music, n / fps, hits, drops, ending=mcfg.get('ending', 'fade'), log=log)
-        voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
-        music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
-    if acodec:   # voice + sound design (+ music ducked under the voice) -> one master: expander, glue, level, limiter
-        import inspect
-        kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
-        sfx_wav = SFX.render_track(ev, n / fps, tmp / 'sfx.wav', **kw) if ev else None
-        loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
-        log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
-        master(video, tmp / 'mix.m4a', sfx_wav, music, target, float(meta.get('ceiling', -1.0)), music_db,
-               float(mcfg.get('duck', 4)), float(mcfg.get('carve', 4)), log=log)
-        amap = ['-i', str(tmp / 'mix.m4a'), '-map', '0:v', '-map', '1:a', '-c:a', 'copy']
-    else:
-        amap = ['-map', '0:v']
+    lst = tmp / 'list.txt'; lst.write_text(''.join(f"file '{f.as_posix()}'\n" for f in files))
+    emit('stage', stage='audio', msg='sound design, music, master')
+    amix = mix_audio(video, plan, meta, n / fps, tmp, log)
+    amap = ['-i', str(amix), '-map', '0:v', '-map', '1:a', '-c:a', 'copy'] if amix else ['-map', '0:v']
+    part = str(Path(dst).with_name(Path(dst).stem + '.part' + Path(dst).suffix))   # players never see a half-written file
     run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, *amap,
-         '-c:v', 'copy', '-shortest', '-movflags', '+faststart', dst])
+         '-c:v', 'copy', '-shortest', '-movflags', '+faststart', part])
+    os.replace(part, dst)
     shutil.rmtree(tmp, ignore_errors=True)
-    log(f'done: {dst}  ({time.perf_counter() - T0:.1f}s total, {(time.perf_counter() - T0) / (n / fps):.2f}s per second of video)')
+    secs = time.perf_counter() - T0
+    log(f'done: {dst}  ({secs:.1f}s total, {secs / (n / fps):.2f}s per second of video)')
+    if emit_result: emit('result', ok=True, out=str(dst), seconds=round(secs, 2), cached_chunks=len(jobs) - len(todo), rendered_chunks=len(todo))
     return dst
 
 
-if __name__ == '__main__':
+def main():
+    json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('plan'); ap.add_argument('out')
-    ap.add_argument('--width', type=int, default=1080); ap.add_argument('--workers', type=int)
+    ap.add_argument('--width', type=int); ap.add_argument('--workers', type=int)
     ap.add_argument('--encoder', default='auto', help='auto (measured best) | x264 | nvenc | qsv | amf | h264_videotoolbox')
-    ap.add_argument('--still')
+    ap.add_argument('--still'); ap.add_argument('--draft', action='store_true', help='fast 540p preview for the editor')
     a = ap.parse_args()
-    render(a.video, a.plan, a.out, a.width, a.workers, a.encoder, a.still.split(',') if a.still else None)
+    width = a.width or (540 if a.draft else 1080)
+    render(a.video, a.plan, a.out, width, a.workers, a.encoder, a.still.split(',') if a.still else None, a.draft)
+
+
+if __name__ == '__main__':
+    run_cli(main)

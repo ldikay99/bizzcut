@@ -15,7 +15,7 @@ Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --s
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'master', 'music', 'sfx', 'track', 'hw', 'doctor']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'music', 'sfx', 'track', 'hw', 'doctor']
 
 
 def doctor():

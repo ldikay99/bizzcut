@@ -90,3 +90,53 @@ def out_size(w, h, short=1080):
     """Output size with the short side = `short`, both even."""
     if w <= h: return short, int(round(short * h / w / 2)) * 2
     return int(round(short * w / h / 2)) * 2, short
+
+
+# ---------- machine-readable output (--json) ----------
+JSON_MODE = os.environ.get('RS_JSON') == '1'
+_OUT = sys.stdout
+
+
+def set_json(on=True):
+    """--json: stdout carries only JSON event lines (see docs/CONTRACT.md); every other print goes to stderr."""
+    global JSON_MODE
+    JSON_MODE = on; os.environ['RS_JSON'] = '1' if on else '0'   # inherited by worker processes
+    if on and hasattr(_OUT, 'reconfigure'): _OUT.reconfigure(encoding='utf-8', errors='replace')   # Windows consoles default to cp1252
+    sys.stdout = sys.stderr if on else _OUT
+
+
+if JSON_MODE: sys.stdout = sys.stderr                            # worker processes started in --json mode
+
+
+def emit(event, **kw):
+    """Structured event: printed as a JSON line in --json mode, ignored otherwise."""
+    if JSON_MODE: _OUT.write(json.dumps({'event': event, **kw}, ensure_ascii=False, default=str) + '\n'); _OUT.flush()
+
+
+def log(*a, **_):
+    """Human log line, or {"event":"log"} in --json mode."""
+    msg = ' '.join(str(x) for x in a)
+    if JSON_MODE: emit('log', msg=msg)
+    else: print(msg, flush=True)
+
+
+def json_cli(argv=None):
+    """Strip --json from argv (so argparse doesn't see it) and enable JSON mode. Returns True if it was present."""
+    import sys as _s
+    argv = _s.argv if argv is None else argv
+    if '--json' in argv:
+        argv.remove('--json'); set_json(True); return True
+    return False
+
+
+def run_cli(main):
+    """Run a command's main(); in --json mode turn uncaught errors into {"event":"error"} and exit 1."""
+    import sys as _s, traceback
+    try:
+        return main()
+    except SystemExit:
+        raise
+    except BaseException as ex:
+        if JSON_MODE:
+            emit('error', msg=str(ex) or ex.__class__.__name__, detail=traceback.format_exc()); _s.exit(1)
+        raise

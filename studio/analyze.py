@@ -435,6 +435,8 @@ def summary(a, times, show=12):
 
 
 def main():
+    from .common import emit, json_cli, workdir
+    as_json = json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('--model', default='small'); ap.add_argument('--lang'); ap.add_argument('--force', action='store_true')
     ap.add_argument('--fast', action='store_true', help='beam 1: ~2x faster transcription, slightly less accurate')
@@ -442,12 +444,16 @@ def main():
     ap.add_argument('--batched', choices=['auto', 'on', 'off'], default='auto',
                     help='faster-whisper batched pipeline (auto: on for videos longer than 90 s)')
     a = ap.parse_args()
-    try: sys.stdout.reconfigure(encoding='utf-8')
-    except Exception: pass
+    if not as_json:
+        try: sys.stdout.reconfigure(encoding='utf-8')
+        except Exception: pass
     res, times = analyze(a.video, a.model, a.lang, a.force, a.fast, a.device, {'auto': None, 'on': True, 'off': False}[a.batched],
                          log=lambda *x: print(*x, flush=True))
-    summary(res, times)
+    summary(res, times)                                          # human summary (stderr in --json mode)
+    emit('result', ok=True, analysis=str(workdir(a.video) / 'analysis.json'), duration=res.get('duration'),
+         language=res.get('language'), shots=len(res.get('shots', [])), duration_after=res.get('duration_after'))
 
 
 if __name__ == '__main__':
-    main()
+    from .common import run_cli
+    run_cli(main)
