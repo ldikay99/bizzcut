@@ -147,11 +147,15 @@ Resumable chunked upload: `POST /api/uploads {name, size, type, purpose: "projec
 `PATCH /api/uploads/:id` with `Content-Range: bytes a-b/total` (chunks of 8 MB; `HEAD` returns the current offset so an
 interrupted upload resumes); when complete the server verifies size (+ optional sha256), moves the file to
 `UPLOAD_ROOT` (default `<first MEDIA_ROOT>/uploads`) and, for `purpose: project`, creates the project and starts
-analyze + default cut as a job. That job does not wait for the words: when it is done the whole video is editable (cut
-lines from the silences, `suggested: "remove"`; the first cut is encoded by a `cut` job meanwhile and until cut.mp4
-exists the editor plays the source through the pieces), and a `transcribe` job decodes the voice in the background - the
-editor's words, captions and transcript fill in as pieces arrive (no history entries), and when the words are in, the
-cut lines follow them if edl.json is still the first cut (edl.first.json) nobody touched. Nothing is ever removed. `purpose: asset` stores into `<stem>.studio/assets/` (B-roll, images, music, LUTs)
+the import as a job of about a second: the file is probed (`analyze --probe-only`), the whole video becomes the first
+piece and the plan is empty - the editor opens and plays the source through the pieces. In the background, never in
+the way of editing: a `scan` job reads the video (a browser-playable source_web.mp4 first when the browser needs one,
+then silences, shots, motion; its cut lines, `suggested: "remove"`, replace the first piece while edl.json is still
+the first cut nobody touched - edl.first.json), then a `cut` job encodes cut.mp4 (a render, draft or exact frame asked
+for earlier starts it). Transcription is never automatic: `POST /api/projects/:id/transcribe` (MCP `transcribe`, the
+editor's Transcribe / adding captions) starts a `transcribe` job; the words fill in as pieces arrive (project events
+changed:"words", origin:"transcribe", no history entries) and then the cut lines follow the pauses between words, with
+the same first-cut rule. Nothing is ever removed. `purpose: asset` stores into `<stem>.studio/assets/` (B-roll, images, music, LUTs)
 and returns a path usable in params (`images`, `source`, `file`). `DELETE /api/uploads/:id` aborts.
 The editor offers drag & drop anywhere + an "Open file" button; typing a server path stays only as an
 advanced option for local use.
@@ -184,7 +188,7 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | command | result fields |
 |---|---|
 | `python -m studio catalog --json` | `effects: [EffectSpec]`, `templates: [Template]` |
-| `python -m studio analyze <video> [--transcript now\|later\|only] --json` | `analysis: <path>`, `duration`, `language`, `transcript` (`pending` after `later`, else `done`); with `only`: progress events `stage:"transcribe"` (`done`/`total` = seconds of audio decoded) and `{"event":"words","analysis","done","total","words"}` each time analysis.json was rewritten with more words |
+| `python -m studio analyze <video> [--probe-only] [--transcript now\|later\|only] --json` | `analysis: <path>`, `duration`, `language`, `transcript` (`none` after `later` / `--probe-only`, else `done`); `--probe-only` writes a placeholder analysis (`scan_state: pending`); a `proxy` event when source_web.mp4 is ready; with `only`: progress events `stage:"transcribe"` (`done`/`total` = seconds of audio decoded) and `{"event":"words","analysis","done","total","words"}` each time analysis.json was rewritten with more words |
 | `python -m studio cut <video> <edl.json> <out.mp4> --json` | `out`, `timeline`, `duration` |
 | `python -m studio render <cut> <plan> <out.mp4> [--draft] --json` | `out`, `seconds`, `cached_chunks`, `rendered_chunks` |
 | `python -m studio render <cut> <plan> <out.png> --still 12.5 --json` | `stills: [paths]` |
@@ -274,8 +278,8 @@ Inserting a template at time T offsets every clip by T.
 GET    /api/health                         {ok, engine:{python, doctor}}
 GET    /api/catalog                        cached `catalog --json`
 GET    /api/projects                       [{id, name, source, duration, updated}]   (scans MEDIA_ROOTS)
-POST   /api/projects {source}              create project for a video (runs analyze + default cut) -> job; the words
-                                            follow in a `transcribe` job (project events changed:"words", origin:"transcribe")
+POST   /api/projects {source}              create project for a video (import in seconds) -> job; scan + first cut follow
+POST   /api/projects/:id/transcribe        transcribe the voice on demand -> {job, state: running|done}
 GET    /api/projects/:id                   {id, plan, edl, timeline, words, analysis(summary), media:{cut, preview, final},
                                             paths:{folder, words_out, cut}}   editor link: /?project=<id>
 PUT    /api/projects/:id/plan              body: plan -> validates, assigns ids, writes plan.json + history revision
