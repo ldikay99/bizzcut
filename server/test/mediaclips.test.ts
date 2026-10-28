@@ -9,11 +9,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/http/app.js';
 import { TOOL_NAMES } from '../src/mcp/server.js';
 import { MEDIA_TOOL_NAMES } from '../src/mcp/media.js';
-import { fileSig, foreignMedia } from '../src/services/media.js';
+import { fileSig, foreignMedia, quickProbe } from '../src/services/media.js';
 import { checkUrl, isBlockedAddress as blockedAddress } from '../src/services/netguard.js';
 import { Studio } from '../src/services/studio.js';
 import { CATALOG, session, type Call } from './ai-helpers.js';
-import { hasFfmpeg, makeFixture } from './helpers.js';
+import { hasFfmpeg, makeFixture, makeVideo } from './helpers.js';
 
 const REPO = path.resolve(import.meta.dirname, '..', '..');
 const PY = [process.env.REEL_PYTHON, path.join(REPO, '.venv', 'Scripts', 'python.exe'), path.join(REPO, '.venv', 'bin', 'python')].find(
@@ -47,6 +47,15 @@ describe('media clip rules', () => {
     const old = path.resolve('/moved/a.mp4');
     expect(foreignMedia({ effects: [clip(old)] }, { effects: [clip(old)] }, dir)).toEqual([]);
     expect(foreignMedia({ effects: [{ fx: 'text', src: '/etc/passwd' }] }, null, dir)).toEqual([]);
+  });
+
+  it.skipIf(!hasFfmpeg)('a file is placeable at once: the quick probe (ffprobe) gives the engine probe facts', async () => {
+    const fx = await makeFixture();
+    const f = path.join(fx.root, 'q.mp4');
+    makeVideo(f);
+    expect(await quickProbe(f)).toMatchObject({ kind: 'video', w: 64, h: 64, has_audio: true, web: true });
+    expect(await quickProbe(path.join(fx.root, 'nothing.mp4'))).toBeNull();
+    await fx.cleanup();
   });
 
   it('downloads only reach public addresses (SSRF)', () => {
