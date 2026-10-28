@@ -231,8 +231,12 @@ drops keyframe tracks of those keys; the clip keeps its id, lane, timing and con
 Presets never set content params. Groups (sections): `Looks` (everything at once), `Animations`, `Styles`,
 `Colours`, `Fonts`, plus `Drawings`, `Shapes`, `Directions`, `Layout`, `Sizes`, `Labels` where they apply, so a
 client can mix them (an animation, then a palette). Swapping a clip to another effect of its lane (e.g. a
-transition for another) keeps id, lane, timing, `enabled`, `_` keys, `opacity`/`fade_in`/`fade_out`, `sfx` keys,
-opacity keyframes and the content params both effects share (`at`, `text`...), and drops the old style params.
+transition for another; titles and overlays can also turn into each other) keeps id, timing, `enabled`, `_` keys,
+`opacity`/`fade_in`/`fade_out`, `sfx` keys, opacity keyframes and the content (words, media, times) the new effect has
+a param of the same meaning for (`at`, `text`, `title`, `labels`, `images`...); content it cannot use is kept aside in
+the UI-only `_kept` (a JSON object) and comes back on a later swap to an effect that uses it. Sample content (a value
+equal to the old effect's default), the old style params and unknown params are dropped. A title or overlay in its
+effect's own lane moves to the new effect's lane (Text <-> Overlay); elsewhere the lane is kept.
 
 #### Colour values (every `color` param, RGBA)
 Every `color` param has `"alpha": true` in the catalog: it may be semi-transparent. Accepted values (case-insensitive):

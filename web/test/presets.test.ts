@@ -107,9 +107,9 @@ describe('swapEffect', () => {
     expect(swapEffect(t, whip, dip, dip.presets![0])).toMatchObject({ fx: 'dip', color: '#FFFFFF', at: '4.95' });
   });
 
-  it('lists the effects of the same lane, the own one first', () => {
+  it('lists the effects of the same lane in catalog order (the cards never move on a swap)', () => {
     const other: EffectSpec = { ...text, name: 'speed-ramp', category: 'transition', track: 'camera' };
-    expect(swapTargets(t, [dissolve, text, whip, other, dip]).map((e) => e.name)).toEqual(['whip', 'dissolve', 'dip']);
+    expect(swapTargets(t, [dissolve, text, whip, other, dip]).map((e) => e.name)).toEqual(['dissolve', 'whip', 'dip']);
     expect(swapTargets(hook, [dissolve, text, whip]).map((e) => e.name)).toEqual(['text']);
   });
 

@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react';
 import type { Clip, EffectSpec } from '../../api/types';
 import { EmptySelect } from '../../brand/Illustrations';
 import { clipName, defaultParams } from '../../model/plan';
-import { applyPreset, groupPresets, isTransition, presetMatches, presetsOf, swapEffect, swapTargets, swapTitle } from '../../model/presets';
+import { applyPreset, groupPresets, isTransition, presetMatches, presetsOf, swapEffect, swapGroups, swapTitle } from '../../model/presets';
 import { TRACK_BY_ID } from '../../model/tracks';
 import { useEditor, useSingleSelection, useWords } from '../../state/store';
 import { applyStylePreset, swapClipEffect } from '../../state/styles';
@@ -40,26 +40,25 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
         onClick: () => applyStylePreset(clip.id, p),
       })),
     }));
-    const targets = swapTargets(clip, effects);
+    // one section per lane (titles and overlays can turn into each other); ids by lane so a swap keeps them in place
+    const groups = swapGroups(clip, effects);
     const swap: GridSection[] =
-      targets.length > 1
-        ? [
-            {
-              id: 'swap',
-              title: swapTitle(clip.track),
-              aspect,
-              items: targets.map((to) => ({
-                key: `fx:${to.name}`,
-                label: to.label,
-                styled: to.name === clip.fx ? clip : swapEffect(clip, spec, to),
-                spec: to,
-                loopKey: to.name,
-                selected: to.name === clip.fx,
-                title: to.name === clip.fx ? `${to.label} (current)` : `Replace with ${to.label}: same timing, same clip`,
-                onClick: () => swapClipEffect(clip.id, to.name),
-              })),
-            },
-          ]
+      groups.reduce((n, g) => n + g.items.length, 0) > 1
+        ? groups.map((g) => ({
+            id: `swap:${g.lane}`,
+            title: swapTitle(g.lane, clip.track),
+            aspect,
+            items: g.items.map((to) => ({
+              key: `fx:${to.name}`,
+              label: to.label,
+              styled: to.name === clip.fx ? clip : swapEffect(clip, spec, to),
+              spec: to,
+              loopKey: to.name,
+              selected: to.name === clip.fx,
+              title: to.name === clip.fx ? `${to.label} (current)` : `Replace with ${to.label}: same timing, same clip`,
+              onClick: () => swapClipEffect(clip.id, to.name),
+            })),
+          }))
         : [];
     // swapping is the main choice for transitions, camera moves and looks; titles and overlays lead with their styles
     const swapFirst = SCENE_LANES.has(clip.track) || !presets.length;
@@ -108,7 +107,7 @@ export function StylesPanel() {
         words={words}
         opts={opts}
         minCard={SCENE_LANES.has(clip.track) ? 60 : 88}
-        resetKey={`${clip.id}:${clip.track}`}
+        resetKey={clip.id}
         empty={
           <div className="empty-state">
             <EmptySelect />

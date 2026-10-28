@@ -12,6 +12,9 @@
 .editor > .topbar {
   grid-column: 1 / -1;
   grid-row: 1;
+  /* its menus (versions, jobs, export) open over the full-height library below */
+  position: relative;
+  z-index: 20;
 }
 .editor > .left-panel {
   grid-column: 1;
@@ -1379,10 +1382,11 @@
   }
 }
 
-/* top bar: labels go before anything overlaps */
+/* top bar: labels go before anything overlaps; only the sides clip, so its menus can still drop down */
 .topbar {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
 }
 .project-title {
   min-width: 40px;
