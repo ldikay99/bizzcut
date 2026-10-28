@@ -219,20 +219,20 @@ def fx_refs(c, e):
     if live and 'clips' not in e.state:   # '@t' / 'clip.mp4@t' items play from t, one sequential reader per card
         from .common import Frames
         clips = []
-        for item in e.o.get('_spec', '').split('|'):
-            src, _, t = item.rpartition('@'); src = src or c.src
-            cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS) or 30; cap.release()
-            clips.append((Frames(src, None), float(t or 0), fps))
+        for src, t in F.media_items(e.o.get('_spec', '')):
+            if t is None: clips.append(None); continue                    # a photo / file in the list: stays a still card
+            src = src or c.src; cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS) or 30; cap.release()
+            clips.append((Frames(src, None), t, fps, not src or src == c.src))
         e.state['clips'] = clips
     for j, (x, y) in enumerate(pos):
         t0 = 0.18 + st * j
         if c.lt < t0: continue
         card = e.state[key][j]
-        if live and j >= len(e.state['clips']): card = card[0]            # more images than clips: still card
+        if live and (j >= len(e.state['clips']) or e.state['clips'][j] is None): card = card[0]   # more images than clips / a photo: still card
         elif live:
-            rd, ts, fps = e.state['clips'][j]; tpl, (px, py), mk = card
+            rd, ts, fps, own = e.state['clips'][j]; tpl, (px, py), mk = card
             fi = int(round((ts + c.lt) * fps)); fr = rd.get(fi)
-            if fr is not None and getattr(c, 'grade_at', None) and rd is not None and e.o.get('_spec', '').split('|')[j].startswith('@'):
+            if fr is not None and getattr(c, 'grade_at', None) and own:
                 fr = c.grade_at(fi, fr)                                    # same colour as the rest of the reel
             card = tpl.copy()
             if fr is not None: card.paste(_fit(fr, mk.width, mk.height), (px, py), mk)

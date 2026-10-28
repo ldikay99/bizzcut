@@ -73,21 +73,39 @@ def load_plan(path_or_obj):
     return plan
 
 
+def media_stills(spec, video):
+    """The stills of a media list, in order: '@t' frames of this video, 'clip.mp4@t' frames of other clips, image
+    files, video files (their frame at 1 s) and folders (every image / video inside, by name). Missing items are skipped."""
+    F = fx(); out = []
+    for src, t in F.media_items(spec):
+        if t is None and os.path.isdir(src):
+            names = sorted(n for n in os.listdir(src) if n.lower().endswith(F.IMAGE_EXT + F.VIDEO_EXT))
+            out += [im for im in (F.read_still(os.path.join(src, n)) for n in names) if im is not None]
+            continue
+        im = F.read_still(src, t, str(video))
+        if im is not None: out.append(im)
+    return out
+
+
 def resolve_refs(plan, video, fps):
-    """images='@3.2|@15|clip.mp4@2|folder' -> a folder of extracted stills (cached), so card effects can use
-    frames from this video (or other clips) as references."""
-    wd = workdir(video)
+    """images='@3.2|@15|clip.mp4@2|photo.png|folder' -> a folder of extracted stills (cached), so card effects can
+    mix frames from this video, other clips, uploaded photos / screenshots and folders as references.
+    A single folder is used as it is."""
+    wd = workdir(video); F = fx()
     for d in plan:
         spec = d.get('images')
-        if not spec or os.path.isdir(spec) or '@' not in spec: continue
-        d['_spec'] = spec   # kept for live cards (refs live=1), which play from these times
-        key = hashlib.sha1(spec.encode()).hexdigest()[:10]; folder = wd / 'refs' / key
+        if not spec or not isinstance(spec, str) or os.path.isdir(spec): continue
+        items = F.media_items(spec)
+        if not items: continue
+        d['_spec'] = spec   # kept for live cards (refs live=1) and B-roll, which play clips from these times
+        # files may be replaced under the same name (re-uploaded screenshot): their mtimes are part of the key
+        stamp = '|'.join(str(os.path.getmtime(s)) if s and os.path.exists(s) else '' for s, _ in items)
+        key = hashlib.sha1(f'{spec}#{stamp}'.encode()).hexdigest()[:10]; folder = wd / 'refs' / key
         if not folder.exists():
-            folder.mkdir(parents=True)
-            for j, item in enumerate(spec.split('|')):
-                src, _, t = item.rpartition('@'); src = src or str(video)
-                cap = cv2.VideoCapture(src); cap.set(cv2.CAP_PROP_POS_MSEC, float(t) * 1000); ok, f = cap.read(); cap.release()
-                if ok: cv2.imwrite(str(folder / f'{j:02d}.png'), f)
+            tmp = wd / 'refs' / f'{key}.{os.getpid()}.part'; tmp.mkdir(parents=True, exist_ok=True)
+            for j, im in enumerate(media_stills(spec, video)): im.save(tmp / f'{j:03d}.png')
+            try: tmp.rename(folder)
+            except OSError: shutil.rmtree(tmp, ignore_errors=True)    # another process made it first
         d['images'] = str(folder)
     return plan
 

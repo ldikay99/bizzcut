@@ -1171,12 +1171,13 @@ def fx_split_screen(c, e):
     # media pane content
     media = None; cards = getattr(e, 'cards', None) or []
     pick = int(num(e, 'pick', 0))
-    if flag(e, 'live', False) and e.o.get('_spec'):
+    items = F.media_items(e.o.get('_spec', '')) if flag(e, 'live', False) else []
+    if items and items[pick % len(items)][1] is not None:                 # live: a timed item plays (a photo stays still)
         if 'clip' not in e.state:
             from .common import Frames
-            items = e.o['_spec'].split('|'); it = items[pick % len(items)]; src, _, t = it.rpartition('@'); src = src or c.src
+            src, t = items[pick % len(items)]; own = not src; src = src or c.src
             cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS) or 30; cap.release()
-            e.state['clip'] = (Frames(src, None), float(t or 0), fps, it.startswith('@'))
+            e.state['clip'] = (Frames(src, None), t, fps, own)
         rd, ts, fps, own = e.state['clip']; fi = int(round((ts + lt * float(e.o.get('speed', 1.0))) * fps)); fr = rd.get(fi)
         if fr is not None and own and getattr(c, 'grade_at', None): fr = c.grade_at(fi, fr)
         media = fr
