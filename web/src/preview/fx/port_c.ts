@@ -258,5 +258,166 @@ register({
   },
 });
 
+// ---------- cover-star ----------
+const YELLOW = [255, 214, 10] as const;
+
+/** random.choice on the Python Mersenne Twister (_randbelow via getrandbits) */
+function choice<T>(r: PyRandom, seq: readonly T[]): T {
+  const n = seq.length;
+  const k = Math.max(1, Math.ceil(Math.log2(n + 1)));
+  const bits = () => (r as unknown as { genrand(): number }).genrand() >>> (32 - k);
+  let v = bits();
+  while (v >= n) v = bits();
+  return seq[v];
+}
+
+/** fx.tracked: letter-spaced text */
+function tracked(s: string, size: number, kind: Parameters<typeof F>[0], fill: readonly number[], spacing: number): Img {
+  const f = F(kind, size);
+  const chars = [...s];
+  const w = chars.reduce((a, ch) => a + f.getlength(ch), 0) + spacing * Math.max(0, chars.length - 1);
+  const bb = f.getbbox('Ag');
+  const im = new RImg(Math.trunc(w) + 8, Math.trunc(bb[3] - bb[1] + size * 0.4));
+  let x = 4;
+  const c = css([fill[0], fill[1], fill[2], fill[3] ?? 255]);
+  for (const ch of chars) {
+    f.draw(im.g, x, -bb[1] + size * 0.2, ch, c, 'la');
+    x += f.getlength(ch) + spacing;
+  }
+  return im;
+}
+
+const POP_MIX = `
+uniform sampler2D u_src;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 p = clamp((vec3(l) + (s.rgb - l) * 1.35 - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+  o = vec4(s.rgb * (1.0 - 0.6 * u_k) + p * 0.6 * u_k, s.a);
+}`;
+
+const THRESH = `
+uniform sampler2D u_src;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  o = vec4(clamp(s.rgb - 0.62, 0.0, 1.0), 1.0);
+}`;
+
+const EDITORIAL = `
+uniform sampler2D u_src;
+uniform sampler2D u_bloom;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 soft = (s.rgb * 0.82 + l * 0.18) * 0.9 + vec3(252.0, 238.0, 228.0) / 255.0 * 0.1;
+  vec3 b = texture(u_bloom, v_uv).rgb;
+  o = vec4(s.rgb * (1.0 - u_k) + clamp(soft + b * 0.55, 0.0, 1.0) * u_k, s.a);
+}`;
+
+function coverEditorial(C: Frame, e: Fx, st: Map<string, unknown>) {
+  const k = easeOut(C.lt / 0.35);
+  const al = fade(C, e);
+  const { W, H } = C;
+  if (k > 0) {
+    const gl = C.gl;
+    const src = C.materialize();
+    const thr = gl.target(C.rw, C.rh);
+    gl.bindTarget(thr);
+    gl.draw(gl.fx('cs-thresh', THRESH), { u_src: src.tex });
+    const bl = C.blurred(W * 0.012, 4, thr);
+    gl.release(thr);
+    C.filter(gl.fx('cs-editorial', EDITORIAL), { u_bloom: bl.tex, u_k: k });
+    C.release(bl);
+  }
+  const inkc = rgb(e.o.color, [26, 20, 22]);
+  const rose = rgb(e.o.accent, [168, 70, 94]);
+  const cream = [252, 244, 236] as const;
+  const title = txt(e, 'text', 'EFFECTS').toUpperCase();
+  const m = cached(st, 'm', () => {
+    let size = Math.trunc(H * 0.16);
+    while (size > 20 && F('didoneb', size).getlength(title) + size * 0.04 * title.length > W * 0.92) size = Math.trunc(size * 0.95);
+    return tracked(title, size, 'didoneb', inkc, size * 0.04);
+  });
+  const s = 1.05 - 0.05 * easeOut(C.lt / 0.5);
+  C.place(m, W / 2, H * 0.085 + m.h / 2, s, 0, al * k, true);
+  const iss = cached(st, 'i', () => tracked(txt(e, 'issue', 'THE ONE-CLIP ISSUE  ·  NO. 42  ·  OCTOBER 2026'), Math.trunc(W * 0.022), 'ui', inkc, W * 0.006));
+  C.place(iss, W / 2, H * 0.075, 1, 0, al * k, true);
+  const rule = cached(st, 'r', () => rrect(W * 0.86, Math.max(3, Math.trunc(W / 600)), 1, [inkc[0], inkc[1], inkc[2], (inkc as readonly number[])[3] ?? 255]));
+  C.place(rule, W / 2, H * 0.087 + m.h, 1, 0, al * k * 0.8, true);
+  const lines = txt(e, 'lines', 'One clip,|42 looks.|NO EDITOR  ·  NO APPS').split('|');
+  const styles: [Parameters<typeof F>[0], number, readonly number[]][] = [
+    ['didonei', 0.085, inkc],
+    ['didoneb', 0.105, rose],
+    ['ui', 0.03, inkc],
+  ];
+  let y = H * num(e, 'lines_y', 0.575);
+  lines.forEach((ln, j) => {
+    const [kind, sz, colr] = styles[Math.min(j, 2)];
+    const im = cached(st, `l:${j}`, () =>
+      kind === 'ui' ? tracked(ln, Math.trunc(W * sz), kind, colr, W * 0.006) : textImg(ln, W * sz, kind, colr, 0, [22, 22, 24], 0, [cream, W * 0.012]),
+    );
+    const kj = easeOut((C.lt - 0.2 - 0.1 * j) / 0.35);
+    C.comp(im, W * 0.05 - (1 - kj) * W * 0.03, y, al * kj);
+    y += im.h * (kind !== 'ui' ? 0.82 : 1.6);
+  });
+  const right = txt(e, 'right', 'the art of the|effortless edit').split('|');
+  y = H * num(e, 'right_y', 0.715);
+  right.forEach((ln, j) => {
+    const im = cached(st, `r:${j}`, () => textImg(ln, W * 0.058, 'didonei', inkc, 0, [22, 22, 24], 0, [cream, W * 0.01]));
+    const kj = easeOut((C.lt - 0.45 - 0.1 * j) / 0.35);
+    C.comp(im, W * 0.95 - im.w + (1 - kj) * W * 0.03, y, al * kj);
+    y += im.h * 0.78;
+  });
+}
+
+register({
+  name: 'cover-star',
+  draw(C, e, st) {
+    if (e.o.look === 'editorial') return coverEditorial(C, e, st);
+    const { W, H } = C;
+    const lt = C.lt;
+    const k = easeOut(lt / 0.35);
+    const al = clamp((e.d - lt) / 0.2);
+    if (k > 0) C.filter(C.gl.fx('cs-pop', POP_MIX), { u_k: k });
+    const title = txt(e, 'text', 'VIBE').toUpperCase();
+    const colr = rgb(e.o.color, [232, 36, 52]);
+    const mast = cached(st, 'm', () => fitText(title, W * 0.92, 'bold', 600, { fill: colr }));
+    const mastH = Math.min(mast.h, H * 0.24);
+    C.place(mast, W / 2, H * 0.035 + mastH / 2 - (1 - k) * mastH, mastH / mast.h, 0, al * k, true);
+    const iss = cached(st, 'i', () => textImg(txt(e, 'issue', 'THE CREATOR ISSUE  ·  2026'), W * 0.025, 'mono', [255, 255, 255], 0, [22, 22, 24], 3));
+    C.place(iss, W / 2, H * 0.03, 1, 0, al * k, true);
+    const lines = txt(e, 'lines', '22 effects|you can steal|no editor|needed').split('|');
+    let y = H * 0.5;
+    lines.forEach((ln, j) => {
+      const big = j === 0;
+      const im = cached(st, `l:${j}`, () => textImg(ln, W * (big ? 0.085 : 0.045), big ? 'serif' : 'bold', big ? YELLOW : [255, 255, 255], 0, [22, 22, 24], 5));
+      const kj = easeOut((lt - 0.15 - 0.08 * j) / 0.3);
+      C.comp(im, W * 0.05 - (1 - kj) * 60, y, al * kj, false, true);
+      y += im.h * 0.86;
+    });
+    const bc = cached(st, 'b', () => {
+      const rnd = new PyRandom(1);
+      const bw = Math.trunc(W * 0.16);
+      const bh = Math.trunc(W * 0.09);
+      const im = new RImg(bw, bh);
+      im.g.fillStyle = '#fff';
+      im.g.fillRect(0, 0, bw, bh);
+      im.g.fillStyle = '#000';
+      let x = 8;
+      while (x < bw - 8) {
+        const w = choice(rnd, [2, 2, 3, 5]);
+        const top = Math.max(1, Math.round(bh * 0.06));
+        const bot = Math.max(top, bh - Math.max(2, Math.round(bh * 0.19)));
+        im.g.fillRect(x, top, w, bot - top + 1);
+        x += w + choice(rnd, [2, 3, 4]);
+      }
+      return im;
+    });
+    C.comp(bc, W * 0.95 - bc.w, H * 0.93 - bc.h, al * k, false, true);
+  },
+});
+
 export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
 export type { Img };

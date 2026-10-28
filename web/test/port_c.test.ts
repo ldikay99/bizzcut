@@ -69,7 +69,9 @@ function frame(lt: number, calls: Call[]) {
     fw: 220,
     hasMatte: true,
     S: { texOf: (im: { w: number; h: number }) => ({ tex: null, w: im.w, h: im.h }), pending: () => {}, matteMean: () => 0.2, matteLoading: () => false },
-    gl: { fx: () => ({}), release: () => {} },
+    rw: W,
+    rh: H,
+    gl: { fx: () => ({}), release: () => {}, target: () => ({ tex: null, w: W, h: H }), bindTarget: () => {}, draw: () => {} },
     comp: rec('comp'),
     place: rec('place'),
     quad: rec('quad'),
@@ -141,5 +143,15 @@ describe('port_c', () => {
     expect(c.filter((x) => x[0] === 'quad').length).toBeGreaterThan(10);
     run('countdown-flip', { from: 9 }, 4);
     run('countdown-flip', { from: 1 }, 1);
+  });
+
+  it('cover-star', () => {
+    const c = run('cover-star');
+    expect(c.some((x) => x[0] === 'filter')).toBe(true);
+    expect(c.filter((x) => x[0] === 'comp').length).toBeGreaterThan(5);
+    run('cover-star', { text: 'WOW', color: '#00aaff', issue: 'X', lines: 'a|b' });
+    const ed = run('cover-star', { look: 'editorial' });
+    expect(ed.some((x) => x[0] === 'filter')).toBe(true);
+    run('cover-star', { look: 'editorial', text: 'long title here', lines_y: 0.4, right: 'x' });
   });
 });
