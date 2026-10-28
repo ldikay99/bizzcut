@@ -49,6 +49,17 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - Tarjetas de subida trabadas: se reconectan al recargar o desaparecen si el proyecto ya no existe; botón para
   detener un análisis.
 
+- Varias filas por tipo (rama `multi-tracks`): "+ Row" agrega Overlay 2, Text 3, Camera 2, Captions 2, Grade 2, V2/V3
+  (video) y A2/A3 (audio); renombrar (doble clic / F2), ordenar arrastrando el encabezado o Alt+flechas, ocultar,
+  bloquear, M/S, borrar con sus clips (pregunta; un Ctrl+Z lo devuelve todo). Soltar un efecto donde la fila ya está
+  ocupada lo pone en la primera fila libre de arriba o en una fila nueva; franja "nueva fila" abajo y arriba de cada
+  grupo; arrastrar clips entre filas del mismo grupo. Fila más alta = encima: motor, vista en vivo y editor sobre el
+  reproductor usan el mismo orden. Medido: `pnpm parity:stack` (dos cajas superpuestas en dos filas, cada una arriba
+  por turno) da el mismo color que el motor en la superposición y MAD 0,2 dentro de los efectos; `parity:all` sigue
+  en 101 efectos, 100 idénticos, 0 fallando. Proyectos viejos sin filas se ven y exportan igual que antes.
+  IA: `list_rows`, `add_row`, `update_row`, `remove_row`, `track: "new"`; dos gráficos apilados a propósito en filas
+  propias ya no dan la advertencia "two graphics at once". Contrato en `docs/CONTRACT.md` "Rows".
+
 ### Importación y transcripción
 - Subir -> editable en segundos: 1 min HEVC de iPhone 101 s -> 4,5 s; 11 min nunca terminaba -> 3,5-5,1 s.
   Medido en el editor real: IMG_9749 abrió en 11,5 s con la máquina cargada.
@@ -76,7 +87,6 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 
 | Tema | Qué incluye |
 |---|---|
-| Varias filas en el timeline | Agregar filas (Overlay 2, Text 3, Video V2/V3, Audio A2...), renombrar, borrar, ordenar, ocultar, bloquear; arrastrar clips entre filas; fila de arriba = encima en vivo y en la exportación; filas automáticas al soltar donde ya hay algo. |
 | Varios videos por proyecto | Agregar otro video al instante; clips de video/imagen/audio con recorte, velocidad, volumen, posición, recorte de bordes, opacidad; diseños cámara en esquina / dividido / lado a lado; sincronizar por audio; cambiar de fuente; herramientas MCP. |
 | Editor de verdad | Sin selección de texto ni azul al arrastrar; herramientas V (selección), C (cuchilla), A, B, N...; atajos tipo Premiere (Ctrl+K, Q/W, Shift+Supr, J/K/L, I/O, Ctrl+C/V/X/D, =/-); selección múltiple (Ctrl/Shift+clic, rectángulo) y borrar varios con un Ctrl+Z; herramientas de recorte para la IA (split, borrar rango, ripple, recortar bordes, cerrar huecos, quitar muletillas). |
 | Video de Dayan (IMG_9749) | Versiones B (creador con energía) y C (premium CEO) duplicadas de la A sin tocarla. Prueba: ¿detecta los 3 chasquidos de dedos (sin voz) y aplica un cambio en cada uno? |
