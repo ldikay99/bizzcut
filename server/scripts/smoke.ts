@@ -68,6 +68,8 @@ async function readOnlyPhase() {
   console.log(`\n[1] read-only: ${PROJECT}`);
   const planFile = path.join(PROJECT, 'plan.json');
   const before = await hash(planFile);
+  const versionsFile = path.join(PROJECT, 'versions.json');
+  const versionsBefore = await hash(versionsFile).catch(() => null);
   const srv = await startServer(
     { mediaRoots: [path.dirname(VIDEO)], port: 0, stateDir: path.join(os.tmpdir(), 'reel-smoke-state'), webDist: path.join(os.tmpdir(), 'reel-smoke-noweb') },
     { quiet: true },
@@ -85,6 +87,9 @@ async function readOnlyPhase() {
     ok(d.data.timeline?.duration > 0, `timeline ${d.data.timeline?.duration}s, ${d.data.timeline?.cuts?.length} cuts`);
     ok(d.data.words.length > 0, `words: ${d.data.words.length} (${d.data.wordsSource})`);
     ok(/words_out\.json$/.test(d.data.paths?.words_out ?? ''), `paths: ${JSON.stringify(d.data.paths)}`);
+    ok(d.data.versions?.length >= 1 && d.data.active, `versions: ${d.data.versions?.map((v: { id: string; name: string }) => `${v.id}${v.id === d.data.active ? '*' : ''} ${v.name}`).join(' | ')}`);
+    const thumb = await http(base, 'GET', d.data.versions[0].thumb_url);
+    ok(thumb.status === 200 && thumb.headers.get('content-type') === 'image/jpeg', `version thumbnail (${(thumb.data as ArrayBuffer).byteLength} bytes)`);
     const cat = await http(base, 'GET', '/api/catalog');
     ok(cat.data.effects.length > 20, `catalog: ${cat.data.effects.length} effects, ${cat.data.templates.length} templates (source ${cat.data.source}) ${secs()}`);
     const presets = await http(base, 'GET', '/api/export/presets');
@@ -104,6 +109,8 @@ async function readOnlyPhase() {
     await srv.close();
   }
   ok((await hash(planFile)) === before, 'real plan.json unchanged');
+  ok((await hash(versionsFile).catch(() => null)) === versionsBefore, 'real versions.json unchanged');
+  ok(!(await fs.stat(path.join(path.dirname(VIDEO), 'uploads')).catch(() => null)), 'no uploads folder created in the real media root');
   ok(!(await fs.stat(path.join(PROJECT, 'history')).catch(() => null)), 'no history folder created in the real project');
 }
 
@@ -155,6 +162,22 @@ async function writePhase() {
       const img = await http(base, 'GET', still.data.url);
       ok(img.headers.get('content-type') === 'image/png' && (img.data as ArrayBuffer).byteLength > 10_000, `still served as PNG (${(img.data as ArrayBuffer).byteLength} bytes)`);
     }
+
+    // versions on the copy: duplicate, switch, switch back
+    const nv = await http(base, 'POST', `/api/projects/${id}/versions`, { name: 'Smoke try' });
+    const act = await http(base, 'POST', `/api/projects/${id}/versions/${nv.data.id}/activate`);
+    const vs = await http(base, 'GET', `/api/projects/${id}/versions`);
+    ok(nv.status === 201 && act.data.active === nv.data.id && vs.data.versions.length >= 2, `version ${nv.data.id} created and activated (${vs.data.versions.length} versions)`);
+    // resumable asset upload in two chunks
+    const asset = Buffer.alloc(3 * 1024 * 1024, 5);
+    const up = await http(base, 'POST', '/api/uploads', { name: '../b-roll test.mp4', size: asset.length, purpose: 'asset', project: id });
+    const half = asset.length / 2;
+    const send = (a: number, b: number) =>
+      fetch(`${base}/api/uploads/${up.data.id}`, { method: 'PATCH', headers: { 'content-type': 'application/octet-stream', 'content-range': `bytes ${a}-${b - 1}/${asset.length}` }, body: asset.subarray(a, b) }).then((r) => r.json());
+    await send(0, half);
+    const headOff = (await fetch(`${base}/api/uploads/${up.data.id}`, { method: 'HEAD' })).headers.get('upload-offset');
+    const fin = (await send(Number(headOff), asset.length)) as { complete: boolean; result: { path: string } };
+    ok(fin.complete && /assets\/b-roll test\.mp4$/.test(fin.result.path), `asset upload resumed at ${headOff} -> ${fin.result?.path}`);
 
     const wf = await http(base, 'GET', `/api/projects/${id}/waveform`);
     ok(wf.status === 200 && wf.data.rate === 100 && wf.data.peaks.length > 3000 && Math.max(...wf.data.peaks) > 0.1, `waveform: ${wf.data.peaks?.length} peaks at ${wf.data.rate}/s, max ${Math.max(...(wf.data.peaks ?? [0]))}`);

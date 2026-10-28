@@ -20,6 +20,22 @@ export interface Config {
   stateDir: string;
   /** Watch project files and push external edits to editors. */
   watch: boolean;
+  /** Where finished uploads of new videos go (default `<first media root>/uploads`). */
+  uploadRoot: string;
+  /** Largest accepted upload in bytes (UPLOAD_MAX, e.g. "20GB"). */
+  uploadMax: number;
+  /** Unfinished uploads are deleted after this many hours without progress. */
+  uploadTtlHours: number;
+}
+
+/** "20GB", "500 MB", "1073741824" -> bytes. */
+export function parseSize(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(b|k|kb|m|mb|g|gb|t|tb)?\s*$/i.exec(value);
+  if (!m) return fallback;
+  const unit = (m[2] ?? 'b').toLowerCase()[0]!;
+  const mult = { b: 1, k: 1024, m: 1024 ** 2, g: 1024 ** 3, t: 1024 ** 4 }[unit] ?? 1;
+  return Math.floor(Number(m[1]) * mult);
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,16 +66,23 @@ export function splitRoots(value: string | undefined): string[] {
 export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessEnv = process.env): Config {
   const repoRoot = path.resolve(env.REEL_ROOT || path.resolve(SERVER_DIR, '..'));
   const roots = splitRoots(env.MEDIA_ROOTS);
+  const mediaRoots = roots.length ? roots : [path.join(os.homedir(), 'videos')];
   const cfg: Config = {
     repoRoot,
     python: env.REEL_PYTHON || defaultPython(repoRoot),
-    mediaRoots: roots.length ? roots : [path.join(os.homedir(), 'videos')],
+    mediaRoots,
     host: env.HOST || env.REEL_HOST || '127.0.0.1',
     port: Number(env.PORT || env.REEL_PORT || DEFAULT_PORT),
     token: env.REEL_TOKEN || undefined,
     webDist: path.resolve(env.REEL_WEB_DIST || path.join(repoRoot, 'web', 'dist')),
     stateDir: path.resolve(env.REEL_STATE_DIR || defaultStateDir()),
     watch: env.REEL_WATCH !== '0',
+    uploadRoot: path.resolve(env.UPLOAD_ROOT || path.join(mediaRoots[0]!, 'uploads')),
+    uploadMax: parseSize(env.UPLOAD_MAX, 20 * 1024 ** 3),
+    uploadTtlHours: Number(env.UPLOAD_TTL_HOURS || 24),
   };
-  return { ...cfg, ...overrides };
+  const merged = { ...cfg, ...overrides };
+  // the default upload folder follows the media roots actually in use
+  if (!overrides.uploadRoot && !env.UPLOAD_ROOT) merged.uploadRoot = path.join(merged.mediaRoots[0]!, 'uploads');
+  return merged;
 }

@@ -33,13 +33,17 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
     logger: opts.logger ? { level: 'info' } : false,
     bodyLimit: 50 * 1024 * 1024,
     forceCloseConnections: true,
+    // HEAD is declared explicitly where it matters (media, uploads), so a route can never be registered twice
+    exposeHeadRoutes: false,
     ajv: { customOptions: { allowUnionTypes: true } },
   });
   const routes = collectRoutes(app);
   const token = studio.cfg.token;
 
   app.setErrorHandler((err: FastifyError | HttpError, _req, reply) => {
-    if (err instanceof HttpError) return reply.code(err.statusCode).send({ error: err.message, ...(err.details !== undefined ? { details: err.details } : {}) });
+    if (err instanceof HttpError) {
+      return reply.code(err.statusCode).send({ error: err.message, ...(err.body ?? {}), ...(err.details !== undefined ? { details: err.details } : {}) });
+    }
     const fe = err as FastifyError;
     if (fe.validation) return reply.code(400).send({ error: `invalid request: ${fe.message}`, details: fe.validation });
     if (fe.statusCode && fe.statusCode < 500) return reply.code(fe.statusCode).send({ error: fe.message });

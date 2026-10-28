@@ -10,9 +10,12 @@ import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
-import { emptyPlan, exportsDir, FILES, finalPath, ProjectStore } from './projects.js';
+import { emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore } from './projects.js';
+import { CutThumbs, makeThumb } from './thumbs.js';
+import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
+import { listAssets, Uploads } from './uploads.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -85,12 +88,22 @@ export class Studio {
   private music: { key: string; tracks: MusicTrack[] } | null = null;
   private musicRun: Promise<MusicTrack[]> | null = null;
   readonly waveforms = new Waveforms();
+  readonly cutThumbs: CutThumbs;
+  readonly uploads: Uploads;
 
   constructor(readonly cfg: Config) {
     this.engine = new Engine(cfg);
     this.catalog = new CatalogService(this.engine, cfg.repoRoot, path.join(cfg.stateDir, 'catalog.json'));
     this.jobs = new JobQueue(this.bus);
     this.projects = new ProjectStore(cfg, this.catalog, this.bus, this.selfWrites);
+    this.cutThumbs = new CutThumbs(path.join(cfg.stateDir, 'thumbs'));
+    this.uploads = new Uploads(this);
+  }
+
+  /** Files uploaded into `<project>/assets/`. */
+  async listAssets(id: string) {
+    const ref = await this.projects.resolve(id);
+    return listAssets(ref.dir, ref.id);
   }
 
   // ---------- health ----------
@@ -162,6 +175,8 @@ export class Studio {
     const ready = exists && (await statOrNull(path.join(ref.dir, FILES.cut))) && (await statOrNull(path.join(ref.dir, FILES.analysis)));
     if (ready) return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
     if (!ref.source) throw new HttpError(400, 'project has no source video next to it; open the video file instead');
+    // the folder exists right away, so the new project is listed (as not cut yet) while it is analysed
+    await fs.mkdir(ref.dir, { recursive: true });
     const job = this.jobs.submit({ kind: 'analyze', project: ref.id, run: (ctx) => this.createJob(ref, ctx) });
     return { id: ref.id, created: true, job, project: await this.projects.summary(ref) };
   }
@@ -206,11 +221,12 @@ export class Studio {
     return this.projects.readPlan(await this.projects.resolve(id));
   }
 
-  async setPlan(id: string, plan: unknown, summary?: string) {
-    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary });
+  /** Replace the plan. With `baseRev` the save is refused (409) when the plan changed since that revision. */
+  async setPlan(id: string, plan: unknown, summary?: string, baseRev?: number | null) {
+    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary, baseRev });
   }
 
-  async addClip(id: string, input: ClipInput) {
+  async addClip(id: string, input: ClipInput, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
     const cat = await this.catalog.get();
     const spec = cat.effects.find((e) => e.name === input.fx);
@@ -230,12 +246,13 @@ export class Studio {
         plan.effects.push(clip);
       },
       `+${input.fx} at ${start}`,
+      baseRev,
     );
     const clip = res.plan.effects.at(-1)!;
     return { clip, rev: res.rev, warnings: [...warnings, ...res.warnings.map((w) => `${w.path}: ${w.msg}`)] };
   }
 
-  async updateClip(id: string, clipId: string, patch: ClipPatch) {
+  async updateClip(id: string, clipId: string, patch: ClipPatch, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
     const res = await this.projects.updatePlan(
       ref,
@@ -255,12 +272,13 @@ export class Studio {
         }
       },
       `edit ${clipId}`,
+      baseRev,
     );
     return { clip: findClip(res.plan, clipId), rev: res.rev };
   }
 
   /** Move a clip to `start`; without `end` the duration is kept. */
-  async moveClip(id: string, clipId: string, start: number, end?: number) {
+  async moveClip(id: string, clipId: string, start: number, end?: number, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
     const res = await this.projects.updatePlan(
       ref,
@@ -271,11 +289,12 @@ export class Studio {
         c.end = roundTime(end !== undefined ? end : c.start + dur);
       },
       `move ${clipId} to ${start}`,
+      baseRev,
     );
     return { clip: findClip(res.plan, clipId), rev: res.rev };
   }
 
-  async removeClip(id: string, clipId: string) {
+  async removeClip(id: string, clipId: string, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
     let removed = null as Clip | null;
     const res = await this.projects.updatePlan(
@@ -285,20 +304,26 @@ export class Studio {
         plan.effects = plan.effects.filter((c) => c.id !== clipId);
       },
       `-${clipId}`,
+      baseRev,
     );
     return { removed: removed as Clip | null, rev: res.rev, clips: res.plan.effects.length };
   }
 
   /** Top-level plan settings: grade, sfx, loudness, ceiling, music, audio. null removes a setting. */
-  async setSettings(id: string, settings: Settings) {
+  async setSettings(id: string, settings: Settings, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
-    const res = await this.projects.updatePlan(ref, (plan) => {
-      for (const [k, v] of Object.entries(settings)) {
-        if (k === 'effects' || v === undefined) continue;
-        if (v === null) delete plan[k];
-        else plan[k] = v;
-      }
-    });
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        for (const [k, v] of Object.entries(settings)) {
+          if (k === 'effects' || v === undefined) continue;
+          if (v === null) delete plan[k];
+          else plan[k] = v;
+        }
+      },
+      undefined,
+      baseRev,
+    );
     const { effects, ...rest } = res.plan;
     return { settings: rest, clips: effects.length, rev: res.rev, warnings: res.warnings };
   }
@@ -315,7 +340,7 @@ export class Studio {
     return (await this.catalog.get()).templates;
   }
 
-  async applyTemplate(id: string, name: string, at: number) {
+  async applyTemplate(id: string, name: string, at: number, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
     const tpl = (await this.catalog.get()).templates.find((t) => t.name === name);
     if (!tpl) throw new HttpError(404, `template "${name}" not found; use list_templates`);
@@ -329,6 +354,7 @@ export class Studio {
         }
       },
       `template ${name} at ${at}`,
+      baseRev,
     );
     return { added: res.plan.effects.filter((c) => !before.has(c.id)), rev: res.rev };
   }
@@ -341,16 +367,16 @@ export class Studio {
     return { source, words, sentences: sentences(words), duration: (await this.projects.readTimeline(ref))?.duration ?? null };
   }
 
-  async setWords(id: string, words: unknown) {
+  async setWords(id: string, words: unknown, baseRev?: string | null) {
     const ref = await this.projects.resolve(id);
-    const w = await this.projects.writeWords(ref, words);
-    return { words: w.length, file: slashPath(path.join(ref.dir, FILES.words)) };
+    const w = await this.projects.writeWords(ref, words, baseRev);
+    return { words: w.length, file: slashPath(path.join(ref.dir, FILES.words)), rev: (await this.projects.revs(ref)).words };
   }
 
   /** Write edl.json and re-cut (job). */
-  async setEdl(id: string, edl: unknown) {
+  async setEdl(id: string, edl: unknown, baseRev?: string | null) {
     const ref = await this.projects.resolve(id);
-    const saved = await this.projects.writeEdl(ref, edl);
+    const saved = await this.projects.writeEdl(ref, edl, baseRev);
     const job = this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
     return { edl: saved, job };
   }
@@ -439,6 +465,47 @@ export class Studio {
     return this.waveforms.get(await this.projects.resolve(id));
   }
 
+  // ---------- versions ----------
+
+  async listVersions(id: string) {
+    return this.projects.versionsView(await this.projects.resolve(id));
+  }
+
+  async createVersion(id: string, opts: { name?: string; from?: string } = {}) {
+    return this.projects.createVersion(await this.projects.resolve(id), opts);
+  }
+
+  async renameVersion(id: string, vid: string, name: string) {
+    return this.projects.renameVersion(await this.projects.resolve(id), vid, name);
+  }
+
+  async activateVersion(id: string, vid: string) {
+    return this.projects.activateVersion(await this.projects.resolve(id), vid);
+  }
+
+  async deleteVersion(id: string, vid: string) {
+    return this.projects.deleteVersion(await this.projects.resolve(id), vid);
+  }
+
+  /** Thumbnail of a version: versions/<id>.jpg from its last render, else a frame of the cut (cached outside the project). */
+  async thumbFile(ref: ProjectRef, vid: string): Promise<string> {
+    const v = await this.projects.versions(ref);
+    if (!v.items.some((i) => i.id === vid)) throw new HttpError(404, `version ${vid} not found`);
+    const own = path.join(ref.dir, versionThumbRel(vid));
+    if (await statOrNull(own)) return own;
+    return this.cutThumbs.get(ref.id, path.join(ref.dir, FILES.cut));
+  }
+
+  /** versions/<id>.jpg from a fresh render (best effort: a failed thumbnail never fails the render). */
+  private async versionThumb(ref: ProjectRef, version: string, video: string): Promise<void> {
+    try {
+      await makeThumb(video, path.join(ref.dir, versionThumbRel(version)));
+      await this.projects.setVersionOutputs(ref, version, { thumb: versionThumbRel(version) });
+    } catch {
+      /* keep going without a thumbnail */
+    }
+  }
+
   // ---------- history ----------
 
   async history(id: string) {
@@ -497,6 +564,7 @@ export class Studio {
       project: ref.id,
       run: async (ctx) => {
         const tag = ctx.job.id;
+        const version = (await this.projects.versions(ref)).active;
         const planFile = await this.writeRenderPlan(ref, tag);
         const tmp = path.join(ref.dir, 'renders', `preview.${tag}.mp4`);
         const out = path.join(ref.dir, FILES.preview);
@@ -510,6 +578,7 @@ export class Studio {
           if (!r.ok) throw new Error(r.error ?? 'preview render failed');
           await replaceFile(tmp, out);
           await this.projects.notifyMedia(ref, 'media');
+          await this.versionThumb(ref, version, out);
           const st = await statOrNull(out);
           return { ...r.result, out: slashPath(out), url: `/media/${ref.id}/${FILES.preview}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
         } finally {
@@ -520,7 +589,7 @@ export class Studio {
     });
   }
 
-  /** Final render to `<source folder>/<name>_editado_FINAL.mp4`. */
+  /** Final render of the active version to `<source folder>/<name>_<VERSION>_FINAL.mp4`. */
   async render(id: string): Promise<JobInfo> {
     const ref = await this.projects.resolve(id);
     await this.requireCut(ref);
@@ -529,16 +598,19 @@ export class Studio {
 
   private async renderFinal(ref: ProjectRef, ctx: JobContext) {
     const cut = await this.requireCut(ref);
+    const version = (await this.projects.versions(ref)).active;
     const planFile = await this.writeRenderPlan(ref, ctx.job.id);
-    const out = finalPath(ref);
+    const out = finalPathFor(ref, version);
     const tmp = out.replace(/\.mp4$/i, '.rendering.mp4');
     try {
-      ctx.progress({ stage: 'render', msg: 'rendering the final video' });
+      ctx.progress({ stage: 'render', msg: `rendering the final video of version ${version}` });
       const r = await this.engine.run('render', [cut, planFile, tmp], { onEvent: ctx.engineEvent, signal: ctx.signal });
       if (!r.ok) throw new Error(r.error ?? 'render failed');
       await replaceFile(tmp, out);
+      await this.projects.setVersionOutputs(ref, version, { final: out });
+      await this.versionThumb(ref, version, out);
       await this.projects.notifyMedia(ref, 'media');
-      return { ...r.result, out: slashPath(out), url: `/media/${ref.id}/@final?v=${Date.now()}` };
+      return { ...r.result, out: slashPath(out), file: out, version, url: `/media/${ref.id}/@final/${version}?v=${Date.now()}` };
     } finally {
       await fs.rm(planFile, { force: true });
       await fs.rm(tmp, { force: true });
@@ -599,7 +671,8 @@ export class Studio {
       run: async (ctx) => {
         const dir = exportsDir(ref);
         await fs.mkdir(dir, { recursive: true });
-        const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${tag}.${ext}`);
+        const version = (await this.projects.versions(ref)).active;
+        const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${version.toUpperCase()}_${tag}.${ext}`);
         const cut = await this.requireCut(ref);
         const planFile = await this.writeRenderPlan(ref, ctx.job.id);
         try {
@@ -627,11 +700,11 @@ export class Studio {
 
   /** Until the engine has `export`: final render (if stale) + ffmpeg transcode/reframe. */
   private async exportFallback(ref: ProjectRef, ctx: JobContext, o: ExportOptions, out: string, preset: string) {
-    const final = finalPath(ref);
-    const fst = await statOrNull(final);
+    let final = await this.projects.finalFile(ref).catch(() => null);
+    const fst = final ? await statOrNull(final) : null;
     let newest = 0;
     for (const f of [FILES.plan, FILES.cut, FILES.words]) newest = Math.max(newest, (await statOrNull(path.join(ref.dir, f)))?.mtimeMs ?? 0);
-    if (!fst || fst.mtimeMs < newest) await this.renderFinal(ref, ctx);
+    if (!final || !fst || fst.mtimeMs < newest) final = (await this.renderFinal(ref, ctx)).file;
     const src = await probeSize(final);
     const plan = await this.projects.readPlan(ref);
     const loud = plan.loudness ?? 'loud';
@@ -679,6 +752,7 @@ export class Studio {
   }
 
   async close() {
+    this.uploads.stop();
     this.jobs.cancelAll();
   }
 }

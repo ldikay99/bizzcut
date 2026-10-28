@@ -33,9 +33,16 @@ cut, words
   words <id> --set words.json                     replace corrected caption words (edit time)
   edl <id> [--set edl.json] [--wait]              read or replace kept source segments (re-cuts)
 
+versions (several edits of the same video; edits apply to the active one)
+  versions <id>                                   list versions (* = active)
+  versions <id> new [name] [--from <vid>]         duplicate a version (default: the active one)
+  versions <id> use <vid>                         switch to a version
+  versions <id> rename <vid> <name>               rename a version
+  versions <id> rm <vid>                          delete a version (not the last one)
+
 output
   preview <id> [--wait]                           draft preview render
-  render <id> [--wait]                            final render (<name>_editado_FINAL.mp4)
+  render <id> [--wait]                            final render of the active version (<name>_<VID>_FINAL.mp4)
   still <id> <t>                                  one finished frame at edit time t -> PNG path
   export <id> <preset> [k=v ...] [--wait]         reels-1080 reels-4k youtube-1080 youtube-4k square-1080
                                                   master-prores web-small audio-wav audio-mp3
@@ -59,7 +66,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -331,6 +338,35 @@ async function main(argv: string[]) {
       if (typeof set !== 'string') return print(o, (await api<{ edl: unknown }>(o, 'GET', `/api/projects/${id}`)).edl);
       const r = await api<{ job: Job }>(o, 'PUT', `/api/projects/${id}/edl`, JSON.parse(await fs.readFile(set, 'utf8')));
       return jobOut(o, r.job);
+    }
+    case 'versions': {
+      const [idp, sub, a1, ...rest] = need(o, 1, 'versions <id> [new|use|rename|rm] ...');
+      const id = await projectIdOf(o, idp!);
+      type V = { id: string; name: string; updated: string; final: string | null };
+      const show = (v: { active: string; versions: V[] }) =>
+        print(o, v, () => v.versions.map((x) => `${x.id === v.active ? '*' : ' '} ${x.id.padEnd(4)} ${x.updated.slice(0, 16).replace('T', ' ')}  ${x.name}${x.final ? `\n         final: ${x.final}` : ''}`).join('\n'));
+      if (!sub) return show(await api(o, 'GET', `/api/projects/${id}/versions`));
+      if (sub === 'new') {
+        const name = [a1, ...rest].filter(Boolean).join(' ') || undefined;
+        const from = o.flags.get('from');
+        const item = await api<V>(o, 'POST', `/api/projects/${id}/versions`, { name, ...(typeof from === 'string' ? { from } : {}) });
+        return print(o, item, () => `created version ${item.id} (${item.name}) - switch with: reel versions ${id} use ${item.id}`);
+      }
+      if (sub === 'use') {
+        if (!a1) throw new CliError('usage: reel versions <id> use <vid>');
+        const r = await api<{ active: string; rev: number | null }>(o, 'POST', `/api/projects/${id}/versions/${a1}/activate`);
+        return print(o, r, () => `active version: ${r.active} (rev ${r.rev})`);
+      }
+      if (sub === 'rename') {
+        if (!a1 || !rest.length) throw new CliError('usage: reel versions <id> rename <vid> <name>');
+        const item = await api<V>(o, 'PATCH', `/api/projects/${id}/versions/${a1}`, { name: rest.join(' ') });
+        return print(o, item, () => `${item.id}: ${item.name}`);
+      }
+      if (sub === 'rm') {
+        if (!a1) throw new CliError('usage: reel versions <id> rm <vid>');
+        return show(await api(o, 'DELETE', `/api/projects/${id}/versions/${a1}`));
+      }
+      throw new CliError(`unknown versions command "${sub}" (new, use, rename, rm)`);
     }
     case 'preview':
     case 'render': {

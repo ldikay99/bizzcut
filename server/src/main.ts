@@ -18,6 +18,7 @@ export async function startServer(overrides: Partial<Config> = {}, opts: { logge
   void studio.catalog.get().catch(() => undefined);
   const watcher = cfg.watch ? new ProjectWatcher(studio) : null;
   watcher?.start();
+  studio.uploads.start();
   const { app, close } = await buildApp(studio, { logger: opts.logger });
   await app.listen({ host: cfg.host, port: cfg.port });
   const addr = app.server.address();

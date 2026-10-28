@@ -104,6 +104,20 @@ export const S = {
     },
     additionalProperties: true,
   },
+  version: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      name: { type: 'string' },
+      created: { type: 'string' },
+      updated: { type: 'string' },
+      final: { type: ['string', 'null'], description: 'absolute path of its last final render' },
+      thumb: { type: ['string', 'null'] },
+      final_url: { type: ['string', 'null'] },
+      thumb_url: { type: 'string' },
+    },
+    additionalProperties: true,
+  },
   exportOptions: {
     type: 'object',
     properties: {

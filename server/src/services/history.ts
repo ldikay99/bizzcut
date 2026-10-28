@@ -11,6 +11,8 @@ export interface RevisionInfo {
   /** who made it: api (REST/MCP/CLI), file (external edit of plan.json), undo/redo/revert */
   source: string;
   hash: string;
+  /** version the revision belongs to (projects with versions) */
+  version?: string;
 }
 
 interface IndexFile {
@@ -94,43 +96,43 @@ export class History {
    * Store `plan` as a new revision and move the cursor to it. Returns null when it equals the current revision.
    * `initial` (the plan as it was before the server first touched it) becomes revision 1 of an empty history.
    */
-  async record(plan: Plan, meta: { summary: string; source: string; initial?: Plan | null }): Promise<RevisionInfo | null> {
+  async record(plan: Plan, meta: { summary: string; source: string; initial?: Plan | null; version?: string }): Promise<RevisionInfo | null> {
     const idx = await this.load();
     const hash = sha1(planKey(plan));
     if (idx.revs.length === 0 && meta.initial) {
       const ih = sha1(planKey(meta.initial));
       if (ih !== hash) {
-        await this.append(idx, meta.initial, { summary: 'initial', source: 'file', hash: ih });
+        await this.append(idx, meta.initial, { summary: 'initial', source: 'file', hash: ih, version: meta.version });
       }
     }
     if (idx.revs.find((r) => r.rev === idx.cursor)?.hash === hash) return null;
     if (idx.cursor !== null) idx.undo.push(idx.cursor);
     if (idx.undo.length > STACK_LIMIT) idx.undo.splice(0, idx.undo.length - STACK_LIMIT);
     idx.redo = [];
-    const info = await this.append(idx, plan, { summary: meta.summary, source: meta.source, hash });
+    const info = await this.append(idx, plan, { summary: meta.summary, source: meta.source, hash, version: meta.version });
     await this.save();
     return info;
   }
 
-  private async append(idx: IndexFile, plan: Plan, m: { summary: string; source: string; hash: string }): Promise<RevisionInfo> {
+  private async append(idx: IndexFile, plan: Plan, m: { summary: string; source: string; hash: string; version?: string }): Promise<RevisionInfo> {
     const rev = (idx.revs.at(-1)?.rev ?? 0) + 1;
     await writeJsonAtomic(path.join(this.dir, revFile(rev)), plan);
-    const info: RevisionInfo = { rev, at: new Date().toISOString(), summary: m.summary, source: m.source, hash: m.hash };
+    const info: RevisionInfo = { rev, at: new Date().toISOString(), summary: m.summary, source: m.source, hash: m.hash, ...(m.version ? { version: m.version } : {}) };
     idx.revs.push(info);
     idx.cursor = rev;
     return info;
   }
 
   /** Move the cursor back one step. Returns the plan to write to plan.json, or null when there is nothing to undo. */
-  async undo(): Promise<{ rev: number; plan: Plan } | null> {
+  async undo(): Promise<{ rev: number; plan: Plan; version?: string } | null> {
     return this.step('undo');
   }
 
-  async redo(): Promise<{ rev: number; plan: Plan } | null> {
+  async redo(): Promise<{ rev: number; plan: Plan; version?: string } | null> {
     return this.step('redo');
   }
 
-  private async step(dir: 'undo' | 'redo'): Promise<{ rev: number; plan: Plan } | null> {
+  private async step(dir: 'undo' | 'redo'): Promise<{ rev: number; plan: Plan; version?: string } | null> {
     const idx = await this.load();
     const from = dir === 'undo' ? idx.undo : idx.redo;
     const to = dir === 'undo' ? idx.redo : idx.undo;
@@ -141,7 +143,7 @@ export class History {
       if (idx.cursor !== null) to.push(idx.cursor);
       idx.cursor = target;
       await this.save();
-      return { rev: target, plan };
+      return { rev: target, plan, version: idx.revs.find((r) => r.rev === target)?.version };
     }
     return null;
   }

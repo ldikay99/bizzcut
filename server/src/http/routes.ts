@@ -3,7 +3,7 @@ import type { Studio } from '../services/studio.js';
 import { HttpError } from '../types.js';
 import { resolveMediaPath, sendFile } from './media.js';
 import { idParams, obj, S } from './schemas.js';
-import { VIDEO_EXT } from '../services/projects.js';
+import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -23,6 +23,16 @@ interface Def {
 }
 
 const jobRes = { 202: S.job };
+const conflictRes = { 409: obj({ error: { type: 'string' }, conflict: { type: 'boolean' }, base_rev: {}, rev: {}, plan: S.plan, words: { type: 'array' }, edl: { type: ['object', 'null'] } }) };
+const IF_MATCH = 'Optimistic save: send the revision you read as `If-Match: "<rev>"` or `base_rev`; a 409 with the current data and rev means it changed since.';
+/** Plan base revision of a request (If-Match or body base_rev), and the body without base_rev. */
+const planBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'plan') as number | null | undefined;
+const fileBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'file') as string | null | undefined;
+const withoutBase = (body: unknown) => {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  const { base_rev: _b, ...rest } = body as Record<string, unknown>;
+  return rest;
+};
 const P = <T = Record<string, string>>(req: FastifyRequest) => req.params as T;
 const B = <T = Record<string, unknown>>(req: FastifyRequest) => (req.body ?? {}) as T;
 const Q = <T = Record<string, string>>(req: FastifyRequest) => (req.query ?? {}) as T;
@@ -34,6 +44,7 @@ const clipParams = {
 };
 
 export function registerRoutes(app: FastifyInstance, studio: Studio): void {
+  registerUploads(app, studio);
   const def = (d: Def, handler: Handler) =>
     app.route({
       method: d.method,
@@ -139,22 +150,35 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     (req) => studio.getProject(P(req).id!),
   );
   def(
-    { method: 'GET', url: '/api/projects/:id/plan', summary: 'The plan (clip ids included)', tags: ['plan'], operationId: 'getPlan', params: idParams, responses: { 200: S.plan } },
-    (req) => studio.getPlan(P(req).id!),
+    {
+      method: 'GET',
+      url: '/api/projects/:id/plan',
+      summary: 'The plan (clip ids included); the ETag header is its revision',
+      tags: ['plan'],
+      operationId: 'getPlan',
+      params: idParams,
+      responses: { 200: S.plan },
+    },
+    async (req, reply) => {
+      const ref = await studio.projects.resolve(P(req).id!);
+      const [plan, revs] = await Promise.all([studio.projects.readPlan(ref), studio.projects.revs(ref)]);
+      reply.header('ETag', `"${revs.plan ?? 'none'}"`);
+      return plan;
+    },
   );
   def(
     {
       method: 'PUT',
       url: '/api/projects/:id/plan',
       summary: 'Replace the plan',
-      description: 'Validates, assigns ids to clips without one, keeps unknown params, writes plan.json atomically and records a history revision.',
+      description: `Validates, assigns ids to clips without one, keeps unknown params, writes plan.json atomically and records a history revision. ${IF_MATCH}`,
       tags: ['plan'],
       operationId: 'setPlan',
       params: idParams,
       body: S.plan,
-      responses: { 200: obj({ plan: S.plan, rev: { type: ['number', 'null'] }, warnings: { type: 'array' } }) },
+      responses: { 200: obj({ plan: S.plan, rev: { type: ['number', 'null'] }, warnings: { type: 'array' } }), ...conflictRes },
     },
-    (req) => studio.setPlan(P(req).id!, req.body),
+    (req) => studio.setPlan(P(req).id!, withoutBase(req.body), undefined, planBase(req)),
   );
   def(
     {
@@ -167,7 +191,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       params: idParams,
       body: obj({ grade: { type: 'string' }, sfx: { type: 'boolean' }, loudness: {}, ceiling: { type: 'number' }, music: {}, audio: {} }),
     },
-    (req) => studio.setSettings(P(req).id!, B(req)),
+    (req) => studio.setSettings(P(req).id!, withoutBase(B(req)) as Record<string, unknown>, planBase(req)),
   );
   def(
     {
@@ -191,7 +215,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       ),
       responses: { 200: obj({ clip: S.clip, rev: { type: ['number', 'null'] } }) },
     },
-    (req) => studio.addClip(P(req).id!, B(req) as never),
+    (req) => studio.addClip(P(req).id!, B(req) as never, planBase(req)),
   );
   def(
     {
@@ -203,7 +227,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       params: clipParams,
       body: obj({ fx: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, track: { type: 'string' }, _label: { type: ['string', 'null'] }, enabled: {}, params: { type: 'object', additionalProperties: true } }),
     },
-    (req) => studio.updateClip(P(req).id!, P(req).clipId!, B(req) as never),
+    (req) => studio.updateClip(P(req).id!, P(req).clipId!, B(req) as never, planBase(req)),
   );
   def(
     {
@@ -217,12 +241,12 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     (req) => {
       const b = B<{ start: number; end?: number }>(req);
-      return studio.moveClip(P(req).id!, P(req).clipId!, b.start, b.end);
+      return studio.moveClip(P(req).id!, P(req).clipId!, b.start, b.end, planBase(req));
     },
   );
   def(
     { method: 'DELETE', url: '/api/projects/:id/clips/:clipId', summary: 'Remove a clip', tags: ['plan'], operationId: 'removeClip', params: clipParams },
-    (req) => studio.removeClip(P(req).id!, P(req).clipId!),
+    (req) => studio.removeClip(P(req).id!, P(req).clipId!, planBase(req)),
   );
   def(
     {
@@ -236,7 +260,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     (req) => {
       const b = B<{ name: string; at: number }>(req);
-      return studio.applyTemplate(P(req).id!, b.name, b.at);
+      return studio.applyTemplate(P(req).id!, b.name, b.at, planBase(req));
     },
   );
   def(
@@ -248,25 +272,28 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       method: 'PUT',
       url: '/api/projects/:id/edl',
       summary: 'Replace the kept segments (source time) and re-cut',
+      description: `Revision = revs.edl from GET /api/projects/{id}. ${IF_MATCH}`,
       tags: ['cut'],
       operationId: 'setEdl',
       params: idParams,
       body: S.edl,
-      responses: { 202: obj({ edl: S.edl, job: S.job }) },
+      responses: { 202: obj({ edl: S.edl, job: S.job }), ...conflictRes },
     },
-    async (req, reply) => reply.code(202).send(await studio.setEdl(P(req).id!, req.body)),
+    async (req, reply) => reply.code(202).send(await studio.setEdl(P(req).id!, withoutBase(req.body), fileBase(req))),
   );
   def(
     {
       method: 'PUT',
       url: '/api/projects/:id/words',
       summary: 'Replace the corrected words (edit time) that captions read',
+      description: `Body: the words array, or {words, base_rev}. Revision = revs.words from GET /api/projects/{id}. ${IF_MATCH}`,
       tags: ['transcript'],
       operationId: 'setWords',
       params: idParams,
-      body: { type: 'array', items: S.word },
+      body: { anyOf: [{ type: 'array', items: S.word }, obj({ words: { type: 'array', items: S.word }, base_rev: { type: ['string', 'null'] } }, ['words'])] },
+      responses: { 200: obj({ words: { type: 'number' }, file: { type: 'string' }, rev: { type: ['string', 'null'] } }), ...conflictRes },
     },
-    (req) => studio.setWords(P(req).id!, req.body),
+    (req) => studio.setWords(P(req).id!, req.body, fileBase(req)),
   );
 
   // ---------- history ----------
@@ -282,6 +309,84 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     async (req) => (await studio.history(P(req).id!)).revisions,
   );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/assets',
+      summary: 'Files uploaded into the project (B-roll, images, music, LUTs) with paths usable in params',
+      tags: ['uploads'],
+      operationId: 'listAssets',
+      params: idParams,
+      responses: { 200: { type: 'array', items: obj({ name: { type: 'string' }, path: { type: 'string' }, url: { type: 'string' }, size: { type: 'number' }, kind: { type: 'string' } }) } },
+    },
+    (req) => studio.listAssets(P(req).id!),
+  );
+
+  // ---------- versions ----------
+  const versionParams = {
+    type: 'object',
+    properties: { id: { type: 'string' }, vid: { type: 'string', description: 'version id (a, b, ...)' } },
+    required: ['id', 'vid'],
+  };
+  const versionsRes = { 200: obj({ active: { type: 'string' }, versions: { type: 'array', items: S.version } }) };
+  def(
+    { method: 'GET', url: '/api/projects/:id/versions', summary: 'Versions of the project (same cut, different plans)', tags: ['versions'], operationId: 'listVersions', params: idParams, responses: versionsRes },
+    (req) => studio.listVersions(P(req).id!),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/versions',
+      summary: 'Duplicate a version (default: the active one) under a new id; does not switch to it',
+      tags: ['versions'],
+      operationId: 'createVersion',
+      params: idParams,
+      body: obj({ name: { type: 'string' }, from: { type: 'string', description: 'version id to copy (default: active)' } }),
+      responses: { 201: S.version },
+    },
+    async (req, reply) => {
+      const b = B<{ name?: string; from?: string }>(req);
+      return reply.code(201).send(await studio.createVersion(P(req).id!, { name: b.name, from: b.from }));
+    },
+  );
+  def(
+    {
+      method: 'PATCH',
+      url: '/api/projects/:id/versions/:vid',
+      summary: 'Rename a version',
+      tags: ['versions'],
+      operationId: 'renameVersion',
+      params: versionParams,
+      body: obj({ name: { type: 'string' } }, ['name']),
+      responses: { 200: S.version },
+    },
+    (req) => studio.renameVersion(P(req).id!, P(req).vid!, String(B(req).name ?? '')),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/versions/:vid/activate',
+      summary: 'Switch to a version: its plan becomes plan.json (the current one is kept; a history entry is recorded)',
+      tags: ['versions'],
+      operationId: 'activateVersion',
+      params: versionParams,
+      responses: { 200: obj({ active: { type: 'string' }, plan: S.plan, rev: { type: ['number', 'null'] } }) },
+    },
+    (req) => studio.activateVersion(P(req).id!, P(req).vid!),
+  );
+  def(
+    {
+      method: 'DELETE',
+      url: '/api/projects/:id/versions/:vid',
+      summary: 'Delete a version (not the last one; deleting the active one switches to another). Its final video is kept.',
+      tags: ['versions'],
+      operationId: 'deleteVersion',
+      params: versionParams,
+      responses: versionsRes,
+    },
+    (req) => studio.deleteVersion(P(req).id!, P(req).vid!),
+  );
+
   def(
     {
       method: 'GET',
@@ -441,7 +546,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     {
       method: ['GET', 'HEAD'],
       url: '/media/:id/*',
-      summary: 'Project files with HTTP Range support (cut.mp4, renders/..., @final, @source, @exports/<file>)',
+      summary: 'Project files with HTTP Range support (cut.mp4, renders/..., @final[/<version>], @thumb/<version>, @source, @exports/<file>)',
       tags: ['media'],
       operationId: 'getMedia',
       params: { type: 'object', properties: { id: { type: 'string' }, '*': { type: 'string' } }, required: ['id'] },
@@ -449,9 +554,97 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     async (req, reply) => {
       const p = P<{ id: string; '*': string }>(req);
       const ref = await studio.projects.resolve(p.id);
-      return sendFile(req, reply, resolveMediaPath(ref, p['*']));
+      const rel = (p['*'] ?? '').replace(/^\/+/, '');
+      const m = /^@(final|thumb)(?:\/([^/]+))?$/.exec(rel);
+      if (m) {
+        const vid = m[2];
+        if (vid !== undefined && !isVersionId(vid)) throw new HttpError(400, 'bad version id');
+        if (m[1] === 'final') return sendFile(req, reply, await studio.projects.finalFile(ref, vid));
+        if (!vid) throw new HttpError(400, 'use @thumb/<version id>');
+        return sendFile(req, reply, await studio.thumbFile(ref, vid));
+      }
+      return sendFile(req, reply, resolveMediaPath(ref, rel));
     },
   );
+}
+
+/** Resumable uploads. PATCH bodies are raw bytes streamed to disk (no body parsing, no buffering). */
+function registerUploads(app: FastifyInstance, studio: Studio): void {
+  const uploadParams = { type: 'object', properties: { uploadId: { type: 'string' } }, required: ['uploadId'] };
+  const statusSchema = obj({
+    id: { type: 'string' },
+    offset: { type: 'number', description: 'bytes received so far' },
+    size: { type: 'number' },
+    complete: { type: 'boolean' },
+    chunk: { type: 'number', description: 'suggested chunk size' },
+    result: obj({ path: { type: 'string' }, url: { type: 'string' }, project: { type: 'string' }, job: { type: ['object', 'null'] } }),
+  });
+  app.route({
+    method: 'POST',
+    url: '/api/uploads',
+    schema: {
+      summary: 'Start a resumable upload',
+      description:
+        'Then send the bytes with PATCH /api/uploads/{uploadId} and `Content-Range: bytes a-b/total` (8 MB chunks). purpose "project" creates a project ' +
+        '(analyze + default cut job) when complete; purpose "asset" stores the file in the project assets/ folder and returns a path usable in params.',
+      tags: ['uploads'],
+      operationId: 'createUpload',
+      body: obj(
+        {
+          name: { type: 'string' },
+          size: { type: 'integer' },
+          type: { type: 'string' },
+          purpose: { type: 'string', enum: ['project', 'asset'] },
+          project: { type: 'string', description: 'project id (asset uploads)' },
+          sha256: { type: 'string', description: 'optional: verified when complete' },
+        },
+        ['name', 'size'],
+      ),
+    } as Record<string, unknown>,
+    config: { openapi: { responses: { 201: statusSchema } } },
+    handler: async (req, reply) => reply.code(201).send(await studio.uploads.create(B(req))),
+  });
+  // HEAD is explicit (exposeHeadRoutes is off app-wide)
+  app.route({
+    method: 'HEAD',
+    url: '/api/uploads/:uploadId',
+    config: { openapi: { head: true } },
+    schema: { summary: 'Current offset (Upload-Offset header) to resume an interrupted upload', tags: ['uploads'], operationId: 'headUpload', params: uploadParams } as Record<string, unknown>,
+    handler: async (req, reply) => {
+      const s = await studio.uploads.status(P(req).uploadId!);
+      return reply.header('Upload-Offset', String(s.offset)).header('Upload-Length', String(s.size)).header('Cache-Control', 'no-store').code(200).send();
+    },
+  });
+  app.route({
+    method: 'GET',
+    url: '/api/uploads/:uploadId',
+    schema: { summary: 'Upload status', tags: ['uploads'], operationId: 'getUpload', params: uploadParams } as Record<string, unknown>,
+    config: { openapi: { responses: { 200: statusSchema } } },
+    handler: (req) => studio.uploads.status(P(req).uploadId!),
+  });
+  app.route({
+    method: 'DELETE',
+    url: '/api/uploads/:uploadId',
+    schema: { summary: 'Abort an upload (deletes the partial file)', tags: ['uploads'], operationId: 'abortUpload', params: uploadParams } as Record<string, unknown>,
+    handler: async (req) => ({ aborted: await studio.uploads.abort(P(req).uploadId!) }),
+  });
+  void app.register(async (raw) => {
+    // the chunk is read from the request stream itself
+    raw.removeAllContentTypeParsers();
+    raw.addContentTypeParser('*', (_req, _payload, done) => done(null));
+    raw.route({
+      method: 'PATCH',
+      url: '/api/uploads/:uploadId',
+      schema: {
+        summary: 'Send a chunk: raw bytes with Content-Range: bytes a-b/total (a must equal the current offset)',
+        tags: ['uploads'],
+        operationId: 'uploadChunk',
+        params: uploadParams,
+      } as Record<string, unknown>,
+      config: { openapi: { responses: { 200: statusSchema } } },
+      handler: (req) => studio.uploads.append(P(req).uploadId!, req.headers['content-range'], req.raw),
+    });
+  });
 }
 
 async function listVideos(studio: Studio) {

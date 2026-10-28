@@ -68,7 +68,8 @@ A project can hold many versions (A, B, "short cut", "client v2"...). Same sourc
 ```
 Server rules: saving writes `plan.json` AND `versions/<active>.json`; switching saves the current one, then copies
 the target into `plan.json` and updates `active` (+ a history entry). Duplicate = copy a version under a new id.
-Final renders: `<source stem>_<version id>_FINAL.mp4` next to the source (or the export folder on a server).
+Final renders: `<name>_<VERSION ID UPPERCASE>_FINAL.mp4` next to the source (e.g. bruto_C_FINAL.mp4); exports
+`<name>_<ID>_<preset>.<ext>` in the exports folder.
 A project without versions.json is migrated on first read: plan.json becomes version "a".
 
 ### Uploads (works locally and on a VPS - never ask users to type paths)

@@ -153,7 +153,16 @@ export class HttpError extends Error {
     public statusCode: number,
     message: string,
     public details?: unknown,
+    /** extra top-level fields of the error response (e.g. a 409 carries the current plan and rev) */
+    public body?: Record<string, unknown>,
   ) {
     super(message);
   }
+}
+
+/** Revisions a client can save against: plan = history revision number, words/edl = content hash. */
+export interface Revs {
+  plan: number | null;
+  words: string | null;
+  edl: string | null;
 }

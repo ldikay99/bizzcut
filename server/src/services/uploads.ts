@@ -1,0 +1,327 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { createReadStream, createWriteStream, promises as fs } from 'node:fs';
+import path from 'node:path';
+import { Transform, type Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { HttpError, type JobInfo } from '../types.js';
+import { readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
+import { VIDEO_EXT } from './projects.js';
+import type { Studio } from './studio.js';
+
+/** Suggested chunk size for clients (the contract's 8 MB). */
+export const CHUNK_SIZE = 8 * 1024 * 1024;
+/** Largest chunk accepted in one PATCH. */
+export const MAX_CHUNK = 64 * 1024 * 1024;
+
+const ASSET_EXT = new Set([
+  ...VIDEO_EXT,
+  '.png', '.jpg', '.jpeg', '.webp', '.gif',
+  '.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus',
+  '.cube', '.ttf', '.otf', '.srt', '.vtt',
+]);
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+export type Purpose = 'project' | 'asset';
+
+interface UploadMeta {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  purpose: Purpose;
+  project: string | null;
+  sha256: string | null;
+  created: string;
+  updated: string;
+}
+
+export interface UploadStatus {
+  id: string;
+  name: string;
+  size: number;
+  offset: number;
+  purpose: Purpose;
+  project: string | null;
+  complete: boolean;
+  chunk: number;
+  /** after completion: the stored file and, for projects, the analyze job */
+  result?: { path: string; url?: string; project?: string; job?: JobInfo | null };
+}
+
+/**
+ * A file name that is safe on every OS: no folders, no control or reserved characters, no Windows device names,
+ * at most 120 characters, extension kept.
+ */
+export function safeName(input: unknown): string {
+  const raw = typeof input === 'string' ? input : '';
+  const base = raw.split(/[\\/]/).pop() ?? '';
+  let n = base
+    .normalize('NFC')
+    .replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[.\s]+/, '')
+    .replace(/[.\s]+$/, '');
+  if (!n) n = 'upload';
+  if (WINDOWS_RESERVED.test(n)) n = `_${n}`;
+  if (n.length > 120) {
+    const ext = path.extname(n).slice(0, 12);
+    n = n.slice(0, 120 - ext.length) + ext;
+  }
+  return n;
+}
+
+/** `dir/name`, or `dir/name-2.ext`, `-3`... when it exists. */
+export async function uniquePath(dir: string, name: string): Promise<string> {
+  const ext = path.extname(name);
+  const stem = name.slice(0, name.length - ext.length);
+  for (let i = 1; ; i++) {
+    const p = path.join(dir, i === 1 ? name : `${stem}-${i}${ext}`);
+    if (!(await statOrNull(p))) return p;
+  }
+}
+
+/** Parse `Content-Range: bytes a-b/total`. */
+export function parseContentRange(h: unknown): { start: number; end: number; total: number } | null {
+  if (typeof h !== 'string') return null;
+  const m = /^\s*bytes\s+(\d+)-(\d+)\/(\d+)\s*$/i.exec(h);
+  if (!m) return null;
+  const [start, end, total] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (end < start || end >= total) return null;
+  return { start, end, total };
+}
+
+async function moveFile(from: string, to: string): Promise<void> {
+  await fs.mkdir(path.dirname(to), { recursive: true });
+  try {
+    await fs.rename(from, to);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
+    await pipeline(createReadStream(from), createWriteStream(to, { flags: 'wx' }));
+    await fs.rm(from, { force: true });
+  }
+}
+
+/**
+ * Resumable chunked uploads (see docs/CONTRACT.md "Uploads"). Chunks stream straight to `<UPLOAD_ROOT>/.partial/`;
+ * nothing is buffered in memory. Metadata is on disk too, so an upload resumes after a server restart.
+ */
+export class Uploads {
+  private busy = new Set<string>();
+  private finished = new Map<string, UploadStatus>();
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(private studio: Studio) {}
+
+  get partialDir(): string {
+    return path.join(this.studio.cfg.uploadRoot, '.partial');
+  }
+
+  private metaFile(id: string) {
+    return path.join(this.partialDir, `${id}.json`);
+  }
+
+  private partFile(id: string) {
+    return path.join(this.partialDir, `${id}.part`);
+  }
+
+  /** Delete unfinished uploads older than the TTL, now and every hour. */
+  start(): void {
+    void this.sweep().catch(() => undefined);
+    this.timer = setInterval(() => void this.sweep().catch(() => undefined), 60 * 60 * 1000);
+    this.timer.unref();
+  }
+
+  stop(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  async create(input: { name?: unknown; size?: unknown; type?: unknown; purpose?: unknown; project?: unknown; sha256?: unknown }): Promise<UploadStatus> {
+    const purpose = input.purpose === 'asset' ? 'asset' : input.purpose === 'project' || input.purpose === undefined ? 'project' : null;
+    if (!purpose) throw new HttpError(400, 'purpose must be "project" or "asset"');
+    const size = Number(input.size);
+    if (!Number.isInteger(size) || size <= 0) throw new HttpError(400, 'size must be the file size in bytes');
+    if (size > this.studio.cfg.uploadMax) throw new HttpError(413, `file too large: ${size} bytes (limit ${this.studio.cfg.uploadMax})`);
+    const name = safeName(input.name);
+    const ext = path.extname(name).toLowerCase();
+    if (purpose === 'project' && !VIDEO_EXT.includes(ext)) throw new HttpError(415, `a project needs a video (${VIDEO_EXT.join(' ')})`);
+    if (purpose === 'asset' && !ASSET_EXT.has(ext)) throw new HttpError(415, `unsupported asset type "${ext || 'none'}"`);
+    let project: string | null = null;
+    if (purpose === 'asset') {
+      if (typeof input.project !== 'string') throw new HttpError(400, 'an asset upload needs "project" (the project id)');
+      project = (await this.studio.projects.resolve(input.project)).id;
+    }
+    const sha256 = typeof input.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(input.sha256) ? input.sha256.toLowerCase() : null;
+    const now = new Date().toISOString();
+    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type: String(input.type ?? ''), purpose, project, sha256, created: now, updated: now };
+    await fs.mkdir(this.partialDir, { recursive: true });
+    await fs.writeFile(this.partFile(meta.id), '');
+    await writeFileAtomic(this.metaFile(meta.id), toJsonText(meta));
+    return this.statusOf(meta, 0);
+  }
+
+  private statusOf(meta: UploadMeta, offset: number): UploadStatus {
+    return { id: meta.id, name: meta.name, size: meta.size, offset, purpose: meta.purpose, project: meta.project, complete: false, chunk: CHUNK_SIZE };
+  }
+
+  private async load(id: string): Promise<UploadMeta> {
+    if (!/^u_[0-9a-f]{24}$/.test(id)) throw new HttpError(404, 'upload not found');
+    const meta = await readJson<UploadMeta>(this.metaFile(id)).catch(() => undefined);
+    if (!meta) throw new HttpError(404, 'upload not found (finished, aborted or expired)');
+    return meta;
+  }
+
+  async status(id: string): Promise<UploadStatus> {
+    const done = this.finished.get(id);
+    if (done) return done;
+    const meta = await this.load(id);
+    const st = await statOrNull(this.partFile(id));
+    return this.statusOf(meta, st?.size ?? 0);
+  }
+
+  /** Append one chunk. `start` must equal the current offset (HEAD tells it after an interruption). */
+  async append(id: string, contentRange: unknown, body: Readable): Promise<UploadStatus> {
+    const meta = await this.load(id);
+    const range = parseContentRange(contentRange);
+    if (!range) throw new HttpError(400, 'Content-Range: bytes <start>-<end>/<total> is required');
+    if (range.total !== meta.size) throw new HttpError(400, `Content-Range total ${range.total} differs from the declared size ${meta.size}`);
+    const len = range.end - range.start + 1;
+    if (len > MAX_CHUNK) throw new HttpError(413, `chunk too large (max ${MAX_CHUNK} bytes)`);
+    if (this.busy.has(id)) throw new HttpError(409, 'another chunk of this upload is being written');
+    this.busy.add(id);
+    try {
+      const part = this.partFile(id);
+      const offset = (await statOrNull(part))?.size ?? 0;
+      if (range.start !== offset) {
+        throw new HttpError(409, `expected a chunk starting at ${offset}`, undefined, { offset });
+      }
+      let received = 0;
+      const limit = new Transform({
+        transform(chunk: Buffer, _enc, cb) {
+          received += chunk.length;
+          if (received > len) cb(new HttpError(400, 'chunk is longer than its Content-Range'));
+          else cb(null, chunk);
+        },
+      });
+      // the request is piped by hand: an overflow or a client that goes away must settle even if the request stream
+      // never closes; the request itself is drained afterwards, so the response can still be sent
+      const sink = pipeline(limit, createWriteStream(part, { flags: 'a' }));
+      let ended = false;
+      const onEnd = () => (ended = true);
+      const onGone = () => {
+        if (!ended) limit.destroy(new Error('the client went away'));
+      };
+      body.on('end', onEnd).on('aborted', onGone).on('error', onGone).on('close', onGone);
+      body.pipe(limit);
+      try {
+        await sink;
+      } catch (err) {
+        // drop a bad chunk entirely; an interrupted one keeps what arrived (resume continues from there)
+        if (err instanceof HttpError) await fs.truncate(part, offset);
+        meta.updated = new Date().toISOString();
+        await writeFileAtomic(this.metaFile(id), toJsonText(meta)).catch(() => undefined);
+        throw err instanceof HttpError ? err : new HttpError(400, `upload interrupted: ${(err as Error).message}`);
+      } finally {
+        body.unpipe(limit);
+        body.off('end', onEnd).off('aborted', onGone).off('error', onGone).off('close', onGone);
+        if (!ended) body.resume(); // discard the rest of a refused chunk
+      }
+      meta.updated = new Date().toISOString();
+      await writeFileAtomic(this.metaFile(id), toJsonText(meta));
+      const now = offset + received;
+      if (received < len) throw new HttpError(400, `chunk shorter than its Content-Range (got ${received} of ${len} bytes)`, undefined, { offset: now });
+      if (now < meta.size) return this.statusOf(meta, now);
+      return await this.finish(meta);
+    } finally {
+      this.busy.delete(id);
+    }
+  }
+
+  /** Verify, move into place, and create the project (analyze + default cut job) or store the asset. */
+  private async finish(meta: UploadMeta): Promise<UploadStatus> {
+    const part = this.partFile(meta.id);
+    const st = await statOrNull(part);
+    if (st?.size !== meta.size) throw new HttpError(400, `size mismatch: ${st?.size} of ${meta.size} bytes`);
+    if (meta.sha256) {
+      const h = createHash('sha256');
+      await pipeline(createReadStream(part), h);
+      if (h.digest('hex') !== meta.sha256) {
+        await this.abort(meta.id);
+        throw new HttpError(422, 'sha256 mismatch: the upload was corrupted, start again');
+      }
+    }
+    let result: UploadStatus['result'];
+    if (meta.purpose === 'project') {
+      const dest = await uniquePath(this.studio.cfg.uploadRoot, meta.name);
+      await moveFile(part, dest);
+      const opened = await this.studio.openProject(dest);
+      result = { path: slashPath(dest), project: opened.id, job: opened.job };
+    } else {
+      const ref = await this.studio.projects.resolve(meta.project!);
+      const dest = await uniquePath(path.join(ref.dir, 'assets'), meta.name);
+      await moveFile(part, dest);
+      result = { path: slashPath(dest), url: `/media/${ref.id}/assets/${encodeURIComponent(path.basename(dest))}`, project: ref.id };
+    }
+    await fs.rm(this.metaFile(meta.id), { force: true });
+    const done: UploadStatus = { ...this.statusOf(meta, meta.size), complete: true, result };
+    this.finished.set(meta.id, done);
+    if (this.finished.size > 200) this.finished.delete(this.finished.keys().next().value!);
+    return done;
+  }
+
+  async abort(id: string): Promise<boolean> {
+    if (!/^u_[0-9a-f]{24}$/.test(id)) throw new HttpError(404, 'upload not found');
+    const had = !!(await statOrNull(this.metaFile(id)));
+    await fs.rm(this.partFile(id), { force: true });
+    await fs.rm(this.metaFile(id), { force: true });
+    if (!had && !this.finished.has(id)) throw new HttpError(404, 'upload not found');
+    return true;
+  }
+
+  /** Remove unfinished uploads with no progress for uploadTtlHours (and orphan part files). */
+  async sweep(now = Date.now()): Promise<number> {
+    const ttl = this.studio.cfg.uploadTtlHours * 3600 * 1000;
+    let removed = 0;
+    let names: string[] = [];
+    try {
+      names = await fs.readdir(this.partialDir);
+    } catch {
+      return 0;
+    }
+    for (const n of names) {
+      const m = /^(u_[0-9a-f]{24})\.(json|part)$/.exec(n);
+      if (!m) continue;
+      const id = m[1]!;
+      if (this.busy.has(id)) continue;
+      const meta = await readJson<UploadMeta>(this.metaFile(id)).catch(() => undefined);
+      const st = await statOrNull(path.join(this.partialDir, n));
+      const last = meta ? Date.parse(meta.updated) : (st?.mtimeMs ?? now);
+      if (now - last > ttl) {
+        await fs.rm(path.join(this.partialDir, n), { force: true });
+        if (m[2] === 'json') removed++;
+      }
+    }
+    return removed;
+  }
+}
+
+/** Files in `<project>/assets/` for the editor's asset panel. */
+export async function listAssets(dir: string, projectId: string) {
+  const assets = path.join(dir, 'assets');
+  let names: string[] = [];
+  try {
+    names = await fs.readdir(assets);
+  } catch {
+    return [];
+  }
+  const kind = (ext: string) =>
+    VIDEO_EXT.includes(ext) ? 'video' : ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext) ? 'image' : ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus'].includes(ext) ? 'audio' : ext === '.cube' ? 'lut' : 'other';
+  const out = [];
+  for (const n of names.sort()) {
+    const full = path.join(assets, n);
+    const st = await statOrNull(full);
+    if (!st?.isFile()) continue;
+    out.push({ name: n, path: slashPath(full), url: `/media/${projectId}/assets/${encodeURIComponent(n)}`, size: st.size, kind: kind(path.extname(n).toLowerCase()), updated: st.mtime.toISOString() });
+  }
+  return out;
+}

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -63,8 +64,21 @@ export async function makeFixture(opts: { plan?: unknown; withPlan?: boolean } =
       // no engine in unit tests: the catalog falls back to the effect sources of the repo
       python: path.join(root, 'no-python-here.exe'),
       webDist: path.join(root, 'no-web'),
+      uploadRoot: path.join(root, 'uploads'),
     },
     {},
   );
   return { root, dir, video, cfg, cleanup: () => fs.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
 }
+
+/** A real 2 s video (1 s of a 440 Hz tone at 0.8, then 1 s of silence) - needs ffmpeg on PATH. */
+export function makeVideo(out: string): void {
+  const r = spawnSync(
+    'ffmpeg',
+    ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=0.8*sin(2*PI*440*t):s=48000:d=1,apad=pad_dur=1', '-f', 'lavfi', '-i', 'color=c=0x336699:s=64x64:d=2:r=30', '-shortest', '-c:v', 'libx264', '-c:a', 'aac', out],
+    { windowsHide: true },
+  );
+  if (r.status !== 0) throw new Error(String(r.stderr));
+}
+
+export const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;

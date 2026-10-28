@@ -19,6 +19,10 @@ const json = (value: unknown): CallToolResult => ({ content: [{ type: 'text', te
 
 function fail(err: unknown): CallToolResult {
   const e = err as HttpError;
+  if (e?.body?.conflict) {
+    const { base_rev, rev } = e.body;
+    return { isError: true, content: [{ type: 'text', text: `${e.message}\n${JSON.stringify({ conflict: true, base_rev, rev })}` }] };
+  }
   const details = e?.details ? `\n${JSON.stringify(e.details, null, 1)}` : '';
   return { isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}` }] };
 }
@@ -39,6 +43,15 @@ const clipId = z.string().describe('clip id (every clip in get_plan has an "id")
 const params = z
   .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
   .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0")');
+const baseRev = z
+  .number()
+  .int()
+  .min(0)
+  .nullable()
+  .optional()
+  .describe('optional: the plan revision you read (get_project "rev"); if the plan changed since, nothing is saved and you get a conflict error - re-read and redo the change');
+const fileBaseRev = (what: string) =>
+  z.string().nullable().optional().describe(`optional: the ${what} revision you read (get_project "revs.${what}"); a conflict error means it changed since - re-read and redo the change`);
 const wait = z.boolean().optional().describe('true = wait until the job finishes (progress is reported as MCP progress notifications); default false returns the job id at once');
 
 /** Wait for a job, forwarding its progress as MCP progress notifications when the client asked for them. */
@@ -123,6 +136,10 @@ export function createMcpServer(studio: Studio): McpServer {
         wordsSource: p.wordsSource,
         language: (p.analysis as { language?: string } | null)?.language ?? null,
         media: p.media,
+        rev: p.rev,
+        revs: p.revs,
+        active_version: p.active,
+        versions: p.versions.map((v) => ({ id: v.id, name: v.name, final: v.final })),
         history: p.history,
       });
     }),
@@ -146,10 +163,11 @@ export function createMcpServer(studio: Studio): McpServer {
         id: projectId,
         plan: z.object({ effects: z.array(z.record(z.string(), z.unknown())) }).passthrough().describe('{"grade","sfx","loudness","music",..., "effects":[{fx,start,end,track?,enabled?,label?, ...params}]}'),
         summary: z.string().optional().describe('short description of the change, shown in the history'),
+        base_rev: baseRev,
       },
     },
-    safe(async ({ id, plan, summary }: { id: string; plan: unknown; summary?: string }) => {
-      const r = await studio.setPlan(id, plan, summary);
+    safe(async ({ id, plan, summary, base_rev }: { id: string; plan: unknown; summary?: string; base_rev?: number | null }) => {
+      const r = await studio.setPlan(id, plan, summary, base_rev);
       return json({ rev: r.rev, clips: r.plan.effects.length, ids: r.plan.effects.map((c) => c.id), warnings: r.warnings });
     }),
   );
@@ -170,11 +188,12 @@ export function createMcpServer(studio: Studio): McpServer {
         _label: z.string().optional().describe('clip name shown in the timeline (UI only, never reaches the effect)'),
         enabled: z.boolean().optional(),
         params: params.optional(),
+        base_rev: baseRev,
       },
     },
-    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; _label?: string; enabled?: boolean; params?: Record<string, unknown> }) => {
-      const { id, ...input } = a;
-      return json(await studio.addClip(id, input));
+    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; _label?: string; enabled?: boolean; params?: Record<string, unknown>; base_rev?: number | null }) => {
+      const { id, base_rev, ...input } = a;
+      return json(await studio.addClip(id, input, base_rev));
     }),
   );
 
@@ -193,11 +212,12 @@ export function createMcpServer(studio: Studio): McpServer {
         track: z.string().optional(),
         _label: z.string().nullable().optional().describe('clip name shown in the timeline; null removes it'),
         enabled: z.boolean().optional().describe('false keeps the clip in the project but does not render it'),
+        base_rev: baseRev,
       },
     },
-    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; _label?: string | null; enabled?: boolean }) => {
-      const { id, clipId: cid, ...patch } = a;
-      return json(await studio.updateClip(id, cid, patch));
+    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; _label?: string | null; enabled?: boolean; base_rev?: number | null }) => {
+      const { id, clipId: cid, base_rev, ...patch } = a;
+      return json(await studio.updateClip(id, cid, patch, base_rev));
     }),
   );
 
@@ -206,15 +226,17 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Move a clip',
       description: `Move a clip to a new start (${TIME}). Without end the clip keeps its duration.`,
-      inputSchema: { id: projectId, clipId, start: z.number().min(0), end: z.number().optional() },
+      inputSchema: { id: projectId, clipId, start: z.number().min(0), end: z.number().optional(), base_rev: baseRev },
     },
-    safe(async ({ id, clipId: cid, start, end }: { id: string; clipId: string; start: number; end?: number }) => json(await studio.moveClip(id, cid, start, end))),
+    safe(async ({ id, clipId: cid, start, end, base_rev }: { id: string; clipId: string; start: number; end?: number; base_rev?: number | null }) =>
+      json(await studio.moveClip(id, cid, start, end, base_rev)),
+    ),
   );
 
   server.registerTool(
     'remove_clip',
-    { title: 'Remove a clip', description: 'Delete a clip from the timeline (undo brings it back).', inputSchema: { id: projectId, clipId } },
-    safe(async ({ id, clipId: cid }: { id: string; clipId: string }) => json(await studio.removeClip(id, cid))),
+    { title: 'Remove a clip', description: 'Delete a clip from the timeline (undo brings it back).', inputSchema: { id: projectId, clipId, base_rev: baseRev } },
+    safe(async ({ id, clipId: cid, base_rev }: { id: string; clipId: string; base_rev?: number | null }) => json(await studio.removeClip(id, cid, base_rev))),
   );
 
   server.registerTool(
@@ -236,11 +258,12 @@ export function createMcpServer(studio: Studio): McpServer {
           .nullable()
           .optional(),
         audio: z.record(z.string(), z.unknown()).nullable().optional().describe('voice filters: denoise, dereverb, eq, deess, compression; music/sfx levels'),
+        base_rev: baseRev,
       },
     },
-    safe(async (a: { id: string } & Record<string, unknown>) => {
-      const { id, ...settings } = a;
-      return json(await studio.setSettings(id, settings));
+    safe(async (a: { id: string; base_rev?: number | null } & Record<string, unknown>) => {
+      const { id, base_rev, ...settings } = a;
+      return json(await studio.setSettings(id, settings, base_rev));
     }),
   );
 
@@ -268,9 +291,9 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Insert a template',
       description: `Insert every clip of a template, offset so the template starts at "at" (${TIME}).`,
-      inputSchema: { id: projectId, name: z.string(), at: z.number().min(0) },
+      inputSchema: { id: projectId, name: z.string(), at: z.number().min(0), base_rev: baseRev },
     },
-    safe(async ({ id, name, at }: { id: string; name: string; at: number }) => json(await studio.applyTemplate(id, name, at))),
+    safe(async ({ id, name, at, base_rev }: { id: string; name: string; at: number; base_rev?: number | null }) => json(await studio.applyTemplate(id, name, at, base_rev))),
   );
 
   server.registerTool(
@@ -300,9 +323,9 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Correct the words',
       description: `Replace the corrected words captions read (words_out.json): [{w, s, e}] with s/e in ${TIME}. Use it to fix spelling or timing of captions.`,
-      inputSchema: { id: projectId, words: z.array(z.object({ w: z.string(), s: z.number(), e: z.number() }).passthrough()) },
+      inputSchema: { id: projectId, words: z.array(z.object({ w: z.string(), s: z.number(), e: z.number() }).passthrough()), base_rev: fileBaseRev('words') },
     },
-    safe(async ({ id, words }: { id: string; words: unknown[] }) => json(await studio.setWords(id, words))),
+    safe(async ({ id, words, base_rev }: { id: string; words: unknown[]; base_rev?: string | null }) => json(await studio.setWords(id, words, base_rev))),
   );
 
   server.registerTool(
@@ -317,11 +340,12 @@ export function createMcpServer(studio: Studio): McpServer {
         segments: z.array(z.object({ start: z.number().min(0), end: z.number() })).min(1).describe('kept ranges in source seconds'),
         fps: z.number().optional(),
         audio: z.enum(['voice', 'none']).optional().describe('voice = clean up the voice (default); none = keep the original sound'),
+        base_rev: fileBaseRev('edl'),
         wait,
       },
     },
-    safe(async ({ id, segments, fps, audio, wait: w }: { id: string; segments: { start: number; end: number }[]; fps?: number; audio?: string; wait?: boolean }, extra) => {
-      const r = await studio.setEdl(id, { segments, ...(fps ? { fps } : {}), ...(audio ? { audio } : {}) });
+    safe(async ({ id, segments, fps, audio, base_rev, wait: w }: { id: string; segments: { start: number; end: number }[]; fps?: number; audio?: string; base_rev?: string | null; wait?: boolean }, extra) => {
+      const r = await studio.setEdl(id, { segments, ...(fps ? { fps } : {}), ...(audio ? { audio } : {}) }, base_rev);
       return json({ edl: r.edl, job: jobView(await track(studio, r.job, extra, w)) });
     }),
   );
@@ -341,7 +365,7 @@ export function createMcpServer(studio: Studio): McpServer {
     'render',
     {
       title: 'Final render',
-      description: 'Render the full-quality final video (<name>_editado_FINAL.mp4 next to the source; a job, minutes for long videos).',
+      description: 'Render the full-quality final video of the active version (<name>_<VERSION>_FINAL.mp4, e.g. bruto_C_FINAL.mp4, next to the source; a job, minutes for long videos).',
       inputSchema: { id: projectId, wait },
     },
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => json(jobView(await track(studio, await studio.render(id), extra, w)))),
@@ -416,6 +440,54 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ jobId }: { jobId: string }) => json(studio.cancelJob(jobId))),
   );
 
+  // ---------- versions ----------
+  const versionId = z.string().describe('version id (a, b, ...) from list_versions');
+  server.registerTool(
+    'list_versions',
+    {
+      title: 'List versions',
+      description:
+        'Versions of a project: several edits (plans) of the same video and cut. Shows which one is active (= what get_plan and every edit tool work on), names, last update and final render.',
+      inputSchema: { id: projectId },
+    },
+    safe(async ({ id }: { id: string }) => json(await studio.listVersions(id))),
+  );
+  server.registerTool(
+    'create_version',
+    {
+      title: 'Create a version',
+      description: 'Duplicate a version (default: the active one) under a new id, e.g. to try another style without losing the current edit. It does NOT switch to it; call activate_version next.',
+      inputSchema: { id: projectId, name: z.string().optional().describe('e.g. "Version C - minimal"'), from: versionId.optional().describe('version to copy (default: active)') },
+    },
+    safe(async ({ id, name, from }: { id: string; name?: string; from?: string }) => json(await studio.createVersion(id, { name, from }))),
+  );
+  server.registerTool(
+    'activate_version',
+    {
+      title: 'Switch version',
+      description: 'Make a version the active one: its plan becomes the project plan (the current version is saved first). Edits, previews and renders then apply to it. Undo switches back.',
+      inputSchema: { id: projectId, version: versionId },
+    },
+    safe(async ({ id, version }: { id: string; version: string }) => {
+      const r = await studio.activateVersion(id, version);
+      return json({ active: r.active, rev: r.rev, clips: r.plan.effects.length });
+    }),
+  );
+  server.registerTool(
+    'rename_version',
+    { title: 'Rename a version', description: 'Change the display name of a version.', inputSchema: { id: projectId, version: versionId, name: z.string().min(1).max(120) } },
+    safe(async ({ id, version, name }: { id: string; version: string; name: string }) => json(await studio.renameVersion(id, version, name))),
+  );
+  server.registerTool(
+    'delete_version',
+    {
+      title: 'Delete a version',
+      description: 'Delete a version (never the last one; deleting the active one switches to another). Its final video file is kept.',
+      inputSchema: { id: projectId, version: versionId },
+    },
+    safe(async ({ id, version }: { id: string; version: string }) => json(await studio.deleteVersion(id, version))),
+  );
+
   // ---------- history ----------
   server.registerTool(
     'history',
@@ -488,5 +560,7 @@ export function createMcpServer(studio: Studio): McpServer {
 export const TOOL_NAMES = [
   'list_projects', 'open_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
   'set_settings', 'list_effects', 'list_templates', 'apply_template', 'list_music', 'get_transcript', 'set_words', 'set_edl',
-  'preview', 'render', 'still', 'export', 'job_status', 'cancel_job', 'history', 'revert', 'undo', 'redo',
+  'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
+  'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
+  'history', 'revert', 'undo', 'redo',
 ];

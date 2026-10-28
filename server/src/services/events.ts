@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
-import type { Edl, JobInfo, Plan, Word } from '../types.js';
+import type { Edl, JobInfo, Plan, Revs, Word } from '../types.js';
 
-export type ProjectChange = 'plan' | 'edl' | 'words' | 'timeline' | 'media' | 'created';
+export type ProjectChange = 'plan' | 'edl' | 'words' | 'timeline' | 'media' | 'created' | 'versions';
 
 export interface JobEvent {
   type: 'job';
@@ -15,7 +15,14 @@ export interface ProjectEvent {
   plan: Plan | null;
   source: 'file' | 'api';
   changed: ProjectChange;
-  rev?: number | null;
+  /** current plan revision (history cursor) */
+  rev: number | null;
+  /** current revisions of plan / words / edl, for optimistic saves */
+  revs: Revs;
+  /** active version id */
+  version: string;
+  /** sent when the version list changed (create, rename, activate, delete, new final or thumbnail) */
+  versions?: { active: string; items: unknown[] };
   edl?: Edl | null;
   words?: Word[] | null;
 }

@@ -13,8 +13,9 @@ export interface RouteDoc {
 export function collectRoutes(app: FastifyInstance): RouteDoc[] {
   const routes: RouteDoc[] = [];
   app.addHook('onRoute', (r: RouteOptions) => {
-    const cfg = (r.config ?? {}) as { openapi?: { responses?: Record<string, unknown>; hidden?: boolean } };
-    const methods = (Array.isArray(r.method) ? r.method : [r.method]).filter((m) => m !== 'HEAD');
+    const cfg = (r.config ?? {}) as { openapi?: { responses?: Record<string, unknown>; hidden?: boolean; head?: boolean } };
+    // HEAD siblings of GET routes are implied; explicit HEAD routes are documented
+    const methods = (Array.isArray(r.method) ? r.method : [r.method]).filter((m) => m !== 'HEAD' || cfg.openapi?.head);
     for (const m of methods) {
       routes.push({ method: m.toLowerCase(), url: r.url, schema: (r.schema ?? {}) as Record<string, unknown>, responses: cfg.openapi?.responses, hidden: cfg.openapi?.hidden });
     }

@@ -30,6 +30,9 @@ pnpm smoke [--full]      # end-to-end with the real engine on ~/videos/bruto.pro
 | `REEL_WEB_DIST` | `<repo>/web/dist` | built editor |
 | `REEL_STATE_DIR` | `%LOCALAPPDATA%/reel-studio` | catalog cache, projects opened outside the media roots |
 | `REEL_WATCH` | `1` | `0` disables the file watcher |
+| `UPLOAD_ROOT` | `<first media root>/uploads` | where uploaded videos go (partials in `.partial/`) |
+| `UPLOAD_MAX` | `20GB` | largest upload (`500MB`, `20GB`, bytes) |
+| `UPLOAD_TTL_HOURS` | `24` | unfinished uploads without progress are deleted after this |
 | `REEL_URL` | `http://127.0.0.1:5178` | server the CLI talks to |
 
 ## Layout
@@ -74,6 +77,24 @@ src/cli/index.ts         reel CLI
 - **Music**: `GET /api/music` -> `[{file, name, bpm, score, ...}]` from `python -m studio music rank <folder>` for each
   folder of `library/music`, cached in the state dir until the library changes (unranked files get `bpm/score: null`).
 - **Doctor**: `python -m studio doctor --json` -> `engine.doctor = {ok, checks:[{ok, what, hint}], checked}`.
+- **Optimistic saves**: plan revision = history cursor (`rev` in `GET /api/projects/:id`, in every `{type:"project"}`
+  event, and the `ETag` of `GET .../plan`); words/edl revisions = short content hashes (`revs.words`, `revs.edl`).
+  `PUT .../plan|words|edl` (and the clip/settings/template routes) accept `If-Match: "<rev>"` or a `base_rev` body
+  field (never written to disk). If the file changed since - including an AI write the watcher has not processed
+  yet, which is recorded as a revision first - the answer is `409 {error, conflict: true, base_rev, rev, plan|words|edl}`.
+  Without a base revision saves behave as before. MCP edit tools take an optional `base_rev` and report conflicts.
+- **Versions** (`versions.json`, `versions/<id>.json`): `plan.json` is always the active version. Saves, undo/redo and
+  external plan.json edits also write `versions/<active>.json`; history entries carry `version`, and undoing a
+  switch switches back. A project without `versions.json` shows a virtual version `a` and is migrated on its first
+  write (reads never write). Final renders go to `<name>_<VERSION>_FINAL.mp4` (e.g. `bruto_C_FINAL.mp4`) next to the project folder and are
+  recorded in `versions.json`; previews and finals write `versions/<id>.jpg`. Versions without a render get a frame
+  of the cut, cached in the state dir (`/media/:id/@thumb/<vid>`). Exports are named `exports/<name>_<VERSION>_<preset>.<ext>`.
+- **Uploads**: `POST /api/uploads {name, size, type, purpose, project?, sha256?}` -> `{id, offset, chunk}`; `PATCH` raw
+  bytes with `Content-Range: bytes a-b/total` (`a` must equal the offset, else 409 with the offset; chunks up to
+  64 MB, 8 MB suggested); `HEAD` -> `Upload-Offset`; `DELETE` aborts. Bytes stream straight to disk; an interrupted
+  chunk keeps what arrived. Names are reduced to a safe base name (no folders, reserved or control characters,
+  unique in the target). `project` uploads move to `UPLOAD_ROOT` and start analyze + default cut;
+  `asset` uploads go to `<project>/assets/` (listed by `GET /api/projects/:id/assets`).
 - **Engine compatibility**: `--json`/`--draft` are dropped automatically (once per command) when the engine rejects
   them (`--draft` falls back to `--width 540|960`); without `--json` stdout lines become job logs and `N/M jobs` lines
   become progress. Missing `catalog` falls back to a list parsed from the effect sources; missing `export` falls back
@@ -97,18 +118,22 @@ POST   /api/projects/:id/preview       POST /api/projects/:id/render      POST /
 POST   /api/projects/:id/export {preset?, options?}
 GET    /api/jobs[?project=&active=1]   GET  /api/jobs/:jobId[?wait=s]     DELETE /api/jobs/:jobId (also POST .../cancel)
 GET    /api/projects/:id/waveform      POST /api/projects/:id/still {t, width?, async?}
+GET    /api/projects/:id/versions      POST /api/projects/:id/versions {name?, from?}
+PATCH  /api/projects/:id/versions/:vid {name}   POST .../versions/:vid/activate   DELETE .../versions/:vid
+GET    /api/projects/:id/assets        POST /api/uploads   PATCH|HEAD|GET|DELETE /api/uploads/:uploadId
 GET    /media/:id/*                    WS   /api/events                   POST|GET|DELETE /mcp
 ```
 
 WebSocket messages: `{type:"hello", version, jobs}`, `{type:"job", job}`,
-`{type:"project", id, plan, source:"api"|"file", changed:"plan"|"edl"|"words"|"timeline"|"media"|"created", rev?, edl?, words?}`.
+`{type:"project", id, plan, source:"api"|"file", changed:"plan"|"edl"|"words"|"timeline"|"media"|"created"|"versions", rev, revs, version, versions?, edl?, words?}`.
 Send `{type:"ping"}` for a `{type:"pong"}`.
 
 ## MCP
 
 Tools: `list_projects, open_project, get_project, get_plan, set_plan, add_clip, update_clip, move_clip, remove_clip,
 set_settings, list_effects, list_templates, apply_template, list_music, get_transcript, set_words, set_edl, preview,
-render, still (image content), export, job_status, cancel_job, history, revert, undo, redo`.
+render, still (image content), export, job_status, cancel_job, list_versions, create_version, activate_version,
+rename_version, delete_version, history, revert, undo, redo`.
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`.
 Job tools return a job id at once; pass `wait: true` to block until done with MCP progress notifications.
 
