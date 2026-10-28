@@ -39,7 +39,8 @@ CARD_FX = ('noise', 'orbit', 'carousel-spin', 'place-in-grid', 'check-pills', 'p
 # reel-studio: effects whose graphics can be moved / scaled as one layer (clip params layer_x, layer_y, layer_scale):
 # everything they composite goes through comp/place (or the few direct writes that honour c.xf), camera moves and
 # full-frame looks they apply stay where they are
-LAYER_FX = ('kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs')
+LAYER_FX = ('kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs', 'todo', 'checklist',
+            'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph')
 
 
 def effect(name, desc):
@@ -901,7 +902,10 @@ def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=2
     """A glass panel made from whatever sits behind it. liquid=True (default since 27 Oct 2026) is see-through liquid
     glass: light blur, refraction bending the room at the rim (rounded-rect SDF, offset along the normal), a red/blue
     fringe and a specular edge lit from the top-left. liquid=False is the old frosted card."""
-    w, h = int(w), int(h); blur = blur or max(8, c.W // 40); x0, y0 = int(cx - w / 2), int(cy - h / 2)
+    w, h = int(w), int(h); blur = blur or max(8, c.W // 40)
+    xf = getattr(c, 'xf', None)                          # reel-studio: moved by the clip's layer transform: made from what is behind it there
+    if xf: cx, cy = cx * xf[0] + xf[1], cy * xf[0] + xf[2]
+    x0, y0 = int(cx - w / 2), int(cy - h / 2)
     if not liquid:
         pad = blur * 2
         xs = np.clip(np.arange(x0 - pad, x0 + w + pad), 0, c.W - 1); ys = np.clip(np.arange(y0 - pad, y0 + h + pad), 0, c.H - 1)

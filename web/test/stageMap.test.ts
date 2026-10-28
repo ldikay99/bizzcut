@@ -126,6 +126,12 @@ describe('other native positions', () => {
     const p = writeGesture(c, { ...IDENTITY, s: 1, sx: 0.5, sy: 2, pivot: [0.1, 0.4] }, ctx, box);
     expect(p).toEqual({ x: 0.1, y: 0.4, w: 0.4, h: 0.2 });
   });
+  it('pause & point: the label moves sideways', () => {
+    expect(writeGesture(mk('pause-point', 'overlay', { label_x: 0.72 }), moveGesture(-0.2, 0.3), ctx, box)).toEqual({ label_x: 0.52 });
+  });
+  it('settings toggles: above or below the head', () => {
+    expect(writeGesture(mk('apple-toggles', 'overlay'), moveGesture(0, 0.4), ctx, box)).toEqual({ pos: 'below' });
+  });
   it('progress bar snaps to the top or the bottom', () => {
     expect(writeGesture(mk('progress-bar', 'overlay'), moveGesture(0, -0.8), ctx, box)).toEqual({ pos: 'top' });
   });
@@ -141,6 +147,8 @@ describe('layer transform', () => {
   it('moves and scales the layer of effects without a position', () => {
     const c = mk('comment-box', 'overlay');
     expect(writeGesture(c, moveGesture(0.1, -0.05), ctx, box)).toEqual({ layer_x: 0.1, layer_y: -0.05 });
+    for (const fx of ['todo', 'checklist', 'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph'])
+      expect(writeGesture(mk(fx, 'overlay'), moveGesture(0, 0.1), ctx, box)).toEqual({ layer_x: 0, layer_y: 0.1 });
     // scaling about the frame centre is the layer scale itself
     expect(writeGesture(c, { ...IDENTITY, s: 2, pivot: [0.5, 0.5] }, ctx, box)).toEqual({ layer_x: 0, layer_y: 0, layer_scale: 2 });
   });

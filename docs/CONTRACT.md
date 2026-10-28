@@ -69,9 +69,11 @@ What a drag on the editor's player writes; the engine renders exactly the same (
   so edges only show when the video is shrunk below the frame on purpose. `null` removes it.
 - Effects with a position of their own are moved through it: `text` / `counter` `pos=custom` + `x`/`y` (+ `size`),
   `sticker` `anchor=custom` + `x`/`y` (+ `size`, `angle`), `callout` `target=point` + `x`/`y` (+ `size`), `tap` `x`/`y`,
-  `captions` `y` (+ `size`), `lower-third` `y` + `side`, `highlight-box` `x`/`y`/`w`/`h`, `progress-bar` `pos`.
+  `captions` `y` (+ `size`), `lower-third` `y` + `side`, `highlight-box` `x`/`y`/`w`/`h`, `progress-bar` and
+  `apple-toggles` `pos`, `pause-point` `label_x`.
 - Layer transform, effects with no position of their own (`kinetic`, `headline-box`, `comment-box`, `messages`,
-  `spotlight`, `reject-stamp`, `refs`; vendor/fx.py `LAYER_FX`): clip params `layer_scale` (default 1) and `layer_x`,
+  `spotlight`, `reject-stamp`, `refs`, `todo`, `checklist`, `tier-list`, `countdown-flip`, `lineup`, `scribble`,
+  `headline-wall`, `liquid-glass-graph`; vendor/fx.py `LAYER_FX`): clip params `layer_scale` (default 1) and `layer_x`,
   `layer_y` (default 0) scale everything the effect composites about the frame centre, then move it by fractions of
   the frame (`p' = s * (p - centre) + centre + (x W, y H)`). Camera moves and full-frame looks the effect applies stay
   in place; glass panels sample the frame where they land. Keyframes work on them like on any param.

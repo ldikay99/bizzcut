@@ -266,6 +266,17 @@ const MAP: Record<string, Mapping> = {
       return { x: r4(clamp(b.x0, 0, 1)), y: r4(clamp(b.y0, 0, 1)), w: r4(clamp(b.x1 - b.x0, 0.02, 1)), h: r4(clamp(b.y1 - b.y0, 0.01, 1)) };
     },
   },
+  'pause-point': {
+    // only the label moves (sideways); the arrow is redrawn from it to the face
+    caps: caps({ moveY: false, live: true }),
+    anchor: (o, ctx) => [num(o.label_x, 0.72), ctx.face[1] - ctx.face[2] * 2.2 * (ctx.W / ctx.H)],
+    write: (_o, a) => ({ label_x: r4(clamp(a[0], 0.1, 0.9)) }),
+  },
+  'apple-toggles': {
+    caps: caps({ moveX: false }),
+    anchor: (o) => [0.5, String(o.pos ?? 'above') === 'below' ? 0.75 : 0.3],
+    write: (_o, a) => ({ pos: a[1] < 0.5 ? 'above' : 'below' }),
+  },
   'progress-bar': {
     caps: caps({ moveX: false }),
     anchor: (o) => [0.5, String(o.pos ?? 'bottom') === 'top' ? 0.02 : 0.98],
@@ -314,7 +325,7 @@ const WHY: Record<string, string> = {
 /** effects laid out over the whole frame */
 const FULL = new Set(['cutaway', 'swipe', 'dot-reveal', 'split-headline', 'cover-star', 'split-screen', 'broll-split', 'reel-frame',
   'uninstall', 'timeline', 'place-in-grid', 'profile-wall', 'pastel-word', 'red-collage', 'led-sign', 'match-cut', 'backdrop-word',
-  'shortcut-rain', 'glass-widgets', 'check-pills', 'pause-point']);
+  'shortcut-rain', 'glass-widgets', 'check-pills']);
 
 function nameOf(c: Clip): string {
   return effectName(c.fx).name;

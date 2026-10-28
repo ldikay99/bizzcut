@@ -10,7 +10,8 @@ import type { Plan } from '../api/types';
 export type Affine = [number, number, number, number, number, number];
 
 /** vendor/fx.py LAYER_FX */
-export const LAYER_FX = new Set(['kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs']);
+export const LAYER_FX = new Set(['kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs', 'todo', 'checklist',
+  'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph']);
 
 export const LAYER_KEYS = ['layer_x', 'layer_y', 'layer_scale'] as const;
 

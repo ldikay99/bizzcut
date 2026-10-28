@@ -6,6 +6,8 @@ import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { RGBA } from '../raster';
+import type { Mat3 } from '../gl';
+import { mul } from '../gl';
 import { Img as RImg, alphaComposite, blurImg, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
 
 const INK = [22, 22, 24] as const;
@@ -249,6 +251,15 @@ export function liquidGlass(C: Frame, w: number, h: number, r: number, cx: numbe
   const tint = o.tint ?? [255, 255, 255];
   const x0 = Math.trunc(cx - w / 2);
   const y0 = Math.trunc(cy - h / 2);
+  // the clip's layer transform: the panel moves (and refracts the frame where it lands, like fx.glass with c.xf)
+  const xf = C.xf;
+  let M: Mat3 = [w, 0, x0, 0, h, y0];
+  let k = 1;
+  if (xf) {
+    k = Math.hypot(xf[0], xf[3]);
+    M = mul(xf, M);
+  }
+  if (C.rec) C.record(M);
   const bl = C.blurred(Math.max(3, blur * 0.3), 2);
   const gl = C.gl;
   const cur = C.materialize();
@@ -259,21 +270,27 @@ export function liquidGlass(C: Frame, w: number, h: number, r: number, cx: numbe
     gl.fx('liquid', LIQUID),
     {
       u_blur: bl.tex,
-      u_qsize: [w, h],
-      u_r: Math.max(2, r),
-      u_u: C.W / 2160,
+      u_qsize: [w * k, h * k],
+      u_r: Math.max(2, r) * k,
+      u_u: (C.W / 2160) * k,
       u_dark: o.dark ?? 0,
       u_tint: [(tint[0] / 255) * amt * 0.25, (tint[1] / 255) * amt * 0.25, (tint[2] / 255) * amt * 0.25],
       u_alpha: ((o.alpha ?? 240) / 255) * fade,
       u_mGain: 0,
     },
-    [w, 0, x0, 0, h, y0],
+    M,
     undefined,
     'over',
   );
   C.release(bl);
   if (tmp) {
+    // the panel is already where the transform puts it: lay it down as is
+    const rec = C.rec;
+    C.xf = null;
+    C.rec = null;
     C.quad(tmp, [C.W, 0, 0, 0, C.H, 0], { mode: 1 });
+    C.xf = xf;
+    C.rec = rec;
     C.release(tmp);
   }
 }

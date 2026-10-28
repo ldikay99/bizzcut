@@ -86,6 +86,17 @@ class LayerTransformTest(unittest.TestCase):
         dx = 0.2 * W
         self.assertAlmostEqual(b[0] - a[0], dx, delta=2); self.assertAlmostEqual(b[1], a[1], delta=1)
 
+    def test_glass_panel_follows(self):
+        """checklist builds a glass card from the frame behind it: moved, the card moves (and samples where it lands)."""
+        clip = {'fx': 'checklist', 'start': 0, 'end': 4}
+        def draw(extra):
+            c = flat_ctx(0.0); c.img[:, :, 2] = np.linspace(0, 1, W, dtype=np.float32)[None, :]; before = c.img.copy()
+            fxs = R.make_fxs([dict(clip, **extra)], 30); R.apply_fx(c, fxs, 3.0)
+            diff = np.abs(c.img - before).sum(axis=2) > 0.05
+            ys, xs = np.nonzero(diff[:, :]); return ys.min(), ys.max()
+        (a0, a1), (b0, b1) = draw({}), draw({'layer_y': -0.1})
+        self.assertAlmostEqual(b1 - a1, -0.1 * H, delta=4)
+
     def test_messages_glass_follows(self):
         """messages writes its glass straight into the frame: it moves with the bubbles."""
         clip = {'fx': 'messages', 'start': 0, 'end': 3, 'text': 'one|two'}
