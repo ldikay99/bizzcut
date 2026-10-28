@@ -8,6 +8,7 @@ import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, alphaComposite, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { PyRandom } from '../pyrandom';
 import { items } from './cards';
 
 const CREAM = [244, 233, 216] as const;
@@ -237,6 +238,103 @@ register({
       if (C.lt < t0) return;
       const k = easeBack((C.lt - t0) / 0.3);
       C.place(tiles![i], x, y + (1 - k) * 40, 0.5 + 0.5 * k, r, clamp((C.lt - t0) / 0.1) * out, true);
+    });
+  },
+});
+
+// ---------- phone-fan ----------
+/** fx.lines_fit: shrink by 6% steps until the widest line fits */
+function linesFit(lines: string[], maxW: number, kind: 'uib', start: number): number {
+  let size = start;
+  while (size > 10 && Math.max(...lines.map((l) => F(kind, size).getlength(l))) > maxW) size = Math.trunc(size * 0.94);
+  return size;
+}
+
+function phoneImg(card: Img, pw: number, ph: number): Img {
+  const im = rrect(pw, ph, pw * 0.16, [14, 14, 16, 255]);
+  // scr.crop of the centred (pw - 10) x (ph - 10) window, 6 px above centre
+  const x0 = Math.trunc((card.w - (pw - 10)) / 2);
+  const y0 = Math.trunc((card.h - (ph - 10)) / 2) - 6;
+  im.g.save();
+  im.g.beginPath();
+  im.g.rect(5, 5, pw - 10, ph - 10);
+  im.g.clip();
+  im.g.drawImage(card.c, 5 - x0, 5 - y0);
+  im.g.restore();
+  roundedRect(im.g, [pw * 0.36, ph * 0.025, pw * 0.64, ph * 0.045], pw * 0.03, [0, 0, 0, 255]);
+  return shadowed(im, 14, 8, 120);
+}
+
+register({
+  name: 'phone-fan',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const al = clamp((e.d - C.lt) / 0.2);
+    const lines = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '22 effects.|zero editing apps.').split('|');
+    let S = st.get('sz') as number | undefined;
+    if (S === undefined) st.set('sz', (S = linesFit(lines, W * 0.84, 'uib', Math.trunc(W * 0.08))));
+    let y = Math.max(H * 0.06, C.fy - C.fw * 1.3 - S * 1.3 * lines.length);
+    lines.forEach((ln, j) => {
+      const kj = clamp((C.lt - 0.05 - 0.1 * j) / 0.18);
+      const last = j === lines.length - 1;
+      let t = st.get(`t${j}`) as Img | undefined;
+      if (!t) st.set(`t${j}`, (t = textImg(ln, S!, 'uib', last ? [16, 16, 18] : [255, 255, 255], 0, [22, 22, 24], last ? 0 : 9)));
+      if (last) {
+        let box = st.get('box') as Img | undefined;
+        if (!box) st.set('box', (box = rrect(t.w - S! * 0.15, S! * 1.22, S! * 0.08, [255, 255, 255, 255])));
+        C.comp(box, W / 2 - (t.w - S! * 0.15) / 2, y, al * kj, false, true);
+      }
+      C.place(t, W / 2, y + S! * 0.6, 1, 0, al * kj, false, true);
+      y += S! * 1.3;
+    });
+    const pw = Math.trunc(W * 0.23);
+    const ph = Math.trunc(pw * 2.0);
+    let phones = st.get('ph') as Img[] | undefined;
+    if (!phones) {
+      const cards = cardsOf(C, e, st, pw - 10);
+      if (!cards) return;
+      st.set('ph', (phones = [0, 1, 2, 3].map((i) => phoneImg(cards[i % cards.length], pw, ph))));
+    }
+    const cx = (W / 2) * 0.5 + C.fx * 0.5;
+    const cy = Math.min(Math.max(C.fy + C.fw * 1.1 + ph / 2, H * 0.62), H - ph * 0.42);
+    [-1.5, -0.5, 0.5, 1.5].forEach((o, i) => {
+      const q = easeBack((C.lt - 0.2 - 0.06 * i) / 0.4);
+      C.place(phones![i], cx + o * W * 0.19 * q, cy + o * o * W * 0.025 * q, 0.9, -o * 11 * q, al * clamp((C.lt - 0.2) / 0.1), false, true);
+    });
+  },
+});
+
+// ---------- shortcut-rain ----------
+function keyCap(k: string, ks: number): Img {
+  const f = F('mono', ks * 0.36);
+  const w = Math.max(ks, Math.trunc(f.getlength(k) + ks * 0.5));
+  const im = rrect(w, ks, ks * 0.18, [190, 190, 198, 255]);
+  alphaComposite(im, rrect(w - 8, ks - 14, ks * 0.16, [246, 246, 248, 255]), 4, 3);
+  f.draw(im.g, w / 2, ks * 0.44, k, 'rgb(22,22,24)', 'mm');
+  return shadowed(im, 8, 6, 100);
+}
+
+register({
+  name: 'shortcut-rain',
+  draw(C, e, st) {
+    const keys = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : 'cmd|/|C|V|Z|esc|tab|shift|enter|opt').split('|');
+    const ks = Math.trunc(C.W * 0.1);
+    let caps = st.get('caps') as Img[] | undefined;
+    if (!caps) st.set('caps', (caps = keys.map((k) => keyCap(k, ks))));
+    let parts = st.get('p') as [number, number, number, number, number][] | undefined;
+    if (!parts) {
+      parts = [];
+      const n = Math.trunc(num(e, 'count', 26));
+      for (let i = 0; i < n; i++)
+        parts.push([new PyRandom(i).random(), new PyRandom(i + 99).random() * Math.max(0.1, e.d - 0.8), 0.45 + 0.4 * new PyRandom(i + 7).random(), new PyRandom(i + 3).uniform(-25, 25), new PyRandom(i + 5).uniform(-60, 60)]);
+      st.set('p', parts);
+    }
+    const a = clamp((e.d - C.lt) / 0.2);
+    parts.forEach(([x, t0, v, r0, w], i) => {
+      if (C.lt < t0) return;
+      const y = -ks + (C.lt - t0) * v * C.H;
+      C.place(caps![i % caps!.length], C.W * (0.04 + 0.92 * x), y, 0.75 + 0.35 * v, r0 + w * (C.lt - t0), a, true);
     });
   },
 });
