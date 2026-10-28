@@ -9,7 +9,8 @@ import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
 import type { RGBA } from '../raster';
-import { Img as RImg, alphaComposite, ellipse, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { faceChip } from './social';
 import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
 import { items } from './cards';
@@ -576,5 +577,128 @@ register({
       const q = easeInout((C.lt - (t0 - 0.12)) / 0.2);
       C.place(cu, px + (tx - px) * q + ph * 0.3 + cu.w / 2, py + (ty - py) * q + ph * 0.1 + cu.h / 2, 1, 0, al);
     }
+  },
+});
+
+// ---------- profile-wall ----------
+/** fx.glass (liquid): light blur of what is behind, refraction at the rim, red/blue fringe, top-left specular edge */
+const LIQUID = `
+uniform sampler2D u_blur;
+uniform vec2 u_size;
+uniform vec2 u_org;
+uniform float u_r;
+uniform float u_u;
+uniform float u_amt;
+uniform float u_dark;
+uniform vec3 u_tint;
+uniform float u_alpha;
+uniform vec3 u_face;
+void main() {
+  vec2 p = v_q * u_size - 0.5;
+  vec2 h = u_size * 0.5;
+  vec2 q = abs(p - h) - (h - u_r);
+  float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_r;
+  float d = max(-sdf, 0.0) / u_u;
+  vec2 nv = p - h;
+  vec2 n = nv / (length(nv) + 1e-3);
+  float k = (70.0 * exp(-d / 14.0) + 34.0 * exp(-d / 70.0) + 10.0 * exp(-d / 260.0)) * u_u;
+  vec3 c;
+  c.r = texture(u_blur, (u_org + p + n * k * 1.10) / u_eng).r;
+  c.g = texture(u_blur, (u_org + p + n * k) / u_eng).g;
+  c.b = texture(u_blur, (u_org + p + n * k * 0.90) / u_eng).b;
+  c = c * (1.0 - u_dark * 0.3) * 0.9 + u_tint * u_amt * 0.25 + 0.05 * (1.0 - 0.30 * (p.y / u_size.y)) - 0.04;
+  float spec = exp(-d / 5.0) * clamp(0.55 - 0.45 * (n.x * 0.6 + n.y * 0.8), 0.0, 1.0);
+  c = clamp(c + spec * 0.85 + exp(-d / 30.0) * 0.10, 0.0, 1.0);
+  float a = clamp(0.5 - sdf, 0.0, 1.0) * (240.0 / 255.0) * u_alpha;
+  vec2 fd = (v_px - u_face.xy) / vec2(u_face.z * 0.95, u_face.z * 1.35);
+  a *= 1.0 - clamp((1.2 - dot(fd, fd)) / 0.3, 0.0, 1.0) * matteAt(v_px);
+  o = vec4(c * a, a);
+}`;
+
+/** liquid glass panel of w x h made from the picture around (cx, cy), drawn at (cx, cy + dy) with a face guard */
+function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: number, dy: number, alpha: number, tint: readonly number[], amt: number) {
+  w = Math.trunc(w);
+  h = Math.trunc(h);
+  const x0 = Math.trunc(cx - w / 2);
+  const y0 = Math.trunc(cy - h / 2);
+  const blur = Math.max(8, Math.trunc(C.W / 40));
+  const bl = C.blurred(Math.max(3.0, blur * 0.3), 2);
+  const gl = C.gl;
+  const cur = C.materialize();
+  const X = Math.round(cx - w / 2);
+  const Y = Math.round(cy + dy - h / 2);
+  const hasMatte = C.hasMatte; // builds the matte (its own target) before ours is bound
+  const mu = { u_matte: C.matteTex, u_mM: C.matte.M, u_mRect: C.matte.rect, u_mGain: hasMatte ? C.matte.gain : 0, u_mWrap: C.matte.wrap };
+  gl.bindTarget(cur);
+  gl.draw(
+    gl.fx('liquid-glass', LIQUID),
+    { u_blur: bl.tex, u_size: [w, h], u_org: [x0, y0], u_r: Math.max(2, r), u_u: C.W / 2160, u_amt: amt, u_dark: 0, u_tint: [tint[0] / 255, tint[1] / 255, tint[2] / 255], u_alpha: alpha, u_face: [C.fx, C.fy, C.fw], ...mu },
+    [w, 0, X, 0, h, Y],
+    undefined,
+    'over',
+  );
+  C.release(bl);
+}
+
+function profileWallImg(src: ImageBitmap[], W: number, H: number): Img {
+  const pw = Math.trunc(W * 0.92);
+  const ph = Math.trunc(H * 0.36);
+  const im = rrect(pw, ph, W * 0.035, [16, 16, 18, 240]);
+  const f = F('uim', W * 0.032);
+  ['Posts', 'Reels', 'Tagged'].forEach((tb, j) => {
+    const x = pw * (0.2 + 0.3 * j);
+    f.draw(im.g, x, ph * 0.06, tb, j === 1 ? 'rgb(255,255,255)' : 'rgb(130,130,136)', 'mm');
+    if (j === 1) rect(im.g, [x - pw * 0.08, ph * 0.1, x + pw * 0.08, ph * 0.1 + 4], [255, 255, 255, 255]);
+  });
+  const gr = thumbGrid(src, 4, 2, Math.trunc(pw * 0.225), Math.trunc(pw * 0.012), 0, false);
+  alphaComposite(im, gr, Math.trunc((pw - gr.w) / 2), Math.trunc(ph * 0.14));
+  return shadowed(im, 20, 10, 110);
+}
+
+register({
+  name: 'profile-wall',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const al = clamp((e.d - C.lt) / 0.2);
+    let wl = st.get('wall') as Img | undefined;
+    if (!wl) {
+      const src = sources(C, e);
+      if (src && src.length) st.set('wall', (wl = profileWallImg(src, W, H)));
+    }
+    if (wl) C.place(wl, W / 2, H * 0.04 + wl.h / 2, 0.94 + 0.06 * easeOut(C.lt / 0.35), 0, al * clamp(C.lt / 0.15), true);
+    const cw = Math.trunc(W * 0.76);
+    const chh = Math.trunc(W * 0.25);
+    const cy = Math.min(H * 0.86, C.fy + C.fw * 2.6);
+    const dy = (1 - easeOut((C.lt - 0.05) / 0.3)) * H * 0.1;
+    const a = al * clamp((C.lt - 0.05) / 0.12);
+    if (a <= 0) return;
+    liquidGlass(C, cw, chh, chh * 0.18, W / 2, cy, dy, a, [12, 12, 14], 0.5);
+    // the panel's text, avatar and button (redrawn only when the counter, the swap or the button change)
+    const target = Math.trunc(num(e, 'count', 197000));
+    const n = Math.trunc(target * easeOut((C.lt - 0.2) / 0.8));
+    const swap = clamp((C.lt - 1.15) / 0.2);
+    const on = C.lt >= e.d * 0.7;
+    const key = `${n}|${swap.toFixed(3)}|${on}`;
+    let ov = st.get('ov') as Img | undefined;
+    if (!ov || st.get('ovk') !== key) {
+      const av = faceChip(C, e, st, chh * 0.3);
+      if (!ov) ov = new RImg(cw, chh);
+      const g = ov.g;
+      g.clearRect(0, 0, cw, chh);
+      ov.version++;
+      const big = F('uib', chh * 0.3);
+      const s = (k: string, d: string) => (e.o[k] !== undefined && e.o[k] !== null ? String(e.o[k]) : d);
+      if (swap < 1) big.draw(g, cw / 2, chh * 0.33, n.toLocaleString('en-US'), `rgba(255,255,255,${(Math.trunc(255 * (1 - swap)) / 255).toFixed(4)})`, 'mm');
+      if (swap > 0) big.draw(g, cw / 2, chh * 0.33, s('label', 'views'), `rgba(255,255,255,${(Math.trunc(255 * swap) / 255).toFixed(4)})`, 'mm');
+      if (av) alphaComposite(ov, av, Math.trunc(chh * 0.14), Math.trunc(chh * 0.58));
+      F('uib', chh * 0.09).draw(g, chh * 0.52, chh * 0.68, s('name', 'yourhandle'), 'rgb(255,255,255)', 'lm');
+      F('uim', chh * 0.075).draw(g, chh * 0.52, chh * 0.8, s('sub', 'top reel'), 'rgb(170,170,176)', 'lm');
+      roundedRect(g, [cw - chh * 0.95, chh * 0.62, cw - chh * 0.14, chh * 0.86], chh * 0.12, on ? [60, 60, 66, 255] : [255, 255, 255, 255]);
+      F('uib', chh * 0.08).draw(g, cw - chh * 0.545, chh * 0.74, on ? 'Following' : 'Follow', on ? 'rgb(255,255,255)' : 'rgb(16,16,18)', 'mm');
+      st.set('ov', ov);
+      st.set('ovk', av ? key : '');
+    }
+    C.place(ov, W / 2, cy + dy, 1, 0, a, false, true);
   },
 });
