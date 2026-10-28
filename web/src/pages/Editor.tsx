@@ -99,11 +99,12 @@ export default function Editor({ id }: { id: string }) {
       <ErrorBoundary name="Top bar">
         <TopBar />
       </ErrorBoundary>
+      {/* the library spans the full height on the left, next to the player and the timeline */}
+      <ErrorBoundary name="Library">
+        <LeftPanel withInspector={lay.compact} />
+      </ErrorBoundary>
+      <Resizer axis="x" value={lay.leftW} min={lay.compact ? 260 : 220} max={lay.leftMax} onChange={(v) => set({ leftW: v })} />
       <div className="editor-main">
-        <ErrorBoundary name="Library">
-          <LeftPanel withInspector={lay.compact} />
-        </ErrorBoundary>
-        <Resizer axis="x" value={lay.leftW} min={lay.compact ? 260 : 220} max={lay.leftMax} onChange={(v) => set({ leftW: v })} />
         <ErrorBoundary name="Player">
           <Player />
         </ErrorBoundary>

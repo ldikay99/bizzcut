@@ -5,18 +5,43 @@
   min-height: 560px;
   display: grid;
   grid-template-rows: 44px minmax(240px, 1fr) 5px var(--tl-h);
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: var(--left-w) 5px minmax(0, 1fr);
   background: var(--bg);
+}
+/* top bar across; library + its resizer down the whole left side; player/inspector, resizer, timeline on the right */
+.editor > .topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.editor > .left-panel {
+  grid-column: 1;
+  grid-row: 2 / -1;
+}
+.editor > .resizer-x {
+  grid-column: 2;
+  grid-row: 2 / -1;
+}
+.editor > .editor-main {
+  grid-column: 3;
+  grid-row: 2;
+}
+.editor > .resizer-y {
+  grid-column: 3;
+  grid-row: 3;
+}
+.editor > .timeline {
+  grid-column: 3;
+  grid-row: 4;
 }
 .editor-main {
   display: grid;
-  grid-template-columns: var(--left-w) 5px minmax(360px, 1fr) 5px var(--right-w);
+  grid-template-columns: minmax(360px, 1fr) 5px var(--right-w);
   min-height: 0;
   min-width: 0;
   overflow: hidden;
 }
 .editor.compact .editor-main {
-  grid-template-columns: var(--left-w) 5px minmax(360px, 1fr);
+  grid-template-columns: minmax(360px, 1fr);
 }
 #root {
   overflow: auto;
