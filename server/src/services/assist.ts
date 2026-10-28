@@ -189,7 +189,7 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
             errors.push({ op: i, clipId: c.id, ...to.problem });
             return;
           }
-          c = to.spec ? swapEffect(c, idx.get(c.fx), to.spec) : { ...c, fx: op.fx };
+          c = to.spec ? swapEffect(c, idx.get(c.fx), to.spec, plan) : { ...c, fx: op.fx };
         }
         if (op.start !== undefined) c.start = roundTime(Number(op.start));
         if (op.end !== undefined) c.end = roundTime(Number(op.end));
@@ -232,7 +232,7 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
           errors.push({ op: i, clipId: old.id, ...(to.problem ?? { path: 'fx', msg: 'swap needs fx' }) });
           return;
         }
-        let c = swapEffect(old, idx.get(old.fx), to.spec);
+        let c = to.spec.name === old.fx ? { ...old } : swapEffect(old, idx.get(old.fx), to.spec, plan); // the same effect: only preset / params apply
         if (op.preset) {
           const pr = findPreset(to.spec, op.preset);
           if (pr.problem) errors.push({ op: i, clipId: old.id, ...pr.problem });

@@ -377,6 +377,8 @@ export function checkClip(input: Clip, ctx: CheckContext, opts: CheckOptions = {
   if (clip.track !== undefined && clip.track !== null && clip.track !== '') {
     if (!(TRACKS as readonly string[]).includes(String(clip.track))) {
       out.errors.push({ path: 'track', msg: `unknown lane "${clip.track}"${mean(didYouMean(String(clip.track), TRACKS))}`, hint: `lanes: ${TRACKS.join(', ')}; leave it out to use the effect's lane (${spec.track})` });
+    } else if (strict && clip.track !== spec.track && (SWAP_LANES[String(clip.track)] ?? []).includes(spec.track)) {
+      out.warnings.push({ path: 'track', msg: `${spec.name} sits on the "${clip.track}" lane (its own lane is "${spec.track}")` });
     } else if (strict && clip.track !== spec.track) {
       soft({ path: 'track', msg: `${spec.name} belongs on the "${spec.track}" lane, not "${clip.track}"`, hint: 'leave track out (the effect lane is used)' });
     }
@@ -548,34 +550,116 @@ export function applyPreset(clip: Clip, preset: Preset, spec: EffectSpec | undef
   return next;
 }
 
+/** lanes whose effects a clip can be swapped between in the editor (titles and overlays trade places) */
+const SWAP_LANES: Record<string, string[]> = { overlay: ['overlay', 'text'], text: ['overlay', 'text'] };
+/** UI-only key holding content of earlier effects of a swapped clip that its current effect has no param for (JSON) */
+export const KEPT_KEY = '_kept';
+/** params named like a common one but meaning something only that effect understands: they never carry over */
+const OWN_MEANING = new Set([
+  'glass-widgets:text', 'glass-widgets:title', 'glass-widgets:label', 'glass-widgets:sub', 'shortcut-rain:text', 'reel-frame:text',
+  'lineup:text', 'lower-third:title', 'messages:title', 'profile-wall:label', 'headline-wall:label',
+]);
+
+/** what a content param means across effects: the same key and type, unless the param is the effect's own */
+function contentRole(fx: string, p: ParamSpec): string {
+  if (OWN_MEANING.has(`${fx}:${p.key}`)) return `${fx}:${p.key}`;
+  return p.type === 'text' ? p.key : `${p.key}/${p.type}`;
+}
+
+function readKept(v: unknown): Record<string, string | number> {
+  if (typeof v !== 'string' || !v) return {};
+  try {
+    const o = JSON.parse(v) as unknown;
+    if (!isObj(o)) return {};
+    const out: Record<string, string | number> = {};
+    for (const [k, x] of Object.entries(o)) if (typeof x === 'string' || typeof x === 'number') out[k] = x;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+const truthy = (v: unknown) => (typeof v === 'boolean' ? v : !['0', '', 'false', 'no', 'off', 'none', 'null'].includes(String(v ?? '').trim().toLowerCase()));
+
+/** two param values the effect reads the same way (web/src/model/presets.ts sameValue) */
+function sameValue(a: unknown, b: unknown, type?: string): boolean {
+  const unset = (v: unknown) => v === null || v === undefined || v === '';
+  if (unset(a) || unset(b)) return unset(a) && unset(b);
+  if (type === 'bool' || typeof a === 'boolean' || typeof b === 'boolean') return truthy(a) === truthy(b);
+  const na = Number(a);
+  const nb = Number(b);
+  if ((type === 'int' || type === 'float' || typeof a === 'number' || typeof b === 'number') && Number.isFinite(na) && Number.isFinite(nb)) return Math.abs(na - nb) < 1e-6;
+  if (type === 'color') return String(a).replace(/^#/, '').toLowerCase() === String(b).replace(/^#/, '').toLowerCase();
+  return String(a) === String(b);
+}
+
+/** "row::meta" lines read as plain rows by effects that have no meta column */
+function adaptContent(v: string | number, from: ParamSpec | undefined, to: ParamSpec): string | number {
+  if (typeof v !== 'string' || !from?.help?.includes('::') || to.help?.includes('::')) return v;
+  return v
+    .split('|')
+    .map((line) => line.split('::')[0]!.trim())
+    .join('|');
+}
+
+/** lane after a swap: the new effect's own lane when the clip sat in the old effect's own lane (titles <-> overlays, as
+ *  the editor), unless that lane is locked; an effect of an unrelated lane (only possible here, not in the editor)
+ *  takes its own lane */
+function swapLane(clip: Clip, from: EffectSpec | undefined, to: EffectSpec, plan?: Plan): string {
+  const cur = String(clip.track ?? from?.track ?? to.track);
+  if (to.track === cur) return cur;
+  const pair = SWAP_LANES[cur];
+  const target = !pair || !pair.includes(to.track) ? to.track : !from || from.track === cur ? to.track : cur;
+  const tracks = isObj(plan?.tracks) ? (plan!.tracks as Record<string, unknown>) : {};
+  const flags = tracks[target];
+  return target !== cur && isObj(flags) && truthy(flags.lock) ? cur : target;
+}
+
 /**
- * The clip turned into effect `to` (docs/CONTRACT.md swap rules): id, timing, enabled, `_` keys, opacity / fades, sfx keys,
- * opacity keyframes and the content params both effects share (same type) are kept; style params are dropped. Another
- * lane's effect moves the clip to that lane.
+ * The clip turned into effect `to`, with the editor's rules (docs/CONTRACT.md, web/src/model/presets.ts swapEffect):
+ * id, timing, enabled, `_` keys, opacity / fades, sfx keys and opacity keyframes are kept; content (words, media, times)
+ * moves to the new effect's param of the same meaning, params whose name means something else there never carry over,
+ * content it has no param for waits in `_kept` for a later swap; sample content (the old default), style params and
+ * unknown leftovers are dropped. Lane: see swapLane.
  */
-export function swapEffect(clip: Clip, from: EffectSpec | undefined, to: EffectSpec): Clip {
-  const next: Clip = { id: clip.id, track: to.track, fx: to.name, start: clip.start, end: clip.end } as Clip;
+export function swapEffect(clip: Clip, from: EffectSpec | undefined, to: EffectSpec, plan?: Plan): Clip {
+  const next: Clip = { id: clip.id, track: swapLane(clip, from, to, plan), fx: to.name, start: clip.start, end: clip.end } as Clip;
   if (clip.enabled !== undefined) next.enabled = clip.enabled;
-  const toKeys = new Map(to.params.map((p) => [p.key, p]));
+  const pool = readKept(clip[KEPT_KEY]);
+  const origin = new Map<string, ParamSpec>();
+  const param = (spec: EffectSpec | undefined, k: string) => spec?.params.find((x) => x.key === k);
   for (const [k, v] of Object.entries(clip)) {
-    if (k in next || v === undefined) continue;
+    if (k in next || k === KEPT_KEY || v === undefined) continue;
     if (isUiKey(k) || KEEP_ON_SWAP.has(k)) next[k] = v;
     else if (k === 'keyframes' && isObj(v)) {
       if (Array.isArray(v.opacity)) next.keyframes = { opacity: v.opacity };
-    } else {
-      const p = toKeys.get(k);
-      const old = from?.params.find((x) => x.key === k);
-      if (p && CONTENT_TYPES.has(p.type) && (!old || old.type === p.type)) next[k] = v;
+    } else if (v !== null && typeof v !== 'object' && v !== '') {
+      const old = param(from, k);
+      if (from && (!old || !CONTENT_TYPES.has(old.type))) continue; // a style param, or a leftover the old effect does not read
+      if (old && sameValue(v, old.default ?? null, old.type)) continue; // its sample content
+      const p = old ?? param(to, k);
+      if (!p || !CONTENT_TYPES.has(p.type)) continue;
+      const role = contentRole(from?.name ?? clip.fx, p);
+      pool[role] = typeof v === 'boolean' ? (v ? '1' : '0') : (v as string | number);
+      origin.set(role, p);
     }
   }
+  for (const p of to.params) {
+    if (!CONTENT_TYPES.has(p.type)) continue;
+    const role = contentRole(to.name, p);
+    if (!(role in pool)) continue;
+    next[p.key] = adaptContent(pool[role]!, origin.get(role), p);
+    delete pool[role];
+  }
+  if (Object.keys(pool).length) next[KEPT_KEY] = JSON.stringify(pool);
   return next;
 }
 
-/** Effects a clip can be swapped to in place (same lane), best ones first. */
+/** Effects a clip can be swapped to in place (its lane; titles and overlays both ways), best ones first. */
 export function swapTargets(spec: EffectSpec, cat: Catalog | null): string[] {
   const rank = (s: EffectSpec) => ({ recommended: 0, ok: 1, sparingly: 2, rejected: 3 })[String(s.status ?? 'ok')] ?? 1;
   return (cat?.effects ?? [])
-    .filter((e) => e.track === spec.track && e.name !== spec.name)
+    .filter((e) => (SWAP_LANES[spec.track] ?? [spec.track]).includes(e.track) && e.name !== spec.name)
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
     .map((e) => e.name);
 }

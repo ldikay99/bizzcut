@@ -86,8 +86,13 @@ off-cut transitions into warnings. Problems already in a clip before an update (
 `dry_run: true` checks without saving. Without the engine catalog (fallback) only effect names are checked.
 
 `move` (and `move_clip`, `POST .../clips/:clipId/move`) shifts the clip's absolute time params (`at`, `times`,
-`ticks`) with it. `swap` keeps id, timing, enabled, name, opacity / fades, sound keys and the content params both
-effects share, drops the old style params, and moves the clip to the new effect's lane.
+`ticks`) with it. `swap` (and `update_clip` with a new `fx`) follows the editor's swap rules (docs/CONTRACT.md):
+id, timing, enabled, name, opacity / fades, sound keys and opacity keyframes stay; content (text, title, labels,
+images, times) moves to the new effect's param of the same meaning, params whose name means something else there
+(an app name, a big number) never carry over, content the new effect cannot use waits in the UI-only `_kept` and
+comes back on a later swap; sample content, style params and unknown leftovers are dropped. Titles and overlays
+trade lanes (unless the clip was placed in the other lane on purpose or the target lane is locked); an effect of an
+unrelated lane takes its own lane.
 
 ## Editorial rules (the user's)
 - The hook (first ~6 s) is the strongest part: show examples of what is coming (`refs` mode push live 1 with `@t`

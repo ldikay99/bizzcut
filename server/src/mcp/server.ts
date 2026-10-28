@@ -346,8 +346,9 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Swap the effect of a clip',
       description:
-        'Turn a clip into another effect in place (e.g. whip -> zoom-through, text -> kinetic): id, timing, enabled, name, opacity / fades, sound keys and the content params both effects share (at, text, images...) are kept; ' +
-        'the old style params are dropped so the new effect starts from its defaults. Optional preset (list_presets) and params on top. describe_effect "swap_to" lists effects of the same lane.',
+        'Turn a clip into another effect in place, like the editor (e.g. whip -> zoom-through, spotlight -> comment-box): id, timing, enabled, name, opacity / fades and sound keys stay; ' +
+        'content (text, title, labels, images, times, at) moves to the param of the new effect with the same meaning, content it cannot use waits in `_kept` and comes back on a later swap; ' +
+        'sample content and the old style params are dropped so the new effect starts from its defaults. Titles and overlays trade lanes. Optional preset (list_presets) and params on top. describe_effect "swap_to" lists the targets.',
       inputSchema: { id: projectId, clipId, fx: z.string().describe('the new effect'), preset: z.string().optional(), params: params.optional(), ...checks, base_rev: baseRev },
     },
     safe(async ({ id, clipId: cid, fx, preset, params: ps, force, snap, base_rev }: { id: string; clipId: string; fx: string; preset?: string; params?: Record<string, unknown>; force?: boolean; snap?: boolean; base_rev?: number | null }) =>
