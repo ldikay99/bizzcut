@@ -235,17 +235,25 @@ function readBody(res: http.IncomingMessage, max: number, signal: AbortSignal): 
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
+    let settled = false;
+    const fail = (e: HttpError) => {
+      if (settled) return;
+      settled = true;
+      reject(e);
+      res.destroy();
+    };
     res.on('data', (c: Buffer) => {
+      if (settled) return;
       total += c.length;
-      if (total > max) {
-        res.destroy();
-        reject(new HttpError(413, `file too large (more than ${max} bytes)`));
-        return;
-      }
+      if (total > max) return fail(new HttpError(413, `file too large (more than ${max} bytes)`));
       chunks.push(c);
     });
-    res.on('end', () => resolve(Buffer.concat(chunks)));
-    res.on('error', (e) => reject(signal.aborted ? new HttpError(504, 'download timed out') : new HttpError(502, `download interrupted: ${e.message}`)));
-    res.on('aborted', () => reject(new HttpError(502, 'download interrupted')));
+    res.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks));
+    });
+    res.on('error', (e) => fail(signal.aborted ? new HttpError(504, 'download timed out') : new HttpError(502, `download interrupted: ${e.message}`)));
+    res.on('aborted', () => fail(new HttpError(502, 'download interrupted')));
   });
 }
