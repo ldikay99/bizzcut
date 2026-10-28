@@ -7,7 +7,7 @@ import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, ellipse, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { items } from './cards';
 
@@ -336,5 +336,63 @@ register({
       const y = -ks + (C.lt - t0) * v * C.H;
       C.place(caps![i % caps!.length], C.W * (0.04 + 0.92 * x), y, 0.75 + 0.35 * v, r0 + w * (C.lt - t0), a, true);
     });
+  },
+});
+
+// ---------- broll-split ----------
+const pop = (C: Frame, t0: number, dur = 0.3) => (C.lt > t0 ? easeBack((C.lt - t0) / dur) : 0);
+
+function priceTag(s: string, W: number): Img {
+  const tag = textImg(s, W * 0.06, 'uib', [16, 16, 18]);
+  const tw = Math.trunc(tag.w + W * 0.11);
+  const th = Math.trunc(tag.h * 1.25);
+  const im = new RImg(tw, th);
+  const n = th * 0.5;
+  polygon(im.g, [[0, th / 2], [n, 0], [tw, 0], [tw, th], [n, th]], [255, 255, 255, 255]);
+  ellipse(im.g, [n * 0.55, th / 2 - n * 0.16, n * 0.87, th / 2 + n * 0.16], [200, 200, 205, 255]);
+  alphaComposite(im, tag, Math.trunc(n * 1.05), Math.trunc((th - tag.h) / 2));
+  return shadowed(im, 12, 6, 110);
+}
+
+register({
+  name: 'broll-split',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const k = easeOut(C.lt / 0.3) * clamp((e.d - C.lt) / 0.2);
+    const al = clamp((e.d - C.lt) / 0.2);
+    C.shift((H * 0.72 - C.fy) * k);
+    const sh = Math.trunc(H * 0.5 * k);
+    if (sh > 2) {
+      let pic = st.get('pic') as Img | undefined;
+      if (!pic) {
+        const src = sources(C, e);
+        if (src && src.length) {
+          const b = src[Math.trunc(num(e, 'pick', 0)) % src.length];
+          pic = new RImg(b.width, b.height);
+          pic.g.drawImage(b, 0, 0);
+          st.set('pic', pic);
+        }
+      }
+      if (pic) {
+        const z = 1.0 + 0.06 * clamp(C.lt / e.d);
+        const tw = Math.trunc(W * z);
+        const th = Math.trunc(H * 0.5 * z);
+        const s = Math.max(tw / pic.w, th / pic.h);
+        const iw = Math.trunc(pic.w * s) + 1;
+        const ih = Math.trunc(pic.h * s) + 1;
+        const l = Math.trunc((iw - W) / 2);
+        const t = Math.trunc((ih - H * 0.5) * 0.35);
+        const half = Math.trunc(H * 0.5);
+        // the bottom `sh` rows of the half-frame crop slide in from the top
+        C.quad(C.S.texOf(pic), [W, 0, 0, 0, sh, 0], { UV: [W / iw, 0, l / iw, 0, sh / ih, (t + half - sh) / ih] });
+      }
+      const m = C.matte;
+      m.rect = [m.rect[0], Math.max(m.rect[1], sh), m.rect[2], m.rect[3]];
+      C.fill(0, Math.max(0, sh - 3), W, sh + 3, [255, 255, 255]);
+    }
+    let tag = st.get('tag') as Img | undefined;
+    if (!tag) st.set('tag', (tag = priceTag(e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '4 hrs  →  4 min', W)));
+    C.place(tag, W * 0.66, H * 0.39 * k, 0.5 + 0.5 * pop(C, 0.3), 8, al * clamp((C.lt - 0.3) / 0.08));
   },
 });
