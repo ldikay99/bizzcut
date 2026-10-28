@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { api, MOCK } from '../api';
 import type { ConnectionState } from '../api/api';
-import { SHORTCUTS } from '../hooks/useShortcuts';
+import { SHORTCUT_GROUPS } from '../hooks/useShortcuts';
 import { isActive, jobFraction, jobLabel, jobResultUrl } from '../lib/jobs';
 import * as A from '../state/actions';
 import { flushSave } from '../state/sync';
@@ -114,18 +114,25 @@ function Shortcuts() {
       </button>
       {open && (
         <div className="popover shortcuts-pop" onMouseLeave={() => setOpen(false)}>
-          <table>
-            <tbody>
-              {SHORTCUTS.map(([k, d]) => (
-                <tr key={k}>
-                  <td>
-                    <kbd>{k}</kbd>
-                  </td>
-                  <td>{d}</td>
+          {SHORTCUT_GROUPS.map((g) => (
+            <table key={g.title}>
+              <thead>
+                <tr>
+                  <th colSpan={2}>{g.title}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {g.items.map(([k, d]) => (
+                  <tr key={k}>
+                    <td>
+                      <kbd>{k}</kbd>
+                    </td>
+                    <td>{d}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ))}
         </div>
       )}
     </div>

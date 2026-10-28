@@ -28,6 +28,11 @@ import { deleteRowWithClips, isPieceId, moveRowTo } from '../../state/pieces';
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { RowUi } from './TrackHeader';
 import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport } from './viewport';
+import { layoutEdl } from '../../model/edl';
+import { clickSelect } from '../../state/selection';
+import { razorAt, trackForwardAt, trimClipWithTool, useTool } from '../../state/tools';
+import { ZOOM_FIT } from '../../hooks/useShortcuts';
+import { ToolSwitcher } from './Tools';
 
 const EMPTY: number[] = [];
 const SNAP_PX = 8;
@@ -67,7 +72,8 @@ type Gesture =
       newRow: TrackId | null;
     }
   | { kind: 'rowdrag'; id: TrackId; y0: number; moved: boolean; to: number; from: number }
-  | { kind: 'trim'; id: string; edge: ops.Edge; origin: Plan; key: string; targets: SnapTargets | null; moved: boolean }
+  | { kind: 'trim'; id: string; edge: ops.Edge; origin: Plan; key: string; targets: SnapTargets | null; moved: boolean; mode?: 'ripple' | 'roll' }
+  | { kind: 'pan'; x0: number; y0: number; sl: number; st: number }
   | { kind: 'marquee'; x0: number; y0: number; cx: number; additive: string[]; moved: boolean }
   | { kind: 'fade'; id: string; which: 'in' | 'out'; x0: number; f0: number; dur: number; key: string }
   | { kind: 'scrub'; targets: SnapTargets | null };
@@ -104,6 +110,8 @@ export function Timeline() {
   const [follow, setFollow] = useState(true);
   const [vwin, setVwin] = useState<[number, number]>([0, 1600]);
   const rowLineRef = useRef<HTMLDivElement>(null);
+  const razorLineRef = useRef<HTMLDivElement>(null);
+  const tool = useTool((s) => s.tool);
 
   const selection = useMemo(() => new Set(selectionArr), [selectionArr]);
   const prevLanes = useRef<LaneLayout[] | undefined>(undefined);
@@ -148,12 +156,13 @@ export function Timeline() {
     pictureLanes.forEach(put);
     y += kfH;
     videoLanes.forEach(put);
+    const baseTop = y;
     if (hasEdl) y += VIDEO_H + VOICE_H;
     audioLanes.forEach(put);
     y += BED_H * 2;
     const dropTop = y;
     y += NEWROW_H;
-    return { tops, height: y, dropTop };
+    return { tops, height: y, dropTop, baseTop };
   }, [pictureLanes, videoLanes, audioLanes, kfH, hasEdl]);
   /** per row: its place in its group, whether it shares a stacking position with a neighbour */
   const rowInfo = useMemo(() => {
@@ -248,6 +257,15 @@ export function Timeline() {
     zoomAnchor.current = { t: 0, px: 0 };
     A.setZoom(w / Math.max(1, total));
   };
+
+  // a tapped backslash: zoom to fit
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
+  useEffect(() => {
+    const on = () => fitRef.current();
+    window.addEventListener(ZOOM_FIT, on);
+    return () => window.removeEventListener(ZOOM_FIT, on);
+  }, []);
 
   // ctrl + wheel zoom (non-passive listener)
   useEffect(() => {
@@ -384,20 +402,36 @@ export function Timeline() {
     }
     const clipEl = target.closest<HTMLElement>('[data-clip]');
     const sel = useEditor.getState().selection;
+    const tool = useTool.getState();
+    if (tool.tool === 'hand') {
+      gesture.current = { kind: 'pan', x0: e.clientX, y0: e.clientY, sl: el.scrollLeft, st: el.scrollTop };
+      capturePointer(el, e.pointerId);
+      return;
+    }
+    if (tool.tool === 'zoom') {
+      zoomTo(pps * (e.altKey ? 1 / 1.6 : 1.6), e.clientX);
+      return;
+    }
+    if (tool.tool === 'razor' || tool.tool === 'forward') {
+      const pieceEl = target.closest<HTMLElement>('[data-piece]');
+      const inBase = !!target.closest('[data-lane="video"], [data-lane="voice"]');
+      if (tool.tool === 'razor') {
+        const t = snapTime(e.ctrlKey || e.metaKey ? null : targetsFor(new Set()), Math.max(0, timeAt(e.clientX)), SNAP_PX / pps).t;
+        razorAt(t, { clip: clipEl?.dataset.clip, piece: pieceEl ? Number(pieceEl.dataset.piece) : undefined }, e.shiftKey);
+      } else {
+        const hit = hitAt(e.clientY);
+        const row = tool.allRows || e.shiftKey ? null : inBase ? 'pieces' : hit && 'track' in hit ? hit.track : null;
+        trackForwardAt(Math.max(0, timeAt(e.clientX)), row);
+      }
+      return;
+    }
     if (clipEl) {
       const id = clipEl.dataset.clip!;
       if (e.ctrlKey || e.metaKey) {
-        A.select([id], 'toggle');
+        clickSelect(id, { ctrl: true });
         return;
       }
-      let ids = sel;
-      if (e.shiftKey) {
-        if (!sel.includes(id)) A.select([id], 'add');
-        ids = [...new Set([...sel, id])];
-      } else if (!sel.includes(id)) {
-        A.select([id]);
-        ids = [id];
-      }
+      const ids = clickSelect(id, { shift: e.shiftKey }).filter((x) => !isPieceId(x));
       const origin = getDoc().plan;
       const clip = origin.effects.find((c) => c.id === id);
       if (clip && tstates[clip.track]?.locked) return; // locked lane: select only
@@ -409,7 +443,8 @@ export function Timeline() {
         capturePointer(el, e.pointerId);
         return;
       }
-      if (edge) gesture.current = { kind: 'trim', id, edge, origin, key, targets: null, moved: false };
+      const mode = tool.tool === 'ripple' || tool.tool === 'roll' ? tool.tool : undefined;
+      if (edge) gesture.current = { kind: 'trim', id, edge, origin, key, targets: null, moved: false, mode };
       else {
         const clips = origin.effects.filter((c) => ids.includes(c.id));
         const fromTrack = clips.every((c) => c.track === clips[0]?.track) ? clips[0]?.track ?? null : null;
@@ -437,6 +472,14 @@ export function Timeline() {
     const ctx = A.opsCtx();
     const noSnap = e.ctrlKey || e.metaKey;
     const thr = SNAP_PX / vp.st.pps;
+    if (g.kind === 'pan') {
+      const el = scrollRef.current;
+      if (el) {
+        el.scrollLeft = Math.max(0, g.sl - (e.clientX - g.x0));
+        el.scrollTop = Math.max(0, g.st - (e.clientY - g.y0));
+      }
+      return;
+    }
     if (g.kind === 'scrub') {
       const s = snapTime(noSnap ? null : g.targets, timeAt(e.clientX), thr);
       playback.seek(Math.max(0, s.t));
@@ -527,6 +570,11 @@ export function Timeline() {
         // a trimmed clip may snap to its own other edge? no: exclude it, but keep other clips
       }
       const s = snapTime(noSnap ? null : g.targets, timeAt(e.clientX), thr);
+      if (g.mode) {
+        trimClipWithTool(g.origin, g.id, g.edge, s.t, g.mode, g.key);
+        showSnap(s.hit ? s.hit.t : null);
+        return;
+      }
       const p = ops.trimClip(g.origin, g.id, g.edge, s.t, ctx);
       const tc = p.effects.find((x) => x.id === g.id);
       const tl = `Trimmed ${A.clipsLabel([g.id])} ${g.edge === 'start' ? 'start' : 'end'} to ${A.describe.secs(g.edge === 'start' ? tc?.start ?? 0 : tc?.end ?? 0)}`;
@@ -572,6 +620,11 @@ export function Timeline() {
           hits.push(c.id);
         }
       });
+      // the footage pieces (Video and Voice lanes) are selectable in the same box
+      const edl = getDoc().edl;
+      if (hasEdl && edl && y1 >= laneTops.baseTop && y0 <= laneTops.baseTop + VIDEO_H + VOICE_H) {
+        for (const p of layoutEdl(edl, useEditor.getState().fps)) if (p.outEnd > t0 && p.outStart < t1) hits.push(`piece:${p.index}`);
+      }
       A.select([...new Set([...g.additive, ...hits])]);
     }
   };
@@ -580,7 +633,7 @@ export function Timeline() {
     const el = scrollRef.current;
     const ev = lastMove.current;
     const g = gesture.current;
-    if (!el || !ev || !g || g.kind === 'scrub' || g.kind === 'rowdrag') {
+    if (!el || !ev || !g || g.kind === 'scrub' || g.kind === 'rowdrag' || g.kind === 'pan') {
       edgeRaf.current = 0;
       return;
     }
@@ -601,10 +654,32 @@ export function Timeline() {
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!gesture.current) return;
+    if (!gesture.current) {
+      razorHover(e);
+      return;
+    }
     lastMove.current = e;
     handleMove(e);
     if (!edgeRaf.current) edgeRaf.current = requestAnimationFrame(edgeLoop);
+  };
+
+  /** the razor's cut line follows the mouse (snapped like the cut will be) */
+  const hoverTargets = useRef<{ at: number; t: SnapTargets | null }>({ at: 0, t: null });
+  const razorHover = (e: React.PointerEvent) => {
+    const line = razorLineRef.current;
+    if (!line) return;
+    const over = useTool.getState().tool === 'razor' && !!(e.target as HTMLElement).closest('.lane-body, .lanes-bg');
+    if (!over) {
+      line.style.display = 'none';
+      return;
+    }
+    measure();
+    const now = performance.now();
+    if (now - hoverTargets.current.at > 400) hoverTargets.current = { at: now, t: targetsFor(new Set()) };
+    const s = snapTime(e.ctrlKey || e.metaKey ? null : hoverTargets.current.t, Math.max(0, timeAt(e.clientX)), SNAP_PX / vp.st.pps);
+    line.style.display = 'block';
+    line.style.transform = `translate3d(${HEADER_W + s.t * vp.st.pps}px,0,0)`;
+    line.classList.toggle('snapped', !!s.hit);
   };
 
   const endGesture = (e: React.PointerEvent) => {
@@ -723,7 +798,9 @@ export function Timeline() {
       <div className="tl-toolbar">
         <AddMenu />
         <div className="sep" />
-        <button className="icon-btn" title="Split at playhead (S / Ctrl+B)" onClick={A.splitAtPlayhead}>
+        <ToolSwitcher />
+        <div className="sep" />
+        <button className="icon-btn" title="Split at the playhead: the selection, or everything under it (S / Ctrl+K)" onClick={A.splitAtPlayhead}>
           <Scissors size={15} />
         </button>
         <button className="icon-btn" title="Duplicate (Ctrl+D)" onClick={A.duplicateSelected} disabled={!selectionArr.length}>
@@ -732,13 +809,13 @@ export function Timeline() {
         <button className="icon-btn" title="Enable / disable (E)" onClick={A.toggleEnabledSelected} disabled={!selectionArr.length}>
           <Eye size={15} />
         </button>
-        <button className="icon-btn" title="Delete (Del)" onClick={A.deleteSelected} disabled={!selectionArr.length}>
+        <button className="icon-btn" title="Delete the selection (Del). Shift+Del: ripple delete" onClick={(e) => (e.shiftKey ? A.rippleDeleteSelected() : A.deleteSelected())} disabled={!selectionArr.length}>
           <Trash2 size={15} />
         </button>
         <div className="sep" />
         <button
           className={`icon-btn ${snapping ? 'on' : ''}`}
-          title={`Snapping ${snapping ? 'on' : 'off'} (N) - playhead, clip edges, cuts, words. Hold Ctrl while dragging to bypass.`}
+          title={`Snapping ${snapping ? 'on' : 'off'} (Shift+S) - playhead, clip edges, cuts, words. Hold Ctrl while dragging to bypass.`}
           onClick={() => useEditor.setState({ snapping: !snapping })}
         >
           <Magnet size={15} />
@@ -772,13 +849,17 @@ export function Timeline() {
         <button className="icon-btn" title="Zoom in (+)" onClick={() => zoomTo(pps * 1.4)}>
           <ZoomIn size={15} />
         </button>
-        <button className="icon-btn" title="Fit the whole timeline" onClick={fit}>
+        <button className="icon-btn" title={`Fit the whole timeline (${String.fromCharCode(92)})`} onClick={fit}>
           <Maximize2 size={15} />
         </button>
       </div>
       <div
         className="tl-scroll"
+        data-tool={tool}
         ref={scrollRef}
+        onPointerLeave={() => {
+          if (razorLineRef.current) razorLineRef.current.style.display = 'none';
+        }}
         onScroll={onScroll}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -820,6 +901,7 @@ export function Timeline() {
           ))}
           <div ref={loopRef} className="loop-region" style={{ top: RULER_H, height: laneTops.height - RULER_H }} />
           <div ref={snapLineRef} className="snap-line" style={{ height: laneTops.height }} />
+          <div ref={razorLineRef} className="razor-line" style={{ top: RULER_H, height: laneTops.height - RULER_H }} aria-hidden />
           <div ref={marqueeRef} className="marquee" />
           <div ref={rowLineRef} className="row-insert" style={{ width: contentW }} aria-hidden />
           <div className="playhead-track" style={{ left: HEADER_W, height: laneTops.height }}>
@@ -840,7 +922,7 @@ function EmptyGuide() {
       <div className="tl-guide-title">Your edit starts here</div>
       <ol>
         <li>
-          <b>Add</b> text, a sticker, B-roll or a transition at the playhead (button above, or <kbd>A</kbd>) - or drag one from Effects.
+          <b>Add</b> text, a sticker, B-roll or a transition at the playhead (button above, or <kbd>Ctrl+I</kbd>) - or drag one from Effects.
         </li>
         <li>Drag clips to move them, their edges to trim, the corners of a selected clip to fade.</li>
         <li>The Video and Voice lanes are your footage: trim, reorder or split them; everything after follows.</li>

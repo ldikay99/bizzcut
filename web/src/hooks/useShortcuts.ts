@@ -6,122 +6,202 @@ import { flushSave } from '../state/sync';
 import { copySelectedKeyRow, deleteSelectedKey, keySel, pasteKeysAtPlayhead } from '../components/timeline/KeyframeLanes';
 import { OPEN_ADD_MENU } from '../components/timeline/AddMenu';
 import { toggleFullscreen, toggleMute, usePlayerUi } from '../components/player/playerUi';
+import type { Command } from '../model/keymap';
+import { SHORTCUT_GROUPS, isTypingTarget, resolveKey } from '../model/keymap';
+import { deselect } from '../state/selection';
+import { goToEdit, markClip, rippleTrimToPlayhead, setTool, splitAtPlayheadAll, toolAvailable } from '../state/tools';
 
-const BACKSLASH = String.fromCharCode(92);
+/** flat list (older callers); the popover shows SHORTCUT_GROUPS */
+export const SHORTCUTS: [string, string][] = SHORTCUT_GROUPS.flatMap((g) => g.items);
+export { SHORTCUT_GROUPS };
 
-export const SHORTCUTS: [string, string][] = [
-  ['Space', 'Play / pause'],
-  ['J / K / L', 'Reverse / stop / forward (repeat for faster)'],
-  ['← / →', 'Previous / next frame'],
-  ['Shift + ← / →', 'Back / forward 1 s'],
-  ['Alt + ← / →', 'Nudge selected clips one frame'],
-  ['Home / End', 'Start / end'],
-  ['I / O', 'Loop in / out at playhead'],
-  [`${BACKSLASH} (hold)`, 'Show the original (before) while held'],
-  ['F', 'Player fullscreen (Esc exits)'],
-  ['M', 'Mute / unmute (volume slider next to the speaker icon)'],
-  ['R', 'Loop on / off'],
-  ['S or Ctrl + B', 'Split at playhead'],
-  ['E', 'Enable / disable selected'],
-  ['Delete', 'Delete selected (a clip, a Video piece with ripple, or a keyframe)'],
-  ['A', 'Add menu: text, sticker, B-roll, transition, filter, template'],
-  ['Alt + click a Voice piece', 'Unlink the voice from the picture, then drag to fix sync'],
-  ['Ctrl + C / X / V', 'Copy / cut / paste at playhead'],
-  ['Ctrl + D', 'Duplicate'],
-  ['Ctrl + A', 'Select all'],
-  ['Ctrl + Z', 'Undo'],
-  ['Ctrl + Y / Ctrl + Shift + Z', 'Redo'],
-  ['F2 / Enter (row header focused)', 'Rename the row'],
-  ['Alt + ↑ / ↓ (row header focused)', 'Move the row up / down (higher rows draw on top)'],
-  ['Delete (row header focused)', 'Delete an added row (asks when it has clips)'],
-  ['N', 'Snapping on / off'],
-  ['+ / -', 'Zoom timeline'],
-  ['Esc', 'Clear selection'],
-];
+/** fired by "\" tapped (not held): the timeline zooms to fit */
+export const ZOOM_FIT = 'reel:zoom-fit';
+/** a "\" held longer than this shows the original; a shorter tap zooms to fit */
+const TAP_MS = 260;
 
-function typing(e: KeyboardEvent): boolean {
-  const el = e.target as HTMLElement | null;
-  if (!el) return false;
-  const tag = el.tagName;
-  if (tag === 'TEXTAREA' || el.isContentEditable) return true;
-  if (tag === 'SELECT') return true;
-  if (tag === 'INPUT') {
-    const type = (el as HTMLInputElement).type;
-    return !['checkbox', 'radio', 'range', 'button', 'color'].includes(type);
+/** Run one command; false when it does not apply (the key then keeps its browser meaning). */
+export function runCommand(cmd: Command, repeat = false): boolean {
+  if (typeof cmd === 'object') {
+    if ('tool' in cmd) {
+      if (!toolAvailable(cmd.tool)) return false;
+      setTool(cmd.tool, cmd.allRows);
+    } else if ('nudge' in cmd) A.nudgeSelected(cmd.nudge);
+    else if ('frames' in cmd) {
+      playback.pause();
+      playback.stepFrames(cmd.frames);
+    }
+    return true;
   }
-  return false;
+  const s = useEditor.getState();
+  switch (cmd) {
+    case 'undo':
+      A.undo();
+      break;
+    case 'redo':
+      A.redo();
+      break;
+    case 'copy':
+      if (!copySelectedKeyRow()) A.copySelected();
+      break;
+    case 'cut':
+      A.copySelected(true);
+      break;
+    case 'paste': {
+      const one = s.selection;
+      if (!(keySel.cur && one.length === 1 && pasteKeysAtPlayhead(one[0]))) void A.paste();
+      break;
+    }
+    case 'duplicate':
+      A.duplicateSelected();
+      break;
+    case 'selectAll':
+      A.selectAll();
+      break;
+    case 'deselect':
+    case 'escape':
+      deselect();
+      break;
+    case 'save':
+      void flushSave();
+      break;
+    case 'split':
+      splitAtPlayheadAll();
+      break;
+    case 'lift':
+      if (!deleteSelectedKey()) A.deleteSelected();
+      break;
+    case 'rippleDelete':
+      A.rippleDeleteSelected();
+      break;
+    case 'rippleTrimPrev':
+      rippleTrimToPlayhead('start');
+      break;
+    case 'rippleTrimNext':
+      rippleTrimToPlayhead('end');
+      break;
+    case 'toggleEnabled':
+      A.toggleEnabledSelected();
+      break;
+    case 'playPause':
+      playback.toggle();
+      break;
+    case 'shuttleBack':
+      playback.shuttle(-1);
+      break;
+    case 'shuttleStop':
+      playback.shuttle(0);
+      break;
+    case 'shuttleFwd':
+      playback.shuttle(1);
+      break;
+    case 'home':
+      playback.pause();
+      playback.seek(0);
+      break;
+    case 'end':
+      playback.pause();
+      playback.seek(playback.duration);
+      break;
+    case 'prevEdit':
+      goToEdit(-1);
+      break;
+    case 'nextEdit':
+      goToEdit(1);
+      break;
+    case 'markIn':
+      playback.setLoop({ loopIn: playback.time, loop: true });
+      break;
+    case 'markOut':
+      playback.setLoop({ loopOut: playback.time, loop: true });
+      break;
+    case 'goIn':
+      playback.pause();
+      playback.seek(playback.st.loopIn);
+      break;
+    case 'goOut':
+      playback.pause();
+      playback.seek(playback.st.loopOut);
+      break;
+    case 'markClip':
+      markClip();
+      break;
+    case 'clearInOut':
+      playback.setLoop({ loopIn: 0, loopOut: playback.duration, loop: false });
+      break;
+    case 'toggleLoop':
+      playback.setLoop({ loop: !playback.st.loop });
+      break;
+    case 'zoomIn':
+      A.setZoom(s.pxPerSec * 1.25);
+      break;
+    case 'zoomOut':
+      A.setZoom(s.pxPerSec / 1.25);
+      break;
+    case 'zoomFit':
+      window.dispatchEvent(new Event(ZOOM_FIT));
+      break;
+    case 'holdOriginal':
+      if (!repeat) {
+        holdStart = performance.now();
+        holdTimer = window.setTimeout(() => usePlayerUi.getState().set({ hold: true }), TAP_MS);
+      }
+      break;
+    case 'fullscreen':
+      toggleFullscreen();
+      break;
+    case 'mute':
+      toggleMute();
+      break;
+    case 'toggleSnap':
+      useEditor.setState((st) => ({ snapping: !st.snapping }));
+      break;
+    case 'addMenu':
+      window.dispatchEvent(new Event(OPEN_ADD_MENU));
+      break;
+  }
+  return true;
+}
+
+let holdStart = 0;
+let holdTimer: number | undefined;
+
+/** "\" released: a short tap zooms to fit, a hold showed the original until now. */
+function releaseHold() {
+  window.clearTimeout(holdTimer);
+  const held = usePlayerUi.getState().hold;
+  usePlayerUi.getState().set({ hold: false });
+  if (!held && holdStart && performance.now() - holdStart < TAP_MS + 40) window.dispatchEvent(new Event(ZOOM_FIT));
+  holdStart = 0;
+}
+
+/** The keydown handler (exported for tests): ignores keys typed into fields and keys while the export dialog is up. */
+export function onShortcutKey(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented || isTypingTarget(e.target as HTMLElement | null)) return false;
+  if (useEditor.getState().exportOpen) return false;
+  const cmd = resolveKey(e, useEditor.getState().fps);
+  if (!cmd) return false;
+  const handled = runCommand(cmd, e.repeat);
+  if (handled) e.preventDefault();
+  return handled;
 }
 
 export function useShortcuts(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || typing(e)) return;
-      if (useEditor.getState().exportOpen) return;
-      const ctrl = e.ctrlKey || e.metaKey;
-      const k = e.key;
-      const lower = k.length === 1 ? k.toLowerCase() : k;
-      let handled = true;
-      if (ctrl) {
-        if (lower === 'z' && !e.shiftKey) A.undo();
-        else if (lower === 'y' || (lower === 'z' && e.shiftKey)) A.redo();
-        else if (lower === 'c') {
-          if (!copySelectedKeyRow()) A.copySelected();
-        }
-        else if (lower === 'x') A.copySelected(true);
-        else if (lower === 'v') {
-          const one = useEditor.getState().selection;
-          if (!(keySel.cur && one.length === 1 && pasteKeysAtPlayhead(one[0]))) void A.paste();
-        }
-        else if (lower === 'd') A.duplicateSelected();
-        else if (lower === 'a') A.selectAll();
-        else if (lower === 'b') A.splitAtPlayhead();
-        else if (lower === 's') void flushSave();
-        else handled = false;
-      } else if (k === ' ') playback.toggle();
-      else if (lower === 'j') playback.shuttle(-1);
-      else if (lower === 'k') playback.shuttle(0);
-      else if (lower === 'l') playback.shuttle(1);
-      else if (k === 'ArrowLeft' || k === 'ArrowRight') {
-        const dir = k === 'ArrowLeft' ? -1 : 1;
-        if (e.altKey) A.nudgeSelected(dir / useEditor.getState().fps);
-        else if (e.shiftKey) {
-          playback.pause();
-          playback.seek(playback.time + dir);
-        } else playback.stepFrames(dir);
-      } else if (k === 'Home') {
-        playback.pause();
-        playback.seek(0);
-      } else if (k === 'End') {
-        playback.pause();
-        playback.seek(playback.duration);
-      } else if (lower === 'i') playback.setLoop({ loopIn: playback.time, loop: true });
-      else if (lower === 'o') playback.setLoop({ loopOut: playback.time, loop: true });
-      else if (lower === 'r') playback.setLoop({ loop: !playback.st.loop });
-      else if (lower === 'f') toggleFullscreen();
-      else if (lower === 'm') toggleMute();
-      else if (k === BACKSLASH) {
-        if (!e.repeat) usePlayerUi.getState().set({ hold: true });
-      }
-      else if (lower === 's') A.splitAtPlayhead();
-      else if (lower === 'e') A.toggleEnabledSelected();
-      else if (k === 'Delete' || k === 'Backspace') {
-        if (!deleteSelectedKey()) A.deleteSelected();
-      } else if (lower === 'a') window.dispatchEvent(new Event(OPEN_ADD_MENU));
-      else if (lower === 'n') useEditor.setState((s) => ({ snapping: !s.snapping }));
-      else if (k === '+' || k === '=') A.setZoom(useEditor.getState().pxPerSec * 1.25);
-      else if (k === '-' || k === '_') A.setZoom(useEditor.getState().pxPerSec / 1.25);
-      else if (k === 'Escape') A.clearSelection();
-      else handled = false;
-      if (handled) e.preventDefault();
-    };
+    const BACKSLASH = String.fromCharCode(92);
+    const onKey = (e: KeyboardEvent) => void onShortcutKey(e);
     window.addEventListener('keydown', onKey);
     const onUp = (e: KeyboardEvent) => {
-      if (e.key === BACKSLASH) usePlayerUi.getState().set({ hold: false });
+      if (e.key === BACKSLASH) releaseHold();
       A.sealHistory();
     };
     // releasing the key outside the window must not leave the original stuck on
-    const onBlur = () => usePlayerUi.getState().set({ hold: false });
+    const onBlur = () => {
+      window.clearTimeout(holdTimer);
+      holdStart = 0;
+      usePlayerUi.getState().set({ hold: false });
+    };
     window.addEventListener('blur', onBlur);
     window.addEventListener('keyup', onUp);
     return () => {

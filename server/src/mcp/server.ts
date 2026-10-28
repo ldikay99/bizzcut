@@ -7,11 +7,12 @@ import { VERSION } from '../services/studio.js';
 import { HttpError, type JobInfo } from '../types.js';
 import { isEnabled } from '../services/plan.js';
 import { addAsset, applyEdits, checkWholePlan, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, ROW_ADD_KINDS, timelineInfo, type EditOp, type EditOptions } from '../services/assist.js';
-import { assertInScope, assertJobInScope, inScope, mcpActorFor, mediaScope, openTarget, type Actor } from '../services/scope.js';
 import { rowsView } from '../services/rows.js';
+import { assertInScope, assertJobInScope, inScope, mcpActorFor, mediaScope, openTarget, type Actor } from '../services/scope.js';
 import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
 import { isInside } from '../util/fsx.js';
+import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -936,6 +937,8 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     safe(async ({ id, version }: { id: string; version: string }) => json(await studio.deleteVersion(id, version))),
   );
 
+  registerTrimTools(server, studio, safe);
+
   // ---------- history ----------
   server.registerTool(
     'history',
@@ -1050,4 +1053,5 @@ export const TOOL_NAMES = [
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',
+  ...TRIM_TOOL_NAMES,
 ];

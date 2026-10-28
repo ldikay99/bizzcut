@@ -139,6 +139,10 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`find_phrase`** | when a word or phrase is said (accents, case and near spellings tolerated) |
 | **`get_timeline`** | cuts with their transition, shots, sentences, clips per row, the rows, free stretches |
 | `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
+| **`list_pieces`** | the footage pieces of the cut: index, edit and source start / end, suggested_remove, the words said in each |
+| **`split_at`**, **`delete_range`**, **`ripple_delete_pieces`**, **`trim_piece`**, **`move_piece`**, **`keep_only`** | cut the video like an editor (edit time; ripple; one undo step each; `dry_run`) - see "Trimming the cut" |
+| **`cut_silences`**, **`cut_phrase`** | pauses between words / a phrase that is said: `mode: "suggest"` (default, writes nothing) or `"apply"` |
+| `close_gaps` | pull the effect clips of rows together (the footage never has gaps) |
 | **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
 | **`add_asset`**, **`list_assets`** | copy an image / clip / LUT (base64, a public url or a file in the media folders) into the project, get the path for params |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
@@ -148,6 +152,57 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
+
+## Trimming the cut (MCP tools and REST)
+
+The footage of a project is a list of PIECES of the raw source (edl.json). The trim tools edit them like an NLE, in
+EDIT time, and ripple everything else exactly like the editor: effect clips, their time params (`at`, `times`,
+`ticks`) and the words after a change move with the footage; clips on locked rows keep their times; words that were
+cut away are dropped; clips that sat entirely on removed footage stay at the cut point and are listed in `orphaned`
+(`remove_orphans: true` deletes them instead).
+
+- Every call is ONE revision: one `undo` restores plan + edl + words together. The re-cut job starts when the footage
+  changed (`wait: true` waits for it).
+- `dry_run: true` (and `mode: "suggest"` on cut_silences / cut_phrase, the default) returns what would change and
+  writes nothing. Nothing is ever cut on its own: these are explicit commands.
+- The source video is never modified, moved or re-encoded in place: only `edl.json`, `plan.json` and
+  `words_out.json` of the project are written, then the cut is rendered from the source again.
+- Errors are precise and save nothing: a piece index out of range gives the valid range, a time past the end gives the
+  edit duration, start >= end, overlapping ranges, deleting every piece ("keep at least one piece"), a trim beyond the
+  source or into footage another piece shows, a phrase said several times without `occurrence` / `all`.
+- Clip speed (rate stretch) is not offered: the engine has no clip speed.
+- Like every MCP tool they only reach the projects of the session (project-scoped actor).
+
+| tool | params | what it does |
+| --- | --- | --- |
+| `list_pieces` | `words?` | pieces in edit order: `index`, `start`, `end`, `duration`, `source_start`, `source_end`, `suggested_remove`, `text` |
+| `split_at` | `t`, `rows?` (`"all"` or `["footage", "<row id>", ...]`, default footage) | razor at t (frame-snapped): nothing moves |
+| `delete_range` | `start`, `end`, `ripple?` (default true), `rows?` (lift only) | ripple: remove that footage and close the gap; `ripple: false` lifts only effect clips (removed / trimmed / split), the footage stays |
+| `ripple_delete_pieces` | `pieces` (indexes) | delete whole pieces (e.g. the `suggested_remove` ones) and close the gaps |
+| `trim_piece` | `piece`, `edge` (`start` / `end`), `delta` or `to` | move an edge (ripple): `delta` seconds (+ = later), or `to` an edit time |
+| `move_piece` | `from`, `to` | reorder pieces; clips and words on a piece travel with it |
+| `keep_only` | `ranges: [{start, end}]` | keep only those ranges, remove the rest |
+| `cut_silences` | `min_pause?` (0.6), `padding?` (0.12), `ends?` (true), `mode?` | the pauses between words (from the transcript) |
+| `cut_phrase` | `text`, `occurrence?` or `all?`, `padding?` (0.05), `mode?` | where a word or phrase is said ("um", a retake), padded only into silence |
+| `close_gaps` | `rows` (`"all"` or row ids), `gap?` | each clip of a row starts where the previous one ends (+ gap); transitions and captions only when named |
+
+All of them also take `id`, `dry_run` (except the suggest / apply ones), `base_rev` (the edl revision you read;
+a conflict error means the cut changed since), `remove_orphans` and `wait` where the footage changes.
+
+REST: `GET /api/projects/:id/pieces?words=0|1` and `POST /api/projects/:id/trim/<tool>` with the same body as the tool
+(`split_at`, `delete_range`, `ripple_delete_pieces`, `trim_piece`, `move_piece`, `close_gaps`, `keep_only`,
+`cut_silences`, `cut_phrase`); 400 explains what is wrong, 409 is an edl conflict.
+
+Examples:
+
+```
+cut_silences {id, min_pause: 0.5}                       -> the pauses it would cut (nothing written)
+cut_silences {id, min_pause: 0.5, mode: "apply"}         -> cut them, one undo step
+cut_phrase   {id, text: "um", all: true, mode: "apply"}  -> every "um" gone
+cut_phrase   {id, text: "so the thing is", occurrence: 1, mode: "apply"}   -> drop the first (bad) take of a line
+ripple_delete_pieces {id, pieces: [2, 5]}                -> after list_pieces shows them as suggested_remove
+trim_piece   {id, piece: 0, edge: "start", to: 1.2}      -> start the video 1.2 s later
+```
 
 ## MCP security model
 

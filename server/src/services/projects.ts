@@ -198,6 +198,35 @@ export function checkWords(input: unknown): { words: Word[] | null; errors: Issu
   return errors.length ? { words: null, errors } : { words, errors };
 }
 
+/** The cut as a trim edit sees it (ProjectStore.updateCut). */
+export interface CutDoc {
+  plan: Plan;
+  edl: Edl;
+  words: Word[];
+  wordsSource: 'words_out' | 'analysis' | 'none';
+  analysis: Record<string, unknown> | null;
+}
+
+/** What a trim edit turns the cut into, with the history summary. */
+export interface CutEdit {
+  plan: Plan;
+  edl: Edl;
+  words: Word[];
+  summary: string;
+}
+
+export interface CutSaved {
+  plan: Plan;
+  edl: Edl;
+  words: Word[];
+  before: { plan: Plan; edl: Edl; words: Word[] };
+  changed: { plan: boolean; edl: boolean; words: boolean };
+  warnings: Issue[];
+  /** plan revision now (the new one when saved) */
+  rev: number | null;
+  saved: boolean;
+}
+
 interface Lock {
   tail: Promise<unknown>;
 }
@@ -981,6 +1010,71 @@ export class ProjectStore {
       await this.recordFile(ref, 'words', words, prevWords, meta);
       await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, client: meta.client, origin: meta.source });
       return words;
+    });
+  }
+
+  /**
+   * One cut edit (a trim, split, ripple delete...): `fn` gets the plan, edl and words as they are now (under the
+   * project lock) and returns all three as they should be. They are validated together and written as ONE revision
+   * with both file snapshots, so a single undo restores plan + edl + words. `dryRun` validates and returns the result
+   * without writing anything. Only plan.json, edl.json and words_out.json of the project are written.
+   */
+  async updateCut(
+    ref: ProjectRef,
+    fn: (cur: CutDoc) => CutEdit | Promise<CutEdit>,
+    opts: { source?: string; baseRev?: string | null; client?: string; dryRun?: boolean } = {},
+  ): Promise<CutSaved> {
+    return this.withLock(ref, async () => {
+      await this.checkFileBase(ref, 'edl', opts.baseRev);
+      if (!opts.dryRun) await this.catchUp(ref);
+      const rawEdl = await this.readEdl(ref);
+      const base = rawEdl ? checkEdl(rawEdl).edl : null;
+      if (!rawEdl || !base) throw new HttpError(409, 'this project has no cut yet (edl.json is missing or invalid): open the video first, or set_edl');
+      const edl: Edl = { fps: rawEdl.fps ?? 30, audio: rawEdl.audio ?? 'voice', ...base };
+      const plan = await this.readPlan(ref);
+      const w = await this.readWords(ref);
+      const analysis = await this.readAnalysis(ref);
+      const out = await fn({ plan, edl, words: w.words, wordsSource: w.source, analysis });
+      const catalog = await this.catalog.get().catch(() => null);
+      const chk = checkPlan(out.plan, { catalog, ids: 'random' });
+      if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      const e = checkEdl(out.edl);
+      if (!e.edl) throw new HttpError(400, `invalid edl: ${e.errors.map((x) => `${x.path}: ${x.msg}`).join('; ')}`, { errors: e.errors });
+      const nextEdl: Edl = { fps: edl.fps, audio: edl.audio, ...e.edl };
+      const ww = checkWords(out.words);
+      if (!ww.words) throw new HttpError(400, 'invalid words', { errors: ww.errors });
+      const changed = {
+        plan: planKey(chk.plan) !== planKey(plan),
+        edl: toJsonText(nextEdl) !== toJsonText(edl),
+        words: toJsonText(ww.words) !== toJsonText(w.words),
+      };
+      const cursor = (await this.history(ref).state()).cursor;
+      const result = { plan: chk.plan, edl: nextEdl, words: ww.words, changed, warnings: chk.warnings, before: { plan, edl, words: w.words } };
+      if (opts.dryRun || (!changed.plan && !changed.edl && !changed.words)) return { ...result, rev: cursor, saved: false };
+      await fs.mkdir(ref.dir, { recursive: true });
+      const versions = await this.ensureVersions(ref);
+      const h = this.history(ref);
+      const keepWords = w.source === 'words_out' || w.words.length > 0;
+      // a project never saved through the server: its current state becomes the first revision, so undo can return to it
+      if ((await h.state()).count === 0) {
+        await h.record(plan, { summary: 'before the first edit', source: 'file', version: versions.active, files: { edl, ...(keepWords ? { words: w.words } : {}) }, separate: true });
+      }
+      if (changed.edl) await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(nextEdl));
+      if (changed.words) await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(ww.words));
+      const text = toJsonText(chk.plan);
+      const planFile = path.join(ref.dir, FILES.plan);
+      if ((await fs.readFile(planFile, 'utf8').catch(() => null)) !== text) await this.writeOwn(planFile, text);
+      await this.writeVersionPlan(ref, versions, text);
+      const files: Partial<Record<SnapshotKind, unknown>> = {};
+      const before: Partial<Record<SnapshotKind, unknown>> = {};
+      if (changed.edl) [files.edl, before.edl] = [nextEdl, edl];
+      if (changed.words) [files.words, before.words] = [ww.words, w.words];
+      const rev = await h.record(chk.plan, { summary: out.summary, source: opts.source ?? 'api', version: versions.active, files, before, separate: true });
+      const ev = { client: opts.client, origin: opts.source ?? 'api' };
+      if (changed.plan) await this.emit(ref, 'plan', 'api', { plan: chk.plan, ...ev });
+      if (changed.edl) await this.emit(ref, 'edl', 'api', { plan: chk.plan, edl: nextEdl, ...ev });
+      if (changed.words) await this.emit(ref, 'words', 'api', { plan: chk.plan, words: ww.words, ...ev });
+      return { ...result, rev: rev?.rev ?? (await h.state()).cursor, saved: true };
     });
   }
 
