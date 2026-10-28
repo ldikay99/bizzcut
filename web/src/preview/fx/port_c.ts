@@ -6,7 +6,7 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, fitText, resize, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, css, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
@@ -57,6 +57,94 @@ register({
       C.place(t, W / 2, y + S * 0.6, 0.92 + 0.08 * easeOut(kj), 0, al * kj, false, true);
       y += S * 1.3;
     });
+  },
+});
+
+// ---------- split-headline ----------
+interface SplitItem {
+  x: number;
+  s: string;
+  /** 0 ink, 1 the highlighted word, 2 accent (a sentence's full stop) */
+  kind: 0 | 1 | 2;
+  wl: number;
+}
+
+register({
+  name: 'split-headline',
+  draw(C, e, st) {
+    const lt = C.lt;
+    const k = easeOut(lt / 0.38) * clamp((e.d - lt) / 0.25);
+    const ch = C.H * num(e, 'height', 0.36);
+    C.shift(ch * num(e, 'push', 0.72) * k);
+    const top = ch * k;
+    const W = C.W;
+    const colr = rgb(e.o.color, [...GREEN] as [number, number, number]);
+    const ca = ((colr as readonly number[])[3] ?? 255) / 255;
+    const lines = txt(e, 'text', 'Studio|edits my|reels.').split('|');
+    const hl = txt(e, 'hl', 'edits');
+    const S = cached(st, 'sz', () => linesFit(lines, W * 0.84, 'uib', Math.trunc(W * 0.135)));
+    const f = F('uib', S);
+    const items = cached(st, 'items', () =>
+      lines.map((ln) => {
+        const out: SplitItem[] = [];
+        let x = W * 0.07;
+        for (const word of ln.split(' ')) {
+          const tail = word.endsWith('.') ? '.' : '';
+          const core = tail ? word.slice(0, -1) : word;
+          const wl = f.getlength(core);
+          if (core) out.push({ x, s: core, kind: core === hl ? 1 : 0, wl });
+          x += wl;
+          if (tail) {
+            out.push({ x, s: tail, kind: 2, wl: f.getlength(tail) });
+            x += f.getlength(tail);
+          }
+          x += f.getlength(' ') + (core === hl ? S * 0.12 : 0);
+        }
+        return out;
+      }),
+    );
+    const chi = Math.trunc(ch);
+    const Yo = Math.round(top - ch);
+    // the card: an opaque panel the size of the engine's layer, words on it, an accent bar at its bottom edge
+    C.fill(0, Yo, W, Yo + chi, [244, 242, 236]);
+    const y0 = ch * 0.13;
+    lines.forEach((_, j) => {
+      const kj = clamp((lt - 0.12 - 0.08 * j) / 0.18);
+      if (kj <= 0) return;
+      const y = y0 + j * S * 1.04 + (1 - easeOut(kj)) * S * 0.35;
+      const a = Math.trunc(255 * kj) / 255;
+      for (const it of items[j]) {
+        let fill: readonly number[] = [20, 20, 22];
+        let al = a;
+        if (it.kind === 1) {
+          const hk = easeOut((lt - 0.42) / 0.22);
+          const pad = S * 0.12;
+          if (hk > 0) {
+            const bw = Math.max(1, Math.trunc((it.wl + 2 * pad) * hk) + 1);
+            const bh = Math.trunc(S * 1.08) + 1;
+            const key = `hlb:${bw}`;
+            let bx = st.get(key) as Img | undefined;
+            if (!bx) st.set(key, (bx = rrect(bw, bh, S * 0.16, [colr[0], colr[1], colr[2], 255])));
+            C.comp(bx, it.x - pad, Yo + y + S * 0.02, a * ca);
+          }
+          if (hk > 0.55) fill = [255, 255, 255];
+        } else if (it.kind === 2) {
+          fill = colr;
+          al = a * ca;
+        }
+        const w = wordImg(it.s, S, 'uib', fill);
+        C.comp(w.im, it.x - w.ox, Yo + y - w.oy, al);
+      }
+    });
+    const bar = Math.max(5, Math.trunc(W / 180));
+    C.fill(0, Yo + Math.trunc(ch - bar), W, Yo + chi, colr, ca);
+    const pill = cached(st, 'pill', () => {
+      const pt = textImg(txt(e, 'pill', 'in seconds →'), W * 0.034, 'uib', [255, 255, 255]);
+      const p = rrect(pt.w + W * 0.02, pt.h * 0.95, pt.h * 0.47, [colr[0], colr[1], colr[2], Math.trunc(255 * ca)]);
+      alphaComposite(p, pt, Math.trunc(W * 0.01), Math.trunc(-pt.h * 0.025));
+      return [p.w, p.h, shadowed(p, 10, 4, 80)] as const;
+    });
+    C.place(pill[2], W * 0.93 - pill[0] / 2, top + pill[1] * 0.95, 0.6 + 0.4 * pop(C, 0.62), 0, clamp((lt - 0.62) / 0.1) * k, false, true);
   },
 });
 

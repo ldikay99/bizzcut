@@ -114,4 +114,11 @@ describe('port_c', () => {
     run('headline-box', { text: 'one|two|three', zoom: 1.5 });
     run('headline-box', { text: 'single' });
   });
+
+  it('split-headline', () => {
+    const c = run('split-headline');
+    expect(c.some((x) => x[0] === 'shift')).toBe(true);
+    expect(c.filter((x) => x[0] === 'fill').length).toBeGreaterThan(4);
+    run('split-headline', { text: 'Big.|words here', hl: 'words', color: '#3366ff80', height: 0.5, push: 0.2, pill: 'go' });
+  });
 });
