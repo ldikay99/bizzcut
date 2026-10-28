@@ -63,4 +63,19 @@ describe('group A ports', () => {
       expect(draw('moody', { grade: g }, 1)[0].u.i_kind).toBe(k);
   });
 
+  it('glitch: one pass with its slices, quiet frames drawn at 18 %, spikes on `at`', () => {
+    const c = draw('glitch', {}, 0.3);
+    expect(c).toHaveLength(1);
+    expect(c[0].prog).toBe('glitch');
+    const n = c[0].u.i_n as number;
+    expect(n).toBeGreaterThanOrEqual(1);
+    for (let j = 0; j < n; j++) expect((c[0].u[`u_b${j}`] as number[]).length).toBe(4);
+    expect(draw('glitch', { blocks: 30, amount: 1 }, 0.3)[0].u.i_n).toBeLessThanOrEqual(32);
+    expect(draw('glitch', { scanlines: false }, 0.3)[0].u.u_scan).toBe(0);
+    // far from the spike: nothing
+    expect(draw('glitch', { at: 1.0 }, 1.9)).toHaveLength(0);
+    expect(draw('glitch', { at: 2.0 }, 1.0)[0].u.u_s).toBe(Math.trunc(14 * 0.7));
+    expect(draw('glitch', { amount: 0 }, 0.3)).toHaveLength(0);
+  });
+
 });
