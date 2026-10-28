@@ -10,6 +10,7 @@ import { mul } from '../gl';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import { NpRandom, PyRandom } from '../pyrandom';
+import { fbm } from '../noise';
 import { rotMat } from './motion';
 
 const easeIn = (x: number) => clamp(x) ** 3;
@@ -531,63 +532,39 @@ const ORIGINS: Record<string, [number, number]> = {
   'top-left': [-0.05, 0.05], 'top-right': [1.05, 0.08], 'bottom-left': [-0.05, 0.92], 'bottom-right': [1.05, 0.95],
 };
 
-/** cv2.BORDER_REFLECT_101 index (any distance) */
-function reflect101(p: number, n: number): number {
-  if (n === 1) return 0;
-  while (p < 0 || p >= n) p = p < 0 ? -p : 2 * n - 2 - p;
-  return p;
-}
-
-/** cv2.GaussianBlur(a, (0, 0), sigma) on a float32 h x w field: kernel cvRound(8 sigma + 1) | 1, BORDER_REFLECT_101 */
-export function gaussBlur(a: Float32Array, w: number, h: number, sigma: number): Float32Array {
-  const ks = Math.round(sigma * 8 + 1) | 1;
-  const r = (ks - 1) / 2;
-  const k = new Float64Array(ks);
-  let sum = 0;
-  for (let i = 0; i < ks; i++) sum += k[i] = Math.exp(-((i - r) ** 2) / (2 * sigma * sigma));
-  for (let i = 0; i < ks; i++) k[i] = Math.fround(k[i] / sum);
-  const tmp = new Float32Array(w * h);
-  const out = new Float32Array(w * h);
-  const xi = Array.from({ length: w + 2 * r }, (_, q) => reflect101(q - r, w));
-  const yi = Array.from({ length: h + 2 * r }, (_, q) => reflect101(q - r, h));
-  for (let y = 0; y < h; y++) {
-    const row = y * w;
-    for (let x = 0; x < w; x++) {
-      let acc = 0;
-      for (let q = 0; q < ks; q++) acc += k[q] * a[row + xi[x + q]];
-      tmp[row + x] = acc;
+// noise fields by size / seed / scales, shared by every film-burn clip: computed in a worker (synchronously where
+// there is none, e.g. tests)
+const fields = new Map<string, Float32Array | 'busy'>();
+let noiseWorker: Worker | null | undefined;
+let noiseSeq = 0;
+const noiseJobs = new Map<number, string>();
+function field(h: number, w: number, seed: number, scales: number[]): Float32Array | null {
+  const key = `${h}x${w}:${seed}:${scales.join(',')}`;
+  const hit = fields.get(key);
+  if (hit instanceof Float32Array) return hit;
+  if (hit === 'busy') return null;
+  if (noiseWorker === undefined) {
+    try {
+      noiseWorker = typeof Worker !== 'undefined' ? new Worker(new URL('../noise.worker.ts', import.meta.url), { type: 'module' }) : null;
+    } catch {
+      noiseWorker = null;
     }
+    noiseWorker?.addEventListener('message', (ev: MessageEvent<{ id: number; data: Float32Array }>) => {
+      const k = noiseJobs.get(ev.data.id);
+      noiseJobs.delete(ev.data.id);
+      if (k) fields.set(k, ev.data.data);
+    });
   }
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      let acc = 0;
-      for (let q = 0; q < ks; q++) acc += k[q] * tmp[yi[y + q] * w + x];
-      out[y * w + x] = acc;
-    }
-  return out;
-}
-
-/** effects_cine._fbm: smooth value noise in 0..1, the sum of normalised blurred float32 random fields */
-export function fbm(h: number, w: number, seed: number, scales = [0.5, 0.25, 0.12]): Float32Array {
-  const rng = new NpRandom(seed);
-  const acc = new Float32Array(h * w);
-  let tot = 0;
-  scales.forEach((sc, j) => {
-    const n0 = new Float32Array(h * w);
-    for (let q = 0; q < n0.length; q++) n0[q] = rng.random32();
-    const n = gaussBlur(n0, w, h, Math.max(1.0, sc * Math.min(h, w) * 0.5));
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (const v of n) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    const d = Math.max(1e-6, hi - lo);
-    for (let q = 0; q < n.length; q++) acc[q] += ((n[q] - lo) / d) * 0.5 ** j;
-    tot += 0.5 ** j;
-  });
-  for (let q = 0; q < acc.length; q++) acc[q] /= tot;
-  return acc;
+  if (!noiseWorker) {
+    const f = fbm(h, w, seed, scales);
+    fields.set(key, f);
+    return f;
+  }
+  fields.set(key, 'busy');
+  const id = ++noiseSeq;
+  noiseJobs.set(id, key);
+  noiseWorker.postMessage({ id, h, w, seed, scales });
+  return null;
 }
 
 /** a 0..1 field as an RGBA8 texture, 16 bits in red (high) and green (low) */
@@ -670,6 +647,14 @@ void main() {
 
 register({
   name: 'film-burn',
+  // the noise fields are started in the worker as the clip approaches
+  prepare(C, e) {
+    const w = Math.max(16, Math.trunc(C.W / 8));
+    const h = Math.max(16, Math.trunc(C.H / 8));
+    const seed = Math.trunc(num(e, 'seed', 7));
+    field(h + 24, w + 24, seed, [0.5, 0.25, 0.12]);
+    field(h, w, seed + 1, [0.08, 0.04]);
+  },
   draw(C, e, st) {
     const a0 = at(e);
     const amt = num(e, 'amount', 1.0);
@@ -682,6 +667,13 @@ register({
     const seed = Math.trunc(num(e, 'seed', 7));
     let burn = st.get('burn') as { org: [number, number]; n: WebGLTexture; n2: WebGLTexture; dmax: number } | undefined;
     if (!burn) {
+      // (the compositor polls while a frame is pending, so the frame is redrawn once they arrive)
+      const N = field(h + 24, w + 24, seed, [0.5, 0.25, 0.12]);
+      const N2 = field(h, w, seed + 1, [0.08, 0.04]);
+      if (!N || !N2) {
+        C.S.pending('burn noise');
+        return;
+      }
       let o = txt(e, 'origin', 'auto');
       if (!(o in ORIGINS)) {
         const opts = ['left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
@@ -691,7 +683,7 @@ register({
       // D /= D.max(): the distance field is convex, its maximum is at a corner of the work grid
       let dmax = 0;
       for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) dmax = Math.max(dmax, Math.hypot(((x / w - org[0]) * W) / H, y / h - org[1]));
-      burn = { org, n: fieldTex(C, fbm(h + 24, w + 24, seed), w + 24, h + 24), n2: fieldTex(C, fbm(h, w, seed + 1, [0.08, 0.04]), w, h), dmax };
+      burn = { org, n: fieldTex(C, N, w + 24, h + 24), n2: fieldTex(C, N2, w, h), dmax };
       st.set('burn', burn);
       // the compositor frees { tex3 } entries with the clip state
       st.set('burn:n', { tex3: burn.n });

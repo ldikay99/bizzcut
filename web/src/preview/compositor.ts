@@ -825,6 +825,19 @@ class Compositor implements Preview {
         gl.release(before);
       }
     }
+    // clips starting within the next second get to start their slow work (workers) before their first frame
+    if (this.inputs.playing) {
+      for (const c of renderList(this.inputs.plan)) {
+        if (c.start <= te || c.start > te + 1 || !this.drawable(c)) continue;
+        const impl = EFFECTS.get(effectName(c.fx).name);
+        if (!impl?.prepare) continue;
+        try {
+          impl.prepare(C, fxAt(c, 0, n, fps), this.stateFor(c, 0));
+        } catch {
+          /* a hint only */
+        }
+      }
+    }
     const cur = C.materialize();
     // blit to the canvas (flip: targets are top-row-first)
     gl.bindTarget(null, true);

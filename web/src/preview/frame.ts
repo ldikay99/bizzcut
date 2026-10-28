@@ -507,6 +507,8 @@ export interface EffectImpl {
    */
   approx?: boolean | ((o: Record<string, unknown>) => boolean);
   draw(C: Frame, e: Fx, st: State): void;
+  /** called while playing for a clip that starts within the next second: start slow work (workers, fetches) early */
+  prepare?(C: Frame, e: Fx, st: State): void;
 }
 
 export const EFFECTS = new Map<string, EffectImpl>();

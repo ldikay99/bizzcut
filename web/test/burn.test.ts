@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fbm } from '../src/preview/fx/cine';
+import { fbm } from '../src/preview/noise';
 import { NpRandom } from '../src/preview/pyrandom';
 
 describe('film-burn noise fields', () => {
