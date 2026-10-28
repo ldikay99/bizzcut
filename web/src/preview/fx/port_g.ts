@@ -99,7 +99,10 @@ register({
     const phX = pw * p;
     const nOn = TL_CLIPS.filter(([, a]) => pw * a < phX).length;
     const blurR = Math.trunc(W / 90);
-    const [lay, glow] = once(st, 'panel', String(nOn), () => {
+    // the lit clips are the nOn with the earliest starts: every state is known ahead, so the next one is drawn on a
+    // frame that did not have to draw one (each costs a blur)
+    const starts = TL_CLIPS.map(([, a]) => a).sort((x, y) => x - y);
+    const panel = (n: number) => {
       const lay = rrect(pw, phh, W * 0.03, [14, 10, 10, 215], [255, 70, 60, 90], 2);
       const f = F('mono', W * 0.022);
       for (let j = 0; j < 4; j++) f.draw(lay.g, pw * (0.05 + 0.3 * j), phh * 0.12, `00:0${j}`, css([170, 170, 175, 255]), 'lm');
@@ -107,7 +110,7 @@ register({
       let lit = 0;
       for (const [r, a, b] of TL_CLIPS) {
         const y0 = phh * (0.27 + 0.235 * r);
-        const on = pw * a < phX;
+        const on = n > 0 && a <= starts[n - 1];
         const box: [number, number, number, number] = [pw * a, y0, pw * b, y0 + phh * 0.17];
         roundedRect(lay.g, box, phh * 0.04, on ? ink(red) : [120, 30, 28, 255]);
         if (on) {
@@ -116,7 +119,18 @@ register({
         }
       }
       return [lay, lit ? blurImg(gl, blurR) : null] as [Img, Img | null];
+    };
+    const pk = (n: number) => `panel:${n}:${pw}:${red}`;
+    let built = false;
+    const [lay, glow] = cached(st, pk(nOn), () => {
+      built = true;
+      return panel(nOn);
     });
+    const next = starts.findIndex((a, k) => k >= nOn && a > (nOn ? starts[nOn - 1] : -1));
+    const n2 = next >= 0 ? starts.filter((a) => a <= starts[next]).length : -1;
+    // only this state and the next are kept
+    for (const k of [...st.keys()]) if (k.startsWith('panel:') && k !== pk(nOn) && k !== pk(n2)) st.delete(k);
+    if (!built && n2 >= 0 && !st.has(pk(n2))) st.set(pk(n2), panel(n2));
     const x0 = (W - pw) / 2;
     if (glow) C.comp(glow, x0, py, al, false, true);
     // the glowing playhead: a blurred thick line under the panel, a sharp white line over it
