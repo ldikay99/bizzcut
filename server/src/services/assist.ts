@@ -222,6 +222,8 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
         if (op.enabled !== undefined) clip.enabled = op.enabled as boolean;
         if (op._label !== undefined) clip._label = op._label;
         setParams(clip, paramsIn(op.params));
+        // captions read the project's corrected words (as the editor fills them): without it the engine draws nothing
+        if (clip.fx === 'captions' && !clip.words && ctx.dir) clip.words = slashPath(path.join(ctx.dir, FILES.words));
         const c = check(clip, null);
         if (typeof op.ref === 'string' && op.ref) refs.set(op.ref, c.id);
         results.push({ op: i, action: 'added', clipId: c.id, fx: c.fx, start: c.start, end: c.end });
