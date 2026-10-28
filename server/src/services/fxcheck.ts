@@ -432,7 +432,13 @@ function transitionOnCut(clip: Clip, spec: EffectSpec, ctx: CheckContext, opts: 
   }
   const near = nearestCut(at, ctx.cuts)!;
   if (Math.abs(near - at) <= CUT_TOLERANCE) {
-    if (num(clip.at) === undefined || Math.abs(num(clip.at)! - near) > 0.001) clip.at = r3(near);
+    // a near miss lands exactly on the cut; a clip centred on its `at` moves the same few ms so it stays centred
+    const d = near - at;
+    if (Math.abs(d) > 0.001 && Math.abs((clip.start + clip.end) / 2 - at) < 0.02) {
+      clip.start = roundTime(Math.max(0, clip.start + d));
+      clip.end = roundTime(clip.end + d);
+    }
+    clip.at = r3(near);
     return;
   }
   if (opts.snap) {
@@ -462,7 +468,7 @@ export function overlapWarnings(clip: Clip, plan: Plan, cat: Catalog | null): Pr
       if (!GRAPHIC_LANES.has(ol)) continue;
       const span = `${fmt(Math.max(o.start, clip.start))}-${fmt(Math.min(o.end, clip.end))} s`;
       if (lane === 'captions' || ol === 'captions') {
-        out.push({ path: 'start', msg: `captions overlap ${o.fx} (${o.id}) at ${span}`, hint: 'captions only where nothing else is on screen: trim one of them' });
+        out.push({ path: 'start', msg: lane === 'captions' ? `captions overlap ${o.fx} (${o.id}) at ${span}` : `overlaps captions (${o.id}) at ${span}`, hint: 'captions only where nothing else is on screen: trim one of them' });
       } else if (!(deep(spec) && deep(idx.get(o.fx)))) {
         out.push({ path: 'start', msg: `overlaps ${o.fx} (${o.id}) at ${span}: two graphics at once`, hint: 'one graphic layer at a time - move or trim one, unless they are meant to build together' });
       }

@@ -318,6 +318,11 @@ Any AI or program must be able to do everything a person can do in the editor.
   preview(id) -> job, still(id, t) -> image content, export(id, preset|options) -> job, job_status(jobId),
   history(id), revert(id, rev), undo(id), redo(id)`. Resources: `project://{id}/plan`, `project://{id}/transcript`,
   `catalog://effects`. Long jobs return a job id; `job_status` polls (also pushed as MCP progress notifications).
+  For editing clients (docs/AI.md): `edit_clips` (validated batch, one undo step), `swap_effect`, `apply_preset`,
+  `get_clip`, `check_edit`, `describe_effect`, `list_effects(search)`, `list_presets`, `get_guide`, `find_phrase`,
+  `get_timeline`, `grab_frame`, `add_asset`, `list_assets`; resource `guide://editing`, prompt `edit_video`. The
+  catalog explains every effect (purpose, use_when, avoid_when, status, depth, position, duration, media, example;
+  param unit, role, option_help) - studio/catalog_guide.py.
 - **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
   any provider with function calling or any HTTP client can drive it without MCP.
 - Optional auth: `REEL_TOKEN` env -> required `Authorization: Bearer` on REST/MCP-HTTP when set (local default: off,

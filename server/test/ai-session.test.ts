@@ -98,7 +98,7 @@ describe('a model session over MCP', () => {
     const check = (await call('check_edit', { id })).data;
     expect(check.problems).toEqual([]);
     expect(check.cuts_without_transition).toEqual([]);
-    expect(check.warnings.filter((w: { msg: string }) => /two graphics|captions overlap/.test(w.msg))).toEqual([]);
+    expect(check.warnings.filter((w: { msg: string }) => /two graphics|captions overlap|overlaps captions/.test(w.msg))).toEqual([]);
     for (const c of (await plan()).filter((x) => x.track !== 'transitions')) {
       const st = await call('still', { id, t: Math.round(((c.start + c.end) / 2) * 100) / 100 });
       expect(st.images).toBe(1);

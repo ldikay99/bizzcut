@@ -1,0 +1,212 @@
+# Driving Reel Studio from a connected model or a script
+
+Any model or program can edit a video the way a person does in the editor: find out which effects exist and what
+each one is for, read the video (cut points, transcript, frames), add / change / swap / remove clips with
+validation, and look at the result. Three doors, one service layer:
+
+| door | where | notes |
+|---|---|---|
+| MCP | Streamable HTTP at `/mcp` on the server, or stdio with `reel mcp` | tools below; `instructions`, the `guide://editing` resource and the `edit_video` prompt explain the workflow |
+| REST + OpenAPI 3.1 | `GET /api/openapi.json` | every route below is in the spec (operationIds match the tool names) |
+| `reel` CLI | `pnpm reel <command>` in `server/` | talks to the running server (`REEL_URL`, `REEL_TOKEN`) |
+
+Every edit goes through the same path as the editor (`ProjectStore.updatePlan`: project lock, validation, a history
+revision, the active version's file, a live event to open editors). Nothing writes plan files directly, so undo,
+redo, revert and versions work the same for edits made here.
+
+## Time, values, positions
+
+- **Edit time.** Every time is seconds on the timeline of the cut video (0 = its first frame): clip `start` / `end`,
+  a transition's `at`, `times`, `ticks`, `"@t"` frame references. Only `set_edl` uses source time. Params the
+  catalog marks `"relative": true` count from the clip start (today: `apple-toggles` `ticks`).
+- **Values.** Params are strings or numbers. Booleans are `"1"` / `"0"` (true / false are accepted and stored as
+  `"1"` / `"0"`). Lists and multi-line text use `|`; some items are `value::label`. A param set to `null` in an
+  update is removed (back to its default).
+- **Colours.** `#RRGGBB`, or `#RRGGBBAA` for a semi-transparent colour (`80` = about half). Also `#RGB`, `#RGBA`,
+  `rgb()`, `rgba(r, g, b, 0.5)`, `white`, `black`, `transparent` (docs/CONTRACT.md "Colour values").
+- **Media** (`images`, `source`, `file`): items separated by `|`: `@12.4` = this video's frame at 12.4 s (cards
+  with `live=1` play from there), `C:/clips/b.mp4@3` = another clip from 3 s, an image file, or a folder. Files the
+  user gives are added first with `add_asset` (or the resumable upload); relative names are looked up in the project's
+  `assets/` folder and saved as absolute paths.
+- **Position.** x / y are fractions of the frame (0,0 = top-left, 1,1 = bottom-right). Effects with a position of
+  their own: `text` / `counter` `pos=custom` + `x`/`y`; `sticker` `anchor=custom` + `x`/`y`; `callout`
+  `target=point` + `x`/`y`; `tap` `x`/`y`; `captions` `y`; `lower-third` `y` + `side`; `highlight-box`
+  `x`/`y`/`w`/`h`. Face-anchored graphics (kinetic, messages, comment-box, refs, todo, ...) take the layer transform
+  `layer_x`, `layer_y` (fractions, + = right / down) and `layer_scale`. `plan.framing {zoom, x, y}` (set_settings)
+  reframes the whole base video. Every effect's `position` in the catalog says which model it uses.
+
+## The self-describing catalog
+
+`python -m studio catalog --json` (served as `GET /api/catalog`, `catalog://effects`) gives every effect with the
+fields of docs/CONTRACT.md plus (studio/catalog_guide.py):
+
+| field | meaning |
+|---|---|
+| `purpose` | one sentence: what the effect is for |
+| `use_when` / `avoid_when` | when to pick it, when not to (the user's editorial rules included) |
+| `status` | `recommended` / `ok` / `sparingly` / `rejected` (the user asked never to use it), with `instead` |
+| `intents` | words a request may use for it (English and Spanish), used by the search |
+| `depth` | where it draws relative to the person: `behind`, `front`, `mixed`, `full-frame`, `camera`, `cut` |
+| `position` | `{model: cut / camera / full-frame / layer / params / auto, params, how}` |
+| `duration` | `{min, typical, max}` seconds |
+| `media` | params that take images or clips, what they accept, one item or a list, an example |
+| `example` | a clip that works as is (`{fx, start, end, params}`) |
+| param `help`, `unit`, `role` | a sentence (label, note, range or options, default), a unit (`fraction of the frame width`, `s (edit time)`, `px at 1080 wide`...), and `content` / `style` / `position` / `timing` / `media` |
+| param `option_help` | what each option of an enum does (pos, anchor, target, mode, anim...) |
+
+The catalog's top-level `guide` holds the rules above (time, values, colours, media, position, lanes, generic clip
+keys) and the editorial rules. Presets (`presets: [{id, label, group, params}]`) restyle a clip.
+
+## Workflow
+
+1. **Read** - `get_timeline` (duration, cut points with the transition on each, shots with their text, sentences,
+   the clips of every lane, stretches with no graphic); `get_transcript` / `find_phrase` for exact word times;
+   `grab_frame` to look at the shots (where the face is, where the empty space is, which moments make good cards).
+2. **Choose** - `list_effects {search: "<what to show>"}` ranks effects for the request (rejected ones hidden);
+   `describe_effect` gives everything about one effect, including a working example and the effects it can be
+   swapped to.
+3. **Edit** - `edit_clips {ops: [...]}`: one batch = one revision = one undo step, all or nothing. Single-op
+   shortcuts: `add_clip`, `update_clip`, `move_clip`, `remove_clip`, `swap_effect`, `apply_preset`.
+4. **Verify** - `check_edit` (problems, warnings, cuts without a transition, missing basics), then `still` at the
+   middle of each new clip and look at the image. `preview` renders the whole draft.
+
+### Validation (edit_clips and every edit tool)
+Errors stop the batch (nothing is saved) and each one says how to fix it:
+- unknown effect or param -> `did you mean "amount"?` plus the effect's params;
+- number out of range -> `amount = 9 is out of range: allowed 0.2 to 1.5, default 0.7`;
+- enum -> the options with what each does; colour -> the accepted formats; boolean -> `"1"` / `"0"`;
+- wrong lane -> the effect's lane; clip past the end of the video -> the duration;
+- a transition off a cut -> `the nearest cut is at 6.8 s` and the closest cuts (`snap: true` moves a near miss onto
+  the cut; a transition given only `params.at` is centred on it);
+- times outside the clip (`at` must be inside it), `@t` outside the video, media files that do not exist
+  (-> `add_asset`), bad keyframes, a clip id that does not exist (with the closest ids).
+Warnings never block: two graphics at once, captions over text, two camera moves or transitions overlapping, a
+rejected effect (with what to use instead), an unusual length. `force: true` turns unknown params, other lanes and
+off-cut transitions into warnings. Problems already in a clip before an update (older params) are only warnings.
+`dry_run: true` checks without saving. Without the engine catalog (fallback) only effect names are checked.
+
+`move` (and `move_clip`, `POST .../clips/:clipId/move`) shifts the clip's absolute time params (`at`, `times`,
+`ticks`) with it. `swap` keeps id, timing, enabled, name, opacity / fades, sound keys and the content params both
+effects share, drops the old style params, and moves the clip to the new effect's lane.
+
+## Editorial rules (the user's)
+- The hook (first ~6 s) is the strongest part: show examples of what is coming (`refs` mode push live 1 with `@t`
+  clips of later shots, or `orbit` of `@t` cards), not just a headline.
+- One graphic layer at a time; leave clean seconds between strong moments.
+- Captions only where nothing else is on screen, never repeating text that is already shown.
+- A transition on every cut, chosen by what the cut does: `zoom-in` (rush into a problem / example), `zoom-through`
+  (into a cutaway or a new idea), `zoom-out` (reveal), `crash-zoom` (punch line), `shake-cut` (big number),
+  `light-leak` / `blur-dissolve` (soft topic change), `flash` (reveal), `dip` black (chapter / time jump),
+  `spin-zoom` at most once per video.
+- Rejected, never used unless asked by name: `whip`, `push-transition`, `slide` (they leave a line across the
+  frame), `the-bill`.
+- Never cover the face. Small labels (callout, sticker text, tap) never sit behind the person: put them in the
+  empty space you saw with `grab_frame`, then check with `still`.
+- References go where the person leaves empty space; pushing the video down to make room (`refs` mode push,
+  `split-headline`) works well. Graphics must fit what is said at that moment. Real numbers only when the user
+  gives them.
+
+## MCP tools
+
+| tool | what it does |
+|---|---|
+| `list_projects`, `open_project`, `get_project`, `retry_project`, `delete_project`, `list_trash`, `restore_project` | projects |
+| `get_plan`, `set_plan` | the whole plan (set_plan is validated structurally; prefer edit_clips) |
+| **`edit_clips`** | batch of add / update / move / remove / swap / preset ops, validated, one undo step, `dry_run`, `force`, `snap` |
+| `add_clip`, `update_clip`, `move_clip`, `remove_clip` | one op each (same validation) |
+| **`swap_effect`** | turn a clip into another effect in place, optional preset and params |
+| **`apply_preset`** | restyle a clip with a preset of its effect |
+| **`get_clip`** | one clip with every param: rendered value, set or default, unit, range, meaning |
+| **`check_edit`** | the whole edit against the catalog and the rules, cuts without a transition, suggestions |
+| `set_settings` | grade, sfx, loudness, ceiling, music, audio, framing |
+| **`list_effects`** | the catalog one line per effect; `search` by intent, filters by category / lane / status |
+| **`describe_effect`** | everything about one effect (see the catalog fields) + generic params, presets, swap targets |
+| **`list_presets`** | presets of an effect, by group |
+| **`get_guide`** | this guide (workflow, formats, rules, examples) and the catalog rules |
+| `list_templates`, `apply_template`, `list_music` | templates and music |
+| `get_transcript` | sentences and words with edit-time start / end |
+| **`find_phrase`** | when a word or phrase is said (accents, case and near spellings tolerated) |
+| **`get_timeline`** | cuts with their transition, shots, sentences, lanes, free stretches |
+| `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
+| **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
+| **`add_asset`**, **`list_assets`** | put an image / clip / LUT (base64, url or server path) into the project, get the path for params |
+| `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
+| `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
+| `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
+| `history`, `revert`, `undo`, `redo` | revisions |
+
+Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
+Prompt: `edit_video {id, request?}`.
+
+## REST routes added for editing clients
+
+```
+GET  /api/catalog/effects?search=&category=&track=&status=&include_rejected=1   ranked one-line effects
+GET  /api/catalog/effects/:name                  one effect explained (404 with "did you mean")
+GET  /api/catalog/guide                          {guide (markdown), rules}
+POST /api/projects/:id/edits {ops, dry_run?, force?, snap?, summary?, base_rev?}   400 {error, details:{errors, warnings}}
+GET  /api/projects/:id/check                     check_edit
+GET  /api/projects/:id/timeline                  get_timeline
+GET  /api/projects/:id/find?q=&max=              find_phrase
+POST /api/projects/:id/frames {times, width?}    [{t, ref, url}] JPEG frames without effects
+POST /api/projects/:id/assets {name?, data | url | path}   {name, path, url, kind, use}
+```
+
+## reel CLI
+
+```
+reel effects [category | words ...]       e.g. reel effects show comments
+reel describe <fx>
+reel timeline <id>      reel find <id> <phrase ...>      reel frame <id> <t ...>
+reel add <id> <fx> <start> [end] [k=v ...] [--force] [--snap]      reel set <id> <clipId> k=v ...
+reel edit <id> ops.json [--dry-run] [--force] [--snap]             reel check <id>
+reel asset <id> <file | url> [--name N]
+```
+
+## Examples of common requests
+
+**"Add a caption"** - captions read the corrected words, so only the time range is needed:
+```json
+{"tool": "find_phrase", "arguments": {"id": "P", "text": "the real problem"}}
+{"tool": "edit_clips", "arguments": {"id": "P", "ops": [{"op": "add", "fx": "captions", "start": 1.2, "end": 6.4}]}}
+```
+
+**"Show these 5 comments"** - `messages` stacks them above the head (one per item, keep each short):
+```json
+{"tool": "edit_clips", "arguments": {"id": "P", "ops": [{"op": "add", "fx": "messages", "start": 8, "end": 11.5,
+  "params": {"text": "how did you do this?|which app is it|send the template|need this|wow", "title": "Comments"}}]}}
+```
+One comment answered on screen: `comment-box` with `text` (the comment), `handle`, `reply`.
+
+**"Put a zoom transition at every cut"** - read the cuts, choose the zoom by what each cut does:
+```json
+{"tool": "get_timeline", "arguments": {"id": "P"}}
+{"tool": "edit_clips", "arguments": {"id": "P", "ops": [
+  {"op": "add", "fx": "zoom-in", "params": {"at": 3.2}},
+  {"op": "add", "fx": "zoom-through", "params": {"at": 6.8}},
+  {"op": "add", "fx": "zoom-out", "params": {"at": 9.5}}]}}
+```
+
+**"Use frames of the video as cards"**:
+```json
+{"tool": "grab_frame", "arguments": {"id": "P", "times": [7.1, 8.4, 10.2]}}
+{"tool": "edit_clips", "arguments": {"id": "P", "ops": [{"op": "add", "fx": "refs", "start": 0.3, "end": 3.0,
+  "params": {"images": "@7.1|@8.4|@10.2", "labels": "Hook|Cuts|Captions", "mode": "push", "live": "1"}}]}}
+```
+
+**"Make the hook stronger"** - read the first 6 s (`get_timeline`, `get_transcript`), then in one batch: `refs`
+(mode push, live 1) with `@t` of the best later moments, a `text` or `kinetic` title on the key line (times from
+`find_phrase`), a `crash-zoom` on the first cut; `check_edit`; `still` at 1.5 s and 4 s and look.
+
+**"Change the transition" / "another style"** - `swap_effect {clipId, fx: "zoom-through"}`;
+`list_presets {fx: "text"}` then `apply_preset {clipId, preset: "looks-pop-sunset"}`.
+
+**"Use this image"** - `add_asset {id, url: "https://.../photo.jpg"}` (or `data` base64, or `path`), then put the
+returned `path` in `images` (cutaway, refs, split-screen) or `source` (bg-replace mode image).
+
+## Scripted session (server/test/ai-session.test.ts)
+
+The server tests run a session purely through MCP against a scratch project and check the resulting plan: read the
+timeline, put a transition on every cut chosen by context, add captions where nothing else is on screen, show a
+list of comments, use frames of the video as hook cards, restyle and swap, fix a refused edit from the error it
+returned, undo a whole batch in one step, and finish with `check_edit` clean.
