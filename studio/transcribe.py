@@ -27,6 +27,7 @@ OV_CACHE = Path.home() / '.reel-studio' / 'ov-cache'   # compiled GPU/NPU kernel
 OV_REPO = 'OpenVINO/whisper-{}-int8-ov'
 MLX_REPO = 'mlx-community/whisper-{}-mlx'
 BATCH = {'cuda': 16, 'cpu': 8}
+BEAM = 1                   # decoding beam of every backend (studio.transcribe --beam; MLX decodes greedily)
 
 
 def read_audio(path):
@@ -86,7 +87,7 @@ class Faster:
         self.pipe = BatchedInferencePipeline(m); return self
 
     def run(self, audio, lang):
-        segs, info = self.pipe.transcribe(audio, language=lang, word_timestamps=True, beam_size=1, batch_size=BATCH[self.device])
+        segs, info = self.pipe.transcribe(audio, language=lang, word_timestamps=True, beam_size=BEAM, batch_size=BATCH[self.device])
         out = [_seg(s.start, s.end, s.text, [(w.word, w.start, w.end) for w in (s.words or [])]) for s in segs]
         return out, info.language, info.language_probability
 
@@ -112,6 +113,7 @@ class OpenVINO:
         if not ts: return [], lang, 0.0
         chunks, meta = collect_chunks(audio, ts, max_duration=30); tmap = SpeechTimestampsMap(ts, SR)
         self.cfg.language = f'<|{lang}|>' if lang else None              # None: the model picks per window
+        self.cfg.num_beams = BEAM
         out = []
         for chunk, m in zip(chunks, meta):
             r = self.pipe.generate(chunk, self.cfg); off = m['offset']; words = []
@@ -252,13 +254,15 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
 
 
 def main():
+    global BEAM
     from .common import emit, json_cli
     json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('input'); ap.add_argument('--out'); ap.add_argument('--lang'); ap.add_argument('--model', default='small')
+    ap.add_argument('--beam', type=int, default=BEAM, help='decoding beam (1: greedy)')
     ap.add_argument('--backend', default='auto',
                     help='auto (the plan studio.hw measured), a backend, or several at once: ov-npu+ov-gpu, ov-gpu+cpux6 (x = CPU threads)')
-    a = ap.parse_args(); t0 = time.perf_counter()
+    a = ap.parse_args(); t0 = time.perf_counter(); BEAM = a.beam
     audio = read_audio(a.input); dur = len(audio) / SR
     if a.backend == 'auto':
         from . import hw
