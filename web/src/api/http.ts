@@ -59,6 +59,13 @@ function asList<T>(x: unknown, key: string): T[] {
 
 const enc = encodeURIComponent;
 
+/** <video src> and WebSocket cannot send headers: the server also accepts ?token= (REEL_TOKEN). */
+function withToken(url: string): string {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (!token || /^(blob:|data:)/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}token=${enc(token)}`;
+}
+
 class SocketChannel implements EventChannel {
   private ws: WebSocket | null = null;
   private subs = new Set<(e: ServerEvent) => void>();
@@ -125,7 +132,7 @@ class SocketChannel implements EventChannel {
 }
 
 export function createHttpApi(base = ''): Api {
-  const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${base}/api/events`;
+  const wsUrl = withToken(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${base}/api/events`);
   return {
     mock: false,
     health: () => req('GET', `${base}/api/health`),
@@ -134,7 +141,14 @@ export function createHttpApi(base = ''): Api {
       return { effects: c?.effects ?? [], templates: c?.templates ?? [] };
     },
     listProjects: async () => asList<ProjectSummary>(await req('GET', `${base}/api/projects`), 'projects'),
-    createProject: async (source) => asJob(await req('POST', `${base}/api/projects`, { source })),
+    createProject: async (source) => {
+      // {id, created, job, project}; older shapes: a bare job or {job}
+      const r = (await req<Record<string, unknown>>('POST', `${base}/api/projects`, { source })) ?? {};
+      if ('state' in r && 'kind' in r) return { id: (r.project as string) ?? null, job: asJob(r) };
+      const job = r.job ? asJob(r.job) : null;
+      const id = (r.id as string | undefined) ?? ((r.project as { id?: string } | undefined)?.id ?? job?.project ?? null);
+      return { id, job };
+    },
     getProject: async (id) => {
       const p = await req<Project>('GET', `${base}/api/projects/${enc(id)}`);
       return { ...p, id: p.id ?? id, media: p.media ?? {} };
@@ -143,10 +157,21 @@ export function createHttpApi(base = ''): Api {
       const r = await req<unknown>('PUT', `${base}/api/projects/${enc(id)}/plan`, plan);
       if (r && typeof r === 'object') {
         const o = r as Record<string, unknown>;
-        if (o.plan && typeof o.plan === 'object') return o.plan as Plan;
-        if (Array.isArray(o.effects)) return o as unknown as Plan;
+        const rev = typeof o.rev === 'number' ? o.rev : null;
+        if (o.plan && typeof o.plan === 'object') return { plan: o.plan as Plan, rev };
+        if (Array.isArray(o.effects)) return { plan: o as unknown as Plan, rev };
       }
-      return null;
+      return { plan: null, rev: null };
+    },
+    getPlan: async (id) => {
+      try {
+        const r = await req<unknown>('GET', `${base}/api/projects/${enc(id)}/plan`);
+        if (r && typeof r === 'object' && 'effects' in r) return r as Plan;
+        if (r && typeof r === 'object' && 'plan' in r) return (r as { plan: Plan }).plan;
+      } catch (e) {
+        if (!(e instanceof ApiError) || e.status !== 404) throw e;
+      }
+      return (await req<Project>('GET', `${base}/api/projects/${enc(id)}`)).plan;
     },
     putWords: async (id, words) => {
       await req('PUT', `${base}/api/projects/${enc(id)}/words`, words);
@@ -168,11 +193,17 @@ export function createHttpApi(base = ''): Api {
     },
     exportPresets: async () => {
       const r = await req<unknown>('GET', `${base}/api/export/presets`);
-      if (r && typeof r === 'object' && !Array.isArray(r) && !('presets' in r)) {
-        // map form: {"reels-1080": {...}}
-        return Object.entries(r as Record<string, ExportPreset>).map(([id, p]) => ({ ...p, id: p.id ?? id }));
-      }
-      return asList<ExportPreset>(r, 'presets');
+      // accepted shapes: [{name, label, desc, options:{width,height,codec,...}}], [{id,...}], {"reels-1080": {...}}
+      const list =
+        r && typeof r === 'object' && !Array.isArray(r) && !('presets' in r)
+          ? Object.entries(r as Record<string, ExportPreset>).map(([id, p]) => ({ ...p, id: p.id ?? id }))
+          : asList<ExportPreset & { name?: string; options?: Record<string, unknown> }>(r, 'presets');
+      return list.map((p) => {
+        const o = ((p as { options?: Record<string, unknown> }).options ?? {}) as Record<string, unknown>;
+        const id = String(p.id ?? (p as { name?: string }).name ?? '');
+        const audioOnly = id.startsWith('audio') || (!o.width && !p.width && !!(o.audio_codec ?? p.audio_codec) && !(o.codec ?? p.codec));
+        return { ...o, ...p, id, kind: p.kind ?? (audioOnly ? 'audio' : 'video') } as ExportPreset;
+      });
     },
     exportProject: async (id, body) => asJob(await req('POST', `${base}/api/projects/${enc(id)}/export`, body)),
     listMusic: async () => {
@@ -192,8 +223,9 @@ export function createHttpApi(base = ''): Api {
     },
     mediaUrl: (id, file) => {
       if (!file) return null;
-      if (/^(https?:|blob:|data:)/.test(file) || file.startsWith('/')) return file;
-      return `${base}/media/${enc(id)}/${file.split('/').map(enc).join('/')}`;
+      if (/^(https?:|blob:|data:)/.test(file)) return withToken(file);
+      if (file.startsWith('/')) return withToken(`${file.startsWith(base) ? '' : base}${file}`);
+      return withToken(`${base}/media/${enc(id)}/${file.split('/').map(enc).join('/')}`);
     },
     events: new SocketChannel(wsUrl),
   };

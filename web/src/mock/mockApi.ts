@@ -27,6 +27,8 @@ interface MockProject {
   revisions: { rev: number; at: number; summary: string; plan: Plan }[];
 }
 
+/** revision numbers only grow (the list itself is capped) */
+const nextRev = (p: MockProject) => (p.revisions[p.revisions.length - 1]?.rev ?? 0) + 1;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -52,7 +54,7 @@ function longDemo(): MockProject {
     effects.push({ fx: k % 2 ? 'whip' : 'flash', start: +(c - 0.11).toFixed(4), end: +(c + 0.11).toFixed(4), at: String(c) });
     effects.push({ fx: 'captions', start: +(c + 0.2).toFixed(4), end: +(c + 3).toFixed(4), words: 'words_out.json' });
     if (k % 3 === 0) effects.push({ fx: 'lean-in', start: +(c + 1).toFixed(4), end: +(c + 2).toFixed(4), zoom: '1.25' });
-    if (k % 2 === 0) effects.push({ fx: fxs[k % fxs.length], start: +(c + 0.5).toFixed(4), end: +(c + 3.5).toFixed(4), label: `Beat ${k}` });
+    if (k % 2 === 0) effects.push({ fx: fxs[k % fxs.length], start: +(c + 0.5).toFixed(4), end: +(c + 3.5).toFixed(4), _label: `Beat ${k}` });
   }
   const segments = cuts.map((c, k) => ({ src_start: c, src_end: cuts[k + 1] ?? duration, out_start: c, out_end: cuts[k + 1] ?? duration }));
   return {
@@ -217,12 +219,15 @@ export function createMockApi(): Api {
     },
     async createProject(source) {
       const name = source.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') || 'video';
+      const existing = [...projects.values()].find((p) => p.source === source);
+      if (existing) return { id: existing.id, job: null };
       const id = `p-${Date.now().toString(36)}`;
-      return runJob('analyze', id, 3, () => {
+      const job = runJob('analyze', id, 3, () => {
         projects.set(id, { ...fixtureProject(id, name, source) });
         persist();
         return { id, project: id };
       });
+      return { id, job };
     },
     async getProject(id) {
       await sleep(80);
@@ -246,11 +251,16 @@ export function createMockApi(): Api {
       const saved = ensureIds(clone(plan));
       p.plan = saved;
       p.updated = Date.now();
-      p.revisions.push({ rev: p.revisions.length + 1, at: Date.now(), summary: `${saved.effects.length} clips`, plan: saved });
+      p.revisions.push({ rev: nextRev(p), at: Date.now(), summary: `${saved.effects.length} clips`, plan: saved });
       if (p.revisions.length > 50) p.revisions.shift();
       persist();
-      events.emit({ type: 'project', id, plan: clone(saved), source: 'api' });
-      return clone(saved);
+      const rev = p.revisions[p.revisions.length - 1].rev;
+      events.emit({ type: 'project', id, plan: clone(saved), source: 'api', rev });
+      return { plan: clone(saved), rev };
+    },
+    async getPlan(id) {
+      await sleep(30);
+      return clone(need(id).plan);
     },
     async putWords(id, words) {
       await sleep(80);
@@ -326,10 +336,12 @@ export function createMockApi(): Api {
       const plan = clone(p.plan);
       const at = Math.round(Math.random() * Math.max(1, p.duration - 3) * 10) / 10;
       plan.effects.push({ fx: 'backdrop-word', start: at, end: +(at + 2).toFixed(2), text: 'AI EDIT', track: 'text', enabled: true } as unknown as Clip);
-      if (plan.effects[0]) plan.effects[0] = { ...plan.effects[0], label: 'edited by file' };
+      if (plan.effects[0]) plan.effects[0] = { ...plan.effects[0], _label: 'edited by file' };
       p.plan = plan;
+      const rev = nextRev(p);
+      p.revisions.push({ rev, at: Date.now(), summary: 'external edit', plan: clone(plan) });
       persist();
-      events.emit({ type: 'project', id, plan: clone(plan), source: 'file' });
+      events.emit({ type: 'project', id, plan: clone(plan), source: 'file', rev });
       return `added backdrop-word at ${at}s`;
     },
     reset() {

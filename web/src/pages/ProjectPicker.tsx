@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyProjects, EmptySearch } from '../brand/Illustrations';
 import { FolderOpen, Plus, RefreshCw, Search } from 'lucide-react';
 import { Imagotype } from '../brand/Brand';
 import { api, MOCK } from '../api';
 import type { Job, ProjectSummary } from '../api/types';
-import { navigate, projectHref } from '../lib/router';
+import { linkProps, navigate, projectHref } from '../lib/router';
 import { formatTime } from '../model/time';
 import { jobFraction, jobLabel } from '../lib/jobs';
 
@@ -20,6 +20,7 @@ export default function ProjectPicker() {
   const [q, setQ] = useState('');
   const [source, setSource] = useState('');
   const [job, setJob] = useState<Job | null>(null);
+  const pendingId = useRef<string | null>(null);
 
   const refresh = useCallback(() => {
     setError(null);
@@ -53,7 +54,7 @@ export default function ProjectPicker() {
   useEffect(() => {
     if (job?.state !== 'done') return;
     const r = (job.result ?? {}) as Record<string, unknown>;
-    const id = (r.id ?? r.project ?? job.project) as string | undefined;
+    const id = (r.id ?? r.project ?? job.project ?? pendingId.current) as string | undefined;
     if (id) navigate(projectHref(id));
     else refresh();
   }, [job?.state]);
@@ -63,7 +64,12 @@ export default function ProjectPicker() {
     if (!s) return;
     try {
       setError(null);
-      setJob(await api().createProject(s));
+      const r = await api().createProject(s);
+      if (r.job) {
+        pendingId.current = r.id;
+        setJob(r.job);
+      } else if (r.id) navigate(projectHref(r.id));
+      else refresh();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -131,7 +137,7 @@ export default function ProjectPicker() {
           <ul className="project-list">
             {shown.map((p) => (
               <li key={p.id}>
-                <a className="project-item" href={projectHref(p.id)}>
+                <a className="project-item" {...linkProps(projectHref(p.id))}>
                   <FolderOpen size={18} className="muted" />
                   <div className="grow">
                     <div className="project-name">{p.name}</div>

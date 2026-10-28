@@ -43,7 +43,7 @@ function ExtraParams({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined 
           <input className="input input-small grow" placeholder="value" value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />
           <button
             className="icon-btn"
-            disabled={!k.trim() || ['id', 'fx', 'track', 'start', 'end', 'enabled', 'label'].includes(k.trim())}
+            disabled={!k.trim() || (['id', 'fx', 'track', 'start', 'end', 'enabled'].includes(k.trim()) || k.trim().startsWith('_'))}
             onClick={() => {
               A.updateClipParams(clip.id, { [k.trim()]: v }, `Add ${k.trim()}`);
               setK('');
@@ -73,12 +73,12 @@ function SingleClip({ clip }: { clip: Clip }) {
         {spec?.desc && <div className="muted small">{spec.desc}</div>}
         {!spec && <div className="warn small">Not in the catalog: params are shown raw.</div>}
       </div>
-      <Field label="Label">
+      <Field label="Name" help="shown on the timeline (UI only)">
         <input
           className="input"
-          value={clip.label ?? ''}
+          value={typeof clip._label === 'string' ? clip._label : ''}
           placeholder={spec?.label ?? clip.fx}
-          onChange={(e) => A.updateClipParams(clip.id, { label: e.target.value || undefined }, 'Label', `label:${clip.id}`)}
+          onChange={(e) => A.updateClipParams(clip.id, { _label: e.target.value || undefined }, 'Rename', `name:${clip.id}`)}
           onBlur={A.sealHistory}
           onKeyDown={(e) => e.stopPropagation()}
         />

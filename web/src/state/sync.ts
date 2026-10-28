@@ -19,6 +19,8 @@ const sentPlans: string[] = [];
 let unsubEvents: (() => void) | null = null;
 let unsubStore: (() => void) | null = null;
 let loadSeq = 0;
+/** highest server revision we know the plan has reached (from saves and events); older plan events are stale */
+let knownRev = -1;
 
 function projectDuration(p: Project, plan: Plan): number {
   const a = p.analysis as Record<string, unknown> | null | undefined;
@@ -43,6 +45,7 @@ export async function ensureCatalog() {
 export async function loadProject(id: string) {
   const seq = ++loadSeq;
   closeProject();
+  knownRev = -1;
   useEditor.setState({ status: 'loading', error: null, projectId: id });
   try {
     await ensureCatalog();
@@ -114,8 +117,8 @@ async function runSave(id: string): Promise<void> {
   }
   const s = useEditor.getState();
   if (s.projectId !== id) return;
-  const doc = getDoc();
-  const base = s.base;
+  let doc = getDoc();
+  let base = s.base;
   const planChanged = doc.plan !== base.plan && !samePlan(doc.plan, base.plan);
   const wordsChanged = doc.words !== base.words && !sameWords(doc.words, base.words);
   if (!planChanged && !wordsChanged) {
@@ -126,10 +129,15 @@ async function runSave(id: string): Promise<void> {
   saving = (async () => {
     try {
       if (planChanged) {
+        // the server has no base-revision check: if plan.json changed since our base (an AI edit whose event
+        // has not arrived yet), merge it in first so the save does not overwrite it
+        const merged = await mergeBeforeSave(id, base);
+        if (merged) ({ doc, base } = merged);
         const body = serializePlan(doc.plan);
         sentPlans.push(canonical(body));
         if (sentPlans.length > 8) sentPlans.shift();
-        await api().putPlan(id, body);
+        const res = await api().putPlan(id, body);
+        if (res.rev !== null) knownRev = Math.max(knownRev, res.rev);
       }
       if (wordsChanged) await api().putWords(id, doc.words);
       const now = getDoc();
@@ -146,6 +154,24 @@ async function runSave(id: string): Promise<void> {
   } finally {
     saving = null;
   }
+}
+
+async function mergeBeforeSave(id: string, base: Doc): Promise<{ doc: Doc; base: Doc } | null> {
+  let server: Plan;
+  try {
+    server = normalizePlan(await api().getPlan(id), useEditor.getState().catalog);
+  } catch {
+    return null; // cannot check: save as before
+  }
+  if (samePlan(server, base.plan) || sentPlans.includes(canonical(serializePlan(server)))) return null;
+  const s = useEditor.getState();
+  const cur = getDoc(); // the user may have kept editing while we fetched
+  const m = mergePlans(base.plan, cur.plan, server);
+  const doc: Doc = { ...cur, plan: m.plan };
+  const history = H.push(H.seal(s.history), doc, 'External change (file)', { source: 'external' });
+  useEditor.setState({ history, base: { ...base, plan: server } });
+  toast(m.conflicts ? `External change merged before saving (${m.conflicts} conflict(s), theirs kept)` : 'External change merged before saving');
+  return { doc, base: { ...base, plan: server } };
 }
 
 /** Save now (before preview/export). */
@@ -196,16 +222,22 @@ async function onEvent(id: string, e: ServerEvent) {
     return;
   }
   if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
-  const ev = e as { plan?: unknown; words?: unknown; source?: string };
+  const ev = e as { plan?: unknown; words?: unknown; source?: string; changed?: string; rev?: number | null };
+  // media / cut changes (new preview, re-cut, new project files): refresh the project metadata
+  if (ev.changed && ['media', 'timeline', 'edl', 'created'].includes(ev.changed)) void refreshMeta(id);
   const { catalog } = useEditor.getState();
   let remotePlan: Plan | null = null;
   let remoteWords: Word[] | null = null;
-  if (ev.plan) {
+  // an event older than a revision we already saved on top of would roll our save back in the editor
+  const stale = typeof ev.rev === 'number' && ev.rev <= knownRev;
+  if (typeof ev.rev === 'number') knownRev = Math.max(knownRev, ev.rev);
+  if (ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
-    if (sentPlans.includes(canonical(raw))) return; // echo of our own save
-    remotePlan = normalizePlan(ev.plan, catalog);
+    // echo of our own save (words may still have changed)
+    if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog);
   }
   if (ev.words) remoteWords = normalizeWords(ev.words);
+  if (!remotePlan && !remoteWords && ev.plan) return;
   if (!remotePlan && !remoteWords) {
     // the event carries no document (e.g. edl/words changed): refetch
     try {
@@ -221,6 +253,22 @@ async function onEvent(id: string, e: ServerEvent) {
     }
   }
   applyExternal(remotePlan, remoteWords, ev.source ?? 'file');
+}
+
+async function refreshMeta(id: string) {
+  try {
+    const p = await api().getProject(id);
+    if (useEditor.getState().projectId !== id) return;
+    const { plan: _p, words: _w, ...meta } = p;
+    void _p;
+    void _w;
+    // a re-cut can change the length: take the project's own duration
+    const duration = projectDuration(p, getDoc().plan);
+    useEditor.setState({ project: meta, duration });
+    playback.setDuration(duration);
+  } catch {
+    /* keep the old metadata */
+  }
 }
 
 async function onJobDone(id: string, job: Job) {

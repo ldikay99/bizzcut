@@ -10,6 +10,7 @@ import * as A from '../state/actions';
 import { flushSave } from '../state/sync';
 import { useEditor } from '../state/store';
 import { BrandMark } from '../brand/Brand';
+import { linkProps, pickerHref } from '../lib/router';
 
 function SaveBadge() {
   const save = useEditor((s) => s.save);
@@ -124,7 +125,7 @@ export function TopBar() {
   const previewing = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'preview' && isActive(j)));
   return (
     <header className="topbar">
-      <a className="brand-link" href="#/" title="All projects">
+      <a className="brand-link" {...linkProps(pickerHref())} title="All projects">
         <ChevronLeft size={15} className="brand-back" />
         <BrandMark size={24} />
       </a>

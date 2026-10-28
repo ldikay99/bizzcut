@@ -17,6 +17,8 @@ describe('templates', () => {
     expect(clips[1].ticks).toBe('22|24.5|27');
     expect(clips[2].at).toBe(28.4);
     expect(clips[1].track).toBe('overlay');
+    expect(clips[0]._label).toBe('Tip with checklist');
+    expect('label' in clips[0]).toBe(false);
   });
 
   it('inserts with fresh ids and the catalog lane', () => {

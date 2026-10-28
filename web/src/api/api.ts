@@ -16,9 +16,13 @@ export interface Api {
   health(): Promise<{ ok: boolean; [k: string]: unknown }>;
   catalog(): Promise<Catalog>;
   listProjects(): Promise<ProjectSummary[]>;
-  createProject(source: string): Promise<Job>;
+  /** open a video or project folder; `job` is null when the project already exists (open it at once) */
+  createProject(source: string): Promise<{ id: string | null; job: Job | null }>;
   getProject(id: string): Promise<Project>;
-  putPlan(id: string, plan: Plan): Promise<Plan | null>;
+  /** saves the plan; `rev` = the server revision it became (when the server reports it) */
+  putPlan(id: string, plan: Plan): Promise<{ plan: Plan | null; rev: number | null }>;
+  /** the plan as currently on disk (used to merge an external edit just before saving) */
+  getPlan(id: string): Promise<Plan>;
   putWords(id: string, words: Word[]): Promise<void>;
   history(id: string): Promise<RevisionInfo[]>;
   revision(id: string, rev: string | number): Promise<Plan>;

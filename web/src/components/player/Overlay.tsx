@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import type { Clip, Word } from '../../api/types';
+import type { Clip, EffectSpec, Word } from '../../api/types';
+import { clipName } from '../../model/plan';
 import { buildRangeIndex, queryRange } from '../../model/layout';
 import { lowerBound } from '../../model/time';
 import { TRACK_BY_ID } from '../../model/tracks';
@@ -30,11 +31,11 @@ function captionChunk(words: Word[], starts: Float64Array, t: number, max: numbe
   return { text: list.map((w) => w.w), active: i - a };
 }
 
-const Hint = memo(function Hint({ c, w, h, words, starts, t, selected }: {
-  c: Clip; w: number; h: number; words: Word[]; starts: Float64Array; t: number; selected: boolean;
+const Hint = memo(function Hint({ c, spec, w, h, words, starts, t, selected }: {
+  c: Clip; spec: EffectSpec | undefined; w: number; h: number; words: Word[]; starts: Float64Array; t: number; selected: boolean;
 }) {
   const color = TRACK_BY_ID[c.track]?.color ?? '#fff';
-  const label = c.label || c.fx;
+  const label = clipName(c, spec);
   const cls = `hint hint-${c.track} ${selected ? 'selected' : ''}`;
   const style = { '--c': color } as React.CSSProperties;
   if (c.track === 'camera') {
@@ -103,6 +104,7 @@ export function Overlay({ width, height }: { width: number; height: number }) {
   const plan = usePlan();
   const words = useWords();
   const selection = useEditor((s) => s.selection);
+  const catalog = useEditor((s) => s.catalog);
   const index = useMemo(() => buildRangeIndex(plan.effects.filter((c) => c.enabled)), [plan]);
   const starts = useMemo(() => Float64Array.from(words, (w) => w.s), [words]);
   const [state, setState] = useState<{ clips: Clip[]; t: number; key: string }>({ clips: [], t: 0, key: '' });
@@ -125,7 +127,7 @@ export function Overlay({ width, height }: { width: number; height: number }) {
   return (
     <div className="overlay" style={{ width, height }}>
       {state.clips.map((c) => (
-        <Hint key={c.id} c={c} w={width} h={height} words={words} starts={starts} t={state.t} selected={sel.has(c.id)} />
+        <Hint key={c.id} c={c} spec={catalog.get(c.fx)} w={width} h={height} words={words} starts={starts} t={state.t} selected={sel.has(c.id)} />
       ))}
       {state.clips.length > 0 && (
         <div className="chips">
@@ -137,7 +139,7 @@ export function Overlay({ width, height }: { width: number; height: number }) {
               onClick={(e) => select([c.id], e.shiftKey || e.ctrlKey || e.metaKey ? 'toggle' : 'set')}
               title="Select clip"
             >
-              {c.label || c.fx}
+              {clipName(c, catalog.get(c.fx))}
             </button>
           ))}
         </div>

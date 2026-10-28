@@ -1264,3 +1264,69 @@
 .stage-badges.below {
   top: 34px;
 }
+
+.drop-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+/* volume: custom slider revealed on hover / focus */
+.vol {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.vol-slider {
+  width: 0;
+  height: 26px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+  transition: width 0.15s ease;
+}
+.vol:hover .vol-slider,
+.vol:focus-within .vol-slider,
+.vol-slider:active {
+  width: 76px;
+  padding: 0 8px 0 4px;
+}
+.vol-track {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-4);
+}
+.vol-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.vol-thumb {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.vol-slider:hover .vol-thumb,
+.vol-slider:focus-visible .vol-thumb {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 214, 10, 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .vol-slider {
+    transition: none;
+  }
+}

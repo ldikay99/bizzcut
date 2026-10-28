@@ -3,6 +3,7 @@ import { Camera, Copy, ExternalLink, Plus } from 'lucide-react';
 import { api } from '../../api';
 import { thumbnail } from '../../lib/thumbnails';
 import { parseMedia, serializeMedia } from '../../model/media';
+import { clipName } from '../../model/plan';
 import { formatTime, r4 } from '../../model/time';
 import { updateClipParams } from '../../state/actions';
 import { playback } from '../../state/playback';
@@ -45,7 +46,7 @@ export function MediaPanel() {
 
   const a = (project?.analysis ?? {}) as Record<string, unknown>;
   const probe = (a.probe ?? {}) as Record<string, unknown>;
-  const files = Object.entries(project?.media ?? {}).filter(([, v]) => !!v) as [string, string][];
+  const files = Object.entries(project?.media ?? {}).filter(([, v]) => typeof v === 'string' && v) as [string, string][];
 
   return (
     <div className="form">
@@ -90,7 +91,7 @@ export function MediaPanel() {
           return (
             <li key={k} className="row between">
               <span>
-                <b>{k}</b> <span className="muted small">{f.split('/').pop()}</span>
+                <b>{k}</b> <span className="muted small">{f.split('?')[0].split('/').pop()}</span>
               </span>
               {url && (
                 <a className="icon-btn" href={url} target="_blank" rel="noreferrer" title="Open">
@@ -134,7 +135,7 @@ export function MediaPanel() {
               {clip && mediaKey && (
                 <button
                   className="icon-btn"
-                  title={`Add to ${clip.label ?? clip.fx}`}
+                  title={`Add to ${clipName(clip, catalog.get(clip.fx))}`}
                   onClick={() => {
                     const items = parseMedia(clip[mediaKey]);
                     items.push({ kind: 'frame', t, raw: `@${t}` });

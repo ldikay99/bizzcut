@@ -12,17 +12,48 @@ export interface Clip {
   start: number;
   end: number;
   enabled: boolean;
-  label?: string;
+  /** the clip's name in the timeline (UI only). `label` is an ordinary effect param. */
+  _label?: string;
+  /** effect params, plus UI-only keys starting with "_" (never reach effects) */
   [param: string]: ParamValue | undefined;
 }
 
-export const CLIP_KEYS = ['id', 'track', 'fx', 'start', 'end', 'enabled', 'label'] as const;
+export const CLIP_KEYS = ['id', 'track', 'fx', 'start', 'end', 'enabled'] as const;
+
+/** Keys starting with "_" are UI-only (`_label`, `_color`, `_locked`...). */
+export function isUiKey(k: string): boolean {
+  return k.startsWith('_');
+}
 
 export interface MusicSettings {
   file?: string;
   under_voice?: number;
   duck?: number;
   carve?: number;
+  /** edit times; the first gets a downbeat (default: automatic from flash transitions) */
+  hits?: number[];
+  /** [t0, t1]: music out at t0, back in on the beat at t1 */
+  drops?: [number, number][];
+  ending?: 'fade' | 'cut';
+  [k: string]: unknown;
+}
+
+/** plan.audio: voice processing (engine keys). */
+export interface AudioSettings {
+  denoise?: number;
+  dereverb?: number;
+  voice_preset?: 'broadcast' | 'natural' | 'warm' | 'bright' | 'flat';
+  deess?: number;
+  deplosive?: number;
+  mud?: number;
+  compress?: number;
+  /** dB the pauses are lowered by (0-20); unset = automatic */
+  pauses?: number;
+  /** Hz; unset = preset value */
+  hpf?: number;
+  declick?: boolean;
+  voice_lufs?: number;
+  voice_ceiling?: number;
   [k: string]: unknown;
 }
 
@@ -33,7 +64,7 @@ export interface Plan {
   loudness?: string | number;
   ceiling?: number;
   music?: MusicSettings | null;
-  audio?: Record<string, unknown>;
+  audio?: AudioSettings;
   effects: Clip[];
   [k: string]: unknown;
 }
@@ -70,6 +101,7 @@ export interface TemplateClip {
   start: number;
   end: number;
   track?: TrackId;
+  /** UI name of the inserted clip (becomes `_label`) */
   label?: string;
   params?: Record<string, ParamValue>;
 }

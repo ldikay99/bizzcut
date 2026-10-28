@@ -3,6 +3,7 @@ import { EyeOff } from 'lucide-react';
 import type { Clip, EffectSpec } from '../../api/types';
 import type { LaneLayout } from '../../model/layout';
 import { buildRangeIndex, queryRange } from '../../model/layout';
+import { clipName } from '../../model/plan';
 import { TRACK_BY_ID } from '../../model/tracks';
 import { HEADER_W, LANE_PAD, ROW_H } from './viewport';
 
@@ -20,7 +21,7 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec }: 
 }) {
   const left = c.start * pps;
   const width = Math.max(3, (c.end - c.start) * pps);
-  const name = c.label || spec?.label || c.fx;
+  const name = clipName(c, spec);
   const handle = Math.min(8, Math.max(3, width / 4));
   return (
     <div
@@ -39,7 +40,7 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec }: 
         <span className="clip-label">
           {!c.enabled && <EyeOff size={11} />}
           {name}
-          {width > 120 && c.label && <span className="clip-fx"> {c.fx}</span>}
+          {width > 120 && c._label && <span className="clip-fx"> {c.fx}</span>}
         </span>
       )}
       <div className="clip-h r" data-edge="end" style={{ width: handle }} />

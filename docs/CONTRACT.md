@@ -55,8 +55,8 @@ Keys starting with `_` are **UI-only** and never reach effects (`_label` = the c
 
 ### plan.audio (voice processing, applied when it differs from the cut's settings)
 `{"denoise": 0.8, "dereverb": 0, "voice_preset": "broadcast"|"natural"|"warm"|"bright"|"flat", "deess": 0.5,
-  "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": -12, "hpf": 80, "declick": false, "voice_lufs": -14,
-  "voice_ceiling": -1.5}` - all optional, values 0-1 unless noted.
+  "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": 12, "hpf": 80, "declick": false, "voice_lufs": -14,
+  "voice_ceiling": -1.5}` - all optional, values 0-1 unless noted; `pauses` = how far pauses are lowered, 0-20 dB.
 
 ## 2. Engine CLI (Python) - all commands accept `--json`
 

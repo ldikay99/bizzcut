@@ -1,5 +1,5 @@
 import type { Clip, EffectSpec, ParamSpec, ParamValue, Plan, TrackId, Word } from '../api/types';
-import { CLIP_KEYS } from '../api/types';
+import { CLIP_KEYS, isUiKey } from '../api/types';
 import { isTrackId, trackForFx } from './tracks';
 import { r4 } from './time';
 
@@ -70,7 +70,6 @@ export function normalizePlan(raw: unknown, catalog?: Map<string, EffectSpec>): 
     taken.add(id);
     const track: TrackId = isTrackId(d.track) ? d.track : trackForFx(fx, catalog);
     const clip: Clip = { id, track, fx, start, end, enabled: bool(d.enabled, true) };
-    if (typeof d.label === 'string' && d.label) clip.label = d.label;
     for (const [k, v] of Object.entries(d)) {
       if (KNOWN.has(k) || v === undefined) continue;
       clip[k] = v as ParamValue;
@@ -86,9 +85,14 @@ export function normalizePlan(raw: unknown, catalog?: Map<string, EffectSpec>): 
 export function serializePlan(plan: Plan): Plan {
   const effects = plan.effects.map((c) => {
     const o: Record<string, unknown> = { id: c.id, track: c.track, fx: c.fx, start: r4(c.start), end: r4(c.end), enabled: c.enabled };
-    if (c.label) o.label = c.label;
+    // UI-only keys first (an empty name is dropped), then effect params
     for (const [k, v] of Object.entries(c)) {
-      if (KNOWN.has(k) || v === undefined) continue;
+      if (KNOWN.has(k) || v === undefined || !isUiKey(k)) continue;
+      if (k === '_label' && !v) continue;
+      o[k] = v;
+    }
+    for (const [k, v] of Object.entries(c)) {
+      if (KNOWN.has(k) || v === undefined || isUiKey(k)) continue;
       o[k] = v;
     }
     return o as Clip;
@@ -148,11 +152,16 @@ export function normalizeWords(raw: unknown): Word[] {
   return out;
 }
 
-/** Params of a clip (everything except the reserved keys). */
+/** Effect params of a clip (everything except the reserved keys and UI-only "_" keys). */
 export function clipParams(c: Clip): Record<string, ParamValue> {
   const o: Record<string, ParamValue> = {};
-  for (const [k, v] of Object.entries(c)) if (!KNOWN.has(k) && v !== undefined) o[k] = v;
+  for (const [k, v] of Object.entries(c)) if (!KNOWN.has(k) && !isUiKey(k) && v !== undefined) o[k] = v;
   return o;
+}
+
+/** Name shown for a clip: its `_label`, else the effect's label, else the effect name. */
+export function clipName(c: Clip, spec?: EffectSpec): string {
+  return (typeof c._label === 'string' && c._label) || spec?.label || c.fx;
 }
 
 export function specParam(spec: EffectSpec | undefined, key: string): ParamSpec | undefined {

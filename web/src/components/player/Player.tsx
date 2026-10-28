@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyMedia } from '../../brand/Illustrations';
 import {
-  Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, SplitSquareHorizontal, Volume2, VolumeX,
+  Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, SplitSquareHorizontal,
 } from 'lucide-react';
 import { api } from '../../api';
 import { frameAt, seekTimeForFrame } from '../../model/time';
@@ -13,6 +13,7 @@ import { FULLSCREEN_EVENT, usePlayerUi } from './playerUi';
 import { ScrubBar } from './ScrubBar';
 import { Transport } from './Transport';
 import { useMediaUrl } from './useMediaUrl';
+import { VolumeControl } from './VolumeControl';
 
 function useFit(ar: number) {
   const ref = useRef<HTMLDivElement>(null);
@@ -190,7 +191,6 @@ export function Player() {
   const origRef = useRef<HTMLVideoElement>(null);
   const [ar, setAr] = useState(9 / 16);
   const [error, setError] = useState<string | null>(null);
-  const [muted, setMuted] = useState(false);
   const [overlayOn, setOverlayOn] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const { ref, size } = useFit(ar);
@@ -205,10 +205,26 @@ export function Player() {
   // the main video moves between layers (base / edited) and remounts: attach whatever element is mounted
   const attachMain = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el;
-    if (el) playback.attach(el);
+    if (el) {
+      const { volume: vol, muted: m } = usePlayerUi.getState();
+      el.volume = vol;
+      el.muted = m;
+      playback.attach(el);
+    }
     else if (playback.video === null || !playback.video.isConnected) playback.attach(null);
   }, []);
   useEffect(() => () => playback.attach(null), []);
+
+  // volume applies to the audible (main) video; the compare original is always muted
+  const volume = usePlayerUi((s) => s.volume);
+  const muted = usePlayerUi((s) => s.muted);
+  const applyVolume = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.volume = volume;
+    v.muted = muted;
+  }, [volume, muted]);
+  useEffect(applyVolume, [applyVolume, url, isPreview]);
 
   useFollower(origRef, needOriginalVideo, fps);
 
@@ -242,7 +258,6 @@ export function Player() {
       src={url}
       preload="auto"
       playsInline
-      muted={muted}
       crossOrigin="anonymous"
       onLoadedMetadata={(e) => {
         const v = e.currentTarget;
@@ -332,9 +347,7 @@ export function Player() {
             />
           </span>
         )}
-        <button className="icon-btn" onClick={() => setMuted(!muted)} title={muted ? 'Unmute' : 'Mute'}>
-          {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-        </button>
+        <VolumeControl />
         <button
           className="icon-btn"
           onClick={() => window.dispatchEvent(new Event(FULLSCREEN_EVENT))}

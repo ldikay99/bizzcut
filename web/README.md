@@ -21,7 +21,7 @@ Environment:
 
 An optional bearer token (`REEL_TOKEN` on the server) is read from `localStorage["reel.token"]`.
 
-Open a project directly with `#/project/<id>` (or `?project=<id>`).
+Open a project directly with `/?project=<id>` (the link the server and `reel open` print; old `#/project/<id>` links still work).
 
 ## Mock mode
 Fixtures in `src/mock/fixtures/` are copies of a real project (`plan.json`, `cut.timeline.json`,
@@ -64,6 +64,6 @@ Design notes:
   canvases); lanes only render clips in the visible window.
 
 ## Shortcuts
-Space play/pause · F fullscreen (Esc exits) · hold \ original · J/K/L shuttle · ←/→ frame · Shift+←/→ 1 s · Home/End · I/O loop in/out · R loop ·
+Space play/pause · F fullscreen (Esc exits) · M mute (volume slider on the speaker icon) · hold \ original · J/K/L shuttle · ←/→ frame · Shift+←/→ 1 s · Home/End · I/O loop in/out · R loop ·
 S or Ctrl+B split · E enable/disable · Del delete · Ctrl+C/X/V/D · Ctrl+A · Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z ·
 N snapping · +/- zoom (also Ctrl+wheel) · Alt+drag duplicates · Ctrl while dragging bypasses snapping.

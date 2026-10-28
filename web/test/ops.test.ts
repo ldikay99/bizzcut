@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addClip, copyClips, deleteClips, duplicateClips, fitInLane, freeGaps, moveClips, pasteClips, setEnabled, splitClips, trimClip,
+  addClip, applyClips, copyClips, deleteClips, duplicateClips, fitInLane, freeGaps, moveClips, pasteClips, setEnabled, splitClips, trimClip,
 } from '../src/model/ops';
 import { clip, ctx, get, plan } from './helpers';
 
@@ -142,5 +142,27 @@ describe('split / duplicate / delete / enable / clipboard', () => {
   it('adds a clip with the catalog default duration and lane', () => {
     const r = addClip(p, 'whip', 5, ctx);
     expect(get(r.plan, r.id!)).toMatchObject({ track: 'transitions', start: 5, end: 5.22 });
+  });
+});
+
+describe('gestures vs concurrent external changes', () => {
+  it('a drag computed from an old snapshot keeps clips added or changed meanwhile', () => {
+    const origin = plan(clip('a', 'overlay', 0, 2), clip('b', 'overlay', 5, 6));
+    const moved = moveClips(origin, ['a'], 1, ctx).plan;
+    // meanwhile the AI added c and changed b
+    const current = plan(clip('a', 'overlay', 0, 2), clip('b', 'overlay', 5, 6, { text: 'AI' }), clip('c', 'text', 9, 10, { fx: 'kinetic' }));
+    const out = applyClips(current, moved, ['a']);
+    expect(get(out, 'a').start).toBe(1);
+    expect(get(out, 'b').text).toBe('AI');
+    expect(get(out, 'c')).toBeTruthy();
+  });
+
+  it('adds gesture-created clips, does not resurrect deleted ones', () => {
+    const origin = plan(clip('a', 'overlay', 0, 2), clip('d', 'overlay', 3, 4));
+    const dup = duplicateClips(origin, ['a']);
+    const moved = moveClips(dup.plan, dup.ids, 3, ctx).plan;
+    const current = plan(clip('a', 'overlay', 0, 2)); // d was deleted meanwhile
+    const out = applyClips(current, moved, [...dup.ids, 'd'], dup.ids);
+    expect(out.effects.map((c) => c.id)).toEqual(['a', dup.ids[0]]);
   });
 });

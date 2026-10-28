@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../src/mock/fixtures/plan.json';
-import { canonical, normalizePlan, samePlan, serializePlan, shiftTimeValue } from '../src/model/plan';
+import { canonical, clipName, clipParams, normalizePlan, samePlan, serializePlan, shiftTimeValue } from '../src/model/plan';
 import { mergePlans } from '../src/model/merge';
 import { buildRangeIndex, layoutLanes, packRows, queryRange } from '../src/model/layout';
 import { catalog, clip, get, plan } from './helpers';
@@ -26,6 +26,17 @@ describe('normalizePlan', () => {
     expect(samePlan(normalizePlan(s, catalog), a)).toBe(true);
     expect(canonical({ x: '1.30' })).toBe(canonical({ x: 1.3 }));
     expect(Object.keys(s.effects[0]).slice(0, 6)).toEqual(['id', 'track', 'fx', 'start', 'end', 'enabled']);
+  });
+
+  it('_label is the UI name, UI keys are not params, `label` is an ordinary param', () => {
+    const p = normalizePlan({ effects: [{ fx: 'profile-wall', start: 0, end: 2, _label: 'Views', _color: '#f00', label: 'views', count: '9' }] }, catalog);
+    const c = p.effects[0];
+    expect(clipName(c, catalog.get('profile-wall'))).toBe('Views');
+    expect(clipParams(c)).toEqual({ label: 'views', count: '9' });
+    expect(Object.keys(serializePlan(p).effects[0])).toEqual(['id', 'track', 'fx', 'start', 'end', 'enabled', '_label', '_color', 'label', 'count']);
+    const unnamed = normalizePlan({ effects: [{ fx: 'orbit', start: 0, end: 1, _label: '' }] }, catalog);
+    expect(clipName(unnamed.effects[0], catalog.get('orbit'))).toBe('Orbit');
+    expect('_label' in serializePlan(unnamed).effects[0]).toBe(false);
   });
 
   it('shifts time values', () => {

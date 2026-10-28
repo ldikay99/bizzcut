@@ -9,7 +9,7 @@ import { useShortcuts } from '../hooks/useShortcuts';
 import { closeProject, loadProject, startJobPolling } from '../state/sync';
 import { useEditor } from '../state/store';
 import { useUi } from '../state/ui';
-import { projectHref } from '../lib/router';
+import { linkProps, pickerHref, projectHref } from '../lib/router';
 import { Boot } from '../brand/Boot';
 import { computeLayout, useViewportSize } from '../state/layout';
 
@@ -62,7 +62,7 @@ export default function Editor({ id }: { id: string }) {
             <button className="btn" onClick={() => void loadProject(id)}>
               Retry
             </button>
-            <a className="btn btn-ghost" href="#/">
+            <a className="btn btn-ghost" {...linkProps(pickerHref())}>
               All projects
             </a>
           </div>

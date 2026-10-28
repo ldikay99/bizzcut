@@ -335,7 +335,8 @@ export function Timeline() {
       const r = ops.moveClips(g.origin, g.ids, snap.delta, ctx, { targetTrack, quantize: !snap.hit });
       if (!r.ok) return;
       const label = g.dup ? 'Duplicate (alt-drag)' : r.track ? `Move to ${TRACK_BY_ID[r.track].label}` : g.ids.length > 1 ? `Move ${g.ids.length} clips` : 'Move clip';
-      A.commitPlan(() => r.plan, label, { coalesce: g.key, select: g.ids });
+      // apply only the moved clips onto the current plan: an external change during the drag is kept
+      A.commitPlan((cur) => ops.applyClips(cur, r.plan, g.ids, g.dup ? g.ids : []), label, { coalesce: g.key, select: g.ids });
       showSnap(snap.hit && Math.abs(r.delta - snap.delta) < 1e-4 ? snap.hit.t : null);
       return;
     }
@@ -347,7 +348,7 @@ export function Timeline() {
       }
       const s = snapTime(noSnap ? null : g.targets, timeAt(e.clientX), thr);
       const p = ops.trimClip(g.origin, g.id, g.edge, s.t, ctx);
-      A.commitPlan(() => p, g.edge === 'start' ? 'Trim start' : 'Trim end', { coalesce: g.key });
+      A.commitPlan((cur) => ops.applyClips(cur, p, [g.id]), g.edge === 'start' ? 'Trim start' : 'Trim end', { coalesce: g.key });
       const c = p.effects.find((x) => x.id === g.id);
       showSnap(s.hit && c && Math.abs((g.edge === 'start' ? c.start : c.end) - s.hit.t) < 1e-3 ? s.hit.t : null);
       return;

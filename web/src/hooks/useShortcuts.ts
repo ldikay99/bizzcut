@@ -3,7 +3,7 @@ import * as A from '../state/actions';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
 import { flushSave } from '../state/sync';
-import { toggleFullscreen, usePlayerUi } from '../components/player/playerUi';
+import { toggleFullscreen, toggleMute, usePlayerUi } from '../components/player/playerUi';
 
 const BACKSLASH = String.fromCharCode(92);
 
@@ -17,6 +17,7 @@ export const SHORTCUTS: [string, string][] = [
   ['I / O', 'Loop in / out at playhead'],
   [`${BACKSLASH} (hold)`, 'Show the original (before) while held'],
   ['F', 'Player fullscreen (Esc exits)'],
+  ['M', 'Mute / unmute (volume slider next to the speaker icon)'],
   ['R', 'Loop on / off'],
   ['S or Ctrl + B', 'Split at playhead'],
   ['E', 'Enable / disable selected'],
@@ -86,6 +87,7 @@ export function useShortcuts(enabled = true) {
       else if (lower === 'o') playback.setLoop({ loopOut: playback.time, loop: true });
       else if (lower === 'r') playback.setLoop({ loop: !playback.st.loop });
       else if (lower === 'f') toggleFullscreen();
+      else if (lower === 'm') toggleMute();
       else if (k === BACKSLASH) {
         if (!e.repeat) usePlayerUi.getState().set({ hold: true });
       }

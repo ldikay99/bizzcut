@@ -319,7 +319,7 @@ export function templateClips(tpl: Template, at: number, catalog?: Map<string, E
       start: r4(tc.start),
       end: r4(tc.end),
       enabled: true,
-      label: tc.label ?? tpl.label,
+      _label: tc.label ?? tpl.label,
       ...(tc.params ?? {}),
     };
     return shiftClip(base, T, spec);
@@ -349,7 +349,7 @@ export function addClip(
     start: s,
     end: r4(Math.min(ctx.duration, s + dur)),
     enabled: true,
-    ...(extra.label ? { label: extra.label } : {}),
+    ...(extra.label ? { _label: extra.label } : {}),
     ...(extra.params ?? {}),
   };
   const r = placeClips(plan, [clip], ctx);
@@ -359,4 +359,30 @@ export function addClip(
 /** Clips intersecting [t0, t1] (for marquee selection and virtualised drawing). */
 export function clipsInRange(clips: Clip[], t0: number, t1: number): Clip[] {
   return clips.filter((c) => c.end > t0 && c.start < t1);
+}
+
+/**
+ * Apply the clips a gesture changed (computed from the snapshot taken when it started) onto the current plan,
+ * leaving everything else as it is now. An external change that lands mid-drag is therefore kept; a clip the
+ * gesture created (alt-drag duplicate) is added; a clip deleted meanwhile is not brought back.
+ */
+export function applyClips(current: Plan, result: Plan, ids: string[], created: string[] = []): Plan {
+  const want = new Map(result.effects.filter((c) => ids.includes(c.id)).map((c) => [c.id, c]));
+  if (!want.size) return current;
+  let changed = false;
+  const effects = current.effects.map((c) => {
+    const n = want.get(c.id);
+    if (!n || n === c) return c;
+    changed = true;
+    return n;
+  });
+  const have = new Set(current.effects.map((c) => c.id));
+  for (const id of created) {
+    const n = want.get(id);
+    if (n && !have.has(id)) {
+      effects.push(n);
+      changed = true;
+    }
+  }
+  return changed ? { ...current, effects } : current;
 }
