@@ -118,3 +118,39 @@ describe('live ports: timeline', () => {
     run('timeline', { look: 'red', color: '#00FF0080', tc: 'LIVE', text: 'X', sub: 'y' }, 6);
   });
 });
+
+describe('live ports: counter', () => {
+  it('parse_num / _fmt like the engine', async () => {
+    const { parseNum, fmtNum } = await import('../src/preview/fx/port_g');
+    expect(parseNum('$250K')).toEqual(['$', 250, 'K', 0]);
+    expect(parseNum('4.8x')).toEqual(['', 4.8, 'x', 1]);
+    expect(parseNum('-12%')).toEqual(['', -12, '%', 0]);
+    expect(parseNum('1,200')).toEqual(['', 1200, '', 0]);
+    expect(fmtNum(12345.6, '', 0, true, '$')).toBe('$12,346');
+    expect(fmtNum(12345, 'K', 0, true, '')).toBe('12345K');
+    expect(fmtNum(4.85, '', 2, true, '')).toBe('4.85');
+  });
+  it('counter big: number behind the head, caption, punch', () => {
+    const a = run('counter', {}, 3);
+    const pl = a.calls.filter((c) => c.op === 'place');
+    expect(pl.length).toBe(1);
+    expect(pl[0].args[6]).toBe(true);
+    const b = run('counter', { caption: 'views', to: '$1.2M', behind: false, ease: 'linear', pos: 'top' }, 3);
+    expect(b.calls.filter((c) => c.op === 'place').length).toBe(2);
+    run('counter', { from: '100', to: '-12%', ease: 'inout', count_for: 2, delay: 0, size: 0.3, font: 'serif', pos: 'custom', x: 0.3, y: 0.4 }, 3);
+  });
+  it('counter pill: pill raster cached, number per value', () => {
+    const a = run('counter', { style: 'pill', caption: 'followers', to: '250K' }, 3);
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(1);
+    expect(a.calls[0].args[6]).toBe(false);
+    run('counter', { style: 'pill', accent: '#202020', to: '97%' }, 3);
+  });
+  it('counter roll: panel, digit strip crops and caption', () => {
+    const a = run('counter', { style: 'roll', to: '$12,500', caption: 'saved' }, 3);
+    const comps = a.calls.filter((c) => c.op === 'comp');
+    expect(comps.length).toBe(7);
+    expect(comps.some((c) => Array.isArray(c.args[6]))).toBe(true);
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(2);
+    run('counter', { style: 'roll', panel: false, to: '4.8', behind: true }, 3);
+  });
+});
