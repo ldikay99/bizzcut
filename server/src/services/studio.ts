@@ -13,6 +13,7 @@ import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
+import { moveClipTo } from './fxcheck.js';
 import { checkEdl, emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
 import { FxThumbs } from './fxthumbs.js';
@@ -445,16 +446,16 @@ export class Studio {
     return { clip: findClip(res.plan, clipId), rev: res.rev };
   }
 
-  /** Move a clip to `start`; without `end` the duration is kept. */
+  /** Move a clip to `start`; without `end` the duration is kept. Its absolute time params (`at`, `times`...) move with it. */
   async moveClip(id: string, clipId: string, start: number, end?: number, baseRev?: number | null) {
     const ref = await this.projects.resolve(id);
+    const cat = await this.catalog.get().catch(() => null);
     const res = await this.projects.updatePlan(
       ref,
       (plan) => {
         const c = findClip(plan, clipId);
-        const dur = c.end - c.start;
-        c.start = roundTime(Math.max(0, start));
-        c.end = roundTime(end !== undefined ? end : c.start + dur);
+        const spec = cat?.effects.find((e) => e.name === c.fx);
+        plan.effects[plan.effects.indexOf(c)] = moveClipTo(c, start, end, spec);
       },
       `move ${clipId} to ${start}`,
       baseRev,

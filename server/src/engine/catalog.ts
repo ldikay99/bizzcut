@@ -110,6 +110,11 @@ export class CatalogService {
     private cacheFile: string,
   ) {}
 
+  /** Serve this catalog from now on (tests, embedded setups that build it elsewhere). */
+  use(catalog: Catalog): void {
+    this.mem = catalog;
+  }
+
   /** Last known catalog without waiting (null before the first load). */
   peek(): Catalog | null {
     return this.mem;
@@ -140,6 +145,7 @@ export class CatalogService {
           effects: effects.map(normalizeEffect).filter((e): e is EffectSpec => e !== null),
           templates: Array.isArray(r.result.templates) ? (r.result.templates as Template[]) : [],
           source: 'engine',
+          ...(r.result.guide && typeof r.result.guide === 'object' ? { guide: r.result.guide as Record<string, unknown> } : {}),
         };
       }
     } catch {

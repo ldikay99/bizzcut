@@ -5,8 +5,8 @@ import { HttpError } from '../types.js';
 import { statOrNull } from '../util/fsx.js';
 import { probeSize } from './export.js';
 
-/** One JPEG frame of `video` at `at` seconds (default: a third of the way in), 360 px wide. Written atomically. */
-export async function makeThumb(video: string, out: string, at?: number): Promise<void> {
+/** One JPEG frame of `video` at `at` seconds (default: a third of the way in), `width` px wide (360). Written atomically. */
+export async function makeThumb(video: string, out: string, at?: number, width = 360): Promise<void> {
   let t = at;
   if (t === undefined) {
     const p = await probeSize(video).catch(() => ({ duration: 0 }));
@@ -15,7 +15,7 @@ export async function makeThumb(video: string, out: string, at?: number): Promis
   await fs.mkdir(path.dirname(out), { recursive: true });
   const tmp = out.replace(/\.jpg$/i, '.tmp.jpg');
   await new Promise<void>((resolve, reject) => {
-    const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-ss', t!.toFixed(3), '-i', video, '-frames:v', '1', '-vf', 'scale=360:-2', '-q:v', '4', tmp], {
+    const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-ss', t!.toFixed(3), '-i', video, '-frames:v', '1', '-vf', `scale=${Math.round(width / 2) * 2}:-2`, '-q:v', '4', tmp], {
       windowsHide: true,
       stdio: ['ignore', 'ignore', 'pipe'],
     });

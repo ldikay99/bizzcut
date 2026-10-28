@@ -155,6 +155,8 @@ export interface Catalog {
   templates: Template[];
   /** 'engine' when `python -m studio catalog --json` answered, 'fallback' when built from the effect sources. */
   source: 'engine' | 'fallback';
+  /** catalog-wide rules for editing clients: time model, value formats, colours, media, position, lanes, editorial rules */
+  guide?: Record<string, unknown>;
 }
 
 export class HttpError extends Error {
