@@ -26,12 +26,14 @@ import {
   type CheckOptions,
   type Problem,
 } from './fxcheck.js';
-import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
+import { checkPlan, CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 import { KINDS, addRow, deleteRow, groupRows, isKind, kindOf as rowKind, moveRow, planRows, renameRow, rowById, rowsView, setRowFlags } from './rows.js';
 import { FILES, sourceToEdit } from './projects.js';
 import type { Studio } from './studio.js';
 import { makeThumb } from './thumbs.js';
 import { safeName, uniquePath } from './uploads.js';
+import { fetchPublic } from './netguard.js';
+import { assetSource, OWNER_ACTOR, type Actor } from './scope.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // edits
@@ -59,6 +61,8 @@ export interface EditOptions extends CheckOptions {
   /** history line (default: what changed) */
   summary?: string;
   base_rev?: number | null;
+  /** media references the caller may not use (scope.ts: a connected model stays inside its project) */
+  media?: (plan: Plan, touched: string[]) => (Problem & { clipId?: string })[];
 }
 
 export interface EditProblem extends Problem {
@@ -396,15 +400,19 @@ export async function applyEdits(studio: Studio, id: string, ops: EditOp[], opts
   const ctx = await checkContext(studio, ref);
   const fail = (errors: EditProblem[], warnings: EditProblem[]) =>
     new HttpError(400, `${errors.length} problem${errors.length === 1 ? '' : 's'}, nothing was saved:\n${errors.map(line).join('\n')}`, { errors, warnings });
+  const scoped = (r: ReturnType<typeof runOps>) => {
+    for (const p of opts.media?.(r.plan, r.touched) ?? []) r.errors.push({ op: r.results.find((x) => x.clipId === p.clipId)?.op ?? -1, ...p });
+    return r;
+  };
   if (opts.dry_run) {
-    const r = runOps(await studio.projects.readPlan(ref), ops, ctx, opts);
+    const r = scoped(runOps(await studio.projects.readPlan(ref), ops, ctx, opts));
     return { ok: r.errors.length === 0, dry_run: true, results: r.results, errors: r.errors, warnings: r.warnings, clips: r.plan.effects.filter((c) => r.touched.includes(c.id)) };
   }
   let out: ReturnType<typeof runOps> | null = null;
   const saved = await studio.projects.updatePlan(
     ref,
     (plan) => {
-      out = runOps(plan, ops, ctx, opts);
+      out = scoped(runOps(plan, ops, ctx, opts));
       if (out.errors.length) throw fail(out.errors, out.warnings);
       return out.plan;
     },
@@ -598,13 +606,19 @@ export async function grabFrames(studio: Studio, id: string, times: number[], wi
 }
 
 const MAX_ASSET = 500 * 1024 ** 2;
+/** base64 travels inside one request (REST bodies stop at 50 MB) */
+export const MAX_ASSET_DATA = 40 * 1024 ** 2;
 const kindOf = (ext: string) => (IMAGE_EXT.includes(ext) ? 'image' : VIDEO_EXT.includes(ext) ? 'video' : AUDIO_EXT.includes(ext) ? 'audio' : ext === '.cube' ? 'lut' : 'file');
 
 /**
- * Add a file to `<project>/assets/` from base64 data, a file on the server, or an http(s) url. The returned path goes
- * straight into media params (images, source, file).
+ * Add a file to `<project>/assets/` from base64 data, a file on the server, or an http(s) url. The file is always
+ * copied into the project (never referenced where it is). A server file must be inside the media folders (or the
+ * project); a url must be a public http(s) server (netguard.ts: no loopback, private, link-local or metadata
+ * addresses, also after redirects), at most 500 MB, a media content type, 60 s. The returned path goes straight into
+ * media params (images, source, file).
  */
-export async function addAsset(studio: Studio, id: string, input: { name?: string; data?: string; path?: string; url?: string }) {
+export async function addAsset(studio: Studio, id: string, input: { name?: string; data?: string; path?: string; url?: string }, opts: { actor?: Actor; fetch?: Parameters<typeof fetchPublic>[1] } = {}) {
+  const actor = opts.actor ?? OWNER_ACTOR;
   const ref = await studio.projects.resolve(id);
   const given = [input.data, input.path, input.url].filter((x) => typeof x === 'string' && x).length;
   if (given !== 1) throw new HttpError(400, 'give exactly one of data (base64), path (a file on the server) or url (http/https)');
@@ -612,35 +626,32 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
   let from: string | null = null;
   let name = input.name ?? '';
   if (input.data) {
+    if (input.data.length > Math.ceil((MAX_ASSET_DATA * 4) / 3) + 200) throw new HttpError(413, `data too large (at most ${MAX_ASSET_DATA / 1024 ** 2} MB as base64; bigger files: POST /api/uploads purpose=asset)`);
     const m = /^data:([\w/+.-]+);base64,(.*)$/s.exec(input.data);
     const b64 = (m ? m[2]! : input.data).replace(/\s+/g, '');
     if (!/^[A-Za-z0-9+/=_-]+$/.test(b64)) throw new HttpError(400, 'data must be base64 (optionally a data: url)');
     bytes = Buffer.from(b64, 'base64');
+    if (bytes.length > MAX_ASSET_DATA) throw new HttpError(413, 'data too large');
     if (!name && m) name = `asset.${m[1]!.split('/')[1]!.replace('jpeg', 'jpg').replace('svg+xml', 'svg')}`;
   } else if (input.path) {
-    const st = await statOrNull(input.path);
+    from = assetSource(studio, actor, ref, input.path);
+    const st = await statOrNull(from);
     if (!st?.isFile()) throw new HttpError(404, `no file at ${input.path} on the server`);
     if (st.size > MAX_ASSET) throw new HttpError(413, 'file too large for add_asset (use the resumable upload, POST /api/uploads)');
-    from = input.path;
-    name ||= path.basename(input.path);
+    // the copy keeps the type of the file it copies (a name cannot turn a .txt into a .png)
+    const ext = path.extname(from);
+    name = name ? `${path.basename(name, path.extname(name))}${ext}` : path.basename(from);
   } else {
-    let u: URL;
-    try {
-      u = new URL(input.url!);
-    } catch {
-      throw new HttpError(400, `not a url: ${input.url}`);
-    }
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new HttpError(400, 'only http and https urls');
-    const res = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(60_000) }).catch((e: Error) => {
-      throw new HttpError(502, `could not download ${u.href}: ${e.message}`);
-    });
-    if (!res.ok) throw new HttpError(502, `download failed: ${res.status} ${res.statusText}`);
-    const len = Number(res.headers.get('content-length') ?? 0);
-    if (len > MAX_ASSET) throw new HttpError(413, 'file too large');
-    bytes = Buffer.from(await res.arrayBuffer());
+    const r = await fetchPublic(input.url!, { maxBytes: MAX_ASSET, timeoutMs: 60_000, maxRedirects: 5, ...opts.fetch });
+    bytes = r.bytes;
     if (!name) {
-      const base = decodeURIComponent(path.basename(u.pathname)) || 'download';
-      const ct = res.headers.get('content-type') ?? '';
+      let base = 'download';
+      try {
+        base = decodeURIComponent(path.basename(r.url.pathname)) || 'download';
+      } catch {
+        /* keep "download" */
+      }
+      const ct = r.contentType;
       const ext = path.extname(base) || (/png/.test(ct) ? '.png' : /jpe?g/.test(ct) ? '.jpg' : /webp/.test(ct) ? '.webp' : /gif/.test(ct) ? '.gif' : /mp4/.test(ct) ? '.mp4' : '');
       name = path.extname(base) ? base : `${base}${ext}`;
     }
@@ -654,7 +665,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
   await fs.mkdir(dir, { recursive: true });
   const dest = await uniquePath(dir, name);
   if (from) await fs.copyFile(from, dest);
-  else await fs.writeFile(dest, bytes!);
+  else await fs.writeFile(dest, bytes!, { flag: 'wx' });
   const st = await statOrNull(dest);
   const p = slashPath(dest);
   const kind = kindOf(ext);
@@ -669,6 +680,42 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
       kind === 'video' ? `images: "${p}@0" (plays from 0 s in cutaway / refs live=1) or source: "${p}" (bg-replace mode=video)` :
       kind === 'lut' ? `lut file: "${p}"` : kind === 'audio' ? `set_settings music.file: "${p}"` : p,
   };
+}
+
+/**
+ * A whole plan from an editing client (set_plan), checked like edit_clips: structure (checkPlan), every new or
+ * changed clip against the catalog (problems in params a clip already had stay warnings), and the media rule of the
+ * caller. All or nothing: an error saves nothing. Returns the normalised plan to save.
+ */
+export async function checkWholePlan(studio: Studio, ref: ProjectRef, input: unknown, opts: CheckOptions & { media?: EditOptions['media'] } = {}) {
+  const catalog = await studio.catalog.get().catch(() => null);
+  const chk = checkPlan(input, { catalog, ids: 'random' });
+  if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+  const plan = chk.plan;
+  const ctx = await checkContext(studio, ref, catalog);
+  const before = new Map((await studio.projects.readPlan(ref).catch(() => null))?.effects.map((c) => [c.id, c]) ?? []);
+  const errors: EditProblem[] = [];
+  const warnings: EditProblem[] = [];
+  plan.effects = plan.effects.map((clip, i) => {
+    const r = checkClip(clip, { ...ctx, plan }, opts);
+    const old = before.get(clip.id);
+    let errs = r.errors;
+    if (old) {
+      const keys = new Set([...Object.keys(old), ...Object.keys(clip)].filter((k) => JSON.stringify(old[k]) !== JSON.stringify(clip[k])));
+      if (keys.has('start') || keys.has('end') || keys.has('fx')) keys.add('at');
+      const mine = (p: Problem) => keys.has(p.path.replace(/^params\./, '').split('.')[0]!);
+      warnings.push(...errs.filter((p) => !mine(p)).map((p) => ({ op: i, clipId: clip.id, ...p, msg: `${p.msg} (already in the clip)` })));
+      errs = errs.filter(mine);
+    }
+    errors.push(...errs.map((p) => ({ op: i, clipId: clip.id, ...p })));
+    warnings.push(...r.warnings.map((p) => ({ op: i, clipId: clip.id, ...p })));
+    return r.clip;
+  });
+  for (const p of opts.media?.(plan, plan.effects.map((c) => c.id)) ?? []) errors.push({ op: plan.effects.findIndex((c) => c.id === p.clipId), ...p });
+  if (errors.length) {
+    throw new HttpError(400, `${errors.length} problem${errors.length === 1 ? '' : 's'}, nothing was saved:\n${errors.map(line).join('\n')}`, { errors, warnings });
+  }
+  return { plan, warnings };
 }
 
 /** Clips active at edit time t (what a still at t shows). */

@@ -121,7 +121,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | tool | what it does |
 |---|---|
 | `list_projects`, `open_project`, `get_project`, `retry_project`, `delete_project`, `list_trash`, `restore_project` | projects |
-| `get_plan`, `set_plan` | the whole plan (set_plan is validated structurally; prefer edit_clips) |
+| `get_plan`, `set_plan` | the whole plan (set_plan is checked like edit_clips, all or nothing; prefer edit_clips) |
 | **`edit_clips`** | batch of add / update / move / remove / swap / preset / add_row / update_row / remove_row ops, validated, one undo step, `dry_run`, `force`, `snap` |
 | `list_rows`, `add_row`, `update_row`, `remove_row` | the timeline's rows (several per kind, a higher row draws on top): list, add, rename / move / switch, remove |
 | `add_clip`, `update_clip`, `move_clip`, `remove_clip` | one op each (same validation) |
@@ -140,7 +140,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`get_timeline`** | cuts with their transition, shots, sentences, clips per row, the rows, free stretches |
 | `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
 | **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
-| **`add_asset`**, **`list_assets`** | put an image / clip / LUT (base64, url or server path) into the project, get the path for params |
+| **`add_asset`**, **`list_assets`** | copy an image / clip / LUT (base64, a public url or a file in the media folders) into the project, get the path for params |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
 | `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
@@ -148,6 +148,42 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
+
+## MCP security model
+
+A connected model edits projects; it never changes an original video, another project, the app, accounts, settings
+outside the project or arbitrary server files. The rules live in `server/src/services/scope.ts` (and
+`netguard.ts` for downloads) and apply to every tool:
+
+- **Actor and scope.** Every MCP session runs as an actor: today the single owner's model, later one tenant of many
+  (`setProjectOwnerResolver`). Its scope is every project of the owner (default), or a list of project ids:
+  `REEL_MCP_PROJECTS=id1,id2`, a project-bound token `REEL_MCP_TOKENS="<token>=id1,id2;<token2>=*"` (tokens of 16+
+  characters; such a token opens `/mcp` and nothing else - no REST, media or events), and `X-Reel-Project: id` on
+  the initialize request or `reel mcp --project id`, which only narrow it. A session stays bound to the token that
+  opened it. A project out of scope answers exactly like a missing one.
+- **Projects, jobs, trash.** `list_projects`, resources, `list_trash` show only projects in scope; every tool with
+  an `id` checks it; `job_status` / `cancel_job` only reach jobs of projects in scope (never server jobs);
+  `restore_project` only entries of projects in scope.
+- **open_project** takes a project id, or a video / `.studio` folder inside the media roots or the uploads folder
+  (real path checked: no `..`, no symlink or junction leaving the roots, never the server state). Opening any other
+  path is an editor / admin action. A session bound to some projects cannot create new ones.
+- **delete_project** only moves the project's `.studio` folder to the trash (restorable for 14 days). The original
+  video, finals and exports are never touched; `delete_source` / `delete_finals` exist only in the editor.
+- **Media stays in the project.** `set_plan` is checked like `edit_clips` (catalog checks on every new or changed
+  clip, all or nothing). In `set_plan`, `edit_clips`, `add_clip`, `update_clip`, `swap_effect`, `set_settings` and
+  `set_edl`, a media value (`images`, `source`, `file`, a `words` file, `music.file`, any path-like value of an
+  unknown key) may only be `@t`, `clip@t` / a file of the project's own folder (assets), the project's own source
+  video, or the bundled library (`library/`, e.g. `list_music`). Urls, `..` and links escaping the project are
+  refused. References the plan already had (put there by the owner) stay valid.
+- **add_asset always copies** into `<project>/assets/`: `data` (base64, up to 40 MB); `path` only inside the media
+  roots / uploads / the project (only the project for a session bound to projects), an asset type, never the server
+  state; `url` only public http(s): every address the name resolves to is checked (loopback, private, CGNAT,
+  link-local and cloud metadata, multicast, reserved, IPv4 inside IPv6), the connection is pinned to the checked
+  address, each redirect is checked again (at most 5), up to 500 MB, a media content type, 60 s.
+- **Outputs.** Cuts, previews, stills and frames are written inside the project; finals next to it and exports in
+  its `exports/` folder - never over a file that is a project's original video (also through a link).
+- The editor UI, the REST API and the `reel` CLI act as the owner (`OWNER_ACTOR`): same service code, no media rule,
+  but the same add_asset path / url limits and output guard.
 
 ## REST routes added for editing clients
 

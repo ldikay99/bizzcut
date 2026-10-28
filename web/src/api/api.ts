@@ -31,6 +31,8 @@ export interface Api {
   deleteProject(id: string, opts: DeleteOptions): Promise<{ trashId: string; name: string }>;
   /** run a failed / unfinished analysis and first cut again */
   retryProject(id: string): Promise<{ job: Job | null }>;
+  /** transcribe the voice (on demand; a transcript already made is kept: state done, no job) */
+  transcribe(id: string): Promise<{ job: Job | null; state: string }>;
   listTrash(): Promise<TrashEntry[]>;
   /** put a deleted project back (trash id or project id) */
   restoreProject(trashId: string): Promise<{ id: string; name: string }>;

@@ -1,0 +1,164 @@
+# Reel Studio - Roadmap
+
+Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con cada entrega.
+El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
+[CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
+
+Última actualización: 2026-10-28.
+
+---
+
+## 1. Principios (no negociables)
+
+- **Instantáneo**: subir un video y editar de inmediato. Nada pesado bloquea abrir un proyecto. Lo pesado va por
+  detrás o al exportar.
+- **Todo efecto en vivo**: lo que se ve en el reproductor (reproduciendo, adelantando, editando) es lo que sale en la
+  exportación. Nunca depender de un cuadro renderizado en pausa para ver un efecto.
+- **El motor nunca borra nada solo**: las líneas de corte son sugerencias; borra el usuario o la IA por orden explícita.
+- **El original nunca se modifica**: ningún corte, render, exportación ni herramienta escribe sobre el video original.
+  El archivo en la computadora del usuario nunca se toca (la subida es una copia). La copia subida al servidor sí se
+  puede borrar cuando el usuario borra el proyecto: va a la papelera 14 días y luego se elimina. Por MCP, borrar solo
+  manda la edición a la papelera; borrar la copia subida es una acción del usuario en el editor.
+- **MCP = solo edición del proyecto**: efectos, clips, parámetros, cortes, audio, subtítulos, versiones, assets del
+  proyecto y sus exportaciones. Nunca la app, accesos, configuración fuera del proyecto, proyectos ajenos ni archivos
+  del servidor.
+- **Universal**: cada máquina mide su hardware (CPU, GPU NVIDIA / Intel / Apple, NPU) y usa lo más rápido; nada
+  ajustado a una sola máquina.
+- **Multi-tenant a futuro**: todo se diseña pensando en vender a varios clientes (aislamiento + rendimiento).
+- Marca propia, sin emojis (íconos dibujados), sin créditos de IA en código, commits, UI ni documentos.
+
+---
+
+## 2. Hecho (2026-10-28)
+
+### Editor
+- Panel izquierdo a toda la altura; tarjetas de efectos más chicas (4 columnas); divisores sin tirones (0 pausas medidas).
+- Los 101 efectos se dibujan en vivo. 100 idénticos a la exportación; bg-replace aproximado en el borde del pelo.
+  Revisión automática: `pnpm parity:all` (los 101 efectos en Chrome) y `pnpm parity:sweep` (tabla vs motor).
+- Todos los efectos dentro del presupuesto de un cuadro (33 ms) en una laptop con gráfica integrada; match-cut llega
+  a 38 ms (p95) al cambiar de página.
+- Mover / escalar / rotar sobre el reproductor con el mouse; reencuadre del video (zoom + posición) que la
+  exportación respeta. Guías de ajuste, Alt = libre, flechas = empujar (Shift x10).
+- Cambiar un efecto por otro: el panel se queda quieto, el contenido (texto, imágenes, etiquetas) pasa al nuevo efecto,
+  títulos <-> overlays cambian de fila solos.
+- Fotos y comentarios editables: cuadrícula de imágenes (cuadros del video, fotos, Ctrl+V, "Fill from video");
+  lista de comentarios (nombre, usuario, foto, texto, o captura del comentario real; "Paste many").
+- Menú de versiones visible; etiqueta "Export only" (hoy ninguna, todos en vivo).
+- Página de inicio nueva: pantalla completa, búsqueda, filtros, orden, cuadrícula/lista, tarjetas con vista previa al
+  pasar el mouse, versiones A/B/C, papelera lateral. 2 columnas en celular -> 9 en 2560 px.
+- Tarjetas de subida trabadas: se reconectan al recargar o desaparecen si el proyecto ya no existe; botón para
+  detener un análisis.
+
+### Importación y transcripción
+- Subir -> editable en segundos: 1 min HEVC de iPhone 101 s -> 4,5 s; 11 min nunca terminaba -> 3,5-5,1 s.
+  Medido en el editor real: IMG_9749 abrió en 11,5 s con la máquina cargada.
+- Por detrás (sin bloquear): copia reproducible si el navegador no puede (HEVC 1 min: 15 s), lectura de silencios y
+  escenas (11 min: 66 s, 146 piezas, 73 cortes sugeridos), corte final (11 min: ~9 min con carga).
+- Transcripción solo a pedido (botón Transcribe, API, MCP `transcribe`, o al agregar subtítulos).
+- Velocidad de transcripción, 11 min de audio: gráfica Intel 105-190 s (antes >1 h); CPU 264 s; primeras palabras a
+  los 21-32 s. Cada máquina elige: NVIDIA -> faster-whisper GPU; Intel -> OpenVINO (`openvino-genai` 2026.4.1);
+  Apple -> mlx-whisper (sin probar); si no, CPU.
+- Corrección: cortes de videos largos (~150 piezas) fallaban por memoria en ffmpeg.
+
+### IA / MCP
+- Catálogo que se explica solo (101 efectos: para qué, cuándo sí / no, estado, cada parámetro con unidad y rol).
+- `edit_clips` en lote (un solo Ctrl+Z), validación con errores útiles, `check_edit`, `find_phrase`, `get_timeline`,
+  `grab_frame`, `add_asset`, `still`, swaps con las mismas reglas del editor. Guía en `docs/AI.md`.
+- Seguridad MCP (26 pruebas de ataque): proyectos por conexión, rutas solo dentro de las carpetas del editor,
+  descargas sin direcciones internas, borrar = papelera sin tocar originales, ninguna salida sobre un original.
+
+### Otros
+- Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
+
+---
+
+## 3. En curso (agentes trabajando)
+
+| Tema | Qué incluye |
+|---|---|
+| Varias filas en el timeline | Agregar filas (Overlay 2, Text 3, Video V2/V3, Audio A2...), renombrar, borrar, ordenar, ocultar, bloquear; arrastrar clips entre filas; fila de arriba = encima en vivo y en la exportación; filas automáticas al soltar donde ya hay algo. |
+| Varios videos por proyecto | Agregar otro video al instante; clips de video/imagen/audio con recorte, velocidad, volumen, posición, recorte de bordes, opacidad; diseños cámara en esquina / dividido / lado a lado; sincronizar por audio; cambiar de fuente; herramientas MCP. |
+| Editor de verdad | Sin selección de texto ni azul al arrastrar; herramientas V (selección), C (cuchilla), A, B, N...; atajos tipo Premiere (Ctrl+K, Q/W, Shift+Supr, J/K/L, I/O, Ctrl+C/V/X/D, =/-); selección múltiple (Ctrl/Shift+clic, rectángulo) y borrar varios con un Ctrl+Z; herramientas de recorte para la IA (split, borrar rango, ripple, recortar bordes, cerrar huecos, quitar muletillas). |
+| Video de Dayan (IMG_9749) | Versiones B (creador con energía) y C (premium CEO) duplicadas de la A sin tocarla. Prueba: ¿detecta los 3 chasquidos de dedos (sin voz) y aplica un cambio en cada uno? |
+
+---
+
+## 4. Pendiente
+
+### 4.1 Límites y cuotas (hoy)
+| Qué | Hoy |
+|---|---|
+| Subida desde el editor | sin límite total; partes de 8 MB (el servidor acepta hasta 64 MB por parte); se reanuda |
+| `add_asset` por MCP (base64) | 40 MB |
+| `add_asset` por URL | 500 MB, 60 s, 5 redirecciones, solo imagen / video / audio |
+| `add_asset` archivo del servidor | 500 MB, solo carpetas del editor |
+| Petición de datos (plan, cortes...) | 50 MB |
+| Transcripción guardada | 200.000 palabras, 200 caracteres por palabra |
+| Trabajos a la vez (todo el servidor) | análisis 1, corte 1, render + exportación 1 (fila compartida), cuadros exactos 2 |
+| Proyectos por conexión de IA | sin tope; todos los del dueño o solo los asignados |
+
+**Falta agregar (antes de clientes externos):**
+- Tope de resolución y fps de exportación (hoy cualquiera).
+- Espacio en disco por usuario / proyecto.
+- Minutos de render y de transcripción por usuario.
+- Trabajos simultáneos por usuario (hoy un render de una persona hace esperar a todos).
+- Tamaño máximo de subida por plan / usuario.
+
+### 4.2 Seguridad - hacer ya (de MULTITENANT.md)
+1. `GET /api/projects/:id/preview/file?path=` puede servir cualquier archivo del disco: limitar a la carpeta del
+   proyecto + librería, sobre la ruta real.
+2. Un solo resolvedor de referencias de medios (`@t`, `assets/<nombre>`, ids de librería) usado por validación,
+   preview, assets, música y motor; los planes guardan referencias, no rutas absolutas.
+3. Identidad del que llama en toda la capa de servicios (`projects.resolve(id, principal)`), dueño en trabajos,
+   papelera y subidas.
+4. Autenticación: token obligatorio fuera de localhost; revisar Host/Origin en `/api`, `/media` y el WebSocket (hoy
+   cualquier página abierta en el navegador puede leer los planes por `ws://127.0.0.1:5178` si no hay token);
+   cookie + URLs firmadas en vez de `?token=`.
+5. No devolver rutas absolutas del servidor en ninguna respuesta.
+6. Eventos por proyecto abierto (hoy cada evento va a todos los sockets con el documento entero).
+7. Vistas previas de efectos desde un clip de muestra incluido, no desde el corte de un usuario.
+8. Entorno limpio (lista permitida) para el motor y ffmpeg, sin heredar todo `process.env`.
+
+Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list_projects`, `list_trash`,
+`restore_project`, `job_status`, `cancel_job`, `set_plan` / medios ya limitados al proyecto.
+
+### 4.3 Multi-tenant (antes del primer cliente / después)
+- Cuentas, usuarios, roles, dueños de proyectos (Postgres).
+- Almacenamiento por cliente (disco local -> almacenamiento de objetos), URLs firmadas, CDN.
+- Auth: sesiones / OAuth; tokens de API y MCP por cliente y por proyecto, guardados con hash; MCP por OAuth 2.1 + PKCE.
+- Cola de trabajos + pool de workers (GPU), prioridades, justicia entre clientes, cancelación, recuperación ante caídas.
+- Observabilidad y facturación (minutos de render, transcripción, almacenamiento).
+
+### 4.4 Rendimiento a escala (medido)
+- Listar proyectos recorre todo el disco: 300 proyectos = 9,1-9,6 s en frío, 1,9-2,6 s en caliente -> índice.
+- Cada guardado: 5 escrituras con fsync (26 ms c/u) + índice de historial que crece sin fin -> 0,35-1,6 s por guardado.
+- Cada trabajo del motor arranca 2 procesos Python: ~1 s + 3,6-5,7 s de imports antes de trabajar -> motor residente
+  (worker caliente).
+- Filas de trabajos globales con 1 lugar -> por usuario / pool.
+
+### 4.5 Editor - conocido y pendiente
+- Transcripción: el modo rápido omite algunas muletillas ("o sea", "eso"); 95-96 % de las palabras con tiempo dentro
+  de 0,2 s. Decidir: rápido (actual) o cuidadoso (CPU, ~2x más lento).
+- Copia reproducible que empiece a reproducirse mientras se escribe (aún no).
+- Mientras se reproduce el video original (antes de que esté el corte), el audio es el original sin procesar.
+- Orbit: verificar en el reproductor real (en el compositor coincide con la exportación).
+- `text anim=glitch`: los primeros 0,45 s se desplazan ~20 px vs la exportación.
+- `grain`: usa otro generador aleatorio que el motor (MAD 20,5).
+- Efectos que fijan algo en su primer cuadro (match-cut, pause-point): el motor los fija en el cuadro donde empieza
+  cada trozo de exportación -> pueden no coincidir con una exportación continua (decisión del motor pendiente).
+- Reframe: es uno para todo el video (no por pieza); bg-replace aún no lo sigue.
+- Rotación solo en sticker y reject-stamp.
+- Subtítulos: solo `accent` admite transparencia; flash, film-burn, messages y comment-box sin parámetros de color.
+- Dos archivos con el mismo nombre importados por ruta del servidor comparten carpeta.
+- Una pestaña abierta en un proyecto borrado en otra pestaña no avisa.
+- Conversión HDR -> SDR: verificar con un video HDR real de iPhone.
+- speed-ramp lento; el texto detrás de la persona puede atrasarse unos cuadros.
+- warp-zoom usa un matte de zoom simple.
+- Prueba de servidor `uploads.test.ts` (socket real) falla a veces con la máquina muy cargada.
+
+### 4.6 Producto - próximos
+- Flujo faceless / voz en off (skill + plantillas + pipeline).
+- Transcripción en la nube opcional para máquinas débiles.
+- Video promocional: escena nueva "todos los efectos en vivo" + mover con el mouse; versión 60 fps; real export
+  progress en la UI.
+- Página de aterrizaje (landing) - más adelante.

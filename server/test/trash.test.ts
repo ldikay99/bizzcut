@@ -222,8 +222,11 @@ describe('failed analysis: a clear state, a human reason, Retry', () => {
     expect(st.detail).toMatch(/could not start the engine/);
   });
 
-  it('a project folder with no cut, no job and no failure is "incomplete"', async () => {
+  it('a project folder with no pieces, no cut, no job and no failure is "incomplete"', async () => {
     await fs.rm(path.join(fx.dir, 'cut.mp4'));
+    // pieces without a cut can be edited: the editor plays the source through them until the cut is made
+    expect((await app.inject({ url: '/api/projects' })).json()[0]).toMatchObject({ state: 'ready' });
+    await fs.rm(path.join(fx.dir, 'edl.json'));
     expect((await app.inject({ url: '/api/projects' })).json()[0]).toMatchObject({ state: 'incomplete', error: expect.stringMatching(/did not finish/) });
   });
 

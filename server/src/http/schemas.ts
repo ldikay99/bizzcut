@@ -64,7 +64,7 @@ export const S = {
     type: 'object',
     properties: {
       id: { type: 'string' },
-      kind: { type: 'string', enum: ['analyze', 'cut', 'preview', 'render', 'still', 'export', 'catalog'] },
+      kind: { type: 'string', enum: ['analyze', 'scan', 'transcribe', 'cut', 'preview', 'render', 'still', 'export', 'catalog'] },
       project: { type: ['string', 'null'], description: 'project id' },
       state: { type: 'string', enum: ['queued', 'running', 'done', 'error', 'cancelled'] },
       progress: {
@@ -94,6 +94,7 @@ export const S = {
       state: { type: 'string', enum: ['ready', 'processing', 'failed', 'incomplete'] },
       error: { type: ['string', 'null'], description: 'why the analysis or first cut failed, in plain words' },
       job: { type: ['object', 'null'] },
+      transcribing: { type: ['object', 'null'], description: 'the transcribe job while the words are still decoded (the project is already editable)' },
       sourceDeletable: { type: 'boolean', description: 'the source was uploaded to the server and may be deleted with the project' },
     },
   },

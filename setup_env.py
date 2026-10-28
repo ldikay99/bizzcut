@@ -5,6 +5,8 @@
        Windows -> onnxruntime-directml   (any DirectX 12 GPU: NVIDIA, AMD, Intel; falls back to CPU)
        Linux   -> onnxruntime-gpu if an NVIDIA driver is present (CUDA), else onnxruntime
        macOS   -> onnxruntime            (CoreML provider included)
+     and the optional transcription backends: openvino-genai (x86-64 Windows / Linux: Intel GPU, NPU), mlx-whisper
+     (Apple silicon). Which one transcribes is measured on the first video of 30 s or more (python -m studio.hw)
   3. downloads and verifies every model in models.json (resumable, sha256-checked)
   4. downloads the music library
   5. installs the server and web editor dependencies (pnpm, or npm) and builds the editor
@@ -30,6 +32,15 @@ def onnx_package():
     if sysname == 'Windows': return 'onnxruntime-directml'
     if sysname == 'Linux' and shutil.which('nvidia-smi'): return 'onnxruntime-gpu'
     return 'onnxruntime'
+
+
+def speech_packages():
+    """Optional transcription backends worth installing here (studio.hw measures whether they beat the CPU):
+    OpenVINO GenAI on x86-64 Windows / Linux (Intel GPU, NPU and CPU), mlx-whisper on Apple silicon."""
+    sysname, machine = platform.system(), platform.machine().lower()
+    if sysname in ('Windows', 'Linux') and machine in ('amd64', 'x86_64'): return ['openvino-genai']
+    if sysname == 'Darwin' and machine == 'arm64': return ['mlx-whisper']
+    return []
 
 
 def node_install(folder, build=False):
@@ -67,6 +78,9 @@ def main():
     subprocess.run(pip + ['--force-reinstall', '--no-deps', pkg], check=True)
     chk = subprocess.run([str(PY), '-c', 'import onnxruntime as o; print(",".join(o.get_available_providers()))'], capture_output=True, text=True)
     print(f'  onnx providers: {chk.stdout.strip() or chk.stderr.strip()[-200:]}')
+    for extra in speech_packages():            # optional: the CPU transcribes without them
+        print(f'  installing {extra} (transcription on this machine\'s GPU / NPU)')
+        if subprocess.run(pip + [extra], check=False).returncode: print(f'  {extra} could not be installed - transcription stays on the CPU')
 
     step(3, 'models (models.json)')
     subprocess.run([str(PY), str(ROOT / 'tools' / 'fetch_models.py')] + (['--all'] if a.all_models else []), check=True)

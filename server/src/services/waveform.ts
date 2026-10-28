@@ -61,10 +61,15 @@ export class Waveforms {
   private inflight = new Map<string, Promise<Waveform>>();
 
   async get(ref: ProjectRef): Promise<Waveform> {
-    const cut = path.join(ref.dir, FILES.cut);
-    const st = await statOrNull(cut);
+    // until the first cut exists, the source's own sound (a new project keeps the whole video: same times)
+    let cut = path.join(ref.dir, FILES.cut);
+    let st = await statOrNull(cut);
+    if (!st?.isFile() && ref.source) {
+      cut = ref.source;
+      st = await statOrNull(cut);
+    }
     if (!st?.isFile()) throw new HttpError(409, 'this project has no cut yet');
-    const key = `${st.size}:${Math.round(st.mtimeMs)}`;
+    const key = `${cut === ref.source ? 'source:' : ''}${st.size}:${Math.round(st.mtimeMs)}`;
     const file = path.join(ref.dir, 'waveform.json');
     const cached = await readJson<Waveform & { key?: string }>(file).catch(() => undefined);
     if (cached?.key === key && Array.isArray(cached.peaks)) return { rate: cached.rate, peaks: cached.peaks };

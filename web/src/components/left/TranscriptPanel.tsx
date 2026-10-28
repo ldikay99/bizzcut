@@ -1,9 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyTranscript } from '../../brand/Illustrations';
-import { Captions, Type, Wand2 } from 'lucide-react';
+import { AudioLines, Captions, Type, Wand2 } from 'lucide-react';
 import type { Word } from '../../api/types';
+import { isActive, jobFraction } from '../../lib/jobs';
 import { formatTime, lowerBound } from '../../model/time';
-import { editWord, sealHistory, wordsToClip } from '../../state/actions';
+import { editWord, sealHistory, transcribe, wordsToClip } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { useEditor, useWords } from '../../state/store';
 import { Select } from '../fields/Select';
@@ -70,6 +71,54 @@ const WordList = memo(function WordList({
   );
 });
 
+/** The words are still being decoded (a transcribe job): how far it got, in seconds of the video. */
+function Transcribing() {
+  const job = useEditor((s) => Object.values(s.jobs).find((j) => j.kind === 'transcribe' && j.project === s.projectId && isActive(j)));
+  if (!job) return null;
+  const p = job.progress && typeof job.progress === 'object' ? job.progress : null;
+  const f = jobFraction(job);
+  const sec = p?.stage === 'transcribe' && p.total ? ` ${formatTime(p.done ?? 0)} / ${formatTime(p.total)}` : '';
+  return (
+    <div className="transcribing small" role="status">
+      <div className="row between">
+        <span>{job.state === 'queued' ? 'Transcript queued' : `Transcribing${sec}`}</span>
+        <span className="mono muted">{Math.round(f * 100)}%</span>
+      </div>
+      <div className="progress thin">
+        <div className="progress-bar processing" style={{ width: `${Math.max(2, f * 100)}%` }} />
+      </div>
+      <div className="muted">Words, captions and pause suggestions fill in as they arrive; you can edit meanwhile.</div>
+    </div>
+  );
+}
+
+/** No words yet: transcription is asked for, never started on import. */
+function NoTranscript() {
+  const busy = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'transcribe' && j.project === s.projectId && isActive(j)));
+  const a = useEditor((s) => (s.project?.analysis ?? null) as Record<string, unknown> | null);
+  const silent = (a?.probe as { has_audio?: boolean } | undefined)?.has_audio === false;
+  const tried = a?.transcript_state === 'done';
+  if (busy) return null;
+  return (
+    <div className="empty-state">
+      <EmptyTranscript />
+      {silent ? (
+        <div>This video has no sound to transcribe.</div>
+      ) : tried ? (
+        <div>No speech was found in this video.</div>
+      ) : (
+        <>
+          <div>No transcript for this project yet.</div>
+          <button className="btn btn-primary" onClick={() => void transcribe()} title="Transcribe the voice: words with their times, for captions and pause cuts">
+            <AudioLines size={14} /> Transcribe
+          </button>
+          <div className="muted small">The words fill in as they are transcribed; you can keep editing meanwhile.</div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function TranscriptPanel() {
   const words = useWords();
   const effects = useEditor((s) => s.effects);
@@ -104,10 +153,9 @@ export function TranscriptPanel() {
 
   if (!words.length)
     return (
-      <div className="empty-state">
-        <EmptyTranscript />
-        <div>No transcript for this project yet.</div>
-        <div className="muted small">It appears once the analysis has produced words_out.json.</div>
+      <div className="transcript">
+        <Transcribing />
+        <NoTranscript />
       </div>
     );
 
@@ -117,6 +165,7 @@ export function TranscriptPanel() {
 
   return (
     <div className="transcript">
+      <Transcribing />
       <div className="transcript-bar">
         {sel.length ? (
           <>
