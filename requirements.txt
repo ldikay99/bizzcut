@@ -4,4 +4,5 @@ pillow
 mediapipe
 faster-whisper
 onnx
-# onnxruntime / onnxruntime-directml / onnxruntime-gpu is chosen per machine by setup_env.py
+# onnxruntime / onnxruntime-directml / onnxruntime-gpu is chosen per machine by setup_env.py, and so are the optional
+# transcription backends (openvino-genai on x86-64 Windows/Linux, mlx-whisper on Apple silicon)

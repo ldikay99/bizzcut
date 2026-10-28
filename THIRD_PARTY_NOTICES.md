@@ -15,6 +15,8 @@ copies of the software; they are not shown in the product.
 | Robust Video Matting (mobilenetv3) | downloaded by `setup_env.py`, not committed | GPL-3.0 - internal use only; replace before distributing the software |
 | Music (Mixkit) | downloaded by `tools/fetch_music.py`, not committed | Mixkit Stock Music Free License - see `library/music/mixkit/LICENSE.md` |
 | Python packages (numpy, opencv-python, pillow, mediapipe, faster-whisper, onnxruntime) | installed by `setup_env.py` | BSD / Apache-2.0 / MIT (see each package) |
+| Optional transcription packages: openvino-genai (x86-64), mlx-whisper (Apple silicon) | installed by `setup_env.py` | Apache-2.0 / MIT |
+| Whisper speech models (faster-whisper CTranslate2 conversions; OpenVINO `OpenVINO/whisper-*-int8-ov`; `mlx-community/whisper-*-mlx`) | downloaded on first use to the Hugging Face cache, not committed | MIT (OpenAI Whisper) / Apache-2.0 (conversions) |
 | Liquid-glass rendering approach in `vendor/fx.py` (`glass()`), adapted from liquid-glass-js and React Bits GlassSurface | bundled (adapted code) | MIT |
 | Server: fastify, @fastify/websocket (ws), @modelcontextprotocol/sdk, zod, chokidar | `server/` (installed by pnpm) | MIT - see `server/README.md` |
 | Web editor: react, react-dom, scheduler, zustand | `web/` bundle | MIT |
