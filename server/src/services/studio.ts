@@ -414,10 +414,12 @@ export class Studio {
     return this.jobs.submit({ kind: 'transcribe', project: ref.id, run: (ctx) => this.transcribeJob(ref, ctx) });
   }
 
-  /** A project opened whose words never finished (the server stopped while they were decoded): go on with them. */
+  /** A project opened whose words never finished (the server stopped while they were decoded): go on with them -
+   *  once per server run, so a transcription that fails or was stopped is not started again on every refresh. */
   private resumeTranscript(ref: ProjectRef, analysis: Record<string, unknown> | null) {
     if (!wordsPending(analysis) || !ref.source) return;
-    if (this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'analyze' || j.kind === 'transcribe')) return;
+    const jobs = this.jobs.list({ project: ref.id });
+    if (jobs.some((j) => j.kind === 'transcribe' || (j.kind === 'analyze' && (j.state === 'queued' || j.state === 'running')))) return;
     this.startTranscript(ref);
   }
 
