@@ -10,6 +10,7 @@ import { addAsset, applyEdits, clipsAt, findPhrase, grabFrames, lintProject, OP_
 import { rowsView } from '../services/rows.js';
 import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
+import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -900,6 +901,8 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ id, version }: { id: string; version: string }) => json(await studio.deleteVersion(id, version))),
   );
 
+  registerTrimTools(server, studio);
+
   // ---------- history ----------
   server.registerTool(
     'history',
@@ -1009,4 +1012,5 @@ export const TOOL_NAMES = [
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',
+  ...TRIM_TOOL_NAMES,
 ];

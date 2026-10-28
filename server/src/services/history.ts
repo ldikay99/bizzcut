@@ -113,6 +113,8 @@ export class History {
       files?: Partial<Record<SnapshotKind, unknown>>;
       /** the same files before the edit: kept with the previous revision the first time a kind is snapshotted */
       before?: Partial<Record<SnapshotKind, unknown>>;
+      /** always a revision of its own (never folded into the previous one as a part of the same edit) */
+      separate?: boolean;
     },
   ): Promise<RevisionInfo | null> {
     const idx = await this.load();
@@ -127,7 +129,7 @@ export class History {
     const atCursor = idx.revs.find((r) => r.rev === idx.cursor);
     if (!kinds.length && atCursor?.hash === hash) return null;
     // the same edit saved in parts (plan, then edl, then words with one summary): one revision, not three
-    if (kinds.length && atCursor && atCursor.hash === hash && atCursor.summary === meta.summary && atCursor.source === meta.source && atCursor.rev === idx.revs.at(-1)?.rev) {
+    if (kinds.length && !meta.separate && atCursor && atCursor.hash === hash && atCursor.summary === meta.summary && atCursor.source === meta.source && atCursor.rev === idx.revs.at(-1)?.rev) {
       for (const k of kinds) await writeJsonAtomic(path.join(this.dir, snapFile(atCursor.rev, k)), meta.files![k]);
       atCursor.files = [...new Set([...(atCursor.files ?? []), ...kinds])];
       await this.save();

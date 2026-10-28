@@ -710,6 +710,11 @@ export class Studio {
     return { edl: saved, job };
   }
 
+  /** Re-cut the video from edl.json (a job; the source video is only read). */
+  recut(ref: ProjectRef): JobInfo {
+    return this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
+  }
+
   /**
    * Music library ranked for a voice-over: `python -m studio music rank <folder>` (one JSON object per line) for
    * every folder of library/music, cached in memory and on disk until the library changes.

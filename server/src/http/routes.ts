@@ -8,6 +8,7 @@ import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats
 import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
+import { registerTrimRoutes } from './trimRoutes.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -68,6 +69,7 @@ const clipParams = {
 
 export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   registerUploads(app, studio);
+  registerTrimRoutes(app, studio);
   const def = (d: Def, handler: Handler) =>
     app.route({
       method: d.method,
