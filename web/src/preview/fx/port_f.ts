@@ -72,7 +72,9 @@ function gridTile(src: ImageBitmap, w: number, h: number, views: string, r: numb
     g.putImageData(d, 0, 0);
   }
   if (views) viewsOverlay(g, w, h, views);
+  // the rounded mask in an opaque fill (the views overlay left its gradient as the fill style)
   g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = '#000';
   g.beginPath();
   g.roundRect(0, 0, w, h, r);
   g.fill();
@@ -174,6 +176,7 @@ register({
         ov = new RImg(tw, th);
         viewsOverlay(ov.g, tw, th, views[8 % views.length]);
         ov.g.globalCompositeOperation = 'destination-in';
+        ov.g.fillStyle = '#000';
         ov.g.beginPath();
         ov.g.roundRect(0, 0, tw, th, r);
         ov.g.fill();
