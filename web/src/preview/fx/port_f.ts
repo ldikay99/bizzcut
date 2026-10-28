@@ -1,11 +1,14 @@
-// group F of the live ports: place-in-grid (you shrink into the centre tile of a 3x3 reel grid on frosted glass).
-import { clamp, easeBack, easeInout, txt } from '../anim';
+// group F of the live ports: place-in-grid (you shrink into the centre tile of a 3x3 reel grid on frosted glass),
+// liquid-glass-graph look=bento (a glass dashboard).
+import type { Fx } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, rgb, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
-import { register } from '../frame';
-import type { Img } from '../raster';
-import { Img as RImg } from '../raster';
+import { EFFECTS, register } from '../frame';
+import type { Img, RGBA } from '../raster';
+import { Img as RImg, blurImg, ellipse, line, polygon, roundedRect, rrect, shadowed } from '../raster';
 import { KINDS, cardsDrawable, gradePixels, sources } from './port_d';
+import { cacheGet, liquidGlass, numParts } from './port_e';
 
 // ---------- fx.views_icon: the Instagram 'views' eye (an arc above a teardrop), white on transparent ----------
 type Seg = [number, number, number, number, number, number];
@@ -182,3 +185,160 @@ register({
     if (p > 0.95) ring(C, cx - 2, cy - 2, tw + 4, th + 4, r + 2, 8, [217 / 255, 119 / 255, 87 / 255, 1]);
   },
 });
+
+// ---------- liquid-glass-graph look=bento (fx.glass_bento): a smoked glass graph behind you, 3 glass tiles in front ----------
+const PEACH = [255, 160, 122] as const;
+const pop = (lt: number, t0: number, dur = 0.3) => (lt > t0 ? easeBack((lt - t0) / dur) : 0);
+const rgbaCss = (c: readonly number[], a = 255) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${(a / 255).toFixed(4)})`;
+
+/** fx.donut: a ring (track + coloured arc from 12 o'clock) with the value and a mono label in the middle */
+function donut(size: number, pct: number, col: readonly number[], label: string, value: string): Img {
+  const S = Math.trunc(size);
+  const im = new RImg(S, S);
+  const g = im.g;
+  const w = S * 0.1;
+  const rad = S / 2 - S * 0.08 - w / 2;
+  g.lineWidth = w;
+  g.strokeStyle = 'rgba(255,255,255,0.1804)';
+  g.beginPath();
+  g.arc(S / 2, S / 2, rad, 0, Math.PI * 2);
+  g.stroke();
+  if (pct > 0.002) {
+    g.strokeStyle = rgbaCss(col);
+    g.beginPath();
+    g.arc(S / 2, S / 2, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+    g.stroke();
+  }
+  F('uib', S * 0.2).draw(g, S / 2, S / 2 - S * 0.02, value, '#fff', 'mm');
+  F('mono', S * 0.065).draw(g, S / 2, S / 2 + S * 0.15, label.toUpperCase(), 'rgba(255,255,255,0.6667)', 'mm');
+  return im;
+}
+
+/** shadowed()'s soft shadow of a rounded tile, hollow where the glass goes */
+function tileShadow(tw: number, th: number, r: number, blur: number, dy: number): Img {
+  const s = shadowed(rrect(tw, th, r, [0, 0, 0, 240]), blur, dy, 90);
+  const pad = Math.trunc(blur * 2 + dy);
+  s.g.save();
+  s.g.globalCompositeOperation = 'destination-out';
+  roundedRect(s.g, [pad, pad, pad + tw - 1, pad + th - 1], r, [0, 0, 0, 255]);
+  s.g.restore();
+  return s;
+}
+
+function bento(C: Frame, e: Fx, st: State) {
+  const W = C.W;
+  const H = C.H;
+  const lt = C.lt;
+  const al = clamp((e.d - lt) / 0.2) * clamp(lt / 0.12);
+  if (al <= 0) return;
+  const green = rgb(e.o.color, [52, 211, 110]) as number[];
+  const ga = green[3] ?? 255;
+  const ink = (a = 255): RGBA => [green[0], green[1], green[2], ga >= 255 ? a : Math.trunc((ga * a + 127) / 255)];
+  // 1. the big graph on a smoked glass screen behind you
+  const q = easeOut(lt / 0.4);
+  const pw = Math.trunc(W * 0.9);
+  const ph = Math.trunc(H * 0.3);
+  const pcx = W / 2;
+  const pcy = H * 0.08 + ph / 2 + (1 - q) * H * 0.02;
+  liquidGlass(C, pw, ph, W * 0.04, pcx, pcy, { amt: 0.06, dark: 0.62, blur: Math.max(10, Math.trunc(W / 30)), fade: al * q, behind: true });
+  const g = easeInout((lt - 0.2) / Math.max(0.3, e.d * 0.75));
+  const [a] = numParts(e.o.from ?? '0');
+  const [b, suf, dp] = numParts(e.o.to ?? '197K');
+  const s = `${(a + (b - a) * g).toFixed(dp)}${suf}`;
+  const n = 80;
+  const npts = Math.trunc(n * g) + 1;
+  const lab = txt(e, 'text', 'VIEWS').toUpperCase();
+  const lay = cacheGet(st, 'bl', `${pw}|${npts}|${s}|${green.join(',')}|${lab}`, () => {
+    const im = new RImg(pw, ph);
+    const d = im.g;
+    const pad = pw * 0.05;
+    F('mono', pw * 0.026).draw(d, pad, pad * 0.8, lab, 'rgba(255,255,255,0.7059)');
+    const f = F('uib', pw * 0.085);
+    f.draw(d, pw - pad - f.getlength(s), pad * 0.45, s, '#fff');
+    const x0 = pad;
+    const x1 = pw - pad;
+    const y0 = ph - pad * 0.8;
+    const y1 = ph * 0.3;
+    for (let j = 1; j < 4; j++) {
+      const yy = y0 - ((y0 - y1) * j) / 3.3;
+      line(d, [[x0, yy], [x1, yy]], [255, 255, 255, 34], Math.max(1, Math.trunc(W / 1000)), null);
+    }
+    const pts: [number, number][] = [];
+    for (let j = 0; j < npts; j++) pts.push([x0 + ((x1 - x0) * j) / n, y0 - (y0 - y1) * (j / n) ** 1.7 + Math.sin((j / n) * 17) * ph * 0.02 * (1 - j / n)]);
+    if (pts.length > 1) {
+      polygon(d, [...pts, [pts[pts.length - 1][0], y0], [x0, y0]], ink(60));
+      const lw = Math.max(4, Math.trunc(pw * 0.006));
+      const glow = new RImg(pw, ph);
+      line(glow.g, pts, ink(), lw * 3, 'curve');
+      d.drawImage(blurImg(glow, lw * 2, false).c, 0, 0);
+      line(d, pts, ink(), lw, 'curve');
+      const [hx, hy] = pts[pts.length - 1];
+      const r = lw * 2;
+      ellipse(d, [hx - r, hy - r, hx + r, hy + r], [255, 255, 255, 255], ink(), Math.trunc(lw / 2));
+    }
+    return im;
+  });
+  C.place(lay, pcx, pcy, 1, 0, al * q, true);
+  // 2. the bento tiles in front of you
+  const tw = W * 0.25;
+  const gap = W * 0.02;
+  const ty = Math.max(H * 0.5, C.fy + C.fw * 1.1);
+  const tr = W * 0.035;
+  const sb = Math.max(8, Math.trunc(W / 80));
+  const sdy = Math.trunc(W / 120);
+  const tile = (i: number, cx: number, cy: number, w: number, h: number, sig: string, draw: (d: OffscreenCanvasRenderingContext2D, w: number, h: number) => void) => {
+    const k = pop(lt, 0.15 + 0.12 * i, 0.4);
+    if (k <= 0) return;
+    const iw = Math.trunc(w);
+    const ih = Math.trunc(h);
+    const sc = 0.7 + 0.3 * k;
+    const fa = al * clamp(k * 2);
+    const sh = cacheGet(st, `bs${i}`, `${iw}|${ih}`, () => tileShadow(iw, ih, Math.trunc(tr), sb, sdy));
+    C.place(sh, cx, cy + (sdy / 2) * sc, sc, 0, fa);
+    liquidGlass(C, iw * sc, ih * sc, tr * sc, cx, cy, { amt: 0.08, dark: 0.5, blur: Math.max(10, Math.trunc(W / 34)), fade: fa });
+    const im = cacheGet(st, `bt${i}`, `${iw}|${ih}|${sig}`, () => {
+      const t = new RImg(iw, ih);
+      draw(t.g, iw, ih);
+      return t;
+    });
+    C.place(im, cx, cy, sc, 0, fa);
+  };
+  const [dv, dl] = [...txt(e, 'donut', '29%::hook rate').split('::'), ''];
+  const pct = numParts(dv)[0] / 100;
+  const dq = Math.round(easeOut((lt - 0.35) / 0.8) * pct * 400) / 400;
+  tile(0, W * 0.15, ty + tw * 0.5, tw, tw, `${dq}|${dl}`, (d, w, h) => {
+    const dn = donut(w * 0.86, dq, PEACH, dl, `${Math.round(dq * 100)}%`);
+    d.drawImage(dn.c, Math.trunc((w - dn.w) / 2), Math.trunc((h - dn.h) / 2));
+  });
+  const [kv, kl] = [...txt(e, 'kpi', '672K::views · top 7 reels').split('::'), ''];
+  const [kb, ksuf, kdp] = numParts(kv);
+  const kval = `${(kb * easeOut((lt - 0.45) / 0.8)).toFixed(kdp)}${ksuf}`;
+  tile(1, W * 0.15, ty + tw + gap + tw * 0.28, tw, tw * 0.56, `${kval}|${kl}`, (d, w, h) => {
+    F('uib', h * 0.36).draw(d, w * 0.1, h * 0.18, kval, '#fff');
+    F('mono', h * 0.1).draw(d, w * 0.1, h * 0.7, kl.toUpperCase(), 'rgba(255,255,255,0.6667)');
+  });
+  const [bv, bl] = [...txt(e, 'bars', '197|140|124|83|50::top reels · K views').split('::'), ''];
+  const vals = bv.split('|').map((v) => numParts(v)[0]);
+  const kks = vals.map((_, j) => easeOut((lt - 0.4 - 0.08 * j) / 0.5));
+  tile(2, W * 0.85, ty + tw * 0.65, tw, tw * 1.3, `${kks.map((x) => x.toFixed(3)).join(',')}|${bl}|${bv}|${green.join(',')}`, (d, w, h) => {
+    F('mono', w * 0.055).draw(d, w * 0.1, h * 0.06, bl.toUpperCase(), 'rgba(255,255,255,0.6667)');
+    const bw = (w * 0.8) / Math.max(1, vals.length);
+    const top = h * 0.2;
+    const base = h * 0.88;
+    const mx = Math.max(...vals, 1e-6);
+    vals.forEach((v, j) => {
+      const kk = kks[j];
+      const hgt = (((base - top) * v) / mx) * kk;
+      const x = w * 0.1 + j * bw;
+      roundedRect(d, [x + bw * 0.14, base - hgt, x + bw * 0.86, base], Math.trunc(bw * 0.18), j === 0 ? ink() : [255, 255, 255, 150]);
+      if (kk > 0.6) F('uib', w * 0.06).draw(d, x + bw / 2, base - hgt - w * 0.02, String(v), 'rgba(255,255,255,0.902)', 'md');
+    });
+  });
+}
+
+// the flat look stays in port_e; bento is dispatched here (port_e is imported first)
+const lgg = EFFECTS.get('liquid-glass-graph');
+if (lgg) {
+  const base = lgg.draw.bind(lgg);
+  register({ ...lgg, draw: (C, e, st) => (e.o.look === 'bento' ? bento(C, e, st) : base(C, e, st)) });
+}

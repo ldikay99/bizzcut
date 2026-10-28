@@ -141,10 +141,10 @@ describe('live ports: glass lists', () => {
 });
 
 describe('live ports: glass graph', () => {
-  it('liquid-glass-graph: glass card, curve and counter; bento stays with the engine', () => {
+  it('liquid-glass-graph: glass card, curve and counter; bento drawn too (port_f)', () => {
     const g = EFFECTS.get('liquid-glass-graph')!;
-    expect(g.supports!({})).toBe(true);
-    expect(g.supports!({ look: 'bento' })).toBe(false);
+    expect(g.supports?.({}) ?? true).toBe(true);
+    expect(g.supports?.({ look: 'bento' }) ?? true).toBe(true);
     const a = run('liquid-glass-graph', {}, 3);
     expect(a.calls.some((c) => c.op === 'gl.draw')).toBe(true);
     expect(a.calls.filter((c) => c.op === 'comp').length).toBe(4);
