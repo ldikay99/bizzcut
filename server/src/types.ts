@@ -84,6 +84,9 @@ export interface ProjectSummary {
   source: string | null;
   dir: string;
   duration: number | null;
+  /** frame size of the source (from the analysis), null until it is known */
+  width: number | null;
+  height: number | null;
   updated: string;
   hasCut: boolean;
 }

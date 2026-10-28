@@ -6,7 +6,7 @@ import type { UploadItem } from '../../lib/uploads';
 import { assetKind, cancel, dismiss, formatBytes, formatEta, pause, provideFile, resume, retry } from '../../lib/uploads';
 import { pickFiles } from './files';
 
-const STATE_TEXT: Record<UploadItem['state'], string> = {
+export const STATE_TEXT: Record<UploadItem['state'], string> = {
   queued: 'Waiting…',
   uploading: 'Uploading',
   paused: 'Paused',
@@ -107,7 +107,7 @@ export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false 
 });
 
 /** Re-render once a second while on, so the elapsed time keeps moving between progress events. */
-function useTicker(on: boolean): number {
+export function useTicker(on: boolean): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!on) return;
