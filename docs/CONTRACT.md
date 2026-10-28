@@ -205,7 +205,8 @@ normal priority, in parallel only when the hardware profile has more than one wo
   "default_duration": 3.0,
   "params": [
     {"key": "count", "type": "int", "default": 6, "min": 1, "max": 12, "label": "Cards"},
-    {"key": "images", "type": "media", "default": "", "help": "@t frames of this video, clip.mp4@t, or a folder"},
+    {"key": "images", "type": "media", "default": "", "slots": "count",  // pictures shown: a number or the count param
+     "help": "@t frames of this video, clip.mp4@t, image / video files, or a folder"},
     {"key": "color", "type": "color", "default": "#FFD60A", "alpha": true},   // any colour may carry alpha (below)
     {"key": "text", "type": "text", "default": "", "multiline": true, "help": "lines separated by |"},
     {"key": "dir", "type": "enum", "options": ["left","right","up","down"], "default": "left"},
@@ -213,7 +214,18 @@ normal priority, in parallel only when the hardware profile has more than one wo
   ]
 }
 ```
-param types: `int | float | text | color | enum | bool | time | media | words`.
+param types: `int | float | text | color | enum | bool | time | media | words | comments`.
+`media`: pictures in order, separated by `|`. `@12.5` = the frame of this video at edit time 12.5 s, `clip.mp4@3` = the
+frame of another clip at 3 s (live cards / B-roll play from there), an image file (photo, screenshot; uploaded assets are
+absolute paths in `<project>/assets/`), a video file (its frame at 1 s), or a folder (every image in it, by name). Lists
+may mix all of them; empty = frames of this video picked by the effect. Optional spec keys: `slots` (how many pictures
+the effect shows: a number, or the key of its count param) and `slot_labels` (key of a `|` lines param whose line i
+captions picture i: refs `labels`, place-in-grid `views`).
+`comments` (comment-box, messages): people's comments as they wrote them. A JSON list of
+`{"name", "handle", "avatar", "text", "image"}` (all optional strings; `avatar` = the person's photo as a media item,
+else their initials on a colour from the name; `image` = a screenshot of the real comment, drawn as the card instead of
+text), or plain lines separated by `|` / new lines: `text`, `Name::text` or `Name::text::avatar`. Items with neither text
+nor image are ignored; when the list is empty the effect plays its default animation.
 Colours: `#RRGGBB`, or `#RRGGBBAA` for a semi-transparent colour (also read: `#RGB`, `#RGBA`, `rgb()`, `rgba()`).
 Editors write `#RRGGBB` while the colour is opaque.
 

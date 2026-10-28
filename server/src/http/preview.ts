@@ -107,13 +107,30 @@ function cutOf(ref: ProjectRef) {
 }
 
 /** Every path-like value the plan references (media params: "a.mp4@3|b.png|folder"). */
-function planPaths(plan: unknown): string[] {
+/** every string inside a JSON param value (none when it does not parse) */
+function jsonStrings(v: string): string[] {
+  const out: string[] = [];
+  const walk = (x: unknown) => {
+    if (typeof x === 'string') out.push(x);
+    else if (x && typeof x === 'object') for (const y of Object.values(x)) walk(y);
+  };
+  try {
+    walk(JSON.parse(v));
+  } catch {
+    /* not JSON: nothing listed */
+  }
+  return out;
+}
+
+export function planPaths(plan: unknown): string[] {
   const out: string[] = [];
   const effects = (plan && typeof plan === 'object' && Array.isArray((plan as { effects?: unknown }).effects) ? (plan as { effects: unknown[] }).effects : []) as Record<string, unknown>[];
   for (const c of effects) {
     for (const [k, v] of Object.entries(c ?? {})) {
       if (k.startsWith('_') || typeof v !== 'string' || !v) continue;
-      for (const part of v.split('|')) {
+      // JSON values (people's comments: {avatar, image} photos) list their paths inside
+      const parts = /^\s*[[{]/.test(v) ? jsonStrings(v) : v.split('|');
+      for (const part of parts) {
         const p = part.trim().replace(/@-?\d+(\.\d+)?$/, '');
         if (p && /[\\/]/.test(p)) out.push(path.resolve(p));
       }
