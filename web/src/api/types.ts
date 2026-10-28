@@ -169,6 +169,9 @@ export interface EdlSegment {
   audio_offset?: number;
   gain_db?: number;
   mute_audio?: boolean;
+  /** proposed for removal by the analysis; kept until the user or the editing agent deletes it */
+  suggested?: 'remove';
+  note?: string;
   [k: string]: unknown;
 }
 

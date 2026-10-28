@@ -15,7 +15,7 @@ import { capturePointer } from '../../lib/pointer';
 import { baseName } from '../../lib/uploads';
 import { lowerBound } from '../../model/time';
 import { select, sealHistory } from '../../state/actions';
-import { isPieceId, movePieceTo, pieceId, pieceIndex, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
+import { isPieceId, movePieceTo, pieceId, pieceIndex, removeSuggestedPieces, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
 import { getDoc, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { TrackHeader } from './TrackHeader';
@@ -156,7 +156,20 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
     return source ? { url: source, isSource: true } : { url: id ? api().mediaUrl(id, media?.cut) : null, isSource: false };
   }, [id, media?.source, media?.cut]);
   const selSet = new Set(sel.filter(isPieceId).map(pieceIndex));
+  const suggested = pieces.filter((p) => p.suggested);
   if (!pieces.length) return null;
+  const suggestedBtn = suggested.length ? (
+    <button
+      className="badge suggest-badge"
+      title={`The analysis marked ${suggested.length} piece(s) as pauses or dead air (${suggested.reduce((a, p) => a + p.outEnd - p.outStart, 0).toFixed(1)} s). Nothing is removed until you click here or delete them yourself.`}
+      onClick={(e) => {
+        e.stopPropagation();
+        removeSuggestedPieces();
+      }}
+    >
+      Remove {suggested.length} suggested
+    </button>
+  ) : undefined;
   return (
     <div className="lane base-lane" data-lane="video" style={{ height: VIDEO_H, width }}>
       <TrackHeader
@@ -167,7 +180,7 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
         kind="base"
         count={pieces.length}
         title="The footage: drag a piece to reorder, its edges to trim (later clips follow), Delete to remove, S to split"
-        extra={recut ? <span className="badge recut-badge" title="The server is re-cutting the video to match">updating</span> : undefined}
+        extra={recut ? <span className="badge recut-badge" title="The server is re-cutting the video to match">updating</span> : suggestedBtn}
       />
       <div className="lane-body" style={{ left: HEADER_W, width: width - HEADER_W }} {...gest}>
         {pieces
@@ -179,9 +192,9 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
               <div
                 key={p.index}
                 data-piece={p.index}
-                className={`piece video ${selSet.has(p.index) ? 'selected' : ''} ${isGhost ? 'dragging' : ''}`}
+                className={`piece video ${p.suggested ? 'suggested' : ''} ${selSet.has(p.index) ? 'selected' : ''} ${isGhost ? 'dragging' : ''}`}
                 style={{ transform: `translate3d(${p.outStart * pps + (isGhost ? gest.ghost!.dx : 0)}px,0,0)`, width: w }}
-                title={`Video piece ${p.index + 1}: source ${p.srcStart.toFixed(2)} - ${p.srcEnd.toFixed(2)} s (${(p.srcEnd - p.srcStart).toFixed(2)} s)`}
+                title={`Video piece ${p.index + 1}: source ${p.srcStart.toFixed(2)} - ${p.srcEnd.toFixed(2)} s (${(p.srcEnd - p.srcStart).toFixed(2)} s)${p.suggested ? ` - suggested cut: ${p.note || 'pause'} (kept until you delete it)` : ''}`}
               >
                 <Filmstrip piece={p} width={w} src={src} tl={tl} />
                 <span className="piece-label">{p.index + 1}</span>

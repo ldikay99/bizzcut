@@ -144,13 +144,18 @@ export function checkEdl(input: unknown): { edl: Edl | null; errors: Issue[] } {
       else seg.gain_db = Math.round(v * 10) / 10;
     }
     if (o.mute_audio === true || o.mute_audio === 1 || o.mute_audio === '1' || o.mute_audio === 'true') seg.mute_audio = true;
+    if (o.suggested === 'remove') seg.suggested = 'remove';
+    if (typeof o.note === 'string' && o.note.trim()) seg.note = o.note.trim().slice(0, 120);
     return seg;
   });
   if (!segments.length) errors.push({ path: 'segments', msg: 'keep at least one segment' });
   // the same moment of the source cannot be used twice (checked in source order; the edit order is kept)
-  const bySource = segments.map((s, i) => ({ ...s, i })).sort((a, b) => a.start - b.start);
+  const bySource = segments.map((s, i) => ({ s, i })).sort((a, b) => a.s.start - b.s.start);
   for (let k = 1; k < bySource.length; k++) {
-    if (bySource[k]!.start < bySource[k - 1]!.end - 1e-6) errors.push({ path: `segments[${bySource[k]!.i}]`, msg: 'segments overlap' });
+    const prev = bySource[k - 1]!.s, cur = bySource[k]!.s;
+    const over = prev.end - cur.start;
+    if (over > 0.0025) errors.push({ path: `segments[${bySource[k]!.i}]`, msg: 'segments overlap' });
+    else if (over > 0 && cur.end - prev.end > 0.001) cur.start = prev.end;   // frame rounding: a millisecond or two, not an edit
   }
   if (e.fps !== undefined && !(Number(e.fps) > 0)) errors.push({ path: 'fps', msg: 'fps must be a positive number' });
   if (e.audio !== undefined && typeof e.audio !== 'string') errors.push({ path: 'audio', msg: 'audio must be a string ("voice" or "none")' });

@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import { CatalogService } from '../engine/catalog.js';
 import { Engine, EngineCommandMissing, type EngineEvent, type RunResult } from '../engine/engine.js';
 import { HttpError } from '../types.js';
-import type { Clip, JobInfo, Plan, ProjectRef, Word } from '../types.js';
+import type { Clip, JobInfo, Plan, ProjectRef, Segment, Word } from '../types.js';
 import { readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
 import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
@@ -190,8 +190,11 @@ export class Studio {
     if (!(await statOrNull(edlFile))) {
       const analysis = await this.projects.readAnalysis(ref);
       const keep = (analysis?.suggested_keep as { s: number; e: number }[] | undefined) ?? [];
+      const dead = (analysis?.dead_air as { s: number; e: number; kind?: string }[] | undefined) ?? [];
       const dur = Number(analysis?.duration ?? 0);
-      const segments = keep.length ? keep.map((k) => ({ start: k.s, end: k.e })) : [{ start: 0, end: dur || 1e6 }];
+      // nothing is removed automatically: the whole video stays, split at the analysis' cut lines, and the pieces it
+      // would drop are marked `suggested: "remove"` for the user or the editing agent to delete
+      const segments = dur > 0 ? splitAtCutLines(dur, keep, dead) : [{ start: 0, end: 1e6 }];
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
       await this.projects.writeEdl(ref, { segments, fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
     }
@@ -828,4 +831,31 @@ function phase(ctx: JobContext, lo: number, hi: number) {
     ctx.engineEvent(ev);
     if (keep !== undefined && ctx.job.progress.fraction === undefined) ctx.progress({ fraction: keep });
   };
+}
+
+/** The whole source split into pieces at every boundary of the suggested keep ranges; pieces outside them are
+ *  marked for removal (with the reason the analysis gave), none is dropped. */
+export function splitAtCutLines(dur: number, keep: { s: number; e: number }[], dead: { s: number; e: number; kind?: string }[]) {
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  const cuts = new Set<number>([0, r3(dur)]);
+  for (const k of keep) for (const t of [k.s, k.e]) if (t > 0.05 && t < dur - 0.05) cuts.add(r3(t));
+  const end = r3(dur);
+  const pts: number[] = [];
+  for (const t of [...cuts].sort((a, b) => a - b)) {      // cut lines closer than 20 ms are the same line
+    if (!pts.length || (t - pts[pts.length - 1]! >= 0.02 && end - t >= 0.02) || t === end) pts.push(t);
+  }
+  const out: Segment[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!, b = pts[i + 1]!;
+    const mid = (a + b) / 2;
+    const kept = !keep.length || keep.some((k) => mid >= k.s && mid <= k.e);
+    const seg: Segment = { start: a, end: b };
+    if (!kept) {
+      seg.suggested = 'remove';
+      const d = dead.find((x) => mid >= x.s && mid <= x.e);
+      seg.note = `${(d?.kind ?? 'pause').replace(/_/g, ' ')} ${(b - a).toFixed(1)}s`;
+    }
+    out.push(seg);
+  }
+  return out.length ? out : [{ start: 0, end: r3(dur) }];
 }

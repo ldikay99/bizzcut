@@ -52,6 +52,20 @@ export function deleteSelectedPieces(): boolean {
   return true;
 }
 
+/** Delete every piece the analysis proposed removing (one undoable step). */
+export function removeSuggestedPieces(): boolean {
+  const doc = getDoc();
+  if (!doc.edl) return false;
+  const idx = doc.edl.segments.map((s, i) => (s.suggested === 'remove' ? i : -1)).filter((i) => i >= 0);
+  if (!idx.length) return false;
+  if (idx.length >= doc.edl.segments.length) {
+    toast('Keep at least one piece of video', 'error');
+    return true;
+  }
+  commitEdlChange(doc, deletePieces(doc.edl, idx), `Removed ${idx.length} suggested cut${idx.length > 1 ? 's' : ''} (pauses / dead air)`, { select: [] });
+  return true;
+}
+
 /** Split the piece under the playhead (or the selected one). */
 export function splitPieceAtPlayhead(): boolean {
   const doc = getDoc();

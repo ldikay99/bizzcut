@@ -15,6 +15,9 @@ export interface Piece {
   audioOffset: number;
   gainDb: number;
   muteAudio: boolean;
+  /** the analysis proposes removing this piece (nothing is removed until someone deletes it) */
+  suggested: boolean;
+  note: string;
 }
 
 export interface EdlChange {
@@ -38,6 +41,8 @@ export function layoutEdl(edl: Edl, fps = edl.fps ?? DEFAULT_FPS): Piece[] {
       audioOffset: Number(s.audio_offset ?? 0) || 0,
       gainDb: Number(s.gain_db ?? 0) || 0,
       muteAudio: !!s.mute_audio,
+      suggested: s.suggested === 'remove',
+      note: typeof s.note === 'string' ? s.note : '',
     };
     t += n;
     return p;

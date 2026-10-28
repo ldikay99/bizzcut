@@ -336,6 +336,10 @@ def suggest(shots, words, motion, dur, fps, visual_thr):
         if gap(z, sh['e'], 'tail'): z = sh['e']
         pieces.append((cur, z))
         keep += [{'s': snap(p0), 'e': snap(p1), 'reason': 'speech'} for p0, p1 in pieces if p1 - p0 >= MIN_KEEP]
+    keep.sort(key=lambda k: k['s'])
+    for a, b in zip(keep, keep[1:]):                # snapping to frames can make neighbours overlap by a millisecond
+        if b['s'] < a['e']: b['s'] = a['e']
+    keep = [k for k in keep if k['e'] - k['s'] > 1e-3]
     return keep, dead, keep_flags
 
 

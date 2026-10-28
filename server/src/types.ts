@@ -33,6 +33,11 @@ export interface Segment {
   audio_offset?: number;
   gain_db?: number;
   mute_audio?: boolean;
+  /** the analysis proposes removing this piece (dead air, long pause); nothing is removed until the user or the
+   *  editing agent deletes it */
+  suggested?: 'remove';
+  /** why it was proposed, e.g. "pause 2.1s" */
+  note?: string;
 }
 
 export interface Edl {
