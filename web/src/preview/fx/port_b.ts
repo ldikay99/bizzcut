@@ -329,10 +329,24 @@ register({
     if (k <= 0) return;
     const word = txt(e, 'text', 'Studio');
     const red = col(e, 'color', [214, 40, 40]);
-    const key = `pg${j}:${word}:${red}:${anchor}:${C.W}`;
+    const keyOf = (jj: number) => `pg${jj}:${word}:${red}:${anchor}:${C.W}`;
+    const key = keyOf(j);
     let pg = st.get(key) as Page | undefined;
+    const built = !pg;
     if (!pg) st.set(key, (pg = matchPage(C.W, C.H, word, red, j, anchor[0], anchor[1])));
-    C.filter(C.gl.fx('matchcut', MATCH), { u_pg: C.S.texOf(pg.sharp, true).tex, u_pb: C.S.texOf(pg.blur, true).tex, u_w: anchor, u_k: k }, true);
+    // the page is uploaded once (two full-frame textures, kept until the next page), not every frame
+    const gl = C.gl;
+    let tx = st.get('pgtex') as { key: string; a: WebGLTexture; b: WebGLTexture } | undefined;
+    if (!tx || tx.key !== key) {
+      const a = gl.upload(tx?.a ?? null, pg.sharp.c, { premultiply: true });
+      const b = gl.upload(tx?.b ?? null, pg.blur.c, { premultiply: true });
+      st.set('pgtex', (tx = { key, a, b }));
+      st.set('pgtex:a', { tex3: a });
+      st.set('pgtex:b', { tex3: b });
+    }
+    C.filter(gl.fx('matchcut', MATCH), { u_pg: tx.a, u_pb: tx.b, u_w: anchor, u_k: k }, true);
+    // the next page is drawn on a frame that did not have to draw one, so a cut never pays for two
+    if (!built && j + 1 < durs.length && !st.has(keyOf(j + 1))) st.set(keyOf(j + 1), matchPage(C.W, C.H, word, red, j + 1, anchor[0], anchor[1]));
   },
 });
 
