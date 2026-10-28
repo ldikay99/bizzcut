@@ -232,10 +232,19 @@ export function Player() {
   const [fullscreen, setFullscreen] = useState(false);
   const { ref, size } = useFit(ar);
   const stillRequest = useEditor((s) => s.stillRequest);
-  const [coverageFallback, setCoverageFallback] = useState(false);
+  const [fallbackIds, setFallbackIds] = useState<string[]>([]);
+  const coverageFallback = fallbackIds.length > 0;
   // the engine's still renders the saved cut: not while the pieces changed and the cut is being rebuilt
   const { still, loading } = useStill(showStill && coverageFallback && !cutStale, stillRequest);
-  const onCoverage = useCallback((c: { fallback: string[] }) => setCoverageFallback(c.fallback.length > 0), []);
+  const onCoverage = useCallback(
+    (c: { fallback: string[] }) => setFallbackIds((cur) => (cur.length === c.fallback.length && cur.every((x, i) => x === c.fallback[i]) ? cur : c.fallback)),
+    [],
+  );
+  const fallbackNames = useEditor((s) => {
+    if (!fallbackIds.length) return '';
+    const fx = selectPlan(s).effects ?? [];
+    return [...new Set(fallbackIds.map((id) => fx.find((e) => e.id === id)?.fx).filter(Boolean))].join(', ');
+  });
 
   const showOriginal = hold || mode === 'original';
   const splitOn = mode === 'split' && !hold;
@@ -406,6 +415,15 @@ export function Player() {
               </span>
             )}
             {still && !showOriginal && <span className="badge badge-ok">exact frame</span>}
+            {coverageFallback && !still && !loading && !showOriginal && (
+              <button
+                className="badge badge-soft badge-btn"
+                onClick={() => useEditor.setState((s) => ({ stillRequest: s.stillRequest + 1 }))}
+                title="This effect is not drawn by the live preview yet; it is in the export. Click to render this exact frame"
+              >
+                {fallbackNames || 'effect'}: render frame
+              </button>
+            )}
             {loading && (
               <span className="badge">
                 <Loader2 size={11} className="spin" /> frame

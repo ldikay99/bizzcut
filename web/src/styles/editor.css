@@ -2249,3 +2249,16 @@
   flex-direction: column;
   gap: 3px;
 }
+
+/* "render frame" for an effect the live preview does not draw yet: the one clickable stage badge */
+.stage-badges .badge-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+  font-size: 11px;
+}
+.stage-badges .badge-btn:hover {
+  background: var(--accent);
+  color: #111;
+}
