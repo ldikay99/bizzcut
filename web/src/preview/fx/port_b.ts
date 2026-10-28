@@ -4,7 +4,7 @@ import { clamp, col, easeBack, easeInout, easeOut, num, txt } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import { F } from '../fonts';
-import { Img as RImg, alphaComposite, css, ellipse, line, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
 import { inv } from '../gl';
@@ -372,5 +372,76 @@ register({
     g.useProgram(prog);
     g.uniformMatrix3fv(g.getUniformLocation(prog, 'u_invs'), false, arr);
     C.filter(prog, { i_n: n, u_k: k, u_t: Math.max(4, Math.trunc(C.W / 120)) }, true);
+  },
+});
+
+// ---------- reel-frame ----------
+function heartImg(size: number, color: readonly number[]): RImg {
+  const s = Math.trunc(size);
+  const im = new RImg(s, s);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 60; i++) {
+    const t = (2 * Math.PI * i) / 59;
+    pts.push([s / 2 + (s * 0.48 * (16 * Math.sin(t) ** 3)) / 16, s * 0.46 - (s * 0.46 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16]);
+  }
+  polygon(im.g, pts, [color[0], color[1], color[2], 255]);
+  return im;
+}
+
+/** fx.reel_icons: like / comment / share column */
+function reelIcons(size: number): RImg {
+  const s = Math.trunc(size);
+  const im = new RImg(s, Math.trunc(s * 3.6));
+  const g = im.g;
+  const w = Math.max(3, Math.trunc(s / 12));
+  alphaComposite(im, heartImg(s * 0.8, [255, 255, 255]), Math.trunc(s * 0.1), 0);
+  const f = F('ui', s * 0.24);
+  f.draw(g, s / 2, s * 0.95, '26.9K', 'rgb(255,255,255)', 'mm');
+  ellipse(g, [s * 0.15, s * 1.25, s * 0.85, s * 1.95], null, [255, 255, 255, 255], w);
+  f.draw(g, s / 2, s * 2.15, '412', 'rgb(255,255,255)', 'mm');
+  const pts: [number, number][] = [[s * 0.12, s * 2.75], [s * 0.9, s * 2.45], [s * 0.55, s * 3.25], [s * 0.45, s * 2.88]];
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x + 0.5, y + 0.5) : g.moveTo(x + 0.5, y + 0.5)));
+  g.closePath();
+  g.strokeStyle = 'rgb(255,255,255)';
+  g.lineWidth = w;
+  g.stroke();
+  return im;
+}
+
+const REELFRAME = `uniform sampler2D u_src; uniform sampler2D u_bl; uniform vec4 u_box; uniform float u_r, u_dark;
+void main() {
+  vec3 bg = texture(u_bl, v_uv).rgb * (1.0 - u_dark);
+  vec2 sz = u_box.zw;
+  vec2 p = v_px - u_box.xy;
+  float a = clamp(0.5 - sdRR(p - sz * 0.5, sz * 0.5, u_r), 0.0, 1.0);
+  vec3 ins = texture(u_src, clamp(p / sz, 0.0, 1.0)).rgb;
+  o = vec4(mix(bg, ins, a), 1.0);
+}`;
+
+register({
+  name: 'reel-frame',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const k = easeOut(C.lt / 0.35) * clamp((e.d - C.lt) / 0.3);
+    if (k <= 0) return;
+    const s = 1 - 0.2 * k;
+    const iw = Math.trunc(W * s);
+    const ih = Math.trunc(H * s);
+    const x0 = Math.trunc((W - iw) / 2);
+    const y0 = Math.trunc((H - ih) * 0.42);
+    // cv2: 1/16 area shrink + linear upscale + gaussian 12 px: about one gaussian of sigma ~14 px
+    const bl = C.blurred(14, 8);
+    C.filter(C.gl.fx('reelframe', REELFRAME), { u_bl: bl.tex, u_box: [x0, y0, iw, ih], u_r: W * 0.05 * k + 1, u_dark: 0.45 * k });
+    C.release(bl);
+    C.moveMatte([iw / W, 0, x0, 0, ih / H, y0]);
+    C.fx = x0 + C.fx * s;
+    C.fy = y0 + C.fy * s;
+    C.fw *= s;
+    const ic = once(st, 'ic', `${W}`, () => shadowed(reelIcons(W * 0.075), 6, 2, 120));
+    C.comp(ic, x0 + iw - ic.w - W * 0.01, y0 + ih * 0.52, k);
+    const handle = txt(e, 'text', '@your.handle');
+    const hdl = once(st, 'hdl', `${handle}:${W}`, () => textImg(handle, W * 0.032, 'ui', [255, 255, 255], 0, [22, 22, 24], 4));
+    C.comp(hdl, x0 + W * 0.03, y0 + ih - hdl.h - W * 0.04, k);
   },
 });

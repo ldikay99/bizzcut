@@ -111,4 +111,8 @@ describe('group B ports draw without throwing', () => {
     run('rabbit-hole', { ratio: 0.85, speed: 3, spin: -45 }, 2.5);
     run('rabbit-hole', { ratio: 0.4, speed: 0, spin: 0 }, 1);
   });
+  it('reel-frame', () => {
+    run('reel-frame', {}, 2.5);
+    run('reel-frame', { text: '@studio' }, 0.5);
+  });
 });
