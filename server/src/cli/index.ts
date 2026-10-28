@@ -29,13 +29,20 @@ plan (times are seconds in EDIT time)
   mv <id> <clipId> <start> [end]                  move a clip (keeps its duration without end)
   rm <id> <clipId>                                remove a clip
   set <id> <clipId> k=v ...                       change params (k= removes; start/end/enabled/track/fx set the clip, _label= names it)
+  edit <id> <ops.json> [--dry-run]                a batch of edits in one undo step (ops: add, update, move, remove, swap, preset)
+                                                  add / set / edit are checked against the catalog; --force keeps unknown params
+                                                  and off-cut transitions, --snap puts near-miss transitions on the cut
+  check <id>                                      check the edit: invalid params, overlaps, cuts without a transition
   settings <id> k=v ...                           grade=, sfx=, loudness=, ceiling=, music=<file>|none
-  effects [category]                              effect catalog
+  effects [category | words ...]                  effect catalog, or the effects that fit a request ("show comments")
+  describe <fx>                                   one effect: purpose, when to use, every param with unit and range
   undo <id> | redo <id>                           server-side undo/redo
   history <id> | revert <id> <rev>                revisions of the plan
 
 cut, words
   transcript <id>                                 what is said, with edit-time ranges
+  find <id> <phrase ...>                          when a phrase is said (edit time)
+  timeline <id>                                   cut points (with their transition), shots, free stretches
   words <id> --set words.json                     replace corrected caption words (edit time)
   edl <id> [--set edl.json] [--wait]              read or replace kept source segments (re-cuts)
 
@@ -50,6 +57,8 @@ output
   preview <id> [--wait]                           draft preview render
   render <id> [--wait]                            final render of the active version (<name>_<VID>_FINAL.mp4)
   still <id> <t>                                  one finished frame at edit time t -> PNG path
+  frame <id> <t ...>                              frames of the video without effects -> JPEG urls and "@t" refs
+  asset <id> <file | url> [--name N]              add an image / clip / LUT to the project's assets -> path for params
   export <id> <preset> [k=v ...] [--wait]         reels-1080 reels-4k youtube-1080 youtube-4k square-1080
                                                   master-prores web-small audio-wav audio-mp3
   presets                                         export presets
@@ -72,7 +81,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -103,7 +112,7 @@ async function api<T = unknown>(o: Opts, method: string, p: string, body?: unkno
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {
-    const details = data?.details ? '\n' + JSON.stringify(data.details, null, 1) : '';
+    const details = data?.details && !Array.isArray(data.details.errors) ? '\n' + JSON.stringify(data.details, null, 1) : '';
     throw new CliError(`${res.status}: ${data?.error ?? res.statusText}${details}`);
   }
   return data as T;
@@ -175,6 +184,29 @@ async function jobOut(o: Opts, job: Job) {
   });
   if (j.state === 'error') process.exitCode = 1;
 }
+
+interface Issue {
+  clipId?: string;
+  fx?: string;
+  op?: number;
+  path: string;
+  msg: string;
+  hint?: string;
+}
+
+interface EditsResult {
+  rev?: number | null;
+  results: { op: number; action: string; clipId: string; start?: number; end?: number }[];
+  clips: { id: string; fx: string; start: number; end: number }[];
+  warnings: Issue[];
+}
+
+/** Validated batch edit (POST /api/projects/:id/edits); --force / --snap pass through. */
+function edits(o: Opts, id: string, ops: unknown[], dryRun = false) {
+  return api<EditsResult>(o, 'POST', `/api/projects/${id}/edits`, { ops, ...(dryRun ? { dry_run: true } : {}), ...(o.flags.has('force') ? { force: true } : {}), ...(o.flags.has('snap') ? { snap: true } : {}) });
+}
+
+const warnLines = (r: { warnings: Issue[] }) => r.warnings.map((w) => `\n  warning ${w.path}: ${w.msg}${w.hint ? ` -> ${w.hint}` : ''}`).join('');
 
 const NL = '\n';
 const fmt = (t: unknown) => (typeof t === 'number' ? t.toFixed(2) : String(t));
@@ -280,14 +312,10 @@ ${o.url}/?project=${r.id}`);
       const hasEnd = maybeEnd !== undefined && !maybeEnd.includes('=');
       const pairs = kv(hasEnd ? rest : [maybeEnd, ...rest].filter((x): x is string => !!x));
       const { track, ...params } = pairs;
-      const r = await api<{ clip: { id: string; start: number; end: number }; warnings: string[] }>(o, 'POST', `/api/projects/${id}/clips`, {
-        fx,
-        start: num(start!, 'start'),
-        ...(hasEnd ? { end: num(maybeEnd!, 'end') } : {}),
-        ...(track ? { track } : {}),
-        params,
-      });
-      return print(o, r, () => `${r.clip.id}  ${fx} ${fmt(r.clip.start)}-${fmt(r.clip.end)}` + r.warnings.map((w) => `\n  warning: ${w}`).join(''));
+      const op = { op: 'add', fx, start: num(start!, 'start'), ...(hasEnd ? { end: num(maybeEnd!, 'end') } : {}), ...(track ? { track } : {}), params };
+      const r = await edits(o, id, [op]);
+      const c = r.clips[0]!;
+      return print(o, r, () => `${c.id}  ${c.fx} ${fmt(c.start)}-${fmt(c.end)}` + warnLines(r));
     }
     case 'mv': {
       const [idp, clip, start, end] = need(o, 3, 'mv <id> <clipId> <start> [end]');
@@ -313,10 +341,32 @@ ${o.url}/?project=${r.id}`);
         if (k === 'start' || k === 'end') patch[k] = num(v, k);
         else if (k === 'enabled') patch.enabled = !['0', 'false', 'no', 'off'].includes(v.toLowerCase());
         else if (k === 'track' || k === 'fx') patch[k] = v;
+        else if (k === '_label') patch._label = v === '' ? null : v;
         else params[k] = v === '' ? null : v;
       }
-      const r = await api<{ clip: Record<string, unknown> }>(o, 'PATCH', `/api/projects/${id}/clips/${clip}`, { ...patch, params });
-      return print(o, r, () => JSON.stringify(r.clip));
+      const r = await edits(o, id, [{ op: 'update', clipId: clip, ...patch, params }]);
+      return print(o, r, () => JSON.stringify(r.clips[0]) + warnLines(r));
+    }
+    case 'edit': {
+      const [idp, file] = need(o, 2, 'edit <id> <ops.json> [--dry-run] [--force] [--snap]');
+      const id = await projectIdOf(o, idp!);
+      const body = JSON.parse(await fs.readFile(file!, 'utf8'));
+      const ops = Array.isArray(body) ? body : body.ops;
+      const r = await edits(o, id, ops, o.flags.has('dry-run'));
+      return print(o, r, () => r.results.map((x) => `op ${x.op}: ${x.action} ${x.clipId}${x.start !== undefined ? ` ${fmt(x.start)}-${fmt(x.end)}` : ''}`).join(NL) + warnLines(r) + (r.rev !== undefined ? `${NL}saved rev ${r.rev}` : `${NL}dry run: nothing saved`));
+    }
+    case 'check': {
+      const [idp] = need(o, 1, 'check <id>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ ok: boolean; problems: Issue[]; warnings: Issue[]; suggestions: string[] }>(o, 'GET', `/api/projects/${id}/check`);
+      return print(o, r, () =>
+        [
+          r.ok ? 'no problems' : `${r.problems.length} problems`,
+          ...r.problems.map((p) => `  ${p.clipId} ${p.fx} ${p.path}: ${p.msg}${p.hint ? ` -> ${p.hint}` : ''}`),
+          ...r.warnings.map((p) => `  warning ${p.clipId} ${p.fx}: ${p.msg}`),
+          ...r.suggestions.map((x) => `  suggestion: ${x}`),
+        ].join(NL),
+      );
     }
     case 'settings': {
       const [idp, ...pairs] = need(o, 1, 'settings <id> k=v ...');
@@ -332,10 +382,28 @@ ${o.url}/?project=${r.id}`);
       return print(o, await api(o, 'PATCH', `/api/projects/${id}/settings`, body));
     }
     case 'effects': {
-      const cat = await api<{ effects: { name: string; category: string; track: string; desc: string }[] }>(o, 'GET', '/api/catalog');
-      const filter = o.args[1];
-      const list = filter ? cat.effects.filter((e) => e.category === filter || e.track === filter) : cat.effects;
-      return print(o, filter ? list : cat, () => list.map((e) => `${e.name.padEnd(24)} ${e.category.padEnd(11)} ${e.desc}`).join('\n'));
+      const rest = o.args.slice(1);
+      const cats = ['transition', 'camera', 'text', 'cards', 'social', 'data', 'motion', 'grade', 'captions', 'background', 'overlay', 'transitions'];
+      const single = rest.length === 1 && cats.includes(rest[0]!);
+      const q = !rest.length ? '' : single ? `?category=${encodeURIComponent(rest[0]!)}` : `?search=${encodeURIComponent(rest.join(' '))}`;
+      const r = await api<{ effects: { name: string; category: string; status: string; purpose: string }[] }>(o, 'GET', `/api/catalog/effects${q}`);
+      return print(o, r.effects, () => r.effects.map((e) => `${e.name.padEnd(24)} ${e.category.padEnd(11)} ${e.status === 'ok' ? '' : `[${e.status}] `}${e.purpose}`).join(NL));
+    }
+    case 'describe': {
+      const [fx] = need(o, 1, 'describe <fx>');
+      const e = await api<{ name: string; purpose: string; use_when: string; avoid_when: string; status: string; track: string; position: { how: string };
+        params: { key: string; type: string; unit?: string; help: string; role: string }[]; example: unknown }>(o, 'GET', `/api/catalog/effects/${encodeURIComponent(fx!)}`);
+      return print(o, e, () =>
+        [
+          `${e.name} (${e.track}, ${e.status}): ${e.purpose}`,
+          e.use_when && `use when: ${e.use_when}`,
+          e.avoid_when && `avoid: ${e.avoid_when}`,
+          `position: ${e.position.how}`,
+          'params:',
+          ...e.params.map((p) => `  ${p.key.padEnd(14)} ${p.role.padEnd(8)} ${p.help}${p.unit ? ` [${p.unit}]` : ''}`),
+          `example: ${JSON.stringify(e.example)}`,
+        ].filter(Boolean).join(NL),
+      );
     }
     case 'undo':
     case 'redo': {
@@ -361,6 +429,24 @@ ${o.url}/?project=${r.id}`);
       const id = await projectIdOf(o, idp!);
       const t = await api<{ sentences: { s: number; e: number; text: string }[] }>(o, 'GET', `/api/projects/${id}/transcript`);
       return print(o, t, () => t.sentences.map((s) => `[${fmt(s.s)}-${fmt(s.e)}] ${s.text}`).join('\n'));
+    }
+    case 'find': {
+      const [idp, ...q] = need(o, 2, 'find <id> <phrase ...>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ matches: { start: number; end: number; text: string; context: string }[]; hint?: string }>(o, 'GET', `/api/projects/${id}/find?q=${encodeURIComponent(q.join(' '))}`);
+      return print(o, r, () => (r.matches.length ? r.matches.map((m) => `[${fmt(m.start)}-${fmt(m.end)}] ${m.text}   ...${m.context}...`).join(NL) : (r.hint ?? 'not found')));
+    }
+    case 'timeline': {
+      const [idp] = need(o, 1, 'timeline <id>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ duration: number; cuts: { t: number; transition: { id: string; fx: string } | null }[]; free_for_graphics: { start: number; end: number }[] }>(o, 'GET', `/api/projects/${id}/timeline`);
+      return print(o, r, () =>
+        [
+          `duration ${fmt(r.duration)} s`,
+          `cuts: ${r.cuts.map((c) => `${fmt(c.t)}${c.transition ? ` (${c.transition.fx})` : ' (none)'}`).join(', ') || 'none'}`,
+          `free for graphics: ${r.free_for_graphics.map((f) => `${fmt(f.start)}-${fmt(f.end)}`).join(', ') || 'none'}`,
+        ].join(NL),
+      );
     }
     case 'words': {
       const [idp] = need(o, 1, 'words <id> --set words.json');
@@ -417,6 +503,21 @@ ${o.url}/?project=${r.id}`);
       const id = await projectIdOf(o, idp!);
       const r = await api<{ url: string; file: string }>(o, 'POST', `/api/projects/${id}/still`, { t: num(t!, 't') });
       return print(o, r, () => `${r.file}\n${o.url}${r.url}`);
+    }
+    case 'frame': {
+      const [idp, ...ts] = need(o, 2, 'frame <id> <t ...>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ t: number; ref: string; url: string }[]>(o, 'POST', `/api/projects/${id}/frames`, { times: ts.map((t) => num(t, 't')) });
+      return print(o, r, () => r.map((f) => `${f.ref.padEnd(8)} ${o.url}${f.url}`).join(NL));
+    }
+    case 'asset': {
+      const [idp, src] = need(o, 2, 'asset <id> <file | url> [--name N]');
+      const id = await projectIdOf(o, idp!);
+      const name = typeof o.flags.get('name') === 'string' ? (o.flags.get('name') as string) : undefined;
+      // a local file is sent as data, so it also works against a server on another machine
+      const body = /^https?:\/\//i.test(src!) ? { url: src, name } : { data: (await fs.readFile(src!)).toString('base64'), name: name ?? path.basename(src!) };
+      const r = await api<{ path: string; use: string }>(o, 'POST', `/api/projects/${id}/assets`, body);
+      return print(o, r, () => `${r.path}${NL}use: ${r.use}`);
     }
     case 'export': {
       const [idp, preset, ...pairs] = need(o, 2, 'export <id> <preset> [k=v ...]');

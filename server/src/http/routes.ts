@@ -5,6 +5,9 @@ import { resolveMediaPath, sendFile } from './media.js';
 import { idParams, obj, S } from './schemas.js';
 import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
 import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats.js';
+import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
+import { describeEffect, searchEffects } from '../services/fxcheck.js';
+import { GUIDE } from '../mcp/guide.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -414,6 +417,128 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       const b = B<{ name: string; at: number }>(req);
       return studio.applyTemplate(P(req).id!, b.name, b.at, planBase(req));
     },
+  );
+  // ---------- editing clients: catalog search, validated batch edits, checks, timeline, frames, assets ----------
+  const editOp = obj(
+    {
+      op: { type: 'string', enum: [...OP_TYPES], description: 'add | update | move | remove | swap | preset' },
+      clipId: { type: 'string', description: 'update / move / remove / swap / preset: clip id, or the ref of a clip added earlier in the batch' },
+      fx: { type: 'string', description: 'add / swap / update: effect name' },
+      start: { type: 'number', description: 'seconds, edit time' },
+      end: { type: 'number', description: 'seconds, edit time' },
+      track: { type: 'string' },
+      _label: { type: ['string', 'null'] },
+      enabled: {},
+      params: { type: 'object', additionalProperties: true, description: 'effect params; null removes a key' },
+      preset: { type: 'string', description: 'preset id or label' },
+      ref: { type: 'string', description: 'add: name later ops can use as clipId' },
+    },
+    ['op'],
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/catalog/effects',
+      summary: 'Search effects by intent (one line per effect: purpose, when to use, status, lane, param keys)',
+      description: '`search` ranks effects for what you want to show ("show comments", "zoom transition"). Rejected effects (the user asked never to use them) are hidden unless named or include_rejected=1.',
+      tags: ['catalog'],
+      operationId: 'searchEffects',
+      query: obj({ search: { type: 'string' }, category: { type: 'string' }, track: { type: 'string' }, status: { type: 'string' }, include_rejected: { type: 'string' } }),
+    },
+    async (req) => {
+      const q = Q(req);
+      const cat = await studio.catalog.get();
+      return { source: cat.source, effects: searchEffects(cat, { ...q, include_rejected: q.include_rejected === '1' || q.include_rejected === 'true' }) };
+    },
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/catalog/effects/:name',
+      summary: 'One effect explained: purpose, when to use / avoid, depth, position model, every param (unit, range, options, role), presets, swap targets, an example',
+      tags: ['catalog'],
+      operationId: 'describeEffect',
+      params: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+    },
+    async (req) => {
+      const r = describeEffect(await studio.catalog.get(), P(req).name!);
+      if (!r.effect) throw new HttpError(404, r.problem!.msg, r.problem);
+      return r.effect;
+    },
+  );
+  def(
+    { method: 'GET', url: '/api/catalog/guide', summary: 'The editing guide (workflow, value formats, editorial rules, examples) and the catalog rules', tags: ['catalog'], operationId: 'getGuide' },
+    async () => ({ guide: GUIDE, rules: (await studio.catalog.get().catch(() => null))?.guide ?? null }),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/edits',
+      summary: 'Batch of clip edits, validated against the catalog, saved as one revision (one undo step)',
+      description:
+        'All or nothing: a 400 lists every problem with how to fix it (did you mean, allowed range, options, nearest cut) and nothing is saved. ' +
+        `\`dry_run\` only checks; \`force\` keeps unknown params / other lanes / off-cut transitions as warnings; \`snap\` moves near-miss transitions onto the cut. ${IF_MATCH}`,
+      tags: ['plan'],
+      operationId: 'editClips',
+      params: idParams,
+      body: obj(
+        { ops: { type: 'array', items: editOp, minItems: 1, maxItems: 500 }, dry_run: { type: 'boolean' }, force: { type: 'boolean' }, snap: { type: 'boolean' }, summary: { type: 'string' }, base_rev: { type: ['number', 'null'] } },
+        ['ops'],
+      ),
+      responses: { 200: obj({ ok: { type: 'boolean' }, rev: { type: ['number', 'null'] }, results: { type: 'array' }, clips: { type: 'array', items: S.clip }, warnings: { type: 'array' } }), ...conflictRes },
+    },
+    (req) => {
+      const b = B<{ ops: EditOp[]; dry_run?: boolean; force?: boolean; snap?: boolean; summary?: string }>(req);
+      return applyEdits(studio, P(req).id!, b.ops, { dry_run: b.dry_run, force: b.force, snap: b.snap, summary: b.summary ?? editMeta(req).summary, base_rev: planBase(req) });
+    },
+  );
+  def(
+    { method: 'GET', url: '/api/projects/:id/check', summary: 'Check the whole edit: invalid params, off-cut transitions, overlapping graphics, rejected effects, cuts without a transition', tags: ['plan'], operationId: 'checkEdit', params: idParams },
+    (req) => lintProject(studio, P(req).id!),
+  );
+  def(
+    { method: 'GET', url: '/api/projects/:id/timeline', summary: 'Cut points (with their transition), shots, sentences, lanes and free stretches, in edit time', tags: ['cut'], operationId: 'getTimeline', params: idParams },
+    (req) => timelineInfo(studio, P(req).id!),
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/find',
+      summary: 'When a word or phrase is said (edit-time matches)',
+      tags: ['transcript'],
+      operationId: 'findPhrase',
+      params: idParams,
+      query: obj({ q: { type: 'string' }, max: { type: 'string' } }, ['q']),
+    },
+    (req) => findPhrase(studio, P(req).id!, String(Q(req).q ?? ''), Math.min(50, Number(Q(req).max ?? 10)) || 10),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/frames',
+      summary: 'Frames of the edited video without effects (JPEG urls; "@t" refs for media params)',
+      tags: ['render'],
+      operationId: 'grabFrames',
+      params: idParams,
+      body: obj({ times: { type: 'array', items: { type: 'number' }, minItems: 1, maxItems: 8 }, width: { type: 'integer' } }, ['times']),
+    },
+    async (req) => {
+      const b = B<{ times: number[]; width?: number }>(req);
+      return (await grabFrames(studio, P(req).id!, b.times, b.width ?? 360)).map(({ t, ref, url }) => ({ t, ref, url }));
+    },
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/assets',
+      summary: 'Add a file to the project assets from base64 data, a url or a server path (small files; big ones: /api/uploads)',
+      tags: ['uploads'],
+      operationId: 'addAsset',
+      params: idParams,
+      body: obj({ name: { type: 'string' }, data: { type: 'string', description: 'base64 or a data: url' }, url: { type: 'string' }, path: { type: 'string' } }),
+      responses: { 200: obj({ name: { type: 'string' }, path: { type: 'string' }, url: { type: 'string' }, kind: { type: 'string' }, use: { type: 'string' } }) },
+    },
+    (req) => addAsset(studio, P(req).id!, B(req) as { name?: string; data?: string; url?: string; path?: string }),
   );
   def(
     { method: 'GET', url: '/api/projects/:id/transcript', summary: 'Edit-time words and sentences', tags: ['transcript'], operationId: 'getTranscript', params: idParams },

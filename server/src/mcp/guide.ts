@@ -1,0 +1,93 @@
+// How to edit with Reel Studio, for any connected model or script: the MCP `instructions`, the `guide://editing`
+// resource, the `get_guide` tool and the `edit_video` prompt all read this text (docs/AI.md is the long form).
+
+export const INSTRUCTIONS =
+  'Reel Studio edits talking-head videos (vertical reels and long videos). Every time is seconds in EDIT time (the cut video, 0 = its first frame); only set_edl uses source time. ' +
+  'Workflow: 1) list_projects / open_project; 2) read: get_timeline (cut points, shots, free space), get_transcript or find_phrase (word times), grab_frame (look at the video); ' +
+  '3) choose effects: list_effects {search: "<what you want to show>"} then describe_effect (purpose, when to use, every param with unit, range, default, position model, an example); ' +
+  '4) edit: edit_clips with a batch of ops (add / update / move / remove / swap / preset) - validated against the catalog, saved as ONE undo step, nothing is saved when an op has an error (the error says how to fix it; dry_run: true checks only); ' +
+  '5) verify: check_edit (rules, overlaps, cuts without transition) and still at the middle of each new clip to SEE the result (faces not covered, text readable, labels not behind the person). ' +
+  'Editorial rules: strong hook with examples in the first 6 s; one graphic at a time; captions only where nothing else is on screen; a transition on every cut chosen by context (zoom-in, zoom-through, zoom-out, crash-zoom...); ' +
+  'never use whip, push-transition, slide or the-bill unless asked by name; never cover the face. get_guide has the full guide with examples.';
+
+export const GUIDE = `# Editing with Reel Studio (connected models, scripts, the reel CLI)
+
+Reel Studio turns a raw talking video into an edited reel. The project document is the PLAN: a list of effect clips
+{id, fx, track, start, end, ...params} plus settings (grade, music, loudness). Every tool edits it through the same
+path as the editor: each change is a saved revision (undo / redo / revert), shows up live in the open editor, and
+applies to the active version.
+
+## Time and values
+- All times are seconds in EDIT time (the cut video). Clip start/end, \`at\`, \`times\`, \`ticks\`, "@t" frame references.
+  Params marked "relative" in describe_effect count from the clip start instead (apple-toggles ticks).
+- Params are strings or numbers; booleans "1" / "0"; multi-line text and lists use "|" ("Line one|Line two").
+- Colours "#RRGGBB" or "#RRGGBBAA" (alpha: 80 = half, FF = opaque); rgba(r,g,b,0.5) also works.
+- Media params (images, source, file): items separated by "|": "@12.4" = this video's frame at 12.4 s (live cards
+  play from there), "C:/clips/b.mp4@3" = another clip from 3 s, an image path or a folder. Upload with add_asset first.
+- Position: x / y are fractions of the frame (0,0 top-left, 1,1 bottom-right). text and counter: pos=custom + x/y;
+  sticker: anchor=custom + x/y; callout: target=point + x/y; captions: y; face-anchored graphics: layer_x / layer_y
+  (fractions, + = right/down) and layer_scale. plan.framing {zoom, x, y} (set_settings) reframes the base video.
+
+## Workflow
+1. Read: get_timeline (duration, cut points with their transition, shots, sentences, what each lane is busy with,
+   free stretches for graphics); find_phrase "<words>" for the exact time a phrase is said; grab_frame t=... to see
+   the shot (where is the face, where is empty space).
+2. Choose: list_effects {search: "show comments"} ranks effects for an intent; describe_effect <name> tells what it
+   is for, when not to use it, every param (unit, range, default, options with meaning), where it sits relative to the
+   person (behind / front / full-frame) and gives a working example.
+3. Edit: edit_clips {ops: [...]} - one batch = one undo step, validated (unknown effect or param -> "did you mean",
+   out of range -> the allowed range, wrong lane, a transition off a cut -> the nearest cut; snap: true moves it
+   there). Errors save nothing; warnings (overlaps, rejected effects, unusual durations) come back with the result.
+   add_clip / update_clip / move_clip / remove_clip / swap_effect / apply_preset are single-op shortcuts.
+4. Verify: check_edit lists problems, cuts without a transition and missing basics; still t=<middle of a clip>
+   returns the finished frame as an image - look at it. Fix and repeat. preview renders the whole draft.
+
+## Editorial rules (the user's)
+- Hook (first ~6 s) is the strongest part: show examples of what is coming (refs mode=push live=1 with "@t" clips of
+  later shots, or orbit of "@t" cards), not just a headline.
+- One graphic layer at a time; leave clean seconds between strong moments.
+- Captions only where nothing else is on screen; never repeat text already shown.
+- A transition on every cut, chosen by what the cut does: zoom-in (rush into a problem/example), zoom-through (into a
+  cutaway or a new idea), zoom-out (reveal), crash-zoom (punch line), shake-cut (big number), light-leak or
+  blur-dissolve (soft topic change), flash (reveal), dip black (chapter / time jump), spin-zoom at most once.
+- Rejected, never use unless asked by name: whip, push-transition, slide (lines across the frame), the-bill.
+- Never cover the face. Small labels (callout, sticker text, tap) never behind the person: put them in empty space.
+- References in the empty space the person leaves (above the head, beside them); pushing the video down to make room
+  (refs mode=push, split-headline) works well. Graphics must fit what is said at that moment.
+- Real numbers only when the user gives them.
+
+## Examples
+Add a caption line over a sentence (captions read the corrected words; set_words fixes them):
+  find_phrase {id, text: "the real problem"} -> start 12.40, end 13.85
+  edit_clips {id, ops: [{op: "add", fx: "captions", start: 12.4, end: 18.0}]}
+
+A title on a key word:
+  edit_clips {id, ops: [{op: "add", fx: "text", start: 3.1, end: 5.2, params: {text: "ZERO APPS", anim: "pop", pos: "above-head"}}]}
+
+Show these 5 comments (messages stack above the head, or one comment-box per comment):
+  edit_clips {id, ops: [{op: "add", fx: "messages", start: 8.0, end: 11.5,
+    params: {text: "how did you do this?|which app is it|send the template|need this|wow", title: "Comments"}}]}
+
+A zoom transition at every cut (get_timeline lists cuts; choose zoom-in / zoom-through / zoom-out by context):
+  get_timeline {id} -> cuts [{t: 3.57}, {t: 8.3}, {t: 13.7}]
+  edit_clips {id, ops: [{op: "add", fx: "zoom-in", start: 3.37, end: 3.77, params: {at: 3.57}},
+                        {op: "add", fx: "zoom-through", start: 8.07, end: 8.53, params: {at: 8.3}},
+                        {op: "add", fx: "zoom-out", start: 13.5, end: 13.9, params: {at: 13.7}}]}
+  (or give only at: the clip is centred on it; snap: true puts a near miss exactly on the cut)
+
+Use frames of the video as cards (orbit / refs / noise / phone-fan take "@t" frames of this video):
+  grab_frame {id, times: [9.5, 14.2, 21.0]} -> look, pick the best moments
+  edit_clips {id, ops: [{op: "add", fx: "refs", start: 0.4, end: 3.2, params: {images: "@9.5|@14.2|@21", labels: "Before|Plans|Result", mode: "push", live: "1"}}]}
+
+Use an image the user gives: add_asset {id, url | path | data(base64), name: "logo.png"} -> path
+  edit_clips {id, ops: [{op: "add", fx: "cutaway", start: 6, end: 8, params: {images: "<path>"}}]}
+
+Make the hook stronger: get_timeline + get_transcript for the first 6 s, add refs (mode push, live 1) with "@t" of the
+best later moments, a kinetic or text title on the key line, a crash-zoom on the first cut; check_edit, then still at
+1.5 s and 4 s and look.
+
+Swap or restyle: swap_effect {id, clipId, fx: "zoom-through"} keeps the timing and content; list_presets {fx: "text"}
+then apply_preset {id, clipId, preset: "looks-pop-sunset"}.
+
+Undo a whole batch: undo {id}. Try something without losing the edit: create_version, activate_version, edit.
+`;

@@ -6,6 +6,9 @@ import type { Studio } from '../services/studio.js';
 import { VERSION } from '../services/studio.js';
 import { HttpError, type JobInfo } from '../types.js';
 import { isEnabled } from '../services/plan.js';
+import { addAsset, applyEdits, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
+import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
+import { GUIDE, INSTRUCTIONS } from './guide.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -23,7 +26,9 @@ function fail(err: unknown): CallToolResult {
     const { base_rev, rev } = e.body;
     return { isError: true, content: [{ type: 'text', text: `${e.message}\n${JSON.stringify({ conflict: true, base_rev, rev })}` }] };
   }
-  const details = e?.details ? `\n${JSON.stringify(e.details, null, 1)}` : '';
+  // a refused batch already lists every problem (with how to fix it) in its message
+  const listed = Array.isArray((e?.details as { errors?: unknown } | undefined)?.errors);
+  const details = e?.details && !listed ? `\n${JSON.stringify(e.details, null, 1)}` : '';
   return { isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}` }] };
 }
 
@@ -80,13 +85,7 @@ function jobView(j: JobInfo) {
 export function createMcpServer(studio: Studio): McpServer {
   const server = new McpServer(
     { name: 'reel-studio', version: VERSION },
-    {
-      instructions:
-        'Reel Studio edits talking-head videos. Workflow: list_projects or open_project -> get_plan / get_transcript -> ' +
-        'add_clip / update_clip / move_clip / remove_clip / set_settings -> still (check a frame) -> preview -> export. ' +
-        'All clip times are seconds in EDIT time (the cut video). Only set_edl uses SOURCE time (the raw video). ' +
-        'Every change is saved as a revision; undo/redo/revert walk that history. Edits show up live in the open editor.',
-    },
+    { instructions: INSTRUCTIONS },
   );
 
   // ---------- projects ----------
@@ -220,28 +219,79 @@ export function createMcpServer(studio: Studio): McpServer {
     }),
   );
 
+  const checks = {
+    force: z.boolean().optional().describe('keep unknown params, another lane or a transition off a cut (reported as warnings instead of errors)'),
+    snap: z.boolean().optional().describe('move a transition that is near but not on a cut exactly onto the nearest cut'),
+  };
+  const one = async (id: string, op: EditOp, o: { force?: boolean; snap?: boolean; base_rev?: number | null }) => {
+    const r = await applyEdits(studio, id, [op], { force: o.force, snap: o.snap, base_rev: o.base_rev });
+    const clip = r.clips.find((c) => c.id === r.results[0]?.clipId) ?? null;
+    return { clip, rev: r.rev ?? null, result: r.results[0] ?? null, warnings: r.warnings };
+  };
+  const opSchema = z
+    .object({
+      op: z.enum(OP_TYPES).describe('add | update | move | remove | swap (another effect, same clip) | preset (a style preset)'),
+      clipId: z.string().optional().describe('update / move / remove / swap / preset: the clip id, or the "ref" of a clip added earlier in this batch'),
+      fx: z.string().optional().describe('add / swap / update: effect name (describe_effect)'),
+      start: z.number().optional().describe(`add / move / update: start, ${TIME}`),
+      end: z.number().optional().describe(`end, ${TIME}; add without end = the effect's default duration; move without end keeps the length`),
+      track: z.string().optional().describe("lane; leave it out to use the effect's lane"),
+      _label: z.string().nullable().optional().describe('clip name in the timeline (UI only); null removes it'),
+      enabled: z.boolean().optional().describe('false keeps the clip but does not render it'),
+      params: params.optional(),
+      preset: z.string().optional().describe('swap / preset: preset id or label (list_presets)'),
+      ref: z.string().optional().describe('add: a name later ops of this batch can use as clipId'),
+    })
+    .passthrough();
+
+  server.registerTool(
+    'edit_clips',
+    {
+      title: 'Edit clips (batch)',
+      description:
+        'Apply several clip edits at once, checked against the effect catalog and saved as ONE revision (one undo step). ' +
+        'ops: {op:"add", fx, start, end?, params?} | {op:"update", clipId, params?/start?/end?/fx?/enabled?/_label?} | {op:"move", clipId, start, end?} (time params like `at` move along) | ' +
+        '{op:"remove", clipId} | {op:"swap", clipId, fx, preset?, params?} (keeps timing and content) | {op:"preset", clipId, preset}. ' +
+        `Times are ${TIME}. A param set to null is removed (back to its default). ` +
+        'All or nothing: any error saves nothing and every error says how to fix it (did you mean, allowed range, options, nearest cut). Warnings (two graphics at once, a rejected effect, an unusual length) do not block. ' +
+        'dry_run: true only checks. Returns what each op did, the changed clips (with ids) and the warnings.',
+      inputSchema: {
+        id: projectId,
+        ops: z.array(opSchema).min(1).max(500),
+        dry_run: z.boolean().optional().describe('check the ops, save nothing'),
+        ...checks,
+        summary: z.string().optional().describe('history line (default: what changed)'),
+        base_rev: baseRev,
+      },
+    },
+    safe(async (a: { id: string; ops: unknown[]; dry_run?: boolean; force?: boolean; snap?: boolean; summary?: string; base_rev?: number | null }) =>
+      json(await applyEdits(studio, a.id, a.ops as EditOp[], { dry_run: a.dry_run, force: a.force, snap: a.snap, summary: a.summary, base_rev: a.base_rev })),
+    ),
+  );
+
   server.registerTool(
     'add_clip',
     {
       title: 'Add a clip',
       description:
-        `Add an effect clip to the timeline. start/end are ${TIME}; without end the effect's default duration is used. ` +
-        'Use list_effects for valid effect names and their params. Returns the new clip with its id.',
+        `Add one effect clip (checked against the catalog, like edit_clips). start/end are ${TIME}; without end the effect's default duration is used. ` +
+        'Transitions: give params.at = the cut time (get_timeline) and the clip is centred on it. Use list_effects / describe_effect for names and params. Returns the new clip with its id.',
       inputSchema: {
         id: projectId,
-        fx: z.string().describe('effect name from list_effects, e.g. "captions", "orbit", "whip"'),
+        fx: z.string().describe('effect name from list_effects, e.g. "captions", "text", "zoom-in", "refs"'),
         start: z.number().min(0).describe(`start, ${TIME}`),
         end: z.number().optional().describe(`end, ${TIME}`),
-        track: z.string().optional().describe('UI lane; defaults to the effect\'s lane'),
+        track: z.string().optional().describe("lane; defaults to the effect's lane"),
         _label: z.string().optional().describe('clip name shown in the timeline (UI only, never reaches the effect)'),
         enabled: z.boolean().optional(),
         params: params.optional(),
+        ...checks,
         base_rev: baseRev,
       },
     },
-    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; _label?: string; enabled?: boolean; params?: Record<string, unknown>; base_rev?: number | null }) => {
-      const { id, base_rev, ...input } = a;
-      return json(await studio.addClip(id, input, base_rev));
+    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; _label?: string; enabled?: boolean; params?: Record<string, unknown>; force?: boolean; snap?: boolean; base_rev?: number | null }) => {
+      const { id, base_rev, force, snap, ...input } = a;
+      return json(await one(id, { op: 'add', ...input }, { force, snap, base_rev }));
     }),
   );
 
@@ -249,23 +299,24 @@ export function createMcpServer(studio: Studio): McpServer {
     'update_clip',
     {
       title: 'Change a clip',
-      description: `Change a clip's params, timeline name (_label), lane, enabled flag or times (${TIME}). Only the given fields change; a param set to null is removed.`,
+      description: `Change a clip's params, timeline name (_label), lane, enabled flag or times (${TIME}). Only the given fields change; a param set to null is removed. A new fx swaps the effect (like swap_effect). Checked against the catalog.`,
       inputSchema: {
         id: projectId,
         clipId,
         params: params.optional(),
         start: z.number().min(0).optional(),
         end: z.number().optional(),
-        fx: z.string().optional().describe('swap the effect'),
+        fx: z.string().optional().describe('swap the effect (keeps timing and content params)'),
         track: z.string().optional(),
         _label: z.string().nullable().optional().describe('clip name shown in the timeline; null removes it'),
         enabled: z.boolean().optional().describe('false keeps the clip in the project but does not render it'),
+        ...checks,
         base_rev: baseRev,
       },
     },
-    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; _label?: string | null; enabled?: boolean; base_rev?: number | null }) => {
-      const { id, clipId: cid, base_rev, ...patch } = a;
-      return json(await studio.updateClip(id, cid, patch, base_rev));
+    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; _label?: string | null; enabled?: boolean; force?: boolean; snap?: boolean; base_rev?: number | null }) => {
+      const { id, clipId: cid, base_rev, force, snap, ...patch } = a;
+      return json(await one(id, { op: 'update', clipId: cid, ...patch }, { force, snap, base_rev }));
     }),
   );
 
@@ -273,18 +324,88 @@ export function createMcpServer(studio: Studio): McpServer {
     'move_clip',
     {
       title: 'Move a clip',
-      description: `Move a clip to a new start (${TIME}). Without end the clip keeps its duration.`,
-      inputSchema: { id: projectId, clipId, start: z.number().min(0), end: z.number().optional(), base_rev: baseRev },
+      description: `Move a clip to a new start (${TIME}). Without end the clip keeps its duration. Absolute time params (a transition's \`at\`, \`times\`, \`ticks\`) move with it.`,
+      inputSchema: { id: projectId, clipId, start: z.number().min(0), end: z.number().optional(), ...checks, base_rev: baseRev },
     },
-    safe(async ({ id, clipId: cid, start, end, base_rev }: { id: string; clipId: string; start: number; end?: number; base_rev?: number | null }) =>
-      json(await studio.moveClip(id, cid, start, end, base_rev)),
+    safe(async ({ id, clipId: cid, start, end, force, snap, base_rev }: { id: string; clipId: string; start: number; end?: number; force?: boolean; snap?: boolean; base_rev?: number | null }) =>
+      json(await one(id, { op: 'move', clipId: cid, start, end }, { force, snap, base_rev })),
     ),
   );
 
   server.registerTool(
     'remove_clip',
     { title: 'Remove a clip', description: 'Delete a clip from the timeline (undo brings it back).', inputSchema: { id: projectId, clipId, base_rev: baseRev } },
-    safe(async ({ id, clipId: cid, base_rev }: { id: string; clipId: string; base_rev?: number | null }) => json(await studio.removeClip(id, cid, base_rev))),
+    safe(async ({ id, clipId: cid, base_rev }: { id: string; clipId: string; base_rev?: number | null }) => {
+      const r = await applyEdits(studio, id, [{ op: 'remove', clipId: cid }], { base_rev });
+      return json({ removed: cid, rev: r.rev ?? null });
+    }),
+  );
+
+  server.registerTool(
+    'swap_effect',
+    {
+      title: 'Swap the effect of a clip',
+      description:
+        'Turn a clip into another effect in place (e.g. whip -> zoom-through, text -> kinetic): id, timing, enabled, name, opacity / fades, sound keys and the content params both effects share (at, text, images...) are kept; ' +
+        'the old style params are dropped so the new effect starts from its defaults. Optional preset (list_presets) and params on top. describe_effect "swap_to" lists effects of the same lane.',
+      inputSchema: { id: projectId, clipId, fx: z.string().describe('the new effect'), preset: z.string().optional(), params: params.optional(), ...checks, base_rev: baseRev },
+    },
+    safe(async ({ id, clipId: cid, fx, preset, params: ps, force, snap, base_rev }: { id: string; clipId: string; fx: string; preset?: string; params?: Record<string, unknown>; force?: boolean; snap?: boolean; base_rev?: number | null }) =>
+      json(await one(id, { op: 'swap', clipId: cid, fx, preset, params: ps }, { force, snap, base_rev })),
+    ),
+  );
+
+  server.registerTool(
+    'apply_preset',
+    {
+      title: 'Apply a style preset',
+      description: "Restyle a clip with one of its effect's presets (list_presets): only the preset's keys change (null = back to the default); timing, text and media stay. Presets of different groups combine (an animation, then a palette).",
+      inputSchema: { id: projectId, clipId, preset: z.string().describe('preset id (or its label)'), base_rev: baseRev },
+    },
+    safe(async ({ id, clipId: cid, preset, base_rev }: { id: string; clipId: string; preset: string; base_rev?: number | null }) => json(await one(id, { op: 'preset', clipId: cid, preset }, { base_rev }))),
+  );
+
+  server.registerTool(
+    'get_clip',
+    {
+      title: 'Read a clip',
+      description: 'One clip with every param of its effect: the value it renders with (set on the clip, or the default), unit, range / options and meaning. Use it before changing a clip.',
+      inputSchema: { id: projectId, clipId },
+    },
+    safe(async ({ id, clipId: cid }: { id: string; clipId: string }) => {
+      const plan = await studio.getPlan(id);
+      const clip = plan.effects.find((c) => c.id === cid);
+      if (!clip) {
+        const near = didYouMean(cid, plan.effects.map((c) => c.id));
+        throw new HttpError(404, `clip ${cid} not found${near.length ? ` - did you mean ${near.join(' or ')}?` : ''} (get_plan lists clip ids)`);
+      }
+      const { spec } = findSpec(await studio.catalog.get(), clip.fx);
+      const ps = (spec?.params ?? []).map((p) => {
+        const set = clip[p.key] !== undefined;
+        const { label: _l, ...rest } = p;
+        return { ...rest, value: set ? clip[p.key] : (p.default ?? null), set };
+      });
+      const known = new Set(ps.map((p) => p.key));
+      const extra = Object.keys(clip).filter((k) => !['id', 'fx', 'start', 'end', 'track', 'enabled'].includes(k) && !k.startsWith('_') && !known.has(k));
+      return json({
+        clip,
+        effect: spec ? { name: spec.name, label: spec.label, purpose: spec.purpose ?? spec.desc, track: spec.track, status: spec.status ?? 'ok', position: spec.position ?? null, presets: presetsOf(spec).length } : null,
+        params: ps,
+        ...(extra.length ? { other_keys: Object.fromEntries(extra.map((k) => [k, clip[k]])) } : {}),
+      });
+    }),
+  );
+
+  server.registerTool(
+    'check_edit',
+    {
+      title: 'Check the edit',
+      description:
+        'Check every clip of the plan against the catalog and the editorial rules: invalid params, transitions off a cut, two graphics at once, captions over text, rejected effects, clips past the end, ' +
+        'cuts without a transition, a hook without examples. Run it after editing, then look at stills.',
+      inputSchema: { id: projectId },
+    },
+    safe(async ({ id }: { id: string }) => json(await lintProject(studio, id))),
   );
 
   server.registerTool(
@@ -319,14 +440,78 @@ export function createMcpServer(studio: Studio): McpServer {
   server.registerTool(
     'list_effects',
     {
-      title: 'List effects',
+      title: 'List or search effects',
       description:
-        'The effect catalog: name, category, default lane (track), what it looks like, default duration, params (key, type, default, help) and style presets ' +
-        '(presets: [{id, label, group, params}] - to restyle a clip, update_clip with the params of a preset; null removes a key). ' +
-        'Filter by category (motion, text, cards, camera, grade, transition, social, data, captions, background) or lane.',
-      inputSchema: { category: z.string().optional() },
+        'The effect catalog, one line per effect: name, lane (track), category, purpose, when to use / avoid, status (recommended | ok | sparingly | rejected = the user asked never to use it), default duration, param keys. ' +
+        'search ranks effects for what you want to show ("show comments", "zoom transition", "subtitulos", "big number"); filter by category (transition, camera, text, cards, social, data, motion, grade, captions, background) or lane. ' +
+        'Rejected effects are hidden unless include_rejected or named. Then describe_effect for the params.',
+      inputSchema: {
+        search: z.string().optional().describe('what you want to show, in words'),
+        category: z.string().optional(),
+        track: z.string().optional().describe('lane: camera, grade, overlay, text, captions, transitions'),
+        status: z.enum(['recommended', 'ok', 'sparingly', 'rejected']).optional(),
+        include_rejected: z.boolean().optional(),
+      },
     },
-    safe(async ({ category }: { category?: string }) => json(await studio.listEffects(category))),
+    safe(async (q: { search?: string; category?: string; track?: string; status?: string; include_rejected?: boolean }) => {
+      const cat = await studio.catalog.get();
+      const effects = searchEffects(cat, q);
+      return json({
+        source: cat.source,
+        categories: [...new Set(cat.effects.map((e) => e.category))].sort(),
+        count: effects.length,
+        effects,
+        ...(q.search && !effects.length ? { hint: 'nothing matched: try other words, or list_effects with a category' } : {}),
+      });
+    }),
+  );
+
+  server.registerTool(
+    'describe_effect',
+    {
+      title: 'Describe an effect',
+      description:
+        'Everything about one effect: what it is for, when to use and avoid it, status, where it draws relative to the person (depth: behind | front | mixed | full-frame | camera | cut), ' +
+        'how to position it (position.model + params), typical duration, media inputs and their format, every param (type, unit, min / max, default, options with meaning, role: content | style | position | timing | media), ' +
+        'generic params every clip takes (opacity, fade_in, fade_out, keyframes, sfx), its style presets, effects it can be swapped to, and a working example clip.',
+      inputSchema: { name: z.string().describe('effect name, e.g. "text", "zoom-in", "messages"') },
+    },
+    safe(async ({ name }: { name: string }) => {
+      const r = describeEffect(await studio.catalog.get(), name);
+      if (!r.effect) throw new HttpError(404, `${r.problem!.msg}${r.problem!.hint ? ` (${r.problem!.hint})` : ''}`);
+      return json(r.effect);
+    }),
+  );
+
+  server.registerTool(
+    'list_presets',
+    {
+      title: 'Style presets of an effect',
+      description:
+        'Named looks of an effect ({id, label, group, params}); groups: Looks (everything at once), Animations, Styles, Colours, Fonts, Shapes, Drawings, Directions, Layout, Sizes, Labels. Apply with apply_preset or an edit_clips "preset" op.',
+      inputSchema: { fx: z.string().describe('effect name'), group: z.string().optional().describe('only this group') },
+    },
+    safe(async ({ fx, group }: { fx: string; group?: string }) => {
+      const { spec, problem } = findSpec(await studio.catalog.get(), fx);
+      if (!spec) throw new HttpError(404, problem!.msg);
+      const all = presetsOf(spec);
+      const presets = group ? all.filter((p) => p.group.toLowerCase() === group.toLowerCase()) : all;
+      return json({ fx: spec.name, groups: [...new Set(all.map((p) => p.group))], presets });
+    }),
+  );
+
+  server.registerTool(
+    'get_guide',
+    {
+      title: 'How to edit (guide)',
+      description:
+        "The editing guide: time model, value formats (colours with alpha, media \"@t\"), how to position things, the workflow (read -> choose -> edit -> verify), the user's editorial rules and example tool calls for common requests. Read it once before a first edit.",
+      inputSchema: {},
+    },
+    safe(async () => {
+      const cat = await studio.catalog.get().catch(() => null);
+      return { content: [{ type: 'text', text: GUIDE }, ...(cat?.guide ? [{ type: 'text' as const, text: `Catalog rules:\n${JSON.stringify(cat.guide, null, 1)}` }] : [])] };
+    }),
   );
 
   server.registerTool(
@@ -365,6 +550,28 @@ export function createMcpServer(studio: Studio): McpServer {
       const t = await studio.getTranscript(id);
       return json(words === false ? { ...t, words: undefined } : t);
     }),
+  );
+
+  server.registerTool(
+    'find_phrase',
+    {
+      title: 'Find when something is said',
+      description: `Where a word or phrase is said: start / end (${TIME}) of each match with the words around it (case, accents and punctuation ignored, near spellings count). Use it to put a clip exactly on a line.`,
+      inputSchema: { id: projectId, text: z.string().min(1).describe('word or phrase'), max: z.number().int().min(1).max(50).optional().describe('most matches (default 10)') },
+    },
+    safe(async ({ id, text: q, max }: { id: string; text: string; max?: number }) => json(await findPhrase(studio, id, q, max))),
+  );
+
+  server.registerTool(
+    'get_timeline',
+    {
+      title: 'Timeline: cuts, shots, free space',
+      description:
+        `The structure of the edit (${TIME}): duration, every cut point with the transition on it (or null), shots with what is said, sentences, the clips of each lane, ` +
+        'and the stretches with no graphic on screen (where captions or a new graphic can go). Read it before placing transitions or graphics.',
+      inputSchema: { id: projectId },
+    },
+    safe(async ({ id }: { id: string }) => json(await timelineInfo(studio, id))),
   );
 
   server.registerTool(
@@ -423,15 +630,67 @@ export function createMcpServer(studio: Studio): McpServer {
   server.registerTool(
     'still',
     {
-      title: 'Look at a frame',
-      description: `Render one finished frame at time t (${TIME}) with every effect applied, and return it as an image. Use it to check placement, readability and that faces are not covered.`,
+      title: 'Look at a finished frame',
+      description:
+        `Render one finished frame at time t (${TIME}) with every effect applied, and return it as an image, with the clips active at t. ` +
+        'Use it to verify: faces not covered, text readable and inside the frame, labels not behind the person, graphics in the empty space. Takes a few seconds.',
       inputSchema: { id: projectId, t: z.number().min(0).describe(TIME), width: z.number().int().min(160).max(2160).optional().describe('image width in pixels (default 540)') },
     },
     safe(async ({ id, t, width }: { id: string; t: number; width?: number }) => {
       const s = await studio.still(id, t, width ?? 540);
       const data = (await fs.readFile(s.file)).toString('base64');
-      return { content: [{ type: 'image', data, mimeType: 'image/png' }, { type: 'text', text: JSON.stringify({ t: s.t, url: s.url, file: s.file }) }] };
+      const active = clipsAt(await studio.getPlan(id), s.t);
+      return { content: [{ type: 'image', data, mimeType: 'image/png' }, { type: 'text', text: JSON.stringify({ t: s.t, url: s.url, file: s.file, clips: active }) }] };
     }),
+  );
+
+  server.registerTool(
+    'grab_frame',
+    {
+      title: 'Look at the video',
+      description:
+        `Frames of the edited video WITHOUT effects at one or more times (${TIME}), returned as images: see where the face is, where the empty space is, which moments make good cards. ` +
+        'Each frame also comes as a "@t" reference: put it in an images param (refs, orbit, noise, phone-fan, cutaway...) to use that frame (or clip, with live=1) in an effect.',
+      inputSchema: {
+        id: projectId,
+        t: z.number().min(0).optional().describe(TIME),
+        times: z.array(z.number().min(0)).max(8).optional().describe('several times (max 8)'),
+        width: z.number().int().min(64).max(1080).optional().describe('image width (default 360)'),
+      },
+    },
+    safe(async ({ id, t, times, width }: { id: string; t?: number; times?: number[]; width?: number }) => {
+      const list = [...(t !== undefined ? [t] : []), ...(times ?? [])];
+      if (!list.length) throw new HttpError(400, 'give t or times');
+      const frames = await grabFrames(studio, id, list, width ?? 360);
+      const content: CallToolResult['content'] = [];
+      for (const f of frames) content.push({ type: 'image', data: (await fs.readFile(f.file)).toString('base64'), mimeType: 'image/jpeg' });
+      content.push({ type: 'text', text: JSON.stringify({ frames: frames.map(({ t: ft, ref, url }) => ({ t: ft, ref, url })) }) });
+      return { content };
+    }),
+  );
+
+  server.registerTool(
+    'add_asset',
+    {
+      title: 'Add an image or clip to the project',
+      description:
+        "Store a file in the project's assets from exactly one of: data (base64 or a data: url), url (http/https download) or path (a file on the server). " +
+        'name sets the file name and extension (images, videos, audio, .cube LUTs, fonts). Returns the path to use in media params (images, source, file) and how to use it.',
+      inputSchema: {
+        id: projectId,
+        name: z.string().optional().describe('file name with extension, e.g. "logo.png"'),
+        data: z.string().optional().describe('file content, base64'),
+        url: z.string().optional(),
+        path: z.string().optional(),
+      },
+    },
+    safe(async ({ id, ...input }: { id: string; name?: string; data?: string; url?: string; path?: string }) => json(await addAsset(studio, id, input))),
+  );
+
+  server.registerTool(
+    'list_assets',
+    { title: 'Project assets', description: "Files in the project's assets (uploaded images, clips, music, LUTs) with the path to use in media params.", inputSchema: { id: projectId } },
+    safe(async ({ id }: { id: string }) => json(await studio.listAssets(id))),
   );
 
   server.registerTool(
@@ -604,13 +863,47 @@ export function createMcpServer(studio: Studio): McpServer {
     async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await studio.catalog.get(), null, 1) }] }),
   );
 
+  server.registerResource(
+    'guide',
+    'guide://editing',
+    { title: 'Editing guide', description: 'Workflow, value formats, editorial rules and example tool calls', mimeType: 'text/markdown' },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: GUIDE }] }),
+  );
+
+  server.registerPrompt(
+    'edit_video',
+    {
+      title: 'Edit a video',
+      description: 'Plan and apply an edit of a project following the workflow and the editorial rules, then verify it frame by frame.',
+      argsSchema: { id: z.string().describe('project id'), request: z.string().optional().describe('what the user asked for') },
+    },
+    ({ id, request }) => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              `Edit project ${id}${request ? ` - the request: ${request}` : ''}.\n` +
+              'Steps: get_timeline and get_transcript (find_phrase for exact lines), grab_frame on the shots you will touch; list_effects {search} and describe_effect for every effect you use; ' +
+              'apply the changes with edit_clips (one batch per idea, dry_run first if unsure); check_edit; still at the middle of each new clip and look at it; fix what is wrong. ' +
+              'Then say what you changed (clip ids and times).\n\n' +
+              GUIDE,
+          },
+        },
+      ],
+    }),
+  );
+
   return server;
 }
 
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
-  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
-  'set_settings', 'list_effects', 'list_templates', 'apply_template', 'list_music', 'get_transcript', 'set_words', 'set_edl',
+  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan',
+  'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
+  'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
+  'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets',
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',
