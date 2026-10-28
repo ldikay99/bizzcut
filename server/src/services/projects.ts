@@ -100,6 +100,17 @@ export function wordsToEdit(words: Word[], tl: Timeline): Word[] {
   return out;
 }
 
+/** The timeline an edl will have (pieces back to back, not snapped to frames): stands in until the cut exists. */
+export function edlTimeline(edl: Edl): Timeline {
+  let t = 0;
+  const segments = [...edl.segments].sort((a, b) => a.start - b.start).map((s) => {
+    const seg = { src_start: s.start, src_end: s.end, out_start: t, out_end: t + (s.end - s.start) };
+    t = seg.out_end;
+    return seg;
+  });
+  return { fps: edl.fps ?? 30, duration: t, segments };
+}
+
 /** Content revision of a file: short sha1 of its bytes (null when missing). */
 export async function fileRev(file: string): Promise<string | null> {
   try {
@@ -380,6 +391,14 @@ export class ProjectStore {
     return (await readJson<Timeline>(path.join(ref.dir, FILES.timeline)).catch(() => undefined)) ?? null;
   }
 
+  /** Source to edit time: the cut's timeline, or - while the first cut is still encoded - the one its edl will have. */
+  async editTimeline(ref: ProjectRef): Promise<Timeline | null> {
+    const tl = await this.readTimeline(ref);
+    if (tl) return tl;
+    const edl = await this.readEdl(ref);
+    return edl?.segments?.length ? edlTimeline(edl) : null;
+  }
+
   async readAnalysis(ref: ProjectRef): Promise<Record<string, unknown> | null> {
     return (await readJson<Record<string, unknown>>(path.join(ref.dir, FILES.analysis)).catch(() => undefined)) ?? null;
   }
@@ -389,7 +408,7 @@ export class ProjectStore {
     const w = await readJson<Word[]>(path.join(ref.dir, FILES.words)).catch(() => undefined);
     if (Array.isArray(w)) return { words: w, source: 'words_out' };
     const a = await this.readAnalysis(ref);
-    const tl = await this.readTimeline(ref);
+    const tl = await this.editTimeline(ref);
     if (a && Array.isArray(a.words) && tl) return { words: wordsToEdit(a.words as Word[], tl), source: 'analysis' };
     return { words: [], source: 'none' };
   }

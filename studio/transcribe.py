@@ -215,18 +215,27 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
         b = make(spec['backend'], model, spec.get('threads', 0)); t = time.perf_counter(); b.load()
         log(f"  transcriber {b.name}{' x' + str(spec['threads']) + ' threads' if spec.get('threads') else ''} ready ({time.perf_counter() - t:.1f}s)")
         return b
-    workers = []
-    for spec in plan:
-        try: workers.append(load(spec)); used.append(spec)
-        except Exception as ex: log(f"  transcriber {spec['backend']} unusable ({str(ex).splitlines()[0][:100] if str(ex) else type(ex).__name__})")
-    for k in range(len(parts)): todo.put(k)
-    if not state['lang']:
+    def detect(ws):
         t = time.perf_counter()
         try:
-            state['lang'], state['prob'] = detect_language(audio, model, workers)
+            state['lang'], state['prob'] = detect_language(audio, model, ws)
             log(f"  language {state['lang']} ({state['prob']:.2f}, {time.perf_counter() - t:.1f}s)")
         except Exception as ex:                                             # no speech at all, or no CPU model: per window
             log(f'  language not detected up front ({(str(ex).splitlines() or [type(ex).__name__])[0][:80]})')
+    # every backend loads at once (a GPU / NPU load can take seconds to minutes) and, without a CPU worker whose model
+    # can tell the language, the language is found meanwhile
+    slots = [None] * len(plan)
+    def load_at(i, spec):
+        try: slots[i] = load(spec)
+        except Exception as ex: log(f"  transcriber {spec['backend']} unusable ({str(ex).splitlines()[0][:100] if str(ex) else type(ex).__name__})")
+    ths = [threading.Thread(target=load_at, args=(i, s), daemon=True) for i, s in enumerate(plan)]
+    own = not state['lang'] and not any(s['backend'] == 'cpu' for s in plan)
+    if own: ths.append(threading.Thread(target=detect, args=([],), daemon=True))
+    for t in ths: t.start()
+    for t in ths: t.join()
+    workers = [b for b in slots if b]; used = [s for s, b in zip(plan, slots) if b]
+    if not state['lang'] and not own: detect(workers)
+    for k in range(len(parts)): todo.put(k)
     while not todo.empty():
         if not workers:                                                     # every planned backend failed: the CPU
             spec = {'backend': 'cpu'}; workers = [load(spec)]; used.append(spec)

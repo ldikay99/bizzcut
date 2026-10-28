@@ -92,6 +92,7 @@ export const S = {
       state: { type: 'string', enum: ['ready', 'processing', 'failed', 'incomplete'] },
       error: { type: ['string', 'null'], description: 'why the analysis or first cut failed, in plain words' },
       job: { type: ['object', 'null'] },
+      transcribing: { type: ['object', 'null'], description: 'the transcribe job while the words are still decoded (the project is already editable)' },
       sourceDeletable: { type: 'boolean', description: 'the source was uploaded to the server and may be deleted with the project' },
     },
   },

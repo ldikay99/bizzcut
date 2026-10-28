@@ -309,6 +309,11 @@ function ProjectBlock({ p, job, words, onDelete, onChanged }: { p: ProjectSummar
             {state === 'failed' && <span className="badge badge-err">failed</span>}
             {state === 'incomplete' && <span className="badge badge-warn">not finished</span>}
             {state === 'processing' && <span className="badge badge-accent">analysing</span>}
+            {ready && job?.kind === 'cut' && (job.state === 'running' || job.state === 'queued') && (
+              <span className="badge" title="The project can be edited; the cut video is being encoded in the background">
+                cutting {Math.round(jobFraction(job) * 100)}%
+              </span>
+            )}
             {state !== 'processing' && words && (
               <span className="badge badge-accent" title="The project can be edited; the words, captions and pause suggestions fill in as they are transcribed">
                 transcribing {Math.round(jobFraction(words) * 100)}%

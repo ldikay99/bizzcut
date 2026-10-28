@@ -571,14 +571,17 @@ function adoptTranscript(remote: Word[]) {
   const s = useEditor.getState();
   const old = s.base.words;
   if (sameWords(remote, old)) return;
-  const fill = (w: Word[]): Word[] => {
-    if (w === old || sameWords(w, old)) return remote;
-    const end = w.reduce((m, x) => Math.max(m, x.e), -1);
-    const more = remote.filter((x) => x.s >= end - 1e-3);
-    return more.length ? [...w, ...more] : w;
-  };
-  const entries = s.history.entries.map((e) => ({ ...e, doc: { ...e.doc, words: fill(e.doc.words) } }));
+  const entries = s.history.entries.map((e) => ({ ...e, doc: { ...e.doc, words: grownTranscript(e.doc.words, old, remote) } }));
   useEditor.setState({ history: { entries, index: s.history.index }, base: { ...s.base, words: remote } });
+}
+
+/** One snapshot's words once the transcript grew from `old` to `remote`: the server's list where they were the
+ *  server's, else the user's corrected words with only the newer ones after them. */
+export function grownTranscript(words: Word[], old: Word[], remote: Word[]): Word[] {
+  if (words === old || sameWords(words, old)) return remote;
+  const end = words.reduce((m, x) => Math.max(m, x.e), -1);
+  const more = remote.filter((x) => x.s >= end - 1e-3);
+  return more.length ? [...words, ...more] : words;
 }
 
 /** Is a project event the server's echo of a save made by this editor tab? */

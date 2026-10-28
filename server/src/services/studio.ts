@@ -205,10 +205,14 @@ export class Studio {
     return Promise.all(
       list.map(async (p) => {
         const active = this.jobs.list({ project: p.id, active: true });
-        const job = active.find((j) => j.kind === 'analyze' || j.kind === 'cut') ?? null;
+        const analyzing = active.find((j) => j.kind === 'analyze') ?? null;
+        const cutting = active.find((j) => j.kind === 'cut') ?? null;
+        const job = analyzing ?? cutting;
         const words = active.find((j) => j.kind === 'transcribe') ?? null;
         const fail = await readJson<FailStatus>(path.join(p.dir, FILES.status)).catch(() => undefined);
-        const state: ProjectState = job ? 'processing' : fail?.state === 'failed' ? 'failed' : p.hasCut ? 'ready' : 'incomplete';
+        // editable once it has pieces: while the first cut is encoded the editor plays the source through them
+        const editable = p.hasCut || (!!cutting && !!(await statOrNull(path.join(p.dir, FILES.edl))));
+        const state: ProjectState = analyzing || (cutting && !editable) ? 'processing' : fail?.state === 'failed' ? 'failed' : editable ? 'ready' : 'incomplete';
         return {
           ...p,
           state,
@@ -318,12 +322,19 @@ export class Studio {
 
   /**
    * Open a video or a project folder. A video without a project gets one: analyze, default cut (the
-   * suggested keep segments), empty plan - all in one job.
+   * suggested keep segments), empty plan - in one job that ends as soon as the project can be edited; the first cut
+   * is encoded and the words are decoded by jobs of their own.
    */
   async openProject(source: string): Promise<{ id: string; created: boolean; job: JobInfo | null; project: Awaited<ReturnType<ProjectStore['summary']>> }> {
     const { ref, exists } = await this.projects.locate(source);
-    const ready = exists && (await statOrNull(path.join(ref.dir, FILES.cut))) && (await statOrNull(path.join(ref.dir, FILES.analysis)));
-    if (ready) return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
+    const has = async (f: string) => !!(await statOrNull(path.join(ref.dir, f)));
+    const ready = exists && (await has(FILES.analysis)) && ((await has(FILES.cut)) || (await has(FILES.edl)));
+    if (ready) {
+      // the server stopped while the first cut was encoded: encode it again
+      const busy = this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'analyze' || j.kind === 'cut');
+      if (!(await has(FILES.cut)) && !busy && ref.source) this.startFirstCut(ref);
+      return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
+    }
     if (!ref.source) throw new HttpError(400, 'project has no source video next to it; open the video file instead');
     // the folder exists right away, so the new project is listed (as not cut yet) while it is analysed
     await fs.mkdir(ref.dir, { recursive: true });
@@ -353,10 +364,11 @@ export class Studio {
   private async createSteps(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean }, at: (s: FailStage) => void) {
     if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
     ctx.progress({ stage: 'analyze', msg: 'reading the video', fraction: 0 });
-    // one bar for the whole job: analysis is the first 40 %, the cut the rest. The words are not waited for: a
-    // transcribe job decodes them once the video can be edited (minutes for a long talk, seconds for this part)
+    // the job ends as soon as the video can be edited: audio, silences, shots, motion and the cut lines. The first
+    // cut (a full encode: minutes for a long talk) and the words (a transcribe job) follow in jobs of their own, and
+    // meanwhile the editor plays the source through the pieces and fills the transcript in as it arrives
     const a = await this.engine.run('analyze', [ref.source, '--transcript', 'later', ...(opts.force ? ['--force'] : [])], {
-      onEvent: phase(ctx, 0, 0.4),
+      onEvent: phase(ctx, 0, 1),
       signal: ctx.signal,
     });
     if (!a.ok) throw new Error(a.error ?? 'analyze failed');
@@ -368,11 +380,31 @@ export class Studio {
       const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
       await writeJsonAtomic(path.join(ref.dir, FILES.firstEdl), edl);
     }
-    await this.cutStep(ref, ctx, 0.4);
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
     await this.projects.notifyMedia(ref, 'created');
+    const cut = this.startFirstCut(ref);
     const words = wordsPending(analysis) ? this.startTranscript(ref) : null;
-    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}`, transcribe: words?.id ?? null };
+    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}`, cut: cut.id, transcribe: words?.id ?? null };
+  }
+
+  /** The first cut of a new project, in the background. A failure is kept in status.json like an analysis failure
+   *  (the project card says "Cut failed" with Retry); a newer cut (the cut lines following the words) replaces it. */
+  private startFirstCut(ref: ProjectRef): JobInfo {
+    return this.jobs.submit({
+      kind: 'cut',
+      project: ref.id,
+      run: async (ctx) => {
+        try {
+          return await this.cutStep(ref, ctx);
+        } catch (err) {
+          if (err instanceof EngineCanceled || ctx.signal.aborted) throw err;
+          const raw = (err as Error).message;
+          ctx.log(`failed while cut: ${raw}`);
+          if (!(await statOrNull(ref.dir))?.isDirectory()) throw err;
+          throw new Error(await this.writeFail(ref, 'cut', raw));
+        }
+      },
+    });
   }
 
   // ---------- transcript (in the background, after the project opened) ----------
@@ -415,7 +447,7 @@ export class Studio {
    * and at the end that list is saved.
    */
   private async pushTranscript(ref: ProjectRef, final = false): Promise<number> {
-    const [a, tl] = await Promise.all([this.projects.readAnalysis(ref), this.projects.readTimeline(ref)]);
+    const [a, tl] = await Promise.all([this.projects.readAnalysis(ref), this.projects.editTimeline(ref)]);
     if (!a || !Array.isArray(a.words) || !tl) return 0;
     const fresh = wordsToEdit(a.words as Word[], tl);
     const own = await readJson<Word[]>(path.join(ref.dir, FILES.words)).catch(() => undefined);
@@ -795,7 +827,9 @@ export class Studio {
 
   private async requireCut(ref: ProjectRef): Promise<string> {
     const cut = path.join(ref.dir, FILES.cut);
-    if (!(await statOrNull(cut))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
+    // a cut on its way is enough: the job that reads it waits for the one that writes it
+    const coming = this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'cut' || j.kind === 'analyze');
+    if (!coming && !(await statOrNull(cut))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
     return cut;
   }
 
