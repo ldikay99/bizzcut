@@ -177,6 +177,13 @@ export function jobForProject(p: ProjectSummary, jobs: Record<string, Job>, uplo
   return (p.job as Job | null) ?? null;
 }
 
+/** Work running behind an editable project ("Transcribing 30%"), or null. */
+export function backgroundLabel(job: Job | null): string | null {
+  if (!job || (job.state !== 'running' && job.state !== 'queued')) return null;
+  const what = job.kind === 'transcribe' ? 'Transcribing' : job.kind === 'scan' ? 'Reading' : job.kind === 'cut' ? 'Cutting' : null;
+  return what ? `${what} ${Math.round(jobFraction(job) * 100)}%` : null;
+}
+
 /** Frame of a hover strip under the pointer: x across the poster of width w. */
 export function frameAt(x: number, w: number, frames = SHEET_FRAMES): number {
   if (!(w > 0)) return 0;

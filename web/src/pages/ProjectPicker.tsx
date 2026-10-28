@@ -298,9 +298,10 @@ export default function ProjectPicker() {
         if (e.type === 'trash') return refresh();
         if (e.type !== 'job') return;
         const job = (e as { job: Job }).job;
-        if (job.kind !== 'analyze' && job.kind !== 'cut') return;
+        if (job.kind !== 'analyze' && job.kind !== 'scan' && job.kind !== 'cut' && job.kind !== 'transcribe') return;
         setJobs((m) => ({ ...m, [job.id]: job }));
-        if (job.state === 'done' || job.state === 'error' || job.state === 'cancelled') refresh();
+        // background work on an editable project (reading, cutting, transcribing) only reloads the list when it fails
+        if ((job.state === 'done' || job.state === 'error' || job.state === 'cancelled') && (job.kind === 'analyze' || job.state !== 'done')) refresh();
       }),
     [refresh],
   );

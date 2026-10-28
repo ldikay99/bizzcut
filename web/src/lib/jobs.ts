@@ -14,7 +14,7 @@ export function jobStage(j: Job): string {
   return (p && typeof p === 'object' && (p.stage || p.msg)) || j.stage || j.msg || '';
 }
 
-const STAGE_TEXT: Record<string, string> = { analyze: 'Analyzing', audio: 'Cleaning the voice', cut: 'Cutting', render: 'Rendering', export: 'Exporting' };
+const STAGE_TEXT: Record<string, string> = { analyze: 'Analyzing', proxy: 'Making a playable copy', transcribe: 'Transcribing', audio: 'Cleaning the voice', cut: 'Cutting', render: 'Rendering', export: 'Exporting' };
 
 /** What the job is doing right now, for people: the engine's message when it has one ("transcribing 0:32 / 1:00"). */
 export function jobActivity(j: Job): string {
@@ -39,6 +39,8 @@ const KIND: Record<string, string> = {
   render: 'Final render',
   export: 'Export',
   analyze: 'Analyse',
+  scan: 'Read video',
+  transcribe: 'Transcript',
   cut: 'Cut',
   still: 'Still',
 };

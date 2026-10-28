@@ -562,6 +562,28 @@ function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: E
   else toast(label);
 }
 
+/**
+ * The transcript grew (the server is still decoding the voice): not an edit, so no history entry and no toast. Every
+ * snapshot whose words were the server's take the new list; one where the user corrected words keeps them and gets
+ * only the words after them, so undo never loses the transcript and never undoes the user's fixes.
+ */
+function adoptTranscript(remote: Word[]) {
+  const s = useEditor.getState();
+  const old = s.base.words;
+  if (sameWords(remote, old)) return;
+  const entries = s.history.entries.map((e) => ({ ...e, doc: { ...e.doc, words: grownTranscript(e.doc.words, old, remote) } }));
+  useEditor.setState({ history: { entries, index: s.history.index }, base: { ...s.base, words: remote } });
+}
+
+/** One snapshot's words once the transcript grew from `old` to `remote`: the server's list where they were the
+ *  server's, else the user's corrected words with only the newer ones after them. */
+export function grownTranscript(words: Word[], old: Word[], remote: Word[]): Word[] {
+  if (words === old || sameWords(words, old)) return remote;
+  const end = words.reduce((m, x) => Math.max(m, x.e), -1);
+  const more = remote.filter((x) => x.s >= end - 1e-3);
+  return more.length ? [...words, ...more] : words;
+}
+
 /** Is a project event the server's echo of a save made by this editor tab? */
 export function isOwnEcho(ev: { client?: string }): boolean {
   return !!ev.client && ev.client === CLIENT_ID;
@@ -616,6 +638,7 @@ async function onEvent(id: string, e: ServerEvent) {
   // the echo of this tab's own save (the server may have normalised it - snapped piece edges, filled-in fps - so
   // comparing contents is not enough): never an outside change
   if (isOwnEcho(ev)) return;
+  if (ev.changed === 'words' && ev.origin === 'transcribe' && Array.isArray(ev.words)) return adoptTranscript(normalizeWords(ev.words));
   if (ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
     if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog); // not an echo of our save
@@ -642,7 +665,7 @@ async function refreshMeta(id: string) {
 }
 
 async function onJobDone(id: string, job: Job) {
-  if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut') {
+  if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut' || job.kind === 'scan' || job.kind === 'transcribe') {
     await refreshMeta(id);
     if (job.kind === 'preview') {
       // the user asked for it: show it (the player menu switches back to the live edit)

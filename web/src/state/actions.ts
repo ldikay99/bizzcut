@@ -226,8 +226,29 @@ export function wordsPath(): string {
 }
 
 function fillRequired(clip: Clip): Clip {
-  if (clip.fx === 'captions' && !clip.words) return { ...clip, words: wordsPath() };
+  if (clip.fx === 'captions' && !clip.words) {
+    // captions need the words: a project not transcribed yet starts it now (the captions fill in as they arrive)
+    if (!getDoc().words.length) void transcribe(true);
+    return { ...clip, words: wordsPath() };
+  }
   return clip;
+}
+
+/** Transcribe the project's voice (never automatic on import): a background job, the words fill in as they arrive. */
+export async function transcribe(forCaptions = false): Promise<void> {
+  const s = useEditor.getState();
+  const id = s.projectId;
+  if (!id) return;
+  if (Object.values(s.jobs).some((j) => j.kind === 'transcribe' && j.project === id && (j.state === 'queued' || j.state === 'running'))) return;
+  try {
+    const r = await api().transcribe(id);
+    if (r.job) {
+      trackJob(r.job);
+      toast(forCaptions ? 'Transcribing the voice for the captions; they fill in as the words arrive' : 'Transcribing the voice; the words fill in as they arrive', 'info');
+    } else if (r.state === 'done' && !getDoc().words.length) toast('No speech was found in this video', 'info');
+  } catch (e) {
+    toast((e as Error).message || 'Transcription could not start', 'error');
+  }
 }
 
 export function addEffect(fx: string, at = playback.time, extra: Parameters<typeof ops.addClip>[4] = {}) {

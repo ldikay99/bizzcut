@@ -5,7 +5,7 @@ import { memo, useMemo, useState } from 'react';
 import { Copy, Download, ExternalLink, Layers, Loader2, PanelRight, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
 import { api } from '../../api';
 import type { Job, ProjectSummary, VersionList } from '../../api/types';
-import { aspectOf, clock, hasFinal, projectStatus, relTime, versionChip, type HomeView } from '../../lib/dashboard';
+import { aspectOf, backgroundLabel, clock, hasFinal, projectStatus, relTime, versionChip, type HomeView } from '../../lib/dashboard';
 import { jobElapsed } from '../../lib/jobs';
 import { linkProps } from '../../lib/router';
 import { baseName } from '../../lib/uploads';
@@ -129,6 +129,11 @@ export const ProjectCard = memo(function ProjectCard({ p, job, view, index, acti
     <>
       <div className="pc-top">
         {state !== 'ready' && <StatePill state={state} label={status.label} />}
+        {state === 'ready' && backgroundLabel(job) && (
+          <span className="pbadge" title="The project can be edited; this runs in the background">
+            {backgroundLabel(job)}
+          </span>
+        )}
         {state === 'ready' && active && hasFinal(active) && (
           <span className="pbadge final" title="The active version has a final render">
             Final

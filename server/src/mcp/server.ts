@@ -101,7 +101,9 @@ export function createMcpServer(studio: Studio): McpServer {
       title: 'Open or create a project',
       description:
         'Open the project for a video file (absolute path) or a <stem>.studio folder. If the video has no project yet, one is created: ' +
-        'the engine transcribes and analyses it and makes a default cut without dead air (a job that can take minutes). Returns the project id and, when created, a job id.',
+        'the job takes a few seconds (the whole video becomes one piece and can be edited at once); reading the video (silences, shots, ' +
+        'cut lines with the dead air marked) and the first cut follow in background jobs, and the words only when asked for (transcribe). ' +
+        'Returns the project id and, when created, a job id.',
       inputSchema: { source: z.string().describe('absolute path of the video file or of its .studio folder'), wait },
     },
     safe(async ({ source, wait: w }: { source: string; wait?: boolean }, extra) => {
@@ -156,6 +158,23 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
       const r = await studio.retryProject(id);
       return json({ id: r.id, job: jobView(await track(studio, r.job, extra, w)) });
+    }),
+  );
+
+  server.registerTool(
+    'transcribe',
+    {
+      title: 'Transcribe the voice',
+      description:
+        'Transcribe a project (words with times for get_transcript, captions and the pause cut lines). Not done on import: ' +
+        'call this before get_transcript / captions on a new project. The words fill in while it runs; a project already ' +
+        'transcribed returns state "done" at once. Project-scoped: no paths; it reads only the own source of this project (never modified) and ' +
+        'writes only the transcript of this project.',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
+      const r = await studio.transcribeProject(id);
+      return json({ id: r.id, state: r.state, job: r.job ? jobView(await track(studio, r.job, extra, w)) : null });
     }),
   );
 
@@ -901,7 +920,7 @@ export function createMcpServer(studio: Studio): McpServer {
 
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
-  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan',
+  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan',
   'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
   'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
   'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets',
