@@ -1,6 +1,7 @@
 """Media clips: another video, image or audio file of the project placed on the timeline (docs/CONTRACT.md "Media clips").
 
-A media clip is the `media` effect on a Video row (`track` "video-2", "video-3", ...; higher rows draw on top). It shows
+A media clip is the `media` effect on a Video row (`track` "video-2", "video-3" ...; docs/CONTRACT.md "Rows": video rows
+draw after the camera and grade rows and under the graphics, a row with a higher `order` on top). It shows
 `src` from `in` (seconds of the file at the clip start) at `speed`, inside a box on the frame:
 
   box        x, y (centre) and w, h (size), fractions of the frame; or `layout` = full | pip-br | pip-bl | pip-tr |
@@ -52,19 +53,6 @@ def rnd(x):
 def kind_of(path):
     ext = os.path.splitext(str(path or ''))[1].lower()
     return 'image' if ext in IMAGE_EXT else 'audio' if ext in AUDIO_EXT else 'video'
-
-
-def is_media_track(track):
-    """Video / Audio rows of the timeline: video-2, video-3 ... (higher draws on top), audio-2 ..."""
-    t = str(track or '')
-    return (t.startswith('video-') or t.startswith('audio-')) and t.split('-', 1)[1].isdigit()
-
-
-def lane_order(track):
-    """render order of a media row: after the camera (0) and grade (1) lanes, before overlays (5); higher rows later"""
-    t = str(track or '')
-    if t.startswith('video-') and t[6:].isdigit(): return 2 + min(int(t[6:]), 99) / 100
-    return None
 
 
 # ---------- geometry (mirrored by web/src/model/mediaClip.ts) ----------

@@ -210,11 +210,14 @@ class Prepare(unittest.TestCase):
     def test_catalog(self):
         from studio.catalog_specs import SPECS
         s = SPECS['media']
-        self.assertEqual(s['track'], 'video-2')
+        self.assertEqual(s['track'], 'video')                                     # the row kind: video-2, video-3 ...
         self.assertEqual({p['key'] for p in s['params']} >= {'src', 'in', 'speed', 'layout', 'x', 'y', 'w', 'h', 'crop_l', 'radius', 'border', 'shadow',
                                                               'volume', 'mute', 'sync', 'offset'}, True)
-        self.assertEqual(MC.lane_order('video-3') > MC.lane_order('video-2') > 1, True)
-        self.assertLess(MC.lane_order('video-9'), 5)
+        from studio.render import load_plan
+        plan = load_plan({'effects': [{'fx': 'text', 'track': 'text', 'start': 0, 'end': 1}, {'fx': 'media', 'track': 'video-3', 'start': 0, 'end': 1},
+                                      {'fx': 'zoom-in', 'start': 0, 'end': 1}, {'fx': 'media', 'track': 'video-2', 'start': 0, 'end': 1}],
+                          'tracks': {'video-2': {'kind': 'video', 'order': 0}, 'video-3': {'kind': 'video', 'order': 1}}})
+        self.assertEqual([d['track'] for d in plan], ['video-2', 'video-3', 'text', 'transitions'])   # under the graphics, V3 over V2
 
 
 if __name__ == '__main__':
