@@ -2,7 +2,7 @@
 transitions. Registered into the effect library on import (studio.effects_pro imports this module).
 
 Text
-  text           animated title: anim=pop|typewriter|highlight|slide|reveal|bounce|glitch|fade, out=fade|slide|pop|none,
+  text           animated title: anim=pop|spring|typewriter|highlight|slide|reveal|bounce|glitch|fade, out=fade|slide|pop|none,
                  per-line boxes (bg=box|pill), above the head / top / middle / bottom, optionally tucked behind you
   lower-third    name + role: style=clean|bar|glass|bold
   counter        a number counts up: style=big|pill|roll (odometer), K/M/% suffixes, prefix, label
@@ -160,7 +160,7 @@ def fx_text(c, e):
     q_out = clamp((d - lt) / t_out) if t_out else 1.0                      # 1 -> 0 over the exit
     times = [float(t) - e.start for t in txt(e, 'times', '').split('|') if t.strip()]
     span = num(e, 'speed', 0) or max(0.3, min(d * 0.65, 0.32 * n))           # seconds over which words arrive
-    starts = times + [span * j / max(1, n) for j in range(len(times), n)] if anim in ('highlight', 'pop', 'bounce') else [0] * n
+    starts = times + [span * j / max(1, n) for j in range(len(times), n)] if anim in ('highlight', 'pop', 'bounce', 'spring') else [0] * n
     # per-line background boxes (TikTok-style), drawn under the words
     if bg in ('box', 'pill'):
         bgc = col(e, 'bg_color', (255, 255, 255) if fill != WHITE else (16, 16, 18)); bga = num(e, 'bg_opacity', 0.92)
@@ -173,9 +173,9 @@ def fx_text(c, e):
                 pw = f.getlength(line[:n]) + S * 0.55; k = 1.0
             else:
                 pw = lw + S * 0.55
-                t0 = 0.09 * li if anim == 'slide' else starts[min(len(starts) - 1, sum(1 for w in b.words if w['line'] < li))] if anim in ('pop', 'bounce') else 0.04 * li
+                t0 = 0.09 * li if anim == 'slide' else starts[min(len(starts) - 1, sum(1 for w in b.words if w['line'] < li))] if anim in ('pop', 'bounce', 'spring') else 0.04 * li
                 k = ease_out((lt - t0) / 0.25)
-                if anim in ('slide', 'pop', 'bounce'): sx = 0.6 + 0.4 * k
+                if anim in ('slide', 'pop', 'bounce', 'spring'): sx = 0.6 + 0.4 * k
             k *= q_out if out in ('fade', 'slide', 'pop') else 1
             if k <= 0: continue
             if anim == 'reveal': pw = max(ph, pw * ease_inout((lt - 0.05) / 0.5))
@@ -205,6 +205,10 @@ def fx_text(c, e):
         if anim == 'pop':
             if lt < t0: continue
             k = (lt - t0) / 0.28; sc = 0.35 + 0.65 * ease_back(k); al = clamp(k * 3); rot = (1 - ease_out(k)) * (-6 if j % 2 else 6)
+        elif anim == 'spring':                                          # rises and settles on a real spring (overshoot)
+            if lt < t0: continue
+            from .effects_cine import spring
+            k = spring((lt - t0) / 0.2, 0.22); sc = 0.55 + 0.45 * k; dy = (1 - k) * S * 0.55; al = clamp((lt - t0) / 0.07)
         elif anim == 'bounce':
             if lt < t0: continue
             k = clamp((lt - t0) / 0.5); dy = -(1 - ease_bounce(k)) * S * 2.2; al = clamp(k * 5)

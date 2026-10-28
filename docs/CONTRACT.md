@@ -76,6 +76,38 @@ before them changes length the editor shifts later clips (ripple) unless they ar
   "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": 12, "hpf": 80, "declick": false, "voice_lufs": -14,
   "voice_ceiling": -1.5}` - all optional, values 0-1 unless noted; `pauses` = how far pauses are lowered, 0-20 dB.
 
+Mix-stage keys (also in `plan.audio`; they never change the cut's voice stem, so no re-processing):
+- `rider` 0-1 (default 0.7): voice rider strength (evens out loud and soft passages).
+- `room_tone`: `"auto"` (default) | `"off"` | dB relative to the measured pause floor. Fills holes (cut dips,
+  digital silence) with the recording's own room tone; never adds anything where someone is talking.
+- `crossfade_ms` (default 20, 2-200): equal-power crossfade centred on every audio edit point of the cut (read by
+  `cut`). EDL segments may add `j_cut` (s: this piece's sound starts that much before its picture) and `l_cut`
+  (s: its sound runs on under the next picture).
+- `voice_fx`: `[{"preset", "start"?, "end"?, "mix"?: 0-1, "fade"?: 0.06, "amount"?, "size"?}]`, or a single preset
+  name for the whole voice. Presets: `warm | bright | presence | deess | room | telephone | radio | megaphone |
+  voiceover` (faceless content: close, warm, compressed). No start/end = the whole voice. Looks blend in and out
+  over `fade` and are level-matched; `room` is a send (amount = wet level, default 0.18; size 1 = small room).
+- `sounds`: free sound placements `[{"t": 3.2, "sound": "shutter", "gain_db": -6, "align": "moment"|"start",
+  ...synth params}]`. `align: "moment"` (default) puts the sound's key moment (swell peak, pass, hit) on `t`.
+
+Sounds (synthesized, `python -m studio sfx --preview <dir>` writes one WAV per sound): whoosh, swish, sweep, riser,
+pop, bubble, tick, ding, thump, impact, zoom_in, zoom_out, zoom_through, crash_zoom, spin_zoom, swoosh_up,
+swoosh_down, sub_drop, reverse_cymbal, glitch, tape_stop, typing, click, notify, shutter, paper. Every sound takes
+`peak` and `seed`; repeats cycle through seeded variations (`"vary": "0"` keeps one exact sound).
+Per clip (any effect): `"sfx": "off"` silences it, `"sfx": "<sound>"` uses that sound instead of the automatic one
+(at `at`, else the clip start), `"sfx_gain"`: dB on that clip's sounds.
+
+`plan.music` keys besides `file, under_voice, duck, carve, hits, drops, ending`:
+- `duck_mode`: `"speech"` (default: keyed on speech activity, the dip starts before the first word, holds through
+  short gaps) | `"compressor"` (the previous sidechain compressor, ratio = `duck`).
+  `duck_db` (default 1.5 x duck = 6 dB), `duck_attack` (ms, 120), `duck_hold` (ms, 300), `duck_release` (ms, 500).
+- `build` (bool): high-pass build (+2.5 dB) over the 2 bars before each drop; `builds`: explicit `[[t0, t1]]`.
+- `stops`: tape stops `[t | [t, resume]]` - the music slows to a halt over `stop_len` (0.6 s) and comes back at
+  `resume` (default one bar later).
+- `riser` (bool): reverse cymbal ending on each hit + a sub drop on it.
+Beat grid for snapping transitions: `python -m studio music beats <cut.mp4> <plan.json> [--json]` -> `tempo`,
+`beats`, `downbeats` (edit time) and, per transition, the nearest beat within 0.12 s (`snap`).
+
 ### Versions (several edits of the same video)
 A project can hold many versions (A, B, "short cut", "client v2"...). Same source, same cut, different plans.
 ```

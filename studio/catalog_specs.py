@@ -61,6 +61,15 @@ def grade_spec(name, label, desc, params, dur=5.0):
     return S(name, label, 'grade', 'grade', desc, dur, params + MIX)
 
 
+def aim(default='face'):
+    return [e('target', default, ['face', 'center', 'point'], 'Aim at', 'face (centre when no face is tracked), centre, or the X/Y point'),
+            f('x', 0.5, 0, 1, 'X (point)', step=0.01), f('y', 0.5, 0, 1, 'Y (point)', step=0.01)]
+
+
+AIM = aim()
+SLOW = e('ease', 'smooth', ['smooth', 'linear', 'inout'], 'Easing', 'smooth = steady with soft ends')
+
+
 SPECS = {s['name']: s for s in [
     # ---------- base: cards & motion ----------
     S('noise', 'The Noise', 'cards', 'overlay', 'reels pile up behind your head, one every quarter second', 3.0, [media(), f('size', 0.34, 0.15, 0.6, 'Card size', 'fraction of the frame width')]),
@@ -84,14 +93,15 @@ SPECS = {s['name']: s for s in [
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
        e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
-    S('zoom-in', 'Zoom In', 'transition', 'transitions', 'the shot rushes in, the next one lands from close up', 0.4, [at(), f('amount', 0.7, 0.2, 1.5, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur')]),
-    S('zoom-out', 'Zoom Out', 'transition', 'transitions', 'the shot pulls away into the frame, the next one grows back', 0.4, [at(), f('amount', 0.45, 0.1, 1, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur')]),
-    S('zoom-through', 'Zoom In / Out', 'transition', 'transitions', 'punches into the shot, the next one arrives pulling back out', 0.45, [at(), f('amount', 0.8, 0.2, 1.5, 'Zoom')]),
-    S('crash-zoom', 'Crash Zoom', 'transition', 'transitions', 'a violent punch into the face before the cut, the next shot snaps in', 0.3, [at(), f('amount', 1.0, 0.3, 1.6, 'Zoom')]),
-    S('spin-zoom', 'Spin Zoom', 'transition', 'transitions', 'rotates and zooms through the cut with motion blur', 0.45, [at(), f('amount', 0.6, 0.2, 1.2, 'Zoom'), f('angle', 35, 5, 90, 'Rotation')]),
+    S('zoom-in', 'Zoom In', 'transition', 'transitions', 'the shot rushes in, the next one lands from close up', 0.4, [at(), f('amount', 0.7, 0.2, 1.5, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
+    S('zoom-out', 'Zoom Out', 'transition', 'transitions', 'the shot pulls away into the frame, the next one grows back', 0.4, [at(), f('amount', 0.45, 0.1, 1, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
+    S('zoom-through', 'Zoom In / Out', 'transition', 'transitions', 'punches into the shot, the next one arrives pulling back out', 0.45, [at(), f('amount', 0.8, 0.2, 1.5, 'Zoom'), *AIM]),
+    S('crash-zoom', 'Crash Zoom', 'transition', 'transitions', 'a violent punch into the face before the cut, the next shot snaps in', 0.3, [at(), f('amount', 1.0, 0.3, 1.6, 'Zoom'), *AIM]),
+    S('spin-zoom', 'Spin Zoom', 'transition', 'transitions', 'rotates and zooms through the cut with motion blur', 0.45, [at(), f('amount', 0.6, 0.2, 1.2, 'Zoom'), f('angle', 35, 5, 90, 'Rotation'), *AIM]),
     S('cutaway', 'B-roll Cutaway', 'cards', 'overlay', 'full-frame B-roll: a clip or image covers the shot while the voice keeps going', 2.0,
       [media(), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
-       e('fit', 'cover', ['cover', 'contain'], 'Fit')]),
+       e('fit', 'cover', ['cover', 'contain'], 'Fit'),
+       e('move', 'push', ['push', 'pull', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'none'], 'Move', 'cover only: pans travel across the spare room of the zoom')]),
     # ---------- base: camera ----------
     S('lean-in', 'Lean In', 'camera', 'camera', 'a fast punch-in on one word', 1.0, [f('zoom', 1.45, 1, 2, 'Zoom'), f('speed', 0.18, 0.05, 3, 'Ease time (s)')]),
     S('locked-on', 'Locked On', 'camera', 'camera', 'corner brackets snap onto your face and the camera follows you', 2.0, [t('text', 'LOCKED ON', 'Tag'), f('zoom', 1.35, 1, 2, 'Zoom')]),
@@ -169,7 +179,7 @@ SPECS = {s['name']: s for s in [
     # ---------- base transitions ----------
     S('whip', 'Whip Pan', 'transition', 'transitions', 'whip-pan transition with motion blur across a cut', 0.3, [at(), e('dir', 'left', DIRS, 'Direction'), f('strength', 1.0, 0.2, 2, 'Strength')]),
     S('zoom-blur', 'Zoom Blur', 'transition', 'transitions', 'punch-in zoom with radial blur through a cut', 0.3, [at(), f('amount', 0.45, 0.1, 1.2, 'Amount')]),
-    S('flash', 'Flash', 'transition', 'transitions', 'soft white flash on a cut', 0.25, [at(), f('amount', 0.85, 0.1, 1, 'Amount')]),
+    S('flash', 'Flash', 'transition', 'transitions', 'soft white flash on a cut', 0.25, [at(), f('amount', 0.85, 0.1, 1, 'Amount'), f('glow', 0.6, 0, 1.5, 'Bloom', 'the highlights glow out before the frame whitens (0 = flat flash)', 0.05)]),
     S('captions', 'Captions', 'captions', 'captions', 'short animated captions, the spoken word highlighted', 3.0,
       [p('words', 'words', '', 'Words', 'JSON file of words in edit time [{w,s,e}] (words_out.json)'), i('max', 3, 1, 8, 'Words per chunk'), f('size', 0.074, 0.03, 0.14, 'Size', 'x frame width', 0.002),
        f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight')]),
@@ -216,7 +226,7 @@ SPECS = {s['name']: s for s in [
 
     # ---------- motion graphics ----------
     S('text', 'Animated Text', 'text', 'text', 'animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes', 3.0,
-      [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade'], 'Animation'),
+      [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'spring', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade'], 'Animation'),
        e('out', 'fade', ['fade', 'slide', 'pop', 'glitch', 'none'], 'Exit'), f('out_time', 0.24, 0.05, 1, 'Exit time (s)'),
        e('font', 'montb', FONTS, 'Font'), f('size', 0.095, 0.03, 0.3, 'Size', 'x frame width', 0.005), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
        col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent', 'highlight box / caret / reveal bar'), col('hl_text', '#121214', 'Highlighted word colour'), f('stroke', 0.0, 0, 0.12, 'Outline', 'x size', 0.01),
@@ -284,6 +294,37 @@ SPECS = {s['name']: s for s in [
       [at(), e('style', 'warm', ['warm', 'golden', 'pink', 'cool', 'rainbow'], 'Style'), f('amount', 0.75, 0, 1, 'Amount', step=0.05), i('seed', 4, 0, 9999, 'Seed')]),
     S('flare', 'Lens Flare', 'transition', 'transitions', 'an anamorphic lens flare streaks across the frame on the cut', 0.7,
       [at(), col('color', '#78BEFF', 'Streak colour'), f('amount', 1.0, 0, 1.5, 'Amount', step=0.05), f('y', 0.38, 0, 1, 'Height', step=0.01)]),
+    # ---------- cinematic transitions (studio/effects_cine.py) ----------
+    S('blur-dissolve', 'Blur Dissolve', 'transition', 'transitions', 'defocus dissolve: the shot melts out of focus into the next one, which pulls back into focus', 0.6,
+      [at(), f('amount', 1.0, 0.2, 2, 'Defocus', step=0.05)]),
+    S('dip', 'Dip to Colour', 'transition', 'transitions', 'dip to black, white or a colour: the darks (or the highlights) go first, like closing the exposure', 0.6,
+      [at(), col('color', '#000000', 'Colour', 'black = fade out/in, white = over-exposed flash'), f('hold', 0.0, 0, 2, 'Hold (s)', 'solid colour held on the cut', 0.05)]),
+    S('luma-fade', 'Luma Fade', 'transition', 'transitions', 'luma fade: the next shot appears through the brightest parts of the frame first (or the darkest)', 0.8,
+      [at(), f('soft', 0.35, 0.05, 0.7, 'Softness', step=0.01), b('invert', False, 'Darks first')]),
+    S('rgb-split', 'RGB Split', 'transition', 'transitions', 'chromatic split: the colour channels tear apart and smear through the cut (use sparingly)', 0.35,
+      [at(), f('amount', 1.0, 0.2, 2, 'Amount', step=0.05), b('jitter', True, 'Jitter'), *aim('center')]),
+    S('film-burn', 'Film Burn', 'transition', 'transitions', 'film burn: a white-hot burn blooms from the edge of the frame over the cut and burns away', 0.9,
+      [at(), e('style', 'warm', ['warm', 'red', 'gold', 'cool', 'magenta'], 'Style'),
+       e('origin', 'auto', ['auto', 'left', 'right', 'top', 'bottom', 'center', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], 'From'),
+       f('amount', 1.0, 0.2, 1, 'Amount', step=0.05), i('seed', 7, 0, 9999, 'Seed')]),
+    S('warp-zoom', 'Warp Zoom', 'transition', 'transitions', 'lens-warp zoom: the centre bulges like a fisheye as the shot zooms through the cut', 0.45,
+      [at(), f('amount', 0.5, 0.1, 1.2, 'Zoom', step=0.05), f('warp', 0.45, 0, 0.8, 'Bulge', step=0.05), *aim('center')]),
+    S('shake-cut', 'Impact Shake', 'transition', 'transitions', 'impact cut: a small push before the cut, then the next shot lands with a decaying camera jolt', 0.6,
+      [at(), f('amount', 1.0, 0.2, 2, 'Amount', step=0.05), f('rotation', 1.6, 0, 5, 'Rotation (deg)', step=0.1), f('decay', 9.0, 3, 20, 'Settle speed', step=0.5),
+       f('blur', 1.0, 0, 2, 'Motion blur', step=0.05), i('seed', 3, 0, 9999, 'Seed'), *AIM]),
+    S('speed-ramp', 'Speed Ramp', 'transition', 'camera', 'speed ramp: the footage slows, then rushes into the cut with motion blur and eases out after it', 1.0,
+      [at(), f('amount', 0.8, 0.1, 1, 'Ramp', 'how hard it slows down and rushes', 0.05), f('zoom', 0.06, 0, 0.25, 'Push', step=0.01)]),
+    # ---------- camera moves (studio/effects_cine.py) ----------
+    S('punch-in', 'Punch In', 'camera', 'camera', 'punch-in: a fast zoom on the face or a point that overshoots and settles, with motion blur', 1.5,
+      [f('zoom', 1.3, 1.05, 2.5, 'Zoom', step=0.05), f('in', 0.22, 0.05, 1.5, 'Punch time (s)', step=0.01), f('overshoot', 0.18, 0, 0.5, 'Overshoot', step=0.01),
+       f('out', 0.0, 0, 2, 'Ease out (s)', '0 = stay zoomed until the clip ends', 0.05), f('blur', 1.0, 0, 2, 'Motion blur', step=0.05), *AIM]),
+    S('handheld', 'Handheld', 'camera', 'camera', 'subtle handheld drift: the frame floats slowly like a camera held by hand', 4.0,
+      [f('amount', 12, 0, 40, 'Drift (px at 1080)'), f('speed', 0.35, 0.05, 2, 'Speed', step=0.05), f('rotation', 0.5, 0, 3, 'Rotation (deg)', step=0.05), i('seed', 2, 0, 9999, 'Seed')]),
+    S('pan', 'Pan / Tilt', 'camera', 'camera', 'slow pan or tilt across the shot: the camera drifts sideways (or up / down) over the clip', 4.0,
+      [e('dir', 'left', DIRS, 'Direction'), f('zoom', 1.15, 1.02, 2, 'Zoom (room to pan)', step=0.01), f('amount', 1.0, 0.1, 1, 'Travel', step=0.05), SLOW]),
+    S('ken-burns', 'Ken Burns', 'camera', 'camera', 'Ken Burns: a slow push (or pull) with a gentle drift toward the face or a point, for stills and B-roll', 5.0,
+      [e('dir', 'in', ['in', 'out'], 'Direction'), f('from', 1.0, 1, 2, 'Zoom from', step=0.01), f('zoom', 1.2, 1, 2.5, 'Zoom to', step=0.01), *AIM,
+       i('seed', 5, 0, 9999, 'Seed'), SLOW]),
 ]}
 
 

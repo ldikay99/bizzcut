@@ -63,7 +63,8 @@ def load_plan(path_or_obj):
             and (not solo or d['track'] in solo)]                 # muted / hidden lanes, and solo, like an NLE
     for d in plan:
         d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
-    plan.sort(key=lambda d: LANE_ORDER.get(d['track'], 5))      # stable: keeps the user's layering inside a lane
+    retime = getattr(F, 'RETIME_FX', ())                          # retiming effects replace the source frame: first in their lane
+    plan.sort(key=lambda d: (LANE_ORDER.get(d['track'], 5), str(d['fx']).lower().lstrip('/') not in retime))   # stable: keeps the user's layering inside a lane
     for d in plan:
         name = d['fx'].lower().lstrip('/'); name = F.ALIASES.get(name, name)
         if name in F.LOOK_NAMES: name, look = F.LOOK_NAMES[name]; d.setdefault('look', look)
@@ -209,14 +210,14 @@ def key_value(keys, lt):
 def clip_opacity(f, lt):
     """opacity x keyframed opacity x fade in/out (contract: Clip animation)."""
     kf = f.o.get('keyframes') if isinstance(f.o.get('keyframes'), dict) else {}
-    a = float(key_value(kf['opacity'], lt)) if kf.get('opacity') else float(f.o.get('opacity', 1) or 1)
+    a = float(key_value(kf['opacity'], lt)) if kf.get('opacity') else float(1 if f.o.get('opacity') in (None, '') else f.o['opacity'])
     fi, fo = float(f.o.get('fade_in', 0) or 0), float(f.o.get('fade_out', 0) or 0)
     if fi > 0: a *= min(1.0, lt / fi)
     if fo > 0: a *= min(1.0, (f.d - lt) / fo)
     return max(0.0, min(1.0, a))
 
 
-KEEP_STATE = {'clips', 'clip', 'src', 'zone', 'dy', 'bg'}   # per-clip state that does not depend on animated params
+KEEP_STATE = {'clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn'}   # per-clip state that does not depend on animated params
 
 
 def apply_fx(c, fxs, t):
@@ -344,7 +345,7 @@ def plan_jobs(n, fps, plan, workers, shot=None):
 
 
 VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', '../vendor/fx.py')
-AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py')
+AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py')
 _CODE_VER = {}
 def code_version(files=VIDEO_CODE):
     """Changes whenever the code that produces a cached result changes (video chunks / audio mix)."""
@@ -378,9 +379,17 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     from .master import PRESETS, master
     tracks = meta.get('tracks') or {}; on = lambda v: str(v).lower() in ('1', 'true', 'yes')
     lane = lambda k: tracks.get(k) if isinstance(tracks.get(k), dict) else {}
-    ev = SFX.events(plan) if meta.get('sfx') and not on(lane('sfx').get('mute')) else []
+    sfx_on = not on(lane('sfx').get('mute'))
+    ev = SFX.events(plan) if meta.get('sfx') and sfx_on else []
+    acfg = meta.get('audio') if isinstance(meta.get('audio'), dict) else {}
+    if sfx_on and hasattr(SFX, 'placed'): ev += SFX.placed(acfg.get('sounds'))      # free placements (plan.audio.sounds)
     mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else dict(mcfg or {})
     if on(lane('music').get('mute')): mcfg = {}
+    if mcfg.get('file') and on(mcfg.get('riser')) and sfx_on:                       # reverse cymbal into each hit + sub drop on it
+        from .music import music_marks
+        for h in music_marks(plan, mcfg)[0]:
+            ev += [SFX._on(h, 'reverse_cymbal', {}, -9), (h, 'sub_drop', {}, -7)]
+    ev = sorted(ev, key=lambda x: x[0])
     msig = signature(mcfg['file']) if mcfg.get('file') and os.path.exists(str(mcfg['file'])) else ''
     akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks')}],
                                    sort_keys=True, default=str).encode()).hexdigest()[:20]
@@ -389,12 +398,12 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
         log('  audio: unchanged, reusing the mix'); return amix
     music = None; music_db = float(meta.get('music_db', -22))
     if mcfg.get('file') and os.path.exists(str(mcfg['file'])):   # arrange the track to the edit, level it to the voice
-        from .music import arrange, auto_marks
+        from .music import arrange, music_marks
         from .master import integrated
-        hits, drops = auto_marks(plan)
-        if 'hits' in mcfg: hits = [float(h) for h in mcfg['hits']]
-        if 'drops' in mcfg: drops = [tuple(map(float, d)) for d in mcfg['drops']]
-        music = Path(tmp) / 'music.wav'; arrange(mcfg['file'], music, duration, hits, drops, ending=mcfg.get('ending', 'fade'), log=log)
+        hits, drops = music_marks(plan, mcfg)
+        music = Path(tmp) / 'music.wav'
+        arrange(mcfg['file'], music, duration, hits, drops, ending=mcfg.get('ending', 'fade'), log=log, build=on(mcfg.get('build')),
+                builds=mcfg.get('builds') or (), stops=mcfg.get('stops') or (), stop_len=float(mcfg.get('stop_len', 0.6)))
         voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
         music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
         music_db += float(lane('music').get('gain_db', 0) or 0)              # Music lane volume
@@ -405,6 +414,7 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
     log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
     mkw = {'audio': meta['audio']} if meta.get('audio') and 'audio' in inspect.signature(master).parameters else {}
+    if music: mkw['music_opts'] = {k: v for k, v in mcfg.items() if k.startswith('duck_')}
     master(video, Path(tmp) / 'mix.m4a', sfx_wav, music, target, float(meta.get('ceiling', -1.0)), music_db,
            float(mcfg.get('duck', 4)), float(mcfg.get('carve', 4)), log=log, **mkw)
     for f in acache.glob('*.m4a'): f.unlink(missing_ok=True)          # keep only the latest mix
@@ -502,8 +512,10 @@ def main():
     ap.add_argument('--width', type=int); ap.add_argument('--workers', type=int)
     ap.add_argument('--encoder', default='auto', help='auto (measured best) | x264 | nvenc | qsv | amf | h264_videotoolbox')
     ap.add_argument('--still'); ap.add_argument('--draft', action='store_true', help='fast 540p preview for the editor')
+    ap.add_argument('--audio-only', action='store_true', help='only the mastered mix (out: .m4a)')
     a = ap.parse_args()
     width = a.width or (540 if a.draft else 1080)
+    if a.audio_only: return render(a.video, a.plan, a.out, audio_only=True)
     render(a.video, a.plan, a.out, width, a.workers, a.encoder, a.still.split(',') if a.still else None, a.draft)
 
 

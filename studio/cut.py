@@ -3,6 +3,9 @@
 usage: python -m studio.cut <video> <edl.json> <out.mp4> [--no-audio-fx] [--audio '{"denoise":0.8}'] [--json]
 
 edl.json: {"segments": [{"start": 0.0, "end": 6.8}, ...], "fps": 30, "audio": "voice" | "none"}
+  per segment (optional): audio_offset, gain_db, mute_audio, j_cut (s: its sound starts that much before its picture),
+  l_cut (s: its sound runs on that much under the next picture). Joins are equal-power crossfades centred on the
+  audio edit point, plan.audio.crossfade_ms long (default 20).
 Voice settings: --audio JSON, else the "audio" dict of plan.json next to the edl, else the defaults.
 Writes next to the output:
   <out>.timeline.json   segment map + cut points in output time
@@ -17,7 +20,9 @@ import numpy as np
 
 from .common import emit, json_cli, load_json, log, probe, run, save_json
 
-FADE = 0.025  # seconds of audio fade at each join, kills clicks
+FADE = 0.025  # seconds of audio fade at each join in the legacy ffmpeg graph (audio_graph)
+XFADE_MS = 20.0  # default crossfade at each join (cut_audio)
+SEG_AUDIO_KEYS = ('audio_offset', 'gain_db', 'mute_audio', 'j_cut', 'l_cut')
 
 
 def build_timeline(segs, fps):
@@ -29,7 +34,9 @@ def build_timeline(segs, fps):
                     'out_start': round(t / fps, 4), 'out_end': round((t + n) / fps, 4), 'frames': [k, k + n],
                     # voice unlinked from the picture: +offset = the voice plays later; per-piece gain / mute
                     'audio_offset': float(s.get('audio_offset', 0) or 0), 'gain_db': float(s.get('gain_db', 0) or 0),
-                    'mute_audio': bool(s.get('mute_audio', False))})
+                    'mute_audio': bool(s.get('mute_audio', False)),
+                    # split edit: J = this piece's sound starts early, L = it runs on under the next picture
+                    'j_cut': max(0.0, float(s.get('j_cut', 0) or 0)), 'l_cut': max(0.0, float(s.get('l_cut', 0) or 0))})
         t += n
     t /= fps
     return {'fps': fps, 'duration': round(t, 4), 'segments': out, 'cuts': [s['out_start'] for s in out[1:]]}
@@ -68,8 +75,17 @@ def video_graph(tl, fps):
     return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0[vout]'
 
 
-def cut_audio(video, tl, mono=True):
-    """The kept segments' audio, joined with short fades, as float32 at 48 kHz."""
+def cut_audio(video, tl, mono=True, xfade_ms=XFADE_MS):
+    """The kept segments' audio as float32 at 48 kHz: equal-power crossfades centred on every audio edit point
+    (no dip to silence, no click), J/L split edits, per-piece offset / gain / mute (studio.audio_fx.join_pieces)."""
+    from .audio_fx import join_pieces
+    from .voice import load_audio
+    src = load_audio(video, mono=mono)
+    return join_pieces(src, tl['segments'], tl['duration'], xfade_ms)
+
+
+def cut_audio_graph(video, tl, mono=True):
+    """Legacy: the kept segments' audio joined with short fades through an ffmpeg graph."""
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video), '-filter_complex', audio_graph(tl) + ';[acat]aresample=48000[o]',
                         '-map', '[o]', '-ac', '1' if mono else '2', '-f', 'f32le', '-'], capture_output=True)
     if r.returncode: raise RuntimeError('audio cut failed: ' + r.stderr.decode(errors='ignore')[-800:])
@@ -77,6 +93,13 @@ def cut_audio(video, tl, mono=True):
     n = int(round(tl['duration'] * 48000))
     x = x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
     return x if mono else x.reshape(-1, 2)
+
+
+def crossfade_ms(edl_path, cli_json=None):
+    """plan.audio.crossfade_ms (or --audio JSON), default XFADE_MS; clamped to 2..200 ms."""
+    try: v = float((voice_settings(edl_path, cli_json) or {}).get('crossfade_ms', XFADE_MS))
+    except (TypeError, ValueError): v = XFADE_MS
+    return min(200.0, max(2.0, v))
 
 
 def voice_settings(edl_path, cli_json=None):
@@ -94,7 +117,8 @@ def main():
     a = ap.parse_args(); T0 = time.perf_counter()
     info = probe(a.video); edl = load_json(a.edl)
     fps = float(edl.get('fps') or min(round(info['fps'], 3), 30.0))
-    segs = sorted(({'start': max(0.0, float(s['start'])), 'end': min(info['dur'], float(s['end']))} for s in edl['segments']), key=lambda s: s['start'])
+    segs = sorted(({'start': max(0.0, float(s['start'])), 'end': min(info['dur'], float(s['end'])),
+                    **{k: s[k] for k in SEG_AUDIO_KEYS if k in s}} for s in edl['segments']), key=lambda s: s['start'])
     tl = build_timeline([s for s in segs if s['end'] > s['start']], fps)
     fx = info['has_audio'] and edl.get('audio', 'voice') != 'none' and not a.no_audio_fx
     out = Path(a.out); vtmp = out.with_name(out.stem + '.video.tmp.mp4')
@@ -113,7 +137,7 @@ def main():
     if info['has_audio']:
         from . import voice as V
         emit('stage', stage='audio', msg='voice processing')
-        x = cut_audio(a.video, tl)
+        x = cut_audio(a.video, tl, xfade_ms=crossfade_ms(a.edl, a.audio))
         if fx:
             s = V.settings(voice_settings(a.edl, a.audio))
             V.encode(x, out.with_suffix('.voice.flac'), 'flac', mono=True)              # raw stem for re-processing at master time

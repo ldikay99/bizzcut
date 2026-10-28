@@ -178,28 +178,28 @@ def fx_dip(c, e):
     elif c.lt <= at + hh: k = 1.0
     else: k = 1 - ease_inout((c.lt - at - hh) / a1)
     if k <= 0.002: return
-    img = frame(c); cc = np.float32(col(e, 'color', (0, 0, 0))) / 255
+    img = frame(c); cc = np.float32(col(e, 'color', (0, 0, 0))) / 255; H, W = img.shape[:2]
     lum = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     if float(cc.mean()) > 0.5:                                         # to white: over-exposes, highlights clip first
-        w = np.clip(k * (1 + 0.9 * lum) * 1.1 - 0.05, 0, 1)
-        cv2.multiply(img, np.float32(1 + 1.2 * k), dst=img)
+        w = cv2.addWeighted(lum, 0.45 * k, lum, 0, 0.95 * k)
+        img *= np.float32(1 + 0.8 * k); np.minimum(img, 1, out=img)
     else:                                                              # to black: shadows sink first
-        w = np.clip(k * (1.9 - 0.9 * lum), 0, 1)
-    w = w[..., None]; img += (cc - np.minimum(img, 1.0)) * w - (img - np.minimum(img, 1.0)) * w
-    np.clip(img, 0, None, out=img)
+        w = cv2.addWeighted(lum, -0.45 * k, lum, 0, 1.4 * k)
+    cv2.min(w, 1.0, dst=w); cv2.max(w, 0.0, dst=w)
+    fill = buf('dip_c', (H, W, 3)); fill[:] = cc
+    np.copyto(img, cv2.blendLinear(fill, img, w, cv2.subtract(1.0, w)))
 
 
 @effect('luma-fade', 'luma fade: the next shot appears through the brightest parts of the frame first (or the darkest)')
 def fx_luma_fade(c, e):
-    p, A, B = ab(c, e); H, W = A.shape[:2]; q = _q(W); soft = max(0.04, num(e, 'soft', 0.25))
+    p, A, B = ab(c, e); H, W = A.shape[:2]; q = _q(W); soft = max(0.04, num(e, 'soft', 0.35))
     g = cv2.cvtColor(cv2.resize(A, (W // q, H // q), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY)
     g = cv2.equalizeHist(np.clip(g * 255, 0, 255).astype(np.uint8)).astype(np.float32) / 255   # even spread over time
-    g = cv2.GaussianBlur(g, (0, 0), max(1.0, W / q * 0.012))
+    g = cv2.GaussianBlur(g, (0, 0), max(1.0, W / q * 0.02))
     if flag(e, 'invert', False): g = 1 - g
     thr = 1 + soft - (1 + 2 * soft) * ease_inout(p)
-    m = cv2.resize(smoothstep((g - thr) / soft + 0.5), (W, H), interpolation=cv2.INTER_CUBIC)
-    m = np.clip(m, 0, 1)[..., None]
-    out = buf('lf_o', A.shape); np.subtract(B, A, out=out); out *= m; out += A; np.copyto(frame(c), out)
+    m = cv2.resize(smoothstep((g - thr) / soft + 0.5).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+    np.copyto(frame(c), cv2.blendLinear(np.ascontiguousarray(B), np.ascontiguousarray(A), m, cv2.subtract(1.0, m)))
 
 
 @effect('rgb-split', 'chromatic split: the colour channels tear apart and smear through the cut (use sparingly)')
@@ -259,7 +259,7 @@ def fx_film_burn(c, e):
     D, N, N2 = e.state['burn']
     prog = c.lt / max(e.d, 1e-3); M = np.float32([[1, 0, -12 - 10 * math.sin(prog * 2.1)], [0, 1, -12 + 9 * prog]])
     n = cv2.warpAffine(N, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)   # the burn creeps
-    front = g * 1.55 - 0.15
+    front = g * 1.42 - 0.12
     shape = front - D - 0.42 * (n - 0.5) - 0.12 * (N2 - 0.5)
     inten = smoothstep(shape / 0.32) * (0.85 + 0.15 * N2)
     heat = np.clip(shape / 0.75, 0, 1) ** 0.8 * inten
@@ -267,9 +267,10 @@ def fx_film_burn(c, e):
     L = np.stack([np.interp(heat, xs, [cc[k] for _, cc in stops]) for k in range(3)], -1).astype(np.float32)
     L *= (inten * min(1.0, amt) * (1 + 0.05 * math.sin(c.t * 47)))[..., None]
     Lf = buf('fb_L', (H, W, 3)); cv2.resize(L, (W, H), dst=Lf, interpolation=cv2.INTER_CUBIC); np.clip(Lf, 0, 1, out=Lf)
-    img = frame(c); lum = cv2.cvtColor(Lf, cv2.COLOR_RGB2GRAY)[..., None]
-    img *= 1 + 0.9 * lum                                               # the film over-exposes under the burn ...
-    np.minimum(img, 1, out=img); t = buf('fb_t', (H, W, 3)); cv2.multiply(img, Lf, dst=t)
+    img = frame(c); lum = cv2.cvtColor(L, cv2.COLOR_RGB2GRAY)          # the film over-exposes under the burn ...
+    gain = cv2.resize(lum * 0.9 + 1, (W, H), interpolation=cv2.INTER_LINEAR)
+    img *= gain[..., None]; np.minimum(img, 1, out=img)
+    t = buf('fb_t', (H, W, 3)); cv2.multiply(img, Lf, dst=t)
     cv2.add(img, Lf, dst=img); cv2.subtract(img, t, dst=img)          # ... and the burn light is screened on top
 
 
@@ -330,17 +331,23 @@ class _Source:
             from .common import Frames
             self.rd = Frames(c.src, None); self.n = int(self.rd.cap.get(cv2.CAP_PROP_FRAME_COUNT)) or None
 
+    def put(self, i, rgb_u8):
+        if len(self.cache) >= 8: self.cache.pop(min(self.cache))
+        self.cache[i] = rgb_u8
+
     def get(self, c, i):
         if self.rd is None: return None
         i = max(0, min(i, (self.n or i + 1) - 1))
         if i not in self.cache:
-            rgb = self.rd.get(i)
+            rd = self.rd
+            while 0 < i - rd.pos <= 12 and rd.cap.grab(): rd.pos += 1   # short skips: decode forward, a seek costs far more
+            rgb = rd.get(i)
             if rgb is None: return None
             if getattr(c, 'grade_at', None): rgb = c.grade_at(i, rgb)
             if (rgb.shape[1], rgb.shape[0]) != (c.W, c.H):
-                rgb = cv2.resize(rgb, (c.W, c.H), interpolation=cv2.INTER_LANCZOS4 if c.W > rgb.shape[1] else cv2.INTER_AREA)
+                rgb = cv2.resize(rgb, (c.W, c.H), interpolation=cv2.INTER_CUBIC if c.W > rgb.shape[1] else cv2.INTER_AREA)
             if len(self.cache) >= 8: self.cache.pop(min(self.cache))
-            self.cache[i] = rgb.astype(np.float32) * np.float32(1 / 255)
+            self.cache[i] = np.ascontiguousarray(rgb)                  # uint8: blended straight into the float accumulator
         return self.cache[i]
 
 
@@ -351,29 +358,32 @@ def _ramp(u, a):
 
 @effect('speed-ramp', 'speed ramp: the footage slows, then rushes into the cut with motion blur and eases out after it')
 def fx_speed_ramp(c, e):
-    fps = getattr(c, 'fps', 30); at = _at(e); a = min(2.85, 2.7 * num(e, 'amount', 0.8))
-    i0, cut, i1 = e.start * fps, (e.start + at) * fps, e.end * fps
-    if c.lt < at:
-        g, v = _ramp(clamp(c.lt / max(at, 1e-3)), a); lo, hi = int(math.ceil(i0 - 1e-6)), int(round(cut)) - 1
-        f = i0 + (cut - 1 - i0) * g; sp = (cut - 1 - i0) / max(1, at * fps) * v
-    else:
-        g, v = _ramp(clamp(1 - (c.lt - at) / max(e.d - at, 1e-3)), a); lo, hi = int(round(cut)), int(math.ceil(i1)) - 1
-        f = cut + (i1 - 1 - cut) * (1 - g); sp = (i1 - 1 - cut) / max(1, (e.d - at) * fps) * v
+    fps = getattr(c, 'fps', 30); a = min(2.85, 2.7 * num(e, 'amount', 0.8))
+    ci = int(round((e.start + _at(e)) * fps)); at = (ci - 0.5) / fps - e.start   # cut frame; the sides split half a frame before it
+    i0, i1 = e.start * fps, e.end * fps
+    if c.lt < at:                                                     # A: frames i0 .. ci-1
+        g, v = _ramp(clamp(c.lt / max(at, 1e-3)), a); lo, hi = int(math.ceil(i0 - 1e-6)), ci - 1
+        f = i0 + (hi - i0) * g; sp = (hi - i0) / max(1, at * fps) * v
+    else:                                                             # B: frames ci .. end
+        g, v = _ramp(clamp(1 - (c.lt - at) / max(e.d - at, 1e-3)), a); lo, hi = ci, int(math.ceil(i1)) - 1
+        f = ci + (i1 - 1 - ci) * (1 - g); sp = (i1 - 1 - ci) / max(1, (e.d - at) * fps) * v
     cur = int(getattr(c, 'frame', round(c.t * fps)))
     span = 0.5 * sp                                                   # 180-degree shutter in source frames
     if 'frames' not in e.state: e.state['frames'] = _Source(c)
     src = e.state['frames']
     if src.rd is not None and not (abs(f - cur) < 0.05 and span < 0.6):
         n = int(clamp(math.ceil(span), 1, 4)) + (1 if span >= 0.6 else 0)
-        ts = [f - span * j / max(1, n - 1) for j in range(n)] if n > 1 else [f]
+        ts = [f - span * j / max(1, n - 1) for j in range(n - 1, -1, -1)] if n > 1 else [f]   # oldest first: the reader only moves forward
         acc = buf('sr_acc', (c.H, c.W, 3)); acc.fill(0); wsum = 0.0
         for t in ts:                                                  # frame blending: fractional positions mix neighbours
             t = clamp(t, lo, hi); a0 = int(math.floor(t)); fr = t - a0
             for idx, wt in ((a0, 1 - fr), (a0 + 1, fr)):
                 if wt < 0.02 or idx > hi: continue
-                im = c.img if idx == cur else src.get(c, idx)
+                if idx == cur and idx not in src.cache and src.rd is not None:   # keep it: the next frames blend it too
+                    src.put(idx, cv2.convertScaleAbs(frame(c), alpha=255.0))
+                im = src.get(c, idx)
                 if im is None: continue
-                cv2.scaleAdd(im, wt, acc, dst=acc); wsum += wt
+                cv2.addWeighted(im, wt if im.dtype == np.float32 else wt / 255, acc, 1.0, 0, dst=acc, dtype=cv2.CV_32F); wsum += wt
         if wsum > 0: acc *= np.float32(1 / wsum); np.copyto(frame(c), acc)
     z = num(e, 'zoom', 0.06); W, H = c.W, c.H
     if z > 0:                                                         # the camera leans into the rush
@@ -383,7 +393,7 @@ def fx_speed_ramp(c, e):
             if lt < at: _, vv = _ramp(clamp(lt / max(at, 1e-3)), a); k = ease_in(lt / max(at, 1e-3))
             else: _, vv = _ramp(clamp(1 - (lt - at) / max(e.d - at, 1e-3)), a); k = 1 - ease_out((lt - at) / max(e.d - at, 1e-3))
             s = 1 + z * k * clamp(vv / (1 + a)); cx, cy = anchor_window(W, H, s, px, py); return dict(s=s, cx=cx, cy=cy)
-        cam_move(c, pf, blur=1.5)
+        cam_move(c, pf, blur=1.5, max_samples=4)
 
 
 # ---------- camera moves ----------

@@ -1,7 +1,8 @@
 """Music: analyse tracks (tempo, beats, bars, energy, how much they fight the voice) and arrange one to the edit.
 
     python -m studio.music rank <folder or files...>             score tracks for a voice-over reel
-    python -m studio.music arrange <track> <out.wav> --duration 36.2 --hit 26.53 [--drop 26.0:26.53]
+    python -m studio.music arrange <track> <out.wav> --duration 36.2 --hit 26.53 [--drop 26.0:26.53] [--build] [--stop 12.5]
+    python -m studio.music beats <cut.mp4> <plan.json> [--json]   beat grid in EDIT time + snap suggestions for transitions
 
 Arrangement (automatic from the plan when `"music": {"file": ...}` is set):
   * picks the start point in the track so a DOWNBEAT lands exactly on the main reveal (`hits`, default: the
@@ -9,6 +10,9 @@ Arrangement (automatic from the plan when `"music": {"file": ...}` is set):
   * `drops`: the music cuts out just before the reveal and slams back in on the beat (tension -> release)
   * videos longer than the track: the track is extended bar by bar with short crossfades (no audible seams)
   * clean ending: fades over the last bar or cuts on a downbeat with a short tail
+  * `build`: before each drop the music rises through a high-pass sweep (+2.5 dB) - riser -> silence -> slam
+  * `stops`: tape stop on the music (it slows to a halt, pitch and brightness falling), resuming later
+  * `beat_map`: the beats/downbeats of the arranged track in edit time, so transitions can snap to the beat
 Ducking under the voice happens later in studio.master (sidechain), so arrange() outputs the music at unity gain.
 """
 import argparse, json, math, subprocess, wave
@@ -88,27 +92,29 @@ def _fade(n, up=True):
     return (f if up else f[::-1])[:, None]
 
 
-def arrange(track, out, duration, hits=(), drops=(), fade_in=0.25, ending='fade', info=None, log=print):
-    """Write `duration` seconds of `track` arranged to the edit (48 kHz stereo WAV, unity gain)."""
-    a = info or analyse(track); y = load(track, OUT_SR, mono=False); sr = OUT_SR
+def _grid(a):
     db = np.array(a['downbeats']); be = np.array(a['bar_energy'] + [a['bar_energy'][-1] if a['bar_energy'] else 0])
-    bar = 4 * 60 / a['tempo']; med = float(np.median(be)) if len(be) else 0
-    # extend long videos bar by bar (skip intro/outro bars) with 60 ms crossfades
-    need = duration + 8 * bar
-    if len(y) / sr < need and len(db) > 8:
-        body = [k for k in range(len(db) - 1) if be[k] >= 0.6 * med] or list(range(len(db) - 1))
-        lo, hi = int(db[body[0]] * sr), int(db[min(body[-1] + 1, len(db) - 1)] * sr); loop = y[lo:hi]; xf = int(0.06 * sr)
-        while len(y) / sr < need:
-            joint = y[-xf:] * _fade(xf, False) + loop[:xf] * _fade(xf, True)
-            y = np.concatenate([y[:-xf], joint, loop[xf:]])
-        a = dict(a); bars_extra = np.arange(db[-1] + bar, len(y) / sr, bar); db = np.concatenate([db, bars_extra])
-        be = np.concatenate([be, np.full(len(bars_extra), med)])
-    main = hits[0] if hits else None
-    # start offset: a downbeat on the main hit, an energetic section around it, not starting in a quiet intro
+    return db, be, 4 * 60 / a['tempo'], (float(np.median(be)) if len(be) else 0.0)
+
+
+def _loop_span(db, be, med):
+    body = [k for k in range(len(db) - 1) if be[k] >= 0.6 * med] or list(range(len(db) - 1))
+    return db[body[0]], db[min(body[-1] + 1, len(db) - 1)]
+
+
+def _extend_grid(a, db, be, bar, med, total):
+    """Downbeats / bar energies after the track was extended to `total` seconds (same arithmetic as arrange)."""
+    if total <= a['duration'] + 1e-3 or len(db) <= 8: return db, be
+    extra = np.arange(db[-1] + bar, total, bar)
+    return np.concatenate([db, extra]), np.concatenate([be, np.full(len(extra), med)])
+
+
+def _pick_offset(db, be, med, total, duration, main):
+    """Start offset in the track: a downbeat on the main hit, an energetic section around it, not a quiet intro."""
     best, best_s = 0.0, -1e9
-    for k, d in enumerate(db):
+    for d in db:
         off = (d - main) if main is not None else d
-        if off < 0 or off + duration > len(y) / sr: continue
+        if off < 0 or off + duration > total: continue
         k0 = int(np.searchsorted(db, off)); k1 = int(np.searchsorted(db, off + duration))
         seg = be[k0:k1] if k1 > k0 else be[k0:k0 + 1]
         s = float(np.mean(seg) / (med + 1e-9)) + 0.5 * min(be[min(k0, len(be) - 1)] / (med + 1e-9), 1) - 0.002 * off
@@ -116,9 +122,85 @@ def arrange(track, out, duration, hits=(), drops=(), fade_in=0.25, ending='fade'
             kh = int(np.searchsorted(db, off + main - 1e-3)); after = be[kh:kh + 4]; before = be[max(0, kh - 4):kh]
             if len(after) and len(before): s += 1.2 * min(float(np.mean(after) / (np.mean(before) + 1e-9)), 1.6)
         if s > best_s: best, best_s = off, s
+    return best
+
+
+def _extended_length(a, duration):
+    """Length (s) the track will have after arrange() extends it for `duration` (without decoding it)."""
+    db, be, bar, med = _grid(a); total = a['duration']; need = duration + 8 * bar
+    if total < need and len(db) > 8:
+        lo, hi = _loop_span(db, be, med); step = (hi - lo) - 0.06
+        if step > 0: total += math.ceil((need - total) / step) * step
+    return total
+
+
+def beat_map(track, duration, hits=(), info=None):
+    """Beats and downbeats of `track` as arrange() lays it under an edit of `duration` s (EDIT time, 0..duration)."""
+    a = info or analyse(track); db, be, bar, med = _grid(a); total = _extended_length(a, duration)
+    db, be = _extend_grid(a, db, be, bar, med, total)
+    off = _pick_offset(db, be, med, total, duration, hits[0] if hits else None)
+    beats = np.array(a['beats']); period = 60 / a['tempo']
+    if len(beats) and total > beats[-1] + period: beats = np.concatenate([beats, np.arange(beats[-1] + period, total, period)])
+    inside = lambda v: [round(float(x - off), 3) for x in v if 0 <= x - off <= duration]
+    return {'offset': round(float(off), 3), 'tempo': a['tempo'], 'beats': inside(beats), 'downbeats': inside(db)}
+
+
+def snap(t, beats, window=0.12):
+    """Nearest beat to t when within `window` seconds, else t unchanged."""
+    if not len(beats): return t
+    b = min(beats, key=lambda x: abs(x - t)); return b if abs(b - t) <= window else t
+
+
+def _tape_stop(seg, i, n, sr=OUT_SR):
+    """Slow seg[i:i+n] to a halt in place (reads the music from i at a falling speed, closing a low-pass)."""
+    from .sfx import _sweep_filter
+    n = min(n, len(seg) - i)
+    if n < sr // 20: return
+    v = (1 - np.arange(n) / n) ** 1.6; pos = i + np.cumsum(v) - v[0]; src = seg.copy()
+    for c in range(seg.shape[1]):
+        y = np.interp(pos, np.arange(len(src)), src[:, c]).astype(np.float32)
+        seg[i:i + n, c] = _sweep_filter(y, 12000 * v[::max(1, n // 48)] ** 1.3 + 200, 0.7, 'lp') * v ** 0.3
+
+
+def _build(seg, i0, i1):
+    """High-pass sweep 30 -> 1400 Hz with a +2.5 dB lift over seg[i0:i1] (the classic build into a drop)."""
+    from .sfx import _sweep_filter
+    L = i1 - i0
+    if L < OUT_SR // 5: return
+    for c in range(seg.shape[1]):
+        seg[i0:i1, c] = _sweep_filter(seg[i0:i1, c].copy(), np.geomspace(30, 1400, 48), 0.7, 'hp')
+    seg[i0:i1] *= (10 ** (2.5 * np.linspace(0, 1, L) ** 2 / 20))[:, None].astype(np.float32)
+
+
+def arrange(track, out, duration, hits=(), drops=(), fade_in=0.25, ending='fade', info=None, log=print,
+            build=False, builds=(), stops=(), stop_len=0.6):
+    """Write `duration` seconds of `track` arranged to the edit (48 kHz stereo WAV, unity gain).
+    build: a high-pass build over the 2 bars before every drop; builds: explicit [(t0, t1)];
+    stops: tape stops [t or (t, resume)] - the music halts over stop_len s and comes back at `resume`
+    (default one bar later)."""
+    a = info or analyse(track); y = load(track, OUT_SR, mono=False); sr = OUT_SR
+    db, be, bar, med = _grid(a)
+    # extend long videos bar by bar (skip intro/outro bars) with 60 ms crossfades
+    need = duration + 8 * bar
+    if len(y) / sr < need and len(db) > 8:
+        lo, hi = _loop_span(db, be, med); loop = y[int(lo * sr):int(hi * sr)]; xf = int(0.06 * sr)
+        while len(y) / sr < need:
+            joint = y[-xf:] * _fade(xf, False) + loop[:xf] * _fade(xf, True)
+            y = np.concatenate([y[:-xf], joint, loop[xf:]])
+        a = dict(a); db, be = _extend_grid(a, db, be, bar, med, len(y) / sr)
+    main = hits[0] if hits else None
+    best = _pick_offset(db, be, med, len(y) / sr, duration, main)
     seg = y[int(best * sr):int(best * sr) + int(duration * sr)].copy()
     if len(seg) < int(duration * sr): seg = np.pad(seg, ((0, int(duration * sr) - len(seg)), (0, 0)))
+    bl = [tuple(map(float, b)) for b in builds] + ([(max(0.0, t0 - 2 * bar), t0) for t0, _ in drops] if build else [])
+    for t0, t1 in bl: _build(seg, int(t0 * sr), min(len(seg), int(t1 * sr)))
     g = np.ones(len(seg), np.float32)
+    for st in stops or ():                                     # tape stop: halt, silence, back on the beat
+        t, resume = (float(st), None) if isinstance(st, (int, float, str)) else (float(st[0]), float(st[1]) if len(st) > 1 else None)
+        i = int(t * sr); L = int(stop_len * sr); _tape_stop(seg, i, L)
+        r = int((resume if resume is not None else t + max(stop_len, bar)) * sr); f = int(0.015 * sr)
+        g[i + L:r] = 0
+        if r < len(g): g[r:r + f] *= _fade(min(f, len(g) - r))[:, 0]
     fi = int(fade_in * sr); g[:fi] *= _fade(fi)[:, 0]
     for t0, t1 in drops:                                       # cut out before the reveal, slam back on the beat
         i0, i1 = int(t0 * sr), int(t1 * sr); f = int(0.08 * sr)
@@ -131,8 +213,10 @@ def arrange(track, out, duration, hits=(), drops=(), fade_in=0.25, ending='fade'
     seg *= g[:, None]
     _write(out, seg)
     log(f'  music: {Path(track).name} {a["tempo"]} BPM, starts at {best:.2f}s of the track'
-        + (f', downbeat on {main:.2f}s' if main is not None else '') + (f', {len(drops)} drop(s)' if drops else ''))
-    return {'offset': best, 'tempo': a['tempo']}
+        + (f', downbeat on {main:.2f}s' if main is not None else '') + (f', {len(drops)} drop(s)' if drops else '')
+        + (f', {len(bl)} build(s)' if bl else '') + (f', {len(stops)} tape stop(s)' if stops else ''))
+    beats = [round(float(b - best), 3) for b in a['beats'] if 0 <= b - best <= duration]
+    return {'offset': best, 'tempo': a['tempo'], 'beats': beats, 'downbeats': [round(float(d - best), 3) for d in db if 0 <= d - best <= duration]}
 
 
 def auto_marks(plan):
@@ -144,6 +228,31 @@ def auto_marks(plan):
     return hits, drops
 
 
+def music_marks(plan, mcfg):
+    """(hits, drops) for a plan and its "music" settings (explicit hits/drops override the automatic ones)."""
+    hits, drops = auto_marks(plan)
+    if 'hits' in mcfg: hits = [float(h) for h in mcfg['hits']]
+    if 'drops' in mcfg: drops = [tuple(map(float, d)) for d in mcfg['drops']]
+    return hits, drops
+
+
+def plan_beats(cut, plan_path, window=0.12):
+    """Beat grid of the plan's music in edit time + where each transition (or anything with `at`) would snap."""
+    from .common import probe
+    from .render import load_plan, plan_meta
+    meta = plan_meta(plan_path); mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else dict(mcfg or {})
+    if not mcfg.get('file'): return {'ok': False, 'msg': 'the plan has no music file'}
+    plan = load_plan(plan_path); hits, _ = music_marks(plan, mcfg)
+    bm = beat_map(mcfg['file'], probe(cut)['dur'], hits)
+    sugg = []
+    for e in plan:
+        if 'at' not in e and e.get('track') != 'transitions': continue
+        t = float(e.get('at', e['start'])); b = snap(t, bm['beats'], window)
+        sugg.append({'id': e.get('id'), 'fx': e['fx'], 'at': round(t, 3), 'beat': round(b, 3), 'shift': round(b - t, 3),
+                     'downbeat': any(abs(b - d) < 1e-3 for d in bm['downbeats'])})
+    return {'ok': True, **bm, 'snap': sugg}
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -151,9 +260,19 @@ if __name__ == '__main__':
     g = sub.add_parser('arrange'); g.add_argument('track'); g.add_argument('out'); g.add_argument('--duration', type=float, required=True)
     g.add_argument('--hit', type=float, action='append', default=[]); g.add_argument('--drop', action='append', default=[])
     g.add_argument('--ending', default='fade', choices=['fade', 'cut'])
+    g.add_argument('--build', action='store_true'); g.add_argument('--stop', type=float, action='append', default=[])
+    b = sub.add_parser('beats'); b.add_argument('cut'); b.add_argument('plan'); b.add_argument('--window', type=float, default=0.12)
+    b.add_argument('--json', action='store_true')
     a = ap.parse_args()
-    if a.cmd == 'rank':
+    if a.cmd == 'beats':
+        r = plan_beats(a.cut, a.plan, a.window)
+        if a.json: print(json.dumps({'event': 'result', **r}))
+        else:
+            print(json.dumps({k: v for k, v in r.items() if k != 'snap'}))
+            for row in r.get('snap', []): print(json.dumps(row))
+    elif a.cmd == 'rank':
         files = [p for x in a.paths for p in (sorted(Path(x).glob('*.mp3')) + sorted(Path(x).glob('*.wav')) if Path(x).is_dir() else [Path(x)])]
         for row in rank(files): print(json.dumps(row))
     else:
-        arrange(a.track, a.out, a.duration, a.hit, [tuple(map(float, d.split(':'))) for d in a.drop], ending=a.ending)
+        arrange(a.track, a.out, a.duration, a.hit, [tuple(map(float, d.split(':'))) for d in a.drop], ending=a.ending,
+                build=a.build, stops=a.stop)

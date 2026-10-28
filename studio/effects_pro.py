@@ -94,7 +94,14 @@ def fx_zoom_blur(c, e):
 def fx_flash(c, e):
     at = _at(e); half = max(0.04, min(at, e.d - at))
     a = clamp(1 - abs(c.lt - at) / half) ** 1.6 * float(e.o.get('amount', 0.85))
-    if a > 0: c.img = c.img + (1 - c.img) * a
+    if a <= 0: return
+    g = float(e.o.get('glow', 0.6) or 0)
+    img = np.ascontiguousarray(c.img, np.float32); H, W = img.shape[:2]
+    if g > 0:                                    # bloom: blurred highlights (1/8 size) spill light into the frame first
+        sm = cv2.resize(img, (max(8, W // 8), max(8, H // 8)), interpolation=cv2.INTER_AREA)
+        sm = np.clip((sm - 0.55) / 0.45, 0, 1) ** 2; sm = cv2.GaussianBlur(sm, (0, 0), max(2.0, W / 8 * 0.035)) * np.float32(a * g * 1.6)
+        img = cv2.add(img, cv2.resize(sm, (W, H), interpolation=cv2.INTER_LINEAR))
+    np.minimum(img, 1, out=img); img *= np.float32(1 - a); img += np.float32(a); c.img = img      # img + (1 - img) * a
 
 
 # ---------- references ----------
@@ -317,7 +324,8 @@ from . import filters, motion  # noqa: E402,F401
 @effect('cutaway', 'full-frame B-roll cutaway: a clip or image covers the shot while the voice keeps going')
 def fx_cutaway(c, e):
     """images: one '@t' / 'clip.mp4@t' (plays from t) or an image folder/file. speed (clip playback rate), zoom (slow push
-    across the clip, e.g. 1.08), fade (s, in and out), fit=cover|contain (contain = letterboxed on a blurred fill)."""
+    across the clip, e.g. 1.08), fade (s, in and out), fit=cover|contain (contain = letterboxed on a blurred fill),
+    move=push|pull|pan-left|pan-right|pan-up|pan-down|none (cover only; pans use the zoom's spare room)."""
     spec = e.o.get('_spec') or e.o.get('images') or ''
     if not spec: return
     speed = float(e.o.get('speed', 1.0)); fade = float(e.o.get('fade', 0.15))
@@ -350,10 +358,24 @@ def fx_cutaway(c, e):
         out = (cv2.resize(bg, (W, H)).astype(np.float32) / 255) * 0.55
         y0, x0 = max(0, (H - fg.shape[0]) // 2), max(0, (W - fg.shape[1]) // 2); fg = fg[:H, :W]
         out[y0:y0 + fg.shape[0], x0:x0 + fg.shape[1]] = fg.astype(np.float32) / 255
-    else:
-        sc = max(W / w, H / h) * z; rs = cv2.resize(fr, (int(np.ceil(w * sc)), int(np.ceil(h * sc))), interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_CUBIC)
-        y0, x0 = (rs.shape[0] - H) // 2, (rs.shape[1] - W) // 2
-        out = rs[y0:y0 + H, x0:x0 + W].astype(np.float32) / 255
+    else:   # one float warp: sub-pixel smooth slow moves (integer crops step 1 px at a time and jitter)
+        zm = max(1.0, float(e.o.get('zoom', 1.06))); mv = str(e.o.get('move', 'push') or 'push'); k = clamp(c.lt / max(e.d, 1e-3))
+        k = 0.4 * k + 0.6 * k * k * (3 - 2 * k) if mv.startswith('pan') else k
+        pre = max(W / w, H / h) * zm
+        if pre < 0.9:                            # big photo / clip: shrink once with area filtering (no aliasing in the warp)
+            key = ('pre', w, h)
+            if s[0] == 'still' and key in e.state: fr = e.state[key]
+            else:
+                fr = cv2.resize(fr, (max(W, int(np.ceil(w * pre))), max(H, int(np.ceil(h * pre)))), interpolation=cv2.INTER_AREA)
+                if s[0] == 'still': e.state[key] = fr
+            h, w = fr.shape[:2]
+        cov = max(W / w, H / h)
+        zt = {'pull': zm - (zm - 1) * k, 'none': 1.0}.get(mv, zm if mv.startswith('pan') else 1 + (zm - 1) * k)
+        sc = cov * zt; room_x, room_y = max(0.0, (w * sc - W) / 2 * 0.98), max(0.0, (h * sc - H) / 2 * 0.98)
+        ox, oy = {'pan-left': (-room_x * (1 - 2 * k), 0), 'pan-right': (room_x * (1 - 2 * k), 0),      # the view travels that way
+                  'pan-up': (0, -room_y * (1 - 2 * k)), 'pan-down': (0, room_y * (1 - 2 * k))}.get(mv, (0, 0))
+        M = np.float32([[sc, 0, W / 2 - sc * w / 2 + ox], [0, sc, H / 2 - sc * h / 2 + oy]])
+        out = cv2.warpAffine(fr, M, (W, H), flags=cv2.INTER_CUBIC if sc > 1 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32) / 255
     c.img = c.img * (1 - a) + out * a
     c.m = c.m * (1 - a)                                          # no person on screen during the cutaway
 
@@ -392,37 +414,48 @@ def _zphase(c, e):
 def ease_in(x): x = clamp(x); return x * x * x
 
 
+def _zcenter(c, e):
+    """Where a zoom transition is aimed: target=face (default; the centre when no face is tracked), center, or point (x, y 0-1)."""
+    tg = str(e.o.get('target', 'face') or 'face')
+    if tg == 'point': return float(e.o.get('x', 0.5) or 0) * c.W, float(e.o.get('y', 0.5) or 0) * c.H
+    return (c.W / 2, c.H / 2) if tg == 'center' else None
+
+
 @effect('zoom-in', 'zoom transition: the shot rushes in, the next one lands from close up and settles')
 def fx_zoom_in(c, e):
     p, side = _zphase(c, e); a = float(e.o.get('amount', 0.7))
-    if p > 0.005: _zoomed(c, 1 + a * p, 0, blur=0.12 * p * float(e.o.get('blur', 1.0)))
+    if p > 0.005: _zoomed(c, 1 + a * p, 0, blur=0.12 * p * float(e.o.get('blur', 1.0)), center=_zcenter(c, e))
 
 
 @effect('zoom-out', 'zoom transition: the shot pulls away into the frame, the next one grows back to full size')
 def fx_zoom_out(c, e):
     p, side = _zphase(c, e); a = float(e.o.get('amount', 0.45))
-    if p > 0.005: _zoomed(c, 1 / (1 + a * p), 0, blur=-0.06 * p * float(e.o.get('blur', 1.0)))
+    if p > 0.005: _zoomed(c, 1 / (1 + a * p), 0, blur=-0.06 * p * float(e.o.get('blur', 1.0)), center=_zcenter(c, e))
 
 
 @effect('zoom-through', 'zoom in / zoom out transition: punches into the shot, the next one arrives pulling back out')
 def fx_zoom_through(c, e):
     p, side = _zphase(c, e); a = float(e.o.get('amount', 0.8))
     if p <= 0.005: return
-    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.14 * p)                       # in ...
-    else: _zoomed(c, 1 / (1 + 0.45 * a * p), 0, blur=-0.07 * p)               # ... and out on the other side
+    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.14 * p, center=_zcenter(c, e))              # in ...
+    else: _zoomed(c, 1 / (1 + 0.45 * a * p), 0, blur=-0.07 * p, center=_zcenter(c, e))      # ... and out on the other side
 
 
 @effect('crash-zoom', 'crash zoom: a violent punch into the face on the last frames before the cut, the next shot snaps in')
 def fx_crash_zoom(c, e):
     p, side = _zphase(c, e); a = float(e.o.get('amount', 1.0))
     if p <= 0.005: return
-    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.18 * p)
+    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.18 * p, center=_zcenter(c, e))
     else:
         ov = math.sin(p * math.pi) * 0.06 * a                                     # small overshoot as it lands
-        _zoomed(c, 1 + 0.12 * a * p + ov, 0, blur=0.05 * p)
+        _zoomed(c, 1 + 0.12 * a * p + ov, 0, blur=0.05 * p, center=_zcenter(c, e))
 
 
 @effect('spin-zoom', 'spin zoom transition: rotates and zooms through the cut with motion blur')
 def fx_spin_zoom(c, e):
     p, side = _zphase(c, e); a = float(e.o.get('amount', 0.6)); ang = float(e.o.get('angle', 35))
-    if p > 0.005: _zoomed(c, 1 + a * p, -side * ang * p if side < 0 else ang * p, blur=0.12 * p)
+    if p > 0.005: _zoomed(c, 1 + a * p, -side * ang * p if side < 0 else ang * p, blur=0.12 * p, center=_zcenter(c, e))
+
+
+# cinematic transitions and camera moves (they reuse the zoom helpers above, so they import last)
+from . import effects_cine  # noqa: E402,F401

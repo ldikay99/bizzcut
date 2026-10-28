@@ -2,6 +2,7 @@
 
     python -m studio.sfx --demo out.wav               every sound once, to audition them
     python -m studio.sfx --demo out.wav --samples DIR  same, using a sample pack where it has a file for the sound
+    python -m studio.sfx --preview DIR                 one WAV per sound (3 seeded variations each) to audition
 
 Everything is generated (no sample files, no licensing) with the tools pro sound designers layer by hand:
 pink/brown noise instead of white, resonant filters that sweep smoothly (STFT-domain for long sounds, a TPT
@@ -13,6 +14,12 @@ Sounds: whoosh (pass-by with Doppler brightness + pan), swish (short airy panel 
 riser (noise swell + detuned rising saw stack + reverse-reverb pre-swell), pop (organic resonant UI pop),
 bubble (message pop), tick (glass/metal check click), ding (FM bell notification), thump (punchy layered hit),
 impact (cinematic boom with hall tail).
+Transitions: zoom_in, zoom_out, zoom_through (Doppler pass + sub boom), crash_zoom (rush into kick/crack/boom),
+spin_zoom (rotating auto-pan + jet flanger), swoosh_up / swoosh_down (tonal), reverse_cymbal (ends on the cut),
+sub_drop (808 boom with phone-audible harmonics), glitch (stutter / pitch / crush slices), tape_stop.
+Foley / UI (modal synthesis: noise strikes through damped resonant modes): typing (mechanical keyboard), click
+(mouse), notify (mallet chime), shutter (camera), paper (slide + crinkle + flap).
+Every sound has `peak` and `seed`; repeats get seeded variations (pitch, length, level) so they never sound identical.
 
 `events(plan)` maps each effect to sounds at the frame its animation happens. `render_track(..., sample_dir=)`
 uses real samples named `<sound>*.wav` from a folder when present (pick seeded per event, aligned on the onset or,
@@ -670,21 +677,40 @@ def _synth(name, items):
 # ---------- placement ----------
 def events(plan):
     """[(time_s, sound_name, kwargs, gain_db)] for a plan's effects - where each animation actually happens.
-    Swell sounds (whoosh/swish/sweep/riser) are placed so their peak lands on the moment (cut, slide-in)."""
-    ev = []
+    Swell sounds (whoosh/swish/sweep/riser/zoom_*) are placed so their key moment lands on the cut or slide-in
+    (use `_on(t, sound, kw, gain)` for that). Per clip: "sfx": "off" = silent, "sfx": "<sound name>" = that sound
+    instead of the automatic one (at `at`, else the clip start), "sfx_gain": dB on this clip's sounds.
+
+    PER-EFFECT MAPPINGS: one `elif n == '<effect>'` branch per effect in the chain below (any lane, incl. new
+    transitions and camera moves); keep each branch to a line or two."""
+    ev = []; pend = [0, 0.0]                                               # [first event of the last clip, its sfx_gain]
     def at(e): return float(e.get('at', (float(e['start']) + float(e['end'])) / 2))
+    def settle():                                                           # apply the previous clip's sfx_gain
+        if pend[1]: ev[pend[0]:] = [(a, b, c, g + pend[1]) for a, b, c, g in ev[pend[0]:]]
+        pend[0], pend[1] = len(ev), 0.0
     for e in plan:
+        settle()
         n, s, d = e['fx'], float(e['start']), float(e['end']) - float(e['start'])
         if e.get('sfx') in ('0', 'off', False): continue
+        try: pend[1] = float(e.get('sfx_gain', 0) or 0)
+        except (TypeError, ValueError): pend[1] = 0.0
+        own = str(e.get('sfx', '')).strip().replace('-', '_')
+        if own in SOUNDS:                                                   # the clip picks its own sound
+            ev.append(_on(float(e['at']) if 'at' in e else s, own, {}, -6)); continue
+        # ---- per-effect mappings ----
         if n == 'whip':
             pan = (-0.7, 0.7) if e.get('dir', 'left') in ('left', 'up') else (0.7, -0.7)
             ev.append((at(e) - 0.42 * 0.6, 'whoosh', {'pan': pan}, -3))
-        elif n in ('zoom-in', 'zoom-through', 'spin-zoom'):                 # rush in: a whoosh that peaks on the cut
-            ev.append((at(e) - 0.3, 'whoosh', {'dur': 0.42, 'f0': 250, 'f1': 3200, 'pan': (-0.3, 0.3) if n == 'spin-zoom' else (0, 0)}, -4))
-        elif n == 'zoom-out':                                                 # pull away: a falling sweep
-            ev.append((at(e) - 0.25, 'sweep', {}, -6))
-        elif n == 'crash-zoom':                                               # punch: whoosh into an impact on the cut
-            ev += [(at(e) - 0.2, 'whoosh', {'dur': 0.25, 'f0': 400, 'f1': 4000, 'pan': (0, 0)}, -5), (at(e), 'impact', {}, -6)]
+        elif n == 'zoom-in':                                                  # rush in, landing on the cut
+            ev.append(_on(at(e), 'zoom_in', {}, -4))
+        elif n == 'zoom-through':                                             # fly through: Doppler pass on the cut
+            ev.append(_on(at(e), 'zoom_through', {}, -4))
+        elif n == 'spin-zoom':                                                # circling rush into the cut
+            ev.append(_on(at(e), 'spin_zoom', {}, -4))
+        elif n == 'zoom-out':                                                 # pull away from the cut
+            ev.append(_on(at(e), 'zoom_out', {}, -5))
+        elif n == 'crash-zoom':                                               # rush slamming into a hit on the cut
+            ev.append(_on(at(e), 'crash_zoom', {}, -4))
         elif n == 'zoom-blur':
             ev += [(at(e) - 0.3 * 0.4, 'swish', {'dur': 0.3, 'f0': 400, 'f1': 3500}, -5), (at(e), 'thump', {'dur': 0.35, 'f0': 120, 'f1': 60}, -12)]
         elif n == 'flash':
@@ -717,7 +743,51 @@ def events(plan):
             ev += [(float(t), 'thump', {'dur': 0.32, 'f0': 150, 'f1': 70, 'seed': j}, -9) for j, t in enumerate(str(e.get('times', s)).split('|')) if t]
         elif n in ('phone-fan', 'noise', 'carousel-spin', 'lineup', 'place-in-grid'):
             ev.append((s, 'whoosh', {'dur': 0.4, 'pan': (0, 0)}, -7))
+        elif n == 'warp-zoom':                                                # lens-warp rush into the cut
+            ev.append(_on(at(e), 'zoom_in', {}, -5))
+        elif n == 'shake-cut':                                                # impact: the hit lands on the cut
+            ev += [(at(e), 'impact', {}, -5), (at(e), 'sub_drop', {}, -10)]
+        elif n == 'speed-ramp':                                               # the rush into the cut
+            ev.append(_on(at(e), 'swoosh_up', {}, -6))
+        elif n == 'film-burn':                                                # the burn swells into the cut
+            ev.append(_on(at(e), 'reverse_cymbal', {}, -11))
+        elif n == 'rgb-split':
+            ev.append((at(e) - 0.05, 'glitch', {}, -9))
+        elif n == 'blur-dissolve':                                            # a soft air pass, barely there
+            ev.append(_on(at(e), 'whoosh', {'dur': 0.6, 'f0': 200, 'f1': 1400, 'pan': (0, 0)}, -15))
+        elif n == 'punch-in':
+            ev.append((s, 'thump', {'dur': 0.3, 'f0': 140, 'f1': 70}, -13))
+    settle()
     return sorted(ev, key=lambda x: x[0])
+
+
+def _param(v, default):
+    """Plan values are strings or numbers: coerce to the type of the synth's default (lists -> tuples, hashable)."""
+    if isinstance(default, (int, float)) and not isinstance(default, bool): return float(v)
+    if isinstance(v, list): return tuple(float(a) for a in v)
+    return v
+
+
+def placed(items):
+    """Free sound placements (plan.audio.sounds): [{"t": 3.2, "sound": "shutter", "gain_db": -6,
+    "align": "moment"|"start", ...synth params}] -> events. align "moment" (default) lands the sound's key moment
+    (swell peak, pass, hit) on t; "start" starts it at t. Unknown sounds are skipped."""
+    ev = []
+    for it in items or []:
+        if not isinstance(it, dict): continue
+        name = str(it.get('sound', '')).strip().replace('-', '_')
+        if name not in SOUNDS: continue
+        d = _defaults(name)
+        try:
+            kw = {k: _param(v, d[k]) for k, v in it.items() if k in d}
+            if 'seed' in it: kw['seed'] = int(float(it['seed']))
+            if 'vary' in it: kw['vary'] = str(it['vary'])
+            t = float(it.get('t', it.get('at', 0)))
+            if str(it.get('align', 'moment')) != 'start': t -= moment(name, {k: v for k, v in kw.items() if k in d})
+            ev.append((t, name, kw, float(it.get('gain_db', -6))))
+        except (TypeError, ValueError):
+            continue
+    return ev
 
 
 # ---------- sample packs ----------
@@ -742,9 +812,9 @@ def _read_wav(path):
 def _pack(sample_dir):
     files = {}
     for p in sorted(Path(sample_dir).glob('*.wav')):
-        name = p.stem.lower().rstrip('0123456789_- ')
-        for s in SOUNDS:
-            if name.startswith(s): files.setdefault(s, []).append(p)
+        name = p.stem.lower().rstrip('0123456789_- ').replace('-', '_').replace(' ', '_')
+        best = max((s for s in SOUNDS if name.startswith(s)), key=len, default=None)   # longest match: 'swoosh_up' not 'swish'
+        if best: files.setdefault(best, []).append(p)
     return files
 
 
@@ -754,8 +824,7 @@ def _sample(name, kw, seed, sample_dir):
     files = _pack(str(sample_dir)).get(name)
     if not files: return None
     x = _read_wav(files[np.random.default_rng(seed).integers(len(files))])
-    syn_peak = {'pop': 0.42, 'bubble': 0.36, 'tick': 0.32, 'ding': 0.2, 'thump': 0.75, 'impact': 0.85, 'whoosh': 0.6, 'swish': 0.42, 'sweep': 0.45, 'riser': 0.45}[name]
-    x = _finish(x, kw.get('peak', syn_peak), 1, 15)
+    x = _finish(x, kw.get('peak', _defaults(name).get('peak', 0.5)), 1, 15)
     env = np.convolve(np.abs(x).max(1), np.ones(480) / 480, 'same')
     if name in SWELLS: off = SWELLS[name](kw) - np.argmax(env) / SR
     else: off = -np.argmax(env > env.max() * 0.3) / SR
@@ -764,21 +833,42 @@ def _sample(name, kw, seed, sample_dir):
 
 def render_track(ev, duration, path, bus_db=0.0, sample_dir=None):
     """Write the SFX bus as a 48 kHz stereo WAV. sample_dir: optional folder of `<sound>*.wav` samples to use instead."""
-    out = np.zeros((int(duration * SR) + 2 * SR, 2), np.float32)
+    """Write the SFX bus as a 48 kHz stereo 24-bit WAV. sample_dir: optional folder of `<sound>*.wav` samples to use
+    instead. Repeats of a sound cycle through 4 seeded variations (event kw "seed" fixes one, "vary": "0" keeps the
+    exact sound); a variation's key moment stays where the event put it. A look-ahead peak limiter keeps the bus
+    under -1 dBFS where sounds pile up, instead of turning the whole bus down."""
+    out = np.zeros((int(duration * SR) + 2 * SR, 2), np.float32); seen = {}
     for j, (t, name, kw, g) in enumerate(ev):
-        kw = dict(kw); seed = kw.pop('seed', j % 4); off = 0.0; x = None
+        if name not in SOUNDS: continue
+        kw = dict(kw); k = seen.get(name, 0); seen[name] = k + 1
+        seed = int(kw.pop('seed', k % 4)); vary = str(kw.pop('vary', '1')).lower() not in ('0', 'false', 'no', 'off')
+        off = 0.0; x = None
         if sample_dir and os.path.isdir(str(sample_dir)):
             r = _sample(name, kw, seed + j, sample_dir)
             if r is not None: x, off = r
-        if x is None: x = _synth(name, tuple(sorted({**kw, 'seed': seed}.items())))
+        if x is None:
+            kv = _vary(name, kw, seed) if vary else kw
+            off = moment(name, kw) - moment(name, kv)
+            if vary and seed: g += float(np.random.default_rng(zlib.crc32(name.encode()) + 13 * seed).uniform(-0.7, 0.7))
+            x = _synth(name, tuple(sorted({**kv, 'seed': seed}.items())))
         x = x * np.float32(10 ** ((g + bus_db) / 20)); i = int(max(0.0, t + off) * SR)
         if i >= len(out): continue
         x = x[:len(out) - i]; out[i:i + len(x)] += x
     out = out[:int(duration * SR)]
-    pk = np.abs(out).max()
-    if pk > 0.95: out *= 0.95 / pk
+    env = np.abs(out).max(1) if len(out) else np.zeros(0)
+    if len(env) and env.max() > 0.89:
+        from .voice_dsp import limiter_gain
+        gain, _ = limiter_gain(env, -1.0, 3.0, 30.0); out *= gain[:, None]
+    write_wav24(path, out)
+    return path
+
+
+def write_wav24(path, x):
+    """Stereo float [N, 2] -> 24-bit PCM WAV (quiet reverb tails keep their detail)."""
+    q = (np.clip(x, -1, 1) * 8388607).astype('<i4').reshape(-1)
     with wave.open(str(path), 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out, -1, 1) * 32767).astype(np.int16).tobytes())
+        w.setnchannels(2); w.setsampwidth(3); w.setframerate(SR)
+        w.writeframes(q.view(np.uint8).reshape(-1, 4)[:, :3].tobytes())
     return path
 
 
@@ -797,7 +887,15 @@ def mix_filter(has_sfx, music=None, music_db=-22.0):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--demo'); ap.add_argument('--samples'); a = ap.parse_args()
+    ap.add_argument('--demo'); ap.add_argument('--samples'); ap.add_argument('--preview'); a = ap.parse_args()
+    if a.preview:
+        d = Path(a.preview); d.mkdir(parents=True, exist_ok=True)
+        for name in SOUNDS:
+            ev, t = [], 0.15
+            for seed in (0, 1, 2):
+                ev.append((t, name, {'seed': seed}, -3)); t += len(_synth(name, (('seed', 0),))) / SR + 0.45
+            render_track(ev, t + 0.2, d / f'{name}.wav')
+        print('wrote', len(SOUNDS), 'previews to', d)
     if a.demo:
         ev, t = [], 0.2
         for name in SOUNDS:

@@ -7,7 +7,8 @@ Chain
   voice   the cut's processed voice (studio.voice v2). If the plan's "audio" settings differ from the ones the cut
           was made with, the voice is re-processed from the cut's raw voice stem (<cut>.voice.flac), cached.
           A gentle expander keyed between noise floor and speech keeps pauses quiet.
-  mix     voice + SFX bus (+ music: presence band carved, sidechain-ducked under the voice)
+  fx      optional voice looks over time ranges (audio.voice_fx), voice rider, room tone in holes (audio.room_tone)
+  mix     voice + SFX bus (+ music: presence band carved, ducked under the voice - speech-keyed by default)
   glue    gentle 2:1 soft-knee compressor, threshold set from the voice level (1-2 dB, no pumping)
   level   integrated loudness (BS.1770) to the target, look-ahead TRUE-PEAK limiter (4x oversampled, numpy)
   encode  AAC/MP3/PCM; the decoded file's true peak is measured and, if the codec overshot, the limiter is
@@ -55,11 +56,13 @@ def integrated(path):
     return (float(i.group(1)) if i else -70.0), (float(tp.group(1)) if tp else 0.0)
 
 
-def mix_graph(has_sfx, has_music, gate_thr, music_db=-22.0, duck=4.0, carve=4.0, glue_thr_db=-20.0):
-    """filter_complex for inputs [0]=voice, [1]=sfx, [2]=music -> [mix] (pre-level)."""
+def mix_graph(has_sfx, has_music, gate_thr, music_db=-22.0, duck=4.0, carve=4.0, glue_thr_db=-20.0, sidechain=True):
+    """filter_complex for inputs [0]=voice, [1]=sfx, [2]=music -> [mix] (pre-level). sidechain=False: the music
+    arrives already ducked (speech-keyed, audio_fx.duck_gain), no compressor on it."""
+    key = has_music and sidechain
     p = [f'[0:a]aformat=sample_rates=48000:channel_layouts=stereo,'
          f'agate=threshold={gate_thr:.5f}:ratio=2:range=0.25:attack=8:release=250:knee=4'
-         + (',asplit=2[voice][key]' if has_music else '[voice]')]
+         + (',asplit=2[voice][key]' if key else '[voice]')]
     ins = ['[voice]']
     if has_sfx: p.append('[1:a]aformat=sample_rates=48000:channel_layouts=stereo[fx]'); ins.append('[fx]')
     if has_music:
@@ -68,7 +71,8 @@ def mix_graph(has_sfx, has_music, gate_thr, music_db=-22.0, duck=4.0, carve=4.0,
         # then duck it under the voice - `duck` = ratio (4 = felt under the voice, 8 = almost gone while talking)
         carve_f = f'equalizer=f=2500:t=q:w=1.3:g=-{carve:.1f},' if carve > 0 else ''
         p.append(f'[{mi}:a]aformat=sample_rates=48000:channel_layouts=stereo,{carve_f}volume={music_db}dB[mus]')
-        p.append(f'[mus][key]sidechaincompress=threshold=0.05:ratio={duck:.1f}:attack=30:release=400:knee=4[duck]'); ins.append('[duck]')
+        if key: p.append(f'[mus][key]sidechaincompress=threshold=0.05:ratio={duck:.1f}:attack=30:release=400:knee=4[duck]'); ins.append('[duck]')
+        else: ins.append('[mus]')
     # glue: soft knee, slow enough not to pump the music under the voice; the voice is already compressed upstream
     p.append(''.join(ins) + f'amix=inputs={len(ins)}:normalize=0:duration=first,'
              f'acompressor=threshold={glue_thr_db:.1f}dB:ratio=2:attack=20:release=250:knee=8:makeup=1[mix]')
@@ -152,25 +156,54 @@ def ride_voice(x, sr=48000, strength=0.7, max_boost=9.0, max_cut=6.0, log=print)
     return out.astype(np.float32)
 
 
+def _off(v):
+    return v is False or str(v).strip().lower() in ('off', 'false', 'no', 'none')
+
+
+def duck_settings(music_opts=None, duck=4.0):
+    """Music ducking options (plan.music): duck_mode "speech" (default: keyed on speech activity, look-ahead attack,
+    hold, release) or "compressor" (sidechain compressor, ratio = duck); duck_db default 1.5 x duck (6 dB)."""
+    o = dict(music_opts or {})
+    return {'mode': str(o.get('duck_mode', 'speech')).lower(), 'depth': float(o.get('duck_db', 1.5 * float(duck))),
+            'attack': float(o.get('duck_attack', 120)), 'release': float(o.get('duck_release', 500)), 'hold': float(o.get('duck_hold', 300))}
+
+
 def master(voice_src, out_audio, sfx=None, music=None, target=-10.0, ceiling=-1.0, music_db=-22.0, duck=4.0, carve=4.0,
-           log=print, audio=None, bitrate='256k', keep_wav=None, video=None):
+           log=print, audio=None, bitrate='256k', keep_wav=None, video=None, music_opts=None):
     """Write the mastered stereo mix to out_audio (.m4a/.mp4 AAC, .wav PCM, .mp3). Returns (LUFS, true peak) of the
-    delivered (encoded) file. audio: the plan's "audio" settings (voice v2). keep_wav: also keep the float master
-    (for exports in other formats without a second lossy generation). video: mux with this file's video (copied)."""
-    from . import voice as V, voice_dsp as D
+    delivered (encoded) file. audio: the plan's "audio" settings (voice v2 + voice_fx, rider, room_tone). keep_wav: also
+    keep the float master (for exports in other formats without a second lossy generation). video: mux with this
+    file's video (copied). music_opts: plan.music ducking keys (see duck_settings)."""
+    from . import voice as V, voice_dsp as D, audio_fx as AF
     t0 = time.perf_counter(); tmp = Path(tempfile.mkdtemp(prefix='rs_master_'))
     try:
         vpath, vs = voice_for(voice_src, audio, tmp, log)
-        vx = V.load_audio(vpath, mono=False)
-        strength = float((audio or {}).get('rider', 0.7))
+        vx = V.load_audio(vpath, mono=False); a_ = audio or {}; changed = False
+        if a_.get('voice_fx'):                                                      # looks over time ranges
+            vx = AF.voice_fx(vx, a_['voice_fx'], log=log); changed = True
+        strength = float(a_.get('rider', 0.7))
         if strength > 0:                                                            # even out soft and loud passages
-            vx = ride_voice(vx, strength=strength, log=log); vpath = str(tmp / 'voice_rider.wav'); V.save_wav(vpath, vx)
-        nf, sp = noise_and_speech(vx); vlufs = D.loudness(vx); del vx
+            vx = ride_voice(vx, strength=strength, log=log); changed = True
+        rt = a_.get('room_tone', 'auto')
+        if not _off(rt):                                                            # no dead holes at cuts / silences
+            inf = {}; vx = AF.room_tone(vx, 0.0 if str(rt).lower() == 'auto' else float(rt), info=inf); changed = True
+            if inf: log(f"  room tone: floor {inf['room_floor_db']:.0f} dBFS, filled {inf['room_filled_pct']:.0f}% of the time")
+        if changed: vpath = str(tmp / 'voice_fx.wav'); V.save_wav(vpath, vx)
+        nf, sp = noise_and_speech(vx); vlufs = D.loudness(vx)
+        dk = duck_settings(music_opts, duck); speech_duck = bool(music) and dk['mode'] != 'compressor'
+        if speech_duck:                                                             # pre-duck the music on the speech
+            mx = V.load_audio(music, mono=False)
+            if len(mx): mx = np.tile(mx, (len(vx) // len(mx) + 1, 1))[:len(vx)]
+            inf = {}; g = AF.duck_gain(vx, len(mx), dk['depth'], dk['attack'], dk['release'], dk['hold'], info=inf)
+            music = tmp / 'music_ducked.wav'; V.save_wav(music, mx * g[:, None]); del mx
+            log(f"  music ducking: speech-keyed {dk['depth']:.1f} dB (attack {dk['attack']:.0f} / hold {dk['hold']:.0f} / "
+                f"release {dk['release']:.0f} ms), speech {inf.get('speech_pct', 0):.0f}% of the time")
+        del vx
         gate_db = min(sp - 12, max(nf + 6, -60))                                     # between room noise and speech
         ins = ['-i', vpath] + (['-i', str(sfx)] if sfx else []) + (['-stream_loop', '-1', '-i', str(music)] if music else [])
         pre = tmp / 'pre.wav'
         run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex',
-             mix_graph(bool(sfx), bool(music), 10 ** (gate_db / 20), music_db, duck, carve, glue_thr_db=vlufs - 4),
+             mix_graph(bool(sfx), bool(music), 10 ** (gate_db / 20), music_db, duck, carve, glue_thr_db=vlufs - 4, sidechain=not speech_duck),
              '-map', '[mix]', '-c:a', 'pcm_f32le', str(pre)])
         x = V.load_audio(pre, mono=False); lufs0 = D.loudness(x)
         ceiling = min(float(ceiling), HARD_MAX_TP)
