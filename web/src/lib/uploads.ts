@@ -45,6 +45,8 @@ export interface UploadItem {
   job?: Job | null;
   projectId?: string | null;
   asset?: Asset | null;
+  /** asset uploads: the path the file will have (known as soon as the upload starts) */
+  dest?: string | null;
   created: number;
 }
 
@@ -230,7 +232,7 @@ async function run(key: string) {
     if (u.serverId) offset = await api().uploadOffset(u.serverId);
     if (offset === null) {
       const created = await api().uploadCreate({ name: u.name, size: u.size, type: u.type, purpose: u.purpose, project: u.project });
-      patch(key, { serverId: created.id, offset: created.offset ?? 0 });
+      patch(key, { serverId: created.id, offset: created.offset ?? 0, ...(created.dest ? { dest: created.dest } : {}) });
       offset = created.offset ?? 0;
     }
     u = get(key)!;

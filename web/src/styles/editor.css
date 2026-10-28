@@ -2738,3 +2738,127 @@
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+/* media assets: filmstrip frame, length, playable-copy progress, put-in-the-edit actions */
+.asset-art {
+  position: relative;
+}
+.asset-strip {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+.asset-dur {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 15px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+}
+.asset-prog {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.asset-prog i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+.asset-bad {
+  position: absolute;
+  inset: auto 4px 4px 4px;
+  font-size: 10px;
+  color: var(--danger, #ff6b6b);
+}
+.asset-actions {
+  display: flex;
+  gap: 2px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+/* media clip inspector: layout diagrams, sync */
+.media-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.layout-btn {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.layout-btn:hover {
+  color: var(--fg-1);
+  border-color: var(--fg-3);
+}
+.layout-btn.on {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-2));
+}
+.media-sync {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nudge-row {
+  gap: 4px;
+}
+.nudge-row .btn {
+  flex: 1;
+  padding-inline: 0;
+}
+
+/* media clips on the timeline: the file's frames and its waveform under the name */
+.media-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.media-tile {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-repeat: no-repeat;
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+}
+.media-still {
+  position: absolute;
+  inset: 0;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+}
+.media-wave {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 16px;
+  mix-blend-mode: screen;
+}
+.clip .media-art ~ .clip-label {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}

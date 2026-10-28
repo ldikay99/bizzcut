@@ -168,6 +168,7 @@ function asUploadStatus(x: unknown, fallbackId: string, headerOffset: number | n
     project: project ?? job?.project ?? null,
     job,
     asset: asset ?? (purpose !== 'project' && typeof o.path === 'string' ? { name: String(o.name ?? o.path), path: o.path, url: (o.url as string) ?? null } : null),
+    dest: typeof o.dest === 'string' ? o.dest : null,
   };
 }
 
@@ -476,6 +477,7 @@ export function createHttpApi(base = ''): Api {
         if (!missing(e)) throw e;
       }
     },
+    syncMedia: async (id, body) => (await req('POST', `${base}/api/projects/${enc(id)}/media/sync`, { ...body, apply: false })) as { offset: number; confidence: number },
     assets: async (id) => {
       try {
         return asList<Asset>(await req('GET', `${base}/api/projects/${enc(id)}/assets`), 'assets');

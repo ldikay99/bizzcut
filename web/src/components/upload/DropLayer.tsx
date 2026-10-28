@@ -6,7 +6,7 @@ import { BrandMark } from '../../brand/Brand';
 import type { Picked } from './files';
 import { droppedFiles, hasFiles } from './files';
 
-export function DropLayer({ title, hint, onFiles, enabled = true }: { title: string; hint?: string; onFiles(p: Picked): void; enabled?: boolean }) {
+export function DropLayer({ title, hint, onFiles, enabled = true }: { title: string; hint?: string; onFiles(p: Picked, at: { x: number; y: number }): void; enabled?: boolean }) {
   const [over, setOver] = useState(false);
   const depth = useRef(0);
   const cb = useRef(onFiles);
@@ -34,7 +34,8 @@ export function DropLayer({ title, hint, onFiles, enabled = true }: { title: str
       if (!hasFiles(e.dataTransfer)) return;
       e.preventDefault(); // never let the browser navigate to the file
       if ((e as DragEvent & { reelHandled?: boolean }).reelHandled) return; // a drop target took it
-      void droppedFiles(e.dataTransfer!).then((p) => p.files.length && cb.current(p));
+      const at = { x: e.clientX, y: e.clientY };
+      void droppedFiles(e.dataTransfer!).then((p) => p.files.length && cb.current(p, at));
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);

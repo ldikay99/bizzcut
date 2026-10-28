@@ -7,14 +7,14 @@
 // live preview draws the dragged clip through it on its next animation frame (stageBus draft) and reports the boxes
 // it drew, which repaint this SVG directly. The plan changes once, when the gesture ends (one undo step).
 import { useEffect, useRef, useState } from 'react';
-import type { Clip } from '../../api/types';
+import type { Clip, ParamValue } from '../../api/types';
 import type { PreviewDrawn } from '../../preview/api';
 import { stageBus } from '../../preview/stageBus';
 import { renderList } from '../../preview/anim';
 import { layoutEdl } from '../../model/edl';
 import * as ops from '../../model/ops';
 import type { Box, Caps, Gesture, StageCtx } from '../../model/stageMap';
-import { IDENTITY, estimateBox, gestureMatrix, limitGesture, mapBox, moveGesture, stageCaps, writeGesture } from '../../model/stageMap';
+import { IDENTITY, writeCrop, estimateBox, gestureMatrix, limitGesture, mapBox, moveGesture, stageCaps, writeGesture } from '../../model/stageMap';
 import type { Framing } from '../../model/stageXf';
 import { NO_FRAMING, clampFraming, framingOf, normFraming } from '../../model/stageXf';
 import { clipName } from '../../model/plan';
@@ -23,6 +23,9 @@ import { playback } from '../../state/playback';
 import { getDoc, useEditor } from '../../state/store';
 import { capturePointer } from '../../lib/pointer';
 import './stage.css';
+import { geometry } from '../../model/mediaClip';
+import { paramsAt } from '../../preview/anim';
+import { mediaSource } from '../../preview/mediaSources';
 
 const VIDEO = '__video';
 /** css px: how close a box edge / centre must come to a guide to snap */
@@ -34,7 +37,11 @@ const HANDLE = 8;
 type Corner = 0 | 1 | 2 | 3;
 
 interface Drag {
-  kind: 'move' | 'scale' | 'rotate';
+  kind: 'move' | 'scale' | 'rotate' | 'crop';
+  /** crop: the edge dragged (0 left, 1 top, 2 right, 3 bottom) */
+  edge?: 0 | 1 | 2 | 3;
+  /** crop: the clip's patch so far */
+  patch?: Record<string, ParamValue | undefined>;
   id: string;
   clip: Clip | null;
   caps: Caps;
@@ -179,6 +186,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     const hov = q('.se-hover');
     const selP = q('.se-sel');
     const handles = el.querySelectorAll<SVGRectElement>('.se-handle');
+    const crops = el.querySelectorAll<SVGRectElement>('.se-crop');
     const rot = q('.se-rot');
     const stem = q('.se-stem');
     const plan = getDoc().plan;
@@ -230,6 +238,19 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         hd.setAttribute('y', (Y - HANDLE / 2).toFixed(1));
         hd.style.display = scalable ? '' : 'none';
       });
+      // media clips: crop bars on the middle of each edge
+      const cropable = !fixed && !videoSel.current && canCrop(selIds[0]);
+      crops.forEach((cb, k) => {
+        const [a, b] = [corners![k], corners![(k + 1) % 4]];
+        const vert = k % 2 === 1; // top-right -> bottom-right and bottom-left -> top-left edges are vertical
+        const X = Math.max(4, Math.min(w - 4, ((a[0] + b[0]) / 2) * w));
+        const Y = Math.max(4, Math.min(h - 4, ((a[1] + b[1]) / 2) * h));
+        cb.setAttribute('x', (X - (vert ? 2.5 : 9)).toFixed(1));
+        cb.setAttribute('y', (Y - (vert ? 9 : 2.5)).toFixed(1));
+        cb.setAttribute('width', vert ? '5' : '18');
+        cb.setAttribute('height', vert ? '18' : '5');
+        cb.style.display = cropable ? '' : 'none';
+      });
       if (rotatable && !fixed) {
         const [a, b] = [corners[0], corners[1]];
         const mx = ((a[0] + b[0]) / 2) * w;
@@ -255,6 +276,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     } else {
       selP.style.display = 'none';
       handles.forEach((hd) => (hd.style.display = 'none'));
+      crops.forEach((cb) => (cb.style.display = 'none'));
       rot.style.display = 'none';
       stem.style.display = 'none';
     }
@@ -278,6 +300,12 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     });
   };
   paintRef.current = paint;
+
+  const canCrop = (id: string | undefined) => {
+    if (!id) return false;
+    const c = getDoc().plan.effects.find((x) => x.id === id);
+    return !!c && !!stageCaps(c, useEditor.getState().catalog.get(c.fx)).crop;
+  };
 
   const canScale = (id: string | undefined) => {
     if (!id) return false;
@@ -339,6 +367,11 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   };
 
   const preview = (d: Drag) => {
+    if (d.kind === 'crop') {
+      stageBus.setDraft({ id: d.id, patch: d.patch ?? {} });
+      if (!stageBus.live) paint();
+      return;
+    }
     if (d.id === VIDEO) {
       stageBus.setDraft({ framing: d.framing });
     } else if (d.clip && !d.estimated) {
@@ -385,6 +418,15 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       const c = clampFraming(f);
       d.clamped = Math.abs(c.x - f.x) > 1e-4 || Math.abs(c.y - f.y) > 1e-4;
       d.framing = c;
+      preview(d);
+      return;
+    }
+    if (d.kind === 'crop' && d.clip) {
+      // the dragged edge moves inwards (crop) or back out; what stays keeps its place
+      const k = d.edge ?? 0;
+      const dist = k === 0 ? x - d.x0 : k === 2 ? d.x0 - x : k === 1 ? y - d.y0 : d.y0 - y;
+      d.patch = writeCrop(d.clip, k, dist, d.box, shownOf(d.clip, d.ctx));
+      snapped.current = { x: [], y: [] };
       preview(d);
       return;
     }
@@ -437,6 +479,12 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         const f = normFraming(d.framing);
         updateSettings({ framing: f ? { zoom: r4(f.zoom), x: r4(f.x), y: r4(f.y) } : undefined }, framingLabel(d), 'stage:framing');
         sealHistory();
+      } else if (d.clip && d.kind === 'crop') {
+        if (d.patch && Object.keys(d.patch).length) {
+          const patch = d.patch;
+          commitPlan((p) => ops.updateClip(p, d.id, patch), `Cropped ${clipsLabel([d.id])} on the picture`, { coalesce: `stage-crop:${d.id}` });
+          sealHistory();
+        }
       } else if (d.clip) {
         const patch = writeGesture(d.clip, d.g, d.ctx, d.box);
         if (Object.keys(patch).length) {
@@ -457,7 +505,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     return 'Moved the video';
   };
 
-  const begin = (e: React.PointerEvent, kind: Drag['kind'], corner: Corner = 0) => {
+  const begin = (e: React.PointerEvent, kind: Drag['kind'], corner: Corner = 0, edge?: 0 | 1 | 2 | 3) => {
     if (e.button !== 0) return;
     const [x, y] = frac(e);
     root.current?.focus({ preventScroll: true });
@@ -526,7 +574,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     }
     const f0 = framingOf(getDoc().plan) ?? NO_FRAMING;
     drag.current = {
-      kind, id, clip, caps, box, corners, corner, ctx: ctxFor(clip)!, x0: x, y0: y, started: false, g: IDENTITY,
+      kind, edge, id, clip, caps, box, corners, corner, ctx: ctxFor(clip)!, x0: x, y0: y, started: false, g: IDENTITY,
       framing0: f0, framing: f0, estimated, clamped: false,
     };
     capturePointer(root.current!, e.pointerId);
@@ -610,6 +658,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   };
 
   const handleDown = (k: Corner) => (e: React.PointerEvent) => begin(e, 'scale', k);
+  const cropDown = (k: 0 | 1 | 2 | 3) => (e: React.PointerEvent) => begin(e, 'crop', 0, [1, 2, 3, 0][k] as 0 | 1 | 2 | 3);
 
   return (
     <div
@@ -651,6 +700,11 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
             onPointerDown={handleDown(k)}
           />
         ))}
+        {([0, 1, 2, 3] as const).map((k) => (
+          <rect key={`crop${k}`} className="se-crop" rx={2} style={{ display: 'none' }} onPointerDown={cropDown(k)}>
+            <title>Drag to crop</title>
+          </rect>
+        ))}
       </svg>
       {tip && (
         <div className="stage-tip" role="status" style={{ left: Math.min(Math.max(8, tip.x), width - 8), top: Math.max(8, tip.y - 12) }}>
@@ -664,6 +718,15 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       )}
     </div>
   );
+}
+
+/** the fraction of a media clip's file (width, height) its shape shows now: crops move in those units */
+function shownOf(c: Clip, ctx: StageCtx): [number, number] {
+  const src = mediaSource(String(c.src ?? ''));
+  const iw = src?.w ?? 16;
+  const ih = src?.h ?? 9;
+  const g = geometry(paramsAt(c, ctx.lt), ctx.W, ctx.H, iw, ih);
+  return [(g.win[2] - g.win[0]) / iw, (g.win[3] - g.win[1]) / ih];
 }
 
 function applyG(g: Gesture, x: number, y: number): [number, number] {

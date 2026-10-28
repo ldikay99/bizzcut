@@ -30,7 +30,7 @@ export async function projectFile(studio: Studio, ref: ProjectRef, asset: string
     const st = await statOrNull(c);
     if (st?.isFile()) {
       const abs = path.resolve(c);
-      if (!isInside(ref.dir, abs)) {
+      if (!isInside(ref.dir, abs) && !(ref.source && path.resolve(ref.source).toLowerCase() === abs.toLowerCase())) {
         throw new HttpError(403, `${path.basename(asset)} is not a file of this project: import it first (import_asset)`);
       }
       return abs;

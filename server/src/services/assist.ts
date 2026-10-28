@@ -90,6 +90,7 @@ export async function checkContext(studio: Studio, ref: ProjectRef, catalog?: Ca
     duration: tl?.duration ?? (typeof a?.duration_after === 'number' ? a.duration_after : null),
     cuts: (tl?.cuts ?? []).map((c) => Math.round(c * 1000) / 1000),
     dir: ref.dir,
+    source: ref.source,
   };
 }
 

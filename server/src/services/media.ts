@@ -55,9 +55,15 @@ interface MetaFile {
  * already used are left alone, so a project moved with its files still saves). Every save refuses them: a clip can never
  * make the engine read another project or any other file of the machine.
  */
-export function foreignMedia(next: { effects: { fx: string; [k: string]: unknown }[] }, prev: { effects: { fx: string; [k: string]: unknown }[] } | null, dir: string): string[] {
+export function foreignMedia(
+  next: { effects: { fx: string; [k: string]: unknown }[] },
+  prev: { effects: { fx: string; [k: string]: unknown }[] } | null,
+  dir: string,
+  source?: string | null,
+): string[] {
   const norm = (p: string) => path.resolve(p).toLowerCase();
   const known = new Set((prev?.effects ?? []).filter((c) => c.fx === 'media' && typeof c.src === 'string' && c.src).map((c) => norm(String(c.src))));
+  if (source) known.add(norm(source)); // its own main video (in a corner over another recording)
   const out: string[] = [];
   for (const c of next.effects) {
     if (c.fx !== 'media' || typeof c.src !== 'string' || !c.src.trim()) continue;

@@ -29,6 +29,8 @@ import { ScrubBar } from './ScrubBar';
 import { Transport } from './Transport';
 import { useMediaUrl } from './useMediaUrl';
 import { VolumeControl } from './VolumeControl';
+import { DND_ASSET } from '../../lib/uploads';
+import { dropAsset } from '../left/mediaActions';
 
 function useFit(ar: number) {
   const ref = useRef<HTMLDivElement>(null);
@@ -361,7 +363,21 @@ export function Player() {
   ) : null;
 
   return (
-    <section ref={section} className={`player panel ${fullscreen ? 'is-fullscreen' : ''}`}>
+    <section
+      ref={section}
+      className={`player panel ${fullscreen ? 'is-fullscreen' : ''}`}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(DND_ASSET)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={(e) => {
+        const a = e.dataTransfer.getData(DND_ASSET);
+        if (!a) return;
+        e.preventDefault();
+        dropAsset(a, playback.time); // a file of the project dropped on the picture: in the edit at the playhead
+      }}
+    >
       <div className="stage-wrap" ref={ref}>
         <div className="stage" style={{ width: size.w, height: size.h }}>
           {/* base layer: the original cut */}
