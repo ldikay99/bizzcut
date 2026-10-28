@@ -9,7 +9,7 @@ import type { Mat3, Target } from '../gl';
 import { mul } from '../gl';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
-import { PyRandom } from '../pyrandom';
+import { NpRandom, PyRandom } from '../pyrandom';
 import { rotMat } from './motion';
 
 const easeIn = (x: number) => clamp(x) ** 3;
@@ -494,15 +494,13 @@ void main() {
 
 register({
   name: 'rgb-split',
-  approx: true,
   draw(C, e) {
     const [p, side] = zphase(C, e);
     if (p < 0.01) return;
     const { W, H } = C;
     const u = W / 1080;
     const amt = num(e, 'amount', 1.0);
-    // numpy's generator is not reproduced: the same jitter range from Python's
-    const rng = new PyRandom(C.i * 7919 + 3);
+    const rng = new NpRandom(C.i * 7919 + 3);
     const jitter = flag(e, 'jitter', true);
     const jit = jitter ? 0.7 + 0.6 * rng.random() : 1.0;
     const sh = 34 * u * amt * p * jit;
