@@ -149,6 +149,22 @@ export class NpRandom {
     return Number(this.next() >> 11n) / 9007199254740992;
   }
 
+  private u32: number | null = null;
+
+  /** Generator.random(dtype=float32): next_float = (next_uint32 >> 8) / 2**24, two values per 64-bit output (low half first) */
+  random32(): number {
+    let v: number;
+    if (this.u32 !== null) {
+      v = this.u32;
+      this.u32 = null;
+    } else {
+      const n = this.next();
+      this.u32 = Number(n >> 32n);
+      v = Number(n & 0xffffffffn);
+    }
+    return (v >>> 8) / 16777216;
+  }
+
   /** Generator.uniform(a, b) */
   uniform(a: number, b: number): number {
     return a + (b - a) * this.random();
