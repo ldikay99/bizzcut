@@ -1,4 +1,5 @@
-// vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, countdown-flip.
+// vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, backdrop-word, countdown-flip,
+// cover-star (+ look=editorial), red-collage, led-sign, pastel-word, headline-wall.
 // Rasters (text, boxes, stamps) are built once per clip params in `st` and only placed per frame.
 import type { Fx } from '../anim';
 import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
@@ -6,7 +7,7 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { faceChip } from './social';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
@@ -697,5 +698,79 @@ register({
   },
 });
 
-export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
-export type { Img };
+// ---------- headline-wall ----------
+const HW_TEXT =
+  'Protect your personal data in 5 minutes::197K views|Easiest no-code scroll animation websites::124K views|' +
+  'How to make your resume stand out::83K views|Same shot, two edits::61K views|' +
+  'The tool that halved my editing time::40K views|Automate your inbox in 10 minutes::38K views|' +
+  'Protect your personal data on the internet::140K views';
+const HW_LOOKS: [readonly number[], readonly number[]][] = [
+  [[255, 255, 255], [20, 20, 22]],
+  [[22, 20, 24], [255, 255, 255]],
+  [[246, 238, 226], [30, 24, 20]],
+  [[255, 214, 10], [20, 20, 22]],
+];
+
+function hwCard(W: number, items: string[][], i: number): Img {
+  const [title, meta] = [...items[i % items.length], ''].slice(0, 2);
+  const [bg, fg] = HW_LOOKS[i % HW_LOOKS.length];
+  const cw = Math.trunc(W * 0.5);
+  const f = F('uib', cw * 0.085);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of title.split(' ')) {
+    const tst = `${cur} ${w}`.trim();
+    if (f.getlength(tst) > cw * 0.84 && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = tst;
+  }
+  lines.push(cur);
+  const lh = cw * 0.1;
+  const chh = Math.trunc(cw * 0.1 + lh * lines.length + cw * 0.16);
+  const im = rrect(cw, chh, cw * 0.04, [bg[0], bg[1], bg[2], 255]);
+  lines.forEach((ln, j) => f.draw(im.g, cw * 0.08, cw * 0.07 + j * lh, ln, css([fg[0], fg[1], fg[2], 255]), 'la'));
+  const my = chh - cw * 0.085;
+  const s = cw * 0.04;
+  polygon(im.g, [[cw * 0.08, my - s / 2], [cw * 0.08, my + s / 2], [cw * 0.08 + s * 0.9, my]], [255, 48, 64, 255]);
+  F('uim', cw * 0.045).draw(im.g, cw * 0.08 + s * 1.5, my, meta ? `@yourhandle  ·  ${meta}` : '@yourhandle', css([fg[0], fg[1], fg[2], 170]), 'lm');
+  return shadowed(im, 14, 8, 110);
+}
+
+register({
+  name: 'headline-wall',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const u = W / 1080;
+    const lt = C.lt;
+    const al = fade(C, e);
+    const items = txt(e, 'text', HW_TEXT).split('|').map((x) => x.split('::'));
+    const N = Math.trunc(num(e, 'count', 13));
+    const pos = cached(st, 'pos', () =>
+      Array.from({ length: N }, (_, i) => [new PyRandom(i * 7 + 1).uniform(0.2, 0.8), new PyRandom(i * 7 + 2).uniform(0.07, 0.42), new PyRandom(i * 7 + 3).uniform(-9, 9)]),
+    );
+    const gap = num(e, 'gap', 0.09);
+    for (let i = 0; i < N; i++) {
+      const t0 = i * gap;
+      if (lt < t0) break;
+      const card = cached(st, `card:${i}`, () => hwCard(W, items, i));
+      const [x, y, r] = pos[i];
+      const kk = easeBack((lt - t0) / 0.22);
+      C.place(card, x * W, y * H, 0.55 + 0.45 * kk, r, al * clamp((lt - t0) / 0.06), true);
+    }
+    const t1 = N * gap + 0.1;
+    if (lt > t1) {
+      const pill = cached(st, 'pill', () => {
+        const a = textImg(txt(e, 'total', '672K'), 96 * u, 'anton', [255, 255, 255]);
+        const b = textImg(txt(e, 'label', 'views from 7 reels'), 34 * u, 'uib', [255, 255, 255]);
+        const pw = Math.trunc(a.w + b.w + 30 * u);
+        const ph = Math.trunc(Math.max(a.h, b.h) + 10 * u);
+        const p = rrect(pw, ph, ph * 0.28, [217, 119, 87, 245]);
+        alphaComposite(p, a, Math.trunc(8 * u), Math.floor((ph - a.h) / 2));
+        alphaComposite(p, b, Math.trunc(a.w + 8 * u), Math.floor((ph - b.h) / 2));
+        return shadowed(p, 18, 8, 110);
+      });
+      C.place(pill, W / 2, Math.max(C.fy + C.fw * 1.8, H * 0.6), 0.6 + 0.4 * pop(C, t1, 0.3), -3, al * clamp((lt - t1) / 0.08), false, true);
+    }
+  },
+});
