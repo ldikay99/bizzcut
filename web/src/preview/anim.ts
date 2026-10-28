@@ -189,7 +189,11 @@ export function col(e: Fx, k: string, d: RGB): RGB {
 export const css = (c: readonly number[], a = 255) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${(a / 255).toFixed(4)})`;
 
 // ---------- plan -> render list (render.py load_plan) ----------
-export const LANE_ORDER: Record<string, number> = { camera: 0, grade: 1, transitions: 9 };
+/** render order of the row groups, by row kind (render.py LANE_ORDER); overlay, text, captions, audio = 5 */
+export const LANE_ORDER: Record<string, number> = { camera: 0, grade: 1, video: 3, transitions: 9 };
+const ROW_RE = /^(camera|overlay|text|captions|transitions|grade|audio|video)(?:-[1-9]\d*)?$/;
+/** the kind of a row id ("overlay-2" -> "overlay"), as render.py row_kind */
+export const rowKind = (track: string): string => ROW_RE.exec(track)?.[1] ?? track;
 /** effects_cine.RETIME_FX: they replace the source frame, so they render first in their lane */
 export const RETIME = new Set(['speed-ramp']);
 
@@ -222,19 +226,28 @@ export function effectName(fx: string): { name: string; look?: string } {
 const on = (v: unknown) => ['1', 'true', 'yes'].includes(String(v).toLowerCase());
 const enabled = (c: Clip) => !['false', '0', 'no'].includes(String(c.enabled ?? true).toLowerCase());
 
-/** Clips the engine renders, in render order. */
+/**
+ * Clips the engine renders, in render order (CONTRACT "Rows"): by group (camera, grade, video rows, layers,
+ * transitions), retiming effects first in their group, then by row order (a higher row draws on top), then in plan
+ * order. Hidden / muted rows, and rows not soloed while any row is, are left out.
+ */
 export function renderList(plan: Plan): Clip[] {
   const tracks = (plan.tracks && typeof plan.tracks === 'object' ? plan.tracks : {}) as Record<string, Record<string, unknown> | undefined>;
   const solo = new Set(Object.entries(tracks).filter(([, v]) => v && typeof v === 'object' && on(v.solo)).map(([k]) => k));
   const list = plan.effects.filter(
     (c) => enabled(c) && !on(tracks[c.track]?.mute) && !on(tracks[c.track]?.hidden) && (!solo.size || solo.has(c.track)),
   );
+  const order = (c: Clip) => {
+    const n = Number(tracks[c.track]?.order ?? 0);
+    return Number.isFinite(n) ? n : 0;
+  };
   return list
-    .map((c, i) => ({ c, i }))
+    .map((c, i) => ({ c, i, lane: LANE_ORDER[rowKind(c.track)] ?? 5, o: order(c) }))
     .sort(
       (a, b) =>
-        (LANE_ORDER[a.c.track] ?? 5) - (LANE_ORDER[b.c.track] ?? 5) ||
+        a.lane - b.lane ||
         Number(!RETIME.has(a.c.fx.toLowerCase().replace(/^\/+/, ''))) - Number(!RETIME.has(b.c.fx.toLowerCase().replace(/^\/+/, ''))) ||
+        a.o - b.o ||
         a.i - b.i,
     )
     .map((x) => x.c);

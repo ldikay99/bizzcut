@@ -1,7 +1,7 @@
 // Catalog fixture derived from the engine sources (vendor/fx.py @effect registry + studio/effects_pro.py):
 // names, descriptions and the params each effect reads (e.o.get(key, default)). Used only in mock mode; the
 // real catalog comes from GET /api/catalog (`python -m studio catalog --json`).
-import type { Catalog, EffectSpec, ParamSpec, Template, TrackId } from '../../api/types';
+import type { Catalog, EffectSpec, ParamSpec, Template, TrackKind } from '../../api/types';
 
 const FONTS = ['anton', 'bold', 'serif', 'mono', 'hand', 'ui', 'mont', 'didone'];
 
@@ -30,7 +30,7 @@ const media = (key = 'images', label = 'Images'): ParamSpec => ({
 const look = (options: string[]): ParamSpec => choice('look', ['', ...options], '', 'Look', 'alternate design');
 
 function fx(
-  name: string, label: string, category: string, track: TrackId, desc: string, params: ParamSpec[], default_duration = 3,
+  name: string, label: string, category: string, track: TrackKind, desc: string, params: ParamSpec[], default_duration = 3,
 ): EffectSpec {
   return { name, label, category, track, desc, params, default_duration };
 }

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Clip } from '../../api/types';
 import type { PreviewDrawn } from '../../preview/api';
 import { stageBus } from '../../preview/stageBus';
+import { renderList } from '../../preview/anim';
 import { layoutEdl } from '../../model/edl';
 import * as ops from '../../model/ops';
 import type { Box, Caps, Gesture, StageCtx } from '../../model/stageMap';
@@ -82,10 +83,9 @@ function pieceAt(t: number): string | null {
   return `piece:${p.index}`;
 }
 
+/** clips on screen at t, in render order (the last one draws on top: a higher row, else later in the plan) */
 function activeClips(t: number): Clip[] {
-  const plan = getDoc().plan;
-  const tracks = (plan.tracks ?? {}) as Record<string, { hidden?: boolean; mute?: boolean } | undefined>;
-  return plan.effects.filter((c) => c.enabled && c.start <= t + 1e-6 && t < c.end && !tracks[c.track]?.hidden && !tracks[c.track]?.mute);
+  return renderList(getDoc().plan).filter((c) => c.start <= t + 1e-6 && t < c.end);
 }
 
 /** guides: frame edges, centre and the safe area (vertical reels keep the top and the bottom UI clear) */

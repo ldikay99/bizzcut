@@ -37,10 +37,11 @@ describe('templates', () => {
     expect(r2.skipped).toBe(2);
   });
 
-  it('exclusive lanes find room instead of overlapping', () => {
+  it('a busy row sends the clip to a new row instead of overlapping', () => {
     const r = insertTemplate(plan(clip('cap', 'captions', 9, 11)), tpl('punch-caption'), 10, ctx);
-    const caps = r.plan.effects.filter((c) => c.track === 'captions').sort((a, b) => a.start - b.start);
+    const caps = r.plan.effects.filter((c) => c.track.startsWith('captions'));
     expect(caps).toHaveLength(2);
-    expect(caps[1].start).toBeGreaterThanOrEqual(caps[0].end);
+    expect(caps.find((c) => c.id !== 'cap')!.track).toBe('captions-2');
+    expect(r.plan.effects.filter((c) => c.track === 'captions')).toHaveLength(1);
   });
 });

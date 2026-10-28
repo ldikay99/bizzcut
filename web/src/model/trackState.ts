@@ -1,20 +1,15 @@
-// Lane switches (CONTRACT "Tracks: mute / solo / lock / hide"): `plan.tracks = {<lane>: {mute, solo, lock, hidden,
-// gain_db}}`. Same rules as the engine: a clip renders when its lane is not muted, not hidden, and - when any lane
-// is soloed - its lane is soloed. Audio lanes (voice / music / sfx) use mute and gain_db. `lock` is UI-only.
-import type { Plan, TrackId } from '../api/types';
-import { TRACKS } from './tracks';
+// Lane switches (CONTRACT "Rows"): `plan.tracks = {<row>: {mute, solo, lock, hidden, gain_db, ...}}`. Same rules as
+// the engine: a clip renders when its row is not muted, not hidden, and - when any row is soloed - its row is
+// soloed. Audio lanes (voice / music / sfx) use mute and gain_db. `lock` is UI-only.
+import type { Plan, TrackEntry, TrackId } from '../api/types';
+import { planRows } from './rows';
 
 export type AudioLane = 'voice' | 'music' | 'sfx';
 export type LaneKey = TrackId | AudioLane;
 export const AUDIO_LANES: AudioLane[] = ['voice', 'music', 'sfx'];
 
-export interface TrackFlags {
-  mute?: boolean;
-  solo?: boolean;
-  lock?: boolean;
-  hidden?: boolean;
-  gain_db?: number;
-}
+export type TrackFlags = Pick<TrackEntry, 'mute' | 'solo' | 'lock' | 'hidden' | 'gain_db'>;
+const FLAG_KEYS = ['mute', 'solo', 'lock', 'hidden', 'gain_db'] as const;
 
 export interface TrackState {
   muted: boolean;
@@ -28,16 +23,16 @@ export interface TrackState {
 
 const on = (v: unknown) => v === true || v === 1 || ['1', 'true', 'yes'].includes(String(v).toLowerCase());
 
-export function getTrackFlags(plan: Plan): Record<string, TrackFlags> {
+export function getTrackFlags(plan: Plan): Record<string, TrackEntry> {
   const t = plan.tracks;
-  return t && typeof t === 'object' && !Array.isArray(t) ? (t as Record<string, TrackFlags>) : {};
+  return t && typeof t === 'object' && !Array.isArray(t) ? t : {};
 }
 
 export function trackStates(plan: Plan): Record<string, TrackState> {
   const flags = getTrackFlags(plan);
   const soloSet = new Set(Object.entries(flags).filter(([, f]) => f && on(f.solo)).map(([k]) => k));
   const out: Record<string, TrackState> = {};
-  for (const k of [...TRACKS.map((t) => t.id as string), ...AUDIO_LANES]) {
+  for (const k of [...planRows(plan).map((r) => r.id), ...AUDIO_LANES]) {
     const f = flags[k] ?? {};
     const muted = on(f.mute);
     const hidden = on(f.hidden);
@@ -57,8 +52,8 @@ export function trackStates(plan: Plan): Record<string, TrackState> {
 /** Set / clear lane switches; empty lane entries (and an empty `tracks`) are dropped from the plan. */
 export function setTrackFlags(plan: Plan, lane: LaneKey, patch: TrackFlags): Plan {
   const all = { ...getTrackFlags(plan) };
-  const cur: TrackFlags = { ...(all[lane] ?? {}), ...patch };
-  for (const k of Object.keys(cur) as (keyof TrackFlags)[]) {
+  const cur: TrackEntry = { ...(all[lane] ?? {}), ...patch };
+  for (const k of FLAG_KEYS) {
     if (cur[k] === false || cur[k] === undefined || (k === 'gain_db' && !cur[k])) delete cur[k];
   }
   if (Object.keys(cur).length) all[lane] = cur;

@@ -2,7 +2,7 @@
 // playhead in the right lane. Categories come from the effect catalog; empty ones are hidden.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutTemplate, Plus } from 'lucide-react';
-import type { EffectSpec, TrackId } from '../../api/types';
+import type { EffectSpec, TrackKind } from '../../api/types';
 import { addEffect, insertTemplate } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { useEditor } from '../../state/store';
@@ -13,7 +13,7 @@ interface Cat {
   id: string;
   label: string;
   hint: string;
-  icon: TrackId;
+  icon: TrackKind;
   match(e: EffectSpec): boolean;
 }
 

@@ -8,7 +8,7 @@
 //   * the scene is a small engine frame (THUMB_W x THUMB_H, same layout maths, everything scales with W) with a
 //     synthetic face track, no matte and no media, so text, stickers, callouts, captions... look like the render
 import type { Clip, EffectSpec, ParamValue, Word } from '../api/types';
-import { effectName, fxAt } from './anim';
+import { effectName, fxAt, rowKind } from './anim';
 import { FONT_KINDS, NotReady, ensureFont, onFontsChanged, setFontBase } from './fonts';
 import type { Target } from './gl';
 import { GL, I3 } from './gl';
@@ -116,7 +116,7 @@ export function thumbSpec(styled: Clip, spec: EffectSpec | undefined, words: Wor
   }
   const name = effectName(c.fx).name;
   for (const k of DROP) delete c[k];
-  const track = spec?.track ?? c.track;
+  const track = spec?.track ?? rowKind(c.track);
   const transition = spec?.category === 'transition' || track === 'transitions';
   const sceneH = Math.round(THUMB_W * (opts.sceneAspect ?? 16 / 9));
   const onScene = transition || track === 'camera' || track === 'grade' || spec?.category === 'grade' || opts.overlayBg === 'scene';

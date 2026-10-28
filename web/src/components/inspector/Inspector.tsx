@@ -4,7 +4,8 @@ import { EmptySelect } from '../../brand/Illustrations';
 import type { Clip, EffectSpec } from '../../api/types';
 import { clipParams } from '../../model/plan';
 import { formatTime } from '../../model/time';
-import { TRACKS, TRACK_BY_ID, canMoveToTrack } from '../../model/tracks';
+import { canMoveToTrack, kindOf, trackDef } from '../../model/tracks';
+import { planRows } from '../../model/rows';
 import * as A from '../../state/actions';
 import { playback } from '../../state/playback';
 import { useEditor, usePlan, useSingleSelection } from '../../state/store';
@@ -59,10 +60,14 @@ function ExtraParams({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined 
   );
 }
 
+const NEW_ROW = '+new-row';
+
 function SingleClip({ clip }: { clip: Clip }) {
   const spec = useEditor((s) => s.catalog.get(clip.fx));
-  const def = TRACK_BY_ID[clip.track];
-  const compatible = TRACKS.filter((t) => canMoveToTrack(clip.track, t.id));
+  const plan = usePlan();
+  const def = trackDef(clip.track);
+  const compatible = planRows(plan).filter((r) => canMoveToTrack(clip.track, r.id));
+  const multi = def.multi && !!kindOf(clip.track);
   // keyed by the effect too: a swapped clip gets fresh fields (no half-typed text or open editor of the old effect
   // writing into the new one)
   return (
@@ -106,13 +111,16 @@ function SingleClip({ clip }: { clip: Clip }) {
         <Field label="Enabled">
           <Toggle checked={clip.enabled} onChange={(v) => A.setEnabled([clip.id], v)} label={clip.enabled ? 'rendered' : 'skipped'} />
         </Field>
-        <Field label="Lane">
+        <Field label="Row" help="higher rows draw on top">
           <Select
             value={clip.track}
-            options={compatible.map((t) => ({ value: t.id, label: t.label }))}
-            onChange={(v) => A.setClipTrack(clip.id, v as Clip['track'])}
-            disabled={compatible.length < 2}
-            ariaLabel="Lane"
+            options={[
+              ...compatible.map((r) => ({ value: r.id, label: r.name })),
+              ...(multi ? [{ value: NEW_ROW, label: `New ${def.label} row on top` }] : []),
+            ]}
+            onChange={(v) => (v === NEW_ROW ? A.moveToNewRow([clip.id], def.id) : A.setClipTrack(clip.id, v))}
+            disabled={compatible.length < 2 && !multi}
+            ariaLabel="Row"
           />
         </Field>
       </div>

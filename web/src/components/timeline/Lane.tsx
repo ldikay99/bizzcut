@@ -1,13 +1,13 @@
 import { memo, useMemo } from 'react';
 import { EyeOff } from 'lucide-react';
-import type { Clip, EffectSpec } from '../../api/types';
+import type { Clip, EffectSpec, TrackKind } from '../../api/types';
 import type { LaneLayout } from '../../model/layout';
 import { buildRangeIndex, queryRange } from '../../model/layout';
 import { getKeyframes } from '../../model/keyframes';
 import { clipName } from '../../model/plan';
 import type { TrackState } from '../../model/trackState';
 import { TRACK_BY_ID } from '../../model/tracks';
-import { laneName } from '../../state/pieces';
+import type { RowUi } from './TrackHeader';
 import { TrackHeader } from './TrackHeader';
 import { LaneIcon } from './laneIcons';
 import { HEADER_W, LANE_PAD, ROW_H } from './viewport';
@@ -16,8 +16,9 @@ export function laneHeight(rows: number) {
   return Math.max(1, rows) * ROW_H + LANE_PAD * 2;
 }
 
-const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, locked }: {
+const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, locked, kind }: {
   c: Clip;
+  kind: TrackKind;
   row: number;
   pps: number;
   selected: boolean;
@@ -54,7 +55,7 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, lo
       {!locked && <div className="clip-h l" data-edge="start" style={{ width: handle }} />}
       {width > 18 && (
         <span className="clip-label">
-          {width > 40 && <LaneIcon track={c.track} size={11} />}
+          {width > 40 && <LaneIcon track={kind} size={11} />}
           {!c.enabled && <EyeOff size={11} />}
           <span className="ellipsis">{name}</span>
           {opacity < 1 && width > 90 && <span className="clip-fx"> {Math.round(opacity * 100)}%</span>}
@@ -74,7 +75,19 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, lo
   );
 });
 
-export const Lane = memo(function Lane({ lane, pps, win, selection, catalog, width, dropTarget, st }: {
+/** what a row's header says about stacking */
+function rowTitle(lane: LaneLayout, tied: boolean): string {
+  const { row } = lane;
+  const def = TRACK_BY_ID[row.kind];
+  const clips = def.exclusive ? 'clips on it cannot overlap' : 'overlapping clips on it stack inside the row';
+  if (row.group === 'audio') return `${row.name}: ${clips}. Drag the header to reorder, double-click to rename.`;
+  const stack = tied
+    ? 'shares one layer with the rows next to it marked by the bar on the left: their clips stack in the order they were added. Drag a row to stack rows strictly (higher rows draw on top).'
+    : 'higher rows draw on top of lower ones.';
+  return `${row.name}: ${stack} ${clips[0].toUpperCase()}${clips.slice(1)}. Drag the header to reorder, double-click to rename.`;
+}
+
+export const Lane = memo(function Lane({ lane, pps, win, selection, catalog, width, dropTarget, st, index, groupSize, ui, renaming, tied, groupStart, offscreen }: {
   lane: LaneLayout;
   pps: number;
   /** quantised visible window [t0, t1] (only changes when scrolling past a block) */
@@ -84,29 +97,50 @@ export const Lane = memo(function Lane({ lane, pps, win, selection, catalog, wid
   width: number;
   dropTarget: boolean;
   st: TrackState | undefined;
+  index: number;
+  groupSize: number;
+  ui: RowUi;
+  renaming: boolean;
+  tied: boolean;
+  /** first row of its group (a divider above) */
+  groupStart: boolean;
+  /** far outside the vertical view: only the header is drawn */
+  offscreen: boolean;
 }) {
-  const def = TRACK_BY_ID[lane.track];
-  const index = useMemo(() => buildRangeIndex(lane.clips), [lane.clips]);
-  const visible = useMemo(() => queryRange(index, win[0], win[1]), [index, win]);
+  const { row } = lane;
+  const def = TRACK_BY_ID[row.kind];
+  const index_ = useMemo(() => buildRangeIndex(lane.clips), [lane.clips]);
+  const visible = useMemo(() => (offscreen ? [] : queryRange(index_, win[0], win[1])), [index_, win, offscreen]);
   const h = laneHeight(lane.rowCount);
   const locked = !!st?.locked;
   return (
-    <div className={`lane ${dropTarget ? 'drop' : ''} ${st && !st.visible ? 'lane-off' : ''} ${locked ? 'lane-locked' : ''}`} data-lane={lane.track} style={{ height: h, width }}>
+    <div
+      className={`lane ${dropTarget ? 'drop' : ''} ${st && !st.visible ? 'lane-off' : ''} ${locked ? 'lane-locked' : ''} ${groupStart ? 'group-start' : ''}`}
+      data-lane={lane.track}
+      style={{ height: h, width }}
+    >
       <TrackHeader
         lane={lane.track}
-        name={laneName(lane.track)}
-        icon={<LaneIcon track={lane.track} size={13} />}
+        name={row.name}
+        icon={<LaneIcon track={row.kind} size={13} />}
         color={def.color}
         st={st}
-        kind={lane.track === 'audio' ? 'audio' : 'picture'}
+        kind={row.kind === 'audio' ? 'audio' : 'picture'}
         count={lane.clips.length}
-        title={def.exclusive ? `${def.label}: clips cannot overlap` : `${def.label}: overlapping clips stack`}
+        title={rowTitle(lane, tied)}
+        row={row}
+        index={index}
+        groupSize={groupSize}
+        ui={ui}
+        renaming={renaming}
+        tied={tied}
       />
       <div className="lane-body" style={{ left: HEADER_W, width: width - HEADER_W }}>
         {visible.map((c) => (
           <ClipItem
             key={c.id}
             c={c}
+            kind={row.kind}
             row={lane.rows.get(c.id) ?? 0}
             pps={pps}
             selected={selection.has(c.id)}

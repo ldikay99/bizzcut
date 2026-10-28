@@ -1,6 +1,9 @@
 // Types mirroring docs/CONTRACT.md. Parsing is defensive: server and AI-written files may omit fields.
 
-export type TrackId = 'camera' | 'overlay' | 'text' | 'captions' | 'transitions' | 'grade' | 'audio';
+/** What a row holds (CONTRACT "Rows"). The original rows' ids are their kinds. */
+export type TrackKind = 'camera' | 'overlay' | 'text' | 'captions' | 'transitions' | 'grade' | 'audio' | 'video';
+/** A row of the timeline: an original row (`overlay`) or an added one (`overlay-2`, `video-2`). */
+export type TrackId = string;
 
 export type ParamValue = string | number | boolean | null;
 
@@ -75,10 +78,23 @@ export interface Plan {
   ceiling?: number;
   music?: MusicSettings | null;
   audio?: AudioSettings;
-  /** lane switches: {<lane>: {mute, solo, lock, hidden, gain_db}} */
-  tracks?: Record<string, { mute?: boolean; solo?: boolean; lock?: boolean; hidden?: boolean; gain_db?: number }>;
+  /** rows and lane switches: {<row id | voice | music | sfx>: {kind, name, order, mute, solo, lock, hidden, gain_db}} */
+  tracks?: Record<string, TrackEntry>;
   effects: Clip[];
   [k: string]: unknown;
+}
+
+/** One entry of plan.tracks (every key optional; an added row has kind, name and order). */
+export interface TrackEntry {
+  kind?: TrackKind;
+  name?: string;
+  /** stacking inside the row's group: higher = shown higher, draws on top */
+  order?: number;
+  mute?: boolean;
+  solo?: boolean;
+  lock?: boolean;
+  hidden?: boolean;
+  gain_db?: number;
 }
 
 export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'bool' | 'time' | 'media' | 'words' | 'comments';
@@ -106,7 +122,8 @@ export interface EffectSpec {
   name: string;
   label: string;
   category: string;
-  track: TrackId;
+  /** the effect's default row kind */
+  track: TrackKind;
   desc?: string;
   default_duration?: number;
   params: ParamSpec[];
