@@ -8,7 +8,7 @@ import { register } from '../frame';
 import type { RGBA } from '../raster';
 import type { Mat3 } from '../gl';
 import { mul } from '../gl';
-import { Img as RImg, alphaComposite, blurImg, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, blurImg, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowOf, shadowed, textImg } from '../raster';
 
 const INK = [22, 22, 24] as const;
 
@@ -303,10 +303,20 @@ function tick(g: OffscreenCanvasRenderingContext2D, x: number, y: number, s: num
 // ---------- checklist ----------
 const ORANGE = [217, 119, 87] as const;
 
+// the frame from before the glass (darkened by the panel's shadow) through the stroke mask
+const HOLES = `uniform sampler2D u_before; uniform sampler2D u_hole; uniform sampler2D u_sh; uniform vec4 u_shw; uniform float u_a;
+void main() {
+  float m = texture(u_hole, v_uv).a;
+  float s = texture(u_sh, u_shw.xy + v_q * u_shw.zw).a;
+  float k = m * u_a;
+  o = vec4(texture(u_before, v_px / u_eng).rgb * (1.0 - s * u_a) * k, k);
+}`;
+
 register({
   name: 'checklist',
-  // ImageDraw writes the faint strokes straight into the glass (see-through holes); here they are drawn over it
-  approx: true,
+  // ImageDraw writes the faint strokes straight into the glass: where they are, the glass is replaced by the stroke's
+  // own alpha, so the frame (and the panel's shadow) shows through them. Drawn the same way: the frame from before
+  // the glass is put back through a mask of those strokes, then the strokes go on top.
   draw(C, e, st) {
     const { W, H } = C;
     const u = W / 1080;
@@ -351,8 +361,44 @@ register({
     const X = Math.round(W / 2 - (gw + 120) / 2) + 60;
     const Y = Math.round(cy - (gh + 120) / 2) + 60;
     C.comp(sh, X - 60, Y - 60, fade, false, true);
+    const before = C.snapshot();
     liquidGlass(C, gw, gh, 40 * u, X + gw / 2, Y + gh / 2, { amt: 0.78, tint: [14, 13, 16], blur: Math.trunc(30 * u), fade });
-    const lay = cacheGet(st, 'lay', `${gw}|${gh}|${title}|${nd}|${states.join(',')}|${rows.flat().join('|')}`, () => {
+    const sig = `${gw}|${gh}|${title}|${nd}|${states.join(',')}|${rows.flat().join('|')}`;
+    // the faint strokes at full alpha: where the glass is replaced
+    const hole = cacheGet(st, 'hole', sig, () => {
+      const g = new RImg(gw, gh);
+      const d = g.g;
+      const k: RGBA = [0, 0, 0, 255];
+      line(d, [[30 * u, hh], [cw - 30 * u, hh]], k, Math.max(1, Math.trunc(2 * u)), null);
+      rows.forEach(([t, meta], i) => {
+        const s = states[i];
+        if (s !== 'p' && s !== 's') return;
+        const y = hh + 13 * u + rh * i + rh / 2;
+        const x = 56 * u;
+        const r0 = 24 * u;
+        ellipse(d, [x - r0, y - r0, x + r0, y + r0], null, k, Math.trunc((s === 's' ? 5 : 4) * u));
+        F('mono', 28 * u).draw(d, cw - 36 * u, y, meta, css(k), 'rm');
+        if (s === 'p') F('uib', 40 * u).draw(d, x + 48 * u, y, t, css(k), 'lm');
+      });
+      return g;
+    });
+    const shFull = cacheGet(st, 'shf', `${gw}|${gh}`, () => shadowOf(rrect(gw, gh, R, [0, 0, 0, 240]), 24, 12, 120));
+    {
+      const gl = C.gl;
+      const cur = C.materialize();
+      gl.bindTarget(cur);
+      let M: Mat3 = [gw, 0, X, 0, gh, Y];
+      if (C.xf) M = mul(C.xf, M);
+      gl.draw(
+        gl.fx('glass-holes', HOLES),
+        { u_before: before.tex, u_hole: C.S.texOf(hole).tex, u_sh: C.S.texOf(shFull).tex, u_shw: [60 / shFull.w, 60 / shFull.h, gw / shFull.w, gh / shFull.h], u_a: fade, u_mGain: 0 },
+        M,
+        undefined,
+        'over',
+      );
+    }
+    C.release(before);
+    const lay = cacheGet(st, 'lay', sig, () => {
       const g = new RImg(gw, gh);
       const d = g.g;
       const sx = 44 * u;
@@ -431,7 +477,6 @@ const fixed = (v: number, dp: number) => v.toFixed(dp);
 
 register({
   name: 'liquid-glass-graph',
-  approx: true,
   draw(C, e, st) {
     const lt = C.lt;
     const q = easeOut(lt / 0.4);
