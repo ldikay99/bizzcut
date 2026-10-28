@@ -239,14 +239,14 @@ def music_marks(plan, mcfg):
 def plan_beats(cut, plan_path, window=0.12):
     """Beat grid of the plan's music in edit time + where each transition (or anything with `at`) would snap."""
     from .common import probe
-    from .render import load_plan, plan_meta
+    from .render import load_plan, plan_meta, row_kind
     meta = plan_meta(plan_path); mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else dict(mcfg or {})
     if not mcfg.get('file'): return {'ok': False, 'msg': 'the plan has no music file'}
     plan = load_plan(plan_path); hits, _ = music_marks(plan, mcfg)
     bm = beat_map(mcfg['file'], probe(cut)['dur'], hits)
     sugg = []
     for e in plan:
-        if 'at' not in e and e.get('track') != 'transitions': continue
+        if 'at' not in e and row_kind(e.get('track')) != 'transitions': continue
         t = float(e.get('at', e['start'])); b = snap(t, bm['beats'], window)
         sugg.append({'id': e.get('id'), 'fx': e['fx'], 'at': round(t, 3), 'beat': round(b, 3), 'shift': round(b - t, 3),
                      'downbeat': any(abs(b - d) < 1e-3 for d in bm['downbeats'])})

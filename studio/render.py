@@ -13,7 +13,7 @@ How it is fast:
 Quality: the person mask is refined at output resolution with a fast guided filter,
 so edges (hair, helmet) stay sharp when graphics sit behind the person.
 """
-import argparse, hashlib, json, math, os, shutil, subprocess, sys, tempfile, time
+import argparse, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
@@ -28,7 +28,9 @@ for _m in ('effects_bg', 'filters'):                          # optional effect 
     except ImportError: pass
 
 GRID = 60          # render chunk size in frames (fixed grid -> stable cache keys)
-LANE_ORDER = {'camera': 0, 'grade': 1, 'transitions': 9}   # everything else (overlay, text, captions...) = 5
+LANE_ORDER = {'camera': 0, 'grade': 1, 'video': 3, 'transitions': 9}   # by row kind; overlay, text, captions, audio = 5
+ROW_RE = re.compile(r'^(camera|overlay|text|captions|transitions|grade|audio|video)(?:-[1-9]\d*)?$')
+
 DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-threads', '2']   # preview: fast but no visible loss (SSIM ~0.99)
 FINAL_X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', '30M', '-bufsize', '60M', '-threads', '2']   # finals: high quality, deliverable size (grain/noise can't blow up the bitrate)
 
@@ -38,19 +40,40 @@ MATTE = dict(zip(("r", "eps", "gain"), map(float, os.environ.get("RS_MATTE", "2 
 MATTE["r"] = int(MATTE["r"])
 
 
+def row_kind(track):
+    """The kind of a row id: 'overlay-2' -> 'overlay' (docs/CONTRACT.md "Rows"); anything else is returned as is."""
+    m = ROW_RE.match(str(track)); return m.group(1) if m else str(track)
+
+
+def row_order(tracks, track):
+    """Stacking order of a row inside its group (plan.tracks[row].order, default 0): higher draws on top."""
+    try: o = float((tracks.get(track) or {}).get('order', 0) or 0)
+    except (TypeError, ValueError, AttributeError): return 0.0
+    return o if o == o and abs(o) != float('inf') else 0.0
+
+
 # ---------- plan ----------
 def plan_meta(path_or_obj):
     """Top-level plan options: grade (creator|cinematic|natural|none), sfx (true/false), music (path), music_db."""
     p = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
     meta = {k: v for k, v in p.items() if k != 'effects'} if isinstance(p, dict) else {}
     meta.setdefault('grade', 'creator'); meta.setdefault('sfx', True)
+    if 'tracks' in meta: meta['tracks'] = plan_tracks(meta)
     return meta
+
+
+def plan_tracks(doc):
+    """plan.tracks as a map {row id: entry}; a list of rows [{id, ...}] is the same thing."""
+    tracks = (doc.get('tracks') or {}) if isinstance(doc, dict) else {}
+    if isinstance(tracks, list):
+        tracks = {t['id']: t for t in tracks if isinstance(t, dict) and isinstance(t.get('id'), str)}
+    return tracks if isinstance(tracks, dict) else {}
 
 
 def load_plan(path_or_obj):
     doc = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
     plan = doc.get('effects', doc) if isinstance(doc, dict) else doc
-    tracks = (doc.get('tracks') or {}) if isinstance(doc, dict) else {}
+    tracks = plan_tracks(doc)
     F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)
     plan = [{k: v for k, v in d.items() if not k.startswith('_')}                 # '_' keys are UI-only (e.g. _label)
             for d in plan if str(d.get('enabled', True)).lower() not in ('false', '0', 'no')]
@@ -64,8 +87,9 @@ def load_plan(path_or_obj):
     for d in plan:
         d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
     retime = getattr(F, 'RETIME_FX', ())                          # retiming effects replace the source frame: first in their lane
-    from .media_clip import lane_order                            # Video rows (video-2, video-3 ...): after the camera and grade
-    plan.sort(key=lambda d: (LANE_ORDER.get(d['track'], lane_order(d['track']) or 5), str(d['fx']).lower().lstrip('/') not in retime))   # stable: keeps the user's layering inside a lane
+    # groups (camera, grade, video rows, layers, transitions), retiming effects first, then rows (a higher order draws
+    # on top), then plan order (stable sort)
+    plan.sort(key=lambda d: (LANE_ORDER.get(row_kind(d['track']), 5), str(d['fx']).lower().lstrip('/') not in retime, row_order(tracks, d['track'])))
     for d in plan:
         name = d['fx'].lower().lstrip('/'); name = F.ALIASES.get(name, name)
         if name in F.LOOK_NAMES: name, look = F.LOOK_NAMES[name]; d.setdefault('look', look)
