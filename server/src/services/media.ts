@@ -255,16 +255,3 @@ function runEngine(studio: Studio, args: string[]): Promise<{ ok: boolean; error
   });
 }
 
-/** May an outside file be imported into a project (copied into its assets)? Only a file of the server's media folders
- * (MEDIA_ROOTS, the uploads folder) that belongs to no other project: never inside a `<stem>.studio` folder but this
- * project's, never another project's source video, never the app, its settings or any other file of the machine. */
-export async function importable(studio: Studio, ref: ProjectRef, file: string): Promise<boolean> {
-  const abs = path.resolve(file);
-  if (![...studio.cfg.mediaRoots, studio.cfg.uploadRoot].some((r) => isInside(r, abs))) return false;
-  if (isInside(ref.dir, abs) || (ref.source && path.resolve(ref.source).toLowerCase() === abs.toLowerCase())) return true;
-  const parts = abs.split(/[\\/]/);
-  if (parts.slice(0, -1).some((seg) => /\.studio$/i.test(seg))) return false;           // inside another project's folder
-  const stem = path.basename(abs, path.extname(abs));
-  if (await statOrNull(path.join(path.dirname(abs), `${stem}.studio`))) return false;   // another project's source video
-  return true;
-}

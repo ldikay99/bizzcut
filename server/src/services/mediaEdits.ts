@@ -2,7 +2,7 @@
 // line a second recording up with the main video by sound, and switch the main picture to another recording for a
 // section. Every edit is a validated batch through applyEdits (one plan revision, one undo step, live in open editors);
 // nothing here can reach outside the project: clips only use files inside the project folder (fxcheck `inside`), and
-// imports only read the server's media folders (importable).
+// imports only read the server's media folders (scope.assetSource: never another project).
 import path from 'node:path';
 import { HttpError, type Clip, type ProjectRef } from '../types.js';
 import { isInside, slashPath, statOrNull } from '../util/fsx.js';
@@ -10,6 +10,7 @@ import { addAsset, applyEdits, type EditOp } from './assist.js';
 import { isEnabled } from './plan.js';
 import { mediaDir, type AssetMedia } from './media.js';
 import type { Studio } from './studio.js';
+import type { Actor } from './scope.js';
 
 export const LAYOUTS = ['custom', 'full', 'pip-br', 'pip-bl', 'pip-tr', 'pip-tl', 'top', 'bottom', 'left', 'right'] as const;
 export type Layout = (typeof LAYOUTS)[number];
@@ -42,8 +43,8 @@ export async function projectFile(studio: Studio, ref: ProjectRef, asset: string
 
 /** Import a file into the project's assets (data, url or a path in the server's media folders) and wait until it is
  *  placeable (probed: kind, length, size). */
-export async function importAsset(studio: Studio, id: string, input: { name?: string; data?: string; url?: string; path?: string }) {
-  const a = await addAsset(studio, id, input);
+export async function importAsset(studio: Studio, id: string, input: { name?: string; data?: string; url?: string; path?: string }, actor?: Actor) {
+  const a = await addAsset(studio, id, input, { actor });
   const ref = await studio.projects.resolve(id);
   const media = ['video', 'image', 'audio'].includes(a.kind) ? await probed(studio, ref, a.path) : null;
   return { ...a, media, next: media ? 'place it with place_media {asset: path, layout}' : undefined };

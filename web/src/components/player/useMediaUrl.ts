@@ -8,6 +8,7 @@ import { usePlayerUi } from './playerUi';
  * Media the player shows: the draft preview when present (and chosen), else the cut. When the Video pieces were
  * edited and cut.mp4 is not rebuilt yet (`cutStale`), the SOURCE is played through the edited pieces instead
  * (`liveSource`), so the edit shows at once; a source the browser cannot play keeps the old cut (`updatingCut`).
+ * A new project opens before its first cut exists: the same live playback of the source until it is there.
  */
 export function useMediaUrl() {
   const id = useEditor((s) => s.projectId);
@@ -20,7 +21,8 @@ export function useMediaUrl() {
   const cutUrl = id ? api().mediaUrl(id, media?.cut) : null;
   const previewUrl = id ? api().mediaUrl(id, media?.preview) : null;
   const sourceUrl = id ? api().mediaUrl(id, media?.source ?? null) : null;
-  const cutStale = useMemo(() => !!cutUrl && !cutIsCurrent(edl, tl, fps), [cutUrl, edl, tl, fps]);
+  // no cut yet (a new project while its first cut is encoded) counts as stale: the source plays through the pieces
+  const cutStale = useMemo(() => (cutUrl ? !cutIsCurrent(edl, tl, fps) : !!edl?.segments?.length), [cutUrl, edl, tl, fps]);
   const usePreview = pref === 'preview' ? !!previewUrl : pref === 'cut' ? false : !!previewUrl;
   const liveSource = !usePreview && cutStale && !!sourceUrl && failed !== sourceUrl;
   return {

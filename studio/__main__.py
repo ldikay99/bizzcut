@@ -48,6 +48,11 @@ def doctor():
         import json; p = json.loads(CACHE.read_text())
         print(f"      workers {p['workers']}, encoder {p['encoder']}, matting "
               + (', '.join(f"{o['provider'].replace('ExecutionProvider', '')} {o['ms']} ms" for o in p.get('onnx', [])) or 'mediapipe'))
+        from .transcribe import available
+        tr = p.get('transcribe') or {}
+        plan = ' + '.join(x['backend'] + (f" x{x['threads']}" if x.get('threads') else '') for x in tr.get('plan', []))
+        print(f"      transcription {plan + ' (measured ' + tr.get('at', '') + ')' if plan else 'not measured yet (the first video of 30 s or more does it)'}"
+              f"; backends here: {', '.join(available())}")
     print('ready.' if ok else 'fix the [!!] lines above.')
     emit('result', ok=ok, checks=checks)
 

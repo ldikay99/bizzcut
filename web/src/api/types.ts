@@ -219,6 +219,8 @@ export interface ProjectSummary {
   error?: string | null;
   failedStage?: 'analyze' | 'cut' | null;
   job?: Pick<Job, 'id' | 'kind' | 'state' | 'progress'> | null;
+  /** the words are still being decoded; the project is already editable */
+  transcribing?: Pick<Job, 'id' | 'kind' | 'state' | 'progress'> | null;
   /** the source was uploaded to the server, so it may be deleted with the project */
   sourceDeletable?: boolean;
 }

@@ -7,6 +7,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { Studio } from '../services/studio.js';
+import type { Actor } from '../services/scope.js';
 import { importAsset, LAYOUTS, placeMedia, switchSource, syncMedia, type PlaceInput } from '../services/mediaEdits.js';
 
 type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
@@ -15,8 +16,8 @@ export const MEDIA_TOOL_NAMES = ['import_asset', 'place_media', 'sync_media', 's
 
 const TIME = 'seconds in EDIT time (the timeline of the cut video)';
 
-export function registerMediaTools(server: McpServer, studio: Studio, h: { safe: Safe; json: (v: unknown) => CallToolResult; projectId: z.ZodString }) {
-  const { safe, json, projectId } = h;
+export function registerMediaTools(server: McpServer, studio: Studio, h: { safe: Safe; json: (v: unknown) => CallToolResult; projectId: z.ZodString; actor: Actor }) {
+  const { safe, json, projectId, actor } = h;
   const layout = z
     .enum(LAYOUTS)
     .optional()
@@ -38,7 +39,7 @@ export function registerMediaTools(server: McpServer, studio: Studio, h: { safe:
         name: z.string().optional().describe('file name with extension'),
       },
     },
-    safe(async ({ id, ...input }: { id: string; path?: string; url?: string; data?: string; name?: string }) => json(await importAsset(studio, id, input))),
+    safe(async ({ id, ...input }: { id: string; path?: string; url?: string; data?: string; name?: string }) => json(await importAsset(studio, id, input, actor))),
   );
 
   server.registerTool(

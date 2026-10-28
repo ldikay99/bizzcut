@@ -50,6 +50,8 @@ export const FILES = {
   webSource: 'source_web.mp4',
   /** last failure of the analysis / first cut: {state, stage, error, detail, at} */
   status: 'status.json',
+  /** the edl as the first cut wrote it: while edl.json still equals it, the cut lines may follow the words */
+  firstEdl: 'edl.first.json',
 } as const;
 
 export const WATCHED = [FILES.plan, FILES.edl, FILES.words, FILES.timeline];
@@ -97,6 +99,17 @@ export function wordsToEdit(words: Word[], tl: Timeline): Word[] {
     out.push({ w: w.w, s: Math.round(ss * 1000) / 1000, e: Math.round(Math.max(ss, ee) * 1000) / 1000 });
   }
   return out;
+}
+
+/** The timeline an edl will have (pieces back to back, not snapped to frames): stands in until the cut exists. */
+export function edlTimeline(edl: Edl): Timeline {
+  let t = 0;
+  const segments = [...edl.segments].sort((a, b) => a.start - b.start).map((s) => {
+    const seg = { src_start: s.start, src_end: s.end, out_start: t, out_end: t + (s.end - s.start) };
+    t = seg.out_end;
+    return seg;
+  });
+  return { fps: edl.fps ?? 30, duration: t, segments };
 }
 
 /** Content revision of a file: short sha1 of its bytes (null when missing). */
@@ -404,6 +417,14 @@ export class ProjectStore {
     return (await readJson<Timeline>(path.join(ref.dir, FILES.timeline)).catch(() => undefined)) ?? null;
   }
 
+  /** Source to edit time: the cut's timeline, or - while the first cut is still encoded - the one its edl will have. */
+  async editTimeline(ref: ProjectRef): Promise<Timeline | null> {
+    const tl = await this.readTimeline(ref);
+    if (tl) return tl;
+    const edl = await this.readEdl(ref);
+    return edl?.segments?.length ? edlTimeline(edl) : null;
+  }
+
   async readAnalysis(ref: ProjectRef): Promise<Record<string, unknown> | null> {
     return (await readJson<Record<string, unknown>>(path.join(ref.dir, FILES.analysis)).catch(() => undefined)) ?? null;
   }
@@ -413,7 +434,7 @@ export class ProjectStore {
     const w = await readJson<Word[]>(path.join(ref.dir, FILES.words)).catch(() => undefined);
     if (Array.isArray(w)) return { words: w, source: 'words_out' };
     const a = await this.readAnalysis(ref);
-    const tl = await this.readTimeline(ref);
+    const tl = await this.editTimeline(ref);
     if (a && Array.isArray(a.words) && tl) return { words: wordsToEdit(a.words as Word[], tl), source: 'analysis' };
     return { words: [], source: 'none' };
   }
@@ -463,7 +484,7 @@ export class ProjectStore {
   /** Compact analysis for the editor: no per-frame motion, no full word list. */
   static analysisSummary(a: Record<string, unknown> | null) {
     if (!a) return null;
-    const pick = ['probe', 'language', 'duration', 'duration_after', 'shots', 'cuts', 'silences', 'transcript', 'suggested_keep', 'dead_air', 'kept_visual_silences'];
+    const pick = ['probe', 'language', 'duration', 'duration_after', 'shots', 'cuts', 'silences', 'transcript', 'transcript_state', 'transcript_done', 'suggested_keep', 'dead_air', 'kept_visual_silences'];
     const out: Record<string, unknown> = {};
     for (const k of pick) if (a[k] !== undefined) out[k] = a[k];
     out.words = Array.isArray(a.words) ? a.words.length : 0;
@@ -988,6 +1009,11 @@ export class ProjectStore {
       rev: current,
       [kind]: data,
     });
+  }
+
+  /** The transcript grew (the engine is still decoding): editors take the words, nothing is recorded in the history. */
+  async notifyWords(ref: ProjectRef, words: Word[]) {
+    await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, origin: 'transcribe' });
   }
 
   /** Broadcast that engine output changed (new cut, new preview). */

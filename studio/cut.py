@@ -71,13 +71,15 @@ def video_graph(tl, fps, pre=''):
     head = f"[0:v]{pre + ',' if pre else ''}fps={fps:g}:start_time=0"
     if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
         # back-to-back pieces (a whole video split at its suggested cut lines: hundreds of them on a long talk) are one
-        # range for the picture; one term per piece made ffmpeg run out of memory parsing the expression
+        # range for the picture
         runs = []
         for a, b in frames:
             if runs and a <= runs[-1][1]: runs[-1][1] = max(runs[-1][1], b)
             else: runs.append([a, b])
-        keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in runs)
-        return f"{head},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+        # a balanced sum: ffmpeg cannot parse a flat chain of ~150 terms ("Cannot allocate memory"), a tree is fine
+        terms = [f"between(n,{a},{b - 1})" for a, b in runs]
+        while len(terms) > 1: terms = [f'({terms[i]}+{terms[i + 1]})' if i + 1 < len(terms) else terms[i] for i in range(0, len(terms), 2)]
+        return f"{head},select='{terms[0]}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
     joined = []                                   # moved pieces: neighbours that still follow each other stay one trim
     for a, b in frames:
         if joined and a == joined[-1][1]: joined[-1][1] = b

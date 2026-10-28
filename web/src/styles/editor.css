@@ -261,6 +261,14 @@
   flex-direction: column;
   height: 100%;
 }
+.transcribing {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
 .transcript-bar {
   padding: 8px;
   border-bottom: 1px solid var(--line);

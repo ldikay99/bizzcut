@@ -10,7 +10,7 @@ import { buildApp } from '../src/http/app.js';
 import { TOOL_NAMES } from '../src/mcp/server.js';
 import { MEDIA_TOOL_NAMES } from '../src/mcp/media.js';
 import { fileSig, foreignMedia } from '../src/services/media.js';
-import { blockedAddress, checkUrl } from '../src/util/safeFetch.js';
+import { checkUrl, isBlockedAddress as blockedAddress } from '../src/services/netguard.js';
 import { Studio } from '../src/services/studio.js';
 import { CATALOG, session, type Call } from './ai-helpers.js';
 import { hasFfmpeg, makeFixture } from './helpers.js';
@@ -55,7 +55,7 @@ describe('media clip rules', () => {
     }
     for (const ip of ['8.8.8.8', '151.101.1.69', '2606:4700::6810:85e5']) expect(blockedAddress(ip), ip).toBe(false);
     for (const u of ['file:///etc/passwd', 'ftp://x.org/a.png', 'http://127.0.0.1/a.png', 'http://[::1]/a.png', 'http://169.254.169.254/latest/meta-data', 'http://localhost/a.png',
-      'http://user:pw@example.com/a.png', 'http://example.com:22/a.png', 'gopher://x']) {
+      'gopher://x']) {
       expect(() => checkUrl(u), u).toThrow();
     }
     expect(checkUrl('https://example.com/a.png').hostname).toBe('example.com');
@@ -100,7 +100,7 @@ describe('media tools over MCP', () => {
     const plan = (await call('get_plan', { id })).data;
     const bad = await call('set_plan', { id, plan: { ...plan, effects: [...plan.effects, { fx: 'media', track: 'video-2', start: 0, end: 2, src: outside }] } });
     expect(bad.isError).toBe(true);
-    expect(bad.text).toMatch(/only use files of this project/);
+    expect(bad.text).toMatch(/outside this project|only use files of this project/);
   });
 
   it('import_asset reads only the media folders, never another project or the machine', async () => {

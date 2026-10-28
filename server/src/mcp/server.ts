@@ -6,11 +6,13 @@ import type { Studio } from '../services/studio.js';
 import { VERSION } from '../services/studio.js';
 import { HttpError, type JobInfo } from '../types.js';
 import { isEnabled } from '../services/plan.js';
-import { addAsset, applyEdits, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, ROW_ADD_KINDS, timelineInfo, type EditOp } from '../services/assist.js';
+import { addAsset, applyEdits, checkWholePlan, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, ROW_ADD_KINDS, timelineInfo, type EditOp, type EditOptions } from '../services/assist.js';
 import { rowsView } from '../services/rows.js';
+import { assertInScope, assertJobInScope, inScope, mcpActorFor, mediaScope, openTarget, type Actor } from '../services/scope.js';
 import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
 import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
+import { isInside } from '../util/fsx.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -35,7 +37,7 @@ function fail(err: unknown): CallToolResult {
 }
 
 /** Run a tool body, turning service errors into MCP tool errors the model can read and fix. */
-const safe =
+const safeTool =
   <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
   async (args: A, extra: unknown): Promise<CallToolResult> => {
     try {
@@ -83,18 +85,41 @@ function jobView(j: JobInfo) {
   return { jobId: j.id, kind: j.kind, project: j.project, state: j.state, progress: j.progress, result: j.result, error: j.error };
 }
 
-/** MCP server exposing the same service layer as the REST API: edits appear live in open editors. */
-export function createMcpServer(studio: Studio): McpServer {
+/**
+ * MCP server exposing the same service layer as the REST API: edits appear live in open editors. Every tool runs as
+ * `actor` (services/scope.ts): only projects in its scope, their jobs and trash entries, media inside the project.
+ */
+export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studio.cfg)): McpServer {
   const server = new McpServer(
     { name: 'reel-studio', version: VERSION },
     { instructions: INSTRUCTIONS },
   );
+  // a tool that names a project ("id") only reaches the projects of this session's actor
+  const safe = <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
+    safeTool<A>(async (args, extra) => {
+      const pid = (args as { id?: unknown } | undefined)?.id;
+      if (typeof pid === 'string') assertInScope(actor, pid);
+      return fn(args, extra);
+    });
+  /** the media rule of this actor in a project, as the edit checks take it (undefined: no rule) */
+  const mediaRule = async (id: string): Promise<EditOptions['media']> => {
+    const m = await mediaScope(studio, actor, await studio.projects.resolve(id));
+    return m ? (plan, touched) => m.plan(plan, touched) : undefined;
+  };
+  /** refuse settings / an edl that point at media outside the project */
+  const inProject = async (id: string, obj: unknown, where: string) => {
+    const m = await mediaScope(studio, actor, await studio.projects.resolve(id));
+    const problems = m?.object(obj, where) ?? [];
+    if (problems.length) {
+      throw new HttpError(400, `${problems.length} problem${problems.length === 1 ? '' : 's'}, nothing was saved:\n${problems.map((p) => `${p.path}: ${p.msg}${p.hint ? ` -> ${p.hint}` : ''}`).join('\n')}`, { errors: problems });
+    }
+  };
 
   // ---------- projects ----------
   server.registerTool(
     'list_projects',
     { title: 'List projects', description: 'List every video project (id, name, source video, duration in seconds, last update). Start here to find a project id.', inputSchema: {} },
-    safe(async () => json(await studio.listProjects())),
+    safe(async () => json((await studio.listProjects()).filter((p) => inScope(actor, p.id)))),
   );
 
   server.registerTool(
@@ -102,12 +127,14 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Open or create a project',
       description:
-        'Open the project for a video file (absolute path) or a <stem>.studio folder. If the video has no project yet, one is created: ' +
-        'the engine transcribes and analyses it and makes a default cut without dead air (a job that can take minutes). Returns the project id and, when created, a job id.',
-      inputSchema: { source: z.string().describe('absolute path of the video file or of its .studio folder'), wait },
+        'Open a project by id, or the project of a video inside the media folders (absolute path of the video or of its <stem>.studio folder). If the video has no project yet, one is created: ' +
+        'the job takes a few seconds (the whole video becomes one piece and can be edited at once); reading the video (silences, shots, ' +
+        'cut lines with the dead air marked) and the first cut follow in background jobs, and the words only when asked for (transcribe). ' +
+        'Returns the project id and, when created, a job id. Files outside the media folders cannot be opened here: the user uploads them in the editor.',
+      inputSchema: { source: z.string().describe('project id, or absolute path of a video (or its .studio folder) inside the media folders'), wait },
     },
     safe(async ({ source, wait: w }: { source: string; wait?: boolean }, extra) => {
-      const r = await studio.openProject(source);
+      const r = await studio.openProject(await openTarget(studio, actor, source));
       const job = r.job ? await track(studio, r.job, extra, w) : null;
       return json({ id: r.id, created: r.created, project: r.project, job: job ? jobView(job) : null });
     }),
@@ -118,24 +145,22 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Delete a project (recoverable)',
       description:
-        'Move a project to the trash (restorable with restore_project for 14 days, then purged). Its running jobs are cancelled first. ' +
-        'delete_source also trashes the source video, but only when it was uploaded to the server; the files of the user elsewhere are never touched. ' +
-        'delete_finals also trashes its rendered finals and exports. Nothing is deleted when a file is in use (the error says which).',
-      inputSchema: {
-        id: projectId,
-        delete_source: z.boolean().optional().describe('also trash the uploaded source video (ignored for files outside the uploads folder)'),
-        delete_finals: z.boolean().optional().describe('also trash <name>_<V>_FINAL.mp4 renders and exports'),
-      },
+        'Move the edit of a project (its .studio folder) to the trash, restorable with restore_project for 14 days, then purged. Its running jobs are cancelled first. ' +
+        'The original video, final renders and exports are never touched (deleting those is done by the user in the editor). Nothing is deleted when a file is in use (the error says which).',
+      inputSchema: { id: projectId },
     },
-    safe(async ({ id, delete_source, delete_finals }: { id: string; delete_source?: boolean; delete_finals?: boolean }) =>
-      json(await studio.deleteProject(id, { deleteSource: !!delete_source, deleteFinals: !!delete_finals })),
-    ),
+    safe(async ({ id }: { id: string }) => {
+      const ref = await studio.projects.resolve(id);
+      if (ref.source && isInside(ref.dir, ref.source)) throw new HttpError(409, 'the original video of this project is inside its folder; delete it from the editor');
+      // only the project folder: deleteSource / deleteFinals are owner actions of the editor
+      return json(await studio.deleteProject(id, {}));
+    }),
   );
 
   server.registerTool(
     'list_trash',
     { title: 'Recently deleted projects', description: 'Deleted projects that can still be restored (trash id, name, when, what was moved, when it expires).', inputSchema: {} },
-    safe(async () => json(await studio.listTrash())),
+    safe(async () => json((await studio.listTrash()).filter((m) => inScope(actor, m.projectId)))),
   );
 
   server.registerTool(
@@ -145,7 +170,10 @@ export function createMcpServer(studio: Studio): McpServer {
       description: 'Put a deleted project (and anything deleted with it) back where it was. Give the trash id from list_trash, or the project id.',
       inputSchema: { trash_id: z.string().describe('trash id (t-...) or the id of the deleted project') },
     },
-    safe(async ({ trash_id }: { trash_id: string }) => json(await studio.restoreProject(trash_id))),
+    safe(async ({ trash_id }: { trash_id: string }) => {
+      assertInScope(actor, trash_id.startsWith('t-') ? (await studio.trash.get(trash_id)).projectId : trash_id);
+      return json(await studio.restoreProject(trash_id));
+    }),
   );
 
   server.registerTool(
@@ -158,6 +186,23 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
       const r = await studio.retryProject(id);
       return json({ id: r.id, job: jobView(await track(studio, r.job, extra, w)) });
+    }),
+  );
+
+  server.registerTool(
+    'transcribe',
+    {
+      title: 'Transcribe the voice',
+      description:
+        'Transcribe a project (words with times for get_transcript, captions and the pause cut lines). Not done on import: ' +
+        'call this before get_transcript / captions on a new project. The words fill in while it runs; a project already ' +
+        'transcribed returns state "done" at once. Project-scoped: no paths; it reads only the own source of this project (never modified) and ' +
+        'writes only the transcript of this project.',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
+      const r = await studio.transcribeProject(id);
+      return json({ id: r.id, state: r.state, job: r.job ? jobView(await track(studio, r.job, extra, w)) : null });
     }),
   );
 
@@ -207,18 +252,21 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Replace the plan',
       description:
-        'Replace the whole plan (validated; clips without "id" get one; unknown params are kept). Prefer add_clip/update_clip/move_clip/remove_clip for small changes. ' +
+        'Replace the whole plan, checked like edit_clips (every new or changed clip against the catalog; media only "@t", project assets, its own video or the bundled library; all or nothing). ' +
+        'Clips without "id" get one. Prefer edit_clips / add_clip / update_clip for small changes. ' +
         `Clip start/end are ${TIME}.`,
       inputSchema: {
         id: projectId,
         plan: z.object({ effects: z.array(z.record(z.string(), z.unknown())) }).passthrough().describe('{"grade","sfx","loudness","music",..., "effects":[{fx,start,end,track?,enabled?,label?, ...params}]}'),
         summary: z.string().optional().describe('short description of the change, shown in the history'),
+        force: z.boolean().optional().describe('keep unknown params, another lane or a transition off a cut (reported as warnings instead of errors)'),
         base_rev: baseRev,
       },
     },
-    safe(async ({ id, plan, summary, base_rev }: { id: string; plan: unknown; summary?: string; base_rev?: number | null }) => {
-      const r = await studio.setPlan(id, plan, summary, base_rev);
-      return json({ rev: r.rev, clips: r.plan.effects.length, ids: r.plan.effects.map((c) => c.id), warnings: r.warnings });
+    safe(async ({ id, plan, summary, force, base_rev }: { id: string; plan: unknown; summary?: string; force?: boolean; base_rev?: number | null }) => {
+      const checked = await checkWholePlan(studio, await studio.projects.resolve(id), plan, { force, media: await mediaRule(id) });
+      const r = await studio.setPlan(id, checked.plan, summary, base_rev);
+      return json({ rev: r.rev, clips: r.plan.effects.length, ids: r.plan.effects.map((c) => c.id), warnings: [...checked.warnings, ...r.warnings] });
     }),
   );
 
@@ -227,7 +275,7 @@ export function createMcpServer(studio: Studio): McpServer {
     snap: z.boolean().optional().describe('move a transition that is near but not on a cut exactly onto the nearest cut'),
   };
   const one = async (id: string, op: EditOp, o: { force?: boolean; snap?: boolean; base_rev?: number | null }) => {
-    const r = await applyEdits(studio, id, [op], { force: o.force, snap: o.snap, base_rev: o.base_rev });
+    const r = await applyEdits(studio, id, [op], { force: o.force, snap: o.snap, base_rev: o.base_rev, media: await mediaRule(id) });
     const clip = r.clips.find((c) => c.id === r.results[0]?.clipId) ?? null;
     return { clip, rev: r.rev ?? null, result: r.results[0] ?? null, warnings: r.warnings };
   };
@@ -281,7 +329,7 @@ export function createMcpServer(studio: Studio): McpServer {
       },
     },
     safe(async (a: { id: string; ops: unknown[]; dry_run?: boolean; force?: boolean; snap?: boolean; summary?: string; base_rev?: number | null }) =>
-      json(await applyEdits(studio, a.id, a.ops as EditOp[], { dry_run: a.dry_run, force: a.force, snap: a.snap, summary: a.summary, base_rev: a.base_rev })),
+      json(await applyEdits(studio, a.id, a.ops as EditOp[], { dry_run: a.dry_run, force: a.force, snap: a.snap, summary: a.summary, base_rev: a.base_rev, media: await mediaRule(a.id) })),
     ),
   );
 
@@ -506,7 +554,7 @@ export function createMcpServer(studio: Studio): McpServer {
         loudness: z.union([z.enum(['loud', 'social', 'reference']), z.number().max(0)]).optional().describe('loud = -10 LUFS, social = -12, reference = -14, or a LUFS number'),
         ceiling: z.number().max(0).optional().describe('true-peak ceiling in dBTP, e.g. -1'),
         music: z
-          .object({ file: z.string().describe('absolute path from list_music'), under_voice: z.number().optional().describe('LU under the voice (default 9)'), duck: z.number().optional(), carve: z.number().optional() })
+          .object({ file: z.string().describe('path from list_music, or of an audio file added with add_asset'), under_voice: z.number().optional().describe('LU under the voice (default 9)'), duck: z.number().optional(), carve: z.number().optional() })
           .passthrough()
           .nullable()
           .optional(),
@@ -516,6 +564,7 @@ export function createMcpServer(studio: Studio): McpServer {
     },
     safe(async (a: { id: string; base_rev?: number | null } & Record<string, unknown>) => {
       const { id, base_rev, ...settings } = a;
+      await inProject(id, settings, '');
       return json(await studio.setSettings(id, settings, base_rev));
     }),
   );
@@ -663,7 +712,7 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Correct the words',
       description: `Replace the corrected words captions read (words_out.json): [{w, s, e}] with s/e in ${TIME}. Use it to fix spelling or timing of captions.`,
-      inputSchema: { id: projectId, words: z.array(z.object({ w: z.string(), s: z.number(), e: z.number() }).passthrough()), base_rev: fileBaseRev('words') },
+      inputSchema: { id: projectId, words: z.array(z.object({ w: z.string().max(200), s: z.number(), e: z.number() }).passthrough()).max(200_000), base_rev: fileBaseRev('words') },
     },
     safe(async ({ id, words, base_rev }: { id: string; words: unknown[]; base_rev?: string | null }) => json(await studio.setWords(id, words, base_rev))),
   );
@@ -685,7 +734,9 @@ export function createMcpServer(studio: Studio): McpServer {
       },
     },
     safe(async ({ id, segments, fps, audio, base_rev, wait: w }: { id: string; segments: { start: number; end: number }[]; fps?: number; audio?: string; base_rev?: string | null; wait?: boolean }, extra) => {
-      const r = await studio.setEdl(id, { segments, ...(fps ? { fps } : {}), ...(audio ? { audio } : {}) }, base_rev);
+      const edl = { segments, ...(fps ? { fps } : {}), ...(audio ? { audio } : {}) };
+      await inProject(id, edl, 'edl');
+      const r = await studio.setEdl(id, edl, base_rev);
       return json({ edl: r.edl, job: jobView(await track(studio, r.job, extra, w)) });
     }),
   );
@@ -758,8 +809,8 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Add an image or clip to the project',
       description:
-        "Store a file in the project's assets from exactly one of: data (base64 or a data: url), url (http/https download) or path (a file on the server). " +
-        'name sets the file name and extension (images, videos, audio, .cube LUTs, fonts). Returns the path to use in media params (images, source, file) and how to use it.',
+        "Copy a file into the project's assets from exactly one of: data (base64 or a data: url, up to 40 MB), url (a public http/https download, up to 500 MB) or path (a file inside the media folders on the server). " +
+        'name sets the file name and extension (images, videos, audio, .cube LUTs, fonts). The original is never changed. Returns the path to use in media params (images, source, file) and how to use it.',
       inputSchema: {
         id: projectId,
         name: z.string().optional().describe('file name with extension, e.g. "logo.png"'),
@@ -768,7 +819,7 @@ export function createMcpServer(studio: Studio): McpServer {
         path: z.string().optional(),
       },
     },
-    safe(async ({ id, ...input }: { id: string; name?: string; data?: string; url?: string; path?: string }) => json(await addAsset(studio, id, input))),
+    safe(async ({ id, ...input }: { id: string; name?: string; data?: string; url?: string; path?: string }) => json(await addAsset(studio, id, input, { actor }))),
   );
 
   server.registerTool(
@@ -782,7 +833,7 @@ export function createMcpServer(studio: Studio): McpServer {
     },
     safe(async ({ id }: { id: string }) => json(await studio.listAssets(id))),
   );
-  registerMediaTools(server, studio, { safe: safe as never, json, projectId });
+  registerMediaTools(server, studio, { safe: safe as never, json, projectId, actor });
 
   server.registerTool(
     'export',
@@ -825,6 +876,7 @@ export function createMcpServer(studio: Studio): McpServer {
     },
     safe(async ({ jobId, wait: w }: { jobId: string; wait?: number }) => {
       let j = studio.job(jobId);
+      assertJobInScope(actor, j);
       if (w && j.state !== 'done' && j.state !== 'error') {
         await Promise.race([studio.jobs.wait(jobId), new Promise((r) => setTimeout(r, w * 1000))]);
         j = studio.job(jobId);
@@ -836,7 +888,10 @@ export function createMcpServer(studio: Studio): McpServer {
   server.registerTool(
     'cancel_job',
     { title: 'Cancel a job', description: 'Stop a queued or running job.', inputSchema: { jobId: z.string() } },
-    safe(async ({ jobId }: { jobId: string }) => json(studio.cancelJob(jobId))),
+    safe(async ({ jobId }: { jobId: string }) => {
+      assertJobInScope(actor, studio.job(jobId));
+      return json(studio.cancelJob(jobId));
+    }),
   );
 
   // ---------- versions ----------
@@ -924,24 +979,29 @@ export function createMcpServer(studio: Studio): McpServer {
   );
 
   // ---------- resources ----------
+  const scopedProjects = async () => (await studio.listProjects()).filter((p) => inScope(actor, p.id));
   const listProjects = async () => ({
-    resources: (await studio.listProjects()).map((p) => ({ uri: `project://${p.id}/plan`, name: `${p.name} plan`, mimeType: 'application/json' })),
+    resources: (await scopedProjects()).map((p) => ({ uri: `project://${p.id}/plan`, name: `${p.name} plan`, mimeType: 'application/json' })),
   });
   server.registerResource(
     'project-plan',
     new ResourceTemplate('project://{id}/plan', { list: listProjects }),
     { title: 'Project plan', description: 'plan.json of a project (clip times in edit-time seconds)', mimeType: 'application/json' },
-    async (uri, vars) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await studio.getPlan(String(vars.id)), null, 1) }] }),
+    async (uri, vars) => {
+      assertInScope(actor, String(vars.id));
+      return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await studio.getPlan(String(vars.id)), null, 1) }] };
+    },
   );
   server.registerResource(
     'project-transcript',
     new ResourceTemplate('project://{id}/transcript', {
       list: async () => ({
-        resources: (await studio.listProjects()).map((p) => ({ uri: `project://${p.id}/transcript`, name: `${p.name} transcript`, mimeType: 'text/plain' })),
+        resources: (await scopedProjects()).map((p) => ({ uri: `project://${p.id}/transcript`, name: `${p.name} transcript`, mimeType: 'text/plain' })),
       }),
     }),
     { title: 'Project transcript', description: 'Sentences with edit-time ranges, one per line', mimeType: 'text/plain' },
     async (uri, vars) => {
+      assertInScope(actor, String(vars.id));
       const t = await studio.getTranscript(String(vars.id));
       const text = t.sentences.map((s) => `[${s.s.toFixed(2)}-${s.e.toFixed(2)}] ${s.text}`).join('\n');
       return { contents: [{ uri: uri.href, mimeType: 'text/plain', text }] };
@@ -991,7 +1051,7 @@ export function createMcpServer(studio: Studio): McpServer {
 
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
-  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan',
+  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan',
   'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'list_rows', 'add_row', 'update_row', 'remove_row', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
   'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
   'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets', ...MEDIA_TOOL_NAMES,

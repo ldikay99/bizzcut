@@ -26,6 +26,21 @@ export interface Config {
   uploadMax: number;
   /** Unfinished uploads are deleted after this many hours without progress. */
   uploadTtlHours: number;
+  /** Projects MCP sessions may reach (REEL_MCP_PROJECTS: comma-separated ids; empty or "*" = every project of the owner). */
+  mcpProjects?: string;
+  /** MCP-only bearer tokens bound to projects (REEL_MCP_TOKENS: "token=id1,id2;token2=*"); they open /mcp and nothing else. */
+  mcpTokens?: Map<string, string>;
+}
+
+/** "tokA=proj-1,proj-2;tokB=*" -> token -> scope */
+export function parseMcpTokens(value: string | undefined): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const part of (value ?? '').split(';')) {
+    const i = part.indexOf('=');
+    const tok = (i >= 0 ? part.slice(0, i) : part).trim();
+    if (tok.length >= 16) out.set(tok, i >= 0 ? part.slice(i + 1).trim() : '*');
+  }
+  return out;
 }
 
 /** "20GB", "500 MB", "1073741824" -> bytes. */
@@ -80,6 +95,8 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     uploadRoot: path.resolve(env.UPLOAD_ROOT || path.join(mediaRoots[0]!, 'uploads')),
     uploadMax: parseSize(env.UPLOAD_MAX, 20 * 1024 ** 3),
     uploadTtlHours: Number(env.UPLOAD_TTL_HOURS || 24),
+    mcpProjects: env.REEL_MCP_PROJECTS || undefined,
+    mcpTokens: parseMcpTokens(env.REEL_MCP_TOKENS),
   };
   const merged = { ...cfg, ...overrides };
   // the default upload folder follows the media roots actually in use
