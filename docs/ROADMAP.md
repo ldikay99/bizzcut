@@ -15,7 +15,10 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - **Todo efecto en vivo**: lo que se ve en el reproductor (reproduciendo, adelantando, editando) es lo que sale en la
   exportación. Nunca depender de un cuadro renderizado en pausa para ver un efecto.
 - **El motor nunca borra nada solo**: las líneas de corte son sugerencias; borra el usuario o la IA por orden explícita.
-- **El original nunca se toca**: ningún corte, render, exportación ni herramienta escribe sobre el video original.
+- **El original nunca se modifica**: ningún corte, render, exportación ni herramienta escribe sobre el video original.
+  El archivo en la computadora del usuario nunca se toca (la subida es una copia). La copia subida al servidor sí se
+  puede borrar cuando el usuario borra el proyecto: va a la papelera 14 días y luego se elimina. Por MCP, borrar solo
+  manda la edición a la papelera; borrar la copia subida es una acción del usuario en el editor.
 - **MCP = solo edición del proyecto**: efectos, clips, parámetros, cortes, audio, subtítulos, versiones, assets del
   proyecto y sus exportaciones. Nunca la app, accesos, configuración fuera del proyecto, proyectos ajenos ni archivos
   del servidor.
