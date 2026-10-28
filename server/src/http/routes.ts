@@ -257,6 +257,22 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     async (req, reply) => reply.code(202).send(await studio.retryProject(P(req).id!)),
   );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/transcribe',
+      summary: 'Transcribe the voice (words with times, for the transcript, captions and pause cut lines)',
+      description:
+        'Starts a transcribe job (never automatic on import). The words fill in as pieces are decoded: project events ' +
+        'changed:"words", origin:"transcribe"; job progress is seconds of audio decoded. A project already transcribed ' +
+        'returns state "done" and no job.',
+      tags: ['projects'],
+      operationId: 'transcribeProject',
+      params: idParams,
+      responses: { 202: obj({ id: { type: 'string' }, job: { type: ['object', 'null'] }, state: { type: 'string', enum: ['running', 'done'] } }) },
+    },
+    async (req, reply) => reply.code(202).send(await studio.transcribeProject(P(req).id!)),
+  );
   const trashParams = { type: 'object', properties: { trashId: { type: 'string', description: 'trash entry id (t-...) or a project id (its newest entry)' } }, required: ['trashId'] };
   def(
     { method: 'GET', url: '/api/trash', summary: 'Recently deleted projects (purged 14 days after deletion)', tags: ['projects'], operationId: 'listTrash', responses: { 200: { type: 'array' } } },

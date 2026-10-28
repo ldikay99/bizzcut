@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/http/app.js';
 import { edlTimeline, wordsToEdit } from '../src/services/projects.js';
-import { cutLines, sameSegments, wordsPending } from '../src/services/studio.js';
+import { cutLines, sameSegments, scanPending, Studio, wordsPending } from '../src/services/studio.js';
+import { makeFixture, type Fixture } from './helpers.js';
 import { JobQueue } from '../src/services/jobs.js';
 import { EventBus } from '../src/services/events.js';
 
@@ -11,6 +16,9 @@ describe('words that arrive after the project opened', () => {
     expect(wordsPending({ transcript_state: 'done' })).toBe(false);
     expect(wordsPending({})).toBe(false); // analyses made before the words could come later
     expect(wordsPending(null)).toBe(false);
+    expect(scanPending({ scan_state: 'pending' })).toBe(true);
+    expect(scanPending({ scan_state: 'done' })).toBe(false);
+    expect(scanPending({ shots: [] })).toBe(false); // analyses made before the import was split
   });
 
   it('maps words to edit time before the first cut exists, through the timeline its edl will have', () => {
@@ -50,5 +58,47 @@ describe('transcribe jobs', () => {
     expect(q.get(words.id)!.state).toBe('running');
     release();
     expect((await q.wait(words.id)).state).toBe('done');
+  });
+});
+
+describe('transcription on demand', () => {
+  let fx: Fixture;
+  let studio: Studio;
+  let app: FastifyInstance;
+  let close: () => Promise<void>;
+  let id: string;
+  beforeEach(async () => {
+    fx = await makeFixture();
+    studio = new Studio(fx.cfg);
+    id = (await studio.projects.scan())[0]!.id;
+    ({ app, close } = await buildApp(studio));
+  });
+  afterEach(async () => {
+    await close();
+    await studio.close();
+    await fx.cleanup();
+  });
+  const analysis = (extra: Record<string, unknown>) =>
+    fs.writeFile(path.join(fx.dir, 'analysis.json'), JSON.stringify({ duration: 12.4, probe: { w: 540, h: 960, fps: 30, has_audio: true }, words: [], ...extra }));
+
+  it('is not started by opening a project, and a transcript already made is kept', async () => {
+    await analysis({ transcript_state: 'none', scan_state: 'done' });
+    await app.inject({ url: `/api/projects/${id}` });
+    expect(studio.jobs.list({ project: id }).filter((j) => j.kind === 'transcribe')).toEqual([]);
+    await analysis({ transcript_state: 'done', words: [{ w: 'hola', s: 0, e: 0.4 }] });
+    const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/transcribe` });
+    expect(r.statusCode).toBe(202);
+    expect(r.json()).toMatchObject({ state: 'done', job: null });
+  });
+
+  it('starts a transcribe job when asked; a silent video says so', async () => {
+    await analysis({ transcript_state: 'none', scan_state: 'done' });
+    const a = (await app.inject({ method: 'POST', url: `/api/projects/${id}/transcribe` })).json();
+    expect(a).toMatchObject({ state: 'running', job: { kind: 'transcribe' } });
+    await studio.jobs.wait(a.job.id);
+    await analysis({ probe: { has_audio: false } });
+    const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/transcribe` });
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error).toMatch(/no sound/);
   });
 });

@@ -102,8 +102,8 @@ export function createMcpServer(studio: Studio): McpServer {
       title: 'Open or create a project',
       description:
         'Open the project for a video file (absolute path) or a <stem>.studio folder. If the video has no project yet, one is created: ' +
-        'the engine analyses it and makes a first cut that keeps the whole video with the dead air marked (a job of seconds to a few minutes); ' +
-        'the words follow in a "transcribe" job while the project can already be edited (get_transcript fills in as they arrive). ' +
+        'the job takes a few seconds (the whole video becomes one piece and can be edited at once); reading the video (silences, shots, ' +
+        'cut lines with the dead air marked) and the first cut follow in background jobs, and the words only when asked for (transcribe). ' +
         'Returns the project id and, when created, a job id.',
       inputSchema: { source: z.string().describe('absolute path of the video file or of its .studio folder'), wait },
     },
@@ -159,6 +159,22 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
       const r = await studio.retryProject(id);
       return json({ id: r.id, job: jobView(await track(studio, r.job, extra, w)) });
+    }),
+  );
+
+  server.registerTool(
+    'transcribe',
+    {
+      title: 'Transcribe the voice',
+      description:
+        'Transcribe a project (words with times for get_transcript, captions and the pause cut lines). Not done on import: ' +
+        'call this before get_transcript / captions on a new project. The words fill in while it runs; a project already ' +
+        'transcribed returns state "done" at once.',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
+      const r = await studio.transcribeProject(id);
+      return json({ id: r.id, state: r.state, job: r.job ? jobView(await track(studio, r.job, extra, w)) : null });
     }),
   );
 
@@ -611,7 +627,7 @@ export function createMcpServer(studio: Studio): McpServer {
 
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
-  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
+  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
   'set_settings', 'list_effects', 'list_templates', 'apply_template', 'list_music', 'get_transcript', 'set_words', 'set_edl',
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',

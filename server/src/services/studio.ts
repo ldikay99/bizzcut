@@ -206,13 +206,12 @@ export class Studio {
       list.map(async (p) => {
         const active = this.jobs.list({ project: p.id, active: true });
         const analyzing = active.find((j) => j.kind === 'analyze') ?? null;
-        const cutting = active.find((j) => j.kind === 'cut') ?? null;
-        const job = analyzing ?? cutting;
+        const job = analyzing ?? active.find((j) => j.kind === 'scan') ?? active.find((j) => j.kind === 'cut') ?? null;
         const words = active.find((j) => j.kind === 'transcribe') ?? null;
         const fail = await readJson<FailStatus>(path.join(p.dir, FILES.status)).catch(() => undefined);
-        // editable once it has pieces: while the first cut is encoded the editor plays the source through them
-        const editable = p.hasCut || (!!cutting && !!(await statOrNull(path.join(p.dir, FILES.edl))));
-        const state: ProjectState = analyzing || (cutting && !editable) ? 'processing' : fail?.state === 'failed' ? 'failed' : editable ? 'ready' : 'incomplete';
+        // editable once it has pieces: the editor plays the source through them until (and while) a cut is encoded
+        const editable = p.hasCut || !!(await statOrNull(path.join(p.dir, FILES.edl)));
+        const state: ProjectState = analyzing ? 'processing' : fail?.state === 'failed' ? 'failed' : editable ? 'ready' : 'incomplete';
         return {
           ...p,
           state,
@@ -245,7 +244,7 @@ export class Studio {
       throw new HttpError(409, 'The original video of this project was moved or deleted, so it cannot be analysed again. Delete the project and upload the video again.');
     }
     const fail = await readJson<FailStatus>(path.join(ref.dir, FILES.status)).catch(() => undefined);
-    for (const j of this.jobs.list({ project: ref.id, active: true })) if (j.kind === 'analyze' || j.kind === 'transcribe' || j.kind === 'cut') this.jobs.cancel(j.id);
+    for (const j of this.jobs.list({ project: ref.id, active: true })) if (j.kind === 'analyze' || j.kind === 'scan' || j.kind === 'transcribe' || j.kind === 'cut') this.jobs.cancel(j.id);
     // an edl the server would refuse (the cause of old "invalid edl" failures) is rebuilt from the analysis
     const edl = await this.projects.readEdl(ref);
     if (edl && !checkEdl(edl).edl) await fs.rm(path.join(ref.dir, FILES.edl), { force: true });
@@ -316,23 +315,22 @@ export class Studio {
   async getProject(id: string) {
     const ref = await this.projects.resolve(id);
     const d = await this.projects.detail(ref);
-    this.resumeTranscript(ref, d.analysis);
+    this.resumeBackground(ref, d.analysis);
     return d;
   }
 
   /**
-   * Open a video or a project folder. A video without a project gets one: analyze, default cut (the
-   * suggested keep segments), empty plan - in one job that ends as soon as the project can be edited; the first cut
-   * is encoded and the words are decoded by jobs of their own.
+   * Open a video or a project folder. A video without a project gets one in a job of about a second: the file is
+   * probed, the whole video becomes the first piece and the plan is empty - the editor opens and plays the source.
+   * Reading it (playable copy, silences, shots, motion -> cut lines) and the first cut follow in background jobs; the
+   * words only when asked for (transcribe).
    */
   async openProject(source: string): Promise<{ id: string; created: boolean; job: JobInfo | null; project: Awaited<ReturnType<ProjectStore['summary']>> }> {
     const { ref, exists } = await this.projects.locate(source);
     const has = async (f: string) => !!(await statOrNull(path.join(ref.dir, f)));
     const ready = exists && (await has(FILES.analysis)) && ((await has(FILES.cut)) || (await has(FILES.edl)));
     if (ready) {
-      // the server stopped while the first cut was encoded: encode it again
-      const busy = this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'analyze' || j.kind === 'cut');
-      if (!(await has(FILES.cut)) && !busy && ref.source) this.startFirstCut(ref);
+      this.resumeBackground(ref, await this.projects.readAnalysis(ref));
       return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
     }
     if (!ref.source) throw new HttpError(400, 'project has no source video next to it; open the video file instead');
@@ -343,8 +341,8 @@ export class Studio {
   }
 
   /**
-   * Analysis + first cut. A failure is kept in status.json with a human reason (the project card shows it, with
-   * Retry and Delete) and becomes the job's error; the engine's own text goes to the job log.
+   * The import. A failure is kept in status.json with a human reason (the project card shows it, with Retry and
+   * Delete) and becomes the job's error; the engine's own text goes to the job log.
    */
   private async createJob(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean } = {}) {
     await this.clearFail(ref);
@@ -363,32 +361,70 @@ export class Studio {
 
   private async createSteps(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean }, at: (s: FailStage) => void) {
     if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
-    ctx.progress({ stage: 'analyze', msg: 'reading the video', fraction: 0 });
-    // the job ends as soon as the video can be edited: audio, silences, shots, motion and the cut lines. The first
-    // cut (a full encode: minutes for a long talk) and the words (a transcribe job) follow in jobs of their own, and
-    // meanwhile the editor plays the source through the pieces and fills the transcript in as it arrives
-    const a = await this.engine.run('analyze', [ref.source, '--transcript', 'later', ...(opts.force ? ['--force'] : [])], {
-      onEvent: phase(ctx, 0, 1),
-      signal: ctx.signal,
-    });
+    ctx.progress({ stage: 'analyze', msg: 'opening the video', fraction: 0 });
+    // nothing heavy before the editor opens: the probe only (an analysis made before stays as it is)
+    const a = await this.engine.run('analyze', [ref.source, '--probe-only', ...(opts.force ? ['--force'] : [])], { onEvent: phase(ctx, 0, 1), signal: ctx.signal });
     if (!a.ok) throw new Error(a.error ?? 'analyze failed');
     at('cut');
-    const edlFile = path.join(ref.dir, FILES.edl);
     const analysis = await this.projects.readAnalysis(ref);
-    if (!(await statOrNull(edlFile))) {
+    if (!(await statOrNull(path.join(ref.dir, FILES.edl)))) {
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
       const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
       await writeJsonAtomic(path.join(ref.dir, FILES.firstEdl), edl);
     }
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
     await this.projects.notifyMedia(ref, 'created');
-    const cut = this.startFirstCut(ref);
-    const words = wordsPending(analysis) ? this.startTranscript(ref) : null;
-    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}`, cut: cut.id, transcribe: words?.id ?? null };
+    const scan = scanPending(analysis) ? this.startScan(ref, opts.force) : null;
+    const cut = !scan && !(await statOrNull(path.join(ref.dir, FILES.cut))) ? this.startFirstCut(ref) : null;
+    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}`, scan: scan?.id ?? null, cut: cut?.id ?? null };
   }
 
-  /** The first cut of a new project, in the background. A failure is kept in status.json like an analysis failure
-   *  (the project card says "Cut failed" with Retry); a newer cut (the cut lines following the words) replaces it. */
+  /** Background work a project still needs after a server restart: reading the video, the first cut, words that were
+   *  being decoded - once per server run, so something that fails or was stopped is not started again on every refresh. */
+  private resumeBackground(ref: ProjectRef, analysis: Record<string, unknown> | null) {
+    if (!ref.source || !analysis) return;
+    const jobs = this.jobs.list({ project: ref.id });
+    const ran = (k: string) => jobs.some((j) => j.kind === k);
+    if (ran('analyze') && jobs.some((j) => j.kind === 'analyze' && (j.state === 'queued' || j.state === 'running'))) return;
+    if (scanPending(analysis)) {
+      if (!ran('scan')) this.startScan(ref);
+      return;
+    }
+    if (!ran('cut') && !ran('scan')) void statOrNull(path.join(ref.dir, FILES.cut)).then((st) => st || this.startFirstCut(ref));
+    if (analysis.transcript_state === 'running' && !ran('transcribe')) this.startTranscript(ref);
+  }
+
+  /** Read the video in the background: the playable copy first when the browser needs one (the editor refreshes as
+   *  soon as it exists), then audio, silences, shots and motion. Their cut lines replace the first (whole-video) piece
+   *  while nobody touched it, and then the first cut is encoded. Editing never waits for any of it. */
+  private startScan(ref: ProjectRef, force = false): JobInfo {
+    return this.jobs.submit({
+      kind: 'scan',
+      project: ref.id,
+      run: async (ctx) => {
+        ctx.progress({ stage: 'analyze', msg: 'reading the video', fraction: 0 });
+        try {
+          const r = await this.engine.run('analyze', [ref.source!, '--transcript', 'later', ...(force ? ['--force'] : [])], {
+            signal: ctx.signal,
+            onEvent: (ev) => (ev.event === 'proxy' ? void this.projects.notifyMedia(ref, 'media') : ctx.engineEvent(ev)),
+          });
+          if (!r.ok) throw new Error(r.error ?? 'analyze failed');
+        } catch (err) {
+          if (err instanceof EngineCanceled || ctx.signal.aborted) throw err;
+          const raw = (err as Error).message;
+          ctx.log(`failed while analyze: ${raw}`);
+          if (!(await statOrNull(ref.dir))?.isDirectory()) throw err;
+          throw new Error(await this.writeFail(ref, 'analyze', raw));
+        }
+        await this.projects.notifyMedia(ref, 'media');
+        const cut = (await this.followCutLines(ref)) ?? (!(await statOrNull(path.join(ref.dir, FILES.cut))) ? this.startFirstCut(ref) : null);
+        return { id: ref.id, cut: cut?.id ?? null };
+      },
+    });
+  }
+
+  /** The first cut, in the background (renders, drafts and exact frames read it; the editor plays the source until it
+   *  exists). A failure is kept in status.json like an analysis failure (Cut failed, Retry); a newer cut replaces it. */
   private startFirstCut(ref: ProjectRef): JobInfo {
     return this.jobs.submit({
       kind: 'cut',
@@ -407,24 +443,32 @@ export class Studio {
     });
   }
 
-  // ---------- transcript (in the background, after the project opened) ----------
+  // ---------- transcript (asked for, in the background) ----------
 
-  /** The words of a project whose analysis left them for later: a job of its own that edits and re-cuts never wait for. */
+  /** Transcribe a project's voice (the editor's Transcribe / Generate captions, the API, MCP): a job of its own that
+   *  edits and re-cuts never wait for; the words fill in as they are decoded. A transcript already made is kept. */
+  async transcribeProject(id: string): Promise<{ id: string; job: JobInfo | null; state: string }> {
+    const ref = await this.projects.resolve(id);
+    if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new HttpError(409, 'The original video of this project was moved or deleted, so it cannot be transcribed.');
+    const a = await this.projects.readAnalysis(ref);
+    if ((a?.probe as { has_audio?: boolean } | undefined)?.has_audio === false) throw new HttpError(409, 'This video has no sound to transcribe.');
+    if (a?.transcript_state === 'done' || (a && a.transcript_state === undefined && Array.isArray(a.words) && a.words.length)) {
+      return { id: ref.id, job: null, state: 'done' };
+    }
+    return { id: ref.id, job: this.startTranscript(ref), state: 'running' };
+  }
+
   private startTranscript(ref: ProjectRef): JobInfo {
     return this.jobs.submit({ kind: 'transcribe', project: ref.id, run: (ctx) => this.transcribeJob(ref, ctx) });
   }
 
-  /** A project opened whose words never finished (the server stopped while they were decoded): go on with them -
-   *  once per server run, so a transcription that fails or was stopped is not started again on every refresh. */
-  private resumeTranscript(ref: ProjectRef, analysis: Record<string, unknown> | null) {
-    if (!wordsPending(analysis) || !ref.source) return;
-    const jobs = this.jobs.list({ project: ref.id });
-    if (jobs.some((j) => j.kind === 'transcribe' || (j.kind === 'analyze' && (j.state === 'queued' || j.state === 'running')))) return;
-    this.startTranscript(ref);
-  }
-
   private async transcribeJob(ref: ProjectRef, ctx: JobContext) {
     if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
+    // the words need the silences and shots of the scan: wait for one that is running instead of reading twice
+    for (const j of this.jobs.list({ project: ref.id, active: true }).filter((x) => x.kind === 'scan')) {
+      ctx.progress({ stage: 'transcribe', msg: 'waiting for the video to be read', fraction: 0 });
+      await this.jobs.wait(j.id);
+    }
     ctx.progress({ stage: 'transcribe', msg: 'transcribing the voice', fraction: 0 });
     let pushed: Promise<unknown> = Promise.resolve();
     // engine progress is real: seconds of audio decoded out of the total; each "words" event = analysis.json rewritten
@@ -439,7 +483,7 @@ export class Studio {
     if (!r.ok) throw new Error(r.error ?? 'transcription failed');
     ctx.progress({ stage: 'transcribe', msg: 'words done', done: undefined, total: undefined, fraction: 1 });
     const words = await this.pushTranscript(ref, true);
-    const cut = await this.followWords(ref).catch((err) => (ctx.log(`cut lines: ${(err as Error).message}`), null));
+    const cut = await this.followCutLines(ref).catch((err) => (ctx.log(`cut lines: ${(err as Error).message}`), null));
     return { id: ref.id, words, language: r.result.language ?? null, cut: cut?.id ?? null };
   }
 
@@ -466,11 +510,11 @@ export class Studio {
   }
 
   /**
-   * With the words in, the proposed cut lines come from them (pauses between words, not only silences). The edl is
-   * replaced only while it is still the first cut nobody touched - and the whole video stays either way: the new
-   * pieces are only marked `suggested: "remove"`.
+   * New cut lines from the analysis: the silences once the video was read, the pauses between words once it was
+   * transcribed. The edl is replaced only while it is still the first cut nobody touched - and the whole video stays
+   * either way: the new pieces are only marked `suggested: "remove"`.
    */
-  private async followWords(ref: ProjectRef): Promise<JobInfo | null> {
+  private async followCutLines(ref: ProjectRef): Promise<JobInfo | null> {
     const firstFile = path.join(ref.dir, FILES.firstEdl);
     const [first, cur, analysis] = await Promise.all([readJson<Edl>(firstFile).catch(() => undefined), this.projects.readEdl(ref), this.projects.readAnalysis(ref)]);
     if (!first || !cur || !sameSegments(first.segments, cur.segments) || wordsPending(analysis)) return null;
@@ -829,9 +873,13 @@ export class Studio {
 
   private async requireCut(ref: ProjectRef): Promise<string> {
     const cut = path.join(ref.dir, FILES.cut);
-    // a cut on its way is enough: the job that reads it waits for the one that writes it
-    const coming = this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'cut' || j.kind === 'analyze');
-    if (!coming && !(await statOrNull(cut))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
+    // a cut on its way is enough (the job that reads it waits for the one that writes it); a project that has
+    // pieces but no cut yet gets it now - it is only made when something needs it or the video was read
+    if (await statOrNull(cut)) return cut;
+    const active = this.jobs.list({ project: ref.id, active: true });
+    if (active.some((j) => j.kind === 'cut' || j.kind === 'analyze')) return cut;
+    if (!ref.source || !(await this.projects.readEdl(ref))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
+    this.startFirstCut(ref);
     return cut;
   }
 
@@ -1118,9 +1166,14 @@ function phase(ctx: JobContext, lo: number, hi: number) {
   };
 }
 
-/** Is the analysis still waiting for (or receiving) its words? */
+/** Is the analysis receiving its words right now? */
 export function wordsPending(a: Record<string, unknown> | null | undefined): boolean {
   return a?.transcript_state === 'pending' || a?.transcript_state === 'running';
+}
+
+/** Was the video only probed so far (the import), its silences, shots and motion still to be read? */
+export function scanPending(a: Record<string, unknown> | null | undefined): boolean {
+  return a?.scan_state === 'pending';
 }
 
 /** The first cut of an analysis: nothing is removed automatically - the whole video stays, split at the analysis' cut
