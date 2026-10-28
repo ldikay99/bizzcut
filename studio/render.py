@@ -50,7 +50,8 @@ def load_plan(path_or_obj):
     plan = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
     plan = plan.get('effects', plan) if isinstance(plan, dict) else plan
     F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)
-    plan = [dict(d) for d in plan if str(d.get('enabled', True)).lower() not in ('false', '0', 'no')]
+    plan = [{k: v for k, v in d.items() if not k.startswith('_')}                 # '_' keys are UI-only (e.g. _label)
+            for d in plan if str(d.get('enabled', True)).lower() not in ('false', '0', 'no')]
     from .catalog import _category
     for d in plan:                                              # lane: explicit, else from the catalog category
         d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
@@ -132,7 +133,7 @@ class Scene:
         from .grade import apply
         s = int(self.trk['shot'][min(i, len(self.trk['shot']) - 1)]); return apply(rgb, self.grade['luts'][min(s, len(self.grade['luts']) - 1)], self.grade['sat'])
 
-    def ctx(self, i, fps, rgb=None, nat=None):
+    def ctx(self, i, fps, rgb=None, nat=None, matte=True):
         F = self.F
         if rgb is None: rgb, nat = self.frame(i)
         if rgb is None: return None
@@ -142,7 +143,8 @@ class Scene:
         gsm = cv2.resize(cv2.cvtColor(nat if nat is not None else rgb, cv2.COLOR_RGB2GRAY), self.gs, interpolation=cv2.INTER_AREA).astype(np.float32) * np.float32(1 / 255)
         conf = cv2.resize(np.asarray(self.conf[ci]), self.gs, interpolation=cv2.INTER_LINEAR).astype(np.float32) * np.float32(1 / 255)
         cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY, dst=self.buf.g)
-        c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
+        if matte: c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
+        else: self.m.fill(0); c.m = self.m                       # only colour filters active: no matte needed
         fxn, fyn, fwn = self.trk['face'][ci]; c.fx, c.fy, c.fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
         c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at
         return c
@@ -168,6 +170,13 @@ def _thumbs(src, n=10):
         if f is not None:
             h, w = f.shape[:2]; out.append(Image.fromarray(cv2.resize(f, (540, int(540 * h / w)), interpolation=cv2.INTER_AREA)))
     fr.close(); return out
+
+
+def _needs_matte(act):
+    """False when every active clip is an image filter that ignores the person matte (about half the frame cost)."""
+    try: from .filters import MATTE_FREE, needs_matte
+    except ImportError: return True
+    return any(f.name not in MATTE_FREE or needs_matte(f.name, f.o) for f in act)
 
 
 def apply_fx(c, fxs, t):
@@ -225,8 +234,9 @@ def _job(args):
         if t_first is None: t_first = time.perf_counter()
         if rgb is None: break
         t = i / fps
-        if any(f.start <= t < f.end for f in fxs):
-            c = sc.ctx(i, fps, rgb, nat); apply_fx(c, fxs, t); rgb = sc.to_u8(c.img)
+        act = [f for f in fxs if f.start <= t < f.end]
+        if act:
+            c = sc.ctx(i, fps, rgb, nat, matte=_needs_matte(act)); apply_fx(c, fxs, t); rgb = sc.to_u8(c.img)
         enc.stdin.write(memoryview(np.ascontiguousarray(rgb)))
     enc.stdin.close(); enc.wait()
     if os.environ.get('RS_DEBUG'): print(f'job {a}-{b}: init {t_setup0 - t0:.2f}s warm+seek {t_first - t_setup0:.2f}s frames {time.perf_counter() - t_first:.2f}s', flush=True)
@@ -264,7 +274,7 @@ def plan_jobs(n, fps, plan, workers, shot=None):
     return jobs, int(active.sum())
 
 
-VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'grade.py', 'track.py', 'common.py', 'matting.py', '../vendor/fx.py')
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', '../vendor/fx.py')
 AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py')
 _CODE_VER = {}
 def code_version(files=VIDEO_CODE):

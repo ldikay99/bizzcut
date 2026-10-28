@@ -1,0 +1,39 @@
+{
+  "name": "@reel-studio/server",
+  "version": "0.1.0",
+  "description": "Reel Studio server: REST API, jobs, media, WebSocket events, MCP connector and the reel CLI",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "bin": {
+    "reel": "./bin/reel.js"
+  },
+  "main": "./dist/main.js",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "smoke": "tsx scripts/smoke.ts",
+    "reel": "tsx src/cli/index.ts"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.3.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "chokidar": "^5.0.0",
+    "fastify": "^5.12.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0",
+    "ws": "^8.18.3"
+  }
+}

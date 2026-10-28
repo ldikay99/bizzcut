@@ -65,6 +65,12 @@ def _typed(key, d):
 
 
 def _category(name):
+    try:
+        from .catalog_specs import SPECS
+        s = SPECS.get(name)
+        if s and s.get('category') and s.get('track'): return s['category'], s['track']
+    except ImportError:
+        pass
     if name in TRANSITIONS: return 'transition', 'transitions'
     if name in CAMERA: return 'camera', 'camera'
     if name == 'captions': return 'captions', 'captions'
@@ -94,6 +100,9 @@ def build():
             for p in extra.get('params', []):                       # curated params refine the inferred ones
                 byk[p['key']] = {**byk.get(p['key'], {}), **p}
             spec.update({k: v for k, v in extra.items() if k != 'params'}); spec['params'] = list(byk.values())
+        for p in spec['params']:                                   # time lists move with their clip in the editor
+            if p['key'] in MULTI_TIME and p.get('type') != 'time': p.update(type='time', multiple=True, step=0.01)
+        spec['params'] = [p for p in spec['params'] if not p['key'].startswith('_')]
         effects.append(spec)
     templates = []
     try:

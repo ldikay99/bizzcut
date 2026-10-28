@@ -1,0 +1,73 @@
+{
+ "fps": 30.0,
+ "duration": 36.2333,
+ "segments": [
+  {
+   "src_start": 0.0,
+   "src_end": 6.8,
+   "out_start": 0.0,
+   "out_end": 6.8,
+   "frames": [
+    0,
+    204
+   ]
+  },
+  {
+   "src_start": 7.2333,
+   "src_end": 12.0,
+   "out_start": 6.8,
+   "out_end": 11.5667,
+   "frames": [
+    217,
+    360
+   ]
+  },
+  {
+   "src_start": 12.5,
+   "src_end": 17.6667,
+   "out_start": 11.5667,
+   "out_end": 16.7333,
+   "frames": [
+    375,
+    530
+   ]
+  },
+  {
+   "src_start": 17.9333,
+   "src_end": 22.2,
+   "out_start": 16.7333,
+   "out_end": 21.0,
+   "frames": [
+    538,
+    666
+   ]
+  },
+  {
+   "src_start": 23.0,
+   "src_end": 28.5333,
+   "out_start": 21.0,
+   "out_end": 26.5333,
+   "frames": [
+    690,
+    856
+   ]
+  },
+  {
+   "src_start": 28.8333,
+   "src_end": 38.5333,
+   "out_start": 26.5333,
+   "out_end": 36.2333,
+   "frames": [
+    865,
+    1156
+   ]
+  }
+ ],
+ "cuts": [
+  6.8,
+  11.5667,
+  16.7333,
+  21.0,
+  26.5333
+ ]
+}

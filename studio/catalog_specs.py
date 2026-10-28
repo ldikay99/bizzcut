@@ -1,0 +1,284 @@
+"""Curated catalog metadata (docs/CONTRACT.md EffectSpec) for every registered effect.
+
+SPECS[name] = {name, label, category, track, desc, default_duration, params:[{key, type, default, min, max, step,
+options, label, help, multiline}]}. Ranges and enums are hand-set from how each effect reads its params; `default`
+is what the effect uses when the key is missing, so a clip with no params renders exactly the defaults listed here.
+param types: int | float | text | color | enum | bool | time | media | words.
+"""
+from .common import fx
+
+F = fx()
+FONTS = ['montb', 'anton', 'inter', 'archivo', 'serif', 'didone', 'hand', 'mono']
+BASE_FONTS = ['bold', 'anton', 'serif', 'ui', 'uib', 'mont', 'montb', 'didone', 'didoneb', 'hand', 'mono']
+GRADES = ['moody', 'bw', 'warm', 'cool', 'pop']
+DIRS = ['left', 'right', 'up', 'down']
+
+
+def p(key, type, default=None, label=None, help=None, **kw):
+    d = {'key': key, 'type': type, 'default': default, 'label': label or key.replace('_', ' ').capitalize()}
+    if help: d['help'] = help
+    if type == 'text' and isinstance(default, str) and '|' in default: d.setdefault('multiline', True)
+    d.update(kw); return d
+
+
+def f(key, default, lo, hi, label=None, help=None, step=None):
+    return p(key, 'float', default, label, help, min=lo, max=hi, **({'step': step} if step else {}))
+
+
+def i(key, default, lo, hi, label=None, help=None):
+    return p(key, 'int', default, label, help, min=lo, max=hi)
+
+
+def e(key, default, options, label=None, help=None):
+    return p(key, 'enum', default, label, help, options=options)
+
+
+def t(key, default='', label=None, help=None, multiline=None):
+    d = p(key, 'text', default, label, help)
+    if multiline is not None: d['multiline'] = multiline
+    return d
+
+
+def col(key, default, label=None, help=None): return p(key, 'color', default, label, help)
+def b(key, default, label=None, help=None): return p(key, 'bool', default, label, help)
+def media(key='images', help='"@t" frames of this video, clip.mp4@t, or a folder; items separated by |'): return p(key, 'media', '', 'Images', help)
+def at(): return p('at', 'time', None, 'Cut at', 'edit time of the cut (default: the middle of the clip)')
+def lines(key='text', default='', label='Text', help='lines separated by |'): return p(key, 'text', default, label, help, multiline=True)
+def times(key, help): return p(key, 'text', '', key.capitalize(), help + ' (edit-time seconds separated by |)')
+
+
+MIX = [f('mix', 1.0, 0, 1, 'Strength', 'like the opacity of an adjustment layer', 0.05),
+       p('mix_end', 'float', None, 'Strength at end', 'optional: ramps from Strength at the start to this at the end', min=0, max=1, step=0.05),
+       f('fade_in', 0.0, 0, 5, 'Fade in (s)', step=0.05), f('fade_out', 0.0, 0, 5, 'Fade out (s)', step=0.05)]
+SKIN = f('protect_skin', 0.0, 0, 1, 'Protect skin', 'keep skin tones close to the original', 0.05)
+
+
+def S(name, label, category, track, desc, dur, params):
+    return {'name': name, 'label': label, 'category': category, 'track': track, 'desc': desc, 'default_duration': dur, 'params': params}
+
+
+def grade_spec(name, label, desc, params, dur=5.0):
+    return S(name, label, 'grade', 'grade', desc, dur, params + MIX)
+
+
+SPECS = {s['name']: s for s in [
+    # ---------- base: cards & motion ----------
+    S('noise', 'The Noise', 'cards', 'overlay', 'reels pile up behind your head, one every quarter second', 3.0, [media(), f('size', 0.34, 0.15, 0.6, 'Card size', 'fraction of the frame width')]),
+    S('lineup', 'The Lineup', 'cards', 'overlay', 'numbered tiles fan out in an arc above your head', 3.0, [lines('text', '|'.join(F.NAMES), 'Tiles')]),
+    S('orbit', 'Orbit', 'cards', 'overlay', 'your reels circle your head: in front at the bottom, behind you at the top', 3.0,
+      [media(), i('count', 6, 1, 12, 'Cards'), f('size', 0.2, 0.1, 0.35, 'Card size'), f('speed', 1.9, 0, 5, 'Speed', 'radians per second')]),
+    S('carousel-spin', 'Carousel Spin', 'cards', 'overlay', 'your reels spin around you in a 3D carousel, then slow to a stop', 3.0,
+      [media(), i('count', 8, 3, 12, 'Cards'), f('size', 0.3, 0.15, 0.45, 'Card size'), f('turns', 1.1, 0.2, 4, 'Turns')]),
+    S('phone-fan', 'Phone Fan', 'cards', 'overlay', 'your reels fan out like a hand of phones in front of you, under a two-line headline', 3.0,
+      [media(), lines('text', '22 effects.|zero editing apps.', 'Headline')]),
+    S('profile-wall', 'Profile Wall', 'cards', 'overlay', 'your profile grid fills the wall behind you while a counter ticks up', 3.0,
+      [media(), i('count', 197000, 0, 100000000, 'Count'), t('label', 'views', 'Swaps to'), t('name', 'yourhandle', 'Name'), t('sub', 'top reel', 'Subtitle')]),
+    S('place-in-grid', 'Place in Grid', 'cards', 'overlay', 'you shrink into the centre tile of your 3x3 profile grid while 8 reels pop in around you', 2.5,
+      [media(), lines('views', '2.4M|847K|1.2M|312K|3.4M|596K|268K|1.8M|3.1M', 'View counts')]),
+    S('broll-split', 'B-roll Split', 'cards', 'overlay', 'split screen: b-roll on top with a price-tag sticker, you on the bottom', 3.0,
+      [media(), t('text', '4 hrs  →  4 min', 'Sticker'), i('pick', 0, 0, 20, 'Image #')]),
+    S('check-pills', 'Check Pills', 'social', 'overlay', 'grid-paper room, your reels pinned behind you and blue pills that get clicked', 3.0,
+      [media(), lines('text', 'Hook|Captions|Cuts|B-roll', 'Pills'), t('handle', '@yourhandle', 'Board 1'), t('board', 'Reels  ·  22 effects', 'Board 2')]),
+    S('refs', 'References', 'cards', 'overlay', 'example cards pop into the empty space, or the video slides down under a panel of them', 2.5,
+      [media(), lines('labels', '', 'Labels'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
+       col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
+       f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height')]),
+    # ---------- base: camera ----------
+    S('lean-in', 'Lean In', 'camera', 'camera', 'a fast punch-in on one word', 1.0, [f('zoom', 1.45, 1, 2, 'Zoom'), f('speed', 0.18, 0.05, 3, 'Ease time (s)')]),
+    S('locked-on', 'Locked On', 'camera', 'camera', 'corner brackets snap onto your face and the camera follows you', 2.0, [t('text', 'LOCKED ON', 'Tag'), f('zoom', 1.35, 1, 2, 'Zoom')]),
+    S('slow-push', 'Slow Push', 'camera', 'camera', 'a slow cinematic push-in to your face, the room melting out of focus', 4.0, [f('zoom', 1.6, 1, 2, 'Zoom'), f('blur', 0.006, 0, 0.02, 'Background blur', step=0.001)]),
+    S('rabbit-hole', 'Rabbit Hole', 'camera', 'camera', 'the frame tunnels into itself, spinning', 2.5, [f('ratio', 0.62, 0.4, 0.85, 'Ratio'), f('speed', 0.8, 0, 3, 'Speed'), f('spin', 10, -45, 45, 'Spin (deg)')]),
+    S('over-the-shoulder-zoom', 'Over the Shoulder Zoom', 'camera', 'camera', 'the camera pushes into one corner, a glass graph pops beside your head, then the other corner with a second graph', 5.0,
+      [f('zoom', 2.0, 1.2, 2.5, 'Zoom'), lines('text', 'Views · this reel|Top reels · total', 'Graph labels'), t('to', '197K|672K', 'Graph values', 'two values separated by |')]),
+    # ---------- base: text ----------
+    S('backdrop-word', 'Backdrop Word', 'text', 'text', 'a giant word drops in behind you', 2.5, [t('text', 'STUDIO', 'Word'), e('font', 'bold', BASE_FONTS, 'Font'), col('color', '#F4E9D8', 'Colour')]),
+    S('spotlight', 'Spotlight', 'text', 'text', 'kill the lights, keep you lit (look=sparkle: golden rays and a gold word)', 3.0,
+      [t('text', '', 'Word'), e('look', '', ['', 'sparkle'], 'Look'), col('color', '#FFB7A5', 'Colour'), f('push', 1.1, 1, 1.5, 'Push-in'), e('font', 'serif', BASE_FONTS, 'Font')]),
+    S('kinetic', 'Kinetic Text', 'text', 'text', 'big words slam in behind the person, one line per spoken beat, tucked behind the head', 2.5,
+      [lines('text', 'BIG|IDEA'), times('times', 'when each line lands'), e('font', 'anton', BASE_FONTS, 'Font'), col('color', '#FFFAF0', 'Colour'), col('accent', '#FFD60A', 'Last line'),
+       f('overlap', 0.45, 0, 1.5, 'Tuck behind head', 'x face width')]),
+    S('headline-box', 'Headline Box', 'text', 'text', 'a punch-in with a clean two-line headline, the second line in a white box', 3.0, [lines('text', 'How I edit|my reels in minutes.'), f('zoom', 1.2, 1, 1.6, 'Zoom')]),
+    S('split-headline', 'Split Headline', 'text', 'text', 'a headline card slides down and pushes you into the bottom of the frame', 3.0,
+      [lines('text', 'Studio|edits my|reels.'), t('hl', 'edits', 'Highlighted word'), col('color', '#22C55E', 'Accent'), t('pill', 'in seconds →', 'Pill'),
+       f('height', 0.36, 0.2, 0.5, 'Card height'), f('push', 0.72, 0, 1, 'Push down')]),
+    S('led-sign', 'LED Sign', 'text', 'text', 'the lights drop and a glowing LED sign types itself out behind you', 3.0, [lines('text', 'STUDIO'), col('color', '#FF9230', 'Colour'), f('push', 1.08, 1, 1.4, 'Push-in')]),
+    S('red-collage', 'Red Collage', 'text', 'text', 'black and white you, a giant red word behind, kinetic type stacked beside you', 3.0,
+      [t('text', 'EDIT', 'Word'), lines('lines', 'ONE CLIP.|22 EFFECTS.|ZERO APPS.', 'Lines'), t('tag', 'REC  ·  RED COLLAGE', 'Tag'), col('color', '#EE2222', 'Colour')]),
+    S('pastel-word', 'Pastel Word', 'text', 'text', 'a soft lavender backdrop, a giant word behind you and a profile card that gets followed', 3.0,
+      [t('text', 'REELS', 'Word'), t('name', 'Your Name', 'Name'), t('handle', '@yourhandle  ·  ', 'Handle'), t('role', 'creator', 'Role')]),
+    S('cover-star', 'Cover Star', 'text', 'text', 'you become a magazine cover, the title behind your head (look=editorial: a fashion cover)', 3.0,
+      [t('text', 'VIBE', 'Title'), e('look', '', ['', 'editorial'], 'Look'), col('color', '#E82434', 'Colour'), col('accent', '#A8465E', 'Accent (editorial)'),
+       t('issue', 'THE CREATOR ISSUE  ·  2026', 'Issue line'), lines('lines', '22 effects|you can steal|no editor|needed', 'Cover lines'),
+       f('lines_y', 0.575, 0.3, 0.9, 'Lines height (editorial)'), lines('right', 'the art of the|effortless edit', 'Right lines (editorial)'), f('right_y', 0.715, 0.3, 0.95, 'Right height (editorial)')]),
+    S('reject-stamp', 'Reject Stamp', 'text', 'text', 'a big red stamp slams onto the screen', 1.5,
+      [t('text', 'REJECTED', 'Word'), col('color', '#D62828', 'Colour'), p('y', 'float', None, 'Height', 'fraction of the frame height (default under your chin)', min=0, max=1), f('angle', 12, -45, 45, 'Angle')]),
+    S('match-cut', 'Match Cut', 'text', 'text', 'news pages cut on one word, locked in place behind your head', 2.0, [t('text', 'Studio', 'Word'), col('color', '#D62828', 'Box colour')]),
+    S('headline-wall', 'Headline Wall', 'text', 'text', 'a wall of your reel headlines piles up behind your head, then your total views pop in front', 3.0,
+      [lines('text', 'Protect your personal data in 5 minutes::197K views|Easiest no-code scroll animation websites::124K views|How to make your resume stand out::83K views|'
+             'Same shot, two edits::61K views|The tool that halved my editing time::40K views|Automate your inbox in 10 minutes::38K views|'
+             'Protect your personal data on the internet::140K views', 'Headlines', 'title::views, separated by |'),
+       i('count', 13, 1, 30, 'Cards'), f('gap', 0.09, 0.02, 0.4, 'Gap (s)'), t('total', '672K', 'Total'), t('label', 'views from 7 reels', 'Total label')]),
+    S('comment-box', 'Comment Box', 'social', 'overlay', 'a comments sheet above your head types your word, posts it, gets a heart and your reply', 3.5,
+      [t('text', 'EFFECTS', 'Comment'), e('look', '', ['', 'bar'], 'Look'), t('handle', 'yourhandle', 'Handle'), t('reply', 'Sent you the pack', 'Reply'), t('chip', '22 effects', 'Chip')]),
+    # ---------- base: social / data ----------
+    S('the-bill', 'The Bill', 'social', 'overlay', 'prints every instruction like a ticket, into the wall above your head', 3.0,
+      [lines('text', 'ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take', 'Lines')]),
+    S('todo', 'To-Do', 'social', 'overlay', 'a checklist card beside your head that ticks off as you talk', 3.5,
+      [lines('text', 'record the clip|cut the dead air|post it', 'Items'), t('title', 'TO DO', 'Title'), times('ticks', 'when each item gets ticked')]),
+    S('checklist', 'Checklist', 'social', 'overlay', 'a task list builds under your chin: each step spins, then ticks green', 4.0,
+      [lines('text', 'Found your face::every frame|Cut you out of the room::matte|Put the text behind you::depth|Graded the colour::warm|Rendered in 4K::2160p', 'Rows', 'text::meta, separated by |'),
+       t('title', 'Editing your clip', 'Title')]),
+    S('tap', 'Follow Tap', 'social', 'overlay', 'a Follow button pops up and flips to Following', 2.0,
+      [p('at', 'time', None, 'Tap at', 'edit time of the tap (default 45% in)'), p('x', 'float', None, 'X', 'fraction of width', min=0, max=1), p('y', 'float', None, 'Y', 'fraction of height', min=0, max=1), col('color', '#7C5CFF', 'Following colour')]),
+    S('pause-point', 'Pause & Point', 'social', 'overlay', 'freeze the frame and point at something with a hand-drawn arrow', 2.0, [t('text', 'look here', 'Label'), col('color', '#FFD60A', 'Colour'), f('label_x', 0.72, 0.1, 0.9, 'Label X')]),
+    S('uninstall', 'Uninstall', 'social', 'overlay', 'a glitchy uninstall bar that breaks the frame apart', 2.0, [t('text', 'Uninstalling...', 'Label')]),
+    S('reel-frame', 'Reel Frame', 'social', 'overlay', 'your video shrinks into a reel card with like/comment/share icons', 2.5, [t('text', '@your.handle', 'Handle')]),
+    S('shortcut-rain', 'Shortcut Rain', 'motion', 'overlay', 'keyboard keys rain down behind you', 3.0, [lines('text', 'cmd|/|C|V|Z|esc|tab|shift|enter|opt', 'Keys'), i('count', 26, 4, 80, 'Keys falling')]),
+    S('countdown-flip', 'Countdown Flip', 'motion', 'overlay', 'a 3, 2, 1 flip clock above your head', 3.0, [i('from', 3, 1, 9, 'Count from')]),
+    S('scribble', 'Scribble', 'motion', 'overlay', 'marker doodles draw themselves around you', 2.5, [t('text', 'me!', 'Label'), col('color', '#FFD60A', 'Colour')]),
+    S('glass-widgets', 'Glass Widgets', 'social', 'overlay', 'frosted glass phone widgets and mini dashboards float around your head, with an Edited-by pill', 4.0,
+      [e('look', '', ['', 'simple'], 'Look'), e('grade', 'warm', GRADES + ['none'], 'Grade'), f('dark', 0.22, 0, 1, 'Glass darkness'), t('title', 'Studio', 'Tile title'), t('text', '38', 'Big number'),
+       lines('sub', 'effects|one clip', 'Tile lines'), t('name', 'Your Name', 'Name'), t('handle', '@yourhandle', 'Handle'), t('pill', 'Edited with |Studio', 'Pill (simple)', 'plain|bold parts'),
+       t('label', 'glass UI', 'Render label (simple)'), t('song', 'soft UI pops', 'Now playing'), t('day', 'WED', 'Day'), t('date', '21', 'Date'), t('event', 'Post 2 reels · tonight', 'Event')]),
+    S('apple-toggles', 'Settings Toggles', 'social', 'overlay', 'a phone settings card flips its switches on, one line at a time', 3.0,
+      [lines('text', 'One clip|Pick the effects|Zero editing apps', 'Rows'), e('pos', 'above', ['above', 'below'], 'Position'), times('ticks', 'when each switch flips (seconds into the clip)'),
+       col('color', '#34C759', 'On colour'), f('overlap', 0.08, -0.5, 1, 'Tuck behind head'), f('zoom', 1.12, 1, 1.5, 'Push-in')]),
+    S('tier-list', 'Tier List', 'social', 'overlay', 'a tier list drops in front of you and your pick flies into S tier', 3.0,
+      [t('title', 'best way to edit a reel?', 'Question'), t('item', 'Studio', 'Your pick'), lines('others', 'templates|timelines|apps|doing it by hand', 'Other tiers (B, C, D, F)')]),
+    S('messages', 'Messages', 'social', 'overlay', 'message notifications pop in one after another, creamy glass with a soft glow, stacking up', 3.0,
+      [lines('text', 'how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS', 'Messages'), t('title', 'Messages', 'App name'), f('y', 0.61, 0.2, 0.98, 'Bottom of stack')]),
+    S('liquid-glass-graph', 'Glass Graph', 'data', 'overlay', 'a liquid glass card floats under your chin while a graph climbs and the number counts up (look=bento: a dashboard)', 3.0,
+      [e('look', '', ['', 'bento'], 'Look'), t('text', 'RETENTION', 'Label'), t('from', '0', 'From'), t('to', '59%', 'To'), col('color', '#34D36E', 'Colour'),
+       t('donut', '29%::hook rate', 'Donut (bento)', 'value::label'), t('kpi', '672K::views · top 7 reels', 'KPI (bento)', 'value::label'), t('bars', '197|140|124|83|50::top reels · K views', 'Bars (bento)', 'values|...::label')]),
+    S('timeline', 'Timeline', 'data', 'overlay', 'a dark red cinematic grade with an editing timeline, a REC timecode and a glowing playhead', 3.0,
+      [e('look', '', ['', 'red'], 'Look'), col('color', '#FF342C', 'Colour'), t('tc', 'REC', 'Timecode label'), t('text', 'AUTO-EDIT', 'Title'), t('sub', 'timeline by Studio', 'Subtitle')]),
+    # ---------- base: grade-ish looks ----------
+    S('moody', 'Moody', 'grade', 'grade', 'a moody colour grade: darker, softer, teal shadows', 3.0, [e('grade', 'moody', GRADES, 'Grade')]),
+    S('swipe', 'Before / After Swipe', 'grade', 'overlay', 'a before and after slider that sweeps across you', 3.0, [e('grade', 'moody', GRADES, 'After grade')]),
+    S('dot-reveal', 'Dot Reveal', 'motion', 'overlay', 'your shot builds itself out of glowing dots, then snaps into the full picture', 2.0,
+      [col('color', '#FF8050', 'Dot colour'), col('bg', '#141416', 'Background'), f('cell', 0.017, 0.008, 0.05, 'Dot size', step=0.001)]),
+    # ---------- base transitions ----------
+    S('whip', 'Whip Pan', 'transition', 'transitions', 'whip-pan transition with motion blur across a cut', 0.3, [at(), e('dir', 'left', DIRS, 'Direction'), f('strength', 1.0, 0.2, 2, 'Strength')]),
+    S('zoom-blur', 'Zoom Blur', 'transition', 'transitions', 'punch-in zoom with radial blur through a cut', 0.3, [at(), f('amount', 0.45, 0.1, 1.2, 'Amount')]),
+    S('flash', 'Flash', 'transition', 'transitions', 'soft white flash on a cut', 0.25, [at(), f('amount', 0.85, 0.1, 1, 'Amount')]),
+    S('captions', 'Captions', 'captions', 'captions', 'short animated captions, the spoken word highlighted', 3.0,
+      [p('words', 'words', '', 'Words', 'JSON file of words in edit time [{w,s,e}] (words_out.json)'), i('max', 3, 1, 8, 'Words per chunk'), f('size', 0.074, 0.03, 0.14, 'Size', 'x frame width', 0.002),
+       f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight')]),
+
+    # ---------- filters (grade lane) ----------
+    grade_spec('adjust', 'Adjust', 'basic colour correction in one pass: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance',
+               [f('exposure', 0.0, -3, 3, 'Exposure (stops)', step=0.05), f('contrast', 0.0, -1, 1, 'Contrast', step=0.05), f('highlights', 0.0, -1, 1, 'Highlights', step=0.05),
+                f('shadows', 0.0, -1, 1, 'Shadows', step=0.05), f('whites', 0.0, -1, 1, 'Whites', step=0.05), f('blacks', 0.0, -1, 1, 'Blacks', step=0.05),
+                f('temperature', 0.0, -100, 100, 'Temperature', step=1), f('tint', 0.0, -100, 100, 'Tint', step=1), f('saturation', 1.0, 0, 2, 'Saturation', step=0.05),
+                f('vibrance', 0.0, -1, 1, 'Vibrance', step=0.05), SKIN]),
+    grade_spec('exposure', 'Exposure', 'brighten or darken in stops, with a soft highlight roll-off',
+               [f('stops', 0.5, -3, 3, 'Stops', step=0.05), b('soft_clip', True, 'Soft highlights', 'roll highlights off instead of clipping')]),
+    grade_spec('contrast', 'Contrast', 'an S-curve around a pivot: more punch (or flatter, negative)',
+               [f('amount', 0.25, -1, 1, 'Amount', step=0.05), f('pivot', 0.5, 0.1, 0.9, 'Pivot', 'the tone that stays put', 0.01)]),
+    grade_spec('saturation', 'Saturation / Vibrance', 'saturation and vibrance (vibrance lifts muted colours and spares skin)',
+               [f('saturation', 1.2, 0, 2, 'Saturation', step=0.05), f('vibrance', 0.0, -1, 1, 'Vibrance', step=0.05), SKIN]),
+    grade_spec('white-balance', 'Temperature / Tint', 'temperature (cool / warm) and tint (green / magenta)',
+               [f('temperature', 20, -100, 100, 'Temperature', step=1), f('tint', 0, -100, 100, 'Tint', step=1), SKIN]),
+    grade_spec('curves', 'Curves', 'tone curves: master and per-channel points, smooth monotone interpolation',
+               [t('master', '0,0 0.25,0.21 0.75,0.8 1,1', 'Master', 'points x,y (0-1 or 0-255) separated by spaces'), t('red', '', 'Red'), t('green', '', 'Green'), t('blue', '', 'Blue')]),
+    grade_spec('lut', 'LUT', 'apply a .cube colour LUT (3-D trilinear or 1-D)',
+               [p('file', 'media', '', 'LUT file', '.cube file (3-D or 1-D)', accept=['.cube']), f('intensity', 1.0, 0, 1, 'Intensity', step=0.05)]),
+    grade_spec('black-white', 'Black & White', 'black and white with a channel mixer, contrast and optional toning (sepia, selenium...)',
+               [f('red', 0.30, -1, 2, 'Red', step=0.01), f('green', 0.59, -1, 2, 'Green', step=0.01), f('blue', 0.11, -1, 2, 'Blue', step=0.01), f('contrast', 0.15, -1, 1, 'Contrast', step=0.05),
+                col('tone', '', 'Toning colour', 'empty = neutral; e.g. #C08850 sepia'), f('tone_amount', 0.35, 0, 1, 'Toning', step=0.05)]),
+    grade_spec('split-tone', 'Split Toning', 'tint the shadows and the highlights with two colours (teal / orange by default)',
+               [col('shadows', '#1F6F78', 'Shadows'), col('highlights', '#F0A35E', 'Highlights'), f('balance', 0.0, -1, 1, 'Balance', step=0.05), f('amount', 0.4, 0, 1, 'Amount', step=0.05),
+                f('protect_skin', 0.4, 0, 1, 'Protect skin', step=0.05)]),
+    grade_spec('film-look', 'Film Look', 'a finished film look in one clip: colour, grain and vignette (teal-orange, warm-film, faded, cool-chrome, noir)',
+               [e('look', 'teal-orange', ['teal-orange', 'warm-film', 'faded', 'cool-chrome', 'noir'], 'Look'),
+                p('grain', 'float', None, 'Grain', 'default: the look\'s own amount', min=0, max=1, step=0.05), p('vignette', 'float', None, 'Vignette', 'default: the look\'s own amount', min=0, max=1, step=0.05),
+                p('protect_skin', 'float', None, 'Protect skin', 'default 0.5 (0 for noir)', min=0, max=1, step=0.05)]),
+    grade_spec('vignette', 'Vignette', 'darken (or lighten) the edges of the frame; can follow the face',
+               [f('amount', 0.35, -1, 1, 'Amount', 'negative = lighten', 0.05), f('size', 0.75, 0.2, 1.5, 'Size', step=0.05), f('roundness', 0.0, 0, 1, 'Roundness', '0 = frame shape, 1 = circle', 0.05),
+                f('feather', 0.5, 0.05, 1, 'Feather', step=0.05), col('color', '#000000', 'Colour'), e('center', 'frame', ['frame', 'face'], 'Centre')]),
+    grade_spec('sharpen', 'Sharpen', 'unsharp mask on the brightness only (no colour fringes)',
+               [f('amount', 0.6, 0, 3, 'Amount', step=0.05), f('radius', 1.2, 0.4, 6, 'Radius (px at 1080)', step=0.1), f('threshold', 0.0, 0, 0.1, 'Threshold', 'leave flat areas alone', 0.005)]),
+    grade_spec('grain', 'Film Grain', 'film grain: mono or colour, sized and seeded, stronger in the mid-tones',
+               [f('amount', 0.35, 0, 1, 'Amount', step=0.05), f('size', 1.2, 0.5, 4, 'Size', step=0.1), f('chroma', 0.0, 0, 1, 'Colour grain', step=0.05), i('seed', 0, 0, 9999, 'Seed'),
+                b('animated', True, 'Animated', 'new grain every frame (off = static)')]),
+    grade_spec('blur', 'Blur', 'blur the frame: gaussian, tilt-shift (a sharp band), or background (portrait mode, you stay sharp)',
+               [e('mode', 'gaussian', ['gaussian', 'tilt', 'background'], 'Mode'), f('radius', 12, 0.5, 80, 'Radius (px at 1080)', step=0.5), f('focus', 0.45, 0, 1, 'Focus height (tilt)', step=0.01),
+                f('band', 0.22, 0.02, 0.8, 'Sharp band (tilt)', step=0.01), f('feather', 0.18, 0.02, 0.5, 'Feather (tilt)', step=0.01), f('angle', 0, -45, 45, 'Angle (tilt)', step=1)]),
+
+    # ---------- motion graphics ----------
+    S('text', 'Animated Text', 'text', 'text', 'animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes', 3.0,
+      [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade'], 'Animation'),
+       e('out', 'fade', ['fade', 'slide', 'pop', 'glitch', 'none'], 'Exit'), f('out_time', 0.24, 0.05, 1, 'Exit time (s)'),
+       e('font', 'montb', FONTS, 'Font'), f('size', 0.095, 0.03, 0.3, 'Size', 'x frame width', 0.005), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
+       col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent', 'highlight box / caret / reveal bar'), col('hl_text', '#121214', 'Highlighted word colour'), f('stroke', 0.0, 0, 0.12, 'Outline', 'x size', 0.01),
+       e('bg', 'none', ['none', 'box', 'pill'], 'Line boxes'), col('bg_color', '#101012', 'Box colour'), f('bg_opacity', 0.92, 0, 1, 'Box opacity', step=0.05),
+       e('pos', 'auto', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'Position'), f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01),
+       b('behind', False, 'Behind me', 'tuck the text behind the person'), times('times', 'when each word lands / is highlighted'), f('speed', 0, 0, 10, 'Word span (s)', '0 = auto'),
+       f('cps', 0, 0, 60, 'Typing speed (chars/s)', '0 = auto')]),
+    S('lower-third', 'Lower Third', 'text', 'text', 'name and role title slides in at the bottom: clean, bar, glass or bold style', 4.0,
+      [t('name', 'Your Name', 'Name'), t('title', 'Creator · Studio', 'Role'), e('style', 'clean', ['clean', 'bar', 'glass', 'bold'], 'Style'), col('accent', '#FFD60A', 'Accent'),
+       e('side', 'left', ['left', 'right'], 'Side'), f('y', 0.80, 0.5, 0.95, 'Height', step=0.01)]),
+    S('counter', 'Number Counter', 'data', 'text', 'a number counts up (or down) with a punch at the end: big, pill or rolling odometer digits', 3.0,
+      [t('from', '0', 'From'), t('to', '10K', 'To', 'e.g. 250K, $1.2M, 97%, 4.8'), t('prefix', '', 'Prefix', 'e.g. $ (taken from "To" when written there)'), t('caption', '', 'Caption'),
+       e('style', 'big', ['big', 'pill', 'roll'], 'Style'), e('font', 'anton', FONTS, 'Font'), p('size', 'float', None, 'Size', 'x frame width (default 0.24 big, 0.13 pill/roll)', min=0.04, max=0.4, step=0.01),
+       col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent'), f('count_for', 0, 0, 10, 'Count time (s)', '0 = auto'), f('delay', 0.15, 0, 3, 'Delay (s)'),
+       e('ease', 'out', ['out', 'inout', 'linear'], 'Easing'), b('separator', True, 'Thousands separator'), b('panel', True, 'Dark panel (roll)'),
+       p('behind', 'bool', None, 'Behind me', 'default: on for big, off otherwise'),
+       e('pos', 'auto', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'Position'), f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01)]),
+    S('progress-bar', 'Progress Bar', 'motion', 'overlay', 'a thin progress bar (or chapter segments) fills along the top or bottom of the frame', 10.0,
+      [e('pos', 'bottom', ['bottom', 'top'], 'Position'), e('style', 'bar', ['bar', 'segments'], 'Style'), i('segments', 4, 1, 12, 'Segments'), f('height', 10, 2, 40, 'Height (px at 1080)', step=1),
+       f('margin', 0, 0, 80, 'Margin (px at 1080)', step=1), col('color', '#FFD60A', 'Fill'), col('track_color', '#FFFFFF', 'Track'), f('track_opacity', 0.28, 0, 1, 'Track opacity', step=0.05),
+       b('rounded', True, 'Rounded'), b('knob', False, 'Knob'), p('from', 'time', None, 'Starts at', 'progress 0 at this edit time (default: clip start)'), p('to', 'time', None, 'Ends at', 'progress 100% at this edit time (default: clip end)')]),
+    S('sticker', 'Hand-drawn Sticker', 'social', 'overlay', 'a hand-drawn doodle or illustration (check, arrow, star, hard hat, calendar, warning...) draws itself on next to you', 2.0,
+      [e('icon', 'star', ['check', 'cross', 'arrow', 'circle', 'underline', 'scribble', 'pow', 'star', 'sparkle', 'heart', 'bubble', 'hardhat', 'calendar', 'clock', 'coin',
+                          'cash', 'warning', 'tools', 'bulb', 'question'], 'Drawing'),
+       e('anim', 'draw', ['draw', 'pop', 'bounce', 'float', 'wiggle', 'burst'], 'Animation', 'draw = the lines draw themselves on, then the colour fills in'),
+       f('draw_time', 0.55, 0.1, 3, 'Draw time (s)'), p('color', 'color', None, 'Colour', 'line doodles: the marker colour; illustrations: the main fill'),
+       t('text', '', 'Text', 'words in the speech bubble / day on the calendar'),
+       f('size', 0.2, 0.05, 0.6, 'Size', 'x frame width', 0.01), f('angle', -6, -45, 45, 'Angle'),
+       e('anchor', 'face-right', ['face-right', 'face-left', 'above-head', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center', 'custom'], 'Position'),
+       f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01),
+       p('outline', 'bool', None, 'White rim', 'default: on for illustrations, off for line doodles'), b('behind', False, 'Behind me'),
+       b('boil', False, 'Boil', 'the line redraws itself a few times a second, like hand-drawn animation'),
+       i('count', 9, 1, 40, 'Count (burst)'), i('seed', 3, 0, 9999, 'Seed (burst)')]),
+    S('callout', 'Callout', 'motion', 'overlay', 'a circle, arrow, box or corner brackets draw themselves around your face (or a point), with a label', 2.5,
+      [e('shape', 'circle', ['circle', 'arrow', 'underline', 'box', 'brackets'], 'Shape'), e('style', 'clean', ['clean', 'marker'], 'Style', 'marker = hand-drawn, variable-width line'), t('text', 'this', 'Label'),
+       e('target', 'face', ['face', 'point'], 'Target'), f('x', 0.5, 0, 1, 'X (point)', step=0.01), f('y', 0.5, 0, 1, 'Y (point)', step=0.01), f('size', 1.0, 0.4, 3, 'Size', step=0.05),
+       col('color', '#FFD60A', 'Colour'), f('width', 9, 2, 30, 'Line width (px at 1080)', step=1), e('label_side', 'auto', ['auto', 'left', 'right', 'top'], 'Label side'),
+       p('arrow', 'bool', None, 'Arrow to label', 'default: on for circle')]),
+    S('highlight-box', 'Highlight Box', 'motion', 'overlay', 'for screen recordings: dim everything except a box, or outline / highlighter-mark it, with an optional zoom', 3.0,
+      [e('style', 'spotlight', ['spotlight', 'outline', 'marker'], 'Style'), f('x', 0.08, 0, 1, 'Left', step=0.005), f('y', 0.38, 0, 1, 'Top', step=0.005), f('w', 0.84, 0.02, 1, 'Width', step=0.005),
+       f('h', 0.14, 0.01, 1, 'Height', step=0.005), col('color', '#FFD60A', 'Colour'), f('dim', 0.62, 0, 1, 'Dim outside', step=0.05), f('zoom', 1.0, 1, 3, 'Zoom in', step=0.05),
+       f('pad', 12, 0, 80, 'Padding (px at 1080)'), f('radius', 22, 0, 120, 'Corner radius (px at 1080)'), f('width', 6, 2, 24, 'Line width (px at 1080)'), t('text', '', 'Label')]),
+    S('split-screen', 'Split Screen', 'cards', 'overlay', 'split screen: a reference (photo, frame or live clip) and you, top/bottom or side by side', 3.0,
+      [media(), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
+       f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #'),
+       f('zoom', 1.15, 1, 2, 'Zoom on me', step=0.05), lines('labels', '', 'Labels', 'reference|me'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
+       col('bg', '#0C0C0E', 'Background')]),
+    S('zoom-point', 'Zoom to Point', 'camera', 'camera', 'push in on a point (or your face), hold, and ease back out', 2.0,
+      [f('zoom', 1.6, 1, 4, 'Zoom', step=0.05), e('target', 'point', ['point', 'face'], 'Target'), f('x', 0.5, 0, 1, 'X', step=0.01), f('y', 0.5, 0, 1, 'Y', step=0.01),
+       f('in', 0.45, 0, 3, 'Ease in (s)'), f('out', 0.45, 0, 3, 'Ease out (s)', '0 = stay zoomed'), e('ease', 'smooth', ['smooth', 'snap', 'linear'], 'Easing')]),
+    S('shake', 'Camera Shake', 'camera', 'camera', 'camera shake: handheld wobble or an impact jolt that decays', 0.8,
+      [f('amount', 18, 0, 80, 'Amount (px at 1080)'), f('freq', 9.0, 1, 30, 'Frequency (Hz)'), f('rotation', 1.2, 0, 8, 'Rotation (deg)'), e('decay', 'out', ['out', 'none'], 'Decay'),
+       f('decay_rate', 3.0, 0.5, 12, 'Decay speed'), i('seed', 1, 0, 9999, 'Seed')]),
+    S('glitch', 'Glitch', 'motion', 'camera', 'digital glitch: RGB split, displaced slices and scanlines (with `at`, it spikes on a cut)', 0.6,
+      [f('amount', 0.7, 0, 1, 'Amount', step=0.05), f('rgb', 14, 0, 60, 'RGB split (px at 1080)'), i('blocks', 6, 0, 30, 'Slices'), f('rate', 3.0, 0.2, 30, 'Bursts per second'),
+       b('scanlines', True, 'Scanlines'), p('at', 'time', None, 'Spike at', 'optional: peak at this edit time (use across a cut)'), i('seed', 0, 0, 9999, 'Seed')]),
+    S('push-transition', 'Push', 'transition', 'transitions', 'push: the next shot pushes the current one out of frame, with motion blur', 0.5,
+      [at(), e('dir', 'left', DIRS, 'Direction'), f('blur', 1.0, 0, 2, 'Motion blur', step=0.05)]),
+    S('slide', 'Slide', 'transition', 'transitions', 'slide: the next shot slides in over the current one, with a soft edge shadow', 0.5,
+      [at(), e('dir', 'left', DIRS, 'Direction'), f('blur', 1.0, 0, 2, 'Motion blur', step=0.05)]),
+    S('spin', 'Spin', 'transition', 'transitions', 'spin: the shot whirls into the next one through the cut, with rotational blur', 0.6,
+      [at(), f('angle', 180, 30, 720, 'Rotation (deg)', step=5), e('dir', 'cw', ['cw', 'ccw'], 'Direction'), f('blur', 1.0, 0, 2, 'Motion blur', step=0.05)]),
+    S('dissolve', 'Dissolve', 'transition', 'transitions', 'cross-dissolve between the two shots of a cut', 0.5, [at()]),
+    S('light-leak', 'Light Leak', 'transition', 'transitions', 'a film light leak washes over the cut (warm, golden, pink, cool or rainbow)', 0.8,
+      [at(), e('style', 'warm', ['warm', 'golden', 'pink', 'cool', 'rainbow'], 'Style'), f('amount', 0.75, 0, 1, 'Amount', step=0.05), i('seed', 4, 0, 9999, 'Seed')]),
+    S('flare', 'Lens Flare', 'transition', 'transitions', 'an anamorphic lens flare streaks across the frame on the cut', 0.7,
+      [at(), col('color', '#78BEFF', 'Streak colour'), f('amount', 1.0, 0, 1.5, 'Amount', step=0.05), f('y', 0.38, 0, 1, 'Height', step=0.01)]),
+]}
+
+
+def missing():
+    """Registered effects without a curated spec (should be empty; the test checks it)."""
+    from . import effects_pro  # noqa: F401  (registers everything)
+    return sorted(set(F.EFFECTS) - set(SPECS))

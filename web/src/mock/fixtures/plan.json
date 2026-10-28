@@ -1,0 +1,176 @@
+{
+ "grade": "creator",
+ "sfx": true,
+ "effects": [
+  {
+   "fx": "lean-in",
+   "start": 5.9,
+   "end": 6.8,
+   "zoom": "1.3"
+  },
+  {
+   "fx": "lean-in",
+   "start": 11.6,
+   "end": 16.73,
+   "zoom": "1.2",
+   "speed": "5.0"
+  },
+  {
+   "fx": "lean-in",
+   "start": 21.05,
+   "end": 22.35,
+   "zoom": "1.3"
+  },
+  {
+   "fx": "orbit",
+   "start": 0.0,
+   "end": 3.0,
+   "images": "@7.6|@12.4|@17.6|@22.4|@27.6|@14.2",
+   "count": "6",
+   "size": "0.17",
+   "speed": "1.7"
+  },
+  {
+   "fx": "captions",
+   "start": 0.0,
+   "end": 3.0,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "refs",
+   "start": 3.0,
+   "end": 4.9,
+   "mode": "push",
+   "live": "1",
+   "title": "It's never one big thing",
+   "images": "@7.6|@12.4|@17.6|@22.4",
+   "labels": "Delays|Redesigns|Rush buys|Rushed bids"
+  },
+  {
+   "fx": "captions",
+   "start": 4.9,
+   "end": 6.8,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "captions",
+   "start": 6.95,
+   "end": 9.3,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "kinetic",
+   "start": 9.3,
+   "end": 11.5,
+   "text": "EVERY DAY|COSTS MONEY",
+   "times": "9.39|10.63"
+  },
+  {
+   "fx": "messages",
+   "start": 12.1,
+   "end": 15.2,
+   "title": "Jobsite chat",
+   "y": "0.97",
+   "text": "Architect: revised layout attached|Super: we already framed that wall|Owner: can we still change it?"
+  },
+  {
+   "fx": "captions",
+   "start": 15.25,
+   "end": 16.73,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "captions",
+   "start": 16.8,
+   "end": 18.4,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "messages",
+   "start": 18.4,
+   "end": 20.95,
+   "title": "Supplier",
+   "y": "0.42",
+   "text": "Rush order? That's extra.|Prices went up since your quote|Backordered. Ships next month"
+  },
+  {
+   "fx": "captions",
+   "start": 21.05,
+   "end": 22.35,
+   "words": "C:/Users/Jonathan Paredes/videos/bruto.proxy.studio/words_out.json"
+  },
+  {
+   "fx": "split-headline",
+   "start": 22.35,
+   "end": 26.45,
+   "text": "Rushed bid =|lost job or|wrong price.",
+   "hl": "wrong",
+   "pill": "Same with bids"
+  },
+  {
+   "fx": "spotlight",
+   "start": 26.7,
+   "end": 27.75,
+   "text": "MY TIP"
+  },
+  {
+   "fx": "todo",
+   "start": 27.8,
+   "end": 35.6,
+   "title": "My tip",
+   "text": "Decide early|Order long-lead items|Get changes in writing",
+   "ticks": "28.5|31.0|35.25"
+  },
+  {
+   "fx": "tap",
+   "start": 35.3,
+   "end": 36.23,
+   "at": "35.70"
+  },
+  {
+   "fx": "whip",
+   "start": 6.69,
+   "end": 6.91,
+   "at": "6.80",
+   "dir": "left",
+   "strength": "0.7"
+  },
+  {
+   "fx": "zoom-blur",
+   "start": 11.46,
+   "end": 11.67,
+   "at": "11.5667",
+   "amount": "0.3"
+  },
+  {
+   "fx": "whip",
+   "start": 16.63,
+   "end": 16.84,
+   "at": "16.7333",
+   "dir": "right",
+   "strength": "0.7"
+  },
+  {
+   "fx": "zoom-blur",
+   "start": 20.9,
+   "end": 21.1,
+   "at": "21.0",
+   "amount": "0.3"
+  },
+  {
+   "fx": "flash",
+   "start": 26.43,
+   "end": 26.64,
+   "at": "26.5333",
+   "amount": "0.7"
+  }
+ ],
+ "music": {
+  "file": "C:/Users/Jonathan Paredes/reel-studio/library/music/mixkit/452-playboi.mp3",
+  "under_voice": 9,
+  "duck": 4,
+  "carve": 4
+ },
+ "loudness": "loud",
+ "ceiling": -1.0
+}

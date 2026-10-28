@@ -149,9 +149,14 @@ def comp(c, layer, x, y, alpha=1.0, behind=False, guard=False):
 def place(c, im, cx, cy, scale=1.0, rot=0.0, alpha=1.0, behind=False, guard=False):
     """Draw a PIL image centred on (cx, cy), scaled and rotated (degrees, counter-clockwise)."""
     if scale <= 0.01 or alpha <= 0: return
+    if abs(rot) > 0.05:   # reel-studio: scale + rotate in one OpenCV warp on the uint8 array (~20x faster than PIL resize + rotate)
+        a = np.asarray(im if im.mode == 'RGBA' else im.convert('RGBA')); h, w = a.shape[:2]; r = math.radians(rot)
+        cs, sn = abs(math.cos(r)) * scale, abs(math.sin(r)) * scale; nw, nh = int(w * cs + h * sn) + 2, int(w * sn + h * cs) + 2
+        M = cv2.getRotationMatrix2D((w / 2, h / 2), rot, scale); M[0, 2] += nw / 2 - w / 2; M[1, 2] += nh / 2 - h / 2
+        a = cv2.warpAffine(a, M, (nw, nh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
+        comp(c, a, cx - nw / 2, cy - nh / 2, alpha, behind, guard); return
     if abs(scale - 1) > 0.005:
         im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.BILINEAR)
-    if abs(rot) > 0.05: im = im.rotate(rot, Image.BICUBIC, expand=True)
     comp(c, im, cx - im.width / 2, cy - im.height / 2, alpha, behind, guard)
 
 
@@ -348,7 +353,7 @@ def fx_spotlight(c, e):
 
 @effect('the-bill', 'prints every instruction like a ticket, into the wall above your head')
 def fx_bill(c, e):
-    lines = e.o.get('text', 'ORDER #1021|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 prompt').split('|')
+    lines = e.o.get('text', 'ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take').split('|')
     def build():
         pw = int(c.W * 0.5); lh = int(pw * 0.085); pad = int(pw * 0.08)
         h = pad * 2 + lh * (len(lines) + 1)
@@ -675,7 +680,7 @@ def fx_cover_star(c, e):
     mast = cached(e, 'm', lambda: fit_text(title, c.W * 0.92, 'bold', 600, fill=col))
     mast_h = min(mast.height, c.H * 0.24)
     place(c, mast, c.W / 2, c.H * 0.035 + mast_h / 2 - (1 - k) * mast_h, mast_h / mast.height, 0, al * k, behind=True)
-    iss = cached(e, 'i', lambda: text_img(e.o.get('issue', 'THE AI ISSUE  ·  2026'), c.W * 0.025, 'mono', (255, 255, 255), shadow=3))
+    iss = cached(e, 'i', lambda: text_img(e.o.get('issue', 'THE CREATOR ISSUE  ·  2026'), c.W * 0.025, 'mono', (255, 255, 255), shadow=3))
     place(c, iss, c.W / 2, c.H * 0.03, alpha=al * k, behind=True)
     lines = e.o.get('lines', '22 effects|you can steal|no editor|needed').split('|')
     y = c.H * 0.5
@@ -726,8 +731,8 @@ GREEN, BLUE, PURPLE, ORANGE, RED = (34, 197, 94), (10, 132, 255), (124, 92, 255)
 
 def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=240, dark=0.0, liquid=True):
     """A glass panel made from whatever sits behind it. liquid=True (default since 27 Oct 2026) is see-through liquid
-    glass after liquid-glass-js (MIT, dashersw): light blur, refraction bending the room at the rim, a red/blue fringe
-    (after React Bits' GlassSurface) and a specular edge lit from the top-left. liquid=False is the old frosted card."""
+    glass: light blur, refraction bending the room at the rim (rounded-rect SDF, offset along the normal), a red/blue
+    fringe and a specular edge lit from the top-left. liquid=False is the old frosted card."""
     w, h = int(w), int(h); blur = blur or max(8, c.W // 40); x0, y0 = int(cx - w / 2), int(cy - h / 2)
     if not liquid:
         pad = blur * 2
@@ -897,7 +902,7 @@ def fx_split_headline(c, e):
             x += f.getlength(' ') + (S * 0.12 if core == hl else 0)
     d.rectangle([0, ch - max(5, W // 180), W, ch], fill=col + (255,))
     comp(c, lay, 0, top - ch)
-    pt = text_img(e.o.get('pill', 'in seconds ↗'), W * 0.034, 'uib', (255, 255, 255))
+    pt = text_img(e.o.get('pill', 'in seconds →'), W * 0.034, 'uib', (255, 255, 255))
     pill = rrect(pt.width + W * 0.02, pt.height * 0.95, pt.height * 0.47, col + (255,)); pill.alpha_composite(pt, (int(W * 0.01), int(-pt.height * 0.025)))
     place(c, shadowed(pill, 10, 4, 80), W * 0.93 - pill.width / 2, top + pill.height * 0.95, 0.6 + 0.4 * pop(c, 0.62), 0, clamp((c.lt - 0.62) / 0.1) * k, guard=True)
 
@@ -1194,8 +1199,8 @@ def rich(parts, size, kind, base, accent, accent_kind=None, shadow=0):
 def fx_headline_wall(c, e):
     W, H = c.W, c.H; u = W / 1080; al = fade(c, e)
     items = [x.split('::') for x in e.o.get('text', 'Protect your personal data in 5 minutes::197K views|Easiest no-code scroll animation websites::124K views|'
-                                         'How to make your resume stand out::83K views|Same prompt, two results::61K views|'
-                                         'The tool that halved my editing time::40K views|Scrape LinkedIn automatically::38K views|'
+                                         'How to make your resume stand out::83K views|Same shot, two edits::61K views|'
+                                         'The tool that halved my editing time::40K views|Automate your inbox in 10 minutes::38K views|'
                                          'Protect your personal data on the internet::140K views').split('|')]
     looks = [((255, 255, 255), (20, 20, 22)), ((22, 20, 24), (255, 255, 255)), ((246, 238, 226), (30, 24, 20)), ((255, 214, 10), (20, 20, 22))]
     def hcard(i):
@@ -1234,7 +1239,7 @@ def fx_headline_wall(c, e):
 @effect('checklist', 'a task list builds under your chin: each step spins, then ticks green')
 def fx_checklist(c, e):
     W, H = c.W, c.H; u = W / 1080; al = fade(c, e)
-    rows = [x.split('::') for x in e.o.get('text', 'Found your face::every frame|Cut you out of the room::AI mask|Put the text behind you::depth|'
+    rows = [x.split('::') for x in e.o.get('text', 'Found your face::every frame|Cut you out of the room::matte|Put the text behind you::depth|'
                                         'Graded the colour::warm|Rendered in 4K::2160p').split('|')]
     n = len(rows); cw = W * 0.9; rh = 104 * u; hh = 120 * u; chh = hh + rh * n + 26 * u
     y0 = min(max(c.fy + c.fw * 1.35, H * 0.42), H * 0.93 - chh); cy = y0 + chh / 2 + (1 - ease_out(c.lt / 0.35)) * H * 0.12
@@ -1298,7 +1303,7 @@ def np_thumb_pil(im, w, h):
 
 
 def glass_widgets_v2(c, e):
-    """More widgets, artifact-style: stat tile, render bar, profile, a mini views artifact, now-playing, calendar, a 4K ring and an Edited-by pill."""
+    """More widgets: stat tile, render bar, profile, a mini views dashboard, now-playing, calendar, a 4K ring and an Edited-by pill."""
     W, H = c.W, c.H; u = W / 1080
     k0 = ramp(c, e, 0.3, 0)
     if e.o.get('grade', 'warm') != 'none': c.img = c.img * (1 - 0.6 * k0) + grade(c.img, e.o.get('grade', 'warm')) * 0.6 * k0
@@ -1333,10 +1338,10 @@ def glass_widgets_v2(c, e):
     d.text((bh * 0.2, bh * 0.36), e.o.get('name', 'Your Name'), font=font('uib', bh * 0.22), fill=white + (255,), anchor='lm')
     d.text((bh * 0.2, bh * 0.66), e.o.get('handle', '@yourhandle'), font=font('uim', bh * 0.14), fill=white + (215,), anchor='lm')
     show(g, bx, cy3, 2)
-    # 4 · views artifact (a mini page inside the glass)
+    # 4 · views dashboard (a mini page inside the glass)
     aw, ah = 330 * u, 330 * u; dx, dy = 50 * u + aw / 2, ay + S / 2 + 26 * u + ah / 2
     art = G(aw, ah, dx, dy, 44 * u); d = ImageDraw.Draw(art)
-    d.text((24 * u, 30 * u), 'artifact · views.html', font=font('mono', 15 * u), fill=white + (220,), anchor='lm')
+    d.text((24 * u, 30 * u), 'dashboard · this week', font=font('mono', 15 * u), fill=white + (220,), anchor='lm')
     inn = rrect(aw - 36 * u, ah - 74 * u, 20 * u, (250, 248, 244, 255)); di = ImageDraw.Draw(inn); iw, ih = inn.size
     for j in range(3): di.ellipse([14 * u + j * 16 * u, 14 * u, 24 * u + j * 16 * u, 24 * u], fill=((255, 95, 87), (255, 189, 46), (40, 200, 64))[j] + (255,))
     di.text((16 * u, 40 * u), 'Top reels', font=font('uib', 26 * u), fill=(24, 22, 26, 255))
@@ -1394,7 +1399,7 @@ def glass_widgets_v2(c, e):
     show(shadowed(q, 14, 6, 70), W / 2, py, 7, front=True)
 
 
-@effect('glass-widgets', 'frosted glass phone widgets and mini artifacts float around your head, with an Edited-by pill')
+@effect('glass-widgets', 'frosted glass phone widgets and mini dashboards float around your head, with an Edited-by pill')
 def fx_glass_widgets(c, e):
     (glass_widgets_v1 if e.o.get('look') == 'simple' else glass_widgets_v2)(c, e)
 
@@ -1405,22 +1410,8 @@ def fx_timeline(c, e):
     (studio if studio and e.o.get('look') != 'red' else red_timeline)(c, e)
 
 
-_emoji = {}
-def emoji(ch, size):
-    """A colour emoji as an RGBA image (Apple Color Emoji on a Mac). Returns None where the font is missing."""
-    k = (ch, int(size))
-    if k not in _emoji:
-        try:
-            f = ImageFont.truetype('/System/Library/Fonts/Apple Color Emoji.ttc', 160)
-            im = Image.new('RGBA', (200, 200), (0, 0, 0, 0)); ImageDraw.Draw(im).text((20, 10), ch, font=f, embedded_color=True)
-            im = im.crop(im.getbbox()); _emoji[k] = im.resize((int(size), int(size * im.height / im.width)), Image.LANCZOS)
-        except Exception:
-            _emoji[k] = None
-    return _emoji[k]
-
-
 def comment_sheet(c, e):
-    """Reels 1021 + VOX look: an Instagram Comments sheet above your head (your hair in front). The word types in, posts,
+    """A comments sheet above your head (your hair in front). The word types in, posts,
     gets a heart, then your reply drops in with a link chip."""
     W, H = c.W, c.H; u = W / 1080; al = fade(c, e)
     word = e.o.get('text', 'EFFECTS'); handle = e.o.get('handle', 'yourhandle')
@@ -1455,25 +1446,15 @@ def comment_sheet(c, e):
             d.text((rx + 46 * u, ry + 8 * u), handle, font=font('uib', 18 * u), fill=white[:3] + (ra,), anchor='lm')
             d.text((rx + 46 * u + font('uib', 18 * u).getlength(handle) + 10 * u, ry + 8 * u), 'Author', font=font('uim', 16 * u), fill=grey[:3] + (ra,), anchor='lm')
             d.text((rx + 46 * u, ry + 36 * u), reply, font=font('uim', 22 * u), fill=white[:3] + (ra,), anchor='lm')
-            gift = emoji('🎁', 24 * u)
-            if gift is not None:
-                g2 = gift.copy(); g2.putalpha(g2.split()[3].point(lambda v: v * ra // 255))
-                sheet.alpha_composite(g2, (int(rx + 52 * u + font('uim', 22 * u).getlength(reply)), int(ry + 36 * u - g2.height / 2)))
             ck = ease_back((c.lt - t_rep - 0.12) / 0.3)
             if ck > 0:
-                ct = text_img(chip, 19 * u, 'uib', (20, 20, 22)); lk = emoji('🔗', 20 * u)
-                cw_ = ct.width + (lk.width + 4 * u if lk is not None else 0) + 10 * u
-                cp = rrect(cw_, ct.height * 0.9, ct.height * 0.45, (255, 214, 10, 255))
-                x0 = 6 * u
-                if lk is not None: cp.alpha_composite(lk, (int(x0 + 4 * u), int((cp.height - lk.height) / 2))); x0 += lk.width + 4 * u
-                cp.alpha_composite(ct, (int(x0), int((cp.height - ct.height) / 2)))
+                ct = text_img(chip, 19 * u, 'uib', (20, 20, 22))
+                cp = rrect(ct.width + 10 * u, ct.height * 0.9, ct.height * 0.45, (255, 214, 10, 255))
+                cp.alpha_composite(ct, (int(5 * u), int((cp.height - ct.height) / 2)))
                 cp = cp.resize((max(1, int(cp.width * (0.6 + 0.4 * ck))), max(1, int(cp.height * (0.6 + 0.4 * ck)))))
                 sheet.alpha_composite(cp, (int(rx + 46 * u), int(ry + 56 * u)))
     ey = sh - 140 * u
-    chars = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂']
-    for j, ch in enumerate(chars):
-        im = emoji(ch, 36 * u)
-        if im is not None: sheet.alpha_composite(im, (int(36 * u + j * (sw - 72 * u - 36 * u) / 7), int(ey)))
+    d.line([(26 * u, ey + 40 * u), (sw - 26 * u, ey + 40 * u)], fill=(60, 60, 64, 255), width=max(1, int(2 * u)))
     iy = sh - 78 * u
     sheet.alpha_composite(avatar(48 * u), (int(22 * u), int(iy)))
     d.rounded_rectangle([82 * u, iy, sw - 22 * u, iy + 48 * u], 24 * u, fill=(54, 54, 58, 255))
@@ -1634,7 +1615,7 @@ def fx_match_cut(c, e):
 
 @effect('apple-toggles', 'an iPhone settings card under your chin flips its switches on, one line at a time')
 def fx_apple_toggles(c, e):
-    rows = e.o.get('text', 'One clip|Type /effects|Zero editing apps').split('|')
+    rows = e.o.get('text', 'One clip|Pick the effects|Zero editing apps').split('|')
     if e.o.get('pos', 'above') != 'below': face_cam(c, 1 + (float(e.o.get('zoom', 1.12)) - 1) * ease_out(c.lt / 0.5), 0.56)
     W = c.W; cw = int(W * 0.72); rh = int(W * 0.125); ch = rh * len(rows); r = int(W * 0.055)
     tw, th = int(W * 0.135), int(W * 0.08); tx = cw - int(W * 0.05) - tw
@@ -1855,7 +1836,7 @@ def glass_bento(c, e):
         if k <= 0: return
         t = glass(c, tw, th, W * 0.035, cx, cy, amt=0.08, dark=0.5, blur=max(10, W // 34))
         draw(t, ImageDraw.Draw(t), tw, th); place(c, shadowed(t, max(8, W // 80), W // 120, 90), cx, cy, 0.7 + 0.3 * k, 0, al * clamp(k * 2))
-    dv, dl = (e.o.get('donut', '29%::ERASE share').split('::') + [''])[:2]; pct = num_parts(dv)[0] / 100
+    dv, dl = (e.o.get('donut', '29%::hook rate').split('::') + [''])[:2]; pct = num_parts(dv)[0] / 100
     def dr_donut(t, d, tw, th):
         p = ease_out((c.lt - 0.35) / 0.8) * pct
         dn = donut(tw * 0.86, p, peach, dl, f'{round(p * 100)}%'); t.alpha_composite(dn, (int((tw - dn.width) / 2), int((th - dn.height) / 2)))
@@ -1883,9 +1864,9 @@ GREEN = (52, 211, 102)
 
 
 def liquid_glass(c, box, r=None, blur=None):
-    """Liquid glass panel on c.img, after liquid-glass-js (MIT, dashersw): rounded-rect SDF, edge + rim refraction
-    along the normal, a light blur so the room still shows through, a faint top-to-bottom tint, a specular rim lit
-    from the top-left, plus a red/blue fringe at the edge (after React Bits' GlassSurface)."""
+    """Liquid glass panel on c.img: rounded-rect SDF, edge + rim refraction along the normal, a light blur so the
+    room still shows through, a faint top-to-bottom tint, a specular rim lit from the top-left and a red/blue fringe
+    at the edge."""
     x0, y0, x1, y1 = [int(round(v)) for v in box]; w, h = x1 - x0, y1 - y0
     if w < 8 or h < 8: return
     u = c.W / 2160; r = r or 72 * u; M = int(140 * u)

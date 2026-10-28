@@ -1,0 +1,53 @@
+{
+ "name": "hook-orbit-refs",
+ "label": "Hook: orbit + references",
+ "duration": 4.6,
+ "desc": "Hook opener: your reels orbit your head with a boxed headline, then the video slides under a panel of example cards.",
+ "clips": [
+  {
+   "fx": "orbit",
+   "track": "overlay",
+   "start": 0,
+   "end": 2.6,
+   "params": {
+    "count": 6,
+    "size": 0.18,
+    "speed": 1.7
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0.1,
+   "end": 2.6,
+   "params": {
+    "text": "The mistake|nobody talks about",
+    "anim": "pop",
+    "bg": "box",
+    "pos": "bottom",
+    "out": "fade"
+   }
+  },
+  {
+   "fx": "flash",
+   "track": "transitions",
+   "start": 2.45,
+   "end": 2.75,
+   "params": {
+    "at": 2.6,
+    "amount": 0.6
+   }
+  },
+  {
+   "fx": "refs",
+   "track": "overlay",
+   "start": 2.6,
+   "end": 4.6,
+   "params": {
+    "mode": "push",
+    "title": "Real examples",
+    "labels": "Example 1|Example 2|Example 3"
+   }
+  }
+ ]
+}

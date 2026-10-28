@@ -1,0 +1,159 @@
+export type Track = 'camera' | 'overlay' | 'text' | 'captions' | 'transitions' | 'audio' | 'grade';
+export const TRACKS: readonly Track[] = ['camera', 'grade', 'overlay', 'text', 'captions', 'transitions', 'audio'];
+
+export type ParamValue = string | number | boolean | null;
+
+export interface Clip {
+  id: string;
+  fx: string;
+  start: number;
+  end: number;
+  track?: string;
+  enabled?: boolean;
+  label?: string;
+  [param: string]: unknown;
+}
+
+export interface Plan {
+  version?: number;
+  grade?: string;
+  sfx?: boolean;
+  loudness?: string | number;
+  ceiling?: number;
+  music?: { file: string; under_voice?: number; duck?: number; carve?: number; [k: string]: unknown } | string | null;
+  audio?: Record<string, unknown>;
+  effects: Clip[];
+  [key: string]: unknown;
+}
+
+export interface Segment {
+  start: number;
+  end: number;
+}
+
+export interface Edl {
+  segments: Segment[];
+  fps?: number;
+  audio?: string;
+  [key: string]: unknown;
+}
+
+export interface Word {
+  w: string;
+  s: number;
+  e: number;
+  [key: string]: unknown;
+}
+
+export interface TimelineSegment {
+  src_start: number;
+  src_end: number;
+  out_start: number;
+  out_end: number;
+  frames?: [number, number];
+}
+
+export interface Timeline {
+  fps: number;
+  duration: number;
+  segments: TimelineSegment[];
+  cuts?: number[];
+}
+
+export interface ProjectRef {
+  id: string;
+  /** Absolute path of the `<stem>.studio/` folder. */
+  dir: string;
+  /** Source video next to the folder (may be missing if it was moved). */
+  source: string | null;
+  stem: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  source: string | null;
+  dir: string;
+  duration: number | null;
+  updated: string;
+  hasCut: boolean;
+}
+
+export type JobState = 'queued' | 'running' | 'done' | 'error';
+export type JobKind = 'analyze' | 'cut' | 'preview' | 'render' | 'still' | 'export' | 'catalog';
+
+export interface JobProgress {
+  stage?: string;
+  done?: number;
+  total?: number;
+  /** 0..1 when known */
+  fraction?: number;
+  msg?: string;
+}
+
+export interface JobInfo {
+  id: string;
+  kind: JobKind;
+  projectId: string | null;
+  state: JobState;
+  progress: JobProgress;
+  result: unknown;
+  error: string | null;
+  canceled: boolean;
+  created: string;
+  started: string | null;
+  finished: string | null;
+  log: string[];
+}
+
+export interface ParamSpec {
+  key: string;
+  type: string;
+  default?: unknown;
+  label?: string;
+  help?: string;
+  [k: string]: unknown;
+}
+
+export interface EffectSpec {
+  name: string;
+  label: string;
+  category: string;
+  track: string;
+  desc: string;
+  default_duration: number;
+  params: ParamSpec[];
+  [k: string]: unknown;
+}
+
+export interface TemplateClip {
+  fx: string;
+  start: number;
+  end: number;
+  params?: Record<string, unknown>;
+  [k: string]: unknown;
+}
+
+export interface Template {
+  name: string;
+  label: string;
+  desc: string;
+  clips: TemplateClip[];
+}
+
+export interface Catalog {
+  effects: EffectSpec[];
+  templates: Template[];
+  /** 'engine' when `python -m studio catalog --json` answered, 'fallback' when built from the effect sources. */
+  source: 'engine' | 'fallback';
+}
+
+export class HttpError extends Error {
+  constructor(
+    public statusCode: number,
+    message: string,
+    public details?: unknown,
+  ) {
+    super(message);
+  }
+}

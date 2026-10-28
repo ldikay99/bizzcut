@@ -1,0 +1,641 @@
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { Config } from '../config.js';
+import { CatalogService } from '../engine/catalog.js';
+import { Engine, EngineCommandMissing, type RunResult } from '../engine/engine.js';
+import { HttpError } from '../types.js';
+import type { Clip, JobInfo, Plan, ProjectRef, Word } from '../types.js';
+import { slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
+import { EventBus } from './events.js';
+import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
+import { JobQueue, type JobContext } from './jobs.js';
+import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
+import { emptyPlan, exportsDir, FILES, finalPath, ProjectStore } from './projects.js';
+import { SelfWrites } from './selfwrites.js';
+
+export const VERSION = '0.1.0';
+const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
+const LUFS: Record<string, number> = { loud: -10, social: -12, reference: -14 };
+
+export interface ClipInput {
+  fx: string;
+  start: number;
+  end?: number;
+  track?: string;
+  label?: string;
+  enabled?: boolean;
+  params?: Record<string, unknown>;
+}
+
+export interface ClipPatch {
+  fx?: string;
+  start?: number;
+  end?: number;
+  track?: string;
+  label?: string | null;
+  enabled?: boolean;
+  /** param values; null removes the param */
+  params?: Record<string, unknown>;
+}
+
+export interface Settings {
+  grade?: string;
+  sfx?: boolean;
+  loudness?: string | number;
+  ceiling?: number;
+  music?: Plan['music'];
+  audio?: Record<string, unknown> | null;
+  [k: string]: unknown;
+}
+
+export interface DoctorReport {
+  ok: boolean;
+  lines: string[];
+  checked: string;
+}
+
+/** Everything a person can do in the editor, as one service layer shared by REST, MCP and the CLI. */
+export class Studio {
+  readonly bus = new EventBus();
+  readonly selfWrites = new SelfWrites();
+  readonly engine: Engine;
+  readonly catalog: CatalogService;
+  readonly jobs: JobQueue;
+  readonly projects: ProjectStore;
+  private doctor: DoctorReport | null = null;
+  private doctorRun: Promise<DoctorReport> | null = null;
+  private presets: ExportPreset[] | null = null;
+
+  constructor(readonly cfg: Config) {
+    this.engine = new Engine(cfg);
+    this.catalog = new CatalogService(this.engine, cfg.repoRoot, path.join(cfg.stateDir, 'catalog.json'));
+    this.jobs = new JobQueue(this.bus);
+    this.projects = new ProjectStore(cfg, this.catalog, this.bus, this.selfWrites);
+  }
+
+  // ---------- health ----------
+
+  async health(waitDoctor = false) {
+    if (waitDoctor) await this.runDoctor();
+    else if (!this.doctor && !this.doctorRun) void this.runDoctor().catch(() => undefined);
+    return {
+      ok: true,
+      version: VERSION,
+      engine: {
+        python: this.cfg.python,
+        root: this.cfg.repoRoot,
+        doctor: this.doctor,
+        catalog: this.catalog.peek()?.source ?? null,
+      },
+      mediaRoots: this.cfg.mediaRoots,
+      jobs: this.jobs.list({ active: true }).length,
+    };
+  }
+
+  runDoctor(): Promise<DoctorReport> {
+    if (this.doctorRun) return this.doctorRun;
+    this.doctorRun = (async () => {
+      const lines: string[] = [];
+      let r: RunResult | null = null;
+      try {
+        r = await this.engine.run('doctor', [], {
+          json: false,
+          onEvent: (e) => {
+            if (e.event === 'log' && e.stream !== 'stderr') lines.push(String(e.msg));
+          },
+        });
+      } catch (err) {
+        lines.push(String((err as Error).message));
+      }
+      const ok = !!r && r.code === 0 && !lines.some((l) => l.includes('[!!]'));
+      this.doctor = { ok, lines, checked: new Date().toISOString() };
+      return this.doctor;
+    })().finally(() => {
+      this.doctorRun = null;
+    });
+    return this.doctorRun;
+  }
+
+  // ---------- projects ----------
+
+  listProjects() {
+    return this.projects.list();
+  }
+
+  async getProject(id: string) {
+    return this.projects.detail(await this.projects.resolve(id));
+  }
+
+  /**
+   * Open a video or a project folder. A video without a project gets one: analyze, default cut (the
+   * suggested keep segments), empty plan - all in one job.
+   */
+  async openProject(source: string): Promise<{ id: string; created: boolean; job: JobInfo | null; project: Awaited<ReturnType<ProjectStore['summary']>> }> {
+    const { ref, exists } = await this.projects.locate(source);
+    const ready = exists && (await statOrNull(path.join(ref.dir, FILES.cut))) && (await statOrNull(path.join(ref.dir, FILES.analysis)));
+    if (ready) return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
+    if (!ref.source) throw new HttpError(400, 'project has no source video next to it; open the video file instead');
+    const job = this.jobs.submit({ kind: 'analyze', projectId: ref.id, run: (ctx) => this.createJob(ref, ctx) });
+    return { id: ref.id, created: true, job, project: await this.projects.summary(ref) };
+  }
+
+  private async createJob(ref: ProjectRef, ctx: JobContext) {
+    ctx.progress({ stage: 'analyze', msg: 'transcribing and analysing the video' });
+    const a = await this.engine.run('analyze', [ref.source!], { onEvent: ctx.engineEvent, signal: ctx.signal });
+    if (!a.ok) throw new Error(a.error ?? 'analyze failed');
+    const edlFile = path.join(ref.dir, FILES.edl);
+    if (!(await statOrNull(edlFile))) {
+      const analysis = await this.projects.readAnalysis(ref);
+      const keep = (analysis?.suggested_keep as { s: number; e: number }[] | undefined) ?? [];
+      const dur = Number(analysis?.duration ?? 0);
+      const segments = keep.length ? keep.map((k) => ({ start: k.s, end: k.e })) : [{ start: 0, end: dur || 1e6 }];
+      const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
+      await this.projects.writeEdl(ref, { segments, fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
+    }
+    await this.cutStep(ref, ctx);
+    if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
+    await this.projects.notifyMedia(ref, 'created');
+    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), cut: `/media/${ref.id}/${FILES.cut}` };
+  }
+
+  private async cutStep(ref: ProjectRef, ctx: JobContext) {
+    if (!ref.source) throw new Error('the source video is missing, cannot re-cut');
+    ctx.progress({ stage: 'cut', msg: 'cutting the source', done: undefined, total: undefined, fraction: undefined });
+    const r = await this.engine.run('cut', [ref.source, path.join(ref.dir, FILES.edl), path.join(ref.dir, FILES.cut)], {
+      onEvent: ctx.engineEvent,
+      signal: ctx.signal,
+    });
+    if (!r.ok) throw new Error(r.error ?? 'cut failed');
+    await this.projects.notifyMedia(ref, 'timeline');
+    const tl = await this.projects.readTimeline(ref);
+    return { ...r.result, out: `/media/${ref.id}/${FILES.cut}`, duration: tl?.duration ?? r.result.duration ?? null };
+  }
+
+  // ---------- plan ----------
+
+  async getPlan(id: string) {
+    return this.projects.readPlan(await this.projects.resolve(id));
+  }
+
+  async setPlan(id: string, plan: unknown, summary?: string) {
+    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary });
+  }
+
+  async addClip(id: string, input: ClipInput) {
+    const ref = await this.projects.resolve(id);
+    const cat = await this.catalog.get();
+    const spec = cat.effects.find((e) => e.name === input.fx);
+    const warnings: string[] = [];
+    if (!spec) warnings.push(`"${input.fx}" is not in the effect catalog; use list_effects to see valid names`);
+    const start = roundTime(Number(input.start));
+    const end = input.end !== undefined ? roundTime(Number(input.end)) : roundTime(start + (spec?.default_duration ?? 3));
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        const clip: Clip = { id: '', fx: input.fx, start, end, track: input.track ?? spec?.track } as Clip;
+        if (input.label !== undefined) clip.label = input.label;
+        if (input.enabled !== undefined) clip.enabled = input.enabled;
+        for (const [k, v] of Object.entries(input.params ?? {})) if (!CLIP_KEYS.has(k) && v !== null && v !== undefined) clip[k] = v;
+        delete (clip as Partial<Clip>).id;
+        if (!clip.track) delete clip.track;
+        plan.effects.push(clip);
+      },
+      `+${input.fx} at ${start}`,
+    );
+    const clip = res.plan.effects.at(-1)!;
+    return { clip, rev: res.rev, warnings: [...warnings, ...res.warnings.map((w) => `${w.path}: ${w.msg}`)] };
+  }
+
+  async updateClip(id: string, clipId: string, patch: ClipPatch) {
+    const ref = await this.projects.resolve(id);
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        const c = findClip(plan, clipId);
+        if (patch.fx !== undefined) c.fx = patch.fx;
+        if (patch.start !== undefined) c.start = roundTime(patch.start);
+        if (patch.end !== undefined) c.end = roundTime(patch.end);
+        if (patch.track !== undefined) c.track = patch.track;
+        if (patch.enabled !== undefined) c.enabled = patch.enabled;
+        if (patch.label === null) delete c.label;
+        else if (patch.label !== undefined) c.label = patch.label;
+        for (const [k, v] of Object.entries(patch.params ?? {})) {
+          if (CLIP_KEYS.has(k)) continue;
+          if (v === null) delete c[k];
+          else c[k] = v;
+        }
+      },
+      `edit ${clipId}`,
+    );
+    return { clip: findClip(res.plan, clipId), rev: res.rev };
+  }
+
+  /** Move a clip to `start`; without `end` the duration is kept. */
+  async moveClip(id: string, clipId: string, start: number, end?: number) {
+    const ref = await this.projects.resolve(id);
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        const c = findClip(plan, clipId);
+        const dur = c.end - c.start;
+        c.start = roundTime(Math.max(0, start));
+        c.end = roundTime(end !== undefined ? end : c.start + dur);
+      },
+      `move ${clipId} to ${start}`,
+    );
+    return { clip: findClip(res.plan, clipId), rev: res.rev };
+  }
+
+  async removeClip(id: string, clipId: string) {
+    const ref = await this.projects.resolve(id);
+    let removed = null as Clip | null;
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        removed = findClip(plan, clipId);
+        plan.effects = plan.effects.filter((c) => c.id !== clipId);
+      },
+      `-${clipId}`,
+    );
+    return { removed: removed as Clip | null, rev: res.rev, clips: res.plan.effects.length };
+  }
+
+  /** Top-level plan settings: grade, sfx, loudness, ceiling, music, audio. null removes a setting. */
+  async setSettings(id: string, settings: Settings) {
+    const ref = await this.projects.resolve(id);
+    const res = await this.projects.updatePlan(ref, (plan) => {
+      for (const [k, v] of Object.entries(settings)) {
+        if (k === 'effects' || v === undefined) continue;
+        if (v === null) delete plan[k];
+        else plan[k] = v;
+      }
+    });
+    const { effects, ...rest } = res.plan;
+    return { settings: rest, clips: effects.length, rev: res.rev, warnings: res.warnings };
+  }
+
+  // ---------- catalog ----------
+
+  async listEffects(category?: string) {
+    const cat = await this.catalog.get();
+    const effects = category ? cat.effects.filter((e) => e.category === category || e.track === category) : cat.effects;
+    return { source: cat.source, categories: [...new Set(cat.effects.map((e) => e.category))].sort(), effects };
+  }
+
+  async listTemplates() {
+    return (await this.catalog.get()).templates;
+  }
+
+  async applyTemplate(id: string, name: string, at: number) {
+    const ref = await this.projects.resolve(id);
+    const tpl = (await this.catalog.get()).templates.find((t) => t.name === name);
+    if (!tpl) throw new HttpError(404, `template "${name}" not found; use list_templates`);
+    const before = new Set((await this.projects.readPlan(ref)).effects.map((c) => c.id));
+    const res = await this.projects.updatePlan(
+      ref,
+      (plan) => {
+        for (const t of tpl.clips) {
+          const { fx, start, end, params, ...rest } = t;
+          plan.effects.push({ ...rest, ...(params ?? {}), fx, start: roundTime(at + Number(start)), end: roundTime(at + Number(end)) } as Clip);
+        }
+      },
+      `template ${name} at ${at}`,
+    );
+    return { added: res.plan.effects.filter((c) => !before.has(c.id)), rev: res.rev };
+  }
+
+  // ---------- transcript, words, edl ----------
+
+  async getTranscript(id: string) {
+    const ref = await this.projects.resolve(id);
+    const { words, source } = await this.projects.readWords(ref);
+    return { source, words, sentences: sentences(words), duration: (await this.projects.readTimeline(ref))?.duration ?? null };
+  }
+
+  async setWords(id: string, words: unknown) {
+    const ref = await this.projects.resolve(id);
+    const w = await this.projects.writeWords(ref, words);
+    return { words: w.length, file: slashPath(path.join(ref.dir, FILES.words)) };
+  }
+
+  /** Write edl.json and re-cut (job). */
+  async setEdl(id: string, edl: unknown) {
+    const ref = await this.projects.resolve(id);
+    const saved = await this.projects.writeEdl(ref, edl);
+    const job = this.jobs.submit({ kind: 'cut', projectId: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
+    return { edl: saved, job };
+  }
+
+  async listMusic() {
+    const root = path.join(this.cfg.repoRoot, 'library', 'music');
+    const out: { file: string; name: string; folder: string; size: number }[] = [];
+    const walk = async (dir: string, depth: number) => {
+      let entries: import('node:fs').Dirent[];
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory() && depth < 4) await walk(full, depth + 1);
+        else if (e.isFile() && AUDIO_EXT.has(path.extname(e.name).toLowerCase())) {
+          const st = await statOrNull(full);
+          out.push({ file: slashPath(full), name: path.basename(e.name, path.extname(e.name)), folder: path.relative(root, dir).replace(/\\/g, '/'), size: st?.size ?? 0 });
+        }
+      }
+    };
+    await walk(root, 0);
+    return out.sort((a, b) => a.file.localeCompare(b.file));
+  }
+
+  // ---------- history ----------
+
+  async history(id: string) {
+    const ref = await this.projects.resolve(id);
+    const h = this.projects.history(ref);
+    return { revisions: (await h.list()).map(({ hash: _h, ...r }) => r), ...(await h.state()) };
+  }
+
+  async historyRev(id: string, rev: number) {
+    const ref = await this.projects.resolve(id);
+    const plan = await this.projects.history(ref).get(rev);
+    if (!plan) throw new HttpError(404, `revision ${rev} not found`);
+    return plan;
+  }
+
+  async revert(id: string, rev: number) {
+    return this.projects.revert(await this.projects.resolve(id), rev);
+  }
+
+  async undo(id: string) {
+    return this.projects.undo(await this.projects.resolve(id));
+  }
+
+  async redo(id: string) {
+    return this.projects.redo(await this.projects.resolve(id));
+  }
+
+  // ---------- renders ----------
+
+  private async requireCut(ref: ProjectRef): Promise<string> {
+    const cut = path.join(ref.dir, FILES.cut);
+    if (!(await statOrNull(cut))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
+    return cut;
+  }
+
+  /** Write the engine's view of the plan (disabled clips dropped, render order) next to the renders. */
+  private async writeRenderPlan(ref: ProjectRef, tag: string): Promise<string> {
+    const plan = await this.projects.readPlan(ref);
+    const file = path.join(ref.dir, 'renders', `.plan.${tag}.json`);
+    await writeJsonAtomic(file, renderPlan(plan, await this.catalog.get().catch(() => null)));
+    return file;
+  }
+
+  private async draftWidth(ref: ProjectRef): Promise<number> {
+    const a = await this.projects.readAnalysis(ref);
+    const p = a?.probe as { w?: number; h?: number } | undefined;
+    return p?.w && p?.h && p.w > p.h ? 960 : 540;
+  }
+
+  /** Draft preview render (coalesced: a new request cancels the running one). */
+  async preview(id: string): Promise<JobInfo> {
+    const ref = await this.projects.resolve(id);
+    const cut = await this.requireCut(ref);
+    return this.jobs.submit({
+      kind: 'preview',
+      projectId: ref.id,
+      run: async (ctx) => {
+        const tag = ctx.job.id;
+        const planFile = await this.writeRenderPlan(ref, tag);
+        const tmp = path.join(ref.dir, 'renders', `preview.${tag}.mp4`);
+        const out = path.join(ref.dir, FILES.preview);
+        try {
+          const r = await this.engine.run('render', [cut, planFile, tmp], {
+            optional: ['--draft'],
+            fallback: { '--draft': ['--width', String(await this.draftWidth(ref))] },
+            onEvent: ctx.engineEvent,
+            signal: ctx.signal,
+          });
+          if (!r.ok) throw new Error(r.error ?? 'preview render failed');
+          await replaceFile(tmp, out);
+          await this.projects.notifyMedia(ref, 'media');
+          const st = await statOrNull(out);
+          return { ...r.result, out: slashPath(out), url: `/media/${ref.id}/${FILES.preview}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
+        } finally {
+          await fs.rm(planFile, { force: true });
+          await fs.rm(tmp, { force: true });
+        }
+      },
+    });
+  }
+
+  /** Final render to `<source folder>/<name>_editado_FINAL.mp4`. */
+  async render(id: string): Promise<JobInfo> {
+    const ref = await this.projects.resolve(id);
+    await this.requireCut(ref);
+    return this.jobs.submit({ kind: 'render', projectId: ref.id, run: (ctx) => this.renderFinal(ref, ctx) });
+  }
+
+  private async renderFinal(ref: ProjectRef, ctx: JobContext) {
+    const cut = await this.requireCut(ref);
+    const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+    const out = finalPath(ref);
+    const tmp = out.replace(/\.mp4$/i, '.rendering.mp4');
+    try {
+      ctx.progress({ stage: 'render', msg: 'rendering the final video' });
+      const r = await this.engine.run('render', [cut, planFile, tmp], { onEvent: ctx.engineEvent, signal: ctx.signal });
+      if (!r.ok) throw new Error(r.error ?? 'render failed');
+      await replaceFile(tmp, out);
+      await this.projects.notifyMedia(ref, 'media');
+      return { ...r.result, out: slashPath(out), url: `/media/${ref.id}/@final?v=${Date.now()}` };
+    } finally {
+      await fs.rm(planFile, { force: true });
+      await fs.rm(tmp, { force: true });
+    }
+  }
+
+  /** Queue a still job (its result has the url). */
+  async stillJob(id: string, t: number, width?: number): Promise<{ job: JobInfo; ref: ProjectRef; name: string; t: number }> {
+    const ref = await this.projects.resolve(id);
+    const cut = await this.requireCut(ref);
+    const tl = await this.projects.readTimeline(ref);
+    const tt = Math.max(0, tl ? Math.min(t, Math.max(0, tl.duration - 1 / (tl.fps || 30))) : t);
+    const w = width && width > 0 ? Math.round(width / 2) * 2 : undefined;
+    const name = `renders/still_${tt.toFixed(2)}${w ? `_w${w}` : ''}.png`;
+    const job = this.jobs.submit({
+      kind: 'still',
+      projectId: ref.id,
+      key: name,
+      run: async (ctx) => {
+        const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+        const out = path.join(ref.dir, name);
+        try {
+          const r = await this.engine.run('render', [cut, planFile, out, '--still', tt.toFixed(3), ...(w ? ['--width', String(w)] : [])], { onEvent: ctx.engineEvent, signal: ctx.signal });
+          if (!r.ok) throw new Error(r.error ?? 'still failed');
+          const st = await statOrNull(out);
+          return { ...r.result, out: slashPath(out), file: slashPath(out), t: tt, url: `/media/${ref.id}/${name}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
+        } finally {
+          await fs.rm(planFile, { force: true });
+        }
+      },
+    });
+    return { job, ref, name, t: tt };
+  }
+
+  /** One still frame at edit time `t` (waits for it; a few seconds with cached tracking). */
+  async still(id: string, t: number, width?: number): Promise<{ url: string; file: string; t: number }> {
+    const { job, ref, name, t: tt } = await this.stillJob(id, t, width);
+    const done = await this.jobs.wait(job.id);
+    if (done.state !== 'done') throw new HttpError(done.canceled ? 409 : 500, `still failed: ${done.error}`);
+    const file = path.join(ref.dir, name);
+    const st = await statOrNull(file);
+    if (!st) throw new HttpError(500, 'the engine did not write the still');
+    return { url: `/media/${ref.id}/${name}?v=${Math.round(st.mtimeMs)}`, file: slashPath(file), t: tt };
+  }
+
+  /** Export with a preset and/or options to `<source folder>/exports/`. */
+  async exportVideo(id: string, req: { preset?: string; options?: ExportOptions }): Promise<JobInfo> {
+    const ref = await this.projects.resolve(id);
+    await this.requireCut(ref);
+    const presets = await this.exportPresets();
+    const preset = req.preset ? presets.find((p) => p.name === req.preset) : undefined;
+    if (req.preset && !preset) throw new HttpError(400, `unknown preset "${req.preset}" (one of ${presets.map((p) => p.name).join(', ')})`);
+    const tag = preset?.name ?? 'custom';
+    const ext = extFor(preset, req.options);
+    return this.jobs.submit({
+      kind: 'export',
+      projectId: ref.id,
+      run: async (ctx) => {
+        const dir = exportsDir(ref);
+        await fs.mkdir(dir, { recursive: true });
+        const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${tag}.${ext}`);
+        const cut = await this.requireCut(ref);
+        const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+        try {
+          try {
+            const r = await this.engine.run('export', [cut, planFile, out, ...engineExportArgs(req.preset, req.options)], { onEvent: ctx.engineEvent, signal: ctx.signal });
+            if (!r.ok) throw new Error(r.error ?? 'export failed');
+            await this.projects.notifyMedia(ref, 'media');
+            return { ...r.result, out: slashPath(out), url: exportUrl(ref, out), preset: tag, engine: true };
+          } catch (err) {
+            if (!(err instanceof EngineCommandMissing)) throw err;
+          }
+          let resolved: ReturnType<typeof resolveExport>;
+          try {
+            resolved = resolveExport({ preset: req.preset && EXPORT_PRESETS.some((p) => p.name === req.preset) ? req.preset : undefined, options: req.options });
+          } catch (err) {
+            throw new HttpError(400, (err as Error).message);
+          }
+          return await this.exportFallback(ref, ctx, resolved.options, out, tag);
+        } finally {
+          await fs.rm(planFile, { force: true });
+        }
+      },
+    });
+  }
+
+  /** Until the engine has `export`: final render (if stale) + ffmpeg transcode/reframe. */
+  private async exportFallback(ref: ProjectRef, ctx: JobContext, o: ExportOptions, out: string, preset: string) {
+    const final = finalPath(ref);
+    const fst = await statOrNull(final);
+    let newest = 0;
+    for (const f of [FILES.plan, FILES.cut, FILES.words]) newest = Math.max(newest, (await statOrNull(path.join(ref.dir, f)))?.mtimeMs ?? 0);
+    if (!fst || fst.mtimeMs < newest) await this.renderFinal(ref, ctx);
+    const src = await probeSize(final);
+    const plan = await this.projects.readPlan(ref);
+    const loud = plan.loudness ?? 'loud';
+    const masterLufs = typeof loud === 'number' ? loud : (LUFS[loud] ?? -10);
+    const tmp = out.replace(/(\.\w+)$/, '.part$1');
+    ctx.progress({ stage: 'export', msg: `encoding ${path.basename(out)}`, done: undefined, total: undefined, fraction: 0 });
+    try {
+      await runFfmpeg(ffmpegExportArgs(final, tmp, o, src, masterLufs), {
+        duration: src.duration,
+        signal: ctx.signal,
+        onProgress: (f) => ctx.progress({ stage: 'export', fraction: f }),
+      });
+      await replaceFile(tmp, out);
+    } finally {
+      await fs.rm(tmp, { force: true });
+    }
+    await this.projects.notifyMedia(ref, 'media');
+    return { out: slashPath(out), url: exportUrl(ref, out), preset, engine: false };
+  }
+
+  /** Export presets from the engine (`export --presets --json`), or the built-in table for older engines. */
+  async exportPresets(): Promise<ExportPreset[]> {
+    if (this.presets) return this.presets;
+    try {
+      const r = await this.engine.run('export', ['--presets']);
+      const list = r.ok && Array.isArray(r.result.presets) ? (r.result.presets as Record<string, unknown>[]) : null;
+      if (list?.length) return (this.presets = list.filter((p) => typeof p.name === 'string').map(fromEnginePreset));
+    } catch {
+      /* no export command: built-in presets */
+    }
+    return (this.presets = EXPORT_PRESETS);
+  }
+
+  // ---------- jobs ----------
+
+  job(id: string): JobInfo {
+    const j = this.jobs.get(id);
+    if (!j) throw new HttpError(404, `job ${id} not found`);
+    return j;
+  }
+
+  cancelJob(id: string) {
+    this.job(id);
+    return { canceled: this.jobs.cancel(id), job: this.jobs.get(id) };
+  }
+
+  async close() {
+    this.jobs.cancelAll();
+  }
+}
+
+function exportUrl(ref: ProjectRef, out: string) {
+  return `/media/${ref.id}/@exports/${encodeURIComponent(path.basename(out))}`;
+}
+
+export function findClip(plan: Plan, clipId: string): Clip {
+  const c = plan.effects.find((x) => x.id === clipId);
+  if (!c) throw new HttpError(404, `clip ${clipId} not found (get_plan lists clip ids)`);
+  return c;
+}
+
+/** Group words into sentences with edit-time ranges (for reading the transcript at a glance). */
+export function sentences(words: Word[]): { s: number; e: number; text: string }[] {
+  const out: { s: number; e: number; text: string }[] = [];
+  let cur: Word[] = [];
+  const flush = () => {
+    if (cur.length) out.push({ s: cur[0]!.s, e: cur.at(-1)!.e, text: cur.map((w) => w.w.trim()).join(' ') });
+    cur = [];
+  };
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    const prev = words[i - 1];
+    if (prev && w.s - prev.e > 0.7) flush();
+    cur.push(w);
+    if (/[.!?]["')\]]?$/.test(w.w.trim()) || cur.length >= 30) flush();
+  }
+  flush();
+  return out;
+}
+
+/** Replace `to` with `from` (rename, retried while a player holds the old file). */
+async function replaceFile(from: string, to: string) {
+  if (!(await statOrNull(from))) throw new Error(`the engine did not write ${path.basename(from)}`);
+  for (let i = 0; ; i++) {
+    try {
+      await fs.rename(from, to);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (i >= 20 || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) {
+        throw new Error(`could not replace ${to} (${code}); close any player that has it open`);
+      }
+      await new Promise((r) => setTimeout(r, 100 * (i + 1)));
+    }
+  }
+}
+

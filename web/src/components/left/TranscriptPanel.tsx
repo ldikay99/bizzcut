@@ -1,0 +1,197 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyTranscript } from '../../brand/Illustrations';
+import { Captions, Type, Wand2 } from 'lucide-react';
+import type { Word } from '../../api/types';
+import { formatTime, lowerBound } from '../../model/time';
+import { editWord, sealHistory, wordsToClip } from '../../state/actions';
+import { playback } from '../../state/playback';
+import { useEditor, useWords } from '../../state/store';
+import { Select } from '../fields/Select';
+
+interface Range {
+  a: number;
+  b: number;
+}
+
+const WordList = memo(function WordList({
+  words, range, editing, onWordDown, onEdit,
+}: {
+  words: Word[];
+  range: Range | null;
+  editing: number | null;
+  onWordDown(i: number, shift: boolean): void;
+  onEdit(i: number | null): void;
+}) {
+  const lo = range ? Math.min(range.a, range.b) : -1;
+  const hi = range ? Math.max(range.a, range.b) : -2;
+  return (
+    <>
+      {words.map((w, i) =>
+        editing === i ? (
+          <input
+            key={i}
+            className="word-edit"
+            defaultValue={w.w}
+            autoFocus
+            size={Math.max(3, w.w.length + 1)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                const v = (e.target as HTMLInputElement).value.trim();
+                if (v && v !== w.w) editWord(i, { w: v });
+                sealHistory();
+                onEdit(null);
+              } else if (e.key === 'Escape') onEdit(null);
+              e.stopPropagation();
+            }}
+            onBlur={(e) => {
+              const v = e.target.value.trim();
+              if (v && v !== w.w) editWord(i, { w: v });
+              sealHistory();
+              onEdit(null);
+            }}
+          />
+        ) : (
+          <span
+            key={i}
+            className={`word ${i >= lo && i <= hi ? 'sel' : ''}`}
+            data-i={i}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onWordDown(i, e.shiftKey);
+            }}
+            onDoubleClick={() => onEdit(i)}
+            title={`${formatTime(w.s)} - ${formatTime(w.e)} · double-click to edit`}
+          >
+            {w.w}
+          </span>
+        ),
+      )}
+    </>
+  );
+});
+
+export function TranscriptPanel() {
+  const words = useWords();
+  const effects = useEditor((s) => s.effects);
+  const [range, setRange] = useState<Range | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [follow, setFollow] = useState(true);
+  const [fx, setFx] = useState('split-headline');
+  const box = useRef<HTMLDivElement>(null);
+  const starts = useMemo(() => Float64Array.from(words, (w) => w.s), [words]);
+  const textFx = useMemo(
+    () => effects.filter((e) => e.name !== 'kinetic' && e.name !== 'captions' && e.params.some((p) => p.key === 'text' && p.type === 'text')),
+    [effects],
+  );
+
+  // highlight the spoken word without re-rendering the list
+  useEffect(() => {
+    let cur = -1;
+    return playback.onTime((t) => {
+      const el = box.current;
+      if (!el) return;
+      const i = Math.max(0, lowerBound(starts, t + 1e-4) - 1);
+      const idx = words[i] && t <= words[i].e + 0.15 ? i : -1;
+      if (idx === cur) return;
+      el.querySelector('.word.now')?.classList.remove('now');
+      cur = idx;
+      if (idx < 0) return;
+      const span = el.querySelector(`[data-i="${idx}"]`);
+      span?.classList.add('now');
+      if (follow && playback.playing && span) (span as HTMLElement).scrollIntoView({ block: 'nearest' });
+    });
+  }, [starts, words, follow]);
+
+  if (!words.length)
+    return (
+      <div className="empty-state">
+        <EmptyTranscript />
+        <div>No transcript for this project yet.</div>
+        <div className="muted small">It appears once the analysis has produced words_out.json.</div>
+      </div>
+    );
+
+  const lo = range ? Math.min(range.a, range.b) : -1;
+  const hi = range ? Math.max(range.a, range.b) : -1;
+  const sel = range ? words.slice(lo, hi + 1) : [];
+
+  return (
+    <div className="transcript">
+      <div className="transcript-bar">
+        {sel.length ? (
+          <>
+            <div className="small">
+              <b>{sel.length}</b> word{sel.length > 1 ? 's' : ''} · <span className="mono">{formatTime(sel[0].s)}</span> –{' '}
+              <span className="mono">{formatTime(sel[sel.length - 1].e)}</span>
+            </div>
+            <div className="row wrap">
+              <button className="btn btn-small" onClick={() => wordsToClip('captions', sel)} title="Captions clip over these words">
+                <Captions size={14} /> Captions
+              </button>
+              <button className="btn btn-small" onClick={() => wordsToClip('kinetic', sel)} title="Kinetic text landing on the spoken times">
+                <Wand2 size={14} /> Kinetic
+              </button>
+              <span className="join">
+                <Select small ariaLabel="Text effect" value={fx} options={textFx.map((e) => ({ value: e.name, label: e.label }))} onChange={setFx} />
+                <button className="btn btn-small" onClick={() => wordsToClip(fx, sel)} title="Text effect with these words">
+                  <Type size={14} /> Add
+                </button>
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="muted small">Click a word to seek · shift-click to select a phrase · double-click to fix a word</div>
+        )}
+        <label className="check small">
+          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow playback
+        </label>
+      </div>
+      <div className="words" ref={box}>
+        <WordList
+          words={words}
+          range={range}
+          editing={editing}
+          onEdit={setEditing}
+          onWordDown={(i, shift) => {
+            if (shift && range) setRange({ a: range.a, b: i });
+            else {
+              setRange({ a: i, b: i });
+              playback.pause();
+              playback.seek(words[i].s);
+            }
+          }}
+        />
+      </div>
+      {sel.length === 1 && (
+        <div className="word-times row small">
+          <span className="muted">Word timing</span>
+          <label>
+            s{' '}
+            <input
+              className="input input-small mono"
+              type="number"
+              step={0.01}
+              value={sel[0].s}
+              onChange={(e) => editWord(lo, { s: Number(e.target.value) })}
+              onBlur={sealHistory}
+            />
+          </label>
+          <label>
+            e{' '}
+            <input
+              className="input input-small mono"
+              type="number"
+              step={0.01}
+              value={sel[0].e}
+              onChange={(e) => editWord(lo, { e: Number(e.target.value) })}
+              onBlur={sealHistory}
+            />
+          </label>
+          <button className="btn btn-small" onClick={() => editWord(lo, { s: +playback.time.toFixed(3) })}>
+            s = playhead
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

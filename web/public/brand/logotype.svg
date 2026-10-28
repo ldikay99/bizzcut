@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 48" width="236" height="48" role="img" aria-label="Reel Studio">
+  <title>Reel Studio</title>
+  <!-- wordmark for dark backgrounds; logotype-ink.svg is the light-background version -->
+  <text x="0" y="35" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="34" letter-spacing="-1.2">
+    <tspan font-weight="800" fill="#F4F4F7">Reel</tspan><tspan font-weight="500" fill="#FFD60A" dx="7">Studio</tspan>
+  </text>
+</svg>

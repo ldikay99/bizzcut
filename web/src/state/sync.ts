@@ -1,0 +1,258 @@
+// Loading a project, autosave (PUT /plan, PUT /words, debounced) and live merging of external changes
+// pushed by the server ({type:"project"}) - an external change becomes one history entry, local undo
+// history is kept.
+import { api } from '../api';
+import type { Job, Plan, Project, ServerEvent, Word } from '../api/types';
+import * as H from '../model/history';
+import { mergePlans } from '../model/merge';
+import { canonical, normalizePlan, normalizeWords, planEnd, samePlan, sameWords, serializePlan } from '../model/plan';
+import { DEFAULT_FPS } from '../model/time';
+import { playback } from './playback';
+import type { Doc } from './store';
+import { getDoc, toast, trackJob, useEditor } from './store';
+
+const SAVE_DELAY = 800;
+let saveTimer: number | undefined;
+let saving: Promise<void> | null = null;
+/** canonical forms of plans we sent recently: their echoes are not external changes */
+const sentPlans: string[] = [];
+let unsubEvents: (() => void) | null = null;
+let unsubStore: (() => void) | null = null;
+let loadSeq = 0;
+
+function projectDuration(p: Project, plan: Plan): number {
+  const a = p.analysis as Record<string, unknown> | null | undefined;
+  const d =
+    p.timeline?.duration ??
+    (typeof a?.duration_after === 'number' ? a.duration_after : undefined) ??
+    (typeof a?.duration === 'number' ? a.duration : undefined);
+  return Math.max(d ?? 0, planEnd(plan), 1);
+}
+
+export async function ensureCatalog() {
+  const s = useEditor.getState();
+  if (s.effects.length) return;
+  const cat = await api().catalog();
+  useEditor.setState({
+    effects: cat.effects,
+    templates: cat.templates ?? [],
+    catalog: new Map(cat.effects.map((e) => [e.name, e])),
+  });
+}
+
+export async function loadProject(id: string) {
+  const seq = ++loadSeq;
+  closeProject();
+  useEditor.setState({ status: 'loading', error: null, projectId: id });
+  try {
+    await ensureCatalog();
+    const p = await api().getProject(id);
+    if (seq !== loadSeq) return;
+    const { catalog } = useEditor.getState();
+    const plan = normalizePlan(p.plan, catalog);
+    const words = normalizeWords(p.words ?? []);
+    const doc: Doc = { plan, words };
+    const { plan: _p, words: _w, ...meta } = p;
+    void _p;
+    void _w;
+    const fps = p.timeline?.fps ?? DEFAULT_FPS;
+    const duration = projectDuration(p, plan);
+    playback.reset();
+    playback.fps = fps;
+    playback.setDuration(duration);
+    // ids/lanes assigned by normalisation are deterministic and get written with the next edit
+    useEditor.setState({
+      status: 'ready',
+      project: meta,
+      fps,
+      duration,
+      history: H.createHistory(doc),
+      base: doc,
+      selection: [],
+      save: { state: 'saved', error: null, at: Date.now() },
+      previewPlan: null,
+      pxPerSec: Math.max(8, Math.min(120, 1100 / Math.max(5, Math.min(duration, 60)))),
+    });
+    startSync(id);
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    useEditor.setState({ status: 'error', error: (e as Error).message });
+  }
+}
+
+export function closeProject() {
+  window.clearTimeout(saveTimer);
+  unsubEvents?.();
+  unsubStore?.();
+  unsubEvents = unsubStore = null;
+}
+
+function startSync(id: string) {
+  unsubStore = useEditor.subscribe((s, prev) => {
+    if (s.history === prev.history && s.base === prev.base) return;
+    const doc = s.history.entries[s.history.index].doc;
+    const dirty = doc.plan !== s.base.plan || doc.words !== s.base.words;
+    if (!dirty) {
+      if (s.save.state === 'dirty') useEditor.setState({ save: { ...s.save, state: 'saved' } });
+      return;
+    }
+    if (s.save.state !== 'saving' && s.save.state !== 'dirty') useEditor.setState({ save: { ...s.save, state: 'dirty' } });
+    scheduleSave(id);
+  });
+  unsubEvents = api().events.subscribe((e) => onEvent(id, e));
+}
+
+function scheduleSave(id: string, delay = SAVE_DELAY) {
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => void runSave(id), delay);
+}
+
+async function runSave(id: string): Promise<void> {
+  if (saving) {
+    await saving;
+    return runSave(id);
+  }
+  const s = useEditor.getState();
+  if (s.projectId !== id) return;
+  const doc = getDoc();
+  const base = s.base;
+  const planChanged = doc.plan !== base.plan && !samePlan(doc.plan, base.plan);
+  const wordsChanged = doc.words !== base.words && !sameWords(doc.words, base.words);
+  if (!planChanged && !wordsChanged) {
+    useEditor.setState({ base: doc, save: { state: 'saved', error: null, at: s.save.at } });
+    return;
+  }
+  useEditor.setState({ save: { ...s.save, state: 'saving' } });
+  saving = (async () => {
+    try {
+      if (planChanged) {
+        const body = serializePlan(doc.plan);
+        sentPlans.push(canonical(body));
+        if (sentPlans.length > 8) sentPlans.shift();
+        await api().putPlan(id, body);
+      }
+      if (wordsChanged) await api().putWords(id, doc.words);
+      const now = getDoc();
+      const still = now.plan !== doc.plan || now.words !== doc.words;
+      useEditor.setState({ base: doc, save: { state: still ? 'dirty' : 'saved', error: null, at: Date.now() } });
+      if (still) scheduleSave(id, 200);
+    } catch (e) {
+      useEditor.setState((st) => ({ save: { ...st.save, state: 'error', error: (e as Error).message } }));
+      scheduleSave(id, 5000); // retry
+    }
+  })();
+  try {
+    await saving;
+  } finally {
+    saving = null;
+  }
+}
+
+/** Save now (before preview/export). */
+export async function flushSave() {
+  const id = useEditor.getState().projectId;
+  if (!id) return;
+  window.clearTimeout(saveTimer);
+  await runSave(id);
+}
+
+function applyExternal(remotePlan: Plan | null, remoteWords: Word[] | null, source: string) {
+  const s = useEditor.getState();
+  const cur = getDoc();
+  let plan = cur.plan;
+  let words = cur.words;
+  let keptLocal = false;
+  let conflicts = 0;
+  if (remotePlan && !samePlan(remotePlan, s.base.plan)) {
+    const m = mergePlans(s.base.plan, cur.plan, remotePlan);
+    plan = m.plan;
+    keptLocal = m.keptLocal;
+    conflicts = m.conflicts;
+  }
+  if (remoteWords && !sameWords(remoteWords, s.base.words)) {
+    const localWordsEdited = !sameWords(cur.words, s.base.words);
+    words = localWordsEdited ? cur.words : remoteWords;
+    keptLocal ||= localWordsEdited;
+  }
+  const base: Doc = { plan: remotePlan ?? s.base.plan, words: remoteWords ?? s.base.words };
+  if ((plan === cur.plan || samePlan(plan, cur.plan)) && (words === cur.words || sameWords(words, cur.words))) {
+    useEditor.setState({ base });
+    return;
+  }
+  const doc: Doc = { plan, words };
+  const history = H.push(H.seal(s.history), doc, `External change (${source})`, { source: 'external' });
+  const ids = new Set(plan.effects.map((c) => c.id));
+  useEditor.setState({ history, base: keptLocal ? base : doc, selection: s.selection.filter((x) => ids.has(x)) });
+  if (keptLocal) toast(conflicts ? `External change merged (${conflicts} conflict(s), theirs kept)` : 'External change merged with your edits');
+  else toast(`Project updated (${source})`);
+}
+
+async function onEvent(id: string, e: ServerEvent) {
+  if (e.type === 'job') {
+    const job = (e as { job: Job }).job;
+    if (!job?.id) return;
+    trackJob(job);
+    if (job.state === 'done' && (job.project === id || !job.project)) onJobDone(id, job);
+    return;
+  }
+  if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
+  const ev = e as { plan?: unknown; words?: unknown; source?: string };
+  const { catalog } = useEditor.getState();
+  let remotePlan: Plan | null = null;
+  let remoteWords: Word[] | null = null;
+  if (ev.plan) {
+    const raw = serializePlan(normalizePlan(ev.plan, catalog));
+    if (sentPlans.includes(canonical(raw))) return; // echo of our own save
+    remotePlan = normalizePlan(ev.plan, catalog);
+  }
+  if (ev.words) remoteWords = normalizeWords(ev.words);
+  if (!remotePlan && !remoteWords) {
+    // the event carries no document (e.g. edl/words changed): refetch
+    try {
+      const p = await api().getProject(id);
+      remotePlan = normalizePlan(p.plan, catalog);
+      remoteWords = normalizeWords(p.words ?? []);
+      const { plan: _p, words: _w, ...meta } = p;
+      void _p;
+      void _w;
+      useEditor.setState({ project: meta, duration: Math.max(useEditor.getState().duration, projectDuration(p, remotePlan)) });
+    } catch {
+      return;
+    }
+  }
+  applyExternal(remotePlan, remoteWords, ev.source ?? 'file');
+}
+
+async function onJobDone(id: string, job: Job) {
+  if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut') {
+    try {
+      const p = await api().getProject(id);
+      const { plan: _p, words: _w, ...meta } = p;
+      void _p;
+      void _w;
+      useEditor.setState({ project: meta });
+      if (job.kind === 'preview') toast('Preview ready', 'success');
+    } catch {
+      /* keep the old media */
+    }
+  }
+}
+
+/** Fallback when the socket is down: poll active jobs. */
+export function startJobPolling(): () => void {
+  const timer = window.setInterval(async () => {
+    if (api().events.state() === 'open') return;
+    const jobs = Object.values(useEditor.getState().jobs).filter((j) => j.state === 'queued' || j.state === 'running');
+    for (const j of jobs) {
+      try {
+        const nj = await api().job(j.id);
+        trackJob(nj);
+        const pid = useEditor.getState().projectId;
+        if (nj.state === 'done' && pid) onJobDone(pid, nj);
+      } catch {
+        /* ignore */
+      }
+    }
+  }, 1500);
+  return () => window.clearInterval(timer);
+}

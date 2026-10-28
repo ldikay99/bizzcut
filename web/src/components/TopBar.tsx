@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle, Check, ChevronLeft, CircleDot, Download, Eye, Keyboard, Loader2, Redo2, Undo2, Wifi, WifiOff, X,
+} from 'lucide-react';
+import { api, MOCK } from '../api';
+import type { ConnectionState } from '../api/api';
+import { SHORTCUTS } from '../hooks/useShortcuts';
+import { isActive, jobFraction, jobLabel, jobResultUrl } from '../lib/jobs';
+import * as A from '../state/actions';
+import { flushSave } from '../state/sync';
+import { useEditor } from '../state/store';
+import { BrandMark } from '../brand/Brand';
+
+function SaveBadge() {
+  const save = useEditor((s) => s.save);
+  const map = {
+    saved: { icon: <Check size={13} />, text: 'Saved', cls: 'ok' },
+    dirty: { icon: <CircleDot size={13} />, text: 'Unsaved', cls: 'warn' },
+    saving: { icon: <Loader2 size={13} className="spin" />, text: 'Saving…', cls: '' },
+    error: { icon: <AlertTriangle size={13} />, text: 'Save failed - retrying', cls: 'err' },
+  } as const;
+  const m = map[save.state];
+  return (
+    <button
+      className={`save-badge ${m.cls}`}
+      title={save.error ?? (save.at ? `Last saved ${new Date(save.at).toLocaleTimeString()}` : '')}
+      onClick={() => void flushSave()}
+    >
+      {m.icon}
+      {m.text}
+    </button>
+  );
+}
+
+function Connection() {
+  const [st, setSt] = useState<ConnectionState>(api().events.state());
+  useEffect(() => api().events.onState(setSt), []);
+  if (MOCK) return <span className="badge badge-warn" title="VITE_MOCK=1: in-browser mock API">mock</span>;
+  return (
+    <span className={`conn conn-${st}`} title={st === 'open' ? 'Live: changes from files / AI appear here' : 'Reconnecting to the server…'}>
+      {st === 'open' ? <Wifi size={14} /> : <WifiOff size={14} />}
+    </span>
+  );
+}
+
+function Jobs() {
+  const jobs = useEditor((s) => s.jobs);
+  const id = useEditor((s) => s.projectId);
+  const [open, setOpen] = useState(false);
+  const list = Object.values(jobs).sort((a, b) => String(b.created ?? b.id).localeCompare(String(a.created ?? a.id)));
+  const active = list.filter(isActive);
+  if (!list.length) return null;
+  return (
+    <div className="popover-wrap">
+      <button className={`btn btn-ghost ${active.length ? 'pulse' : ''}`} onClick={() => setOpen(!open)} title="Jobs">
+        {active.length ? <Loader2 size={15} className="spin" /> : <Check size={15} />}
+        {active.length ? `${Math.round(jobFraction(active[0]) * 100)}%` : 'Jobs'}
+      </button>
+      {open && (
+        <div className="popover jobs-pop" onMouseLeave={() => setOpen(false)}>
+          {list.slice(0, 12).map((j) => {
+            const url = jobResultUrl(j, (f) => (id ? api().mediaUrl(id, f) : null));
+            return (
+              <div key={j.id} className="job-row">
+                <div className="grow">
+                  <div className="small">{jobLabel(j)}</div>
+                  <div className="progress thin">
+                    <div className={`progress-bar ${j.state === 'error' ? 'bad' : ''}`} style={{ width: `${jobFraction(j) * 100}%` }} />
+                  </div>
+                  {j.error && <div className="error small">{j.error}</div>}
+                </div>
+                {isActive(j) && (
+                  <button className="icon-btn" title="Cancel" onClick={() => void A.cancelJob(j.id)}>
+                    <X size={14} />
+                  </button>
+                )}
+                {j.state === 'done' && url && (
+                  <a className="icon-btn" href={url} target="_blank" rel="noreferrer" title="Open result">
+                    <Download size={14} />
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Shortcuts() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="popover-wrap">
+      <button className="icon-btn" onClick={() => setOpen(!open)} title="Keyboard shortcuts">
+        <Keyboard size={16} />
+      </button>
+      {open && (
+        <div className="popover shortcuts-pop" onMouseLeave={() => setOpen(false)}>
+          <table>
+            <tbody>
+              {SHORTCUTS.map(([k, d]) => (
+                <tr key={k}>
+                  <td>
+                    <kbd>{k}</kbd>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TopBar() {
+  const name = useEditor((s) => s.project?.name ?? s.projectId ?? '');
+  const canUndo = useEditor((s) => s.history.index > 0);
+  const canRedo = useEditor((s) => s.history.index < s.history.entries.length - 1);
+  const undoLabel = useEditor((s) => (s.history.index > 0 ? s.history.entries[s.history.index].label : ''));
+  const redoLabel = useEditor((s) => s.history.entries[s.history.index + 1]?.label ?? '');
+  const previewing = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'preview' && isActive(j)));
+  return (
+    <header className="topbar">
+      <a className="brand-link" href="#/" title="All projects">
+        <ChevronLeft size={15} className="brand-back" />
+        <BrandMark size={24} />
+      </a>
+      <div className="project-title ellipsis" title={name}>
+        {name}
+      </div>
+      <SaveBadge />
+      <Connection />
+      <div className="sep" />
+      <button className="icon-btn" disabled={!canUndo} onClick={A.undo} title={`Undo ${undoLabel} (Ctrl+Z)`}>
+        <Undo2 size={16} />
+      </button>
+      <button className="icon-btn" disabled={!canRedo} onClick={A.redo} title={`Redo ${redoLabel} (Ctrl+Y)`}>
+        <Redo2 size={16} />
+      </button>
+      <div className="grow" />
+      <Jobs />
+      <Shortcuts />
+      <button className="btn" onClick={() => void A.startPreview()} disabled={previewing} title="Draft render of the whole edit">
+        {previewing ? <Loader2 size={15} className="spin" /> : <Eye size={15} />}
+        <span className="btn-label">Preview</span>
+      </button>
+      <button className="btn btn-primary" onClick={() => useEditor.setState({ exportOpen: true })}>
+        <Download size={15} />
+        <span className="btn-label">Export</span>
+      </button>
+    </header>
+  );
+}

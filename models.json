@@ -1,0 +1,53 @@
+{
+  "_doc": "Every model the engine downloads. `python tools/fetch_models.py` installs them (resumable, sha256-verified). Fields: file (under vendor/models), url, sha256, bytes, licence, group, required (false = only with --all), extract (archive -> folder with per-file hashes), post (module:function(name) run once after download), committed (already in git, verify only).",
+  "models": {
+    "yunet": {
+      "file": "yunet.onnx", "committed": true, "group": "core", "required": true, "licence": "MIT",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4", "bytes": 232589,
+      "desc": "face detector (face position for every effect)"
+    },
+    "selfie_segmenter": {
+      "file": "selfie_segmenter.tflite", "committed": true, "group": "matting", "required": true, "licence": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite",
+      "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b", "bytes": 249537,
+      "desc": "fallback person segmenter"
+    },
+    "deepfilternet3": {
+      "folder": "deepfilternet3", "group": "voice", "required": true, "licence": "MIT OR Apache-2.0",
+      "url": "https://github.com/Rikorose/DeepFilterNet/raw/main/models/DeepFilterNet3_onnx.tar.gz",
+      "extract": {
+        "config.ini": ["415eb925d44990d938fb739f514aa3662c1ec0ea836cff044fa1291b82cb4290", 2067],
+        "df_dec.onnx": ["23114ce3b0f6464b763ee62f7bb8aab6b2a129a21eabd5bcfe59413db05f278a", 3340803],
+        "enc.onnx": ["7c5399d3da8a50ebef1c1a0ae421b33376aa5e45d0e92df16da7e83c9c131916", 1954042],
+        "erb_dec.onnx": ["ab669a1d10afe20911728b33053a452071042317a90581092b325da7b2f9d895", 3292397]
+      },
+      "desc": "neural voice denoise (voice chain v2)"
+    },
+    "rvm": {
+      "file": "rvm_mobilenetv3.onnx", "group": "matting", "required": true, "licence": "GPL-3.0",
+      "url": "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
+      "sha256": "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828", "bytes": 14975696,
+      "desc": "recurrent video matting (GPL-3.0: internal use; replace before distributing the software)"
+    },
+    "ormbg": {
+      "file": "ormbg_fp16.onnx", "group": "matting", "required": true, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model_fp16.onnx",
+      "sha256": "06e4236d2c2fae771f56b6e4723b6ed870a554b661ea4da4a74f650bbd53cf57", "bytes": 88117930,
+      "post": "studio.matting:prepare",
+      "desc": "person segmentation (ISNet on synthetic people); patched to run at any aspect ratio"
+    },
+    "birefnet_lite": {
+      "file": "birefnet_lite_fp16.onnx", "group": "matting", "required": false, "licence": "MIT",
+      "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model_fp16.onnx",
+      "sha256": "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402", "bytes": 114538221,
+      "desc": "high-detail segmentation, 1024 px (evaluated, optional: 4-5 s/frame without a discrete GPU)"
+    },
+    "modnet": {
+      "file": "modnet.onnx", "group": "matting", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx",
+      "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9", "bytes": 25888640,
+      "desc": "portrait matting (evaluated, optional)"
+    }
+  }
+}

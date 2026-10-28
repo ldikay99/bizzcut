@@ -3,4 +3,5 @@ opencv-python
 pillow
 mediapipe
 faster-whisper
+onnx
 # onnxruntime / onnxruntime-directml / onnxruntime-gpu is chosen per machine by setup_env.py

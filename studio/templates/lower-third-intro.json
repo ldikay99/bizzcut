@@ -1,0 +1,31 @@
+{
+ "name": "lower-third-intro",
+ "label": "Intro: name + role",
+ "duration": 4.0,
+ "desc": "Introduce the speaker: a slow push-in on the face and a clean lower third with name and role.",
+ "clips": [
+  {
+   "fx": "zoom-point",
+   "track": "camera",
+   "start": 0,
+   "end": 4.0,
+   "params": {
+    "target": "face",
+    "zoom": 1.12,
+    "in": 1.2,
+    "out": 0.6
+   }
+  },
+  {
+   "fx": "lower-third",
+   "track": "text",
+   "start": 0.3,
+   "end": 4.0,
+   "params": {
+    "name": "Your Name",
+    "title": "Project Manager",
+    "style": "clean"
+   }
+  }
+ ]
+}

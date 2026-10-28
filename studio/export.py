@@ -135,7 +135,7 @@ def main():
     ap.add_argument('--audio', choices=['aac', 'pcm', 'mp3', 'opus']); ap.add_argument('--audio-bitrate'); ap.add_argument('--loudness')
     a = ap.parse_args()
     if a.presets:
-        emit('result', ok=True, presets=[{'name': k, **v} for k, v in PRESETS.items()])
+        emit('result', ok=True, presets=[{'name': k, 'desc': v['label'], **v} for k, v in PRESETS.items()])
         if not os.environ.get('RS_JSON') == '1':
             for k, v in PRESETS.items(): print(f"{k:15s} {v['label']}")
         return

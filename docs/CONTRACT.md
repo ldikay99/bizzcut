@@ -41,15 +41,22 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
       "fx": "orbit",              // effect name from the catalog
       "start": 0.0, "end": 3.0,   // seconds, edit time
       "enabled": true,            // false = kept in the project but not rendered
-      "label": "Hook orbit",      // optional, UI only
+      "_label": "Hook orbit",     // optional, UI only (keys starting with _ never reach the effect)
       "images": "@7.6|@12.4",     // effect params: any other key, values are strings or numbers
       "count": "6"
     }
   ]
 }
 ```
-Render order = camera effects, then overlay/text/captions by start, then transitions (the engine sorts by
-`track`; unknown keys are passed to the effect as params and ignored if unused).
+Render order (stable inside a lane): camera, grade, then overlay/text/captions in plan order, then transitions.
+Keys starting with `_` are **UI-only** and never reach effects (`_label` = the clip's name in the timeline, `_color`,
+`_locked`...). Every other key is an effect param. Params are strings or numbers; booleans are written `"1"`/`"0"`.
+`enabled: false` (or "0") clips stay in the project but are not rendered.
+
+### plan.audio (voice processing, applied when it differs from the cut's settings)
+`{"denoise": 0.8, "dereverb": 0, "voice_preset": "broadcast"|"natural"|"warm"|"bright"|"flat", "deess": 0.5,
+  "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": -12, "hpf": 80, "declick": false, "voice_lufs": -14,
+  "voice_ceiling": -1.5}` - all optional, values 0-1 unless noted.
 
 ## 2. Engine CLI (Python) - all commands accept `--json`
 
@@ -103,14 +110,19 @@ GET    /api/health                         {ok, engine:{python, doctor}}
 GET    /api/catalog                        cached `catalog --json`
 GET    /api/projects                       [{id, name, source, duration, updated}]   (scans MEDIA_ROOTS)
 POST   /api/projects {source}              create project for a video (runs analyze + default cut) -> job
-GET    /api/projects/:id                   {id, plan, edl, timeline, words, analysis(summary), media:{cut, preview, final}}
+GET    /api/projects/:id                   {id, plan, edl, timeline, words, analysis(summary), media:{cut, preview, final},
+                                            paths:{folder, words_out, cut}}   editor link: /?project=<id>
 PUT    /api/projects/:id/plan              body: plan -> validates, assigns ids, writes plan.json + history revision
 PUT    /api/projects/:id/edl               body: edl -> writes, re-runs cut (job)
 PUT    /api/projects/:id/words             body: words_out -> writes
 GET    /api/projects/:id/history           [{rev, at, summary}]     GET /api/projects/:id/history/:rev -> plan
 POST   /api/projects/:id/preview           draft render -> job        POST /api/projects/:id/render -> final render job
 POST   /api/projects/:id/still {t}         -> {url}
-GET    /api/jobs/:jobId                    {id, kind, state: queued|running|done|error, progress, result, error}
+GET    /api/jobs/:jobId                    {id, kind, project, created, state: queued|running|done|error|cancelled,
+                                            progress: {done, total, stage}, result: {..., url}, error}
+DELETE /api/jobs/:jobId                    cancel
+GET    /api/projects/:id/waveform          {rate, peaks: [0..1]} (computed once with ffmpeg, cached)
+GET    /api/music                          [{file, name, bpm, score}]
 GET    /media/:id/<file>                   files inside the project folder + the final video, with HTTP Range support
 WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api"}
 ```

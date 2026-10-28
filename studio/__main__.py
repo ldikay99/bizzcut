@@ -20,9 +20,11 @@ COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 
 
 
 def doctor():
-    ok = True
+    from .common import emit, json_cli
+    as_json = json_cli(); ok = True; checks = []
     def line(good, what, hint=''):
-        nonlocal ok; ok &= good; print(f"  [{'ok' if good else '!!'}] {what}" + (f'  ->  {hint}' if hint and not good else ''))
+        nonlocal ok; ok &= good; checks.append({'ok': bool(good), 'what': what, 'hint': hint if not good else ''})
+        print(f"  [{'ok' if good else '!!'}] {what}" + (f'  ->  {hint}' if hint and not good else ''))
     print('reel-studio doctor')
     line(sys.version_info >= (3, 10), f'Python {sys.version.split()[0]}', 'needs 3.10+')
     ff = shutil.which('ffmpeg'); line(bool(ff), f'ffmpeg {ff or "missing"}', 'install ffmpeg and add it to PATH')
@@ -33,9 +35,12 @@ def doctor():
         import onnxruntime as ort; prov = ort.get_available_providers()
         line(True, 'ONNX providers: ' + ', '.join(p.replace('ExecutionProvider', '') for p in prov))
     except Exception: pass
-    from .common import MODELS
-    for m in ('rvm_mobilenetv3.onnx', 'yunet.onnx', 'selfie_segmenter.tflite'):
-        line((MODELS / m).exists(), f'model {m}', 'run: python setup_env.py')
+    import importlib.util as _ilu, json as _j
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = _ilu.spec_from_file_location("fetch_models", os.path.join(root, "tools", "fetch_models.py"))
+    fm = _ilu.module_from_spec(spec); spec.loader.exec_module(fm)
+    for name, m in _j.load(open(os.path.join(root, 'models.json'), encoding='utf-8'))['models'].items():
+        if m.get('required', True): line(fm.installed(m), f"model {name} ({m.get('licence')})", 'run: python tools/fetch_models.py')
     from .hw import CACHE
     line(CACHE.exists(), f'hardware profile {CACHE.name}', 'run: python -m studio hw')
     if CACHE.exists():
@@ -43,6 +48,7 @@ def doctor():
         print(f"      workers {p['workers']}, encoder {p['encoder']}, matting "
               + (', '.join(f"{o['provider'].replace('ExecutionProvider', '')} {o['ms']} ms" for o in p.get('onnx', [])) or 'mediapipe'))
     print('ready.' if ok else 'fix the [!!] lines above.')
+    emit('result', ok=ok, checks=checks)
 
 
 def main():

@@ -176,7 +176,8 @@ def fx_refs(c, e):
         box = (x0, y0 + ti.height * 1.2, x1, y1)
     pos, w, h = _layout('push' if kind == 'push' else kind, box, n, float(e.o.get('aspect', 0.62 if kind in ('push', 'top') else 0.8)))   # vertical shots -> phone-shaped cards
     st = float(e.o.get('stagger', 0.16))
-    key = ('cards', int(w)); live = str(e.o.get('live', '0')) not in ('0', '', 'false')
+    key = ('cards', int(w))
+    live = str(e.o.get('live', '0')).strip().lower() not in ('0', '', 'false', 'no', 'off') and bool(e.o.get('_spec'))   # UI sends real booleans
     if key not in e.state:
         e.state[key] = [_card(cards[j], w, h, labels[j] if j < len(labels) else '', accent, u, info=live) for j in range(n)]
     if live and 'clips' not in e.state:   # '@t' / 'clip.mp4@t' items play from t, one sequential reader per card
@@ -191,7 +192,8 @@ def fx_refs(c, e):
         t0 = 0.18 + st * j
         if c.lt < t0: continue
         card = e.state[key][j]
-        if live and j < len(e.state['clips']):
+        if live and j >= len(e.state['clips']): card = card[0]            # more images than clips: still card
+        elif live:
             rd, ts, fps = e.state['clips'][j]; tpl, (px, py), mk = card
             fi = int(round((ts + c.lt) * fps)); fr = rd.get(fi)
             if fr is not None and getattr(c, 'grade_at', None) and rd is not None and e.o.get('_spec', '').split('|')[j].startswith('@'):
@@ -210,7 +212,8 @@ def _chunks(path, max_words=3, gap=0.35):
     """Group timed words into short caption chunks: break on punctuation, pauses or max_words."""
     if (path, max_words) not in _WORDS:
         import json
-        ws = json.load(open(path, encoding='utf-8')); groups, cur = [], []
+        with open(path, encoding='utf-8') as fh: ws = json.load(fh)
+        groups, cur = [], []
         for i, w in enumerate(ws):
             cur.append(w); nxt = ws[i + 1] if i + 1 < len(ws) else None
             if len(cur) >= max_words or w['w'][-1:] in '.,?!:;' or not nxt or nxt['s'] - w['e'] > gap:
@@ -277,3 +280,7 @@ def fx_kinetic(c, e):
             q = (c.lt - t0) / 0.2; sc = 1 + 0.35 * (1 - ease_back(q)); a = clamp((c.lt - t0) / 0.07) * k_out
             F.place(c, im, W / 2, y + im.height / 2 - (1 - ease_out(q)) * 30 * u, sc, 0, a, behind=True)
         y += im.height + gap
+
+
+# image filters (grade lane) and motion graphics register themselves into the same library
+from . import filters, motion  # noqa: E402,F401

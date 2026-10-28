@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { BREAKPOINT_COMPACT, PLAYER_MIN_H, PLAYER_MIN_W, SPLIT, TOPBAR_H, computeLayout } from '../src/state/layout';
+
+const sizes = [
+  [1024, 768],
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+];
+
+describe('responsive layout', () => {
+  for (const [width, height] of sizes) {
+    it(`${width}x${height}: columns fit and the player keeps its minimum`, () => {
+      const r = computeLayout({ width, height, leftW: 560, rightW: 600, timelineH: 900 });
+      expect(r.compact).toBe(width < BREAKPOINT_COMPACT);
+      const used = r.compact ? r.leftW + SPLIT : r.leftW + r.rightW + 2 * SPLIT;
+      expect(width - used).toBeGreaterThanOrEqual(PLAYER_MIN_W);
+      expect(height - TOPBAR_H - SPLIT - r.timelineH).toBeGreaterThanOrEqual(PLAYER_MIN_H);
+    });
+  }
+
+  it('keeps the user sizes when there is room', () => {
+    const r = computeLayout({ width: 1920, height: 1080, leftW: 300, rightW: 320, timelineH: 300 });
+    expect(r).toMatchObject({ leftW: 300, rightW: 320, timelineH: 300 });
+  });
+});

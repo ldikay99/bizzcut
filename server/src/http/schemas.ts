@@ -1,0 +1,132 @@
+/**
+ * JSON schemas shared by request validation and the generated OpenAPI document.
+ * Objects stay open (additionalProperties allowed) on purpose: plans carry effect params the server does not know.
+ */
+export const S = {
+  error: {
+    type: 'object',
+    properties: { error: { type: 'string' }, details: {} },
+    required: ['error'],
+  },
+  clip: {
+    type: 'object',
+    description: 'One clip on the timeline. Any key besides the listed ones is an effect param (string or number).',
+    properties: {
+      id: { type: 'string', description: 'stable id (assigned by the server when missing)' },
+      track: { type: 'string', description: 'UI lane: camera | overlay | text | captions | transitions | audio | grade' },
+      fx: { type: 'string', description: 'effect name from the catalog' },
+      start: { type: 'number', description: 'seconds, edit time' },
+      end: { type: 'number', description: 'seconds, edit time' },
+      enabled: { type: 'boolean', description: 'false = kept in the project but not rendered' },
+      label: { type: 'string' },
+    },
+    required: ['fx', 'start', 'end'],
+    additionalProperties: true,
+  },
+  get plan() {
+    return {
+      type: 'object',
+      description: 'The project document (plan.json). Unknown keys are kept.',
+      properties: {
+        version: { type: 'number' },
+        grade: { type: 'string', description: 'creator | cinematic | natural | none' },
+        sfx: { type: 'boolean' },
+        loudness: { description: 'loud | social | reference | LUFS number' },
+        ceiling: { type: 'number' },
+        music: { description: '{file, under_voice, duck, carve} or null' },
+        audio: { type: 'object', additionalProperties: true },
+        effects: { type: 'array', items: S.clip },
+      },
+      additionalProperties: true,
+    };
+  },
+  edl: {
+    type: 'object',
+    properties: {
+      segments: {
+        type: 'array',
+        description: 'kept ranges of the SOURCE video (seconds, source time)',
+        items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' } }, required: ['start', 'end'] },
+      },
+      fps: { type: 'number' },
+      audio: { type: 'string', description: 'voice (clean up the voice) | none (keep the original sound)' },
+    },
+    required: ['segments'],
+    additionalProperties: true,
+  },
+  word: {
+    type: 'object',
+    properties: { w: { type: 'string' }, s: { type: 'number' }, e: { type: 'number' } },
+    required: ['w', 's', 'e'],
+    additionalProperties: true,
+  },
+  job: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      kind: { type: 'string', enum: ['analyze', 'cut', 'preview', 'render', 'still', 'export', 'catalog'] },
+      projectId: { type: ['string', 'null'] },
+      state: { type: 'string', enum: ['queued', 'running', 'done', 'error'] },
+      progress: {
+        type: 'object',
+        properties: { stage: { type: 'string' }, done: { type: 'number' }, total: { type: 'number' }, fraction: { type: 'number' }, msg: { type: 'string' } },
+      },
+      result: {},
+      error: { type: ['string', 'null'] },
+      canceled: { type: 'boolean' },
+      created: { type: 'string' },
+      started: { type: ['string', 'null'] },
+      finished: { type: ['string', 'null'] },
+      log: { type: 'array', items: { type: 'string' } },
+    },
+  },
+  projectSummary: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      name: { type: 'string' },
+      source: { type: ['string', 'null'] },
+      dir: { type: 'string' },
+      duration: { type: ['number', 'null'] },
+      updated: { type: 'string' },
+      hasCut: { type: 'boolean' },
+    },
+  },
+  effectSpec: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      label: { type: 'string' },
+      category: { type: 'string' },
+      track: { type: 'string' },
+      desc: { type: 'string' },
+      default_duration: { type: 'number' },
+      params: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    },
+    additionalProperties: true,
+  },
+  exportOptions: {
+    type: 'object',
+    properties: {
+      width: { type: 'integer' },
+      height: { type: 'integer' },
+      short_side: { type: 'integer' },
+      fps: { type: 'number' },
+      codec: { type: 'string', enum: ['h264', 'hevc', 'prores', 'vp9', 'av1'] },
+      quality: { type: ['number', 'string'], description: 'CRF number or bitrate like "12M"' },
+      reframe: { type: 'string', enum: ['fit', 'fill-blur', 'face-crop'] },
+      audio_codec: { type: 'string', enum: ['aac', 'pcm', 'mp3', 'opus', 'none'] },
+      audio_bitrate: { type: 'string' },
+      loudness: { type: ['number', 'null'] },
+    },
+    additionalProperties: false,
+  },
+} as const;
+
+export const idParams = {
+  type: 'object',
+  properties: { id: { type: 'string', description: 'project id (from GET /api/projects)' } },
+  required: ['id'],
+} as const;
+
+export const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: true });

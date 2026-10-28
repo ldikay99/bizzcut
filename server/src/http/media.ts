@@ -1,0 +1,145 @@
+import { createReadStream, promises as fs } from 'node:fs';
+import path from 'node:path';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { ProjectRef } from '../types.js';
+import { HttpError } from '../types.js';
+import { isInside } from '../util/fsx.js';
+import { exportsDir, finalPath } from '../services/projects.js';
+
+export const MIME: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.mts': 'video/mp2t',
+  '.ts': 'video/mp2t',
+  '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.flac': 'audio/flac',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.srt': 'application/x-subrip; charset=utf-8',
+  '.vtt': 'text/vtt; charset=utf-8',
+  '.cube': 'text/plain; charset=utf-8',
+};
+
+export function mimeFor(file: string): string {
+  return MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+}
+
+export type RangeResult = { start: number; end: number } | 'unsatisfiable' | null;
+
+/**
+ * Parse a `Range: bytes=...` header for a file of `size` bytes (RFC 9110). Returns null when the header should be
+ * ignored (absent, not bytes, malformed, multiple ranges -> whole file), 'unsatisfiable' for a 416.
+ */
+export function parseRange(header: string | undefined, size: number): RangeResult {
+  if (!header) return null;
+  const m = /^\s*bytes\s*=\s*(.+)$/i.exec(header);
+  if (!m) return null;
+  const specs = m[1]!.split(',').map((s) => s.trim()).filter(Boolean);
+  if (specs.length !== 1) return null;
+  const r = /^(\d*)\s*-\s*(\d*)$/.exec(specs[0]!);
+  if (!r || (r[1] === '' && r[2] === '')) return null;
+  if (r[1] === '') {
+    // suffix range: the last N bytes
+    const n = Number(r[2]);
+    if (n === 0) return 'unsatisfiable';
+    if (size === 0) return 'unsatisfiable';
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = Number(r[1]);
+  let end = r[2] === '' ? size - 1 : Number(r[2]);
+  if (r[2] !== '' && end < start) return null;
+  if (start >= size) return 'unsatisfiable';
+  end = Math.min(end, size - 1);
+  return { start, end };
+}
+
+/** Map a media URL path to a file: project folder files, `@final`, `@source`, `@exports/<file>`. */
+export function resolveMediaPath(ref: ProjectRef, rel: string): string {
+  if (!rel || rel.includes('\0') || rel.includes(':')) throw new HttpError(400, 'bad media path');
+  const clean = rel.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (clean === '@final') return finalPath(ref);
+  if (clean === '@source') {
+    if (!ref.source) throw new HttpError(404, 'source video not found');
+    return ref.source;
+  }
+  if (clean.startsWith('@exports/')) {
+    const name = clean.slice('@exports/'.length);
+    if (!name || name.includes('/') || name === '..' || name === '.') throw new HttpError(400, 'bad export name');
+    return path.join(exportsDir(ref), name);
+  }
+  if (clean.split('/').some((seg) => seg === '..')) throw new HttpError(403, 'path outside the project');
+  const file = path.resolve(ref.dir, clean);
+  if (!isInside(ref.dir, file) || file === path.resolve(ref.dir)) throw new HttpError(403, 'path outside the project');
+  return file;
+}
+
+/** Send a file with ETag / Last-Modified / Range support (video scrubbing). */
+export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: string, cacheControl = 'no-cache'): Promise<FastifyReply> {
+  let st: import('node:fs').Stats;
+  try {
+    st = await fs.stat(file);
+  } catch {
+    throw new HttpError(404, 'file not found');
+  }
+  if (!st.isFile()) throw new HttpError(404, 'file not found');
+  const size = st.size;
+  const etag = `W/"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  const lastModified = st.mtime.toUTCString();
+  reply.header('Accept-Ranges', 'bytes');
+  reply.header('ETag', etag);
+  reply.header('Last-Modified', lastModified);
+  reply.header('Cache-Control', cacheControl);
+  reply.header('Content-Type', mimeFor(file));
+  reply.header('X-Content-Type-Options', 'nosniff');
+
+  const inm = req.headers['if-none-match'];
+  if (inm && inm.split(',').map((s) => s.trim()).includes(etag)) return reply.code(304).send();
+
+  let range = parseRange(req.headers.range, size);
+  const ifRange = req.headers['if-range'];
+  if (range && ifRange && ifRange !== etag && ifRange !== lastModified) range = null;
+
+  if (range === 'unsatisfiable') {
+    reply.header('Content-Range', `bytes */${size}`);
+    return reply.code(416).send();
+  }
+  const head = req.method === 'HEAD';
+  if (range) {
+    const len = range.end - range.start + 1;
+    reply.code(206);
+    reply.header('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
+    reply.header('Content-Length', String(len));
+    if (head) return reply.send();
+    return reply.send(createReadStream(file, { start: range.start, end: range.end }));
+  }
+  reply.header('Content-Length', String(size));
+  if (head) return reply.send();
+  return reply.send(size === 0 ? '' : createReadStream(file));
+}

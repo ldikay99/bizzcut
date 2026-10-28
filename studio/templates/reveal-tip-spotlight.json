@@ -1,0 +1,42 @@
+{
+ "name": "reveal-tip-spotlight",
+ "label": "Tip reveal: spotlight",
+ "duration": 3.0,
+ "desc": "Lights drop around you, a glowing word sits behind your head, the tip types in below and a sparkle pops.",
+ "clips": [
+  {
+   "fx": "spotlight",
+   "track": "overlay",
+   "start": 0,
+   "end": 3.0,
+   "params": {
+    "text": "TIP #1",
+    "color": "#FFD60A"
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0.35,
+   "end": 3.0,
+   "params": {
+    "text": "Plan the walls|before you frame them",
+    "anim": "highlight",
+    "pos": "bottom",
+    "size": 0.085
+   }
+  },
+  {
+   "fx": "sticker",
+   "track": "overlay",
+   "start": 0.6,
+   "end": 2.8,
+   "params": {
+    "icon": "sparkle",
+    "anchor": "face-right",
+    "anim": "pop",
+    "size": 0.16
+   }
+  }
+ ]
+}

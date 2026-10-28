@@ -1,0 +1,126 @@
+# Reel Studio server
+
+Node + TypeScript (Fastify). REST API, job queue, media with HTTP Range, WebSocket events, file watcher,
+MCP connector (stdio + Streamable HTTP), OpenAPI 3.1 and the `reel` CLI. The Python engine is only ever run as a
+subprocess: `python -m studio <cmd> ... --json` from the repo root. See `docs/CONTRACT.md` for the formats.
+
+## Run
+
+```
+cd server
+pnpm install
+pnpm dev                 # tsx watch, http://127.0.0.1:5178 (the web dev server proxies /api, /media, /mcp here)
+pnpm build && pnpm start # production: dist/, serves web/dist at / when it exists
+pnpm test                # vitest (no engine needed)
+pnpm smoke [--full]      # end-to-end with the real engine on ~/videos/bruto.proxy.mp4 (writes only to a temp copy)
+```
+
+`reel` CLI: `pnpm reel <cmd>` in a checkout, or `pnpm link --global` once to get `reel` on the PATH
+(works before a build through tsx). `reel serve` starts the server in the foreground.
+
+### Environment
+
+| var | default | meaning |
+|---|---|---|
+| `MEDIA_ROOTS` | `~/videos` | folders scanned for `<stem>.studio/` projects (`;`-separated) |
+| `PORT` / `HOST` | `5178` / `127.0.0.1` | bind address |
+| `REEL_TOKEN` | unset | when set, `Authorization: Bearer <token>` is required on `/api`, `/media`, `/mcp`, WS (`?token=` also accepted for `<video src>` and WebSocket) |
+| `REEL_PYTHON` | `<repo>/.venv/Scripts/python.exe` | engine interpreter |
+| `REEL_ROOT` | repo root | where `python -m studio` runs |
+| `REEL_WEB_DIST` | `<repo>/web/dist` | built editor |
+| `REEL_STATE_DIR` | `%LOCALAPPDATA%/reel-studio` | catalog cache, projects opened outside the media roots |
+| `REEL_WATCH` | `1` | `0` disables the file watcher |
+| `REEL_URL` | `http://127.0.0.1:5178` | server the CLI talks to |
+
+## Layout
+
+```
+src/config.ts            env -> config
+src/engine/engine.ts     spawn the engine, JSON-lines events, flag/command capability detection, kill process trees
+src/engine/catalog.ts    `catalog --json`, cached (memory + disk, keyed by engine sources); fallback from @effect(...) sources
+src/services/plan.ts     plan validation/normalisation (ids, numeric times, lanes), render plan, diff summaries
+src/services/history.ts  history/NNNNNN.json revisions + server-side undo/redo pointers (history/index.json)
+src/services/projects.ts discovery, ids, reads, atomic writes, per-project write lock, external-change handling
+src/services/jobs.ts     job queue: lanes per kind, coalescing, cut/render exclusivity, throttled progress events
+src/services/studio.ts   the service layer used by REST, MCP and the CLI
+src/services/export.ts   presets + ffmpeg fallback exporter
+src/services/watcher.ts  chokidar watcher on plan.json / edl.json / words_out.json / cut.timeline.json
+src/http/*               Fastify app, routes (JSON schemas), media (Range), OpenAPI generator
+src/mcp/*                MCP server (tools + resources), /mcp transport, stdio (bridge or in-process)
+src/cli/index.ts         reel CLI
+```
+
+## Behaviour notes
+
+- **Project ids**: `<slug>-<8 hex>` = slug of the stem + sha1 of the absolute folder path (lower-cased on Windows).
+  Deterministic, so they survive restarts; unknown ids trigger one rescan.
+- **Plan reads never write**. Clips without an `id` get a deterministic id on read; the first save stores real ids.
+  Saves validate (400 with `details.errors[{path,msg}]`), keep unknown keys/params, write via temp file + rename,
+  and record a revision. External edits of `plan.json` are recorded as revisions (`source: "file"`) so they can be undone.
+- **Undo/redo** move a cursor over the append-only revisions; `revert` restores an old revision as a new one.
+- **Renders** use a derived plan (`renders/.plan.<job>.json`): disabled clips removed, `id`/`enabled` stripped,
+  `label` kept only for effects that declare a `label` param, clips in render order. Previews render to a temp name
+  and replace `renders/preview.mp4`; finals go to `<source folder>/<name>_editado_FINAL.mp4` (a `.proxy` stem renders
+  to the name without it); exports to `<source folder>/exports/<name>_<preset>.<ext>`.
+- **Jobs**: lanes `analyze 1, cut 1, preview 1, render+export 1 (sequential), still 2`. A new preview cancels the
+  running/queued preview of that project; a new cut cancels older cuts and stale previews/stills; a queued final
+  render absorbs repeats. Readers of a project's cut wait for a running/earlier cut. Cancel kills the whole engine
+  process tree (`taskkill /T /F` on Windows, process group elsewhere).
+- **Engine compatibility**: `--json`/`--draft` are dropped automatically (once per command) when the engine rejects
+  them (`--draft` falls back to `--width 540|960`); without `--json` stdout lines become job logs and `N/M jobs` lines
+  become progress. Missing `catalog` falls back to a list parsed from the effect sources; missing `export` falls back
+  to a final render + ffmpeg transcode/reframe.
+- **Media**: `/media/:id/<file inside the project>`, `/media/:id/@final`, `@source`, `@exports/<file>`. Single-range
+  `Range` requests (206/416), `If-Range`, ETag/304, HEAD, MIME by extension, no traversal outside those locations.
+
+## REST
+
+```
+GET    /api/health[?doctor=1]          GET /api/catalog[?refresh=1]       GET /api/export/presets
+GET    /api/music                      GET /api/videos                    GET /api/openapi.json
+GET    /api/projects                   POST /api/projects {source}        GET /api/projects/:id
+GET    /api/projects/:id/plan          PUT  /api/projects/:id/plan        PATCH /api/projects/:id/settings
+POST   /api/projects/:id/clips         PATCH/DELETE /api/projects/:id/clips/:clipId
+POST   /api/projects/:id/clips/:clipId/move                               POST /api/projects/:id/template {name, at}
+GET    /api/projects/:id/transcript    PUT  /api/projects/:id/words       PUT  /api/projects/:id/edl  (-> cut job)
+GET    /api/projects/:id/history       GET  /api/projects/:id/history/:rev
+POST   /api/projects/:id/revert {rev}  POST /api/projects/:id/undo        POST /api/projects/:id/redo
+POST   /api/projects/:id/preview       POST /api/projects/:id/render      POST /api/projects/:id/still {t}
+POST   /api/projects/:id/export {preset?, options?}
+GET    /api/jobs[?project=&active=1]   GET  /api/jobs/:jobId[?wait=s]     POST /api/jobs/:jobId/cancel
+GET    /media/:id/*                    WS   /api/events                   POST|GET|DELETE /mcp
+```
+
+WebSocket messages: `{type:"hello", version, jobs}`, `{type:"job", job}`,
+`{type:"project", id, plan, source:"api"|"file", changed:"plan"|"edl"|"words"|"timeline"|"media"|"created", rev?, edl?, words?}`.
+Send `{type:"ping"}` for a `{type:"pong"}`.
+
+## MCP
+
+Tools: `list_projects, open_project, get_project, get_plan, set_plan, add_clip, update_clip, move_clip, remove_clip,
+set_settings, list_effects, list_templates, apply_template, list_music, get_transcript, set_words, set_edl, preview,
+render, still (image content), export, job_status, cancel_job, history, revert, undo, redo`.
+Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`.
+Job tools return a job id at once; pass `wait: true` to block until done with MCP progress notifications.
+
+Client config (stdio): `{"command": "reel", "args": ["mcp"]}` - bridges to the running server's `/mcp`, or serves the
+tools in-process when no server is running. Streamable HTTP: `http://127.0.0.1:5178/mcp` (plus the bearer header
+when `REEL_TOKEN` is set). On a loopback bind, `/mcp` only accepts loopback `Host` headers (DNS-rebinding protection).
+
+## Dependencies and licences
+
+Runtime (all permissive):
+
+| package | licence |
+|---|---|
+| fastify | MIT |
+| @fastify/websocket (ws) | MIT |
+| @modelcontextprotocol/sdk | MIT |
+| zod | MIT |
+| chokidar | MIT |
+
+Their transitive runtime dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause.
+
+Development only (not shipped): typescript (Apache-2.0), tsx (MIT), vitest (MIT), ws (MIT), @types/node (MIT),
+@types/ws (MIT). Note: vitest pulls `lightningcss` (MPL-2.0) through vite as a dev-only transitive dependency; it is
+never bundled or run by the server.

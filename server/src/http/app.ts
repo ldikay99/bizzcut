@@ -1,0 +1,132 @@
+import { existsSync } from 'node:fs';
+import { timingSafeEqual } from 'node:crypto';
+import path from 'node:path';
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyRequest } from 'fastify';
+import websocket from '@fastify/websocket';
+import type { Studio } from '../services/studio.js';
+import { VERSION } from '../services/studio.js';
+import { HttpError } from '../types.js';
+import { registerMcpHttp } from '../mcp/http.js';
+import { isInside, statOrNull } from '../util/fsx.js';
+import { sendFile } from './media.js';
+import { buildOpenApi, collectRoutes } from './openapi.js';
+import { registerRoutes } from './routes.js';
+
+export interface AppOptions {
+  logger?: boolean;
+}
+
+function tokenOk(req: FastifyRequest, token: string): boolean {
+  const auth = req.headers.authorization;
+  let given = typeof auth === 'string' && /^bearer /i.test(auth) ? auth.slice(7).trim() : '';
+  if (!given) {
+    const q = (req.query ?? {}) as Record<string, unknown>;
+    if (typeof q.token === 'string') given = q.token;
+  }
+  const a = Buffer.from(given);
+  const b = Buffer.from(token);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{ app: FastifyInstance; close: () => Promise<void> }> {
+  const app = Fastify({
+    logger: opts.logger ? { level: 'info' } : false,
+    bodyLimit: 50 * 1024 * 1024,
+    forceCloseConnections: true,
+    ajv: { customOptions: { allowUnionTypes: true } },
+  });
+  const routes = collectRoutes(app);
+  const token = studio.cfg.token;
+
+  app.setErrorHandler((err: FastifyError | HttpError, _req, reply) => {
+    if (err instanceof HttpError) return reply.code(err.statusCode).send({ error: err.message, ...(err.details !== undefined ? { details: err.details } : {}) });
+    const fe = err as FastifyError;
+    if (fe.validation) return reply.code(400).send({ error: `invalid request: ${fe.message}`, details: fe.validation });
+    if (fe.statusCode && fe.statusCode < 500) return reply.code(fe.statusCode).send({ error: fe.message });
+    app.log.error(err);
+    return reply.code(500).send({ error: fe.message || 'internal error' });
+  });
+
+  // optional bearer token for REST, media, WebSocket and MCP (the editor's static files stay public)
+  app.addHook('onRequest', async (req, reply) => {
+    if (!token) return;
+    const url = req.url.split('?')[0]!;
+    const guarded = url.startsWith('/api') || url.startsWith('/mcp') || url.startsWith('/media');
+    if (!guarded) return;
+    if (url === '/api/health') {
+      // liveness only without the token
+      if (!tokenOk(req, token)) return reply.send({ ok: true, version: VERSION, auth: 'required' });
+      return;
+    }
+    if (!tokenOk(req, token)) return reply.code(401).header('WWW-Authenticate', 'Bearer').send({ error: 'missing or wrong bearer token (REEL_TOKEN)' });
+  });
+
+  await app.register(websocket);
+  app.get('/api/events', { websocket: true, config: { openapi: { hidden: true } } }, (socket) => {
+    const send = (msg: unknown) => {
+      if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+    };
+    send({ type: 'hello', version: VERSION, jobs: studio.jobs.list({ active: true }) });
+    const off = studio.bus.on(send);
+    const ping = setInterval(() => socket.readyState === socket.OPEN && socket.ping(), 25_000);
+    socket.on('message', (raw: Buffer) => {
+      try {
+        const m = JSON.parse(raw.toString()) as { type?: string };
+        if (m.type === 'ping') send({ type: 'pong', at: Date.now() });
+      } catch {
+        /* ignore non-JSON */
+      }
+    });
+    socket.on('close', () => {
+      off();
+      clearInterval(ping);
+    });
+  });
+
+  registerRoutes(app, studio);
+  const mcp = registerMcpHttp(app, studio);
+
+  app.get('/api/openapi.json', { config: { openapi: { hidden: true } } }, async (req) => {
+    const host = req.headers.host ?? `${studio.cfg.host}:${studio.cfg.port}`;
+    return buildOpenApi(routes, { version: VERSION, serverUrl: `http://${host}`, auth: !!token });
+  });
+
+  // the built editor (web/dist), checked per request so a build made while the server runs is picked up
+  const web = studio.cfg.webDist;
+  app.setNotFoundHandler(async (req, reply) => {
+    let url: string;
+    try {
+      url = decodeURIComponent(req.url.split('?')[0]!);
+    } catch {
+      return reply.code(400).send({ error: 'bad url' });
+    }
+    const isApi = /^\/(api|media|mcp)(\/|$)/.test(url);
+    if ((req.method === 'GET' || req.method === 'HEAD') && !isApi) {
+      const index = path.join(web, 'index.html');
+      if (existsSync(index)) {
+        const rel = url.replace(/^\/+/, '');
+        const file = path.resolve(web, rel);
+        if (rel && !rel.includes('\0') && isInside(web, file) && (await statOrNull(file))?.isFile()) {
+          return sendFile(req, reply, file, rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+        }
+        if (!path.extname(url)) return sendFile(req, reply, index);
+      } else if (url === '/') {
+        return reply
+          .type('text/html; charset=utf-8')
+          .send(
+            '<!doctype html><meta charset="utf-8"><title>Reel Studio</title><body style="font-family:system-ui;padding:2rem">' +
+              '<h1>Reel Studio server</h1><p>The editor is not built yet (web/dist). API: <a href="/api/openapi.json">/api/openapi.json</a></p>',
+          );
+      }
+    }
+    return reply.code(404).send({ error: 'not found' });
+  });
+
+  return {
+    app,
+    close: async () => {
+      await mcp.closeAll();
+      await app.close();
+    },
+  };
+}

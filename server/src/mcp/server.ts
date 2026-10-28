@@ -1,0 +1,491 @@
+import { promises as fs } from 'node:fs';
+import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+import type { Studio } from '../services/studio.js';
+import { VERSION } from '../services/studio.js';
+import { HttpError, type JobInfo } from '../types.js';
+
+type Extra = {
+  _meta?: { progressToken?: string | number };
+  signal: AbortSignal;
+  sendNotification: (n: { method: 'notifications/progress'; params: { progressToken: string | number; progress: number; total?: number; message?: string } }) => Promise<void>;
+};
+
+const TIME = 'seconds in EDIT time (the timeline of the cut video, 0 = first frame of the edit)';
+
+const json = (value: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }] });
+
+function fail(err: unknown): CallToolResult {
+  const e = err as HttpError;
+  const details = e?.details ? `\n${JSON.stringify(e.details, null, 1)}` : '';
+  return { isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}` }] };
+}
+
+/** Run a tool body, turning service errors into MCP tool errors the model can read and fix. */
+const safe =
+  <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
+  async (args: A, extra: unknown): Promise<CallToolResult> => {
+    try {
+      return await fn(args, extra as Extra);
+    } catch (err) {
+      return fail(err);
+    }
+  };
+
+const projectId = z.string().describe('project id from list_projects / open_project');
+const clipId = z.string().describe('clip id (every clip in get_plan has an "id")');
+const params = z
+  .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds)');
+const wait = z.boolean().optional().describe('true = wait until the job finishes (progress is reported as MCP progress notifications); default false returns the job id at once');
+
+/** Wait for a job, forwarding its progress as MCP progress notifications when the client asked for them. */
+async function track(studio: Studio, job: JobInfo, extra: Extra, doWait: boolean | undefined): Promise<JobInfo> {
+  if (!doWait) return job;
+  const token = extra._meta?.progressToken;
+  let last = -1;
+  const done = studio.jobs.wait(job.id, (j) => {
+    if (token === undefined) return;
+    const pct = Math.round((j.progress.fraction ?? 0) * 100);
+    if (pct === last && !j.progress.msg) return;
+    last = pct;
+    void extra
+      .sendNotification({ method: 'notifications/progress', params: { progressToken: token, progress: pct, total: 100, message: [j.progress.stage, j.progress.msg].filter(Boolean).join(': ') || j.state } })
+      .catch(() => undefined);
+  });
+  const aborted = new Promise<JobInfo>((resolve) => extra.signal.addEventListener('abort', () => resolve(studio.job(job.id)), { once: true }));
+  return Promise.race([done, aborted]);
+}
+
+function jobView(j: JobInfo) {
+  return { jobId: j.id, kind: j.kind, state: j.state, progress: j.progress, result: j.result, error: j.error, canceled: j.canceled };
+}
+
+/** MCP server exposing the same service layer as the REST API: edits appear live in open editors. */
+export function createMcpServer(studio: Studio): McpServer {
+  const server = new McpServer(
+    { name: 'reel-studio', version: VERSION },
+    {
+      instructions:
+        'Reel Studio edits talking-head videos. Workflow: list_projects or open_project -> get_plan / get_transcript -> ' +
+        'add_clip / update_clip / move_clip / remove_clip / set_settings -> still (check a frame) -> preview -> export. ' +
+        'All clip times are seconds in EDIT time (the cut video). Only set_edl uses SOURCE time (the raw video). ' +
+        'Every change is saved as a revision; undo/redo/revert walk that history. Edits show up live in the open editor.',
+    },
+  );
+
+  // ---------- projects ----------
+  server.registerTool(
+    'list_projects',
+    { title: 'List projects', description: 'List every video project (id, name, source video, duration in seconds, last update). Start here to find a project id.', inputSchema: {} },
+    safe(async () => json(await studio.listProjects())),
+  );
+
+  server.registerTool(
+    'open_project',
+    {
+      title: 'Open or create a project',
+      description:
+        'Open the project for a video file (absolute path) or a <stem>.studio folder. If the video has no project yet, one is created: ' +
+        'the engine transcribes and analyses it and makes a default cut without dead air (a job that can take minutes). Returns the project id and, when created, a job id.',
+      inputSchema: { source: z.string().describe('absolute path of the video file or of its .studio folder'), wait },
+    },
+    safe(async ({ source, wait: w }: { source: string; wait?: boolean }, extra) => {
+      const r = await studio.openProject(source);
+      const job = r.job ? await track(studio, r.job, extra, w) : null;
+      return json({ id: r.id, created: r.created, project: r.project, job: job ? jobView(job) : null });
+    }),
+  );
+
+  server.registerTool(
+    'get_project',
+    {
+      title: 'Project overview',
+      description:
+        'Overview of a project: source, duration, the clips on the timeline (id, fx, track, start-end), cut points, settings, media urls and history state. ' +
+        'Use get_plan for the full clip params and get_transcript for the words.',
+      inputSchema: { id: projectId },
+    },
+    safe(async ({ id }: { id: string }) => {
+      const p = await studio.getProject(id);
+      const { effects, ...settings } = p.plan;
+      return json({
+        id: p.id,
+        name: p.name,
+        source: p.source,
+        duration: p.timeline?.duration ?? (p.analysis as { duration?: number } | null)?.duration ?? null,
+        cuts: p.timeline?.cuts ?? [],
+        settings,
+        clips: effects.map((c) => ({ id: c.id, fx: c.fx, track: c.track, start: c.start, end: c.end, ...(c.enabled === false ? { enabled: false } : {}), ...(c.label ? { label: c.label } : {}) })),
+        words: p.words.length,
+        wordsSource: p.wordsSource,
+        language: (p.analysis as { language?: string } | null)?.language ?? null,
+        media: p.media,
+        history: p.history,
+      });
+    }),
+  );
+
+  // ---------- plan ----------
+  server.registerTool(
+    'get_plan',
+    { title: 'Get the plan', description: `The full project document (plan.json): settings and every clip with its params. Clip start/end are ${TIME}.`, inputSchema: { id: projectId } },
+    safe(async ({ id }: { id: string }) => json(await studio.getPlan(id))),
+  );
+
+  server.registerTool(
+    'set_plan',
+    {
+      title: 'Replace the plan',
+      description:
+        'Replace the whole plan (validated; clips without "id" get one; unknown params are kept). Prefer add_clip/update_clip/move_clip/remove_clip for small changes. ' +
+        `Clip start/end are ${TIME}.`,
+      inputSchema: {
+        id: projectId,
+        plan: z.object({ effects: z.array(z.record(z.string(), z.unknown())) }).passthrough().describe('{"grade","sfx","loudness","music",..., "effects":[{fx,start,end,track?,enabled?,label?, ...params}]}'),
+        summary: z.string().optional().describe('short description of the change, shown in the history'),
+      },
+    },
+    safe(async ({ id, plan, summary }: { id: string; plan: unknown; summary?: string }) => {
+      const r = await studio.setPlan(id, plan, summary);
+      return json({ rev: r.rev, clips: r.plan.effects.length, ids: r.plan.effects.map((c) => c.id), warnings: r.warnings });
+    }),
+  );
+
+  server.registerTool(
+    'add_clip',
+    {
+      title: 'Add a clip',
+      description:
+        `Add an effect clip to the timeline. start/end are ${TIME}; without end the effect's default duration is used. ` +
+        'Use list_effects for valid effect names and their params. Returns the new clip with its id.',
+      inputSchema: {
+        id: projectId,
+        fx: z.string().describe('effect name from list_effects, e.g. "captions", "orbit", "whip"'),
+        start: z.number().min(0).describe(`start, ${TIME}`),
+        end: z.number().optional().describe(`end, ${TIME}`),
+        track: z.string().optional().describe('UI lane; defaults to the effect\'s lane'),
+        label: z.string().optional().describe('short name shown in the editor'),
+        enabled: z.boolean().optional(),
+        params: params.optional(),
+      },
+    },
+    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; label?: string; enabled?: boolean; params?: Record<string, unknown> }) => {
+      const { id, ...input } = a;
+      return json(await studio.addClip(id, input));
+    }),
+  );
+
+  server.registerTool(
+    'update_clip',
+    {
+      title: 'Change a clip',
+      description: `Change a clip's params, label, lane, enabled flag or times (${TIME}). Only the given fields change; a param set to null is removed.`,
+      inputSchema: {
+        id: projectId,
+        clipId,
+        params: params.optional(),
+        start: z.number().min(0).optional(),
+        end: z.number().optional(),
+        fx: z.string().optional().describe('swap the effect'),
+        track: z.string().optional(),
+        label: z.string().nullable().optional(),
+        enabled: z.boolean().optional().describe('false keeps the clip in the project but does not render it'),
+      },
+    },
+    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; label?: string | null; enabled?: boolean }) => {
+      const { id, clipId: cid, ...patch } = a;
+      return json(await studio.updateClip(id, cid, patch));
+    }),
+  );
+
+  server.registerTool(
+    'move_clip',
+    {
+      title: 'Move a clip',
+      description: `Move a clip to a new start (${TIME}). Without end the clip keeps its duration.`,
+      inputSchema: { id: projectId, clipId, start: z.number().min(0), end: z.number().optional() },
+    },
+    safe(async ({ id, clipId: cid, start, end }: { id: string; clipId: string; start: number; end?: number }) => json(await studio.moveClip(id, cid, start, end))),
+  );
+
+  server.registerTool(
+    'remove_clip',
+    { title: 'Remove a clip', description: 'Delete a clip from the timeline (undo brings it back).', inputSchema: { id: projectId, clipId } },
+    safe(async ({ id, clipId: cid }: { id: string; clipId: string }) => json(await studio.removeClip(id, cid))),
+  );
+
+  server.registerTool(
+    'set_settings',
+    {
+      title: 'Project settings',
+      description:
+        'Change whole-video settings: colour grade, automatic sound design, loudness target, true-peak ceiling, background music, voice audio filters. ' +
+        'Only the given keys change; null removes a setting (e.g. music: null removes the music).',
+      inputSchema: {
+        id: projectId,
+        grade: z.enum(['creator', 'cinematic', 'natural', 'none']).optional().describe('colour grade of the camera'),
+        sfx: z.boolean().optional().describe('automatic sound design on transitions and pop-ups'),
+        loudness: z.union([z.enum(['loud', 'social', 'reference']), z.number().max(0)]).optional().describe('loud = -10 LUFS, social = -12, reference = -14, or a LUFS number'),
+        ceiling: z.number().max(0).optional().describe('true-peak ceiling in dBTP, e.g. -1'),
+        music: z
+          .object({ file: z.string().describe('absolute path from list_music'), under_voice: z.number().optional().describe('LU under the voice (default 9)'), duck: z.number().optional(), carve: z.number().optional() })
+          .passthrough()
+          .nullable()
+          .optional(),
+        audio: z.record(z.string(), z.unknown()).nullable().optional().describe('voice filters: denoise, dereverb, eq, deess, compression; music/sfx levels'),
+      },
+    },
+    safe(async (a: { id: string } & Record<string, unknown>) => {
+      const { id, ...settings } = a;
+      return json(await studio.setSettings(id, settings));
+    }),
+  );
+
+  // ---------- catalog ----------
+  server.registerTool(
+    'list_effects',
+    {
+      title: 'List effects',
+      description:
+        'The effect catalog: name, category, default lane (track), what it looks like, default duration and params (key, type, default, help). ' +
+        'Filter by category (motion, text, cards, camera, grade, transition, social, data, captions, background) or lane.',
+      inputSchema: { category: z.string().optional() },
+    },
+    safe(async ({ category }: { category?: string }) => json(await studio.listEffects(category))),
+  );
+
+  server.registerTool(
+    'list_templates',
+    { title: 'List templates', description: 'Reusable groups of clips with relative times (insert with apply_template).', inputSchema: {} },
+    safe(async () => json(await studio.listTemplates())),
+  );
+
+  server.registerTool(
+    'apply_template',
+    {
+      title: 'Insert a template',
+      description: `Insert every clip of a template, offset so the template starts at "at" (${TIME}).`,
+      inputSchema: { id: projectId, name: z.string(), at: z.number().min(0) },
+    },
+    safe(async ({ id, name, at }: { id: string; name: string; at: number }) => json(await studio.applyTemplate(id, name, at))),
+  );
+
+  server.registerTool(
+    'list_music',
+    { title: 'List music', description: 'Tracks in the music library (absolute paths to use in set_settings music.file).', inputSchema: {} },
+    safe(async () => json(await studio.listMusic())),
+  );
+
+  // ---------- transcript, words, edl ----------
+  server.registerTool(
+    'get_transcript',
+    {
+      title: 'Transcript',
+      description:
+        `What is said and when: sentences and words with start/end in ${TIME}. Use it to place clips on words ` +
+        '(e.g. a lean-in on a key word, a transition at a cut, captions over a sentence).',
+      inputSchema: { id: projectId, words: z.boolean().optional().describe('include every word (default true)') },
+    },
+    safe(async ({ id, words }: { id: string; words?: boolean }) => {
+      const t = await studio.getTranscript(id);
+      return json(words === false ? { ...t, words: undefined } : t);
+    }),
+  );
+
+  server.registerTool(
+    'set_words',
+    {
+      title: 'Correct the words',
+      description: `Replace the corrected words captions read (words_out.json): [{w, s, e}] with s/e in ${TIME}. Use it to fix spelling or timing of captions.`,
+      inputSchema: { id: projectId, words: z.array(z.object({ w: z.string(), s: z.number(), e: z.number() }).passthrough()) },
+    },
+    safe(async ({ id, words }: { id: string; words: unknown[] }) => json(await studio.setWords(id, words))),
+  );
+
+  server.registerTool(
+    'set_edl',
+    {
+      title: 'Change the cut',
+      description:
+        'Set which parts of the RAW SOURCE video are kept (seconds in SOURCE time, not edit time) and re-cut the video (a job). ' +
+        'Clip times of the plan are edit time, so after a re-cut check them against the new transcript.',
+      inputSchema: {
+        id: projectId,
+        segments: z.array(z.object({ start: z.number().min(0), end: z.number() })).min(1).describe('kept ranges in source seconds'),
+        fps: z.number().optional(),
+        audio: z.enum(['voice', 'none']).optional().describe('voice = clean up the voice (default); none = keep the original sound'),
+        wait,
+      },
+    },
+    safe(async ({ id, segments, fps, audio, wait: w }: { id: string; segments: { start: number; end: number }[]; fps?: number; audio?: string; wait?: boolean }, extra) => {
+      const r = await studio.setEdl(id, { segments, ...(fps ? { fps } : {}), ...(audio ? { audio } : {}) });
+      return json({ edl: r.edl, job: jobView(await track(studio, r.job, extra, w)) });
+    }),
+  );
+
+  // ---------- renders ----------
+  server.registerTool(
+    'preview',
+    {
+      title: 'Draft preview',
+      description: 'Render a fast low-resolution preview of the whole edit (a job; a new request cancels the running preview). The result has the video url.',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => json(jobView(await track(studio, await studio.preview(id), extra, w)))),
+  );
+
+  server.registerTool(
+    'render',
+    {
+      title: 'Final render',
+      description: 'Render the full-quality final video (<name>_editado_FINAL.mp4 next to the source; a job, minutes for long videos).',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => json(jobView(await track(studio, await studio.render(id), extra, w)))),
+  );
+
+  server.registerTool(
+    'still',
+    {
+      title: 'Look at a frame',
+      description: `Render one finished frame at time t (${TIME}) with every effect applied, and return it as an image. Use it to check placement, readability and that faces are not covered.`,
+      inputSchema: { id: projectId, t: z.number().min(0).describe(TIME), width: z.number().int().min(160).max(2160).optional().describe('image width in pixels (default 540)') },
+    },
+    safe(async ({ id, t, width }: { id: string; t: number; width?: number }) => {
+      const s = await studio.still(id, t, width ?? 540);
+      const data = (await fs.readFile(s.file)).toString('base64');
+      return { content: [{ type: 'image', data, mimeType: 'image/png' }, { type: 'text', text: JSON.stringify({ t: s.t, url: s.url, file: s.file }) }] };
+    }),
+  );
+
+  server.registerTool(
+    'export',
+    {
+      title: 'Export',
+      description:
+        'Export the edit for a platform (a job) into <source folder>/exports/. Presets: reels-1080, reels-4k, youtube-1080, youtube-4k, square-1080, ' +
+        'master-prores, web-small, audio-wav, audio-mp3. Options override the preset.',
+      inputSchema: {
+        id: projectId,
+        preset: z.string().optional(),
+        options: z
+          .object({
+            width: z.number().int().optional(),
+            height: z.number().int().optional(),
+            fps: z.number().optional(),
+            codec: z.enum(['h264', 'hevc', 'prores', 'vp9', 'av1']).optional(),
+            quality: z.union([z.number(), z.string()]).optional().describe('CRF number or bitrate like "12M"'),
+            reframe: z.enum(['fit', 'fill-blur', 'face-crop']).optional(),
+            audio_codec: z.enum(['aac', 'pcm', 'mp3', 'opus', 'none']).optional(),
+            audio_bitrate: z.string().optional(),
+            loudness: z.number().nullable().optional(),
+          })
+          .optional(),
+        wait,
+      },
+    },
+    safe(async ({ id, preset, options, wait: w }: { id: string; preset?: string; options?: Record<string, unknown>; wait?: boolean }, extra) => {
+      if (!preset && !options) throw new HttpError(400, 'give a preset (e.g. "reels-1080") or options');
+      return json(jobView(await track(studio, await studio.exportVideo(id, { preset, options: options as never }), extra, w)));
+    }),
+  );
+
+  server.registerTool(
+    'job_status',
+    {
+      title: 'Job status',
+      description: 'State of a job (queued, running, done, error), its progress (fraction 0..1, stage, message) and its result (e.g. the video url).',
+      inputSchema: { jobId: z.string(), wait: z.number().min(0).max(600).optional().describe('seconds to wait for it to finish') },
+    },
+    safe(async ({ jobId, wait: w }: { jobId: string; wait?: number }) => {
+      let j = studio.job(jobId);
+      if (w && j.state !== 'done' && j.state !== 'error') {
+        await Promise.race([studio.jobs.wait(jobId), new Promise((r) => setTimeout(r, w * 1000))]);
+        j = studio.job(jobId);
+      }
+      return json({ ...jobView(j), log: j.log.slice(-10) });
+    }),
+  );
+
+  server.registerTool(
+    'cancel_job',
+    { title: 'Cancel a job', description: 'Stop a queued or running job.', inputSchema: { jobId: z.string() } },
+    safe(async ({ jobId }: { jobId: string }) => json(studio.cancelJob(jobId))),
+  );
+
+  // ---------- history ----------
+  server.registerTool(
+    'history',
+    { title: 'Revision history', description: 'Saved revisions of the plan (rev, time, summary, who made it) and the undo/redo state.', inputSchema: { id: projectId } },
+    safe(async ({ id }: { id: string }) => json(await studio.history(id))),
+  );
+
+  server.registerTool(
+    'revert',
+    { title: 'Restore a revision', description: 'Restore the plan of an old revision (saved as a new revision, so it can be undone).', inputSchema: { id: projectId, rev: z.number().int().min(1) } },
+    safe(async ({ id, rev }: { id: string; rev: number }) => {
+      const r = await studio.revert(id, rev);
+      return json({ rev: r.rev, clips: r.plan.effects.length });
+    }),
+  );
+
+  server.registerTool(
+    'undo',
+    { title: 'Undo', description: 'Undo the last change to the plan (from any client: editor, AI, CLI).', inputSchema: { id: projectId } },
+    safe(async ({ id }: { id: string }) => {
+      const r = await studio.undo(id);
+      return json({ ok: r.ok, rev: r.rev, clips: r.plan.effects.length, history: r.history });
+    }),
+  );
+
+  server.registerTool(
+    'redo',
+    { title: 'Redo', description: 'Redo the last undone change.', inputSchema: { id: projectId } },
+    safe(async ({ id }: { id: string }) => {
+      const r = await studio.redo(id);
+      return json({ ok: r.ok, rev: r.rev, clips: r.plan.effects.length, history: r.history });
+    }),
+  );
+
+  // ---------- resources ----------
+  const listProjects = async () => ({
+    resources: (await studio.listProjects()).map((p) => ({ uri: `project://${p.id}/plan`, name: `${p.name} plan`, mimeType: 'application/json' })),
+  });
+  server.registerResource(
+    'project-plan',
+    new ResourceTemplate('project://{id}/plan', { list: listProjects }),
+    { title: 'Project plan', description: 'plan.json of a project (clip times in edit-time seconds)', mimeType: 'application/json' },
+    async (uri, vars) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await studio.getPlan(String(vars.id)), null, 1) }] }),
+  );
+  server.registerResource(
+    'project-transcript',
+    new ResourceTemplate('project://{id}/transcript', {
+      list: async () => ({
+        resources: (await studio.listProjects()).map((p) => ({ uri: `project://${p.id}/transcript`, name: `${p.name} transcript`, mimeType: 'text/plain' })),
+      }),
+    }),
+    { title: 'Project transcript', description: 'Sentences with edit-time ranges, one per line', mimeType: 'text/plain' },
+    async (uri, vars) => {
+      const t = await studio.getTranscript(String(vars.id));
+      const text = t.sentences.map((s) => `[${s.s.toFixed(2)}-${s.e.toFixed(2)}] ${s.text}`).join('\n');
+      return { contents: [{ uri: uri.href, mimeType: 'text/plain', text }] };
+    },
+  );
+  server.registerResource(
+    'effects',
+    'catalog://effects',
+    { title: 'Effect catalog', description: 'Every effect with its params', mimeType: 'application/json' },
+    async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await studio.catalog.get(), null, 1) }] }),
+  );
+
+  return server;
+}
+
+/** Tool names in registration order (for docs and tests). */
+export const TOOL_NAMES = [
+  'list_projects', 'open_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
+  'set_settings', 'list_effects', 'list_templates', 'apply_template', 'list_music', 'get_transcript', 'set_words', 'set_edl',
+  'preview', 'render', 'still', 'export', 'job_status', 'cancel_job', 'history', 'revert', 'undo', 'redo',
+];
