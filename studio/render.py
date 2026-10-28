@@ -30,7 +30,7 @@ for _m in ('effects_bg', 'filters'):                          # optional effect 
 GRID = 60          # render chunk size in frames (fixed grid -> stable cache keys)
 LANE_ORDER = {'camera': 0, 'grade': 1, 'transitions': 9}   # everything else (overlay, text, captions...) = 5
 DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-threads', '2']   # preview: fast but no visible loss (SSIM ~0.99)
-FINAL_X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-threads', '2']     # finals: quality first; chunks are cached anyway
+FINAL_X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-maxrate', '30M', '-bufsize', '60M', '-threads', '2']   # finals: high quality, deliverable size (grain/noise can't blow up the bitrate)
 
 PASS_CHUNK = 240   # frames per pass-through job
 # matte edge: radius at 1/4 size, guided-filter eps, contrast gain. Tuned on hair/helmet edges with text behind the person.

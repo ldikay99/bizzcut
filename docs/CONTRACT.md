@@ -58,6 +58,29 @@ Keys starting with `_` are **UI-only** and never reach effects (`_label` = the c
   "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": 12, "hpf": 80, "declick": false, "voice_lufs": -14,
   "voice_ceiling": -1.5}` - all optional, values 0-1 unless noted; `pauses` = how far pauses are lowered, 0-20 dB.
 
+### Versions (several edits of the same video)
+A project can hold many versions (A, B, "short cut", "client v2"...). Same source, same cut, different plans.
+```
+<stem>.studio/versions.json        {"active": "b", "items": [{"id": "a", "name": "Version A - urban", "created", "updated",
+                                     "final": "<abs path of its last final render or null>", "thumb": "versions/a.jpg"}]}
+<stem>.studio/versions/<id>.json   the full plan of each version
+<stem>.studio/plan.json            ALWAYS the active version's plan (kept for the engine and for AI file edits)
+```
+Server rules: saving writes `plan.json` AND `versions/<active>.json`; switching saves the current one, then copies
+the target into `plan.json` and updates `active` (+ a history entry). Duplicate = copy a version under a new id.
+Final renders: `<source stem>_<version id>_FINAL.mp4` next to the source (or the export folder on a server).
+A project without versions.json is migrated on first read: plan.json becomes version "a".
+
+### Uploads (works locally and on a VPS - never ask users to type paths)
+Resumable chunked upload: `POST /api/uploads {name, size, type, purpose: "project"|"asset", project?}` -> `{id, offset}`;
+`PATCH /api/uploads/:id` with `Content-Range: bytes a-b/total` (chunks of 8 MB; `HEAD` returns the current offset so an
+interrupted upload resumes); when complete the server verifies size (+ optional sha256), moves the file to
+`UPLOAD_ROOT` (default `<first MEDIA_ROOT>/uploads`) and, for `purpose: project`, creates the project and starts
+analyze + default cut as a job. `purpose: asset` stores into `<stem>.studio/assets/` (B-roll, images, music, LUTs)
+and returns a path usable in params (`images`, `source`, `file`). `DELETE /api/uploads/:id` aborts.
+The editor offers drag & drop anywhere + an "Open file" button; typing a server path stays only as an
+advanced option for local use.
+
 ## 2. Engine CLI (Python) - all commands accept `--json`
 
 With `--json` the command prints **one JSON object per line** on stdout and nothing else:
