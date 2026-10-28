@@ -99,7 +99,7 @@ describe('editing tools over MCP', () => {
     expect(t).toMatch(/amount = 9 is out of range: allowed 0\.2 to 1\.5/);
     expect(t).toContain('pos = "topp" is not an option - did you mean "top"?');
     expect(t).toContain('is not a colour');
-    expect(t).toContain('belongs on the "captions" lane');
+    expect(t).toContain('belongs on the "captions" row');
     expect(t).toContain('not on a cut: the nearest cut is at 6.8 s');
     expect(t).toContain('unknown effect "zoomin" - did you mean "zoom-in"');
     expect(t).toContain('after the end of the video (12 s)');

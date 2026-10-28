@@ -105,10 +105,12 @@ beds (mute / gain only), not rows.
 | `video` | - (V1 = the footage, `edl.json`) | `video-2` / "V2", `video-3` / "V3" | Video, right above the footage lane | media clips (extra videos / images: PiP, split, B-roll) |
 | `audio` | `audio` | `audio-2` / "A2", `audio-3` / "A3" | Audio, under the Voice lane (A1) | sounds, music, extra voice clips; never drawn |
 
-- Row ids: an original id, or `<kind>-<n>` (n >= 2, never reused inside a project while the row exists). A row's kind is
-  its `kind` key, else the original id, else the id's prefix. A clip on an undeclared `<kind>-<n>` row creates that row
-  (the server writes its entry); `track: "video"` means the lowest video row (`video-2` is created when there is none).
-  A clip on an unknown row, or on a row of a kind its effect cannot use, goes to its effect's default row.
+- Row ids: an original id, or `<kind>-<n>` (n >= 2: `overlay-2`, `video-3`). **The id decides the kind**; `kind` repeats
+  it (a `kind` that contradicts the id is dropped with a warning). A clip on an undeclared `<kind>-<n>` row is on that
+  row anyway (default name, order 0); `track: "video"` means the lowest video row (`video-2` when there is none). The
+  editor puts a clip on an unknown row on its effect's default row; the server keeps it and warns. Editing tools refuse
+  a row of another group than the effect's (a sticker on a camera row). `plan.tracks` may also be written as a list
+  `[{"id": "overlay-2", "kind": "overlay", ...}]` (first = top when no `order` is given); it is saved as the map.
 - Which effects a row kind takes: camera rows camera effects; Layers rows (overlay / text / captions) any overlay,
   text, social, data, cards or captions effect (a text effect may sit on an overlay row and the other way round);
   grade rows grade effects; transitions transitions; video rows media clips; audio rows audio clips.
@@ -122,8 +124,18 @@ beds (mute / gain only), not rows.
   the group so every row has its own `order`. The engine, the live preview and the on-stage editor (topmost first)
   follow this one order, so preview == export.
 - Clips on one row: camera, captions and transitions rows do not overlap clips; other rows may (the timeline stacks them
-  inside the row). Overlapping clips on different rows always render together. Editors drop a new clip on a busy time
-  range onto the first free row of its kind above, else onto a new row.
+  inside the row). Overlapping clips on different rows always render together (two camera moves compose, two captions
+  rows show both). A transition belongs to a cut, so there is one transitions row. The editor adds a new clip whose
+  row is busy at that time to the nearest free row of its kind above, else to a new row on top of the group (adding,
+  pasting, templates, library drops); dropping on the top band of a group or on the strip under the last lane always
+  makes a new row; dragging a clip up / down moves it between rows of its group (onto the top band: a new row).
+- Editor: "+ Row" (corner over the headers) adds a row of a kind; a row's menu / right-click renames, moves, adds or
+  deletes it; dragging a header reorders rows inside the group; keys on a focused header: F2 rename, Alt+Up / Down move,
+  Delete delete. Each of these is one undo step (deleting a row with clips asks first and takes them with it).
+- Editing tools: `list_rows`, `add_row {kind, name?, position?}`, `update_row {row, name?, to?, hidden?, lock?, mute?,
+  solo?, gain_db?}`, `remove_row {row, delete_clips?}` and the same as `edit_clips` ops (`add_row` takes a `ref` later
+  ops use as `track`); clip ops take `track: "new"` (a new row of the effect's kind on top). Clips stacked on rows with
+  their own order (an added row, a reordered group) do not raise "two graphics at once". Each call is one revision.
 - Engine: clips on a muted, hidden (or, while any row is soloed, not soloed) row are not rendered; audio rows and the
   beds apply mute / gain in the mix. `lock` is UI-only.
 ### Base video and audio as editable pieces
@@ -291,8 +303,9 @@ transition for another; titles and overlays can also turn into each other) keeps
 `opacity`/`fade_in`/`fade_out`, `sfx` keys, opacity keyframes and the content (words, media, times) the new effect has
 a param of the same meaning for (`at`, `text`, `title`, `labels`, `images`...); content it cannot use is kept aside in
 the UI-only `_kept` (a JSON object) and comes back on a later swap to an effect that uses it. Sample content (a value
-equal to the old effect's default), the old style params and unknown params are dropped. A title or overlay in its
-effect's own lane moves to the new effect's lane (Text <-> Overlay); elsewhere the lane is kept.
+equal to the old effect's default), the old style params and unknown params are dropped. A title or overlay on a row
+of its effect's own kind moves to a row of the new effect's kind (Text <-> Overlay): the free one whose stacking order
+is nearest its row's, else the nearest (a locked row keeps the clip where it is); elsewhere the row is kept.
 
 #### Colour values (every `color` param, RGBA)
 Every `color` param has `"alpha": true` in the catalog: it may be semi-transparent. Accepted values (case-insensitive):
@@ -380,7 +393,8 @@ Any AI or program must be able to do everything a person can do in the editor.
   `catalog://effects`. Long jobs return a job id; `job_status` polls (also pushed as MCP progress notifications).
   For editing clients (docs/AI.md): `edit_clips` (validated batch, one undo step), `swap_effect`, `apply_preset`,
   `get_clip`, `check_edit`, `describe_effect`, `list_effects(search)`, `list_presets`, `get_guide`, `find_phrase`,
-  `get_timeline`, `grab_frame`, `add_asset`, `list_assets`; resource `guide://editing`, prompt `edit_video`. The
+  `get_timeline`, `grab_frame`, `add_asset`, `list_assets`, rows: `list_rows`, `add_row`, `update_row`, `remove_row` (and
+  the `add_row` / `update_row` / `remove_row` ops of `edit_clips`, see "Rows"); resource `guide://editing`, prompt `edit_video`. The
   catalog explains every effect (purpose, use_when, avoid_when, status, depth, position, duration, media, example;
   param unit, role, option_help) - studio/catalog_guide.py.
 - **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
@@ -402,7 +416,7 @@ machine profile says they work. Engine: `python -m studio export <render.mp4|cut
 ## 6. Filters
 - Image filters are effects with `category: "grade"` (whole frame or a time range): exposure, contrast, saturation,
   temperature/tint, curves, LUT (.cube), vignette, sharpen, grain, blur, black & white, film looks. They stack in
-  the `grade` lane in order.
+  the `grade` row in order (several grade rows stack, lower row first).
 - Audio filters are plan settings under `"audio": {...}` (voice: denoise strength, de-reverb, EQ preset, de-ess,
   compression; music/sfx levels) plus clip-level `track: "audio"` items (e.g. mute, duck, sound effect at t).
 
