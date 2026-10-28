@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Drive the parity page in a headless Chromium (Edge or Chrome) over the DevTools protocol - no dependencies.
+// Drive the parity page in a headless Chrome (or another Chromium) over the DevTools protocol - no dependencies.
 //
 //   node web/src/preview/parity/run.mjs --project <id> [--url http://127.0.0.1:5274] [--n 20] [--t 1.2,3.4]
 //                                       [--bench 9,17] [--out <dir>] [--headed] [--browser <exe>]
@@ -27,11 +27,12 @@ mkdirSync(outDir, { recursive: true });
 const exe =
   args.browser ??
   [
-    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
     '/usr/bin/google-chrome',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
   ].find((p) => existsSync(p));
 if (!exe) {
   console.error('no Chromium browser found (pass --browser <exe>)');
@@ -47,7 +48,10 @@ if (args.nostill) q.set('nostill', '1');
 if (args.only) q.set('only', args.only);
 if (args.png) q.set('png', '1');
 if (args.fx) q.set('fx', args.fx);
+if (args.fxurl) q.set('fxurl', args.fxurl);
+if (args.stills) q.set('stills', args.stills);
 if (args.w) q.set('w', args.w);
+if (args.sync) q.set('sync', '1');
 // --shot /?project=<id>: screenshot of any editor page after --wait seconds (headless rendering checks)
 const pageUrl = args.shot ? `${base}${args.shot}` : `${base}/src/preview/parity/index.html?${q}`;
 const flags = [

@@ -3,12 +3,13 @@
 // footprint (pixels where the engine frame differs from the plain graded camera frame).
 //
 //   /src/preview/parity/index.html?project=<id>[&t=1.2,3.4][&n=24]      parity run
-//   /src/preview/parity/index.html?project=<id>&bench=9,17               playback benchmark over 9 s .. 17 s
+//   /src/preview/parity/index.html?project=<id>&bench=9,17[&sync=1]      playback benchmark over 9 s .. 17 s
 // Results: window.__parity = { done, results, images, gpu, bench } (read by run.mjs).
 import type { Clip, Plan, Word } from '../../api/types';
 import type { Preview } from '../api';
 import { createPreview } from '../api';
 import { renderList } from '../anim';
+import { runBench } from './bench';
 
 interface SampleResult {
   t: number;
@@ -91,8 +92,10 @@ function heat(d: number): [number, number, number] {
 async function main() {
   if (!id) throw new Error('add ?project=<id>');
   const proj = await json<{ plan: Plan; words: Word[]; media: Record<string, string | null>; paths?: Record<string, string>; timeline?: { fps: number; duration: number } }>('GET', `/api/projects/${encodeURIComponent(id)}`);
-  // fx=<json list>: replace the plan's clips (debugging single effects against engine renders of the same list)
-  if (qs.get('fx')) proj.plan = { ...proj.plan, effects: (JSON.parse(qs.get('fx')!) as Clip[]).map((c, i) => ({ ...c, id: c.id ?? `dbg${i}`, enabled: c.enabled ?? true })) };
+  // fx=<json list> / fxurl=<url of a json list>: replace the plan's clips (single effects against engine renders of
+  // the same list, e.g. the batches of sweep.mjs)
+  const fxList = qs.get('fx') ? (JSON.parse(qs.get('fx')!) as Clip[]) : qs.get('fxurl') ? await json<Clip[]>('GET', qs.get('fxurl')!) : null;
+  if (fxList) proj.plan = { ...proj.plan, effects: fxList.map((c, i) => ({ ...c, id: c.id ?? `dbg${i}`, enabled: c.enabled ?? true })) };
   const fps = proj.timeline?.fps ?? 30;
   const dur = proj.timeline?.duration ?? 0;
   const cutUrl = media(proj.media.cut);
@@ -103,10 +106,12 @@ async function main() {
   state.gpu = dbg && glc ? String(glc.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   pv.setInputs({ projectId: id, plan: proj.plan, catalog: new Map(), words: proj.words ?? [], fps, duration: dur, cutUrl, baseVideo: null, playing: false, wordsPath: proj.paths?.words_out ?? null });
   pv.resize(1080, 1920, 1);
+  // the preview meta (face track, grade, matte index) can take a while on a busy server: wait for it once
+  for (let k = 0; k < 600 && !pv.size; k++) await new Promise((r) => setTimeout(r, 200));
 
   const bench = qs.get('bench');
   if (bench) {
-    state.bench = await runBench(pv, bench.split(',').map(Number), cutUrl!, fps);
+    state.bench = await runBench(pv, canvas, bench.split(',').map(Number), cutUrl!, fps, { cssW: Number(qs.get('w') ?? 405), sync: qs.has('sync') });
     state.done = true;
     log('bench done');
     return;
@@ -134,10 +139,13 @@ async function main() {
     const base = await pv.capture(t, { only: (c: Clip) => c.track === 'grade' || c.track === 'camera' });
     log(`${k + 1}/${times.length}  t=${t.toFixed(2)}  engine still`);
     const t1 = performance.now();
-    // nostill=1: compare against the last still the server rendered for this time (debugging the live side)
-    const st = qs.has('nostill')
-      ? { url: `/media/${encodeURIComponent(id)}/renders/still_${Number(t.toFixed(3)).toFixed(2)}.png` }
-      : await json<{ url: string }>('POST', `/api/projects/${encodeURIComponent(id)}/still`, { t: Number(t.toFixed(3)) });
+    // nostill=1: compare against the last still the server rendered for this time (debugging the live side);
+    // stills=<prefix>: against `render --still` output named <prefix>_<frame / fps>.png (sweep.mjs batches)
+    const st = qs.get('stills')
+      ? { url: `${qs.get('stills')}_${(frame / fps).toFixed(2)}.png` }
+      : qs.has('nostill')
+        ? { url: `/media/${encodeURIComponent(id)}/renders/still_${Number(t.toFixed(3)).toFixed(2)}.png` }
+        : await json<{ url: string }>('POST', `/api/projects/${encodeURIComponent(id)}/still`, { t: Number(t.toFixed(3)) });
     const still = await loadImage(st.url);
     const stillMs = performance.now() - t1;
     const W = live.width;
@@ -210,65 +218,6 @@ async function main() {
   }
   state.done = true;
   log(`done: ${state.results.length} frames on ${state.gpu}  (* = drawn by the engine only)`);
-}
-
-/** play the cut from a to b with the compositor drawing every presented frame */
-async function runBench(pv: Preview, [a, b]: number[], cutUrl: string, fps: number) {
-  const v = document.createElement('video');
-  v.muted = true;
-  v.playsInline = true;
-  v.crossOrigin = 'anonymous';
-  v.src = cutUrl;
-  document.body.appendChild(v);
-  v.style.cssText = 'position:fixed;left:-2000px;width:4px;height:4px';
-  await new Promise((r) => (v.onloadeddata = r));
-  const canvas = document.getElementById('live') as HTMLCanvasElement;
-  canvas.style.cssText = `position:static;width:${Number(qs.get('w') ?? 405)}px;height:auto`;
-  const cssW = Number(qs.get('w') ?? 405);
-  // warm-up on the compositor's own video: load fonts / matte / helper videos of the range
-  for (let t = a; t < b; t += 0.5) await pv.capture(t, { timeoutMs: 6000 });
-  pv.setInputs({ baseVideo: v });
-  pv.resize(cssW, Math.round((cssW * 16) / 9), 1);
-  v.currentTime = a;
-  await new Promise((r) => (v.onseeked = r));
-  pv.setInputs({ playing: true, rate: 1 });
-  const ms: number[] = [];
-  let drawn = 0;
-  let presented0 = -1;
-  let presented = 0;
-  let resolve!: () => void;
-  const done = new Promise<void>((r) => (resolve = r));
-  const t0 = performance.now();
-  const cb = (_now: number, md: VideoFrameCallbackMetadata) => {
-    if (presented0 < 0) presented0 = md.presentedFrames;
-    presented = md.presentedFrames - presented0;
-    const s = performance.now();
-    pv.drawFrame(md.mediaTime);
-    ms.push(performance.now() - s);
-    drawn++;
-    if (md.mediaTime >= b) {
-      resolve();
-      return;
-    }
-    v.requestVideoFrameCallback(cb);
-  };
-  v.requestVideoFrameCallback(cb);
-  await v.play();
-  await done;
-  v.pause();
-  const secs = (performance.now() - t0) / 1000;
-  ms.sort((x, y) => x - y);
-  return {
-    range: [a, b],
-    seconds: secs,
-    drawn,
-    presented,
-    fps: drawn / secs,
-    expected: fps,
-    msMedian: ms[Math.floor(ms.length / 2)],
-    msP95: ms[Math.floor(ms.length * 0.95)],
-    size: [canvas.width, canvas.height],
-  };
 }
 
 main().catch((e) => {
