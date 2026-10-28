@@ -70,8 +70,19 @@ def video_graph(tl, fps, pre=''):
     frames = [s['frames'] for s in tl['segments']]
     head = f"[0:v]{pre + ',' if pre else ''}fps={fps:g}:start_time=0"
     if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
-        keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in frames)
+        # back-to-back pieces (a whole video split at its suggested cut lines: hundreds of them on a long talk) are one
+        # range for the picture; one term per piece made ffmpeg run out of memory parsing the expression
+        runs = []
+        for a, b in frames:
+            if runs and a <= runs[-1][1]: runs[-1][1] = max(runs[-1][1], b)
+            else: runs.append([a, b])
+        keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in runs)
         return f"{head},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+    joined = []                                   # moved pieces: neighbours that still follow each other stay one trim
+    for a, b in frames:
+        if joined and a == joined[-1][1]: joined[-1][1] = b
+        else: joined.append([a, b])
+    frames = joined
     n = len(frames); split = f"{head},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
     parts = [f"[s{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[v{i}]" for i, (a, b) in enumerate(frames)]
     return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0[vout]'

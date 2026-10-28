@@ -324,6 +324,7 @@ def _unit(fx, p):
     if ty == 'enum': return 'one of the options'
     if ty == 'media': return 'media items separated by |'
     if ty == 'words': return 'JSON words file'
+    if ty == 'comments': return 'JSON list of {name, handle, avatar, text, image}, or Name::text lines'
     if ty == 'text': return 'text; items separated by |' if p.get('multiline') else 'text'
     if 'px at 1080' in lab: return 'px at 1080 wide (scales with the frame)'
     if '(deg' in lab or k in ('angle', 'rotation', 'spin'): return 'degrees'

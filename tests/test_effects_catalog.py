@@ -41,9 +41,15 @@ def default_clip(name, d):
     return clip
 
 
+def curated():
+    """Effects described in catalog_specs. Optional packs (effects_bg, filters) carry their own .spec and are tested
+    with their module; they register only when something imports them, so the result must not depend on test order."""
+    return [n for n, (fn, _) in F.EFFECTS.items() if not getattr(fn, 'spec', None)]
+
+
 class CatalogTest(unittest.TestCase):
     def test_every_effect_has_a_valid_spec(self):
-        self.assertEqual(sorted(set(F.EFFECTS) - set(SPECS)), [], 'effects without a spec')
+        self.assertEqual(sorted(set(curated()) - set(SPECS)), [], 'effects without a spec')
         self.assertEqual(sorted(set(SPECS) - set(F.EFFECTS)), [], 'specs for unknown effects')
         for name, s in SPECS.items():
             with self.subTest(effect=name):
@@ -82,7 +88,7 @@ class CatalogTest(unittest.TestCase):
         words = Path(tempfile.mkdtemp()) / 'words.json'
         words.write_text(json.dumps([{'w': w, 's': 0.3 * j, 'e': 0.3 * j + 0.25} for j, w in enumerate('one two three four five six'.split())]))
         cards = [Image.fromarray((np.random.default_rng(j).random((320, 180, 3)) * 255).astype(np.uint8)) for j in range(4)]
-        for name in sorted(F.EFFECTS):
+        for name in sorted(curated()):
             with self.subTest(effect=name):
                 d = SPECS[name]['default_duration']; clip = default_clip(name, d)
                 if name == 'captions': clip['words'] = str(words)
