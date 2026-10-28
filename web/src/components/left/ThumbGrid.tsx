@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Clip, EffectSpec, Word } from '../../api/types';
 import type { ThumbOptions } from '../../preview/thumbs';
-import { thumbLive, thumbSpec, thumbs } from '../../preview/thumbs';
+import { thumbDrawable, thumbLive, thumbSpec, thumbs } from '../../preview/thumbs';
 import { playback } from '../../state/playback';
 import { useLoop } from './fxLoops';
 import { RESIZE_END } from '../Resizer';
@@ -185,6 +185,7 @@ function sigOf(c: Clip, words: Word[], opts: ThumbOptions): string {
 const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: { item: GridItem; words: Word[]; opts: ThumbOptions; w: number; h: number; pw: number; ph: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawable = useMemo(() => thumbLive(item.styled), [item.styled]);
+  const inPlayer = useMemo(() => thumbDrawable(item.styled), [item.styled]);
   const [failed, setFailed] = useState(false);
   const loop = useLoop(item.loopKey, !drawable || failed);
   const sig = sigOf(item.styled, words, opts);
@@ -231,6 +232,11 @@ const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: {
             <Generating label={item.label} />
           ) : (
             <Placeholder label={item.label} />
+          )}
+          {!inPlayer && (
+            <span className="style-export-only" title="Not in the live preview yet: it shows in the export, the player only shows a paused frame">
+              Export only
+            </span>
           )}
           {item.selected && (
             <span className="style-check" aria-hidden>
