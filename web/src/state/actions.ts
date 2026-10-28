@@ -13,7 +13,8 @@ import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
 import { flushSave, serverStep } from './sync';
 import { noteEdit } from './changeLog';
-import { deleteSelectedPieces, splitPieceAtPlayhead } from './pieces';
+import { splitPieceAtPlayhead } from './pieces';
+import { deleteSelection, splitItemsAt } from './selection';
 
 export { trackJob };
 
@@ -133,11 +134,14 @@ function sel(): string[] {
   return useEditor.getState().selection;
 }
 
+/** Delete (lift) the whole selection - clips and Video pieces together - as one undo step. */
 export function deleteSelected() {
-  if (deleteSelectedPieces()) return;
-  const ids = sel().filter((id) => !id.startsWith('piece:'));
-  if (!ids.length) return;
-  commitPlan((p) => ops.deleteClips(p, ids), `Deleted ${clipsLabel(ids)}`, { select: [] });
+  deleteSelection(false);
+}
+
+/** Shift+Delete: remove the selection and close the gaps it leaves on its rows (one undo step). */
+export function rippleDeleteSelected() {
+  deleteSelection(true);
 }
 
 export function toggleEnabledSelected() {
@@ -153,7 +157,8 @@ export function setEnabled(ids: string[], enabled: boolean) {
 }
 
 export function splitAtPlayhead() {
-  // a selected Video piece is split; otherwise the clips under the playhead
+  // the selected clips and pieces under the playhead, else everything under it (clips and the footage): one step
+  if (splitItemsAt(playback.time, sel().length ? sel() : null)) return;
   if (sel().some((id) => id.startsWith('piece:'))) {
     splitPieceAtPlayhead();
     return;

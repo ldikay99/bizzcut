@@ -19,6 +19,8 @@ import { isPieceId, movePieceTo, pieceId, pieceIndex, removeSuggestedPieces, set
 import { getDoc, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { TrackHeader } from './TrackHeader';
+import { clickSelect } from '../../state/selection';
+import { rollPieceFrom, slipPieceFrom, useTool } from '../../state/tools';
 import { LaneIcon } from './laneIcons';
 import type { Viewport } from './viewport';
 import { HEADER_W } from './viewport';
@@ -48,7 +50,9 @@ function usePieces(): Piece[] {
 type PieceGesture =
   | { kind: 'move'; i: number; x0: number; moved: boolean; dx: number }
   | { kind: 'trim'; i: number; edge: 'start' | 'end'; x0: number; key: string }
-  | { kind: 'slide'; i: number; x0: number; key: string; off0: number };
+  | { kind: 'slide'; i: number; x0: number; key: string; off0: number }
+  | { kind: 'roll'; i: number; edge: 'start' | 'end'; x0: number; key: string }
+  | { kind: 'slip'; i: number; x0: number; key: string };
 
 /** Pointer handling shared by the Video and Voice lanes (both edit the same pieces). */
 function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
@@ -70,22 +74,29 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
     if (e.button !== 0) return;
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-piece]');
     if (!el) return;
+    // razor, track select, hand and zoom work the same on every lane: the timeline handles them
+    const tool = useTool.getState().tool;
+    if (tool === 'razor' || tool === 'forward' || tool === 'hand' || tool === 'zoom') return;
     e.stopPropagation();
     const i = Number(el.dataset.piece);
     const id = pieceId(i);
-    const sel = useEditor.getState().selection;
     if (e.altKey && voice) {
       // unlink / relink this piece's voice
       useEditor.setState((s) => ({ unlinkedPieces: s.unlinkedPieces.includes(i) ? s.unlinkedPieces.filter((x) => x !== i) : [...s.unlinkedPieces, i] }));
       select([id]);
       return;
     }
-    if (e.shiftKey || e.ctrlKey || e.metaKey) select([id], 'toggle');
-    else if (!sel.includes(id)) select([id]);
+    if (e.ctrlKey || e.metaKey) {
+      clickSelect(id, { ctrl: true });
+      return;
+    }
+    clickSelect(id, { shift: e.shiftKey });
     origin.current = getDoc();
     const edge = (e.target as HTMLElement).dataset.edge as 'start' | 'end' | undefined;
     const isUnlinked = unlinked.includes(i) || !!pieces[i]?.audioOffset;
-    if (edge) g.current = { kind: 'trim', i, edge, x0: e.clientX, key: `piece-trim-${++seq}` };
+    if (edge && tool === 'roll' && (edge === 'end' ? i < pieces.length - 1 : i > 0)) g.current = { kind: 'roll', i, edge, x0: e.clientX, key: `piece-roll-${++seq}` };
+    else if (!edge && tool === 'slip') g.current = { kind: 'slip', i, x0: e.clientX, key: `piece-slip-${++seq}` };
+    else if (edge) g.current = { kind: 'trim', i, edge, x0: e.clientX, key: `piece-trim-${++seq}` };
     else if (voice && isUnlinked) g.current = { kind: 'slide', i, x0: e.clientX, key: `piece-slide-${++seq}`, off0: pieces[i]?.audioOffset ?? 0 };
     else g.current = { kind: 'move', i, x0: e.clientX, moved: false, dx: 0 };
     capturePointer(e.currentTarget as HTMLElement, e.pointerId);
@@ -96,6 +107,9 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
     if (!gg) return;
     const dx = e.clientX - gg.x0;
     if (gg.kind === 'trim') trimPieceFrom(origin.current, gg.i, gg.edge, dx / pps, gg.key);
+    else if (gg.kind === 'roll') rollPieceFrom(origin.current, gg.i, gg.edge, dx / pps, gg.key);
+    // drag the picture: moving right shows an earlier part of the source in the same slot
+    else if (gg.kind === 'slip') slipPieceFrom(origin.current, gg.i, -dx / pps, gg.key);
     else if (gg.kind === 'slide') {
       const off = Math.round((gg.off0 + dx / pps) * 1000) / 1000;
       setPieceAudioFrom(origin.current, gg.i, { audio_offset: off }, `Slid the voice of piece ${gg.i + 1} to ${off >= 0 ? '+' : ''}${off.toFixed(3)} s`, gg.key);

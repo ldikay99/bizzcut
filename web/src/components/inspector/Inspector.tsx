@@ -3,7 +3,6 @@ import { Plus, Trash2, X } from 'lucide-react';
 import { EmptySelect } from '../../brand/Illustrations';
 import type { Clip, EffectSpec } from '../../api/types';
 import { clipParams } from '../../model/plan';
-import { formatTime } from '../../model/time';
 import { canMoveToTrack, kindOf, trackDef } from '../../model/tracks';
 import { planRows } from '../../model/rows';
 import * as A from '../../state/actions';
@@ -13,6 +12,7 @@ import { Field, TimeControl, Toggle } from '../fields/Controls';
 import { ParamField } from './ParamField';
 import { AnimationSection, PieceInspector } from './Animation';
 import { Select } from '../fields/Select';
+import { MultiInspector } from './MultiInspector';
 
 function ExtraParams({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined }) {
   const known = new Set(spec?.params.map((p) => p.key) ?? []);
@@ -145,45 +145,6 @@ function SingleClip({ clip }: { clip: Clip }) {
   );
 }
 
-function MultiClips({ ids }: { ids: string[] }) {
-  const plan = usePlan();
-  const clips = plan.effects.filter((c) => ids.includes(c.id));
-  const allOn = clips.every((c) => c.enabled);
-  const start = Math.min(...clips.map((c) => c.start));
-  const end = Math.max(...clips.map((c) => c.end));
-  const byFx = new Map<string, number>();
-  for (const c of clips) byFx.set(c.fx, (byFx.get(c.fx) ?? 0) + 1);
-  return (
-    <div className="form">
-      <h3 className="form-title">{clips.length} clips selected</h3>
-      <div className="muted small">
-        {formatTime(start)} – {formatTime(end)}
-      </div>
-      <ul className="multi-list small">
-        {[...byFx.entries()].map(([fx, n]) => (
-          <li key={fx}>
-            {fx} <span className="muted">×{n}</span>
-          </li>
-        ))}
-      </ul>
-      <Field label="Enabled">
-        <Toggle checked={allOn} onChange={(v) => A.setEnabled(ids, v)} label={allOn ? 'all rendered' : 'some skipped'} />
-      </Field>
-      <div className="row">
-        <button className="btn btn-small" onClick={A.duplicateSelected}>
-          Duplicate
-        </button>
-        <button className="btn btn-small" onClick={() => A.copySelected()}>
-          Copy
-        </button>
-        <button className="btn btn-small btn-danger" onClick={A.deleteSelected}>
-          <Trash2 size={12} /> Delete
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function Inspector({ embedded = false }: { embedded?: boolean }) {
   const clip = useSingleSelection();
   const piece = useEditor((s) => (s.selection.length === 1 && s.selection[0].startsWith('piece:') ? Number(s.selection[0].slice(6)) : null));
@@ -193,7 +154,7 @@ export function Inspector({ embedded = false }: { embedded?: boolean }) {
   ) : clip ? (
     <SingleClip clip={clip} />
   ) : ids.length > 1 ? (
-    <MultiClips ids={ids} />
+    <MultiInspector ids={ids} />
   ) : (
     <div className="empty-state">
       <EmptySelect />

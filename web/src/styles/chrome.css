@@ -1,0 +1,182 @@
+/* ---------- an editor, not a document ----------
+   Holding the mouse down, dragging, Shift- or Ctrl-clicking never selects text, drags a ghost of an image or link,
+   or paints the blue selection / tap highlight over clips and panels. Text stays selectable only where typing or
+   copying is the point: real text inputs, textareas, editable text, and anything marked .selectable. The transcript
+   keeps its own word selection (drawn by the panel, not the browser's). */
+html,
+body,
+#root,
+#root *,
+body > * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='color']):not([type='submit']),
+textarea,
+[contenteditable='true'],
+[contenteditable=''],
+.selectable,
+.selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+img,
+svg,
+a,
+video,
+canvas {
+  -webkit-user-drag: none;
+}
+/* elements meant to be dragged (library items, assets) still are */
+[draggable='true'] {
+  -webkit-user-drag: element;
+}
+/* no blue wash anywhere outside a field; fields get the brand colour */
+::selection {
+  background: transparent;
+}
+input::selection,
+textarea::selection,
+[contenteditable]::selection,
+[contenteditable] *::selection,
+.selectable::selection,
+.selectable *::selection {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: inherit;
+}
+/* focus rings only for keyboard focus */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---------- timeline tools ---------- */
+.tool-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+}
+.tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-3);
+  cursor: pointer;
+  padding: 0;
+}
+.tool-btn:hover {
+  color: var(--fg);
+  background: var(--bg-3);
+}
+.tool-btn.on {
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+.tool-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tool-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -3px;
+  font-size: 8px;
+  line-height: 10px;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--bg-4);
+  color: var(--fg);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .tool-btn {
+    width: 22px;
+  }
+}
+
+.razor-line {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  display: none;
+  pointer-events: none;
+  z-index: 6;
+  background: repeating-linear-gradient(180deg, #ff5b5b 0 5px, transparent 5px 8px);
+}
+.razor-line.snapped {
+  background: var(--accent);
+  box-shadow: 0 0 4px var(--accent);
+}
+
+/* tool cursors */
+.tl-scroll[data-tool='razor'] .lane-body,
+.tl-scroll[data-tool='razor'] .lanes-bg,
+.tl-scroll[data-tool='razor'] .clip,
+.tl-scroll[data-tool='razor'] .piece,
+.tl-scroll[data-tool='razor'] .clip-h {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M11 1v20' stroke='%23000' stroke-width='3'/%3E%3Cpath d='M11 1v20' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M13 6l6-4 1 2-5 5z' fill='%23fff' stroke='%23000' stroke-width='.8'/%3E%3C/svg%3E") 11 11, crosshair;
+}
+.tl-scroll[data-tool='forward'] .lane-body,
+.tl-scroll[data-tool='forward'] .lanes-bg,
+.tl-scroll[data-tool='forward'] .clip,
+.tl-scroll[data-tool='forward'] .piece,
+.tl-scroll[data-tool='forward'] .clip-h {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M4 3v16M8 7h6M8 15h6M14 4l5 3-5 3zM14 12l5 3-5 3z' fill='%23fff' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 4 11, e-resize;
+}
+.tl-scroll[data-tool='hand'] .lane-body,
+.tl-scroll[data-tool='hand'] .lanes-bg,
+.tl-scroll[data-tool='hand'] .clip,
+.tl-scroll[data-tool='hand'] .piece,
+.tl-scroll[data-tool='hand'] .clip-h {
+  cursor: grab;
+}
+.tl-scroll[data-tool='hand']:active .lane-body,
+.tl-scroll[data-tool='hand']:active .clip,
+.tl-scroll[data-tool='hand']:active .piece {
+  cursor: grabbing;
+}
+.tl-scroll[data-tool='zoom'] .lane-body,
+.tl-scroll[data-tool='zoom'] .lanes-bg,
+.tl-scroll[data-tool='zoom'] .clip,
+.tl-scroll[data-tool='zoom'] .piece,
+.tl-scroll[data-tool='zoom'] .clip-h {
+  cursor: zoom-in;
+}
+.tl-scroll[data-tool='ripple'] .clip-h,
+.tl-scroll[data-tool='roll'] .clip-h {
+  cursor: col-resize;
+}
+.tl-scroll[data-tool='ripple'] .clip-h {
+  background: rgba(255, 214, 10, 0.25);
+}
+.tl-scroll[data-tool='roll'] .clip-h {
+  background: rgba(91, 140, 255, 0.35);
+}
+.tl-scroll[data-tool='slip'] .piece.video,
+.tl-scroll[data-tool='slip'] .piece.voice {
+  cursor: ew-resize;
+}
+
+/* multi-selection inspector */
+.multi-common {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.multi-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

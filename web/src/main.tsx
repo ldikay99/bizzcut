@@ -4,6 +4,7 @@ import { initApi } from './api';
 import { App } from './App';
 import './styles/base.css';
 import './styles/editor.css';
+import './styles/chrome.css';
 
 void initApi().then(async () => {
   if (import.meta.env.DEV) {
