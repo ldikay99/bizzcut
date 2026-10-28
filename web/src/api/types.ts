@@ -81,7 +81,7 @@ export interface Plan {
   [k: string]: unknown;
 }
 
-export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'bool' | 'time' | 'media' | 'words';
+export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'bool' | 'time' | 'media' | 'words' | 'comments';
 
 export interface ParamSpec {
   key: string;
@@ -96,6 +96,10 @@ export interface ParamSpec {
   multiline?: boolean;
   /** time params: a "|" separated list of times (e.g. kinetic `times`, todo `ticks`). */
   multiple?: boolean;
+  /** media params: how many pictures the effect shows (a number, or the key of its count param) */
+  slots?: number | string;
+  /** media params: key of the "|" lines param whose line i captions picture i (refs labels, grid view counts) */
+  slot_labels?: string;
 }
 
 export interface EffectSpec {

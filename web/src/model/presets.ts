@@ -8,7 +8,7 @@ import { CLIP_KEYS, isUiKey } from '../api/types';
 export const GROUP_ORDER = ['Looks', 'Animations', 'Styles', 'Shapes', 'Drawings', 'Directions', 'Colours', 'Fonts', 'Sizes', 'Layout', 'Labels'];
 
 /** Params a preset may never set (content and timing belong to the clip). */
-const CONTENT_TYPES = new Set(['text', 'words', 'media', 'time']);
+const CONTENT_TYPES = new Set(['text', 'words', 'media', 'time', 'comments']);
 /** ...except these labels, which are part of a look (the app name of a message stack). */
 const CONTENT_OK = new Set(['messages:title']);
 /** keys a swapped effect keeps besides its content params */

@@ -1,20 +1,18 @@
-import { memo, useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Crosshair, ImagePlus, Plus, X } from 'lucide-react';
+import { memo, useState } from 'react';
+import { ArrowDown, ArrowUp, Crosshair, Plus, X } from 'lucide-react';
 import type { Clip, ParamSpec, ParamValue } from '../../api/types';
-import { thumbnail } from '../../lib/thumbnails';
-import type { MediaItem } from '../../model/media';
-import { joinLines, parseMedia, serializeMedia, splitLines } from '../../model/media';
-import { formatTime, r4 } from '../../model/time';
+import { joinLines, splitLines } from '../../model/media';
+import { r4 } from '../../model/time';
 import { sealHistory, updateClipParams, wordsPath } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { ColorControl, Field, NumberControl, SelectControl, TimeControl, Toggle } from '../fields/Controls';
-import { useMediaUrl } from '../player/useMediaUrl';
 import { Select } from '../fields/Select';
+import { CommentsEditor } from './CommentsEditor';
+import { MediaListEditor } from './MediaList';
 import { clipName } from '../../model/plan';
 import { KeyDiamond, useAnimated } from './Animation';
 import { useEditor } from '../../state/store';
 import { AssetDrop } from '../upload/AssetDrop';
-import { baseName } from '../../lib/uploads';
 
 /** text params that name a file: assets can be dropped on them */
 const ASSET_KEYS = new Set(['source', 'file', 'lut', 'image', 'video', 'music', 'bg', 'broll', 'logo', 'audio']);
@@ -167,116 +165,6 @@ function TimesEditor({ value, onChange, hint }: { value: unknown; onChange(v: st
   );
 }
 
-function FrameThumb({ src, t }: { src: string | null; t: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let on = true;
-    thumbnail(src, t, 72).then((u) => on && setUrl(u));
-    return () => {
-      on = false;
-    };
-  }, [src, t]);
-  return url ? <img src={url} alt="" className="media-thumb" /> : <div className="media-thumb empty" />;
-}
-
-function MediaEditor({ value, onChange }: { value: unknown; onChange(v: string | null): void }) {
-  const items = parseMedia(value);
-  const { cutUrl } = useMediaUrl();
-  const [path, setPath] = useState('');
-  const set = (next: MediaItem[]) => onChange(next.length ? serializeMedia(next) : null);
-  return (
-    <div className="media-ed">
-      <div className="media-list">
-        {items.map((it, i) => (
-          <div key={i} className="media-item">
-            {it.kind === 'frame' ? (
-              <button className="media-frame" title={`Frame @${it.t} - click to go there`} onClick={() => playback.seek(it.t)}>
-                <FrameThumb src={cutUrl} t={it.t} />
-              </button>
-            ) : (
-              <div className="media-thumb empty" title={baseName(it.kind === 'clip' ? it.src : it.path)}>
-                {it.kind === 'clip' ? 'clip' : 'file'}
-              </div>
-            )}
-            <div className="grow">
-              {it.kind === 'frame' ? (
-                <div className="row">
-                  <span className="mono small">@</span>
-                  <input
-                    className="input input-small mono"
-                    defaultValue={it.t}
-                    key={it.t}
-                    onBlur={(e) => {
-                      const t = Number(e.target.value);
-                      if (!Number.isFinite(t)) return;
-                      const next = items.slice();
-                      next[i] = { kind: 'frame', t, raw: `@${t}` };
-                      set(next);
-                      sealHistory();
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                      e.stopPropagation();
-                    }}
-                  />
-                  <button className="icon-btn" title="Set to playhead" onClick={() => {
-                    const next = items.slice();
-                    const t = r4(playback.time);
-                    next[i] = { kind: 'frame', t, raw: `@${t}` };
-                    set(next);
-                  }}>
-                    <Crosshair size={12} />
-                  </button>
-                  <span className="muted small">{formatTime(it.t)}</span>
-                </div>
-              ) : (
-                <div className="small ellipsis">{it.kind === 'clip' ? `${baseName(it.src)} @${it.t}` : baseName(it.raw)}</div>
-              )}
-            </div>
-            <button className="icon-btn" disabled={i === 0} title="Move up" onClick={() => {
-              const next = items.slice();
-              [next[i - 1], next[i]] = [next[i], next[i - 1]];
-              set(next);
-            }}>
-              <ArrowUp size={12} />
-            </button>
-            <button className="icon-btn" title="Remove" onClick={() => set(items.filter((_, k) => k !== i))}>
-              <X size={12} />
-            </button>
-          </div>
-        ))}
-        {!items.length && <div className="muted small">Empty: the effect uses frames picked from the video.</div>}
-      </div>
-      <div className="row">
-        <button className="btn btn-small" onClick={() => set([...items, { kind: 'frame', t: r4(playback.time), raw: '' }])} title="Frame of this video at the playhead">
-          <ImagePlus size={12} /> Frame @playhead
-        </button>
-      </div>
-      <div className="row">
-        <input
-          className="input input-small grow"
-          placeholder="clip.mp4@3, image or folder path"
-          value={path}
-          onChange={(e) => setPath(e.target.value)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === 'Enter' && path.trim()) {
-              set([...items, ...parseMedia(path.trim())]);
-              setPath('');
-            }
-          }}
-        />
-        <button className="btn btn-small" disabled={!path.trim()} onClick={() => {
-          set([...items, ...parseMedia(path.trim())]);
-          setPath('');
-        }}>
-          Add
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function WordsEditor({ value, onChange }: { value: unknown; onChange(v: string | null): void }) {
   const project = wordsPath();
   const v = typeof value === 'string' ? value : '';
@@ -395,14 +283,32 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
         </Field>
       );
     case 'media':
+      // pictures get the list editor; files of another kind (a .cube LUT: `accept`) keep a plain path field
+      if (!(spec as { accept?: unknown }).accept)
+        return (
+          <Field label={label} help="frames of this video, photos, screenshots or clips: pick, drop, paste or fill from the video">
+            <MediaListEditor clip={clip} spec={spec} />
+          </Field>
+        );
       return (
-        <Field label={label} help={spec.help}>
-          <AssetDrop
-            label="Drop to add"
-            onAssets={(as) => set(serializeMedia([...parseMedia(v), ...as.map((a): MediaItem => ({ kind: 'path', path: a.path, raw: a.path }))]), false)}
-          >
-            <MediaEditor value={v} onChange={(s) => set(s, false)} />
+        <Field label={label} help={spec.help} htmlFor={id}>
+          <AssetDrop onAssets={(as) => as[0] && set(as[0].path, false)} label="Drop a file to use it">
+            <input
+              id={id}
+              className="input"
+              value={v === undefined || v === null ? '' : String(v)}
+              placeholder={def ? String(def) : ''}
+              onChange={(e) => set(e.target.value)}
+              onBlur={sealHistory}
+              onKeyDown={(e) => e.stopPropagation()}
+            />
           </AssetDrop>
+        </Field>
+      );
+    case 'comments':
+      return (
+        <Field label={label} help="as people wrote them, or screenshots of them">
+          <CommentsEditor clip={clip} spec={spec} />
         </Field>
       );
     case 'words':
