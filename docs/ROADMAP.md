@@ -60,6 +60,25 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   Apple -> mlx-whisper (sin probar); si no, CPU.
 - Corrección: cortes de videos largos (~150 piezas) fallaban por memoria en ffmpeg.
 
+### Varios videos por proyecto (rama multi-video, lista para unir)
+- Soltar un video, foto o audio sobre el reproductor o el timeline: queda en la edición y se reproduce con la copia
+  del propio navegador mientras sube. Medido en Chrome (producción, máquina cargada): 1 min 1080p (119 MB) en la
+  edición a los 0,35 s y primer cuadro a los 0,86 s; 10 min (1,19 GB) 0,70 s y 1,10 s.
+- Servidor, sin transcribir ni analizar: listo para colocar (probe) a ~1 s de terminar la subida; forma de onda +
+  tira de cuadros: 1 min 8,3 s, 10 min 16,5 s; HEVC que el navegador no reproduce: copia liviana con el codificador
+  medido, lista en 13,2 s (63 s de video).
+- Clips de medio en filas de video (V2, V3...): diseños cámara en esquina (4), dividido arriba / abajo (el video
+  principal se corre a la otra mitad), lado a lado, pantalla completa, o caja libre; recorte, bordes redondeados,
+  borde, sombra, fondo, opacidad, fundidos, velocidad, volumen / silencio (nivelado a la voz).
+- Vista en vivo = exportación: diferencia media 0,5-1,7 de 255 dentro del clip en 6 variantes (`parity:sweep`); el
+  navegador muestra el mismo cuadro que el motor en cada tiempo probado. Reproducción a 30 fps, 2 ms por cuadro.
+- Sincronizar por audio (cara + pantalla): GCC-PHAT a 4 kHz, < 1 s para 1 min, error < 2 ms en pruebas; el clip
+  sigue cada corte de la edición; ajuste fino por cuadros. "Cambiar a esta fuente" hasta el próximo corte.
+- En el escenario: mover, escalar (forma libre o Shift) y recortar desde los bordes; en el timeline cada clip muestra
+  los cuadros y la onda de su archivo.
+- MCP / API: `import_asset`, `place_media`, `sync_media`, `switch_source`; solo archivos del propio proyecto, nunca
+  modifican el original (sincronía, recorte y velocidad son parámetros del clip).
+
 ### IA / MCP
 - Catálogo que se explica solo (101 efectos: para qué, cuándo sí / no, estado, cada parámetro con unidad y rol).
 - `edit_clips` en lote (un solo Ctrl+Z), validación con errores útiles, `check_edit`, `find_phrase`, `get_timeline`,
@@ -77,7 +96,6 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 | Tema | Qué incluye |
 |---|---|
 | Varias filas en el timeline | Agregar filas (Overlay 2, Text 3, Video V2/V3, Audio A2...), renombrar, borrar, ordenar, ocultar, bloquear; arrastrar clips entre filas; fila de arriba = encima en vivo y en la exportación; filas automáticas al soltar donde ya hay algo. |
-| Varios videos por proyecto | Agregar otro video al instante; clips de video/imagen/audio con recorte, velocidad, volumen, posición, recorte de bordes, opacidad; diseños cámara en esquina / dividido / lado a lado; sincronizar por audio; cambiar de fuente; herramientas MCP. |
 | Editor de verdad | Sin selección de texto ni azul al arrastrar; herramientas V (selección), C (cuchilla), A, B, N...; atajos tipo Premiere (Ctrl+K, Q/W, Shift+Supr, J/K/L, I/O, Ctrl+C/V/X/D, =/-); selección múltiple (Ctrl/Shift+clic, rectángulo) y borrar varios con un Ctrl+Z; herramientas de recorte para la IA (split, borrar rango, ripple, recortar bordes, cerrar huecos, quitar muletillas). |
 | Video de Dayan (IMG_9749) | Versiones B (creador con energía) y C (premium CEO) duplicadas de la A sin tocarla. Prueba: ¿detecta los 3 chasquidos de dedos (sin voz) y aplica un cambio en cada uno? |
 
