@@ -402,7 +402,8 @@ register({
         return shadowed(jag, 10, 6, 90);
       });
       const h = s < 1 ? Math.trunc(paper.h * s) : paper.h;
-      C.place(paper, cx, slotY - 10 * s + h / 2, s < 1 ? s : 1, 0, al, true);
+      // a new raster every printed line: uploaded without mipmaps and freed after the frame
+      C.place(paper, cx, slotY - 10 * s + h / 2, s < 1 ? s : 1, 0, al, true, false, true);
     }
     const slot = cached(st, 'slot', () => shadowed(rrect(sw, H * 0.03, H * 0.015, [30, 30, 34, 255], [90, 90, 96, 255], 3), 10, 6, 140));
     C.place(slot, cx, slotY, 1, 0, al * clamp(C.lt / 0.15), true);
