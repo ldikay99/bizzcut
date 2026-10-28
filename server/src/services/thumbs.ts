@@ -36,12 +36,6 @@ function ffmpeg(args: string[], what: string): Promise<void> {
   });
 }
 
-/** Frame times of a strip: the middle of each of `n` equal parts of the video. */
-export function sheetTimes(duration: number, n = SHEET_FRAMES): number[] {
-  const d = Math.max(0, duration);
-  return Array.from({ length: n }, (_, i) => Math.round(((d * (i + 0.5)) / n) * 1000) / 1000);
-}
-
 /** Size of one strip frame: the video's aspect, longer side `long`, even numbers. */
 export function sheetFrameSize(w: number, h: number, long = SHEET_SIZE): { w: number; h: number } {
   const even = (x: number) => Math.max(2, Math.round(x / 2) * 2);
@@ -49,20 +43,34 @@ export function sheetFrameSize(w: number, h: number, long = SHEET_SIZE): { w: nu
   return h >= w ? { w: even((long * w) / h), h: long } : { w: long, h: even((long * h) / w) };
 }
 
+/** Longer than this, a strip is made from keyframes only (decoding every frame of a long video is too slow). */
+export const SHEET_FULL_DECODE_MAX = 120;
+
+/** ffmpeg arguments of a strip: one decode, `n` frames evenly spread (`fps`), side by side (`tile`). */
+export function sheetArgs(video: string, out: string, probe: { w: number; h: number; duration: number }, n = SHEET_FRAMES): string[] {
+  const { w, h } = sheetFrameSize(probe.w, probe.h);
+  const d = probe.duration > 0 ? probe.duration : 1;
+  const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1`;
+  // start half a step in, so the frames sit in the middle of their parts (not on a black first frame)
+  const start = d / n / 2;
+  return [
+    '-v', 'error', '-y',
+    ...(d > SHEET_FULL_DECODE_MAX ? ['-skip_frame', 'nokey'] : []),
+    '-ss', start.toFixed(3), '-an', '-sn', '-dn', '-i', video,
+    '-vf', `fps=${n}/${(d - start).toFixed(3)},${fit},tile=${n}x1`,
+    '-frames:v', '1', '-q:v', '5', out,
+  ];
+}
+
 /**
- * A horizontal strip of `n` frames of `video` (one JPEG, frames side by side, evenly spread over the video).
- * One ffmpeg run with a fast seek per frame, so a long video costs as little as a short one. Written atomically.
+ * A horizontal strip of `n` frames of `video` (one JPEG, frames side by side, evenly spread over the video). One
+ * ffmpeg run; long videos only decode their keyframes. Written atomically.
  */
 export async function makeSheet(video: string, out: string, n = SHEET_FRAMES): Promise<void> {
   const p = await probeSize(video);
-  const { w, h } = sheetFrameSize(p.w, p.h);
-  const times = sheetTimes(p.duration > 0 ? p.duration : 1, n);
-  const inputs = times.flatMap((t) => ['-ss', t.toFixed(3), '-i', video]);
-  const fit = `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,setsar=1`;
-  const graph = times.map((_, i) => `[${i}:v:0]${fit},trim=end_frame=1[f${i}]`).join(';') + `;${times.map((_, i) => `[f${i}]`).join('')}hstack=inputs=${n}[out]`;
   await fs.mkdir(path.dirname(out), { recursive: true });
   const tmp = out.replace(/\.jpg$/i, '.tmp.jpg');
-  await ffmpeg(['-v', 'error', '-y', ...inputs, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', '-q:v', '5', tmp], 'frame strip');
+  await ffmpeg(sheetArgs(video, tmp, p, n), 'frame strip');
   if (!(await statOrNull(tmp))) throw new Error('frame strip failed: no frame');
   await fs.rename(tmp, out).catch(async (e) => {
     await fs.rm(tmp, { force: true });

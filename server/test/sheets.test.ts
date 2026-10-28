@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/http/app.js';
 import { Studio } from '../src/services/studio.js';
-import { limiter, SHEET_FRAMES, SHEET_SIZE, sheetFrameSize, sheetTimes } from '../src/services/thumbs.js';
+import { limiter, SHEET_FRAMES, SHEET_FULL_DECODE_MAX, SHEET_SIZE, sheetArgs, sheetFrameSize } from '../src/services/thumbs.js';
 import { hasFfmpeg, makeFixture, type Fixture } from './helpers.js';
 
 /** A 3 s portrait test video (90 x 160) - needs ffmpeg on PATH. */
@@ -28,10 +28,17 @@ function jpegSize(b: Buffer): { w: number; h: number } {
 }
 
 describe('frame strip helpers', () => {
-  it('spreads the frames over the video, the middle of each part', () => {
-    expect(sheetTimes(10, 5)).toEqual([1, 3, 5, 7, 9]);
-    expect(sheetTimes(0, 3)).toEqual([0, 0, 0]);
-    expect(sheetTimes(12)).toHaveLength(SHEET_FRAMES);
+  it('one decode: frames spread from half a step in, side by side; long videos only decode keyframes', () => {
+    const a = sheetArgs('in.mp4', 'out.jpg', { w: 1080, h: 1920, duration: 20 });
+    expect(a[a.indexOf('-ss') + 1]).toBe('1.000');
+    expect(a[a.indexOf('-vf') + 1]).toBe('fps=10/19.000,scale=202:360:force_original_aspect_ratio=decrease,pad=202:360:(ow-iw)/2:(oh-ih)/2,setsar=1,tile=10x1');
+    expect(a).toContain('-an');
+    expect(a).not.toContain('-skip_frame');
+    expect(a.at(-1)).toBe('out.jpg');
+    const long = sheetArgs('in.mp4', 'out.jpg', { w: 1920, h: 1080, duration: SHEET_FULL_DECODE_MAX + 1 });
+    expect(long.slice(long.indexOf('-skip_frame'), long.indexOf('-skip_frame') + 2)).toEqual(['-skip_frame', 'nokey']);
+    // unknown length: still one frame per part of one second
+    expect(sheetArgs('in.mp4', 'o.jpg', { w: 0, h: 0, duration: 0 })).toContain('fps=10/0.950,scale=202:360:force_original_aspect_ratio=decrease,pad=202:360:(ow-iw)/2:(oh-ih)/2,setsar=1,tile=10x1');
   });
 
   it('keeps the aspect of the video, longer side fixed, even sizes', () => {
