@@ -9,11 +9,12 @@ import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, ti
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { promises as fs } from 'node:fs';
+import { registerMediaRoutes } from './mediaRoutes.js';
 import path from 'node:path';
 
-type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
+export type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
 
-interface Def {
+export interface Def {
   method: HTTPMethods | HTTPMethods[];
   url: string;
   summary: string;
@@ -598,6 +599,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     (req) => studio.listAssets(P(req).id!),
   );
+  registerMediaRoutes(def, studio);
 
   // ---------- versions ----------
   const versionParams = {

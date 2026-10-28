@@ -1,6 +1,7 @@
 import { derivedClipId, newClipId } from '../util/ids.js';
 import type { Catalog, Clip, EffectSpec, Plan } from '../types.js';
 import { TRACKS } from '../types.js';
+import { rowKindOf } from './media.js';
 
 export interface Issue {
   path: string;
@@ -167,7 +168,7 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
       clip.track = spec?.track ?? guessTrack(clip.fx);
     } else if (typeof raw.track !== 'string') {
       errors.push({ path: `${p}.track`, msg: 'track must be a string' });
-    } else if (!(TRACKS as readonly string[]).includes(raw.track)) {
+    } else if (!(TRACKS as readonly string[]).includes(raw.track) && rowKindOf(raw.track) === raw.track) {
       warnings.push({ path: `${p}.track`, msg: `unknown track "${raw.track}" (expected ${TRACKS.join(', ')})` });
     }
     if (specs.size && !spec) warnings.push({ path: `${p}.fx`, msg: `effect "${clip.fx}" is not in the catalog` });

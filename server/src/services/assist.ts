@@ -9,6 +9,8 @@ import { HttpError } from '../types.js';
 import { newClipId } from '../util/ids.js';
 import { slashPath, statOrNull } from '../util/fsx.js';
 import { ASSET_EXT, AUDIO_EXT, formatList, IMAGE_EXT, VIDEO_EXT } from './formats.js';
+import { importable } from './media.js';
+import { safeDownload } from '../util/safeFetch.js';
 import {
   applyPreset,
   checkClip,
@@ -495,29 +497,20 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
     bytes = Buffer.from(b64, 'base64');
     if (!name && m) name = `asset.${m[1]!.split('/')[1]!.replace('jpeg', 'jpg').replace('svg+xml', 'svg')}`;
   } else if (input.path) {
+    // only the server's media folders: never the app itself, its settings or any other file of the machine
+    if (!(await importable(studio, ref, input.path))) throw new HttpError(403, `${path.basename(input.path)} is not in the server's media folders: only files there (or an upload, a url or data) can be added to a project`);
     const st = await statOrNull(input.path);
     if (!st?.isFile()) throw new HttpError(404, `no file at ${input.path} on the server`);
     if (st.size > MAX_ASSET) throw new HttpError(413, 'file too large for add_asset (use the resumable upload, POST /api/uploads)');
     from = input.path;
     name ||= path.basename(input.path);
   } else {
-    let u: URL;
-    try {
-      u = new URL(input.url!);
-    } catch {
-      throw new HttpError(400, `not a url: ${input.url}`);
-    }
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new HttpError(400, 'only http and https urls');
-    const res = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(60_000) }).catch((e: Error) => {
-      throw new HttpError(502, `could not download ${u.href}: ${e.message}`);
-    });
-    if (!res.ok) throw new HttpError(502, `download failed: ${res.status} ${res.statusText}`);
-    const len = Number(res.headers.get('content-length') ?? 0);
-    if (len > MAX_ASSET) throw new HttpError(413, 'file too large');
-    bytes = Buffer.from(await res.arrayBuffer());
+    // public http(s) only: no private / local network, checked at connect time and on every redirect (util/safeFetch)
+    const d = await safeDownload(input.url!, MAX_ASSET);
+    bytes = d.bytes;
     if (!name) {
-      const base = decodeURIComponent(path.basename(u.pathname)) || 'download';
-      const ct = res.headers.get('content-type') ?? '';
+      const base = decodeURIComponent(path.basename(d.url.pathname)) || 'download';
+      const ct = d.contentType;
       const ext = path.extname(base) || (/png/.test(ct) ? '.png' : /jpe?g/.test(ct) ? '.jpg' : /webp/.test(ct) ? '.webp' : /gif/.test(ct) ? '.gif' : /mp4/.test(ct) ? '.mp4' : '');
       name = path.extname(base) ? base : `${base}${ext}`;
     }
@@ -535,6 +528,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
   const st = await statOrNull(dest);
   const p = slashPath(dest);
   const kind = kindOf(ext);
+  if (kind === 'video' || kind === 'image' || kind === 'audio') void studio.media.prepare(ref, dest);   // probe, waveform, filmstrip (+ proxy)
   return {
     name: path.basename(dest),
     path: p,
@@ -543,7 +537,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
     kind,
     use:
       kind === 'image' ? `images: "${p}" (cards, cutaway, split-screen) or source: "${p}" (bg-replace mode=image)` :
-      kind === 'video' ? `images: "${p}@0" (plays from 0 s in cutaway / refs live=1) or source: "${p}" (bg-replace mode=video)` :
+      kind === 'video' ? `a media clip (place_media, or fx "media" with src: "${p}" on a video row), images: "${p}@0" (plays from 0 s in cutaway / refs live=1) or source: "${p}" (bg-replace mode=video)` :
       kind === 'lut' ? `lut file: "${p}"` : kind === 'audio' ? `set_settings music.file: "${p}"` : p,
   };
 }

@@ -5,6 +5,8 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Catalog, Clip, EffectSpec, ParamSpec, Plan } from '../types.js';
 import { TRACKS } from '../types.js';
+import { isInside } from '../util/fsx.js';
+import { rowKindOf, VIDEO_ROW } from './media.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 
 export interface Problem {
@@ -308,6 +310,9 @@ function checkMedia(p: ParamSpec, value: unknown, where: string, ctx: CheckConte
     if (accept && !statSync(found).isDirectory() && !accept.includes(path.extname(found).toLowerCase())) {
       out.errors.push({ path: where, msg: `"${target}" is not a ${accept.join(' / ')} file` });
     }
+    if (p.inside === 'project' && ctx.dir && !isInside(ctx.dir, found)) {
+      out.errors.push({ path: where, msg: `"${target}" is not a file of this project`, hint: 'import it first (import_asset / add_asset, or the upload) and use the path it returns' });
+    }
     fixed.push(at >= 0 && target === file ? `${found.replace(/\\/g, '/')}@${t}` : found.replace(/\\/g, '/'));
   }
   return fixed.join('|');
@@ -373,8 +378,12 @@ export function checkClip(input: Clip, ctx: CheckContext, opts: CheckOptions = {
 
   if (!spec) return { ...out, clip };
 
-  // lane
-  if (clip.track !== undefined && clip.track !== null && clip.track !== '') {
+  // lane (a row: an original lane or an added one, video-2 -> its kind video; CONTRACT "Rows")
+  if (clip.track === 'video' && spec.track === 'video') clip.track = VIDEO_ROW;
+  if (clip.track !== undefined && clip.track !== null && clip.track !== '' && rowKindOf(String(clip.track)) !== String(clip.track)) {
+    const kind = rowKindOf(String(clip.track));
+    if (strict && kind !== spec.track) soft({ path: 'track', msg: `${spec.name} belongs on a "${spec.track}" row, not "${clip.track}"`, hint: 'leave track out (the effect row is used)' });
+  } else if (clip.track !== undefined && clip.track !== null && clip.track !== '') {
     if (!(TRACKS as readonly string[]).includes(String(clip.track))) {
       out.errors.push({ path: 'track', msg: `unknown lane "${clip.track}"${mean(didYouMean(String(clip.track), TRACKS))}`, hint: `lanes: ${TRACKS.join(', ')}; leave it out to use the effect's lane (${spec.track})` });
     } else if (strict && clip.track !== spec.track && (SWAP_LANES[String(clip.track)] ?? []).includes(spec.track)) {
@@ -382,7 +391,7 @@ export function checkClip(input: Clip, ctx: CheckContext, opts: CheckOptions = {
     } else if (strict && clip.track !== spec.track) {
       soft({ path: 'track', msg: `${spec.name} belongs on the "${spec.track}" lane, not "${clip.track}"`, hint: 'leave track out (the effect lane is used)' });
     }
-  } else clip.track = spec.track;
+  } else clip.track = spec.track === 'video' ? VIDEO_ROW : spec.track;
 
   // params
   if (strict) {

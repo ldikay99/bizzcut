@@ -21,6 +21,7 @@ import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
 import { listAssets, Uploads } from './uploads.js';
+import { AssetMediaService } from './media.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -112,6 +113,8 @@ export class Studio {
   readonly fxThumbs: FxThumbs;
   readonly uploads: Uploads;
   readonly trash: Trash;
+  /** files of a project made ready for the editor (probe, waveform, filmstrip, proxy) and synced by sound */
+  readonly media: AssetMediaService;
   /** called before a project folder moves to the trash (the watcher lets go of it) */
   private removalHooks = new Set<(dir: string) => void | Promise<void>>();
 
@@ -134,6 +137,7 @@ export class Studio {
       },
     });
     this.uploads = new Uploads(this);
+    this.media = new AssetMediaService(this);
     this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
   }
 
@@ -142,10 +146,12 @@ export class Studio {
     return () => void this.removalHooks.delete(fn);
   }
 
-  /** Files uploaded into `<project>/assets/`. */
+  /** Files uploaded into `<project>/assets/`, each with its prepared media (kind, length, size, playable url, filmstrip,
+   *  waveform; preparing starts here for files that have none yet). */
   async listAssets(id: string) {
     const ref = await this.projects.resolve(id);
-    return listAssets(ref.dir, ref.id);
+    const list = await listAssets(ref.dir, ref.id);
+    return Promise.all(list.map(async (a) => ({ ...a, media: ['video', 'image', 'audio'].includes(a.kind) ? await this.media.info(ref, a.path) : null })));
   }
 
   // ---------- health ----------

@@ -30,6 +30,8 @@ F = fx()
 NAME = 'media'
 IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 AUDIO_EXT = ('.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg', '.opus', '.wma')
+VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi', '.mts', '.m2ts', '.ts', '.3gp', '.flv', '.wmv', '.mpg', '.mpeg', '.ogv', '.gif')
+MEDIA_EXT = VIDEO_EXT + IMAGE_EXT + AUDIO_EXT                 # what a media clip can show / play
 LAYOUTS = ('custom', 'full', 'pip-br', 'pip-bl', 'pip-tr', 'pip-tl', 'top', 'bottom', 'left', 'right')
 SPLITS = ('top', 'bottom', 'left', 'right')
 EPS_T = 5e-4          # frame choice tolerance: the frame shown at t is the last one with pts <= t + EPS_T

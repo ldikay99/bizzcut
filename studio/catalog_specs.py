@@ -12,7 +12,7 @@ semi-transparent (formats in docs/CONTRACT.md, parser: vendor/fx.py parse_colour
 import re
 
 from .common import fx
-from .media_clip import LAYOUTS as MEDIA_LAYOUTS
+from .media_clip import LAYOUTS as MEDIA_LAYOUTS, MEDIA_EXT
 
 F = fx()
 FONTS = ['montb', 'anton', 'inter', 'archivo', 'serif', 'didone', 'hand', 'mono']
@@ -130,7 +130,8 @@ SPECS = {s['name']: s for s in [
        e('move', 'push', ['push', 'pull', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'none'], 'Move', 'cover only: pans travel across the spare room of the zoom')]),
     # ---------- media clips (studio/media_clip.py): files of the project on a Video row ----------
     S('media', 'Media clip', 'media', 'video', 'another video, photo or sound of the project on a Video row: picture in picture, split, side by side or full frame', 5.0,
-      [p('src', 'media', '', 'File', 'the video, photo or sound shown: a file of the project (an uploaded asset path)', slots=1),
+      [p('src', 'media', '', 'File', 'the video, photo or sound shown: a file of the project (an uploaded asset path)', slots=1, inside='project',
+         accept=list(MEDIA_EXT)),
        f('in', 0.0, 0, 86400, 'Start in the file (s)', 'file time at the clip start', 0.01), f('speed', 1.0, 0.25, 4, 'Speed', step=0.05),
        e('layout', 'custom', list(MEDIA_LAYOUTS), 'Layout', 'custom = the box below; the others compute it from the picture'),
        f('x', 0.5, -1, 2, 'Centre x', 'fraction of the frame width', 0.001), f('y', 0.5, -1, 2, 'Centre y', 'fraction of the frame height', 0.001),

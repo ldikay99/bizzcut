@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { Edl, JobInfo, Plan, Revs, Word } from '../types.js';
+import type { AssetMedia } from './media.js';
 
 export type ProjectChange = 'plan' | 'edl' | 'words' | 'timeline' | 'media' | 'created' | 'versions';
 
@@ -41,7 +42,17 @@ export interface TrashEvent {
   name: string;
 }
 
-export type ServerEvent = JobEvent | ProjectEvent | TrashEvent;
+/** A file of a project got more of its media ready (probe, proxy progress, waveform, filmstrip): services/media.ts. */
+export interface AssetEvent {
+  type: 'assets';
+  /** project id */
+  id: string;
+  name: string;
+  path: string;
+  media: AssetMedia;
+}
+
+export type ServerEvent = JobEvent | ProjectEvent | TrashEvent | AssetEvent;
 
 /** In-process event bus: jobs and project changes, fanned out to WebSocket clients and MCP sessions. */
 export class EventBus {
