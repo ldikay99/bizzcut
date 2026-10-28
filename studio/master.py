@@ -122,6 +122,36 @@ def encode_verified(x, out, ceiling=-1.0, codec=None, bitrate='256k', video=None
     return measure(out)
 
 
+def ride_voice(x, sr=48000, strength=0.7, max_boost=9.0, max_cut=6.0, log=print):
+    """Voice rider (an engineer riding the fader): even out loud and soft passages so every word sits at the same
+    level. Measures loudness on 300 ms windows every 20 ms, finds speech (well above the room noise), moves each
+    speech frame toward the speech median (boost <= max_boost, cut <= max_cut, scaled by strength), holds the gain
+    through short pauses, never lifts silence, and smooths the gain curve (zero-lag) so nothing pumps."""
+    if strength <= 0: return x
+    mono = x.mean(1) if x.ndim == 2 else x
+    hop, win = int(sr * 0.02), int(sr * 0.3)
+    c = np.cumsum(np.concatenate([np.zeros(win // 2 + 1), mono.astype(np.float64) ** 2, np.zeros(win // 2)]))
+    p = np.maximum((c[win:] - c[:-win])[:len(mono)][::hop] / win, 0)          # 300 ms mean power every 20 ms
+    lev = 10 * np.log10(p + 1e-12)
+    speech = lev > max(np.median(lev) - 12, -55)                             # relative to the typical speech level
+    if speech.sum() < 10: return x
+    target = np.median(lev[speech])
+    g = np.where(speech, np.clip(target - lev, -max_cut, max_boost) * strength, np.nan)
+    idx = np.arange(len(g)); ok = ~np.isnan(g)
+    g = np.interp(idx, idx[ok], g[ok])                                      # hold through pauses ...
+    gap = np.convolve((~speech).astype(float), np.ones(25), 'same') >= 24.5   # ... but relax to 0 dB in long silences
+    g[gap] = 0.0
+    a = 1 - np.exp(-1 / 10)                                                  # ~200 ms smoothing, run both ways (no lag)
+    for rng in (range(1, len(g)), range(len(g) - 2, -1, -1)):
+        prev = g[0] if rng.start == 1 else g[-1]
+        for i in rng: prev = g[i] = prev + a * (g[i] - prev)
+    gain = 10 ** (np.interp(np.arange(len(mono)) / hop, idx, g) / 20)
+    before = np.percentile(lev[speech], 90) - np.percentile(lev[speech], 10)
+    out = x * (gain[:, None] if x.ndim == 2 else gain)
+    log(f'  voice rider: speech spread {before:.1f} dB before, gain {g.min():+.1f}..{g.max():+.1f} dB (strength {strength})')
+    return out.astype(np.float32)
+
+
 def master(voice_src, out_audio, sfx=None, music=None, target=-10.0, ceiling=-1.0, music_db=-22.0, duck=4.0, carve=4.0,
            log=print, audio=None, bitrate='256k', keep_wav=None, video=None):
     """Write the mastered stereo mix to out_audio (.m4a/.mp4 AAC, .wav PCM, .mp3). Returns (LUFS, true peak) of the
@@ -132,6 +162,9 @@ def master(voice_src, out_audio, sfx=None, music=None, target=-10.0, ceiling=-1.
     try:
         vpath, vs = voice_for(voice_src, audio, tmp, log)
         vx = V.load_audio(vpath, mono=False)
+        strength = float((audio or {}).get('rider', 0.7))
+        if strength > 0:                                                            # even out soft and loud passages
+            vx = ride_voice(vx, strength=strength, log=log); vpath = str(tmp / 'voice_rider.wav'); V.save_wav(vpath, vx)
         nf, sp = noise_and_speech(vx); vlufs = D.loudness(vx); del vx
         gate_db = min(sp - 12, max(nf + 6, -60))                                     # between room noise and speech
         ins = ['-i', vpath] + (['-i', str(sfx)] if sfx else []) + (['-stream_loop', '-1', '-i', str(music)] if music else [])

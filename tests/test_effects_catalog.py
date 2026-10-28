@@ -152,3 +152,10 @@ class TemplateTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestNames(unittest.TestCase):
+    def test_no_alias_shadows_an_effect(self):
+        """An alias with the same name as a registered effect would silently render a different effect."""
+        F = fx(); shadowed = sorted(set(F.ALIASES) & set(F.EFFECTS))
+        self.assertEqual(shadowed, [], f'aliases hide real effects: {shadowed}')

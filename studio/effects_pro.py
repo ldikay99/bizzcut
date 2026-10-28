@@ -292,8 +292,8 @@ from . import filters, motion  # noqa: E402,F401
 
 
 # ---------- B-roll cutaway ----------
-@effect('broll', 'full-frame B-roll cutaway: a clip or image covers the shot while the voice keeps going')
-def fx_broll(c, e):
+@effect('cutaway', 'full-frame B-roll cutaway: a clip or image covers the shot while the voice keeps going')
+def fx_cutaway(c, e):
     """images: one '@t' / 'clip.mp4@t' (plays from t) or an image folder/file. speed (clip playback rate), zoom (slow push
     across the clip, e.g. 1.08), fade (s, in and out), fit=cover|contain (contain = letterboxed on a blurred fill)."""
     spec = e.o.get('_spec') or e.o.get('images') or ''

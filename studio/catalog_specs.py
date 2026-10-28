@@ -84,7 +84,7 @@ SPECS = {s['name']: s for s in [
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
        e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
-    S('broll', 'B-roll Cutaway', 'cards', 'overlay', 'full-frame B-roll: a clip or image covers the shot while the voice keeps going', 2.0,
+    S('cutaway', 'B-roll Cutaway', 'cards', 'overlay', 'full-frame B-roll: a clip or image covers the shot while the voice keeps going', 2.0,
       [media(), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
        e('fit', 'cover', ['cover', 'contain'], 'Fit')]),
     # ---------- base: camera ----------
