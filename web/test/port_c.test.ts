@@ -128,4 +128,11 @@ describe('port_c', () => {
     expect(c.some((x) => x[0] === 'place')).toBe(true);
     run('reject-stamp', { text: 'nope', color: '#00ff00', angle: -8, y: 0.3 }, 1.5);
   });
+
+  it('backdrop-word', () => {
+    const c = run('backdrop-word', {}, 2.5);
+    expect(c.filter((x) => x[0] === 'place' && x[7] === true).length).toBeGreaterThan(3);
+    run('backdrop-word', { text: 'HELLO', font: 'serif', color: '#ff0000' }, 2.5);
+    expect(EFFECTS.get('backdrop-word')!.supports!({ font: 'nope' })).toBe(false);
+  });
 });

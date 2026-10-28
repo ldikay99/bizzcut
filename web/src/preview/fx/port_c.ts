@@ -191,5 +191,22 @@ register({
   },
 });
 
+// ---------- backdrop-word ----------
+const KINDS = new Set(['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei']);
+
+register({
+  name: 'backdrop-word',
+  supports: (o) => o.font === undefined || o.font === null || KINDS.has(String(o.font)),
+  draw(C, e, st) {
+    const im = cached(st, 'w', () =>
+      fitText(txt(e, 'text', 'STUDIO'), C.W * 0.94, txt(e, 'font', 'bold') as Parameters<typeof F>[0], 400, { fill: rgb(e.o.color, [...CREAM] as [number, number, number]), shadow: 10 }),
+    );
+    const k = easeBack(C.lt / 0.42);
+    const yEnd = C.fy - C.fw * 1.05;
+    const y = -im.h + (yEnd + im.h) * k;
+    C.place(im, (C.W / 2) * 0.6 + C.fx * 0.4, y, 1, 0, clamp((e.d - C.lt) / 0.2), true);
+  },
+});
+
 export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
 export type { Img };
