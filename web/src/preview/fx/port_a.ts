@@ -1,12 +1,13 @@
 // Group A ports: vendor/fx.py fx_moody (fx.grade + fx.vignette), studio/motion.py fx_glitch, vendor/fx.py
 // fx_dot_reveal. The colour filters (adjust, curves, split-tone, ...) live in grade.ts.
 import type { Fx } from '../anim';
-import { clamp, flag, num } from '../anim';
+import { clamp, easeInout, flag, num, rgb } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import { PyRandom } from '../pyrandom';
 
 const ramp = (C: Frame, e: Fx, tIn: number, tOut: number) => clamp(C.lt / tIn) * (tOut ? clamp((e.d - C.lt) / tOut) : 1);
+const alphaOf = (c: readonly number[]) => (c.length === 4 ? c[3] : 255);
 
 // ---------- moody: fx.grade(kind) mixed by ramp(0.35), then fx.vignette(0.4 k) ----------
 const GRADE_KINDS: Record<string, number> = { moody: 0, bw: 1, warm: 2, cool: 3, pop: 4 };
@@ -114,3 +115,83 @@ register({
   },
 });
 
+// ---------- dot reveal: the shot as glowing dots (one per cell, sized by the cell's mean luma), then the picture ----------
+// pass 1: cell means (cv2.INTER_AREA of the edge-padded frame) into a gw x gh target; pass 2: the dots.
+const CELLS = `
+uniform sampler2D u_src;
+uniform float u_cell;
+uniform vec2 u_grid;
+void main() {
+  vec2 ci = floor(v_px * u_grid / u_eng);
+  vec3 acc = vec3(0.0);
+  for (int a = 0; a < 6; a++)
+    for (int b = 0; b < 6; b++) {
+      vec2 q = ci * u_cell + (vec2(float(a), float(b)) + 0.5) * u_cell / 6.0;
+      acc += texture(u_src, clamp(q, vec2(0.5), u_eng - 0.5) / u_eng).rgb;
+    }
+  o = vec4(acc / 36.0, 1.0);
+}`;
+
+const DOTS = `
+uniform sampler2D u_src;
+uniform sampler2D u_small;
+uniform float u_cell, u_p, u_lt, u_q, u_q2, u_aCol, u_aBg;
+uniform vec3 u_col, u_bg;
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233)) + 5.0) * 43758.5453); }
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 p = floor(v_px);
+  vec2 ci = floor(p / u_cell);
+  vec2 l = mod(p, u_cell) - u_cell / 2.0 + 0.5;
+  float dist = length(l);
+  vec3 sm = texelFetch(u_small, ivec2(ci), 0).rgb;
+  float lum = dot(sm, vec3(0.299, 0.587, 0.114));
+  float thr = hash(ci);
+  float on = clamp((u_p * 1.7 - thr * 0.95) / 0.3, 0.0, 1.0);
+  float sparkle = 0.75 + 0.25 * sin(thr * 40.0 + u_lt * 18.0);
+  float r = (0.18 + 0.32 * sqrt(clamp(lum, 0.0, 1.0))) * u_cell * on;
+  vec3 dc = u_col * (0.55 + 0.6 * lum) * sparkle * (1.0 - u_q2) + clamp(sm * 1.15, 0.0, 1.0) * u_q2;
+  float dm = clamp(r - dist + 0.5, 0.0, 1.0);
+  vec3 bgc = u_bg;
+  if (u_aCol < 1.0 || u_aBg < 1.0) {
+    bgc = bgc * u_aBg + s.rgb * (1.0 - u_aBg);
+    dm *= u_aCol * (1.0 - u_q2) + u_q2;
+  }
+  vec3 dots = bgc * (1.0 - dm) + dc * dm;
+  o = vec4(dots * (1.0 - u_q) + s.rgb * u_q, s.a);
+}`;
+
+register({
+  name: 'dot-reveal',
+  // the per-cell thresholds come from numpy's default_rng(5): a hash with the same spread here
+  approx: true,
+  draw(C, e) {
+    const p = clamp(C.lt / e.d);
+    const q = easeInout((p - 0.6) / 0.4);
+    if (q >= 1) return;
+    const { W, H } = C;
+    const cell = Math.max(6, Math.trunc(W * num(e, 'cell', 0.017)));
+    const gh = Math.trunc(H / cell) + 1;
+    const gw = Math.trunc(W / cell) + 1;
+    const col = rgb(e.o.color, [255, 128, 80]);
+    const bg = rgb(e.o.bg, [20, 20, 22]);
+    const gl = C.gl;
+    const src = C.materialize();
+    const small = gl.target(gw, gh);
+    gl.bindTarget(small);
+    gl.draw(gl.fx('dotcells', CELLS), { u_src: src.tex, u_cell: cell, u_grid: [gw, gh] });
+    C.filter(gl.fx('dots', DOTS), {
+      u_small: small.tex,
+      u_cell: cell,
+      u_p: p,
+      u_lt: C.lt,
+      u_q: q,
+      u_q2: clamp((p - 0.3) / 0.35),
+      u_col: [col[0] / 255, col[1] / 255, col[2] / 255],
+      u_bg: [bg[0] / 255, bg[1] / 255, bg[2] / 255],
+      u_aCol: alphaOf(col) / 255,
+      u_aBg: alphaOf(bg) / 255,
+    });
+    C.release(small);
+  },
+});

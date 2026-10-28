@@ -78,4 +78,16 @@ describe('group A ports', () => {
     expect(draw('glitch', { amount: 0 }, 0.3)).toHaveLength(0);
   });
 
+  it('dot-reveal: cell means then dots; gone once the picture is back', () => {
+    const c = draw('dot-reveal', {}, 0.6);
+    expect(c.map((x) => x.prog)).toEqual(['dotcells', 'dots']);
+    const cell = Math.max(6, Math.trunc(1080 * 0.017));
+    expect(c[0].u.u_grid).toEqual([Math.trunc(1080 / cell) + 1, Math.trunc(1920 / cell) + 1]);
+    expect(c[1].u.u_aCol).toBe(1);
+    expect(draw('dot-reveal', {}, 2)).toHaveLength(0);
+    const t = draw('dot-reveal', { color: '#FF805080', bg: '#14141600', cell: 0.05 }, 1.0);
+    expect(t[1].u.u_aCol).toBeCloseTo(128 / 255);
+    expect(t[1].u.u_aBg).toBe(0);
+    expect(t[1].u.u_cell).toBe(54);
+  });
 });
