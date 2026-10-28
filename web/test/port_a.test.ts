@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Fx } from '../src/preview/anim';
 import type { Frame } from '../src/preview/frame';
 import { EFFECTS } from '../src/preview/frame';
-import '../src/preview/fx/port_a';
+import { npRandom } from '../src/preview/fx/port_a';
 
 interface Call {
   prog: string;
@@ -20,6 +20,7 @@ function frame(lt: number, i = 30): { C: Frame; calls: Call[] } {
     bindTarget() {},
     draw: (p: { name: string }, u: Record<string, unknown>) => calls.push({ prog: p.name, u }),
     release() {},
+    texFromPixels: () => ({ thr: true }),
   };
   const C = {
     W: 1080,
@@ -37,6 +38,7 @@ function frame(lt: number, i = 30): { C: Frame; calls: Call[] } {
     materialize: () => ({ tex: {}, w: 540, h: 960 }),
     filter: (p: { name: string }, u: Record<string, unknown>) => calls.push({ prog: p.name, u }),
     release() {},
+    texFromPixels: () => ({ thr: true }),
   };
   return { C: C as unknown as Frame, calls };
 }
@@ -89,5 +91,11 @@ describe('group A ports', () => {
     expect(t[1].u.u_aCol).toBeCloseTo(128 / 255);
     expect(t[1].u.u_aBg).toBe(0);
     expect(t[1].u.u_cell).toBe(54);
+  });
+});
+
+describe('numpy default_rng port', () => {
+  it('matches np.random.default_rng(5).random(4)', () => {
+    expect(Array.from(npRandom(5, 4))).toEqual([0.8050029237453802, 0.8079407897364937, 0.515325561042142, 0.2858013800881416]);
   });
 });

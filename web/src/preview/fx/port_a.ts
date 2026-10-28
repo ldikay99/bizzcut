@@ -2,12 +2,55 @@
 // fx_dot_reveal. The colour filters (adjust, curves, split-tone, ...) live in grade.ts.
 import type { Fx } from '../anim';
 import { clamp, easeInout, flag, num, rgb } from '../anim';
-import type { Frame } from '../frame';
+import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import { PyRandom } from '../pyrandom';
 
 const ramp = (C: Frame, e: Fx, tIn: number, tOut: number) => clamp(C.lt / tIn) * (tOut ? clamp((e.d - C.lt) / tOut) : 1);
 const alphaOf = (c: readonly number[]) => (c.length === 4 ? c[3] : 255);
+
+// numpy.random.default_rng(seed).random(n): SeedSequence -> PCG64 (XSL-RR) -> 53-bit doubles, bit-exact
+const mul32 = (a: number, b: number) => Math.imul(a, b) >>> 0;
+export function npRandom(seed: number, n: number): Float64Array {
+  let hc = 0x43b0d7e5;
+  const hashmix = (v: number) => {
+    v = (v ^ hc) >>> 0;
+    hc = mul32(hc, 0x931e8875);
+    v = mul32(v, hc);
+    return (v ^ (v >>> 16)) >>> 0;
+  };
+  const mix = (x: number, y: number) => {
+    const r = (mul32(0xca01f9dd, x) - mul32(0x4973f715, y)) >>> 0;
+    return (r ^ (r >>> 16)) >>> 0;
+  };
+  const pool = [0, 1, 2, 3].map((i) => hashmix(i === 0 ? seed >>> 0 : 0));
+  for (let s = 0; s < 4; s++) for (let d = 0; d < 4; d++) if (s !== d) pool[d] = mix(pool[d], hashmix(pool[s]));
+  let hb = 0x8b51f9dd;
+  const w: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    let v = (pool[i % 4] ^ hb) >>> 0;
+    hb = mul32(hb, 0x58f38ded);
+    v = mul32(v, hb);
+    w.push((v ^ (v >>> 16)) >>> 0);
+  }
+  const u64 = (k: number) => (BigInt(w[2 * k + 1]) << 32n) | BigInt(w[2 * k]);
+  const M64 = (1n << 64n) - 1n;
+  const M128 = (1n << 128n) - 1n;
+  const MULT = 0x2360ed051fc65da44385df649fccf645n;
+  const inc = (((u64(2) << 64n) | u64(3)) << 1n | 1n) & M128;
+  let s = inc;
+  s = (s + ((u64(0) << 64n) | u64(1))) & M128;
+  s = (s * MULT + inc) & M128;
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    s = (s * MULT + inc) & M128;
+    const rot = BigInt(Number(s >> 122n));
+    const x = ((s >> 64n) ^ s) & M64;
+    const r = ((x >> rot) | (x << ((64n - rot) & 63n))) & M64;
+    out[i] = Number(r >> 11n) / 9007199254740992;
+  }
+  return out;
+}
 
 // ---------- moody: fx.grade(kind) mixed by ramp(0.35), then fx.vignette(0.4 k) ----------
 const GRADE_KINDS: Record<string, number> = { moody: 0, bw: 1, warm: 2, cool: 3, pop: 4 };
@@ -137,7 +180,7 @@ uniform sampler2D u_src;
 uniform sampler2D u_small;
 uniform float u_cell, u_p, u_lt, u_q, u_q2, u_aCol, u_aBg;
 uniform vec3 u_col, u_bg;
-float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233)) + 5.0) * 43758.5453); }
+uniform sampler2D u_thr;
 void main() {
   vec4 s = texture(u_src, v_uv);
   vec2 p = floor(v_px);
@@ -146,7 +189,8 @@ void main() {
   float dist = length(l);
   vec3 sm = texelFetch(u_small, ivec2(ci), 0).rgb;
   float lum = dot(sm, vec3(0.299, 0.587, 0.114));
-  float thr = hash(ci);
+  vec2 tq = texelFetch(u_thr, ivec2(ci), 0).rg * 255.0;
+  float thr = (tq.x * 256.0 + tq.y) / 65535.0;
   float on = clamp((u_p * 1.7 - thr * 0.95) / 0.3, 0.0, 1.0);
   float sparkle = 0.75 + 0.25 * sin(thr * 40.0 + u_lt * 18.0);
   float r = (0.18 + 0.32 * sqrt(clamp(lum, 0.0, 1.0))) * u_cell * on;
@@ -161,11 +205,28 @@ void main() {
   o = vec4(dots * (1.0 - u_q) + s.rgb * u_q, s.a);
 }`;
 
+function thrTex(C: Frame, st: State, gw: number, gh: number): WebGLTexture {
+  const key = `thr${gw}x${gh}`;
+  let t = st.get(key) as WebGLTexture | undefined;
+  if (!t) {
+    const r = npRandom(5, gw * gh);
+    const px = new Uint8Array(gw * gh * 4);
+    for (let i = 0; i < r.length; i++) {
+      const v = Math.round(Math.fround(r[i]) * 65535);
+      px[4 * i] = v >> 8;
+      px[4 * i + 1] = v & 255;
+      px[4 * i + 3] = 255;
+    }
+    t = C.gl.texFromPixels(gw, gh, px);
+    st.set(key, t);
+  }
+  return t;
+}
+
 register({
   name: 'dot-reveal',
-  // the per-cell thresholds come from numpy's default_rng(5): a hash with the same spread here
-  approx: true,
-  draw(C, e) {
+  // per-cell thresholds: numpy's default_rng(5) reproduced, 16-bit in a texture made once per grid size
+  draw(C, e, st) {
     const p = clamp(C.lt / e.d);
     const q = easeInout((p - 0.6) / 0.4);
     if (q >= 1) return;
@@ -182,6 +243,7 @@ register({
     gl.draw(gl.fx('dotcells', CELLS), { u_src: src.tex, u_cell: cell, u_grid: [gw, gh] });
     C.filter(gl.fx('dots', DOTS), {
       u_small: small.tex,
+      u_thr: thrTex(C, st, gw, gh),
       u_cell: cell,
       u_p: p,
       u_lt: C.lt,
