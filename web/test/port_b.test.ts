@@ -102,4 +102,8 @@ describe('group B ports draw without throwing', () => {
     run('pause-point', {}, 2);
     run('pause-point', { text: 'this one', color: '#FF3B30', label_x: 0.2 }, 2);
   });
+  it('match-cut', () => {
+    run('match-cut', {}, 2);
+    run('match-cut', { text: 'Reel', color: '#0A84FF' }, 2.5);
+  });
 });

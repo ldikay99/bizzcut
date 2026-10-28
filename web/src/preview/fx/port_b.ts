@@ -6,6 +6,7 @@ import { register } from '../frame';
 import { F } from '../fonts';
 import { Img as RImg, alphaComposite, css, ellipse, line, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
+import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
 /** fx.vignette(c, strength): c.img *= 1 - strength * clip(((x - W/2) / .75W)^2 + ((y - H/2) / .7H)^2, 0, 1) */
@@ -209,5 +210,117 @@ register({
     const label = txt(e, 'text', 'look here');
     const lab = once(st, 'lab', `${label}:${colr}:${W}`, () => textImg(label, W * 0.07, 'hand', colr, 0, [22, 22, 24], 6));
     C.place(lab, tx, ty - lab.h * 0.2, 0.7 + 0.3 * easeBack(C.lt / 0.3), -6, clamp(C.lt / 0.1), false, true);
+  },
+});
+
+// ---------- match-cut ----------
+const MATCH_TXT = (
+  'one clip went in and every cut came back before lunch while editors once spent whole weeks rebuilding the same ' +
+  'timeline by hand early users called it unsettling then impossible to ignore the dead air was gone the captions ' +
+  'matched and the colour finally looked like the room it was shot in nobody opened an editing app all week'
+).split(' ');
+
+/** random.choice (Python 3: _randbelow via getrandbits) */
+function choice<T>(r: PyRandom, seq: readonly T[]): T {
+  const n = seq.length;
+  const k = Math.max(1, Math.ceil(Math.log2(n + 1)));
+  const g = r as unknown as { genrand(): number };
+  let v = g.genrand() >>> (32 - k);
+  while (v >= n) v = g.genrand() >>> (32 - k);
+  return seq[v];
+}
+
+interface Page {
+  sharp: RImg;
+  blur: RImg;
+}
+
+/** fx.match_page: one article page with the key word in a box locked at (wx, wy); the radial blur/darkening is
+ *  applied in the shader from a sharp and a (quarter-size) blurred copy */
+function matchPage(W: number, H: number, word: string, red: readonly number[], j: number, wx: number, wy: number): Page {
+  const rnd = new PyRandom(31 + j);
+  const paper = ([[246, 243, 236], [236, 229, 212], [251, 251, 250], [241, 236, 228], [232, 232, 230], [248, 240, 228]] as const)[j % 6];
+  const kind = (['serif', 'mont', 'ui', 'serif', 'anton', 'monts'] as const)[j % 6];
+  const size = W * [0.085, 0.07, 0.072, 0.095, 0.08, 0.068][j % 6];
+  const f = F(kind, size);
+  const lh = size * 1.22;
+  const im = new RImg(W, H);
+  const g = im.g;
+  g.fillStyle = css([...paper, 255]);
+  g.fillRect(0, 0, W, H);
+  const inkc = css([40, 38, 36, 255]);
+  const asc = -f.getbbox('Ag')[1];
+  const ww = f.getlength(word);
+  const bx0 = wx - ww / 2;
+  const run = (x: number, y: number, dir: number) => {
+    while (dir > 0 ? x < W + size : x > -size * 6) {
+      const w = choice(rnd, MATCH_TXT) + ' ';
+      if (dir < 0) x -= f.getlength(w);
+      f.draw(g, x, y, w, inkc);
+      if (dir > 0) x += f.getlength(w);
+    }
+  };
+  const off = rnd.uniform(0, size * 3);
+  let y = wy - asc - lh * Math.ceil((wy - asc) / lh + 1);
+  while (y < H + lh) {
+    if (!(Math.abs(y - (wy - asc)) < 1)) run(-off - rnd.uniform(0, size * 4), y, 1);
+    y += lh;
+  }
+  const ky = wy - asc;
+  rect(g, [0, ky - lh * 0.1, W, ky + lh * 0.95], [...paper, 255]);
+  run(bx0 - size * 0.45, ky, -1);
+  run(bx0 + ww + size * 0.45, ky, 1);
+  // blurred copy at 1/4 size (the paper colour under it keeps the borders from fading out)
+  const q = 4;
+  const blur = new RImg(W / q, H / q);
+  blur.g.fillStyle = css([...paper, 255]);
+  blur.g.fillRect(0, 0, blur.w, blur.h);
+  blur.g.filter = `blur(${(W * 0.006) / q}px)`;
+  blur.g.drawImage(im.c, 0, 0, blur.w, blur.h);
+  blur.g.filter = 'none';
+  // the word box goes on both copies (it is pasted after the blur in the engine)
+  const bb = f.getbbox(word);
+  const padx = size * 0.22;
+  const pady = size * 0.12;
+  const box = rrect(ww + 2 * padx, bb[3] - bb[1] + 2 * pady + size * 0.08, size * 0.08, [red[0], red[1], red[2], 255]);
+  f.draw(box.g, padx, pady - bb[1], word, 'rgb(255,255,255)');
+  const bxX = Math.trunc(bx0 - padx);
+  const bxY = Math.trunc(wy - asc + bb[1] - pady);
+  alphaComposite(im, box, bxX, bxY);
+  blur.g.drawImage(box.c, bxX / q, bxY / q, box.w / q, box.h / q);
+  return { sharp: im, blur };
+}
+
+const MATCH = `uniform sampler2D u_src; uniform sampler2D u_pg; uniform sampler2D u_pb; uniform vec2 u_w; uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 d = (v_px - u_w) / (u_eng * vec2(0.62, 0.32));
+  float dd = clamp(dot(d, d) - 0.15, 0.0, 1.0);
+  vec3 pg = mix(texture(u_pg, v_uv).rgb, texture(u_pb, v_uv).rgb, dd) * (1.0 - 0.18 * clamp(dd * 1.4, 0.0, 1.0));
+  float m = clamp(matteAt(v_px), 0.0, 1.0);
+  o = vec4(mix(s.rgb, mix(pg, s.rgb, m), u_k), s.a);
+}`;
+
+register({
+  name: 'match-cut',
+  draw(C, e, st) {
+    const k = clamp(C.lt / 0.06) * clamp((e.d - C.lt) / 0.12);
+    C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.44);
+    let anchor = st.get('anchor') as [number, number] | undefined;
+    if (!anchor) st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, C.fy - C.fw * 1.55)]));
+    const durs = [0.15, 0.15, 0.17, 0.19, 0.22, 0.26, 0.3, 0.45];
+    let t = C.lt;
+    let j = 0;
+    while (j < durs.length - 1 && t > durs[j]) {
+      t -= durs[j];
+      j += 1;
+    }
+    if (k <= 0) return;
+    const word = txt(e, 'text', 'Studio');
+    const red = col(e, 'color', [214, 40, 40]);
+    const key = `pg${j}:${word}:${red}:${anchor}:${C.W}`;
+    let pg = st.get(key) as Page | undefined;
+    if (!pg) st.set(key, (pg = matchPage(C.W, C.H, word, red, j, anchor[0], anchor[1])));
+    C.filter(C.gl.fx('matchcut', MATCH), { u_pg: C.S.texOf(pg.sharp, true).tex, u_pb: C.S.texOf(pg.blur, true).tex, u_w: anchor, u_k: k }, true);
   },
 });
