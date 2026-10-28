@@ -824,7 +824,11 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     {
       method: ['GET', 'HEAD'],
       url: '/media/:id/*',
-      summary: 'Project files with HTTP Range support (cut.mp4, renders/..., @final[/<version>], @thumb/<version>, @source, @exports/<file>)',
+      summary: 'Project files with HTTP Range support (cut.mp4, renders/..., @final[/<version>], @thumb/<version>, @sheet/<version>, @source, @exports/<file>)',
+      description:
+        '`@thumb/<version>`: one JPEG frame (from its final render, else the cut). `@sheet/<version>`: a JPEG strip of 10 frames side by side, evenly ' +
+        'spread over the final render (else the cut), each 360 px on its longer side - the dashboard scrubs through it on hover. Both are cached ' +
+        'in the server state dir and made again when the video changes.',
       tags: ['media'],
       operationId: 'getMedia',
       params: { type: 'object', properties: { id: { type: 'string' }, '*': { type: 'string' } }, required: ['id'] },
@@ -833,12 +837,13 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       const p = P<{ id: string; '*': string }>(req);
       const ref = await studio.projects.resolve(p.id);
       const rel = (p['*'] ?? '').replace(/^\/+/, '');
-      const m = /^@(final|thumb)(?:\/([^/]+))?$/.exec(rel);
+      const m = /^@(final|thumb|sheet)(?:\/([^/]+))?$/.exec(rel);
       if (m) {
         const vid = m[2];
         if (vid !== undefined && !isVersionId(vid)) throw new HttpError(400, 'bad version id');
         if (m[1] === 'final') return sendFile(req, reply, await studio.projects.finalFile(ref, vid));
-        if (!vid) throw new HttpError(400, 'use @thumb/<version id>');
+        if (!vid) throw new HttpError(400, `use @${m[1]}/<version id>`);
+        if (m[1] === 'sheet') return sendFile(req, reply, await studio.sheetFile(ref, vid));
         return sendFile(req, reply, await studio.thumbFile(ref, vid));
       }
       return sendFile(req, reply, resolveMediaPath(ref, rel));

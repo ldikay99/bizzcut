@@ -195,6 +195,7 @@ export class ProjectStore {
   private extraLoaded = false;
   private locks = new Map<string, Lock>();
   private histories = new Map<string, History>();
+  private analysisCache = new Map<string, { key: string; info: { duration: number | null; width: number | null; height: number | null } }>();
   private lastScan = 0;
 
   constructor(
@@ -320,13 +321,25 @@ export class ProjectStore {
     return { ref, exists, video: ref.source };
   }
 
+  /** Duration and frame size from analysis.json, read again only when the file changes (listing stays cheap). */
+  private async analysisInfo(ref: ProjectRef): Promise<{ duration: number | null; width: number | null; height: number | null }> {
+    const file = path.join(ref.dir, FILES.analysis);
+    const st = await statOrNull(file);
+    if (!st) return { duration: null, width: null, height: null };
+    const key = `${Math.round(st.mtimeMs)}-${st.size}`;
+    const hit = this.analysisCache.get(ref.dir);
+    if (hit?.key === key) return hit.info;
+    const a = await readJson<{ duration?: number; probe?: { w?: number; h?: number } }>(file).catch(() => undefined);
+    const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
+    const info = { duration: num(a?.duration), width: num(a?.probe?.w), height: num(a?.probe?.h) };
+    this.analysisCache.set(ref.dir, { key, info });
+    return info;
+  }
+
   async summary(ref: ProjectRef): Promise<ProjectSummary> {
     const tl = await readJson<Timeline>(path.join(ref.dir, FILES.timeline)).catch(() => undefined);
-    let duration: number | null = tl?.duration ?? null;
-    if (duration === null) {
-      const a = await readJson<{ duration?: number }>(path.join(ref.dir, FILES.analysis)).catch(() => undefined);
-      duration = a?.duration ?? null;
-    }
+    const info = await this.analysisInfo(ref);
+    const duration: number | null = tl?.duration ?? info.duration;
     let updated = 0;
     for (const f of ['', FILES.plan, FILES.edl, FILES.words, FILES.cut]) {
       const st = await statOrNull(path.join(ref.dir, f));
@@ -338,6 +351,8 @@ export class ProjectStore {
       source: ref.source,
       dir: ref.dir,
       duration,
+      width: info.width,
+      height: info.height,
       updated: new Date(updated || Date.now()).toISOString(),
       hasCut: !!(await statOrNull(path.join(ref.dir, FILES.cut))),
       ...(await this.versionsView(ref)),
@@ -615,11 +630,14 @@ export class ProjectStore {
   /** Versions for clients: items with thumbnail and final urls. */
   async versionsView(ref: ProjectRef) {
     const v = await this.versions(ref);
+    const cut = await statOrNull(path.join(ref.dir, FILES.cut));
     const items = await Promise.all(
       v.items.map(async (i) => {
         const fin = await this.versionFinalFile(ref, i);
         const st = fin ? await statOrNull(fin) : null;
         const th = await statOrNull(path.join(ref.dir, versionThumbRel(i.id)));
+        // the hover strip follows the video it is made from (the final, else the cut)
+        const sheetOf = st?.isFile() ? st : cut;
         return {
           id: i.id,
           name: i.name,
@@ -629,6 +647,7 @@ export class ProjectStore {
           thumb: i.thumb,
           final_url: st?.isFile() ? `/media/${ref.id}/@final/${i.id}?v=${Math.round(st.mtimeMs)}` : null,
           thumb_url: `/media/${ref.id}/@thumb/${i.id}${th ? `?v=${Math.round(th.mtimeMs)}` : ''}`,
+          sheet_url: sheetOf ? `/media/${ref.id}/@sheet/${i.id}?v=${Math.round(sheetOf.mtimeMs)}` : null,
         };
       }),
     );

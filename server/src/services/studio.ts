@@ -665,6 +665,15 @@ export class Studio {
     return this.cutThumbs.get(ref.id, path.join(ref.dir, FILES.cut));
   }
 
+  /** Hover strip of a version (frames side by side): from its final render when there is one, else from the cut. */
+  async sheetFile(ref: ProjectRef, vid: string): Promise<string> {
+    const v = await this.projects.versions(ref);
+    const item = v.items.find((i) => i.id === vid);
+    if (!item) throw new HttpError(404, `version ${vid} not found`);
+    const video = (await this.projects.versionFinalFile(ref, item)) ?? path.join(ref.dir, FILES.cut);
+    return this.cutThumbs.sheet(ref.id, vid, video);
+  }
+
   /** versions/<id>.jpg from a fresh render (best effort: a failed thumbnail never fails the render). */
   private async versionThumb(ref: ProjectRef, version: string, video: string): Promise<void> {
     try {
