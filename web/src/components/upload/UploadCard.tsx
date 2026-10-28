@@ -1,7 +1,7 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { FolderOpen, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { FileKindIcon } from '../../brand/FileIcons';
-import { jobFraction, jobStage } from '../../lib/jobs';
+import { jobActivity, jobElapsed, jobFraction } from '../../lib/jobs';
 import type { UploadItem } from '../../lib/uploads';
 import { assetKind, cancel, dismiss, formatBytes, formatEta, pause, provideFile, resume, retry } from '../../lib/uploads';
 import { pickFiles } from './files';
@@ -22,12 +22,13 @@ const STATE_TEXT: Record<UploadItem['state'], string> = {
 /** One upload: progress, speed, time left, pause / resume / cancel, then the analysis job. */
 export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false }: { u: UploadItem; onOpen?(projectId: string): void; compact?: boolean }) {
   const pct = u.state === 'processing' && u.job ? jobFraction(u.job) : u.size ? u.offset / u.size : 0;
+  const now = useTicker(u.state === 'processing');
   const active = u.state === 'uploading' || u.state === 'queued' || u.state === 'offline';
   const sub =
     u.state === 'uploading'
       ? `${Math.floor((u.offset / u.size) * 100)}% · ${formatBytes(u.offset)} of ${formatBytes(u.size)}${u.speed ? ` · ${formatBytes(u.speed)}/s` : ''}${u.eta !== null ? ` · ${formatEta(u.eta)}` : ''}`
       : u.state === 'processing'
-        ? `${Math.round(pct * 100)}%${u.job ? ` · ${jobStage(u.job) || 'analyzing'}` : ''}`
+        ? `${Math.round(pct * 100)}%${u.job ? ` · ${jobActivity(u.job) || 'Analyzing'}` : ''}${u.job && jobElapsed(u.job, now) ? ` · ${jobElapsed(u.job, now)}` : ''}`
         : u.state === 'paused' || u.state === 'needs-file'
           ? `${Math.floor((u.offset / Math.max(1, u.size)) * 100)}% · ${formatBytes(u.offset)} of ${formatBytes(u.size)}`
           : formatBytes(u.size);
@@ -101,3 +102,14 @@ export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false 
     </div>
   );
 });
+
+/** Re-render once a second while on, so the elapsed time keeps moving between progress events. */
+function useTicker(on: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [on]);
+  return now;
+}

@@ -126,10 +126,21 @@ def main():
     # video: encoded in a background thread (ffmpeg does the work) while the audio is processed
     emit('stage', stage='cut', msg='encoding video')
     vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps), '-map', '[vout]',
-            '-c:v', 'libx264', '-preset', 'fast', '-crf', '10', '-r', f'{fps:g}', '-an', '-movflags', '+faststart', str(vtmp)]
-    verr = {}
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-r', f'{fps:g}', '-an', '-movflags', '+faststart',
+            '-progress', 'pipe:1', '-nostats', str(vtmp)]
+    verr = {}; total = max(tl['duration'], 1e-3)
     def encode_video():
-        try: run(vcmd)
+        """ffmpeg reports out_time as it goes: forwarded as cut progress (the slow part of a cut)"""
+        try:
+            pr = subprocess.Popen(vcmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True); last = -1
+            for line in pr.stdout:
+                if line.startswith('out_time_us='):
+                    try: t = int(line.split('=')[1]) / 1e6
+                    except ValueError: continue
+                    pct = min(95, int(95 * t / total))
+                    if pct > last: last = pct; emit('progress', stage='cut', done=pct, total=100, msg=f'encoding video {t:.0f}s / {total:.0f}s')
+            err = pr.stderr.read()
+            if pr.wait(): raise RuntimeError(f'ffmpeg failed: {err.strip()[-400:]}')
         except Exception as ex: verr['e'] = ex
     th = threading.Thread(target=encode_video); th.start()
 
@@ -152,7 +163,7 @@ def main():
             for p in (out.with_suffix('.voice.flac'), out.with_suffix('.voice.json')): p.unlink(missing_ok=True)
     th.join()
     if 'e' in verr: raise verr['e']
-    emit('progress', stage='cut', done=1, total=2)
+    emit('progress', stage='cut', done=96, total=100, msg='muxing')
     if y is not None:
         from . import voice as V
         V.encode(y, out, 'aac', '256k', video=vtmp)
@@ -160,7 +171,7 @@ def main():
     else:
         vtmp.replace(out)
     save_json(out.with_suffix('.timeline.json'), tl)
-    emit('progress', stage='cut', done=2, total=2)
+    emit('progress', stage='cut', done=100, total=100, msg='cut done')
     log(f"done: {a.out}  ({tl['duration']:.2f}s, {len(tl['segments'])} segments)  total {time.perf_counter() - T0:.1f}s")
     emit('result', ok=True, out=str(out), timeline=str(out.with_suffix('.timeline.json')), duration=tl['duration'],
          lufs=rep.get('lufs'), true_peak=rep.get('true_peak'))

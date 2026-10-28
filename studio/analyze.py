@@ -11,13 +11,13 @@ Review material in <stem>.studio/sheets/:
   sheet_N.png     timestamped tiles (2 fps for short videos; a coarser rate for long ones, at most ~12 sheets)
   shots_N.png     long videos: one row per shot - start / middle / end frame, time range, first words said
 """
-import argparse, json, math, re, shutil, subprocess, sys, time, wave
+import argparse, json, math, re, shutil, socket, subprocess, sys, threading, time, wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 
-from .common import CPUS, FONTS, load_json, probe, run, save_json, signature, workdir
+from .common import CPUS, FONTS, emit, load_json, probe, run, save_json, signature, workdir
 
 SILENCE_DB, SILENCE_MIN = -35, 0.3
 MOTION_BIN = 0.25          # seconds per motion sample
@@ -30,6 +30,8 @@ MIN_KEEP = 0.4
 CUT_ABS, CUT_REL = 26.0, 3.5   # hard cut: frame diff (0-255, 90px gray) above CUT_ABS and CUT_REL x local median
 MIN_SHOT = 0.3
 LONG = 90.0                # seconds: above this the video gets shot sheets, coarse sheets and a compact summary
+RATES = Path.home() / '.reel-studio' / f'transcribe-{socket.gethostname()}.json'   # seconds of work per second of audio
+BATCHED_FROM = 30.0        # seconds: from here transcription uses the batched pipeline (1 min clip: 31 s vs 59 s, same words)
 MAX_SHEETS, TILES = 12, 40 # coarse sheets: at most MAX_SHEETS sheets of TILES tiles
 SHOTS_PER_SHEET = 8
 PROGRESS_EVERY = 30.0      # print transcription progress every this many seconds of audio (long videos)
@@ -88,7 +90,7 @@ def load_model(model_name, device):
         return WhisperModel(model_name, device='cpu', compute_type='int8', cpu_threads=CPUS), 'cpu', 'int8'
 
 
-def transcribe(wav, model_name, lang, beam=5, device='auto', batched=None, log=print):
+def transcribe(wav, model_name, lang, beam=5, device='auto', batched=None, log=print, on_progress=None):
     """Word-timed transcript. Long audio goes through faster-whisper's batched pipeline (VAD chunks decoded in
     parallel: 106 s vs 260 s for 6.5 min on a 4-core-class laptop CPU, identical cut proposal); short clips use the
     sequential decoder."""
@@ -96,7 +98,7 @@ def transcribe(wav, model_name, lang, beam=5, device='auto', batched=None, log=p
     audio = read_wav(wav)          # a numpy array, not a path: faster-whisper's own decoder breaks with the installed PyAV
     dur = len(audio) / 16000
     m, dev, ct = load_model(model_name, device)
-    use_batched = batched if batched is not None else dur > LONG   # measured: same cuts/word times, 2.5x faster on CPU
+    use_batched = batched if batched is not None else dur > BATCHED_FROM   # measured: same cuts/word times, 2.5x faster on CPU
     if use_batched:
         from faster_whisper import BatchedInferencePipeline
         segs, info = BatchedInferencePipeline(m).transcribe(audio, language=lang, word_timestamps=True, beam_size=beam,
@@ -104,12 +106,34 @@ def transcribe(wav, model_name, lang, beam=5, device='auto', batched=None, log=p
     else:
         segs, info = m.transcribe(audio, language=lang, word_timestamps=True, vad_filter=False, beam_size=beam)
     segments, words = [], []; nxt = PROGRESS_EVERY
-    for s in segs:
-        segments.append({'s': round(s.start, 2), 'e': round(s.end, 2), 'text': s.text.strip()})
-        words += [{'w': w.word.strip(), 's': round(w.start, 2), 'e': round(w.end, 2)} for w in (s.words or [])]
-        if dur > LONG and s.end >= nxt:
-            el = time.perf_counter() - t0; eta = el / max(s.end, 1) * (dur - s.end)
-            log(f'  transcribing {hms(s.end)} / {hms(dur)}  ({el:.0f}s elapsed, ~{eta:.0f}s left)'); nxt = s.end + PROGRESS_EVERY
+    # the batched pipeline hands segments over in big groups (a 1 min clip: all at the end), so between real updates
+    # the bar advances on an estimate from this machine's last measured speed; it never passes 95 %
+    rkey = f'{dev}:{ct}:{model_name}:{"batched" if use_batched else "seq"}'
+    rates = load_json(RATES, {}) or {}
+    est = max(1.0, dur * float(rates.get(rkey, 0.5 if use_batched else 1.0)))
+    real = [0.0]; stop = threading.Event()
+    def tick():
+        while not stop.wait(1.0):
+            el = time.perf_counter() - t0
+            if el < est: f, msg = 0.85 * el / est, f'transcribing the voice (~{est - el:.0f}s left)'
+            else: f, msg = 0.85 + 0.1 * (1 - math.exp(-(el - est) / max(1.0, est * 0.5))), 'transcribing the voice (finishing)'
+            if on_progress and f > real[0]: on_progress(f, msg)
+    if on_progress: threading.Thread(target=tick, daemon=True).start()
+    try:
+        for s in segs:
+            segments.append({'s': round(s.start, 2), 'e': round(s.end, 2), 'text': s.text.strip()})
+            words += [{'w': w.word.strip(), 's': round(w.start, 2), 'e': round(w.end, 2)} for w in (s.words or [])]
+            f = min(1.0, s.end / max(dur, 1e-3))
+            if on_progress and f > real[0]: real[0] = f; on_progress(f, f'transcribing {hms(s.end)} / {hms(dur)}')
+            if dur > LONG and s.end >= nxt:
+                el = time.perf_counter() - t0; eta = el / max(s.end, 1) * (dur - s.end)
+                log(f'  transcribing {hms(s.end)} / {hms(dur)}  ({el:.0f}s elapsed, ~{eta:.0f}s left)'); nxt = s.end + PROGRESS_EVERY
+    finally:
+        stop.set()
+    if dur >= 10:                                    # remember this machine's speed for the next estimate
+        rates[rkey] = round((time.perf_counter() - t0) / dur, 3)
+        try: RATES.parent.mkdir(parents=True, exist_ok=True); save_json(RATES, rates)
+        except OSError: pass
     words.sort(key=lambda w: w['s'])
     return {'language': info.language, 'prob': round(info.language_probability, 3), 'model': model_name,
             'device': dev, 'compute_type': ct, 'batched': bool(use_batched), 'segments': segments}, words
@@ -324,6 +348,8 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
     if info['has_audio'] and not cache.ok('audio', sig, wav):
         timed('audio', lambda: extract_audio(video, wav), times); cache.mark('audio', sig)
     if dur > LONG: log(f'{video.name}: {hms(dur)} long - analysing (transcription is the slow part)...')
+    def progress(pct, msg): emit('progress', stage='analyze', done=round(pct, 1), total=100, msg=msg)
+    progress(5, 'transcribing the voice')
 
     beam = 1 if fast else 5
     tkey = f'{sig}:{model}:{lang}:{beam}:{batched}'
@@ -331,7 +357,7 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
         if not info['has_audio']: return {'language': None, 'prob': 0, 'model': model, 'segments': []}, []
         if cache.ok('transcript', tkey, wd / 'transcript.json', wd / 'words.json'):
             return load_json(wd / 'transcript.json'), load_json(wd / 'words.json')
-        tr, ws = transcribe(wav, model, lang, beam, device, batched, log); save_json(wd / 'transcript.json', tr); save_json(wd / 'words.json', ws)
+        tr, ws = transcribe(wav, model, lang, beam, device, batched, log, lambda f, m: progress(5 + 85 * f, m)); save_json(wd / 'transcript.json', tr); save_json(wd / 'words.json', ws)
         cache.mark('transcript', tkey); return tr, ws
 
     def t_video():
@@ -378,6 +404,7 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
         if not frames_dir.exists() or not any(frames_dir.glob('f_*.jpg')): video_pass(video, info, frames_dir)
         r = build_sheets(frames_dir, wd / 'sheets', dur, shots); save_json(wd / 'sheets.json', r); cache.mark('sheets', f'{sig}:{tkey}')
         return r
+    progress(90, 'building review sheets')
     sheets = timed('sheets', t_sheets, times)
     shutil.rmtree(frames_dir, ignore_errors=True)                                  # review frames are scratch
 
@@ -394,7 +421,7 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
          'sheet_step': sheets['sheet_step'],
          'files': {k: str(wd / f) for k, f in [('audio', 'audio16k.wav'), ('words', 'words.json'), ('transcript', 'transcript.json'),
                                                ('silences', 'silences.json'), ('scenes', 'scenes.json')]}}
-    save_json(wd / 'analysis.json', a)
+    save_json(wd / 'analysis.json', a); progress(100, 'analysis done')
     times['total'] = time.perf_counter() - t0
     return a, times
 

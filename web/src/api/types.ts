@@ -106,6 +106,17 @@ export interface EffectSpec {
   desc?: string;
   default_duration?: number;
   params: ParamSpec[];
+  /** named style variations (catalog `presets`): the Styles panel shows them as live thumbnails */
+  presets?: StylePreset[];
+}
+
+/** A named param set: applying it sets these params (null = back to the effect default); timing and text stay. */
+export interface StylePreset {
+  id: string;
+  label: string;
+  /** section: Looks, Animations, Styles, Colours, Fonts, ... */
+  group: string;
+  params: Record<string, ParamValue>;
 }
 
 export interface TemplateClip {
@@ -210,12 +221,13 @@ export interface Job {
   kind: string;
   project?: string;
   state: JobState;
-  progress?: number | { done?: number; total?: number; stage?: string; msg?: string } | null;
+  progress?: number | { done?: number; total?: number; fraction?: number; stage?: string; msg?: string } | null;
   stage?: string;
   msg?: string;
   result?: Record<string, unknown> | null;
   error?: string | null;
   created?: number | string;
+  started?: number | string | null;
 }
 
 export interface RevisionInfo {

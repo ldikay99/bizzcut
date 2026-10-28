@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.js';
 import { CatalogService } from '../engine/catalog.js';
-import { Engine, EngineCommandMissing, type RunResult } from '../engine/engine.js';
+import { Engine, EngineCommandMissing, type EngineEvent, type RunResult } from '../engine/engine.js';
 import { HttpError } from '../types.js';
 import type { Clip, JobInfo, Plan, ProjectRef, Word } from '../types.js';
 import { readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
@@ -182,8 +182,9 @@ export class Studio {
   }
 
   private async createJob(ref: ProjectRef, ctx: JobContext) {
-    ctx.progress({ stage: 'analyze', msg: 'transcribing and analysing the video' });
-    const a = await this.engine.run('analyze', [ref.source!], { onEvent: ctx.engineEvent, signal: ctx.signal });
+    ctx.progress({ stage: 'analyze', msg: 'transcribing and analysing the video', fraction: 0 });
+    // one bar for the whole job: analysis is the first 60 %, the cut the rest
+    const a = await this.engine.run('analyze', [ref.source!], { onEvent: phase(ctx, 0, 0.6), signal: ctx.signal });
     if (!a.ok) throw new Error(a.error ?? 'analyze failed');
     const edlFile = path.join(ref.dir, FILES.edl);
     if (!(await statOrNull(edlFile))) {
@@ -194,17 +195,17 @@ export class Studio {
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
       await this.projects.writeEdl(ref, { segments, fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
     }
-    await this.cutStep(ref, ctx);
+    await this.cutStep(ref, ctx, 0.6);
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
     await this.projects.notifyMedia(ref, 'created');
     return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}` };
   }
 
-  private async cutStep(ref: ProjectRef, ctx: JobContext) {
+  private async cutStep(ref: ProjectRef, ctx: JobContext, from = 0) {
     if (!ref.source) throw new Error('the source video is missing, cannot re-cut');
-    ctx.progress({ stage: 'cut', msg: 'cutting the source', done: undefined, total: undefined, fraction: undefined });
+    ctx.progress({ stage: 'cut', msg: 'cutting the source', done: undefined, total: undefined, fraction: from });
     const r = await this.engine.run('cut', [ref.source, path.join(ref.dir, FILES.edl), path.join(ref.dir, FILES.cut)], {
-      onEvent: ctx.engineEvent,
+      onEvent: phase(ctx, from, 1),
       signal: ctx.signal,
     });
     if (!r.ok) throw new Error(r.error ?? 'cut failed');
@@ -813,3 +814,18 @@ async function replaceFile(from: string, to: string) {
   }
 }
 
+/** Engine events of one step of a multi-step job: its progress maps onto [lo, hi] of the job's bar and never goes
+ *  backwards; stage and log events pass through with the bar kept where it is. */
+function phase(ctx: JobContext, lo: number, hi: number) {
+  return (ev: EngineEvent) => {
+    const done = Number(ev.done), total = Number(ev.total);
+    if (ev.event === 'progress' && total > 0 && Number.isFinite(done)) {
+      const f = lo + (hi - lo) * Math.max(0, Math.min(1, done / total));
+      ctx.progress({ stage: typeof ev.stage === 'string' ? ev.stage : undefined, msg: typeof ev.msg === 'string' ? ev.msg : undefined, done: undefined, total: undefined, fraction: Math.max(f, ctx.job.progress.fraction ?? 0) });
+      return;
+    }
+    const keep = ctx.job.progress.fraction;
+    ctx.engineEvent(ev);
+    if (keep !== undefined && ctx.job.progress.fraction === undefined) ctx.progress({ fraction: keep });
+  };
+}
