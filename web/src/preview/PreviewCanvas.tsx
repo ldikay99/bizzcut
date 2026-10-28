@@ -12,6 +12,7 @@ import { createPreview } from './api';
 import { effectName } from './anim';
 import { webgl2Supported } from './compositor';
 import { EFFECTS } from './frame';
+import { stageBus } from './stageBus';
 import type { EditorHost } from '../state/editorHost';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
@@ -195,6 +196,10 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       if (showStats && stats.current) stats.current.textContent = `${s.fps} fps  ${s.ms.toFixed(1)} ms  ${s.w}x${s.h}  ${s.layers} layers`;
     });
 
+    // the stage editor: boxes of what was drawn, and the gesture being dragged
+    const offDrawn = pv.on('drawn', (d) => stageBus.publish(d));
+    const offStage = stageBus.connect((d) => pv.setInputs({ stageDraft: d }));
+
     const ro = new ResizeObserver(([e]) => {
       pv.resize(e.contentRect.width, e.contentRect.height, Math.min(2, window.devicePixelRatio || 1));
       if (!playback.playing && !idle) pv.drawFrame(playback.time);
@@ -209,6 +214,8 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       offState();
       offCov();
       offStats();
+      offDrawn();
+      offStage();
       unsubStore();
       base?.removeEventListener('seeked', onSeeked);
       base?.removeEventListener('loadeddata', onSeeked);

@@ -1,12 +1,12 @@
 // studio/motion.py: text (pop, typewriter, highlight, slide, reveal, bounce, glitch, fade; out fade/slide/pop/none;
-// line boxes / pills; positions; behind) and lower-third (clean, bar, glass, bold).
+// line boxes / pills; positions; behind) and lower-third (clean, bar, glass, bold); vendor/fx.py headline-box.
 import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeBounce, easeInout, easeOut, flag, num, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { Img, Word } from '../raster';
-import { Img as RImg, resize, rrect, wordImg, alphaComposite, shadowed } from '../raster';
+import { Img as RImg, resize, rrect, textImg, wordImg, alphaComposite, shadowed } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { Block, INK, WHITE, fontOf, glassQuad, textAnchor } from './util';
 import { spring } from './cine';
@@ -453,6 +453,44 @@ register({
       }
       C.place(pl, (!right ? mx : W - mx - pw) + pw / 2, yc + ph * 0.85, 0.6 + 0.4 * k2, 0, clamp(k2 * 2), false, true);
     }
+  },
+});
+
+// ---------- headline box (vendor/fx.py fx_headline_box) ----------
+register({
+  name: 'headline-box',
+  draw(C, e, st) {
+    C.faceCam(1 + (num(e, 'zoom', 1.2) - 1) * easeOut(C.lt / 0.22), 0.45);
+    const W = C.W;
+    const al = clamp((e.d - C.lt) / 0.2);
+    const lines = txt(e, 'text', 'How I edit|my reels in minutes.').split('|');
+    let S = st.get('sz') as number | undefined;
+    if (S === undefined) {
+      // fx.lines_fit: shrink by 6% steps until the longest line fits
+      S = Math.trunc(W * 0.085);
+      while (S > 10 && Math.max(...lines.map((l) => F('uib', S!).getlength(l))) > W * 0.84) S = Math.trunc(S * 0.94);
+      st.set('sz', S);
+    }
+    let y = Math.max(C.H * 0.06, C.fy - C.fw * 1.3 - S * 1.3 * lines.length);
+    lines.forEach((ln, j) => {
+      const kj = clamp((C.lt - 0.1 - 0.12 * j) / 0.18);
+      if (kj <= 0) {
+        y += S! * 1.3;
+        return;
+      }
+      const boxed = j === lines.length - 1;
+      let t = st.get(`t:${j}`) as Img | undefined;
+      if (!t) st.set(`t:${j}`, (t = textImg(ln, S!, 'uib', boxed ? [16, 16, 18] : [255, 255, 255], 0, INK, boxed ? 0 : 9)));
+      if (boxed) {
+        const bw = t.w - S! * 0.15;
+        let bx = st.get('box') as Img | undefined;
+        if (!bx) st.set('box', (bx = rrect(bw, S! * 1.22, S! * 0.08, [255, 255, 255, 255])));
+        const cw = Math.max(1, Math.trunc(bx.w * easeOut(kj)));
+        C.comp(bx, W / 2 - bw / 2, y, al, false, true, [0, 0, cw, bx.h]);
+      }
+      C.place(t, W / 2, y + S! * 0.6, 0.92 + 0.08 * easeOut(kj), 0, al * kj, false, true);
+      y += S! * 1.3;
+    });
   },
 });
 

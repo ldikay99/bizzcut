@@ -1,0 +1,104 @@
+/* Stage editor (StageEdit.tsx): selection and handles drawn over the picture. Thin, crisp, accent yellow for the
+   selection, blue for keyboard focus, never covering the picture with fills. */
+.stage-edit {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  cursor: default;
+  touch-action: none;
+}
+.stage-edit.over-clip {
+  cursor: move;
+}
+.stage-edit:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.stage-edit-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.stage-edit .se-hover {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.stage-edit .se-sel {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7));
+}
+/* an effect drawn by the engine only: the box is an estimate until the exact frame comes back */
+.stage-edit .se-sel.estimated {
+  stroke-dasharray: 5 3;
+}
+/* selected, but placed automatically: shown, not handled */
+.stage-edit .se-sel.fixed {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-dasharray: 2 3;
+}
+.stage-edit .se-handle {
+  fill: #fff;
+  stroke: var(--accent-fg);
+  stroke-width: 1;
+  pointer-events: all;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6));
+}
+.stage-edit .se-handle.c0,
+.stage-edit .se-handle.c2 {
+  cursor: nwse-resize;
+}
+.stage-edit .se-handle.c1,
+.stage-edit .se-handle.c3 {
+  cursor: nesw-resize;
+}
+.stage-edit .se-handle:hover {
+  fill: var(--accent);
+}
+.stage-edit .se-rot {
+  fill: var(--bg-1);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: grab;
+}
+.stage-edit .se-rot:hover {
+  fill: var(--accent);
+}
+.stage-edit .se-stem {
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.stage-edit .se-guide {
+  stroke: #ff4fa3;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.stage-edit .se-guide.safe {
+  stroke: #4fd2ff;
+  stroke-dasharray: 4 3;
+}
+.stage-tip {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(280px, calc(100% - 16px));
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--fg);
+  background: rgba(16, 16, 18, 0.92);
+  box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.stage-tip svg {
+  flex: none;
+  color: var(--accent);
+}

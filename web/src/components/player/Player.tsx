@@ -23,6 +23,7 @@ import { selectDoc, selectPlan, useEditor } from '../../state/store';
 import { prefetchMeta } from '../../preview/media';
 import { Select } from '../fields/Select';
 import { Overlay } from './Overlay';
+import { StageEdit } from './StageEdit';
 import { FULLSCREEN_EVENT, usePlayerUi } from './playerUi';
 import { ScrubBar } from './ScrubBar';
 import { Transport } from './Transport';
@@ -380,6 +381,8 @@ export function Player() {
               </Suspense>
             )}
             {still && <img className="layer still" src={still.url} alt="" draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />}
+            {/* select / move / scale what is on the picture (not over a draft render, which is a finished video) */}
+            {url && !isPreview && size.w > 0 && <StageEdit width={size.w} height={size.h} />}
             {overlayOn && !still && <Overlay width={size.w} height={size.h} />}
           </div>
           {splitOn && <SplitDivider width={size.w} />}

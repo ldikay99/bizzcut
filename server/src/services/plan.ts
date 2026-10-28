@@ -109,6 +109,19 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
     } else errors.push({ path: 'music', msg: 'music must be an object {file, under_voice, duck, carve}, a path, or null' });
   }
   if (src.audio !== undefined && src.audio !== null && !isObj(src.audio)) errors.push({ path: 'audio', msg: 'audio must be an object' });
+  // framing: the base video scaled about the frame centre by zoom, then moved by x / y fractions of the frame
+  if (src.framing === null) delete plan.framing;
+  else if (src.framing !== undefined) {
+    const f = src.framing;
+    if (!isObj(f)) errors.push({ path: 'framing', msg: 'framing must be an object {zoom, x, y} or null' });
+    else {
+      const z = f.zoom === undefined ? 1 : num(f.zoom);
+      if (z === undefined || z < 0.1 || z > 8) errors.push({ path: 'framing.zoom', msg: 'framing.zoom must be a number from 0.1 to 8' });
+      for (const k of ['x', 'y'] as const) {
+        if (f[k] !== undefined && num(f[k]) === undefined) errors.push({ path: `framing.${k}`, msg: `framing.${k} must be a number (fraction of the frame)` });
+      }
+    }
+  }
 
   const effects = src.effects;
   if (effects === undefined) {

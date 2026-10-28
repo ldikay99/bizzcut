@@ -1,18 +1,20 @@
 // The live preview compositor (see api.ts). One instance per player canvas.
 import type { Clip } from '../api/types';
-import type { Preview, PreviewBackend, PreviewCoverage, PreviewEvents, PreviewInputs, PreviewMediaMap, PreviewStats } from './api';
+import type { Preview, PreviewBackend, PreviewCoverage, PreviewDrawn, PreviewEvents, PreviewInputs, PreviewMediaMap, PreviewStats } from './api';
 import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from './anim';
 
 /** render.KEEP_STATE: per-clip state that does not depend on animated params */
 const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
 import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, takeFallbackUse } from './fonts';
 import type { Target } from './gl';
-import { GL, I3 } from './gl';
+import { GL, I3, apply, inv, mul } from './gl';
 import type { Meta } from './media';
 import { MatteStore, VideoPool, faceAt, loadMeta, shotAt } from './media';
 import type { Img } from './raster';
-import type { Services, State, Tex } from './frame';
+import type { DrawnBox, Services, State, Tex } from './frame';
 import { EFFECTS, Frame } from './frame';
+import { framingMatrix, framingOf, layerMatrix } from '../model/stageXf';
+import type { Framing } from '../model/stageXf';
 import './fx';
 
 type Listener<K extends keyof PreviewEvents> = (e: PreviewEvents[K]) => void;
@@ -25,6 +27,16 @@ interface TexEntry extends Tex {
 }
 
 const TEX_BUDGET = 192 * 1024 * 1024;
+
+/** plan.framing: the graded native frame moved / scaled (render.reframe), black outside the moved picture */
+const FRAMING = `
+uniform sampler2D u_src;
+uniform mat3 u_inv;
+void main() {
+  vec2 q = (u_inv * vec3(v_px, 1.0)).xy;
+  if (q.x < 0.0 || q.y < 0.0 || q.x > u_eng.x || q.y > u_eng.y) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  o = vec4(texture(u_src, q / u_eng).rgb, 1.0);
+}`;
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
 /** clips are immutable in the editor (an edit makes a new object): their signature is computed once */
@@ -38,7 +50,8 @@ function stableSig(c: Clip): string {
 }
 function computeSig(c: Clip): string {
   const o: Record<string, unknown> = {};
-  for (const k of Object.keys(c).sort()) if (!k.startsWith('_') && k !== 'start' && k !== 'end' && k !== 'id' && k !== 'enabled' && k !== 'track') o[k] = c[k];
+  // the layer transform (layer_x / layer_y / layer_scale) is applied while compositing: the cached drawings stay valid
+  for (const k of Object.keys(c).sort()) if (!k.startsWith('_') && !k.startsWith('layer_') && k !== 'start' && k !== 'end' && k !== 'id' && k !== 'enabled' && k !== 'track') o[k] = c[k];
   return JSON.stringify(o);
 }
 
@@ -66,6 +79,17 @@ class Compositor implements Preview {
   private matteTex = new Map<number, WebGLTexture>();
   private lutTex: WebGLTexture | null = null;
   private videoTex: WebGLTexture | null = null;
+  private videoKey = '';
+  private baseCache: { key: string; native: Target; pic: Target; fkey: string } | null = null;
+
+  /** let the kept base frame go (another frame, playback, dispose) */
+  private dropBase() {
+    const b = this.baseCache;
+    if (!b) return;
+    this.baseCache = null;
+    this.gl?.release(b.native);
+    if (b.pic !== b.native) this.gl?.release(b.pic);
+  }
   private native: Target | null = null;
   private ownVideo: HTMLVideoElement | null = null;
   private pool: VideoPool;
@@ -148,6 +172,14 @@ class Compositor implements Preview {
       this.requestRedraw();
     }
     if (p.words && p.words !== prev.words) this.requestRedraw();
+    if (p.stageDraft !== undefined && p.stageDraft !== prev.stageDraft) this.requestRedraw();
+  }
+
+  /** the framing this frame is drawn with: a stage gesture's, else the plan's */
+  private framing(): Framing | null {
+    const d = this.inputs.stageDraft;
+    if (d && d.framing !== undefined) return d.framing && (Math.abs(d.framing.zoom - 1) > 1e-4 || d.framing.x || d.framing.y) ? d.framing : null;
+    return framingOf(this.inputs.plan);
   }
 
   /** refetch the meta (e.g. after the cut or the tracking changed) */
@@ -356,7 +388,8 @@ class Compositor implements Preview {
     if (!m || !url) return null;
     idx = Math.max(0, Math.min(m.n - 1, idx));
     const rw = this.curRender[0];
-    const key = `cut:${idx}:${rw}`;
+    const fr = this.framing();
+    const key = `cut:${idx}:${rw}${fr ? `:${fr.zoom}:${fr.x}:${fr.y}` : ''}`;
     const t = this.cutFrames.get(key);
     if (t) return t;
     const at = map ? map.toMedia((idx + 0.25) / m.fps) : (idx + 0.25) / m.fps;
@@ -385,7 +418,8 @@ class Compositor implements Preview {
     const out = gl.target(rw, rh);
     gl.bindTarget(out);
     const s = graded ?? null;
-    if (q.engine) gl.draw(gl.p.base, { u_src: (s ?? { tex }).tex, u_srcSize: [src.w, src.h], u_inv: I3, u_cubic: 1 });
+    const fr = q.key.startsWith('cut:') ? this.framing() : null;
+    if (q.engine) gl.draw(gl.p.base, { u_src: (s ?? { tex }).tex, u_srcSize: [src.w, src.h], u_inv: fr ? inv(framingMatrix(fr, m.W, m.H)) : I3, u_cubic: 1 });
     else gl.draw(gl.p.warp, { u_src: (s ?? { tex }).tex, u_inv: I3, u_border: 1 });
     if (graded) gl.release(graded);
     // keep a bounded number of grabbed frames
@@ -673,14 +707,49 @@ class Compositor implements Preview {
     const rw = Math.max(64, Math.round(rw0 * q));
     const rh = Math.max(64, Math.round(rh0 * q));
     this.curRender = [rw, rh];
-    // base: video -> graded native frame
-    this.videoTex = gl.upload(this.videoTex, v);
+    // base: video -> graded native frame. Paused on the same frame (redraws while dragging on the stage, edits) the
+    // picture is already on the GPU: uploading a full-size frame again is the costliest part of a redraw
+    const vkey = `${v.currentSrc}|${v.currentTime}|${v.videoWidth}`;
+    if (this.inputs.playing || !this.videoTex || vkey !== this.videoKey) {
+      this.videoTex = gl.upload(this.videoTex, v);
+      // a frame uploaded mid-seek is not the frame at currentTime yet: never reuse it
+      this.videoKey = this.inputs.playing || v.seeking || v.readyState < 2 ? '' : vkey;
+    }
     const sw = v.videoWidth;
     const sh = v.videoHeight;
-    const native = gl.target(sw, sh);
-    gl.bindTarget(native);
     const shot = shotAt(m, i);
-    gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
+    // plan.framing: effects see the moved picture (the matte and the face follow below); the matte is still built
+    // from the unmoved frame, in frame-start space
+    const fr = this.framing();
+    const Fm = fr ? framingMatrix(fr, m.W, m.H) : null;
+    // paused on one frame, the graded base (and its reframed copy) is kept between redraws: only the layers are
+    // redrawn (dragging a clip), or only the framing pass (dragging the video)
+    const bkey = this.videoKey && !this.inputs.playing ? `${this.videoKey}|${shot}|${this.metaKey}|${!!this.lutTex}` : '';
+    const fkey = fr ? `${fr.zoom},${fr.x},${fr.y}` : '';
+    let native: Target;
+    if (bkey && this.baseCache?.key === bkey) native = this.baseCache.native;
+    else {
+      this.dropBase();
+      native = gl.target(sw, sh);
+      gl.bindTarget(native);
+      gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
+      if (bkey) this.baseCache = { key: bkey, native, pic: native, fkey: '' };
+    }
+    let pic = native;
+    if (Fm) {
+      const c = this.baseCache?.native === native ? this.baseCache : null;
+      if (c && c.fkey === fkey && c.pic !== native) pic = c.pic;
+      else {
+        pic = gl.target(sw, sh);
+        gl.bindTarget(pic);
+        gl.draw(gl.fx('framing', FRAMING), { u_src: native.tex, u_inv: inv(Fm) });
+        if (c) {
+          if (c.pic !== native) gl.release(c.pic);
+          c.pic = pic;
+          c.fkey = fkey;
+        }
+      }
+    }
     this.native = native;
     const svc: Services = {
       meta: m,
@@ -706,10 +775,22 @@ class Compositor implements Preview {
       pending: (w) => this.pendingWhat.push(w),
       words: this.inputs.words,
     };
-    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), native, () => this.buildMatte(ci(i)));
+    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), pic, () => this.buildMatte(ci(i)));
+    if (Fm) {
+      C.moveMatte(Fm);
+      [C.fx, C.fy] = apply(Fm, C.fx, C.fy);
+      C.fw *= fr!.zoom;
+    }
+    const face: [number, number, number] = [C.fx, C.fy, C.fw];
+    const boxes = new Map<string, DrawnBox>();
+    const draft = this.inputs.stageDraft;
+    C.tight = !this.inputs.playing;
     let layers = 0;
-    for (const c of clips) {
-      if (!this.drawable(c)) continue;
+    for (const c0 of clips) {
+      if (!this.drawable(c0)) continue;
+      // a clip dragged on the stage: drawn with the gesture's params (the plan itself is untouched until it ends)
+      const dragged = !!draft?.id && draft.id === c0.id;
+      const c = dragged && draft!.patch ? ({ ...c0, ...draft!.patch } as Clip) : c0;
       const lt = te - c.start;
       const a = clipOpacity(c, lt);
       if (a <= 0.001) continue;
@@ -717,10 +798,15 @@ class Compositor implements Preview {
       const impl = EFFECTS.get(e.name)!;
       if (e.name === 'captions') svc.words = this.wordsFor(e.o.words);
       C.lt = lt;
+      const lm = layerMatrix(e.name, e.o, C.W, C.H);
+      C.xf = dragged && draft!.M ? (lm ? mul(draft!.M, lm) : draft!.M) : lm;
+      C.rec = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, main: [], area: 0 };
       const before = a < 0.999 ? C.snapshot() : null;
       try {
         impl.draw(C, e, this.stateFor(c, lt));
         layers++;
+        const r = C.rec;
+        if (r.x1 - r.x0 >= 2 && r.y1 - r.y0 >= 2) boxes.set(c0.id, r);
       } catch (err) {
         if (err instanceof NotReady) this.pendingWhat.push(err.message);
         else {
@@ -730,6 +816,8 @@ class Compositor implements Preview {
           fallback.push(c.id);
         }
       }
+      C.xf = null;
+      C.rec = null;
       if (before) {
         C.mixFrom(before, a);
         gl.release(before);
@@ -740,7 +828,8 @@ class Compositor implements Preview {
     gl.bindTarget(null, true);
     gl.draw(gl.p.warp, { u_src: cur.tex, u_inv: I3, u_border: 1 });
     gl.release(cur);
-    gl.release(native);
+    if (this.baseCache?.native !== native) gl.release(native);
+    if (pic !== native && this.baseCache?.pic !== pic) gl.release(pic);
     this.native = null;
     for (const x of this.frameTargets.splice(0)) gl.release(x);
     this.evictTextures();
@@ -756,6 +845,10 @@ class Compositor implements Preview {
     const ms = performance.now() - t0;
     this.stats(ms, layers, rw, rh);
     this.coverage(t, i, live, fallback);
+    if (this.listeners.get('drawn')?.size) {
+      const dr: PreviewDrawn = { t, frame: i, W: m.W, H: m.H, face, boxes, framing: fr };
+      this.emit('drawn', dr);
+    }
     if (this.pendingWhat.some((w) => w !== 'font') && !this.inputs.playing) {
       // assets on their way: their load callbacks redraw; poll a little as a safety net (a font's arrival
       // redraws through onFontsChanged)
@@ -860,6 +953,7 @@ class Compositor implements Preview {
           gl.deleteTex(t.tex);
           t.bmp.close();
         }
+      this.dropBase();
       gl.deleteTex(this.videoTex);
       gl.deleteTex(this.lutTex);
       gl.freeAll();

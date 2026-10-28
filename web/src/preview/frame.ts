@@ -43,6 +43,52 @@ export interface Services {
   words: { w: string; s: number; e: number }[];
 }
 
+/**
+ * What one clip drew on a frame (engine px), recorded for the player's stage (select / move / scale on the picture):
+ * the union of every layer it composited (tight to the visible pixels when known) and the corners of its largest layer
+ * (rotated stickers get a rotated box).
+ */
+export interface DrawnBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** corners of the largest layer: x0 y0, x1 y1, x2 y2, x3 y3 (top-left, top-right, bottom-right, bottom-left) */
+  main: number[];
+  area: number;
+}
+
+/** visible-pixel box of a raster in its own px [x0, y0, x1, y1] (cached per raster version; null = empty) */
+const alphaBoxes = new WeakMap<Img, { v: number; b: [number, number, number, number] | null }>();
+export function alphaBox(im: Img): [number, number, number, number] | null {
+  const hit = alphaBoxes.get(im);
+  if (hit && hit.v === im.version) return hit.b;
+  let b: [number, number, number, number] | null = null;
+  try {
+    const d = im.g.getImageData(0, 0, im.w, im.h).data;
+    let x0 = im.w;
+    let y0 = im.h;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < im.h; y++) {
+      const row = y * im.w * 4;
+      for (let x = 0; x < im.w; x++) {
+        if (d[row + x * 4 + 3] > 24) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          y1 = y;
+        }
+      }
+    }
+    b = x1 >= 0 ? [x0, y0, x1 + 1, y1 + 1] : null;
+  } catch {
+    b = [0, 0, im.w, im.h];
+  }
+  alphaBoxes.set(im, { v: im.version, b });
+  return b;
+}
+
 export interface MatteState {
   /** current engine px -> frame-start engine px */
   M: Mat3;
@@ -67,6 +113,14 @@ export class Frame {
   cur: Target | null = null;
   baseInv: Mat3 = I3;
   matte: MatteState;
+  /**
+   * the current clip's layer transform (engine px -> engine px), applied to everything it composites: render.layer_xf
+   * of LAYER_FX clips, or the live transform of a clip being dragged on the stage
+   */
+  xf: Mat3 | null = null;
+  /** recording what the current clip draws (null: not recording); `tight` reads raster alpha for exact boxes */
+  rec: DrawnBox | null = null;
+  tight = false;
   /** matte texture (frame-start space) or null when this frame has none */
   matteTex: WebGLTexture | null = null;
   private matteBuilt = false;
@@ -124,8 +178,10 @@ export class Frame {
 
   // ---------- compositing (fx.comp / fx.place) ----------
   /** generic textured (or solid) quad, M = unit quad -> engine px */
-  quad(src: Tex | null, M: Mat3, o: { alpha?: number; mode?: 0 | 1 | 2; UV?: Mat3; color?: readonly number[]; rr?: [number, number, number, number]; clipUV?: [number, number, number, number] } = {}) {
+  quad(src: Tex | null, M: Mat3, o: { alpha?: number; mode?: 0 | 1 | 2; UV?: Mat3; color?: readonly number[]; rr?: [number, number, number, number]; clipUV?: [number, number, number, number]; inner?: [number, number, number, number] } = {}) {
     const gl = this.gl;
+    if (this.xf) M = mul(this.xf, M);
+    if (this.rec) this.record(M, o.inner);
     const cur = this.materialize();
     const a = o.alpha ?? 1;
     const c = o.color ?? [1, 1, 1, 1];
@@ -151,6 +207,33 @@ export class Frame {
     );
   }
 
+  /** a layer's footprint in the clip's bounds: the whole rect, or its visible pixels (unit coords of the shown window) */
+  record(M: Mat3, inner?: [number, number, number, number]) {
+    const [u0, v0, u1, v1] = inner ?? [0, 0, 1, 1];
+    const pts = [apply(M, u0, v0), apply(M, u1, v0), apply(M, u1, v1), apply(M, u0, v1)];
+    const r = this.rec!;
+    for (const [x, y] of pts) {
+      if (x < r.x0) r.x0 = x;
+      if (y < r.y0) r.y0 = y;
+      if (x > r.x1) r.x1 = x;
+      if (y > r.y1) r.y1 = y;
+    }
+    const area = Math.abs((M[0] * M[4] - M[1] * M[3]) * (u1 - u0) * (v1 - v0));
+    if (area > r.area) {
+      r.area = area;
+      r.main = pts.flat();
+    }
+  }
+
+  /** visible window of a raster within [sx, sy, sw, sh], in unit coords of that window (undefined: whole) */
+  private innerOf(im: Img | Tex, sx: number, sy: number, sw: number, sh: number, ephemeral: boolean): [number, number, number, number] | undefined {
+    if (!this.rec || !this.tight || ephemeral || !('c' in im)) return undefined;
+    const b = alphaBox(im as Img);
+    if (!b) return [0, 0, 0, 0];
+    const c = (v: number) => Math.max(0, Math.min(1, v));
+    return [c((b[0] - sx) / sw), c((b[1] - sy) / sh), c((b[2] - sx) / sw), c((b[3] - sy) / sh)];
+  }
+
   /** fx.comp: RGBA layer with its top-left at (round(x), round(y)); crop = [sx, sy, sw, sh] of the layer */
   comp(im: Img | Tex, x: number, y: number, alpha = 1, behind = false, guard = false, crop?: [number, number, number, number], ephemeral = false) {
     if (alpha <= 0) return;
@@ -159,7 +242,7 @@ export class Frame {
     if (sw <= 0 || sh <= 0) return;
     const X = Math.round(x);
     const Y = Math.round(y);
-    this.quad(t, [sw, 0, X, 0, sh, Y], { alpha, mode: behind ? 1 : guard ? 2 : 0, UV: [sw / t.w, 0, sx / t.w, 0, sh / t.h, sy / t.h] });
+    this.quad(t, [sw, 0, X, 0, sh, Y], { alpha, mode: behind ? 1 : guard ? 2 : 0, UV: [sw / t.w, 0, sx / t.w, 0, sh / t.h, sy / t.h], inner: this.innerOf(im, sx, sy, sw, sh, ephemeral) });
   }
 
   /** fx.place: centred on (cx, cy), scaled, rotated (degrees, counter-clockwise) */
@@ -167,13 +250,14 @@ export class Frame {
     if (scale <= 0.01 || alpha <= 0) return;
     const t = 'c' in im ? this.S.texOf(im as Img, ephemeral) : (im as Tex);
     const mode = behind ? 1 : guard ? 2 : 0;
+    const inner = this.innerOf(im, 0, 0, t.w, t.h, ephemeral);
     if (Math.abs(rot) > 0.05) {
       const r = (rot * Math.PI) / 180;
       const w = t.w * scale;
       const h = t.h * scale;
       const c = Math.cos(r);
       const s = Math.sin(r);
-      this.quad(t, [w * c, h * s, cx - (w / 2) * c - (h / 2) * s, -w * s, h * c, cy + (w / 2) * s - (h / 2) * c], { alpha, mode });
+      this.quad(t, [w * c, h * s, cx - (w / 2) * c - (h / 2) * s, -w * s, h * c, cy + (w / 2) * s - (h / 2) * c], { alpha, mode, inner });
       return;
     }
     let w = t.w;
@@ -184,7 +268,7 @@ export class Frame {
     }
     const X = Math.round(cx - w / 2);
     const Y = Math.round(cy - h / 2);
-    this.quad(t, [w, 0, X, 0, h, Y], { alpha, mode });
+    this.quad(t, [w, 0, X, 0, h, Y], { alpha, mode, inner });
   }
 
   /** the unit-quad -> engine matrix fx.place would use for a w x h layer (rotated: exact centre; else rounded) */

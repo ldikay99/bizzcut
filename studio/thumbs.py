@@ -337,7 +337,7 @@ def _render_one(args):
     t0 = time.perf_counter()
     plan = R.load_plan({'effects': [dict(clip)]})
     tmp = str(dst) + '.part.mp4'
-    _, _, _, _, warns = R._job(('fx', str(sample), a, b, W, H, FPS, plan, trk_path, tmp, 'thumb', None, grade))
+    _, _, _, _, warns = R._job(('fx', str(sample), a, b, W, H, FPS, plan, trk_path, tmp, 'thumb', None, grade, None))
     if not os.path.exists(tmp) or os.path.getsize(tmp) < 500: raise RuntimeError('no frames were written')
     for k in range(20):                     # the server may be streaming the old file: retry the swap briefly
         try: os.replace(tmp, dst); break

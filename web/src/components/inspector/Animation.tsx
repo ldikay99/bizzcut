@@ -6,7 +6,9 @@ import { layoutEdl } from '../../model/edl';
 import { getKeys, keyValue, setKey } from '../../model/keyframes';
 import { clipName } from '../../model/plan';
 import { formatTime, frameAt, r4 } from '../../model/time';
-import { commitPlan, updateClipParams } from '../../state/actions';
+import { commitPlan, sealHistory, updateClipParams, updateSettings } from '../../state/actions';
+import type { Framing } from '../../model/stageXf';
+import { NO_FRAMING, clampFraming, framingOf, normFraming } from '../../model/stageXf';
 import { deleteSelectedPieces, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor } from '../../state/store';
@@ -106,6 +108,45 @@ export function AnimationSection({ c, spec }: { c: Clip; spec: EffectSpec | unde
   );
 }
 
+/** plan.framing: the whole video moved / scaled (also by dragging it on the player) */
+function FramingSection() {
+  const raw = useEditor((s) => s.history.entries[s.history.index].doc.plan.framing);
+  const f = framingOf({ framing: raw }) ?? NO_FRAMING;
+  const set = (patch: Partial<Framing>, label: string, key: string) => {
+    const next = normFraming(clampFraming({ ...f, ...patch }));
+    updateSettings({ framing: next ? { zoom: r4(next.zoom), x: r4(next.x), y: r4(next.y) } : undefined }, label, key);
+  };
+  const room = f.zoom >= 1 ? (f.zoom - 1) / 2 : 0.5;
+  return (
+    <>
+      <h4 className="form-sub">Framing</h4>
+      <div className="muted small">The whole video: drag it on the player to move it, corner handles to zoom. Zoomed in, the frame always stays covered.</div>
+      <Field label="Zoom">
+        <NumberControl value={f.zoom === 1 ? null : r4(f.zoom)} placeholder={1} min={0.2} max={4} step={0.01} onChange={(v) => set({ zoom: v ?? 1 }, `Zoomed the video to ${Math.round((v ?? 1) * 100)}%`, 'framing:zoom')} />
+      </Field>
+      <div className="grid2">
+        <Field label="Move X">
+          <NumberControl value={f.x || null} placeholder={0} min={-Math.max(room, 0.001)} max={Math.max(room, 0.001)} step={0.005} onChange={(v) => set({ x: v ?? 0 }, 'Moved the video', 'framing:x')} />
+        </Field>
+        <Field label="Move Y">
+          <NumberControl value={f.y || null} placeholder={0} min={-Math.max(room, 0.001)} max={Math.max(room, 0.001)} step={0.005} onChange={(v) => set({ y: v ?? 0 }, 'Moved the video', 'framing:y')} />
+        </Field>
+      </div>
+      {raw !== undefined && (
+        <button
+          className="btn btn-small"
+          onClick={() => {
+            updateSettings({ framing: undefined }, 'Reset the framing of the video');
+            sealHistory();
+          }}
+        >
+          Reset framing
+        </button>
+      )}
+    </>
+  );
+}
+
 /** A Video / Voice piece (one kept segment of the source). */
 export function PieceInspector({ index }: { index: number }) {
   const edl = useEditor((s) => s.history.entries[s.history.index].doc.edl);
@@ -133,6 +174,7 @@ export function PieceInspector({ index }: { index: number }) {
         <span>Length</span>
         <span className="mono">{(p.outEnd - p.outStart).toFixed(2)} s</span>
       </div>
+      <FramingSection />
       <h4 className="form-sub">Voice</h4>
       <Field label="Linked to the picture">
         <div className="row">

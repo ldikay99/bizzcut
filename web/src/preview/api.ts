@@ -42,6 +42,42 @@ export interface PreviewInputs {
   rate?: number;
   /** absolute path of words_out.json: a captions clip whose `words` param points elsewhere is fetched */
   wordsPath?: string | null;
+  /**
+   * A gesture on the player's stage (components/player/stage): the clip being dragged draws through an extra
+   * transform (engine px) and/or with patched params, and the base video with a live framing, until the gesture is
+   * committed to the plan. Drawing only: the plan is not touched.
+   */
+  stageDraft?: StageDraft | null;
+}
+
+/** plan.framing: the base video scaled by zoom about the frame centre, then moved by (x, y) fractions of the frame */
+export interface Framing {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+export interface StageDraft {
+  id?: string | null;
+  /** extra transform of the clip's graphics, engine px -> engine px ([a, b, c, d, e, f]) */
+  M?: [number, number, number, number, number, number] | null;
+  /** params drawn instead of the clip's own (effects whose drag preview needs a re-layout) */
+  patch?: Record<string, unknown> | null;
+  /** framing drawn instead of plan.framing */
+  framing?: Framing | null;
+}
+
+/** what the frame just drawn shows, for the stage: engine size, the face, and each clip's drawn box (engine px) */
+export interface PreviewDrawn {
+  t: number;
+  frame: number;
+  W: number;
+  H: number;
+  /** face centre x, y and width in engine px on this frame (after the framing), as the effects saw it */
+  face: [number, number, number];
+  boxes: Map<string, { x0: number; y0: number; x1: number; y1: number; main: number[] }>;
+  /** the framing the base video was drawn with */
+  framing: Framing | null;
 }
 
 export interface PreviewMediaMap {
@@ -82,6 +118,8 @@ export interface PreviewEvents {
   stats: PreviewStats;
   /** assets (meta: face track + grade, fonts) became available or changed: the current frame was redrawn */
   ready: { meta: boolean; fonts: boolean; matte: boolean };
+  /** a frame was drawn (WebGL2): boxes for the stage */
+  drawn: PreviewDrawn;
   error: { message: string };
 }
 
