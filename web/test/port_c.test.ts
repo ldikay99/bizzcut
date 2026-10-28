@@ -71,7 +71,7 @@ function frame(lt: number, calls: Call[]) {
     fy: 760,
     fw: 220,
     hasMatte: true,
-    S: { texOf: (im: { w: number; h: number }) => ({ tex: null, w: im.w, h: im.h }), pending: () => {}, matteMean: () => 0.2, matteLoading: () => false },
+    S: { cutFrame: () => null, meta: { fps: 30 }, texOf: (im: { w: number; h: number }) => ({ tex: null, w: im.w, h: im.h }), pending: () => {}, matteMean: () => 0.2, matteLoading: () => false },
     rw: W,
     rh: H,
     gl: { fx: () => ({}), release: () => {}, target: () => ({ tex: null, w: W, h: H }), bindTarget: () => {}, draw: () => {} },
@@ -170,5 +170,12 @@ describe('port_c', () => {
     expect(c.some((x) => x[0] === 'faceCam')).toBe(true);
     expect(c.filter((x) => x[0] === 'filter').length).toBe(7);
     run('led-sign', { text: 'open|late', color: '#00ff88', push: 1.2 });
+  });
+
+  it('pastel-word', () => {
+    const c = run('pastel-word');
+    expect(c.some((x) => x[0] === 'filter' && x[3] === true)).toBe(true);
+    expect(c.filter((x) => x[0] === 'place').length).toBeGreaterThan(10);
+    run('pastel-word', { text: 'hi', name: 'A', handle: '@a ', role: 'dev' }, 2);
   });
 });
