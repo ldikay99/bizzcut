@@ -1,5 +1,5 @@
 // vendor/fx.py widget and list overlays: todo (a checklist card that ticks off), checklist (a glass task list),
-// apple-toggles (a settings card flipping its switches), liquid-glass-graph (plus look=bento), glass-widgets,
+// apple-toggles (a settings card flipping its switches), liquid-glass-graph (look=bento: port_f),
 // tier-list. Card rasters are cached per visible state, so a frame only redraws what changed.
 import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
@@ -11,7 +11,7 @@ import { Img as RImg, alphaComposite, blurImg, css, ellipse, fitText, line, poly
 const INK = [22, 22, 24] as const;
 
 /** drop cached rasters of one family when a new state is drawn (keeps the clip's cache small) */
-function cacheGet<T>(st: State, prefix: string, sig: string, make: () => T, keep = 1): T {
+export function cacheGet<T>(st: State, prefix: string, sig: string, make: () => T, keep = 1): T {
   const key = `${prefix}:${sig}`;
   let v = st.get(key) as T | undefined;
   if (v === undefined) {
@@ -238,8 +238,8 @@ void main() {
   o = vec4(c * a, a);
 }`;
 
-/** fx.glass(c, w, h, r, cx, cy, amt, tint, blur, alpha, dark) drawn straight into cur, times `fade` */
-function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: number, o: { amt?: number; tint?: readonly number[]; blur?: number; alpha?: number; dark?: number; fade?: number } = {}) {
+/** fx.glass(c, w, h, r, cx, cy, amt, tint, blur, alpha, dark) drawn straight into cur, times `fade` (behind: hidden where the person is) */
+export function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: number, o: { amt?: number; tint?: readonly number[]; blur?: number; alpha?: number; dark?: number; fade?: number; behind?: boolean } = {}) {
   w = Math.trunc(w);
   h = Math.trunc(h);
   const fade = o.fade ?? 1;
@@ -252,7 +252,9 @@ function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: 
   const bl = C.blurred(Math.max(3, blur * 0.3), 2);
   const gl = C.gl;
   const cur = C.materialize();
-  gl.bindTarget(cur);
+  const tmp = o.behind ? gl.target(C.rw, C.rh) : null;
+  gl.bindTarget(tmp ?? cur);
+  if (tmp) gl.clear();
   gl.draw(
     gl.fx('liquid', LIQUID),
     {
@@ -270,6 +272,10 @@ function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: 
     'over',
   );
   C.release(bl);
+  if (tmp) {
+    C.quad(tmp, [C.W, 0, 0, 0, C.H, 0], { mode: 1 });
+    C.release(tmp);
+  }
 }
 
 /** fx.tick */
@@ -395,7 +401,7 @@ register({
 
 // ---------- liquid-glass-graph ----------
 /** fx.num_parts: '197K' -> [197, 'K', 0]; '4.8' -> [4.8, '', 1] */
-function numParts(v: unknown): [number, string, number] {
+export function numParts(v: unknown): [number, string, number] {
   const s = String(v ?? '').trim();
   let i = s.length;
   while (i && !/[0-9]/.test(s[i - 1])) i--;
@@ -408,7 +414,6 @@ const fixed = (v: number, dp: number) => v.toFixed(dp);
 
 register({
   name: 'liquid-glass-graph',
-  supports: (o) => o.look !== 'bento',
   approx: true,
   draw(C, e, st) {
     const lt = C.lt;

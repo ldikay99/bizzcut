@@ -47,6 +47,7 @@ function frame(lt: number, calls: Call[]): Frame {
     fx: () => ({}) as WebGLProgram,
     target: (w: number, h: number) => tex(w, h),
     bindTarget() {},
+    clear() {},
     draw: rec('gl.draw'),
     release() {},
     p: {},
@@ -123,5 +124,36 @@ describe('live ports: place-in-grid', () => {
     const calls: Call[] = [];
     g.draw(frame(0, calls), { id: 'c', name: 'place-in-grid', start: 0, end: 2.5, d: 2.5, o: {} }, new Map());
     expect(calls.filter((c) => c.op === 'place').length).toBe(0);
+  });
+});
+
+describe('live ports: glass bento', () => {
+  it('liquid-glass-graph look=bento: glass graph behind you and three glass tiles', () => {
+    const g = EFFECTS.get('liquid-glass-graph')!;
+    expect(g.supports?.({ look: 'bento' }) ?? true).toBe(true);
+    const a = run('liquid-glass-graph', { look: 'bento' }, 3);
+    // graph layer + 3 x (shadow + tile)
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(7);
+    expect(a.calls.filter((c) => c.op === 'gl.draw').length).toBe(4);
+    run('liquid-glass-graph', { look: 'bento', from: '10', to: '4.5K', color: '#FF00FF80', donut: '80%::x', kpi: '1.2M::y', bars: '1|2|3::z' }, 2);
+    const flat = run('liquid-glass-graph', {}, 3);
+    expect(flat.calls.filter((c) => c.op === 'comp').length).toBe(4);
+  });
+});
+
+describe('live ports: glass widgets', () => {
+  it('glass-widgets: grade, seven glass widgets behind you and the pill in front; look=simple too', () => {
+    const g = EFFECTS.get('glass-widgets')!;
+    expect(g.supports?.({ look: 'simple' }) ?? true).toBe(true);
+    const a = run('glass-widgets', {}, 4);
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(9);
+    expect(a.calls.filter((c) => c.op === 'quad').length).toBe(7);
+    expect(a.calls.some((c) => c.op === 'filter')).toBe(true);
+    const b = run('glass-widgets', { grade: 'none', dark: 0.6, title: 'T', text: '12', sub: 'a|b|c', name: 'N', handle: '@h', song: 's', day: 'MON', date: '1', event: 'x' }, 2);
+    expect(b.calls.some((c) => c.op === 'filter')).toBe(false);
+    const s = run('glass-widgets', { look: 'simple' }, 4);
+    expect(s.calls.filter((c) => c.op === 'place').length).toBe(5);
+    expect(s.calls.filter((c) => c.op === 'quad').length).toBe(3);
+    run('glass-widgets', { look: 'simple', pill: 'Made in one go', label: 'x', grade: 'moody' }, 1.5);
   });
 });
