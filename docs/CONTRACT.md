@@ -138,6 +138,45 @@ beds (mute / gain only), not rows.
   their own order (an added row, a reordered group) do not raise "two graphics at once". Each call is one revision.
 - Engine: clips on a muted, hidden (or, while any row is soloed, not soloed) row are not rendered; audio rows and the
   beds apply mute / gain in the mix. `lock` is UI-only.
+### Media clips (several videos, photos and sounds in one project)
+A media clip is the `media` effect on a video row (`video-2`, `video-3` ...; catalog row kind `video`; `track: "video"` =
+the lowest video row). It shows a file of the project (`src`: a file in `<stem>.studio/assets/`, or the project's own
+source video) - engine: studio/media_clip.py, live preview: web/src/preview/fx/media.ts with the same geometry
+(web/src/model/mediaClip.ts). Params (all optional but `src`):
+- timing: `in` (file time at the clip start, s), `speed` (0.25-4); or `sync: "1"` + `offset`: the clip follows the edit
+  like a second camera of the same moment - file time = source time of the edit (cut.timeline.json) + `offset`, so jump
+  cuts stay in sync. Trimming the clip's head or splitting it moves `in` (the same moment stays where it was).
+- box: `layout` = `full` | `pip-br` | `pip-bl` | `pip-tr` | `pip-tl` | `top` | `bottom` | `left` | `right` | `custom`.
+  Layouts compute the box from the picture's shape (PiP: 36% of the width on vertical frames, 26% on wide ones, height
+  from the aspect, capped at 42% of the frame height, 4.5% margin, vertical frames keep 8% at the top and 20% at the
+  bottom clear); `custom` uses `x`, `y` (centre) and `w`, `h`, fractions of the frame. Box edges round half up to px.
+- picture: `crop_l`, `crop_t`, `crop_r`, `crop_b` (fractions of the file cut first; opposite sides together <= 0.95),
+  `fit` = `cover` (fills the box, the overflow cut evenly) | `contain` (the whole picture centred in the box).
+- look: `radius` (fraction of the short side), `border` (px at 1080 wide, inside the shape) + `border_color`, `shadow`
+  (0-1: black, 0.6 x shadow strength, blur 3% of the width, 1.2% down), `bg` (colour behind a contained picture; with a
+  bg the box gets the corners / border / shadow, without it the picture), generic `opacity`, `fade_in`, `fade_out`.
+- splits (`top` / `bottom` / `left` / `right`) with `push` (default "1"): the main picture moves (whole px) into the
+  other half, centred on the face.
+- person matte: a shape with square corners that hides what is under it clears the matte where it covers the frame
+  (`full`: all of it; a half: that band); a picture in picture leaves it alone.
+- sound: heard unless `mute`; `match` (default "1") levels the clip to the voice's loudness, then `volume` (dB) and its
+  row's `gain_db`; fades follow `fade_in` / `fade_out`; it joins the effects bus, the master brings the whole mix to the
+  target (-10 LUFS by default) under the true-peak ceiling.
+- frames: the frame shown at file time t is the last one whose timestamp is <= t (+0.5 ms) - what a browser shows at
+  that `currentTime` - display rotation and image EXIF orientation applied.
+
+Project media (server): every video / photo / sound added to a project (upload, `add_asset`, `import_asset`) is
+prepared in the background with `python -m studio.media prepare <file> <out>`: `meta.json` at once (kind, duration,
+size, fps, sound, `web` = a browser plays it), then `peaks.json` (100 / s), `strip.jpg` (timeline filmstrip, one decode,
+keyframes only past 2 min) and - only when a browser cannot play the file - `proxy.mp4` (540p H.264 with the encoder
+the hardware profile measured fastest). They live in `<stem>.studio/assets/.media/<file name>/`; `GET .../assets` gives
+each file `media: {state: pending|probed|proxy|ready|failed, kind, duration, w, h, fps, has_audio, web, play, proxy,
+strip, peaks, progress}` and every step is pushed as `{type: "assets", id, name, path, media}`. No transcription or
+analysis runs for added files. An asset upload answers `dest` (the path the file will have) when it starts, so the
+editor places the clip and plays the browser's own copy of the file at once while it uploads.
+`python -m studio.media sync <reference> <other>`: offset by sound (GCC-PHAT on 4 kHz mono, speech band, sub-sample
+peak): other time = reference time + offset, with a confidence 0-1.
+
 ### Base video and audio as editable pieces
 EDL segments are the "Video" and "Voice" clips of the timeline: trimming/moving/splitting/deleting them edits
 `edl.json` (source in/out, order) and re-cuts. Optional per segment: `audio_offset` (s, +later), `gain_db`,
@@ -242,6 +281,8 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | `python -m studio render <cut> <plan> <out.png> --still 12.5 --json` | `stills: [paths]` |
 | `python -m studio master <video> <out> --json` | `lufs`, `true_peak` |
 | `python -m studio thumbs [--sample <cut>] [--keys k,...|@file] [--all] --json` | `out`, `index`, `rendered`, `cached`, `failed`, `seconds`, `bytes`; progress events `stage:"thumbs"` with `key` |
+| `python -m studio.media prepare <file> <out_dir> [--proxy auto|never|always] --json` | `meta` (stages `probe`, `proxy`, `peaks`, `strip`; progress events `stage:"proxy"`) |
+| `python -m studio.media sync <reference> <other> [--max-offset 600] --json` | `offset`, `confidence`, `seconds` |
 
 `--draft`: 540-px short side, fast encoder, simple audio mix (no master) - for the editor's preview.
 Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches.
@@ -361,6 +402,11 @@ GET    /api/fx-thumbs                      effect loops {ready, running, pending
 POST   /api/fx-thumbs/want {keys, project?} keys the editor can't draw live (made next, in the background)
 GET    /api/fx-thumbs/file/:sub/:name      one loop (MP4, Range)
 GET    /media/:id/<file>                   files inside the project folder + the final video, with HTTP Range support
+POST   /api/projects/:id/assets/import {path|url|data, name?}   copy a file into the project's assets (path: the server's
+                                            media folders only; url: public addresses only) -> asset + media
+POST   /api/projects/:id/media {asset, start?, end?, layout?, row?, sync?, offset?, params?}  place a media clip (one edit)
+POST   /api/projects/:id/media/sync {clipId | asset, apply?}  offset by sound against the main video (applies to the clip)
+POST   /api/projects/:id/media/switch {start, end, to: <file> | "main"}  the main picture for a section (one edit)
 WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
                                             origin?, client?} | {type:"trash", action, id, trashId, name}
 ```

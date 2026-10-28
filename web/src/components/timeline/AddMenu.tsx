@@ -39,7 +39,7 @@ export function AddMenu() {
   const [open, setOpen] = useState(false);
   const [cat, setCat] = useState('text');
   const ref = useRef<HTMLDivElement>(null);
-  const cats = useMemo(() => CATS.map((c) => ({ ...c, items: effects.filter(c.match) })).filter((c) => c.items.length), [effects]);
+  const cats = useMemo(() => CATS.map((c) => ({ ...c, items: effects.filter((e) => e.name !== 'media' && c.match(e)) })).filter((c) => c.items.length), [effects]);
 
   useEffect(() => {
     const on = () => setOpen(true);

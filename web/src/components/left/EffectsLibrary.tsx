@@ -70,6 +70,7 @@ export function EffectsLibrary() {
     const needle = q.trim().toLowerCase();
     const m = new Map<string, EffectSpec[]>();
     for (const e of effects) {
+      if (e.name === 'media') continue; // media clips come from the project's files (Media panel), not from the library
       if (needle && !`${e.name} ${e.label} ${e.desc ?? ''} ${e.category}`.toLowerCase().includes(needle)) continue;
       const k = e.category || 'other';
       if (!m.has(k)) m.set(k, []);

@@ -47,7 +47,7 @@ def probe_media(path):
         from PIL import Image, ImageOps
         with Image.open(path) as im:
             im = ImageOps.exif_transpose(im)
-            w, h = im.size; alpha = im.mode in ('RGBA', 'LA', 'P') and 'A' in im.convert('RGBA').getbands()
+            w, h = im.size; alpha = im.convert('RGBA').getextrema()[3][0] < 255     # see-through pixels (media_clip: not opaque)
         return {'kind': 'image', 'duration': None, 'w': w, 'h': h, 'fps': None, 'has_audio': False, 'web': ext != '.bmp', 'alpha': bool(alpha)}
     from .common import probe
     p = probe(path)

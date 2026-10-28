@@ -89,6 +89,13 @@ A zoom transition at every cut (get_timeline lists cuts; choose zoom-in / zoom-t
                         {op: "add", fx: "zoom-out", start: 13.5, end: 13.9, params: {at: 13.7}}]}
   (or give only at: the clip is centred on it; snap: true puts a near miss exactly on the cut)
 
+Another recording or photo of the project on the timeline (media clips on video rows; higher rows draw on top):
+  list_assets {id} -> files with kind, length, size, sound   (import_asset {id, path | url | data} adds one)
+  place_media {id, asset: "screen.mp4", layout: "pip-br"}    layouts: full, pip-br/bl/tr/tl, top, bottom, left, right
+  face cam + screen recording of the same moment: place_media {id, asset, layout: "full", sync: true} (offset by sound,
+  follows every cut, muted), then switch_source {id, start, end, to: "main"} where the face should show full frame.
+  Clips only use files of this project; nothing outside the project can be read, changed or deleted.
+
 Use frames of the video as cards (orbit / refs / noise / phone-fan take "@t" frames of this video):
   grab_frame {id, times: [9.5, 14.2, 21.0]} -> look, pick the best moments
   edit_clips {id, ops: [{op: "add", fx: "refs", start: 0.4, end: 3.2, params: {images: "@9.5|@14.2|@21", labels: "Before|Plans|Result", mode: "push", live: "1"}}]}
