@@ -119,4 +119,9 @@ describe('group B ports draw without throwing', () => {
     run('uninstall', {}, 2);
     run('uninstall', { text: 'Deleting CapCut...' }, 4);
   });
+  it('over-the-shoulder-zoom', () => {
+    run('over-the-shoulder-zoom', {}, 5);
+    run('over-the-shoulder-zoom', { zoom: 1.5, text: 'Saves|Shares', to: '1.2M|82%' }, 5);
+    run('over-the-shoulder-zoom', { text: 'only one', to: '' }, 5);
+  });
 });
