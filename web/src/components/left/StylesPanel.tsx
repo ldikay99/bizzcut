@@ -1,16 +1,17 @@
 // Styles: every look available for the selected clip as live looping thumbnails drawn with the clip's own text:
 // its catalog presets (Looks, Animations, Styles, Colours, Fonts...) and every effect of its lane it can be swapped
 // to in place (transitions, camera moves, grade looks, titles, overlays). One click applies it (undoable, in History).
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { Clip, EffectSpec } from '../../api/types';
 import { EmptySelect } from '../../brand/Illustrations';
-import { clipName } from '../../model/plan';
+import { clipName, defaultParams } from '../../model/plan';
 import { applyPreset, groupPresets, isTransition, presetMatches, presetsOf, swapEffect, swapTargets, swapTitle } from '../../model/presets';
 import { TRACK_BY_ID } from '../../model/tracks';
 import { useEditor, useSingleSelection, useWords } from '../../state/store';
 import { applyStylePreset, swapClipEffect } from '../../state/styles';
 import type { GridSection } from './ThumbGrid';
 import { ThumbGrid } from './ThumbGrid';
+import { prefetchLoops } from './fxLoops';
 import { useThumbScene } from './thumbScene';
 import './styles-panel.css';
 
@@ -33,6 +34,7 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
         label: p.label,
         styled: applyPreset(clip, p, spec),
         spec,
+        loopKey: `${clip.fx}__${p.id}`,
         selected: presetMatches(clip, p, spec),
         title: `${p.label}: click to apply`,
         onClick: () => applyStylePreset(clip.id, p),
@@ -51,6 +53,7 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
                 label: to.label,
                 styled: to.name === clip.fx ? clip : swapEffect(clip, spec, to),
                 spec: to,
+                loopKey: to.name,
                 selected: to.name === clip.fx,
                 title: to.name === clip.fx ? `${to.label} (current)` : `Replace with ${to.label}: same timing, same clip`,
                 onClick: () => swapClipEffect(clip.id, to.name),
@@ -69,6 +72,9 @@ export function StylesPanel() {
   const clip = useSingleSelection();
   const many = useEditor((s) => s.selection.length > 1);
   const sceneAspect = useThumbScene();
+  const effects = useEditor((s) => s.effects);
+  const projectId = useEditor((s) => s.projectId);
+  useEffect(() => prefetchLoops(effects, defaultParams, projectId), [effects, projectId]);
   const { sections, spec } = useSections(clip, sceneAspect);
   const words = useWords();
   const opts = useMemo(() => ({ overlayBg: 'checker' as const, sceneAspect }), [sceneAspect]);

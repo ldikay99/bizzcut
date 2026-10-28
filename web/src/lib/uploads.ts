@@ -7,6 +7,7 @@ import type { Api } from '../api/api';
 import { NotSupportedError } from '../api/api';
 import { ApiError } from '../api/http';
 import type { Asset, Job, UploadPurpose } from '../api/types';
+import { AUDIO_EXT, extOf, IMAGE_EXT, isProjectSource, VIDEO_EXT } from './formats';
 import { idbDel, idbGet, idbSet } from './idb';
 
 export const CHUNK = 8 * 1024 * 1024;
@@ -182,8 +183,26 @@ export function dismiss(key: string) {
   persist();
 }
 
+/** Retry: an upload that broke off resumes; one whose analysis failed (the file is on the server) is analysed again. */
 export function retry(key: string) {
-  void resume(key);
+  const u = get(key);
+  if (u && u.projectId && u.offset >= u.size && u.purpose === 'project') void retryAnalysis(key);
+  else void resume(key);
+}
+
+export async function retryAnalysis(key: string) {
+  const u = get(key);
+  if (!u?.projectId) return;
+  patch(key, { state: 'processing', error: undefined, job: null });
+  try {
+    const r = await api().retryProject(u.projectId);
+    if (r.job) {
+      patch(key, { job: r.job });
+      followJob(key, r.job.id);
+    } else patch(key, { state: 'done' });
+  } catch (e) {
+    patch(key, { state: 'error', error: (e as Error).message });
+  }
 }
 
 function pump() {
@@ -306,7 +325,8 @@ function followJob(key: string, jobId: string) {
       patch(key, { state: 'done', job, projectId: (r.id as string) ?? (r.project as string) ?? job.project ?? get(key)?.projectId ?? null });
       stop();
     } else if (job.state === 'error' || job.state === 'cancelled') {
-      patch(key, { state: 'error', job, error: job.error ?? `Analysis ${job.state}` });
+      // the server words the reason for people ("The file is damaged or incomplete ...")
+      patch(key, { state: 'error', job, error: job.state === 'cancelled' ? 'The analysis was stopped.' : (job.error ?? 'The analysis did not finish.') });
       stop();
     } else patch(key, { job }, false);
   };
@@ -342,7 +362,9 @@ export interface FileSystemFileHandleLike {
 
 const EXT_TYPES: Record<string, string> = {
   mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo',
-  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg',
+  mts: 'video/mp2t', m2ts: 'video/mp2t', ts: 'video/mp2t', '3gp': 'video/3gpp', flv: 'video/x-flv', wmv: 'video/x-ms-wmv', mpg: 'video/mpeg',
+  mpeg: 'video/mpeg', ogv: 'video/ogg',
+  mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', wma: 'audio/x-ms-wma',
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', cube: 'application/x-cube-lut',
 };
 
@@ -350,12 +372,18 @@ export function guessType(name: string): string {
   return EXT_TYPES[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
 }
 
+/** Can a project start from this file (any video, or an audio file for a voice-over)? Decided by the extension:
+ *  browsers report empty or odd types for MTS, MKV, WMV and others, and GIF reports image/gif. */
 export function isVideo(f: { name: string; type?: string }) {
-  return (f.type || guessType(f.name)).startsWith('video/');
+  return isProjectSource(f);
 }
 
 export type AssetKind = 'video' | 'image' | 'audio' | 'lut' | 'other';
 export function assetKind(f: { name: string; type?: string }): AssetKind {
+  const ext = extOf(f.name);
+  if (IMAGE_EXT.includes(ext)) return 'image';
+  if (VIDEO_EXT.includes(ext)) return 'video';
+  if (AUDIO_EXT.includes(ext)) return 'audio';
   const t = f.type || guessType(f.name);
   if (t.startsWith('video/')) return 'video';
   if (t.startsWith('image/')) return 'image';

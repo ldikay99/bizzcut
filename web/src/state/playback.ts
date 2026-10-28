@@ -1,5 +1,6 @@
 // Playback clock, outside React. The playhead, time display and overlay subscribe directly and update the DOM
 // in requestAnimationFrame, so playing never re-renders the component tree.
+import type { EdlMap } from '../model/edlMap';
 import { DEFAULT_FPS, clamp, frameAt, seekTimeForFrame } from '../model/time';
 
 type TimeFn = (t: number) => void;
@@ -12,6 +13,8 @@ export interface PlaybackState {
   loopIn: number;
   loopOut: number;
   hasVideo: boolean;
+  /** the attached video is the SOURCE played through the edited EDL (the cut is being rebuilt) */
+  mapped: boolean;
 }
 
 class Playback {
@@ -25,7 +28,11 @@ class Playback {
   private stateSubs = new Set<StateFn>();
   private pendingSeek: number | null = null;
   private seeking = false;
-  st: PlaybackState = { playing: false, rate: 1, loop: false, loopIn: 0, loopOut: 0, hasVideo: false };
+  /** edit time <-> media time when the video is the source played piece by piece (null: media time = edit time) */
+  map: EdlMap | null = null;
+  /** piece the source video is playing */
+  private piece = 0;
+  st: PlaybackState = { playing: false, rate: 1, loop: false, loopIn: 0, loopOut: 0, hasVideo: false, mapped: false };
 
   get time() {
     return this.t;
@@ -43,6 +50,33 @@ class Playback {
     if (this.t > this.dur) this.seek(this.dur);
   }
 
+  /**
+   * Play the attached (source) video through the edited EDL: edit time t shows source time map.toMedia(t), and
+   * playing jumps from piece to piece. Set it before attaching the source; null for a cut / draft video.
+   */
+  setMap(map: EdlMap | null) {
+    if (this.map === map) return;
+    this.map = map;
+    if (map) this.piece = map.pieceAt(this.t);
+    const v = this.video;
+    if (v && Number.isFinite(v.duration || NaN)) {
+      if (this.st.playing && this.st.rate > 0) v.currentTime = this.mediaTime(this.t);
+      else {
+        this.seeking = false;
+        this.applySeek(this.t);
+      }
+    }
+    if (this.st.mapped !== !!map) this.patch({ mapped: !!map });
+  }
+
+  /** where the video must be to show edit time t */
+  private mediaTime(t: number): number {
+    const m = this.map;
+    if (!m) return t;
+    this.piece = m.pieceAt(t);
+    return m.toMedia(t);
+  }
+
   attach(video: HTMLVideoElement | null) {
     if (this.video === video) return;
     if (this.video) {
@@ -53,7 +87,13 @@ class Playback {
     if (video) {
       video.addEventListener('seeked', this.onSeeked);
       video.addEventListener('ended', this.onEnded);
+      this.seeking = false;
       this.applySeek(this.t);
+      // a hot swap (the rebuilt cut replacing the source, or the reverse) keeps playing where it was
+      if (this.st.playing && this.st.rate > 0) {
+        video.playbackRate = this.st.rate;
+        video.play().catch(() => this.patch({ playing: false }));
+      }
     }
     this.patch({ hasVideo: !!video });
   }
@@ -94,7 +134,9 @@ class Playback {
       return;
     }
     this.seeking = true;
-    const target = Math.min(seekTimeForFrame(frameAt(t, this.fps), this.fps), Math.max(0, (v.duration || 0) - 0.001));
+    const target = this.map
+      ? Math.min(this.mediaTime(seekTimeForFrame(frameAt(t, this.fps), this.fps)), Math.max(0, (v.duration || 0) - 0.001))
+      : Math.min(seekTimeForFrame(frameAt(t, this.fps), this.fps), Math.max(0, (v.duration || 0) - 0.001));
     if (Math.abs(v.currentTime - target) < 1e-4) {
       this.seeking = false;
       return;
@@ -115,7 +157,7 @@ class Playback {
     const frameT = frameAt(nt, this.fps) / this.fps;
     this.t = this.st.playing && keepPlaying ? nt : frameT;
     if (this.video) {
-      if (this.st.playing && keepPlaying && this.st.rate > 0) this.video.currentTime = nt;
+      if (this.st.playing && keepPlaying && this.st.rate > 0) this.video.currentTime = this.mediaTime(nt);
       else this.applySeek(this.t);
     }
     this.emit();
@@ -150,7 +192,7 @@ class Playback {
     this.patch({ playing: false, rate: 1 });
     // settle on a frame boundary so the paused picture and the still frame match
     const v = this.video;
-    const t = v && forward ? v.currentTime : this.t;
+    const t = v && forward && !this.map ? v.currentTime : this.t;
     this.seek(t);
   }
 
@@ -160,6 +202,29 @@ class Playback {
   }
 
   /** J/K/L shuttle: L = forward (1x, 2x, 4x), J = reverse (stepped), K = stop */
+  /** playing the source through the EDL: edit time from the video, jumping to the next piece at a piece's end */
+  private mappedTime(v: HTMLVideoElement): number {
+    const m = this.map!;
+    let k = Math.max(0, Math.min(m.pieces.length - 1, this.piece));
+    const p = m.pieces[k];
+    if (!p) return v.currentTime;
+    if (v.seeking) return this.t;
+    const mt = v.currentTime;
+    if (mt >= p.srcEnd - 0.5 / m.fps) {
+      if (k + 1 >= m.pieces.length) return m.duration;
+      k += 1;
+      this.piece = k;
+      v.currentTime = m.pieces[k].srcStart;
+      return m.pieces[k].outStart;
+    }
+    // a jump the clock did not make: find the piece again
+    if (mt < p.srcStart - 0.25) {
+      this.piece = m.pieceAt(this.t);
+      return this.t;
+    }
+    return m.toEdit(mt, k);
+  }
+
   shuttle(dir: -1 | 0 | 1) {
     if (dir === 0) return this.pause();
     const r = this.st.rate;
@@ -181,14 +246,14 @@ class Playback {
     const v = this.video;
     const { rate, loop, loopIn, loopOut } = this.st;
     let t: number;
-    if (v && rate > 0) t = v.currentTime;
+    if (v && rate > 0) t = this.map ? this.mappedTime(v) : v.currentTime;
     else t = this.t + dt * rate;
     const end = loop && loopOut > loopIn ? loopOut : this.dur;
     const startBound = loop && loopOut > loopIn ? loopIn : 0;
     if (t >= end) {
       if (loop) {
         t = startBound;
-        if (v) v.currentTime = t;
+        if (v) v.currentTime = this.mediaTime(t);
       } else {
         t = this.dur;
         this.t = t;

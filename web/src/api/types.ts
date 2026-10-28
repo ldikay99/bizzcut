@@ -189,6 +189,39 @@ export interface ProjectSummary {
   updated?: string | number;
   hasCut?: boolean;
   versions?: Omit<VersionList, 'writable'> | null;
+  /** ready | processing (analysis or first cut running) | failed (see `error`) | incomplete (never finished) */
+  state?: 'ready' | 'processing' | 'failed' | 'incomplete';
+  /** why the analysis or the first cut failed, in plain words */
+  error?: string | null;
+  failedStage?: 'analyze' | 'cut' | null;
+  job?: Pick<Job, 'id' | 'kind' | 'state' | 'progress'> | null;
+  /** the source was uploaded to the server, so it may be deleted with the project */
+  sourceDeletable?: boolean;
+}
+
+/** What deleting a project would remove (GET /api/projects/{id}/delete-preview). */
+export interface DeletePreview {
+  project: { name: string; folder: string; size: number };
+  source: { name: string; size: number; deletable: boolean; reason: string } | null;
+  finals: { name: string; size: number; kind: 'final' | 'export' }[];
+  activeJobs: string[];
+}
+
+export interface DeleteOptions {
+  deleteSource?: boolean;
+  deleteFinals?: boolean;
+}
+
+/** A deleted project that can still be restored. */
+export interface TrashEntry {
+  trashId: string;
+  projectId: string;
+  name: string;
+  deletedAt: string;
+  expiresAt: string;
+  size: number;
+  complete?: boolean;
+  items: { kind: 'project' | 'source' | 'final' | 'export'; from: string; size: number }[];
 }
 
 export interface ProjectMedia {

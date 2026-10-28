@@ -113,6 +113,54 @@ export function createMcpServer(studio: Studio): McpServer {
   );
 
   server.registerTool(
+    'delete_project',
+    {
+      title: 'Delete a project (recoverable)',
+      description:
+        'Move a project to the trash (restorable with restore_project for 14 days, then purged). Its running jobs are cancelled first. ' +
+        'delete_source also trashes the source video, but only when it was uploaded to the server; the files of the user elsewhere are never touched. ' +
+        'delete_finals also trashes its rendered finals and exports. Nothing is deleted when a file is in use (the error says which).',
+      inputSchema: {
+        id: projectId,
+        delete_source: z.boolean().optional().describe('also trash the uploaded source video (ignored for files outside the uploads folder)'),
+        delete_finals: z.boolean().optional().describe('also trash <name>_<V>_FINAL.mp4 renders and exports'),
+      },
+    },
+    safe(async ({ id, delete_source, delete_finals }: { id: string; delete_source?: boolean; delete_finals?: boolean }) =>
+      json(await studio.deleteProject(id, { deleteSource: !!delete_source, deleteFinals: !!delete_finals })),
+    ),
+  );
+
+  server.registerTool(
+    'list_trash',
+    { title: 'Recently deleted projects', description: 'Deleted projects that can still be restored (trash id, name, when, what was moved, when it expires).', inputSchema: {} },
+    safe(async () => json(await studio.listTrash())),
+  );
+
+  server.registerTool(
+    'restore_project',
+    {
+      title: 'Restore a deleted project',
+      description: 'Put a deleted project (and anything deleted with it) back where it was. Give the trash id from list_trash, or the project id.',
+      inputSchema: { trash_id: z.string().describe('trash id (t-...) or the id of the deleted project') },
+    },
+    safe(async ({ trash_id }: { trash_id: string }) => json(await studio.restoreProject(trash_id))),
+  );
+
+  server.registerTool(
+    'retry_project',
+    {
+      title: 'Retry a failed analysis',
+      description: 'Run the analysis and the first cut again for a project whose list_projects state is "failed" or "incomplete".',
+      inputSchema: { id: projectId, wait },
+    },
+    safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
+      const r = await studio.retryProject(id);
+      return json({ id: r.id, job: jobView(await track(studio, r.job, extra, w)) });
+    }),
+  );
+
+  server.registerTool(
     'get_project',
     {
       title: 'Project overview',
@@ -483,7 +531,9 @@ export function createMcpServer(studio: Studio): McpServer {
     'delete_version',
     {
       title: 'Delete a version',
-      description: 'Delete a version (never the last one; deleting the active one switches to another). Its final video file is kept.',
+      description:
+        'Delete a version, broken ones included. Deleting the active one switches to another; deleting the only one starts the project over with an empty edit ' +
+        '(the cut and transcript stay; use delete_project to remove the whole project). Its final video file is kept.',
       inputSchema: { id: projectId, version: versionId },
     },
     safe(async ({ id, version }: { id: string; version: string }) => json(await studio.deleteVersion(id, version))),
@@ -559,7 +609,7 @@ export function createMcpServer(studio: Studio): McpServer {
 
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
-  'list_projects', 'open_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
+  'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'get_project', 'get_plan', 'set_plan', 'add_clip', 'update_clip', 'move_clip', 'remove_clip',
   'set_settings', 'list_effects', 'list_templates', 'apply_template', 'list_music', 'get_transcript', 'set_words', 'set_edl',
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',

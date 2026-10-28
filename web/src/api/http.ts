@@ -1,9 +1,9 @@
 import type { Api, ConnectionState, EventChannel } from './api';
 import { NotSupportedError } from './api';
-import { isUnreachable, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
+import { isUnreachable, onReconnect, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
 import type {
-  Asset, Catalog, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult, UploadStatus,
-  VersionItem, VersionList,
+  Asset, Catalog, DeletePreview, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult,
+  TrashEntry, UploadStatus, VersionItem, VersionList,
 } from './types';
 
 export class ApiError extends Error {
@@ -82,8 +82,12 @@ function asList<T>(x: unknown, key: string): T[] {
 const enc = encodeURIComponent;
 
 /** the editor's save headers: summary (URI-encoded), source, base revision */
+/** This editor tab. Sent with every save (X-Reel-Client); the server's change event carries it back, so the tab knows
+ *  the echo of its own save from a change made by the AI, the CLI, MCP or another tab. */
+export const CLIENT_ID = `ed-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
+
 function saveHeaders(meta?: SaveMeta): Record<string, string> {
-  const h: Record<string, string> = { 'X-Reel-Source': 'editor' };
+  const h: Record<string, string> = { 'X-Reel-Source': 'editor', 'X-Reel-Client': CLIENT_ID };
   if (meta?.summary) h['X-Reel-Summary'] = enc(meta.summary.slice(0, 280));
   if (meta?.baseRev !== undefined) h['If-Match'] = `"${meta.baseRev ?? 'none'}"`;
   return h;
@@ -180,8 +184,21 @@ class SocketChannel implements EventChannel {
   private st: ConnectionState = 'closed';
   private retry = 0;
   private timer: number | undefined;
+  /** this outage was already reported to the health probe */
+  private reported = false;
 
-  constructor(private url: string) {}
+  constructor(private url: string) {
+    // the server answered again (health probe or any request): reconnect now instead of at the end of the backoff
+    onReconnect(() => this.kick());
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('online', () => this.kick());
+  }
+
+  private kick() {
+    if (this.ws || !this.subs.size) return;
+    window.clearTimeout(this.timer);
+    this.retry = 0;
+    this.connect();
+  }
 
   private setState(s: ConnectionState) {
     this.st = s;
@@ -206,11 +223,22 @@ class SocketChannel implements EventChannel {
         /* ignore malformed */
       }
     };
+    let opened = false;
+    ws.addEventListener('open', () => {
+      opened = true;
+      this.reported = false;
+    });
     ws.onclose = () => {
       this.ws = null;
       this.setState('closed');
       if (!this.subs.size) return;
-      const wait = Math.min(10000, 500 * 2 ** this.retry++);
+      // the socket keeps failing to come back: let the API health probe decide whether the server is down (once:
+      // if HTTP answers while only the socket fails, e.g. a proxy without WebSockets, it is not an outage)
+      if (!opened && this.retry >= 1 && !this.reported) {
+        this.reported = true;
+        reportNetworkError();
+      }
+      const wait = Math.min(5000, 500 * 2 ** this.retry++);
       this.timer = window.setTimeout(() => this.connect(), wait);
     };
     ws.onerror = () => ws.close();
@@ -262,6 +290,24 @@ export function createHttpApi(base = ''): Api {
       const p = await req<Project>('GET', `${base}/api/projects/${enc(id)}`);
       return { ...p, id: p.id ?? id, media: p.media ?? {} };
     },
+    deletePreview: (id) => maybe('Deleting projects', () => req<DeletePreview>('GET', `${base}/api/projects/${enc(id)}/delete-preview`)),
+    deleteProject: (id, opts) =>
+      maybe('Deleting projects', () => req<{ trashId: string; name: string }>('DELETE', `${base}/api/projects/${enc(id)}`, { deleteSource: !!opts.deleteSource, deleteFinals: !!opts.deleteFinals })),
+    retryProject: (id) =>
+      maybe('Retry', async () => {
+        const r = await req<{ job?: unknown }>('POST', `${base}/api/projects/${enc(id)}/retry`, {});
+        return { job: r?.job ? asJob(r.job) : null };
+      }),
+    listTrash: async () => {
+      try {
+        return asList<TrashEntry>(await req('GET', `${base}/api/trash`), 'items');
+      } catch (e) {
+        if (missing(e)) return [];
+        throw e;
+      }
+    },
+    restoreProject: (trashId) => maybe('Restore', () => req<{ id: string; name: string }>('POST', `${base}/api/trash/${enc(trashId)}/restore`, {})),
+    purgeTrash: (trashId) => maybe('Trash', async () => void (await req('DELETE', `${base}/api/trash/${enc(trashId)}`))),
     putPlan: async (id, plan, meta) => {
       const r = await req<unknown>('PUT', `${base}/api/projects/${enc(id)}/plan`, plan, undefined, saveHeaders(meta));
       if (r && typeof r === 'object') {
@@ -377,7 +423,7 @@ export function createHttpApi(base = ''): Api {
         return ((r && 'version' in r ? r.version : r) ?? {}) as VersionItem;
       }),
     renameVersion: (id, v, name) => maybe('Versions', async () => void (await req('PATCH', `${base}/api/projects/${enc(id)}/versions/${enc(v)}`, { name }))),
-    deleteVersion: (id, v) => maybe('Versions', async () => void (await req('DELETE', `${base}/api/projects/${enc(id)}/versions/${enc(v)}`))),
+    deleteVersion: (id, v) => maybe('Versions', async () => (await req<{ reset?: boolean } | null>('DELETE', `${base}/api/projects/${enc(id)}/versions/${enc(v)}`)) ?? undefined),
     activateVersion: (id, v) => maybe('Versions', async () => void (await req('POST', `${base}/api/projects/${enc(id)}/versions/${enc(v)}/activate`, {}))),
     uploadCreate: (meta) => maybe('Uploads', async () => asUploadStatus(await req('POST', `${base}/api/uploads`, meta), '', 0)),
     uploadChunk: (id, chunk, start, total, onProgress, signal) =>

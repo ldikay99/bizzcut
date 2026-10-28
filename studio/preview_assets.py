@@ -2,19 +2,21 @@
 
     python -m studio.preview_assets meta  <cut.mp4> <out.json> [--look creator] [--json]
     python -m studio.preview_assets matte <cut.mp4> <out_dir> --chunk 0 [--chunk 90 ...] [--width 288] [--json]
-    python -m studio.preview_assets fonts <out_dir> [--json]
+    python -m studio.preview_assets fonts <out_dir> [--kind bold ...] [--json]
 
 meta   output size, fps, frame count, the smoothed face track and shot index of every frame (studio.track, no new
        tracking), which 90-frame matte chunks exist, and the plan grade's per-shot 1-D LUTs + saturation
        (studio.grade.plan_grade) - exactly what the renderer's Scene uses.
 matte  the coarse person matte (ConfStore[i]: hi matte area-resized to the tracker's 288 px width) of each requested
        chunk as one grayscale PNG atlas: 10 columns x 9 rows of frames, row-major, frame k of the chunk at
-       (k % 10, k // 10). Untracked chunks are skipped (the result lists what was written).
+       (k % 10, k // 10), plus the same atlas as raw bytes (<name>.r8.gz: gzip of b'RSM1' + uint32 LE width +
+       uint32 LE height + one byte per pixel) that the browser inflates natively and uploads without decoding.
+       Untracked chunks are skipped (the result lists what was written).
 fonts  static TrueType instances of the variable fonts at the exact axes vendor/fx.py sets (Inter opsz/wght,
-       Montserrat / Playfair wght), named <kind>.ttf, plus the static fonts copied as-is. Browsers cannot set
+       Montserrat / Playfair wght), named <kind>.ttf, plus the static fonts copied as-is (--kind: only those). Browsers cannot set
        variation axes on canvas text, so the editor loads these to match the engine's typography.
 """
-import argparse, base64, json, os, shutil
+import argparse, base64, gzip, json, os, shutil, struct
 from pathlib import Path
 
 import cv2
@@ -80,29 +82,33 @@ def matte(video, out_dir, chunks, width=288):
             if m.shape != (th, tw): m = cv2.resize(m, (tw, th), interpolation=cv2.INTER_AREA)   # = ConfStore[i]
             if (w, h) != (tw, th): m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
             r, c_ = divmod(k, COLS); atlas[r * h:(r + 1) * h, c_ * w:(c_ + 1) * w] = m
-        dst = out_dir / f'c{a:07d}_w{w}.png'; tmp = out_dir / f'.c{a:07d}_w{w}.tmp.png'
+        dst = out_dir / f'c{a:07d}_w{w}.png'; tmp = out_dir / f'.c{a:07d}_w{w}.{os.getpid()}.tmp.png'
         cv2.imwrite(str(tmp), atlas, [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(tmp, dst)
+        raw = out_dir / f'c{a:07d}_w{w}.r8.gz'; tmp = out_dir / f'.c{a:07d}_w{w}.{os.getpid()}.tmp.r8.gz'
+        tmp.write_bytes(gzip.compress(b'RSM1' + struct.pack('<II', atlas.shape[1], atlas.shape[0]) + atlas.tobytes(), 3, mtime=0)); os.replace(tmp, raw)
         written.append({'chunk': a, 'file': str(dst), 'frames': int(len(src)), 'w': w, 'h': h})
     emit('result', ok=True, written=written, missing=missing)
 
 
-def fonts(out_dir):
+def fonts(out_dir, kinds=None):
     from .common import fx
     F = fx(); out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); done = {}
     for kind, path in F.FONT.items():
+        if kinds and kind not in kinds: continue
         dst = out_dir / f'{kind}.ttf'
         if kind in F.WGHT:
             from fontTools.ttLib import TTFont
             from fontTools.varLib import instancer
             f = TTFont(path); axes = [a.axisTag for a in f['fvar'].axes]
             vals = dict(zip(axes, F.WGHT[kind]))                 # same order as PIL's set_variation_by_axes
-            inst = instancer.instantiateVariableFont(f, {a: vals.get(a, None) for a in axes if a in vals}, inplace=False)
+            # in place: the font was loaded for this kind only (half the time of instancing a copy)
+            inst = instancer.instantiateVariableFont(f, {a: vals.get(a, None) for a in axes if a in vals}, inplace=True)
             # a unique family per kind, so one page can load every instance side by side
             for rec in inst['name'].names:
                 if rec.nameID in (1, 4, 16): rec.string = f'RS {kind}'
-            inst.save(str(dst))
+            tmp = out_dir / f'.{kind}.{os.getpid()}.tmp.ttf'; inst.save(str(tmp)); os.replace(tmp, dst)
         else:
-            shutil.copyfile(path, dst)
+            tmp = out_dir / f'.{kind}.{os.getpid()}.tmp.ttf'; shutil.copyfile(path, tmp); os.replace(tmp, dst)
         done[kind] = dst.name
     emit('result', ok=True, out=str(out_dir), fonts=done)
 
@@ -114,12 +120,12 @@ def main():
     a = sub.add_parser('meta'); a.add_argument('video'); a.add_argument('out'); a.add_argument('--look', default='creator')
     b = sub.add_parser('matte'); b.add_argument('video'); b.add_argument('out_dir'); b.add_argument('--chunk', action='append', type=int, default=[])
     b.add_argument('--width', type=int, default=288)
-    c = sub.add_parser('fonts'); c.add_argument('out_dir')
+    c = sub.add_parser('fonts'); c.add_argument('out_dir'); c.add_argument('--kind', action='append', default=[])
     for p in (a, b, c): p.add_argument('--json', action='store_true')
     o = ap.parse_args()
     if o.cmd == 'meta': meta(o.video, o.out, o.look)
     elif o.cmd == 'matte': matte(o.video, o.out_dir, o.chunk, o.width)
-    else: fonts(o.out_dir)
+    else: fonts(o.out_dir, o.kind)
 
 
 if __name__ == '__main__':

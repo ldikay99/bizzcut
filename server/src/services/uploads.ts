@@ -5,7 +5,7 @@ import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { HttpError, type JobInfo } from '../types.js';
 import { readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
-import { VIDEO_EXT } from './projects.js';
+import { ASSET_EXT, AUDIO_EXT, formatList, IMAGE_EXT, SOURCE_EXT, sourceName, VIDEO_EXT } from './formats.js';
 import type { Studio } from './studio.js';
 
 /** Suggested chunk size for clients (the contract's 8 MB). */
@@ -13,12 +13,6 @@ export const CHUNK_SIZE = 8 * 1024 * 1024;
 /** Largest chunk accepted in one PATCH. */
 export const MAX_CHUNK = 64 * 1024 * 1024;
 
-const ASSET_EXT = new Set([
-  ...VIDEO_EXT,
-  '.png', '.jpg', '.jpeg', '.webp', '.gif',
-  '.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus',
-  '.cube', '.ttf', '.otf', '.srt', '.vtt',
-]);
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
 export type Purpose = 'project' | 'asset';
@@ -78,6 +72,27 @@ export async function uniquePath(dir: string, name: string): Promise<string> {
   for (let i = 1; ; i++) {
     const p = path.join(dir, i === 1 ? name : `${stem}-${i}${ext}`);
     if (!(await statOrNull(p))) return p;
+  }
+}
+
+/**
+ * Where a new project's source goes: a name whose STEM is free - no file with that stem in any source format and no
+ * `<stem>.studio` folder - because the project folder is named after the stem (`clip.mp4` and `clip.mp3` would
+ * otherwise share `clip.studio`, and the second upload would open the first one's project).
+ */
+export async function uniqueSourcePath(dir: string, name: string): Promise<string> {
+  const ext = path.extname(name);
+  const stem = name.slice(0, name.length - ext.length);
+  let names: Set<string>;
+  try {
+    names = new Set((await fs.readdir(dir)).map((n) => n.toLowerCase()));
+  } catch {
+    names = new Set();
+  }
+  for (let i = 1; ; i++) {
+    const s = i === 1 ? stem : `${stem}-${i}`;
+    const taken = names.has(`${s}.studio`.toLowerCase()) || SOURCE_EXT.some((e) => names.has(`${s}${e}`.toLowerCase()));
+    if (!taken) return path.join(dir, `${s}${ext}`);
   }
 }
 
@@ -142,10 +157,23 @@ export class Uploads {
     const size = Number(input.size);
     if (!Number.isInteger(size) || size <= 0) throw new HttpError(400, 'size must be the file size in bytes');
     if (size > this.studio.cfg.uploadMax) throw new HttpError(413, `file too large: ${size} bytes (limit ${this.studio.cfg.uploadMax})`);
-    const name = safeName(input.name);
+    let name = safeName(input.name);
+    const type = String(input.type ?? '');
+    if (purpose === 'project') {
+      // the extension decides; a name without a known one gets it from the type the browser reported
+      const fixed = sourceName(name, type);
+      if (!fixed) {
+        throw new HttpError(
+          415,
+          `${name} is not a video or audio file this editor opens. Videos: ${formatList(VIDEO_EXT)}. Audio (becomes a voice-over project): ${formatList(AUDIO_EXT)}.`,
+        );
+      }
+      name = safeName(fixed);
+    }
     const ext = path.extname(name).toLowerCase();
-    if (purpose === 'project' && !VIDEO_EXT.includes(ext)) throw new HttpError(415, `a project needs a video (${VIDEO_EXT.join(' ')})`);
-    if (purpose === 'asset' && !ASSET_EXT.has(ext)) throw new HttpError(415, `unsupported asset type "${ext || 'none'}"`);
+    if (purpose === 'asset' && !ASSET_EXT.has(ext)) {
+      throw new HttpError(415, `"${ext || 'no extension'}" files cannot be added to a project. Accepted: ${formatList([...ASSET_EXT])}.`);
+    }
     let project: string | null = null;
     if (purpose === 'asset') {
       if (typeof input.project !== 'string') throw new HttpError(400, 'an asset upload needs "project" (the project id)');
@@ -153,7 +181,7 @@ export class Uploads {
     }
     const sha256 = typeof input.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(input.sha256) ? input.sha256.toLowerCase() : null;
     const now = new Date().toISOString();
-    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type: String(input.type ?? ''), purpose, project, sha256, created: now, updated: now };
+    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now };
     await fs.mkdir(this.partialDir, { recursive: true });
     await fs.writeFile(this.partFile(meta.id), '');
     await writeFileAtomic(this.metaFile(meta.id), toJsonText(meta));
@@ -252,7 +280,7 @@ export class Uploads {
     }
     let result: UploadStatus['result'];
     if (meta.purpose === 'project') {
-      const dest = await uniquePath(this.studio.cfg.uploadRoot, meta.name);
+      const dest = await uniqueSourcePath(this.studio.cfg.uploadRoot, meta.name);
       await moveFile(part, dest);
       const opened = await this.studio.openProject(dest);
       result = { path: slashPath(dest), project: opened.id, job: opened.job };
@@ -315,7 +343,7 @@ export async function listAssets(dir: string, projectId: string) {
     return [];
   }
   const kind = (ext: string) =>
-    VIDEO_EXT.includes(ext) ? 'video' : ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext) ? 'image' : ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus'].includes(ext) ? 'audio' : ext === '.cube' ? 'lut' : 'other';
+    IMAGE_EXT.includes(ext) ? 'image' : VIDEO_EXT.includes(ext) ? 'video' : AUDIO_EXT.includes(ext) ? 'audio' : ext === '.cube' ? 'lut' : 'other';
   const out = [];
   for (const n of names.sort()) {
     const full = path.join(assets, n);

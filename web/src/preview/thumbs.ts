@@ -73,6 +73,23 @@ export function thumbDrawable(clip: Clip): boolean {
   }
 }
 
+/**
+ * The live thumbnail shows this clip faithfully (the player's canDraw rule): drawable, and not one of the effects
+ * drawn only approximately (random fields, heavy retiming). Cards that are not live play the engine's loop instead.
+ */
+export function thumbLive(clip: Clip): boolean {
+  if (!thumbDrawable(clip)) return false;
+  const ap = EFFECTS.get(effectName(clip.fx).name)?.approx;
+  if (typeof ap !== 'function') return !ap;
+  try {
+    const o: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(clip)) if (!k.startsWith('_')) o[k] = v;
+    return !ap(o);
+  } catch {
+    return false;
+  }
+}
+
 const clampN = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 /** generic keys a thumbnail ignores (x / y stay: captions, messages and lower thirds place themselves with y) */
 const DROP = ['keyframes', 'opacity', 'fade_in', 'fade_out'] as const;
@@ -117,8 +134,13 @@ export function thumbSpec(styled: Clip, spec: EffectSpec | undefined, words: Wor
   let ws: Word[] = [];
   if (name === 'text') {
     c.pos = 'middle';
-    c.size = Math.max(Number(c.size ?? 0.095) || 0.095, 0.15);
-    if (typeof c.text === 'string') c.text = rewrap(c.text);
+    // the clip's first line (or a short phrase of it) on one or two lines, as large as the card allows: the
+    // effect's layout shrinks the size until the longest line fits, so the whole phrase reads at card size
+    c.size = 0.2;
+    if (typeof c.text === 'string') c.text = thumbPhrase(c.text);
+    // word-by-word looks reveal the phrase quickly, so the card reads as the whole phrase most of its loop
+    if (c.speed === undefined || c.speed === null || c.speed === '') c.speed = 0.6;
+    delete c.times;
   } else if (name === 'sticker') {
     c.anchor = 'center';
     c.size = Math.max(Number(c.size ?? 0.2) || 0.2, 0.42);
@@ -141,20 +163,27 @@ export function thumbSpec(styled: Clip, spec: EffectSpec | undefined, words: Wor
   return { clip: c, kind: 'overlay', bg, W, H, period: d + 0.45, from: 0, words: ws };
 }
 
-/** short lines so a title stays readable at thumbnail size (greedy wrap at ~14 characters, at most 4 lines) */
-export function rewrap(text: string, max = 14, maxLines = 4): string {
+/**
+ * What a title card shows: the first line of the text, cut to a short phrase at a word boundary (about 24
+ * characters), on one line when short, else on two balanced lines.
+ */
+export function thumbPhrase(text: string, max = 24): string {
+  const first = text.split('|').map((l) => l.trim()).find(Boolean) ?? text.trim();
+  const words = first.split(/\s+/).filter(Boolean);
+  if (!words.length) return text;
   const out: string[] = [];
-  for (const line of text.split('|')) {
-    let cur = '';
-    for (const w of line.split(' ').filter(Boolean)) {
-      if (cur && cur.length + 1 + w.length > max) {
-        out.push(cur);
-        cur = w;
-      } else cur = cur ? `${cur} ${w}` : w;
-    }
-    if (cur) out.push(cur);
+  for (const w of words) {
+    if (out.length && [...out, w].join(' ').length > max) break;
+    out.push(w);
   }
-  return out.slice(0, maxLines).join('|') || text;
+  const phrase = out.join(' ');
+  if (phrase.length <= 10 || out.length < 2) return phrase;
+  let best = 1;
+  for (let k = 1; k < out.length; k++) {
+    const d = Math.abs(out.slice(0, k).join(' ').length - out.slice(k).join(' ').length);
+    if (d < Math.abs(out.slice(0, best).join(' ').length - out.slice(best).join(' ').length)) best = k;
+  }
+  return `${out.slice(0, best).join(' ')}|${out.slice(best).join(' ')}`;
 }
 
 /** apply a param patch (null removes the key) */

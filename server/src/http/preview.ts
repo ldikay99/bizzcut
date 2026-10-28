@@ -1,9 +1,11 @@
 // Assets for the editor's live preview compositor (web/src/preview). Everything is produced by the engine
 // (`python -m studio.preview_assets ...`), cached on disk and served as plain files:
 //   GET /api/projects/:id/preview/meta?look=<grade>     face track, shots, matte chunk list, base-grade LUTs (JSON)
-//   GET /api/projects/:id/preview/matte/:chunk?w=288    one 90-frame person-matte atlas (grayscale PNG, 10 x 9 frames)
+//   GET /api/projects/:id/preview/matte/:chunk?w=288    one 90-frame person-matte atlas (grayscale PNG, 10 x 9 frames;
+//                                                        &fmt=r8: the same atlas as gzip-encoded raw bytes, see below)
 //   GET /api/projects/:id/preview/file?path=<abs>       a media file the plan references (clip cards, B-roll, LUTs)
-//   GET /api/preview/fonts/:kind                         static instances of the engine fonts (TTF)
+//   GET /api/preview/fonts/:kind                         static instances of the engine fonts (TTF); ?prefetch=1 never
+//                                                        waits for a first build (202 + Retry-After while it runs)
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -62,6 +64,27 @@ async function mtime(p: string): Promise<number> {
   return (await statOrNull(p))?.mtimeMs ?? 0;
 }
 
+/** newest mtime of the engine's font files (checked at most every 30 s: every font request used to stat them all) */
+let vendorFonts: { dir: string; at: number; newest: number } | null = null;
+async function newestVendorFont(dir: string): Promise<number> {
+  const now = Date.now();
+  if (vendorFonts && vendorFonts.dir === dir && now - vendorFonts.at < 30000) return vendorFonts.newest;
+  const names = await fs.readdir(dir).catch(() => [] as string[]);
+  const newest = Math.max(0, ...(await Promise.all(names.map((f) => mtime(path.join(dir, f))))));
+  vendorFonts = { dir, at: now, newest };
+  return newest;
+}
+
+/** a raw matte atlas (.r8.gz): sent as the gzip file it is (the editor inflates it in a worker with the native
+ * DecompressionStream; no Content-Encoding, so proxies and caches pass it through untouched) */
+async function sendGzipBytes(reply: import('fastify').FastifyReply, file: string) {
+  const buf = await fs.readFile(file);
+  reply.header('Content-Type', 'application/gzip');
+  reply.header('Cache-Control', 'no-cache');
+  reply.header('X-Content-Type-Options', 'nosniff');
+  return reply.send(buf);
+}
+
 /** Newest mtime of the track folders (a new chunk or a re-track changes them). */
 async function trackStamp(work: string): Promise<number> {
   let m = 0;
@@ -99,6 +122,29 @@ function planPaths(plan: unknown): string[] {
   return out;
 }
 
+/** at most two font builds at once (a first page load may ask for every font at the same moment) */
+let fontSlots = 2;
+const fontWaiters: (() => void)[] = [];
+async function fontSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (fontSlots > 0) fontSlots--;
+  else await new Promise<void>((r) => fontWaiters.push(r));
+  try {
+    return await fn();
+  } finally {
+    const next = fontWaiters.shift();
+    if (next) next();
+    else fontSlots++;
+  }
+}
+
+/** build every font instance that is missing or older than the engine's fonts, one engine run in the background */
+async function buildMissingFonts(studio: Studio, dir: string, newest: number): Promise<void> {
+  const missing: string[] = [];
+  for (const k of FONT_KINDS) if ((await mtime(path.join(dir, `${k}.ttf`))) < newest && !inflight.has(`fonts:${dir}:${k}`)) missing.push(k);
+  if (!missing.length) return;
+  await once(`fonts:${dir}:background`, () => fontSlot(() => runAssets(studio, ['fonts', dir, ...missing.flatMap((k) => ['--kind', k])]))).catch(() => undefined);
+}
+
 export function registerPreview(app: FastifyInstance, studio: Studio): void {
   const P = (req: FastifyRequest) => req.params as Record<string, string>;
   const Q = (req: FastifyRequest) => (req.query ?? {}) as Record<string, string>;
@@ -133,19 +179,30 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     const w = Math.max(64, Math.min(540, Math.round(Number(Q(req).w) || 288)));
     const dir = path.join(cache, 'matte');
     const file = path.join(dir, `c${String(a).padStart(7, '0')}_w${w}.png`);
+    const raw = path.join(dir, `c${String(a).padStart(7, '0')}_w${w}.r8.gz`);
+    const wantRaw = Q(req).fmt === 'r8';
     const npz = (await fs.readdir(work).catch(() => [] as string[])).filter((d) => d.startsWith('track_')).map((d) => path.join(work, d, `c${String(a).padStart(7, '0')}.npz`));
     let src = 0;
     for (const f of npz) src = Math.max(src, await mtime(f));
     if (!src) throw new HttpError(404, 'this part of the video is not tracked yet');
-    if ((await mtime(file)) < src) {
-      // the requested chunk and the next two in one engine start (the player prefetches ahead of the playhead)
-      const want = [a, a + CHUNK, a + 2 * CHUNK];
-      await once(`matte:${file}`, async () => {
+    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(reply, raw);
+    const want = [a, a + CHUNK, a + 2 * CHUNK];
+    const build = () =>
+      once(`matte:${file}`, async () => {
         const r = await runAssets(studio, ['matte', cut, dir, '--width', String(w), ...want.flatMap((c) => ['--chunk', String(c)])]);
         if (!r.ok) throw new HttpError(500, r.error ?? 'preview matte failed');
       });
+    if (wantRaw && (await mtime(file)) >= src) {
+      // a cache from before the raw format: the PNG now, the raw atlas for the next time
+      void build().catch(() => undefined);
+      return sendFile(req, reply, file, 'no-cache');
+    }
+    if ((await mtime(file)) < src) {
+      // the requested chunk and the next two in one engine start (the player prefetches ahead of the playhead)
+      await build();
       if (!(await statOrNull(file))) throw new HttpError(404, 'no matte for this chunk');
     }
+    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(reply, raw);
     return sendFile(req, reply, file, 'no-cache');
   });
 
@@ -170,13 +227,23 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     if (!FONT_KINDS.has(kind)) throw new HttpError(404, 'unknown font');
     const dir = path.join(studio.cfg.stateDir, 'preview-fonts');
     const file = path.join(dir, `${kind}.ttf`);
-    const vendor = path.join(studio.cfg.repoRoot, 'vendor', 'fonts');
-    const newest = Math.max(...(await Promise.all((await fs.readdir(vendor).catch(() => [] as string[])).map((f) => mtime(path.join(vendor, f))))), 0);
+    const newest = await newestVendorFont(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
+    if ((await mtime(file)) < newest && Q(req).prefetch) {
+      // a background prefetch: build everything missing in one engine run, ask again later
+      void buildMissingFonts(studio, dir, newest);
+      return reply.code(202).header('Retry-After', '10').header('Cache-Control', 'no-store').send({ building: true });
+    }
     if ((await mtime(file)) < newest) {
-      await once(`fonts:${dir}`, async () => {
-        const r = await runAssets(studio, ['fonts', dir]);
+      // first use on this machine: build the requested font alone (a few seconds), then the others in the
+      // background, so the first text does not wait for every instance (the editor shows a stand-in meanwhile)
+      await once(`fonts:${dir}:${kind}`, async () => {
+        const r = await fontSlot(async () =>
+          // built meanwhile (by the background run) while this one waited for a slot?
+          (await mtime(file)) >= newest ? { ok: true, error: null } : runAssets(studio, ['fonts', dir, '--kind', kind]),
+        );
         if (!r.ok) throw new HttpError(500, r.error ?? 'preview fonts failed');
       });
+      void buildMissingFonts(studio, dir, newest);
     }
     return sendFile(req, reply, file, 'public, max-age=86400');
   });

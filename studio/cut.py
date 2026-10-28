@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import emit, json_cli, load_json, log, probe, run, save_json
+from .common import emit, json_cli, load_json, log, probe, run, save_json, source_filters
 
 FADE = 0.025  # seconds of audio fade at each join in the legacy ffmpeg graph (audio_graph)
 XFADE_MS = 20.0  # default crossfade at each join (cut_audio)
@@ -63,14 +63,16 @@ def audio_graph(tl, src_has_audio=True):
     return ';'.join(parts) + ';' + ''.join(labels) + f'concat=n={len(labels)}:v=0:a=1[acat]'
 
 
-def video_graph(tl, fps):
+def video_graph(tl, fps, pre=''):
     """Make the stream CFR and keep the pieces. In source order: one select pass, no buffering. Reordered or repeated
-    pieces (moved in the editor): trim each piece and concatenate."""
+    pieces (moved in the editor): trim each piece and concatenate. `pre`: source clean-up filters (common.source_filters:
+    deinterlace, square pixels, HDR to SDR, even size) applied before the frame-rate conversion."""
     frames = [s['frames'] for s in tl['segments']]
+    head = f"[0:v]{pre + ',' if pre else ''}fps={fps:g}:start_time=0"
     if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
         keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in frames)
-        return f"[0:v]fps={fps:g},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
-    n = len(frames); split = f"[0:v]fps={fps:g},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
+        return f"{head},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+    n = len(frames); split = f"{head},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
     parts = [f"[s{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[v{i}]" for i, (a, b) in enumerate(frames)]
     return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0[vout]'
 
@@ -108,6 +110,18 @@ def voice_settings(edl_path, cli_json=None):
     return plan.get('audio') if isinstance(plan, dict) and isinstance(plan.get('audio'), dict) else {}
 
 
+def voiceover_background(path, w, h):
+    """A calm dark backdrop for audio-only projects: vertical gradient with a soft warm glow (PNG, made once per cut)."""
+    from PIL import Image
+    y = np.linspace(0, 1, h, dtype=np.float32)[:, None]; x = np.linspace(-1, 1, w, dtype=np.float32)[None, :]
+    top, bottom = np.array([28, 31, 40], np.float32), np.array([11, 12, 16], np.float32)
+    base = top + (bottom - top) * y[..., None]
+    glow = np.exp(-((x * 0.9) ** 2 + ((y - 0.38) * 2.2) ** 2) * 2.2)[..., None] * np.array([38, 30, 6], np.float32)
+    img = np.clip(base + glow, 0, 255).astype(np.uint8)
+    Image.fromarray(img).save(path)
+    return path
+
+
 def main():
     json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -125,9 +139,17 @@ def main():
 
     # video: encoded in a background thread (ffmpeg does the work) while the audio is processed
     emit('stage', stage='cut', msg='encoding video')
-    vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps), '-map', '[vout]',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-r', f'{fps:g}', '-an', '-movflags', '+faststart',
-            '-progress', 'pipe:1', '-nostats', str(vtmp)]
+    enc = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-r', f'{fps:g}', '-an', '-movflags', '+faststart',
+           '-progress', 'pipe:1', '-nostats', str(vtmp)]
+    bg = None
+    if info.get('audio_only'):
+        # a voice-over (MP3, WAV, M4A ...): the picture is a generated background the edit's effects sit on
+        bg = out.with_name(out.stem + '.bg.png'); voiceover_background(bg, info['w'], info['h'])
+        vcmd = ['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', f'{fps:g}', '-i', str(bg), '-t', f"{tl['duration']:.4f}",
+                '-vf', 'format=yuv420p', *enc]
+    else:
+        vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps, source_filters(info)),
+                '-map', '[vout]', *enc]
     verr = {}; total = max(tl['duration'], 1e-3)
     def encode_video():
         """ffmpeg reports out_time as it goes: forwarded as cut progress (the slow part of a cut)"""
@@ -162,8 +184,14 @@ def main():
             y = x
             for p in (out.with_suffix('.voice.flac'), out.with_suffix('.voice.json')): p.unlink(missing_ok=True)
     th.join()
+    if bg: bg.unlink(missing_ok=True)
     if 'e' in verr: raise verr['e']
     emit('progress', stage='cut', done=96, total=100, msg='muxing')
+    if y is None:
+        # no sound in the source (screen recording, GIF, muted clip): a silent track, so music, sound effects and the
+        # master have an audio stream to work with and players show a normal video
+        y = np.zeros(int(round(tl['duration'] * 48000)), np.float32)
+        for p in (out.with_suffix('.voice.flac'), out.with_suffix('.voice.json')): p.unlink(missing_ok=True)
     if y is not None:
         from . import voice as V
         V.encode(y, out, 'aac', '256k', video=vtmp)

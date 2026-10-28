@@ -7,6 +7,7 @@ import type { Edl, Plan, ProjectRef, ProjectSummary, Revs, Segment, Timeline, Wo
 import { isInside, readJson, sha1, slashPath, statOrNull, stripBom, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
+import { formatList, playableByName, SOURCE_EXT } from './formats.js';
 import { History, type RevisionInfo } from './history.js';
 import { checkPlan, diffSummary, planKey, type Issue } from './plan.js';
 import type { SnapshotKind } from './history.js';
@@ -15,6 +16,8 @@ import type { SnapshotKind } from './history.js';
 export interface EditMeta {
   summary?: string;
   source?: string;
+  /** the editor tab that made the change (X-Reel-Client): its own echo is not an outside edit */
+  client?: string;
 }
 import type { SelfWrites } from './selfwrites.js';
 import {
@@ -30,7 +33,7 @@ import {
   type VersionsFile,
 } from './versions.js';
 
-export const VIDEO_EXT = ['.mp4', '.mov', '.m4v', '.mkv', '.webm', '.avi', '.mts'];
+export { VIDEO_EXT } from './formats.js';
 const SCAN_DEPTH = 4;
 const SKIP_DIRS = new Set(['node_modules', '.git', '$recycle.bin', 'system volume information', 'exports', 'renders']);
 
@@ -42,6 +45,10 @@ export const FILES = {
   analysis: 'analysis.json',
   cut: 'cut.mp4',
   preview: 'renders/preview.mp4',
+  /** browser-playable copy of a source the browser cannot decode (made by the analysis) */
+  webSource: 'source_web.mp4',
+  /** last failure of the analysis / first cut: {state, stage, error, detail, at} */
+  status: 'status.json',
 } as const;
 
 export const WATCHED = [FILES.plan, FILES.edl, FILES.words, FILES.timeline];
@@ -227,7 +234,7 @@ export class ProjectStore {
     try {
       const names = await fs.readdir(parent);
       const lower = new Map(names.map((n) => [n.toLowerCase(), n]));
-      for (const ext of VIDEO_EXT) {
+      for (const ext of SOURCE_EXT) {
         const hit = lower.get((stem + ext).toLowerCase());
         if (hit) {
           source = path.join(parent, hit);
@@ -294,7 +301,7 @@ export class ProjectStore {
     if (st.isDirectory()) {
       if (!/\.studio$/i.test(abs)) throw new HttpError(400, 'a project is a <stem>.studio folder; pass the video or that folder');
       dir = abs;
-    } else if (VIDEO_EXT.includes(path.extname(abs).toLowerCase())) {
+    } else if (SOURCE_EXT.includes(path.extname(abs).toLowerCase())) {
       const inside = /\.studio$/i.test(path.basename(path.dirname(abs)));
       if (inside) dir = path.dirname(abs);
       else {
@@ -304,7 +311,7 @@ export class ProjectStore {
     } else if (/\.studio$/i.test(path.basename(path.dirname(abs)))) {
       dir = path.dirname(abs);
     } else {
-      throw new HttpError(400, `not a video (${VIDEO_EXT.join(' ')}) or a .studio project folder: ${abs}`);
+      throw new HttpError(400, `not a video or audio file (${formatList(SOURCE_EXT)}) or a .studio project folder: ${abs}`);
     }
     const ref = await this.refFor(dir);
     if (video) ref.source = video;
@@ -385,7 +392,23 @@ export class ProjectStore {
     return { words: [], source: 'none' };
   }
 
-  async mediaUrls(ref: ProjectRef) {
+  /**
+   * The source as the browser should see it (filmstrip, live playback of edited pieces): the original when a browser
+   * plays it (H.264 / VP9 / AV1 8-bit SDR in MP4 / MOV / WebM, per the engine's probe), else the browser-playable copy
+   * the analysis made (source_web.mp4), else none - never a file the browser cannot decode.
+   */
+  private async sourceUrl(ref: ProjectRef, analysis: Record<string, unknown> | null): Promise<string | null> {
+    if (!ref.source) return null;
+    const st = await statOrNull(ref.source);
+    if (!st?.isFile()) return null;
+    const probe = (analysis?.probe ?? null) as { web?: boolean; audio_only?: boolean } | null;
+    if (probe?.audio_only) return null;
+    if (probe?.web === true || (probe?.web === undefined && playableByName(ref.source))) return `/media/${ref.id}/@source?v=${Math.round(st.mtimeMs)}`;
+    const proxy = await statOrNull(path.join(ref.dir, FILES.webSource));
+    return proxy?.isFile() ? `/media/${ref.id}/${FILES.webSource}?v=${Math.round(proxy.mtimeMs)}` : null;
+  }
+
+  async mediaUrls(ref: ProjectRef, analysis?: Record<string, unknown> | null) {
     const url = async (file: string, rel: string) => {
       const st = await statOrNull(file);
       return st?.isFile() ? `/media/${ref.id}/${rel}?v=${Math.round(st.mtimeMs)}` : null;
@@ -406,7 +429,7 @@ export class ProjectStore {
       cut: await url(path.join(ref.dir, FILES.cut), FILES.cut),
       preview: await url(path.join(ref.dir, FILES.preview), FILES.preview),
       final: await this.finalUrl(ref),
-      source: ref.source ? await url(ref.source, '@source') : null,
+      source: await this.sourceUrl(ref, analysis === undefined ? await this.readAnalysis(ref) : analysis),
       exports: exportsList,
     };
   }
@@ -422,16 +445,16 @@ export class ProjectStore {
   }
 
   async detail(ref: ProjectRef) {
-    const [plan, edl, timeline, words, analysis, media, hist, revs] = await Promise.all([
+    const [plan, edl, timeline, words, analysis, hist, revs] = await Promise.all([
       this.readPlan(ref),
       this.readEdl(ref),
       this.readTimeline(ref),
       this.readWords(ref),
       this.readAnalysis(ref),
-      this.mediaUrls(ref),
       this.history(ref).state(),
       this.revs(ref),
     ]);
+    const media = await this.mediaUrls(ref, analysis);
     return {
       id: ref.id,
       name: ref.stem,
@@ -478,7 +501,12 @@ export class ProjectStore {
     await writeFileAtomic(file, text);
   }
 
-  private async emit(ref: ProjectRef, changed: ProjectChange, source: 'api' | 'file', extra: { plan?: Plan | null; edl?: Edl | null; words?: Word[] | null } = {}) {
+  private async emit(
+    ref: ProjectRef,
+    changed: ProjectChange,
+    source: 'api' | 'file',
+    extra: { plan?: Plan | null; edl?: Edl | null; words?: Word[] | null; client?: string; origin?: string } = {},
+  ) {
     const revs = await this.revs(ref);
     const v = await this.versionsView(ref);
     this.bus.emit({
@@ -493,6 +521,8 @@ export class ProjectStore {
       ...(changed === 'versions' || changed === 'created' ? { versions: { active: v.active, items: v.versions } } : {}),
       edl: extra.edl,
       words: extra.words,
+      ...(extra.client ? { client: extra.client } : {}),
+      ...(extra.origin ? { origin: extra.origin } : {}),
     });
   }
 
@@ -540,7 +570,7 @@ export class ProjectStore {
    * Validate and save a plan: ids assigned, plan.json written atomically, a history revision recorded,
    * every editor notified.
    */
-  async savePlan(ref: ProjectRef, input: unknown, opts: { summary?: string; source?: string; baseRev?: number | null } = {}) {
+  async savePlan(ref: ProjectRef, input: unknown, opts: { summary?: string; source?: string; baseRev?: number | null; client?: string } = {}) {
     return this.withLock(ref, async () => {
       await this.checkPlanBase(ref, opts.baseRev);
       const catalog = await this.catalog.get().catch(() => null);
@@ -549,13 +579,13 @@ export class ProjectStore {
       const plan = chk.plan;
       const prevRaw = await this.readRawPlan(ref).catch(() => undefined);
       const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog, ids: 'derived' }).plan;
-      const rev = await this.commitPlan(ref, plan, { summary: opts.summary ?? diffSummary(prev, plan), source: opts.source ?? 'api', initial: prev });
+      const rev = await this.commitPlan(ref, plan, { summary: opts.summary ?? diffSummary(prev, plan), source: opts.source ?? 'api', initial: prev, client: opts.client });
       return { plan, rev: rev?.rev ?? (await this.history(ref).state()).cursor, warnings: chk.warnings };
     });
   }
 
   /** Write + record + broadcast (caller holds the lock). */
-  private async commitPlan(ref: ProjectRef, plan: Plan, meta: { summary: string; source: string; initial?: Plan | null }): Promise<RevisionInfo | null> {
+  private async commitPlan(ref: ProjectRef, plan: Plan, meta: { summary: string; source: string; initial?: Plan | null; client?: string }): Promise<RevisionInfo | null> {
     await fs.mkdir(ref.dir, { recursive: true });
     const versions = await this.ensureVersions(ref);
     const text = toJsonText(plan);
@@ -563,8 +593,9 @@ export class ProjectStore {
     const current = await fs.readFile(file, 'utf8').catch(() => null);
     if (current !== text) await this.writeOwn(file, text);
     await this.writeVersionPlan(ref, versions, text);
-    const rev = await this.history(ref).record(plan, { ...meta, version: versions.active });
-    await this.emit(ref, 'plan', 'api', { plan });
+    const { client, ...rec } = meta;
+    const rev = await this.history(ref).record(plan, { ...rec, version: versions.active });
+    await this.emit(ref, 'plan', 'api', { plan, client, origin: meta.source });
     return rev;
   }
 
@@ -633,8 +664,8 @@ export class ProjectStore {
   }
 
   private async writeVersions(ref: ProjectRef, v: VersionsFile): Promise<void> {
-    const { active, items } = v;
-    await writeFileAtomic(path.join(ref.dir, VERSIONS_FILE), toJsonText({ active, items }));
+    const { active, items, retired } = v;
+    await writeFileAtomic(path.join(ref.dir, VERSIONS_FILE), toJsonText({ active, items, ...(retired?.length ? { retired } : {}) }));
   }
 
   /** Persist the virtual version (caller holds the lock): versions/a.json from plan.json + versions.json. */
@@ -675,7 +706,7 @@ export class ProjectStore {
           : await fs.readFile(path.join(ref.dir, versionPlanRel(from)), 'utf8').catch(() => {
               throw new HttpError(409, `versions/${from}.json is missing`);
             });
-      const id = nextVersionId(v.items);
+      const id = nextVersionId([...v.items, ...(v.retired ?? []).map((r) => ({ id: r }))]);
       const now = new Date().toISOString();
       const item: VersionItem = { id, name: cleanName(opts.name) ?? defaultVersionName(id), created: now, updated: now, final: null, thumb: null };
       await writeFileAtomic(path.join(ref.dir, versionPlanRel(id)), text);
@@ -722,20 +753,59 @@ export class ProjectStore {
     return { active: vid, plan: await this.readPlan(ref), rev: (await this.history(ref).state()).cursor };
   }
 
-  /** Delete a version (never the last one). Deleting the active one switches to the first remaining. Its final video is kept. */
+  /** Is versions/<id>.json a readable plan? (a broken version is never made active) */
+  private async versionPlanOk(ref: ProjectRef, id: string): Promise<boolean> {
+    const raw = await readJson(path.join(ref.dir, versionPlanRel(id))).catch(() => undefined);
+    return raw !== undefined && !!checkPlan(raw, { catalog: this.catalog.peek(), ids: 'derived' }).plan;
+  }
+
+  /**
+   * Delete any version, broken ones included (missing or invalid plan file). Deleting the active one switches to the
+   * first other version with a readable plan. Deleting the only one starts the project over: a new, empty version
+   * becomes active (the cut, transcript and history stay; to remove everything, delete the project). Final videos
+   * are kept; a deleted id is never reused, so its final is never attributed to another version.
+   */
   async deleteVersion(ref: ProjectRef, vid: string) {
     return this.withLock(ref, async () => {
       const v = await this.ensureVersions(ref);
-      this.versionItem(v, vid);
-      if (v.items.length === 1) throw new HttpError(409, 'a project keeps at least one version');
-      if (vid === v.active) await this.activateLocked(ref, v.items.find((i) => i.id !== vid)!.id);
-      const after = (await readVersionsFile(ref.dir))!;
-      after.items = after.items.filter((i) => i.id !== vid);
-      await this.writeVersions(ref, after);
+      const item = this.versionItem(v, vid);
+      const retired = [...new Set([...(v.retired ?? []), vid])];
+      let reset = false;
+      if (v.items.length === 1) {
+        const id = nextVersionId([...v.items, ...retired.map((r) => ({ id: r }))]);
+        const now = new Date().toISOString();
+        const fresh: VersionItem = { id, name: defaultVersionName(id), created: now, updated: now, final: null, thumb: null };
+        // the edit being dropped is the history's baseline, so undo can still bring it back
+        const prevRaw = await this.readRawPlan(ref).catch(() => undefined);
+        const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog: this.catalog.peek(), ids: 'derived' }).plan;
+        await writeFileAtomic(path.join(ref.dir, versionPlanRel(id)), toJsonText(emptyPlan()));
+        await this.writeVersions(ref, { active: id, items: [fresh], retired });
+        await this.commitPlan(ref, emptyPlan(), { summary: `deleted ${item.name}: started over with an empty edit`, source: 'version', initial: prev });
+        reset = true;
+      } else {
+        if (vid === v.active) {
+          const others = v.items.filter((i) => i.id !== vid);
+          let target: VersionItem | undefined;
+          for (const o of others) if (await this.versionPlanOk(ref, o.id)) {
+            target = o;
+            break;
+          }
+          if (!target) {
+            // every other version is broken too: the first one is repaired with an empty plan
+            target = others[0]!;
+            await writeFileAtomic(path.join(ref.dir, versionPlanRel(target.id)), toJsonText(emptyPlan()));
+          }
+          await this.activateLocked(ref, target.id);
+        }
+        const after = (await readVersionsFile(ref.dir)) ?? { active: v.active, items: v.items };
+        after.items = after.items.filter((i) => i.id !== vid);
+        if (!after.items.some((i) => i.id === after.active)) after.active = after.items[0]!.id;
+        await this.writeVersions(ref, { ...after, retired });
+      }
       await fs.rm(path.join(ref.dir, versionPlanRel(vid)), { force: true });
       await fs.rm(path.join(ref.dir, versionThumbRel(vid)), { force: true });
       await this.emit(ref, 'versions', 'api', { plan: await this.readPlan(ref).catch(() => null) });
-      return this.versionsView(ref);
+      return { ...(await this.versionsView(ref)), deleted: vid, reset };
     });
   }
 
@@ -855,7 +925,7 @@ export class ProjectStore {
       await fs.mkdir(ref.dir, { recursive: true });
       await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(merged));
       await this.recordFile(ref, 'edl', merged, prev, meta);
-      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: merged });
+      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: merged, client: meta.client, origin: meta.source });
       return merged;
     });
   }
@@ -869,7 +939,7 @@ export class ProjectStore {
       const prevWords = (await this.readWords(ref)).words;
       await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(words));
       await this.recordFile(ref, 'words', words, prevWords, meta);
-      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words });
+      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, client: meta.client, origin: meta.source });
       return words;
     });
   }
@@ -935,6 +1005,29 @@ export class ProjectStore {
 
   knownRefs(): ProjectRef[] {
     return [...this.refs.values()];
+  }
+
+  /** A project was moved to the trash: drop everything held for it (the registry entry too). */
+  async forget(ref: ProjectRef): Promise<void> {
+    this.refs.delete(ref.id);
+    this.histories.delete(ref.id);
+    this.locks.delete(ref.id);
+    await this.loadExtra();
+    const key = normPath(ref.dir);
+    const hit = [...this.extra].find((d) => normPath(d) === key);
+    if (hit) {
+      this.extra.delete(hit);
+      await writeFileAtomic(this.registryFile, toJsonText([...this.extra])).catch(() => undefined);
+    }
+    this.lastScan = 0;
+  }
+
+  /** A project came back from the trash: list it again (outside the media roots it is registered). */
+  async restored(dir: string): Promise<ProjectRef> {
+    await this.remember(path.resolve(dir));
+    const ref = await this.refFor(dir);
+    this.lastScan = 0;
+    return ref;
   }
 }
 

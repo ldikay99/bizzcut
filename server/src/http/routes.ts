@@ -4,6 +4,7 @@ import { HttpError } from '../types.js';
 import { resolveMediaPath, sendFile } from './media.js';
 import { idParams, obj, S } from './schemas.js';
 import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
+import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +30,7 @@ const IF_MATCH = 'Optimistic save: send the revision you read as `If-Match: "<re
 const planBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'plan') as number | null | undefined;
 const fileBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'file') as string | null | undefined;
 /** optional `X-Reel-Summary` (URI-encoded, e.g. "Moved Hook title to 1.20 s") and `X-Reel-Source` (editor) */
-const editMeta = (req: FastifyRequest): { summary?: string; source?: string } => {
+const editMeta = (req: FastifyRequest): { summary?: string; source?: string; client?: string } => {
   const h = (k: string) => {
     const v = req.headers[k];
     return typeof v === 'string' ? v : undefined;
@@ -42,7 +43,10 @@ const editMeta = (req: FastifyRequest): { summary?: string; source?: string } =>
   }
   const src = h('x-reel-source');
   const source = src && /^[a-z][a-z0-9_-]{0,20}$/i.test(src) ? src.toLowerCase() : undefined;
-  return { summary: summary || undefined, source };
+  // `X-Reel-Client`: the editor tab that saves; the change event carries it back so that tab skips its own echo
+  const cl = h('x-reel-client');
+  const client = cl && /^[A-Za-z0-9_-]{4,64}$/.test(cl) ? cl : undefined;
+  return { summary: summary || undefined, source, client };
 };
 const withoutBase = (body: unknown) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
@@ -104,6 +108,56 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     (req) => studio.catalog.get(Q(req).refresh === '1'),
   );
+
+  const fxThumbIndex = obj({
+    ready: { type: 'boolean' },
+    running: { type: 'boolean' },
+    pending: { type: 'number', description: 'loops still to make' },
+    progress: { type: ['object', 'null'] },
+    w: { type: ['number', 'null'] },
+    h: { type: ['number', 'null'] },
+    fps: { type: ['number', 'null'] },
+    sample: { type: ['string', 'null'] },
+    entries: { type: 'object', description: 'key ("fx" or "fx__preset") -> {url}' },
+    failed: { type: 'array', items: { type: 'string' } },
+    error: { type: ['string', 'null'] },
+  });
+  def(
+    {
+      method: 'GET',
+      url: '/api/fx-thumbs',
+      summary: 'Looping effect previews (index)',
+      description: 'Short muted MP4 loops of every effect (and of the presets the editor asked for), rendered by the engine in the background while no other job runs.',
+      tags: ['catalog'],
+      operationId: 'getFxThumbs',
+      responses: { 200: fxThumbIndex },
+    },
+    () => studio.fxThumbs.index(),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/fx-thumbs/want',
+      summary: 'Ask for effect / preset loops',
+      description: 'Keys the editor cannot draw live ("fx" or "fx__presetId"); missing ones are generated next, below normal priority, when no other job runs.',
+      tags: ['catalog'],
+      operationId: 'wantFxThumbs',
+      body: obj({ keys: { type: 'array', items: { type: 'string' }, maxItems: 2000 }, project: { type: 'string' } }, ['keys']),
+      responses: { 200: fxThumbIndex },
+    },
+    (req) => studio.fxThumbs.addWant(B(req).keys, B(req).project),
+  );
+  def(
+    {
+      method: ['GET', 'HEAD'],
+      url: '/api/fx-thumbs/file/:sub/:name',
+      summary: 'One effect loop (MP4)',
+      tags: ['catalog'],
+      operationId: 'getFxThumbFile',
+      params: { type: 'object', properties: { sub: { type: 'string' }, name: { type: 'string' } }, required: ['sub', 'name'] },
+    },
+    (req, reply) => sendFile(req, reply, studio.fxThumbs.file(P(req).sub!, P(req).name!), 'public, max-age=86400'),
+  );
   def(
     { method: 'GET', url: '/api/export/presets', summary: 'Export presets', tags: ['export'], operationId: 'listExportPresets', responses: { 200: { type: 'array' } } },
     () => studio.exportPresets(),
@@ -132,10 +186,89 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     () => listVideos(studio),
   );
 
+  def(
+    {
+      method: 'GET',
+      url: '/api/formats',
+      summary: 'File types the editor accepts',
+      description: 'project: videos and audio files a project can start from (audio becomes a voice-over on a generated background); asset: files a project can hold.',
+      tags: ['uploads'],
+      operationId: 'listFormats',
+      responses: { 200: obj({ video: { type: 'array' }, audio: { type: 'array' }, image: { type: 'array' }, project: { type: 'array' }, asset: { type: 'array' } }) },
+    },
+    () => ({ video: VIDEO_EXT, audio: AUDIO_EXT, image: IMAGE_EXT, project: SOURCE_EXT, asset: [...ASSET_EXT] }),
+  );
+
   // ---------- projects ----------
   def(
-    { method: 'GET', url: '/api/projects', summary: 'List projects', tags: ['projects'], operationId: 'listProjects', responses: { 200: { type: 'array', items: S.projectSummary } } },
+    {
+      method: 'GET',
+      url: '/api/projects',
+      summary: 'List projects',
+      description: 'Each with `state`: ready | processing (analysis or first cut running, `job`) | failed (`error`: the reason in plain words) | incomplete.',
+      tags: ['projects'],
+      operationId: 'listProjects',
+      responses: { 200: { type: 'array', items: S.projectSummary } },
+    },
     () => studio.listProjects(),
+  );
+  const truthy = (v: unknown) => v === true || v === 1 || v === '1' || v === 'true';
+  def(
+    {
+      method: 'DELETE',
+      url: '/api/projects/:id',
+      summary: 'Delete a project (to the trash, restorable for 14 days)',
+      description:
+        'Cancels the jobs of the project and moves its .studio folder to the trash in the server state dir. Options (JSON body or query): ' +
+        '`deleteSource` also moves the source video - only when it was uploaded to the server (inside the uploads folder); a file of yours elsewhere is never touched. ' +
+        '`deleteFinals` also moves the rendered finals (<name>_<V>_FINAL.mp4) and exports. All or nothing: a file in use (409) leaves everything in place.',
+      tags: ['projects'],
+      operationId: 'deleteProject',
+      params: idParams,
+      query: obj({ deleteSource: { type: 'string' }, deleteFinals: { type: 'string' } }),
+      responses: { 200: obj({ deleted: { type: 'string' }, trashId: { type: 'string' }, name: { type: 'string' }, items: { type: 'array' } }) },
+    },
+    (req) => {
+      const b = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const q = Q(req);
+      return studio.deleteProject(P(req).id!, { deleteSource: truthy(b.deleteSource ?? q.deleteSource), deleteFinals: truthy(b.deleteFinals ?? q.deleteFinals) });
+    },
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/delete-preview',
+      summary: 'What deleting the project would remove: folder, source (and whether it may be deleted), finals and exports',
+      tags: ['projects'],
+      operationId: 'deletePreview',
+      params: idParams,
+    },
+    (req) => studio.deletePreview(P(req).id!),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/retry',
+      summary: 'Run the analysis and the first cut again (a failed or unfinished project)',
+      tags: ['projects'],
+      operationId: 'retryProject',
+      params: idParams,
+      responses: { 202: obj({ id: { type: 'string' }, job: S.job }) },
+    },
+    async (req, reply) => reply.code(202).send(await studio.retryProject(P(req).id!)),
+  );
+  const trashParams = { type: 'object', properties: { trashId: { type: 'string', description: 'trash entry id (t-...) or a project id (its newest entry)' } }, required: ['trashId'] };
+  def(
+    { method: 'GET', url: '/api/trash', summary: 'Recently deleted projects (purged 14 days after deletion)', tags: ['projects'], operationId: 'listTrash', responses: { 200: { type: 'array' } } },
+    () => studio.listTrash(),
+  );
+  def(
+    { method: 'POST', url: '/api/trash/:trashId/restore', summary: 'Restore a deleted project (everything goes back where it was)', tags: ['projects'], operationId: 'restoreProject', params: trashParams },
+    (req) => studio.restoreProject(P(req).trashId!),
+  );
+  def(
+    { method: 'DELETE', url: '/api/trash/:trashId', summary: 'Delete a trash entry for good', tags: ['projects'], operationId: 'purgeTrash', params: trashParams },
+    (req) => studio.purgeTrash(P(req).trashId!),
   );
   def(
     {
@@ -194,7 +327,10 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       body: S.plan,
       responses: { 200: obj({ plan: S.plan, rev: { type: ['number', 'null'] }, warnings: { type: 'array' } }), ...conflictRes },
     },
-    (req) => studio.setPlan(P(req).id!, withoutBase(req.body), editMeta(req).summary, planBase(req), editMeta(req).source),
+    (req) => {
+      const m = editMeta(req);
+      return studio.setPlan(P(req).id!, withoutBase(req.body), m.summary, planBase(req), m.source, m.client);
+    },
   );
   def(
     {
@@ -394,7 +530,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     {
       method: 'DELETE',
       url: '/api/projects/:id/versions/:vid',
-      summary: 'Delete a version (not the last one; deleting the active one switches to another). Its final video is kept.',
+      summary: 'Delete a version, broken ones included. The active one: another becomes active. The only one: the project starts over with an empty edit (cut and transcript stay). Final videos are kept.',
       tags: ['versions'],
       operationId: 'deleteVersion',
       params: versionParams,
@@ -677,7 +813,7 @@ async function listVideos(studio: Studio) {
       const full = path.join(dir, e.name);
       if (e.isDirectory()) {
         if (depth < 3 && !e.name.startsWith('.') && !/\.studio$/i.test(e.name) && e.name !== 'exports' && e.name !== 'node_modules') await walk(full, depth + 1);
-      } else if (VIDEO_EXT.includes(path.extname(e.name).toLowerCase()) && !/_editado_FINAL\./i.test(e.name)) {
+      } else if (VIDEO_EXT.includes(path.extname(e.name).toLowerCase()) && !/_(editado|[A-Z0-9]{1,4})_FINAL\./i.test(e.name) && !/\.(rendering|part)\.\w+$/i.test(e.name)) {
         const st = await fs.stat(full).catch(() => null);
         const key = path.join(dir, path.basename(e.name, path.extname(e.name))).toLowerCase();
         out.push({ path: full, name: e.name, size: st?.size ?? 0, project: projects.get(key) ?? null });

@@ -1,4 +1,4 @@
-import { createReadStream, promises as fs } from 'node:fs';
+import { createReadStream, promises as fs, type ReadStream } from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ProjectRef } from '../types.js';
@@ -14,7 +14,21 @@ export const MIME: Record<string, string> = {
   '.mkv': 'video/x-matroska',
   '.avi': 'video/x-msvideo',
   '.mts': 'video/mp2t',
+  '.m2ts': 'video/mp2t',
   '.ts': 'video/mp2t',
+  '.3gp': 'video/3gpp',
+  '.3g2': 'video/3gpp2',
+  '.flv': 'video/x-flv',
+  '.wmv': 'video/x-ms-wmv',
+  '.asf': 'video/x-ms-asf',
+  '.mpg': 'video/mpeg',
+  '.mpeg': 'video/mpeg',
+  '.ogv': 'video/ogg',
+  '.mxf': 'application/mxf',
+  '.wma': 'audio/x-ms-wma',
+  '.aif': 'audio/aiff',
+  '.aiff': 'audio/aiff',
+  '.oga': 'audio/ogg',
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.aac': 'audio/aac',
@@ -46,6 +60,28 @@ export const MIME: Record<string, string> = {
   '.vtt': 'text/vtt; charset=utf-8',
   '.cube': 'text/plain; charset=utf-8',
 };
+
+/** Files being streamed right now (video elements keep long range requests open). */
+const open = new Set<ReadStream>();
+
+function track(s: ReadStream): ReadStream {
+  open.add(s);
+  s.once('close', () => open.delete(s));
+  return s;
+}
+
+/** Stop streaming every file inside `dir` (Windows cannot move a folder while one of its files is open). */
+export function closeStreamsUnder(dir: string): number {
+  let n = 0;
+  for (const s of open) {
+    if (isInside(dir, String(s.path))) {
+      s.destroy();
+      open.delete(s);
+      n++;
+    }
+  }
+  return n;
+}
 
 export function mimeFor(file: string): string {
   return MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
@@ -137,9 +173,9 @@ export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: s
     reply.header('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
     reply.header('Content-Length', String(len));
     if (head) return reply.send();
-    return reply.send(createReadStream(file, { start: range.start, end: range.end }));
+    return reply.send(track(createReadStream(file, { start: range.start, end: range.end })));
   }
   reply.header('Content-Length', String(size));
   if (head) return reply.send();
-  return reply.send(size === 0 ? '' : createReadStream(file));
+  return reply.send(size === 0 ? '' : track(createReadStream(file)));
 }

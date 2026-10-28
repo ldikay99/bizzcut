@@ -11,12 +11,13 @@ Commands (each also works on its own: python -m studio.<command> --help)
   sfx      --demo out.wav     audition the sound library
   track    <video>            person matte + face (normally automatic during render)
   hw       [--force]          measure this machine (workers, encoder, matting speed)
+  thumbs   [--sample <cut>]   looping previews of every effect for the editor (cached per machine, incremental)
 
 Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --still -> render
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'track', 'hw', 'doctor', 'preview_assets']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs']
 
 
 def doctor():

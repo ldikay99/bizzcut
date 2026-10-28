@@ -37,11 +37,24 @@ function SaveBadge() {
 
 function Connection() {
   const [st, setSt] = useState<ConnectionState>(api().events.state());
+  // a socket that is (re)connecting is not an outage: only a few seconds without it count as disconnected
+  const [down, setDown] = useState(false);
   useEffect(() => api().events.onState(setSt), []);
+  const open = st === 'open';
+  useEffect(() => {
+    if (open) {
+      setDown(false);
+      return;
+    }
+    const t = window.setTimeout(() => setDown(true), 2500);
+    return () => window.clearTimeout(t);
+  }, [open]);
   if (MOCK) return <span className="badge badge-warn" title="VITE_MOCK=1: in-browser mock API">mock</span>;
+  const shown = st === 'open' ? 'open' : down ? 'closed' : 'connecting';
+  const title = shown === 'open' ? 'Live: changes from files / AI appear here' : shown === 'closed' ? 'Live updates paused: reconnecting to the server…' : 'Connecting…';
   return (
-    <span className={`conn conn-${st}`} title={st === 'open' ? 'Live: changes from files / AI appear here' : 'Reconnecting to the server…'}>
-      {st === 'open' ? <Wifi size={14} /> : <WifiOff size={14} />}
+    <span className={`conn conn-${shown}`} title={title}>
+      {shown === 'closed' ? <WifiOff size={14} /> : <Wifi size={14} />}
     </span>
   );
 }

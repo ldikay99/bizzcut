@@ -19,11 +19,14 @@ export class ProjectWatcher {
   private timers = new Map<string, NodeJS.Timeout>();
   private interval: NodeJS.Timeout | null = null;
   private off: (() => void) | null = null;
+  private offRemoval: (() => void) | null = null;
 
   constructor(private studio: Studio) {}
 
   start(): void {
     this.sync();
+    // a project moving to the trash: let go of its folder first (Windows cannot move a watched folder)
+    this.offRemoval = this.studio.onProjectRemoval((dir) => this.remove(dir));
     this.off = this.studio.bus.on((e) => {
       if (e.type === 'project' && e.changed === 'created') this.sync();
     });
@@ -72,12 +75,21 @@ export class ProjectWatcher {
     this.watchers.set(key, { w, ready: new Promise<void>((r) => w.once('ready', () => r())) });
   }
 
+  async remove(dir: string): Promise<void> {
+    const key = normPath(dir);
+    const x = this.watchers.get(key);
+    if (!x) return;
+    this.watchers.delete(key);
+    await x.w.close().catch(() => undefined);
+  }
+
   async ready(): Promise<void> {
     await Promise.all([...this.watchers.values()].map((x) => x.ready));
   }
 
   async close(): Promise<void> {
     this.off?.();
+    this.offRemoval?.();
     if (this.interval) clearInterval(this.interval);
     this.timers.forEach((t) => clearTimeout(t));
     await Promise.all([...this.watchers.values()].map((x) => x.w.close()));

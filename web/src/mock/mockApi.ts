@@ -271,6 +271,7 @@ export function createMockApi(): Api {
     return job;
   }
 
+  const trash = new Map<string, ReturnType<typeof need>>();
   const api: Api = {
     mock: true,
     async health() {
@@ -298,6 +299,37 @@ export function createMockApi(): Api {
         return { id, project: id };
       });
       return { id, job };
+    },
+    async deletePreview(id) {
+      const p = need(id);
+      return { project: { name: p.name, folder: `${p.name}.studio`, size: 0 }, source: { name: p.source.split(/[\/]/).pop() ?? p.source, size: 0, deletable: false, reason: 'mock' }, finals: [], activeJobs: [] };
+    },
+    async deleteProject(id) {
+      const p = need(id);
+      const trashId = `t-${Date.now().toString(36)}-000000`;
+      trash.set(trashId, p);
+      projects.delete(id);
+      persist();
+      return { trashId, name: p.name };
+    },
+    async retryProject() {
+      return { job: null };
+    },
+    async listTrash() {
+      return [...trash.entries()].map(([trashId, p]) => ({
+        trashId, projectId: p.id, name: p.name, deletedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), size: 0, items: [],
+      }));
+    },
+    async restoreProject(trashId) {
+      const p = trash.get(trashId) ?? [...trash.values()].find((x) => x.id === trashId);
+      if (!p) throw new Error('not in the trash');
+      for (const [k, v] of trash) if (v === p) trash.delete(k);
+      projects.set(p.id, p);
+      persist();
+      return { id: p.id, name: p.name };
+    },
+    async purgeTrash(trashId) {
+      trash.delete(trashId);
     },
     async getProject(id) {
       await sleep(80);
@@ -473,12 +505,23 @@ export function createMockApi(): Api {
     },
     async deleteVersion(id, v) {
       await sleep(80);
-      const vs = ensureVersions(need(id));
-      if (vs.active === v) throw new Error('switch to another version before deleting this one');
-      if (vs.items.length <= 1) throw new Error('a project keeps at least one version');
-      vs.items = vs.items.filter((x) => x.id !== v);
+      const p = need(id);
+      const vs = ensureVersions(p);
+      const others = vs.items.filter((x) => x.id !== v);
+      if (!others.length) {
+        p.plan = { ...clone(p.plan), effects: [] };
+        vs.plans[v] = clone(p.plan);
+        persist();
+        return { reset: true };
+      }
+      if (vs.active === v) {
+        vs.active = others[0].id;
+        p.plan = clone(vs.plans[vs.active] ?? p.plan);
+      }
+      vs.items = others;
       delete vs.plans[v];
       persist();
+      return { reset: false };
     },
     async activateVersion(id, v) {
       await sleep(150);

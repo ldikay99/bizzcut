@@ -1,11 +1,13 @@
 // A virtualised grid of live effect thumbnails in sections (Styles panel, Effects library). Only the rows on screen
 // are mounted; every thumbnail is drawn by the shared renderer in preview/thumbs.ts (one WebGL context, one loop).
+// Effects the live renderer can't draw faithfully play the engine's own loop of the effect (fxLoops.ts) instead.
 import type { ReactNode } from 'react';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Clip, EffectSpec, Word } from '../../api/types';
 import type { ThumbOptions } from '../../preview/thumbs';
-import { thumbDrawable, thumbSpec, thumbs } from '../../preview/thumbs';
+import { thumbLive, thumbSpec, thumbs } from '../../preview/thumbs';
 import { playback } from '../../state/playback';
+import { useLoop } from './fxLoops';
 
 export interface GridItem {
   key: string;
@@ -13,6 +15,8 @@ export interface GridItem {
   /** the clip this card draws */
   styled: Clip;
   spec: EffectSpec | undefined;
+  /** engine loop of this card when it can't be drawn live: "fx" or "fx__presetId" */
+  loopKey?: string;
   selected?: boolean;
   title?: string;
   onClick?: () => void;
@@ -165,8 +169,9 @@ function sigOf(c: Clip, words: Word[], opts: ThumbOptions): string {
 
 const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: { item: GridItem; words: Word[]; opts: ThumbOptions; w: number; h: number; pw: number; ph: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const drawable = useMemo(() => thumbDrawable(item.styled), [item.styled]);
+  const drawable = useMemo(() => thumbLive(item.styled), [item.styled]);
   const [failed, setFailed] = useState(false);
+  const loop = useLoop(item.loopKey, !drawable || failed);
   const sig = sigOf(item.styled, words, opts);
   // redraw only when what it draws changes
   const ts = useMemo(() => thumbSpec(item.styled, item.spec, words, opts), [sig]);
@@ -185,6 +190,8 @@ const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: {
   }, [ts]);
 
   const live = drawable && !failed;
+  // the engine loops are 9:16: they fill scene-shaped cards and sit letterboxed in the square-ish overlay cards
+  const fit = Math.abs(h / Math.max(1, w) - 16 / 9) < 0.2 ? 'cover' : 'contain';
   return (
     <div
       className={`style-card ${item.selected ? 'selected' : ''}`}
@@ -201,7 +208,15 @@ const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: {
         aria-pressed={item.onClick ? !!item.selected : undefined}
       >
         <span className="style-thumb" style={{ height: h }}>
-          {live ? <canvas key={`${pw}x${ph}`} ref={ref} width={pw} height={ph} /> : <Placeholder label={item.label} />}
+          {live ? (
+            <canvas key={`${pw}x${ph}`} ref={ref} width={pw} height={ph} />
+          ) : loop.kind === 'ready' ? (
+            <LoopVideo url={loop.url} fit={fit} />
+          ) : loop.kind === 'waiting' ? (
+            <Generating label={item.label} />
+          ) : (
+            <Placeholder label={item.label} />
+          )}
           {item.selected && (
             <span className="style-check" aria-hidden>
               <svg viewBox="0 0 16 16" width="12" height="12">
@@ -216,6 +231,76 @@ const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: {
     </div>
   );
 });
+
+/** the engine's loop of the effect: muted, looping, playing only while on screen (and held while the player plays) */
+function LoopVideo({ url, fit }: { url: string; fit: 'cover' | 'contain' }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    setShown(false);
+    v.src = url; // set here (not as a prop): the cleanup below detaches it to free the decoder
+    let visible = false;
+    let playing = false;
+    let shownOnce = false;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sync = () => {
+      if (visible && !playing && !reduced && !document.hidden) void v.play().catch(() => undefined);
+      else v.pause();
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = !!e?.isIntersecting;
+        sync();
+      },
+      { rootMargin: '40px' },
+    );
+    io.observe(v);
+    const offPlayback = playback.onState((st) => {
+      playing = st.playing;
+      sync();
+    });
+    const onLoaded = () => {
+      // start mid-loop (like the live cards) so the card shows the effect at once, not the plain first frame;
+      // a still card (reduced motion) holds the effect at its fullest
+      if (!shownOnce && v.duration) v.currentTime = v.duration * (reduced ? 0.6 : 0.45);
+      shownOnce = true;
+      setShown(true);
+    };
+    v.addEventListener('loadeddata', onLoaded);
+    if (v.readyState >= 2) onLoaded(); // decoded before this effect ran (cached file)
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      io.disconnect();
+      offPlayback();
+      v.removeEventListener('loadeddata', onLoaded);
+      document.removeEventListener('visibilitychange', sync);
+      v.pause();
+      // hand the decoder back at once (many cards scroll past)
+      v.removeAttribute('src');
+      v.load();
+    };
+  }, [url]);
+  return (
+    <span className={`style-loop ${fit} ${shown ? 'on' : ''}`}>
+      <video ref={ref} muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback aria-hidden tabIndex={-1} />
+    </span>
+  );
+}
+
+/** the loop of this effect is being rendered by the engine (in the background, when no other job runs) */
+function Generating({ label }: { label: string }) {
+  return (
+    <span className="style-gen" role="img" aria-label={`${label}: preparing its preview`}>
+      <svg className="style-gen-ring" viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.4" />
+        <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+      <span className="style-ph-note">preparing preview</span>
+    </span>
+  );
+}
 
 function Placeholder({ label }: { label: string }) {
   return (

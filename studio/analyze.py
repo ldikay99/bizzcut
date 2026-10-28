@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .common import CPUS, FONTS, emit, load_json, probe, run, save_json, signature, workdir
+from .common import CPUS, FONTS, MediaError, emit, load_json, probe, run, save_json, signature, source_filters, tonemap_chain, workdir
 
 SILENCE_DB, SILENCE_MIN = -35, 0.3
 MOTION_BIN = 0.25          # seconds per motion sample
@@ -148,17 +148,38 @@ def detect_silences(wav, dur):
 
 
 # ---------- video: ONE decode pass for motion, cuts and review frames ----------
-def video_pass(video, info, frames_dir):
+PROXY = 'source_web.mp4'     # browser-playable copy of a source the browser cannot play (HEVC, ProRes, MKV, AVI, HDR...)
+PROXY_SHORT = 540           # short side: sharp enough for the player while a cut is rebuilt, light to decode
+
+
+def video_pass(video, info, frames_dir, proxy=None):
     """Decodes the video once: 90-px grey frames at full rate (motion + hard cuts) are piped back, and
-    2 fps 240-px JPEGs (review sheets) are written to frames_dir. Returns per-frame diffs and the effective fps."""
+    2 fps 240-px JPEGs (review sheets) are written to frames_dir. With `proxy`, the same decode also writes a small
+    browser-playable H.264 + AAC copy with the source's own timestamps (the editor's filmstrip, and the player while a
+    cut is being rebuilt). Returns per-frame diffs."""
     portrait = info['w'] <= info['h']
     gw, gh = (90, 160) if portrait else (160, 90)
     frames_dir.mkdir(parents=True, exist_ok=True)
     for f in frames_dir.glob('f_*.jpg'): f.unlink()
-    fc = f"[0:v]split[a][b];[a]scale={gw}:{gh},format=gray[g];[b]fps=2,scale={'240:-2' if portrait else '-2:240'}[s]"
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', str(video), '-an', '-filter_complex', fc,
-                          '-map', '[g]', '-f', 'rawvideo', 'pipe:1', '-map', '[s]', '-q:v', '5', str(frames_dir / 'f_%06d.jpg')],
-                         stdout=subprocess.PIPE, bufsize=0)
+    pre = source_filters(info, tonemap=False)                # deinterlace, square pixels, even size (rotation: by ffmpeg)
+    tm = (',' + tonemap_chain(info)) if info.get('hdr') else ''   # HDR -> SDR on the small copies only (cheap)
+    n_out = 3 if proxy else 2
+    fc = (f"[0:v]{pre},split={n_out}[a][b]{'[c]' if proxy else ''};[a]scale={gw}:{gh},format=gray[g];"
+          f"[b]fps=2,scale={'240:-2' if portrait else '-2:240'}{tm}[s]")
+    cmd = ['ffmpeg', '-v', 'error', '-i', str(video), '-an', '-filter_complex', fc, '-map', '[g]', '-fps_mode', 'passthrough', '-f', 'rawvideo',
+           'pipe:1', '-map', '[s]', '-q:v', '5', str(frames_dir / 'f_%06d.jpg')]
+    tmp = None
+    if proxy:
+        s = f"'trunc(min({PROXY_SHORT},i{'w' if portrait else 'h'})/2)*2'"         # never upscaled
+        size = f'w={s}:h=-2' if portrait else f'w=-2:h={s}'
+        cmd[cmd.index('-filter_complex') + 1] = fc + f";[c]scale={size}{tm},format=yuv420p[p]"
+        tmp = Path(proxy).with_name('.' + Path(proxy).name + '.tmp.mp4')
+        cmd += ['-map', '[p]', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '28',
+                '-g', str(max(1, int(round(info['fps'])))), '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+                '-movflags', '+faststart', '-y', str(tmp)]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+    errs = []
+    threading.Thread(target=lambda: errs.append(p.stderr.read()), daemon=True).start()
     n = gw * gh; buf = bytearray(n); mv = memoryview(buf); prev = None; diffs = []
     while True:
         got = 0
@@ -169,7 +190,13 @@ def video_pass(video, info, frames_dir):
         if got < n: break
         cur = np.frombuffer(buf, np.uint8).astype(np.int16)
         diffs.append(0.0 if prev is None else float(np.abs(cur - prev).mean())); prev = cur
-    p.wait()
+    code = p.wait()
+    if code != 0 and not diffs:
+        err = (errs[0] if errs else b'').decode(errors='replace').strip().splitlines()[-1:] or ['']
+        raise MediaError(f'The video track of {Path(video).name} could not be decoded ({err[0][:160]}).')
+    if tmp:
+        if code == 0 and tmp.exists() and tmp.stat().st_size > 0: tmp.replace(proxy)
+        else: tmp.unlink(missing_ok=True)
     return diffs
 
 
@@ -364,11 +391,18 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
         tr, ws = transcribe(wav, model, lang, beam, device, batched, log, lambda f, m: progress(5 + 85 * f, m)); save_json(wd / 'transcript.json', tr); save_json(wd / 'words.json', ws)
         cache.mark('transcript', tkey); return tr, ws
 
+    proxy = None if info.get('web') or info.get('audio_only') else wd / PROXY
+    if proxy is None: (wd / PROXY).unlink(missing_ok=True)
+
     def t_video():
         """motion diffs + cuts (one decode); keeps the 2 fps frames only until the sheets are built"""
-        if cache.ok('video', sig, wd / 'motion_raw.json', wd / 'scenes.json') and cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json'):
+        if info.get('audio_only'):                       # a voice-over: one "shot", no picture to look at
+            return {'fps': 30.0, 'diffs': [0.0] * max(1, int(dur * 30))}, {'cuts': [], 'shots': shots_from([], dur)}
+        have = [wd / 'motion_raw.json', wd / 'scenes.json'] + ([proxy] if proxy else [])
+        if cache.ok('video', sig, *have) and cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json'):
             return load_json(wd / 'motion_raw.json'), load_json(wd / 'scenes.json')
-        diffs = video_pass(video, info, frames_dir)
+        diffs = video_pass(video, info, frames_dir, proxy)
+        if not diffs: raise MediaError(f'The video track of {video.name} has no frames that could be decoded.')
         fps_eff = len(diffs) / dur if dur else info['fps']
         cuts = find_cuts(diffs, fps_eff, dur)
         raw = {'fps': fps_eff, 'diffs': [round(x, 2) for x in diffs]}; sc = {'cuts': cuts, 'shots': shots_from(cuts, dur)}
@@ -405,6 +439,7 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
 
     def t_sheets():
         if cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json'): return load_json(wd / 'sheets.json')
+        if info.get('audio_only'): return {'sheets': [], 'shot_sheets': [], 'sheet_step': None}
         if not frames_dir.exists() or not any(frames_dir.glob('f_*.jpg')): video_pass(video, info, frames_dir)
         r = build_sheets(frames_dir, wd / 'sheets', dur, shots); save_json(wd / 'sheets.json', r); cache.mark('sheets', f'{sig}:{tkey}')
         return r
@@ -422,7 +457,7 @@ def analyze(video, model='small', lang=None, force=False, fast=False, device='au
          'suggested_keep': keep, 'dead_air': dead, 'kept_visual_silences': visual,
          'removed': {**removed, 'total': round(dur - after, 2)},
          'duration_after': round(after, 3), 'sheets': sheets['sheets'], 'shot_sheets': sheets['shot_sheets'],
-         'sheet_step': sheets['sheet_step'],
+         'sheet_step': sheets['sheet_step'], 'web_proxy': str(proxy) if proxy and proxy.exists() else None,
          'files': {k: str(wd / f) for k, f in [('audio', 'audio16k.wav'), ('words', 'words.json'), ('transcript', 'transcript.json'),
                                                ('silences', 'silences.json'), ('scenes', 'scenes.json')]}}
     save_json(wd / 'analysis.json', a); progress(100, 'analysis done')

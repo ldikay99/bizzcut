@@ -244,9 +244,38 @@ export interface Word {
   oy: number;
 }
 
+/**
+ * Word rasters by their exact parameters (text, size, font face, colours, stroke, shadow). Typing in a title or
+ * undoing a change rebuilds the clip's drawing, but every unchanged word comes from here instead of being drawn
+ * again. Bounded by count and pixels; the rasters are never drawn into after creation.
+ */
+const wordCache = new Map<string, Word>();
+let wordPixels = 0;
+const WORD_CACHE_MAX = 192;
+const WORD_CACHE_PIXELS = 12e6;
+
 /** motion.word_img: a word as RGBA plus the offset of its text origin (left, ascender) inside the image */
 export function wordImg(s: string, size: number, kind: FontKind, fill: readonly number[], stroke = 0, strokeFill: readonly number[] = [18, 18, 20], shadow = 0): Word {
   const f: PFont = F(kind, size);
+  const key = `${f.css}|${size}|${s}|${fill.join(',')}|${stroke}|${strokeFill.join(',')}|${shadow}`;
+  const hit = wordCache.get(key);
+  if (hit) {
+    wordCache.delete(key);
+    wordCache.set(key, hit);
+    return hit;
+  }
+  const w = drawWord(f, s, size, fill, stroke, strokeFill, shadow);
+  wordCache.set(key, w);
+  wordPixels += w.im.w * w.im.h;
+  while (wordCache.size > WORD_CACHE_MAX || (wordPixels > WORD_CACHE_PIXELS && wordCache.size > 1)) {
+    const [k0, old] = wordCache.entries().next().value as [string, Word];
+    wordCache.delete(k0);
+    wordPixels -= old.im.w * old.im.h;
+  }
+  return w;
+}
+
+function drawWord(f: PFont, s: string, size: number, fill: readonly number[], stroke: number, strokeFill: readonly number[], shadow: number): Word {
   const bb = f.getbbox(s || ' ', stroke);
   const pad = Math.trunc(size * 0.12 + shadow * 2.5 + stroke) + 4;
   const w = Math.max(1, bb[2] - bb[0]) + 2 * pad;

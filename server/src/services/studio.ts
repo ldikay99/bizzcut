@@ -2,16 +2,20 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.js';
 import { CatalogService } from '../engine/catalog.js';
-import { Engine, EngineCommandMissing, type EngineEvent, type RunResult } from '../engine/engine.js';
+import { Engine, EngineCanceled, EngineCommandMissing, type EngineEvent, type RunResult } from '../engine/engine.js';
 import { HttpError } from '../types.js';
 import type { Clip, JobInfo, Plan, ProjectRef, Segment, Word } from '../types.js';
-import { readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
+import { isInside, readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
+import { closeStreamsUnder } from '../http/media.js';
+import { humanError, type FailStage } from './errors.js';
+import { Trash, type DeleteOptions } from './trash.js';
 import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
-import { emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore, type EditMeta } from './projects.js';
+import { checkEdl, emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
+import { FxThumbs } from './fxthumbs.js';
 import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
@@ -20,6 +24,20 @@ import { listAssets, Uploads } from './uploads.js';
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
 const LUFS: Record<string, number> = { loud: -10, social: -12, reference: -14 };
+
+/** Why a project's analysis or first cut failed (status.json in the project folder, kept across restarts). */
+export interface FailStatus {
+  state: 'failed';
+  stage: FailStage;
+  /** for people */
+  error: string;
+  /** the engine's own words (logs, support) */
+  detail: string;
+  at: string;
+}
+
+/** Where a project stands, for the project list. */
+export type ProjectState = 'ready' | 'processing' | 'failed' | 'incomplete';
 
 export interface ClipInput {
   fx: string;
@@ -89,7 +107,12 @@ export class Studio {
   private musicRun: Promise<MusicTrack[]> | null = null;
   readonly waveforms = new Waveforms();
   readonly cutThumbs: CutThumbs;
+  /** looping effect previews for the Effects library / Styles panel (generated in the background when idle) */
+  readonly fxThumbs: FxThumbs;
   readonly uploads: Uploads;
+  readonly trash: Trash;
+  /** called before a project folder moves to the trash (the watcher lets go of it) */
+  private removalHooks = new Set<(dir: string) => void | Promise<void>>();
 
   constructor(readonly cfg: Config) {
     this.engine = new Engine(cfg);
@@ -97,7 +120,25 @@ export class Studio {
     this.jobs = new JobQueue(this.bus);
     this.projects = new ProjectStore(cfg, this.catalog, this.bus, this.selfWrites);
     this.cutThumbs = new CutThumbs(path.join(cfg.stateDir, 'thumbs'));
+    this.fxThumbs = new FxThumbs(path.join(cfg.stateDir, 'fx-thumbs'), {
+      engine: this.engine,
+      jobs: this.jobs,
+      bus: this.bus,
+      effects: async () => (await this.catalog.get()).effects.map((e) => e.name),
+      sampleVideo: async (hint) => {
+        // the open project's cut (the engine pins its first real sample), else the most recently edited one
+        const list = await this.projects.list();
+        const pick = list.find((p) => p.id === hint && p.hasCut) ?? list.find((p) => p.hasCut);
+        return pick ? path.join(pick.dir, FILES.cut) : null;
+      },
+    });
     this.uploads = new Uploads(this);
+    this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
+  }
+
+  onProjectRemoval(fn: (dir: string) => void | Promise<void>): () => void {
+    this.removalHooks.add(fn);
+    return () => void this.removalHooks.delete(fn);
   }
 
   /** Files uploaded into `<project>/assets/`. */
@@ -158,8 +199,110 @@ export class Studio {
 
   // ---------- projects ----------
 
-  listProjects() {
-    return this.projects.list();
+  /** Projects with where each stands: ready, processing (job running), failed (with the reason) or incomplete. */
+  async listProjects() {
+    const list = await this.projects.list();
+    return Promise.all(
+      list.map(async (p) => {
+        const job = this.jobs.list({ project: p.id, active: true }).find((j) => j.kind === 'analyze' || j.kind === 'cut') ?? null;
+        const fail = await readJson<FailStatus>(path.join(p.dir, FILES.status)).catch(() => undefined);
+        const state: ProjectState = job ? 'processing' : fail?.state === 'failed' ? 'failed' : p.hasCut ? 'ready' : 'incomplete';
+        return {
+          ...p,
+          state,
+          error: state === 'failed' ? fail!.error : state === 'incomplete' ? 'The analysis did not finish (the server stopped while it ran).' : null,
+          failedStage: state === 'failed' ? fail!.stage : null,
+          job: job ? { id: job.id, kind: job.kind, state: job.state, progress: job.progress } : null,
+          sourceDeletable: !!p.source && isInside(this.cfg.uploadRoot, p.source),
+        };
+      }),
+    );
+  }
+
+  private async writeFail(ref: ProjectRef, stage: FailStage, raw: string): Promise<string> {
+    const error = humanError(raw, stage);
+    const st: FailStatus = { state: 'failed', stage, error, detail: raw.slice(0, 4000), at: new Date().toISOString() };
+    await writeJsonAtomic(path.join(ref.dir, FILES.status), st).catch(() => undefined);
+    return error;
+  }
+
+  private async clearFail(ref: ProjectRef): Promise<void> {
+    await fs.rm(path.join(ref.dir, FILES.status), { force: true }).catch(() => undefined);
+  }
+
+  /** Run the analysis and the first cut again (a failed or unfinished project). */
+  async retryProject(id: string): Promise<{ id: string; job: JobInfo }> {
+    const ref = await this.projects.resolve(id);
+    if (!ref.source || !(await statOrNull(ref.source))?.isFile()) {
+      throw new HttpError(409, 'The original video of this project was moved or deleted, so it cannot be analysed again. Delete the project and upload the video again.');
+    }
+    const fail = await readJson<FailStatus>(path.join(ref.dir, FILES.status)).catch(() => undefined);
+    for (const j of this.jobs.list({ project: ref.id, active: true })) if (j.kind === 'analyze' || j.kind === 'cut') this.jobs.cancel(j.id);
+    // an edl the server would refuse (the cause of old "invalid edl" failures) is rebuilt from the analysis
+    const edl = await this.projects.readEdl(ref);
+    if (edl && !checkEdl(edl).edl) await fs.rm(path.join(ref.dir, FILES.edl), { force: true });
+    await this.clearFail(ref);
+    const force = fail?.stage === 'analyze';
+    const job = this.jobs.submit({ kind: 'analyze', project: ref.id, run: (ctx) => this.createJob(ref, ctx, { force }) });
+    return { id: ref.id, job };
+  }
+
+  /** What deleting a project would remove (for the confirm dialog). */
+  async deletePreview(id: string) {
+    const ref = await this.projects.resolve(id);
+    const jobs = this.jobs.list({ project: ref.id, active: true });
+    return { id: ref.id, ...(await this.trash.plan(ref)), activeJobs: jobs.map((j) => j.kind) };
+  }
+
+  /**
+   * Delete a project: its jobs are cancelled, then its folder (and, when asked, its uploaded source and its renders)
+   * moves to the trash, restorable for 14 days. The user's own files outside the uploads folder are never touched.
+   */
+  async deleteProject(id: string, opts: DeleteOptions = {}) {
+    const ref = await this.projects.resolve(id);
+    const active = this.jobs.list({ project: ref.id, active: true });
+    for (const j of active) this.jobs.cancel(j.id);
+    await Promise.all(active.map((j) => Promise.race([this.jobs.wait(j.id), new Promise((r) => setTimeout(r, 20_000))])));
+    const release = () => {
+      closeStreamsUnder(ref.dir);
+      if (ref.source) closeStreamsUnder(ref.source);
+    };
+    for (const h of this.removalHooks) await Promise.resolve(h(ref.dir)).catch(() => undefined);
+    const manifest = await this.projects.withLock(ref, async () => {
+      release();
+      return this.trash.put(ref, opts, release);
+    });
+    await this.projects.forget(ref);
+    this.bus.emit({ type: 'trash', action: 'deleted', id: ref.id, trashId: manifest.trashId, name: manifest.name });
+    return {
+      deleted: ref.id,
+      trashId: manifest.trashId,
+      name: manifest.name,
+      items: manifest.items.map((i) => ({ kind: i.kind, name: path.basename(i.from) })),
+      cancelledJobs: active.length,
+    };
+  }
+
+  listTrash() {
+    return this.trash.list();
+  }
+
+  /** Restore a deleted project (by trash id, or by project id: its newest trash entry). */
+  async restoreProject(idOrTrash: string) {
+    const trashId = idOrTrash.startsWith('t-') ? idOrTrash : await this.trash.latestFor(idOrTrash);
+    if (!trashId) throw new HttpError(404, `nothing of ${idOrTrash} is in the trash`);
+    const { dir, manifest } = await this.trash.restore(trashId);
+    const ref = await this.projects.restored(dir);
+    await this.projects.notifyMedia(ref, 'created');
+    this.bus.emit({ type: 'trash', action: 'restored', id: ref.id, trashId, name: manifest.name });
+    return { id: ref.id, name: manifest.name, restored: manifest.items.map((i) => ({ kind: i.kind, name: path.basename(i.from) })) };
+  }
+
+  async purgeTrash(trashId: string) {
+    const m = await this.trash.get(trashId);
+    await this.trash.purge(trashId);
+    this.bus.emit({ type: 'trash', action: 'purged', id: m.projectId, trashId, name: m.name });
+    return { purged: trashId };
   }
 
   async getProject(id: string) {
@@ -181,11 +324,32 @@ export class Studio {
     return { id: ref.id, created: true, job, project: await this.projects.summary(ref) };
   }
 
-  private async createJob(ref: ProjectRef, ctx: JobContext) {
+  /**
+   * Analysis + first cut. A failure is kept in status.json with a human reason (the project card shows it, with
+   * Retry and Delete) and becomes the job's error; the engine's own text goes to the job log.
+   */
+  private async createJob(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean } = {}) {
+    await this.clearFail(ref);
+    let stage: FailStage = 'analyze';
+    try {
+      return await this.createSteps(ref, ctx, opts, (s) => (stage = s));
+    } catch (err) {
+      if (err instanceof EngineCanceled || ctx.signal.aborted) throw err;
+      const details = (err as HttpError).details;
+      const raw = [(err as Error).message, ...(details ? [JSON.stringify(details)] : [])].join(' ');
+      ctx.log(`failed while ${stage}: ${raw}`);
+      if (!(await statOrNull(ref.dir))?.isDirectory()) throw err;
+      throw new Error(await this.writeFail(ref, stage, raw));
+    }
+  }
+
+  private async createSteps(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean }, at: (s: FailStage) => void) {
+    if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
     ctx.progress({ stage: 'analyze', msg: 'transcribing and analysing the video', fraction: 0 });
     // one bar for the whole job: analysis is the first 60 %, the cut the rest
-    const a = await this.engine.run('analyze', [ref.source!], { onEvent: phase(ctx, 0, 0.6), signal: ctx.signal });
+    const a = await this.engine.run('analyze', [ref.source, ...(opts.force ? ['--force'] : [])], { onEvent: phase(ctx, 0, 0.6), signal: ctx.signal });
     if (!a.ok) throw new Error(a.error ?? 'analyze failed');
+    at('cut');
     const edlFile = path.join(ref.dir, FILES.edl);
     if (!(await statOrNull(edlFile))) {
       const analysis = await this.projects.readAnalysis(ref);
@@ -226,8 +390,8 @@ export class Studio {
   }
 
   /** Replace the plan. With `baseRev` the save is refused (409) when the plan changed since that revision. */
-  async setPlan(id: string, plan: unknown, summary?: string, baseRev?: number | null, source?: string) {
-    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary, baseRev, source });
+  async setPlan(id: string, plan: unknown, summary?: string, baseRev?: number | null, source?: string, client?: string) {
+    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary, baseRev, source, client });
   }
 
   async addClip(id: string, input: ClipInput, baseRev?: number | null) {
@@ -767,6 +931,8 @@ export class Studio {
 
   async close() {
     this.uploads.stop();
+    this.trash.stop();
+    await this.fxThumbs.stop();
     this.jobs.cancelAll();
   }
 }

@@ -6,6 +6,9 @@
 //   * getbbox(s) (anchor 'la', origin = top of the ascender): x from min(0, ink left) to max(advance, ink right),
 //     y from the ink top to the ink bottom, all grown by the stroke width
 // Glyphs are drawn one by one at their integer pen positions so canvas text lands where Pillow puts it.
+//
+// Fonts load on demand (the first text that needs one) and in the background (prefetchFonts); until a font has
+// arrived, text is drawn with a system stand-in of the same build, and the frame is redrawn once it is there.
 
 export type FontKind =
   | 'bold' | 'serif' | 'mono' | 'hand' | 'ui' | 'uim' | 'uib' | 'anton' | 'mont' | 'monts' | 'montb' | 'didone' | 'didoneb' | 'didonei';
@@ -13,14 +16,23 @@ export type FontKind =
 export const FONT_KINDS: FontKind[] = ['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei'];
 
 interface FaceInfo {
+  /** CSS font-family value: the quoted family of the loaded instance, or a list of system stand-ins */
   family: string;
   upem: number;
   asc: number;
   desc: number;
+  /** a stand-in while the engine font downloads (close metrics and shapes, not exact) */
+  fallback?: boolean;
 }
 
 const faces = new Map<FontKind, FaceInfo>();
 const loading = new Map<FontKind, Promise<void>>();
+const failed = new Set<FontKind>();
+/** when a kind last failed to load (no retry storm while the server cannot provide it) */
+const failedAt = new Map<FontKind, number>();
+/** kinds something was drawn with a stand-in for: their arrival invalidates cached rasters */
+const fellBack = new Set<FontKind>();
+let usedFallback = false;
 let epoch = 0;
 const listeners = new Set<() => void>();
 let base = '';
@@ -30,11 +42,15 @@ export function setFontBase(b: string) {
   base = b;
 }
 
-/** increments whenever a font finished loading (raster caches key on it) */
+/**
+ * Increments when a font arrived that something had already been drawn without (raster caches key on it). Fonts
+ * that arrive before anything needed them do not bump it: background loading never throws cached rasters away.
+ */
 export function fontEpoch() {
   return epoch;
 }
 
+/** a font arrived that something was drawn without: cached text rasters are stale */
 export function onFontsChanged(fn: () => void): () => void {
   listeners.add(fn);
   return () => void listeners.delete(fn);
@@ -55,12 +71,23 @@ function parseHhea(buf: ArrayBuffer): { upem: number; asc: number; desc: number 
   return { upem: v.getUint16(head + 18), asc: v.getInt16(hhea + 4), desc: v.getInt16(hhea + 6) };
 }
 
-export function ensureFont(kind: FontKind): Promise<void> {
+/** the server is still building these (first use on a machine): a background prefetch asks again later */
+class Deferred extends Error {}
+
+/** kinds whose in-flight request is a background prefetch (it may come back "still building") */
+const prefetching = new Set<FontKind>();
+
+export function ensureFont(kind: FontKind, prefetch = false): Promise<void> {
   if (faces.has(kind)) return Promise.resolve();
   let p = loading.get(kind);
+  // something needs this font now: a prefetch that is told "still building" turns into a real request
+  if (p && !prefetch && prefetching.has(kind)) return p.catch((e) => (e instanceof Deferred ? ensureFont(kind) : Promise.reject(e)));
   if (p) return p;
+  const at = failedAt.get(kind);
+  if (at !== undefined && performance.now() - at < 10000) return Promise.reject(new Error(`font ${kind}: retry later`));
   p = (async () => {
-    const res = await fetch(`${base}/api/preview/fonts/${kind}`);
+    const res = await fetch(`${base}/api/preview/fonts/${kind}${prefetch ? '?prefetch=1' : ''}`);
+    if (res.status === 202) throw new Deferred(`font ${kind}: being built`);
     if (!res.ok) throw new Error(`font ${kind}: ${res.status}`);
     const buf = await res.arrayBuffer();
     const m = parseHhea(buf);
@@ -68,17 +95,68 @@ export function ensureFont(kind: FontKind): Promise<void> {
     const ff = new FontFace(family, buf);
     await ff.load();
     document.fonts.add(ff);
-    faces.set(kind, { family, ...m });
-    epoch++;
-    listeners.forEach((f) => f());
+    faces.set(kind, { family: `"${family}"`, ...m });
+    failed.delete(kind);
+    if (fellBack.delete(kind)) {
+      for (const k of [...fontCache.keys()]) if (k.startsWith(`${kind}:`)) fontCache.delete(k);
+      epoch++;
+      listeners.forEach((f) => f());
+    }
   })();
-  p.catch(() => loading.delete(kind));
+  if (prefetch) prefetching.add(kind);
+  void p.finally(() => prefetching.delete(kind)).catch(() => {});
+  p.catch((e) => {
+    loading.delete(kind);
+    if (e instanceof Deferred) return;
+    failed.add(kind);
+    failedAt.set(kind, performance.now());
+  });
   loading.set(kind, p);
   return p;
 }
 
+/**
+ * Load fonts in the background, a couple at a time: the browser has few connections per host, and the preview's
+ * own assets (meta, mattes, the video) must not queue behind fonts nothing uses yet.
+ */
+export function prefetchFonts(kinds: readonly FontKind[] = FONT_KINDS, parallel = 2): void {
+  const todo = kinds.filter((k) => !faces.has(k) && !loading.has(k));
+  const later: FontKind[] = [];
+  let running = 0;
+  const next = (): void => {
+    const k = todo.shift();
+    if (!k) {
+      // fonts the server is still building (first use on this machine): ask again in a while
+      if (--running === 0 && later.length) window.setTimeout(() => prefetchFonts(later, parallel), 10000);
+      return;
+    }
+    void ensureFont(k, true)
+      .catch((e) => {
+        if (e instanceof Deferred) later.push(k);
+      })
+      .finally(next);
+  };
+  for (let i = 0; i < parallel; i++) {
+    running++;
+    next();
+  }
+}
+
 export function fontReady(kind: FontKind): boolean {
   return faces.has(kind);
+}
+
+/** an engine font that something was drawn without is still on its way */
+export function fontsPending(): boolean {
+  for (const k of fellBack) if (!failed.has(k)) return true;
+  return false;
+}
+
+/** true when something was drawn with a stand-in font since the last call */
+export function takeFallbackUse(): boolean {
+  const u = usedFallback;
+  usedFallback = false;
+  return u;
 }
 
 let mctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -89,6 +167,74 @@ function measureCtx(): OffscreenCanvasRenderingContext2D {
     mctx.textAlign = 'left';
   }
   return mctx;
+}
+
+/** system stand-ins of a similar build, used while an engine font loads */
+const FALLBACK: Record<FontKind, string> = {
+  bold: 'Arial, "Segoe UI", Helvetica, sans-serif',
+  ui: '"Segoe UI", Arial, Helvetica, sans-serif',
+  uim: '"Segoe UI", Arial, Helvetica, sans-serif',
+  uib: '"Segoe UI", Arial, Helvetica, sans-serif',
+  mont: 'Arial, Helvetica, sans-serif',
+  monts: 'Arial, Helvetica, sans-serif',
+  montb: '"Arial Black", Arial, Helvetica, sans-serif',
+  anton: 'Impact, "Arial Narrow", sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  didone: '"Bodoni MT", Didot, Georgia, serif',
+  didoneb: '"Bodoni MT", Didot, Georgia, serif',
+  didonei: '"Bodoni MT", Didot, Georgia, serif',
+  mono: 'Consolas, "Courier New", monospace',
+  hand: '"Segoe Print", "Bradley Hand", cursive',
+};
+
+/**
+ * Glyph metrics are measured once per family at a reference size and scaled. Canvas advances are linear in the size
+ * (a scaled advance equals the at-size measurement but for rare rounding ties); measuring at every size cost about
+ * 0.15 ms per glyph, so each new size (a slider drag) re-measured the whole alphabet.
+ */
+const REF = 1000;
+interface RefGlyph {
+  w: number;
+  l: number;
+  r: number;
+  a: number;
+  d: number;
+  ink: boolean;
+}
+const refGlyphs = new Map<string, Map<string, RefGlyph>>();
+function refGlyph(family: string, ch: string): RefGlyph {
+  let m = refGlyphs.get(family);
+  if (!m) refGlyphs.set(family, (m = new Map()));
+  let g = m.get(ch);
+  if (!g) {
+    const c = measureCtx();
+    c.font = `${REF}px ${family}`;
+    const t = c.measureText(ch);
+    g = {
+      w: t.width,
+      l: t.actualBoundingBoxLeft,
+      r: t.actualBoundingBoxRight,
+      a: t.actualBoundingBoxAscent,
+      d: t.actualBoundingBoxDescent,
+      ink: t.actualBoundingBoxRight + t.actualBoundingBoxLeft > 0.01 && t.actualBoundingBoxAscent + t.actualBoundingBoxDescent > 0.01,
+    };
+    m.set(ch, g);
+  }
+  return g;
+}
+
+const fallbackFaces = new Map<FontKind, FaceInfo>();
+function fallbackFace(kind: FontKind): FaceInfo {
+  let f = fallbackFaces.get(kind);
+  if (!f) {
+    const family = FALLBACK[kind];
+    const c = measureCtx();
+    c.font = `${REF}px ${family}`;
+    const t = c.measureText('Hg');
+    f = { family, upem: REF, asc: t.fontBoundingBoxAscent || REF * 0.9, desc: -(t.fontBoundingBoxDescent || REF * 0.22), fallback: true };
+    fallbackFaces.set(kind, f);
+  }
+  return f;
 }
 
 interface Glyph {
@@ -108,11 +254,13 @@ export class PFont {
   readonly asc: number;
   /** descender in pixels, negative (FreeType sign) */
   readonly desc: number;
+  private readonly family: string;
   private glyphs = new Map<string, Glyph>();
 
   constructor(readonly kind: FontKind, size: number, info: FaceInfo) {
     this.size = Math.max(6, Math.trunc(size));
-    this.css = `${this.size}px "${info.family}"`;
+    this.family = info.family;
+    this.css = `${this.size}px ${info.family}`;
     this.asc = Math.ceil((info.asc * this.size) / info.upem - 1e-9);
     this.desc = Math.floor((info.desc * this.size) / info.upem + 1e-9);
   }
@@ -120,17 +268,15 @@ export class PFont {
   glyph(ch: string): Glyph {
     let g = this.glyphs.get(ch);
     if (!g) {
-      const c = measureCtx();
-      c.font = this.css;
-      const m = c.measureText(ch);
-      const ink = m.actualBoundingBoxRight + m.actualBoundingBoxLeft > 0.01 && m.actualBoundingBoxAscent + m.actualBoundingBoxDescent > 0.01;
+      const m = refGlyph(this.family, ch);
+      const k = this.size / REF;
       g = {
-        adv: Math.round(m.width),
-        l: Math.floor(-m.actualBoundingBoxLeft),
-        r: Math.ceil(m.actualBoundingBoxRight),
-        a: Math.ceil(m.actualBoundingBoxAscent),
-        d: Math.ceil(m.actualBoundingBoxDescent),
-        ink,
+        adv: Math.round(m.w * k),
+        l: Math.floor(-m.l * k),
+        r: Math.ceil(m.r * k),
+        a: Math.ceil(m.a * k),
+        d: Math.ceil(m.d * k),
+        ink: m.ink,
       };
       this.glyphs.set(ch, g);
     }
@@ -222,14 +368,21 @@ export class PFont {
 
 const fontCache = new Map<string, PFont>();
 
-/** fx.font(kind, size); null while the font is still loading (loading starts here). */
+/**
+ * fx.font(kind, size). While the engine font is still loading (loading starts here) a system stand-in is returned,
+ * so text shows at once; listeners of onFontsChanged redraw with the real font when it arrives. null only where no
+ * canvas text is available.
+ */
 export function font(kind: FontKind, size: number): PFont | null {
-  const info = faces.get(kind);
+  let info = faces.get(kind);
   if (!info) {
     void ensureFont(kind).catch(() => {});
-    return null;
+    if (typeof OffscreenCanvas === 'undefined') return null;
+    info = fallbackFace(kind);
+    usedFallback = true;
+    fellBack.add(kind);
   }
-  const k = `${kind}:${Math.max(6, Math.trunc(size))}`;
+  const k = `${kind}:${Math.max(6, Math.trunc(size))}${info.fallback ? ':fb' : ''}`;
   let f = fontCache.get(k);
   if (!f) {
     if (fontCache.size > 400) fontCache.clear();

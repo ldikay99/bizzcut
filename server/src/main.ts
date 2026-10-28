@@ -19,6 +19,8 @@ export async function startServer(overrides: Partial<Config> = {}, opts: { logge
   const watcher = cfg.watch ? new ProjectWatcher(studio) : null;
   watcher?.start();
   studio.uploads.start();
+  // effect loops for the editor: generated in the background, only while no user job runs (REEL_FX_THUMBS=0: off)
+  if (process.env.REEL_FX_THUMBS !== '0') studio.fxThumbs.start();
   const { app, close } = await buildApp(studio, { logger: opts.logger });
   await app.listen({ host: cfg.host, port: cfg.port });
   const addr = app.server.address();

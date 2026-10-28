@@ -14,6 +14,8 @@ interface PlayerUi {
   hold: boolean;
   /** split divider position 0..1 (share of the frame showing the original) */
   split: number;
+  /** a source video URL this browser could not play (HEVC, ProRes ...): the player keeps the cut for it */
+  sourceFailed: string | null;
   set(p: Partial<Omit<PlayerUi, 'set'>>): void;
 }
 
@@ -32,6 +34,7 @@ export const usePlayerUi = create<PlayerUi>((set) => ({
   ...loadVolume(),
   hold: false,
   split: 0.5,
+  sourceFailed: null,
   set: (p) => set(p),
 }));
 

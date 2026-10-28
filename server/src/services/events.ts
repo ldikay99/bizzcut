@@ -25,9 +25,23 @@ export interface ProjectEvent {
   versions?: { active: string; items: unknown[] };
   edl?: Edl | null;
   words?: Word[] | null;
+  /** the editor tab whose save this is (its X-Reel-Client): that tab ignores the echo of its own change */
+  client?: string;
+  /** who made an API change: editor, mcp, cli, revert, ... (X-Reel-Source) */
+  origin?: string;
 }
 
-export type ServerEvent = JobEvent | ProjectEvent;
+/** A project went to the trash, came back, or was purged for good. */
+export interface TrashEvent {
+  type: 'trash';
+  action: 'deleted' | 'restored' | 'purged';
+  /** project id */
+  id: string;
+  trashId: string;
+  name: string;
+}
+
+export type ServerEvent = JobEvent | ProjectEvent | TrashEvent;
 
 /** In-process event bus: jobs and project changes, fanned out to WebSocket clients and MCP sessions. */
 export class EventBus {

@@ -2,12 +2,13 @@
 // live merging of external changes ({type:"project"} events: one history entry, local undo kept), server-side
 // undo / redo beyond the session stack, and unsaved edits mirrored to IndexedDB so nothing is lost on reload.
 import { api } from '../api';
-import { ApiError, asVersionList, historyOf, setUnloading } from '../api/http';
+import { ApiError, asVersionList, CLIENT_ID, historyOf, setUnloading } from '../api/http';
 import type { Edl, Job, Plan, Project, ServerEvent, Word } from '../api/types';
 import * as H from '../model/history';
 import { mergePlans } from '../model/merge';
 import { canonical, normalizePlan, normalizeWords, planEnd, samePlan, sameWords, serializePlan } from '../model/plan';
 import { DEFAULT_FPS } from '../model/time';
+import { edlDuration } from '../model/edl';
 import { noteEdit, restoreSummary, takeSummary } from './changeLog';
 import { onReconnect } from './connection';
 import { clearPending, loadPending, savePending } from './pendingEdits';
@@ -29,7 +30,10 @@ let knownRev: number | null | undefined;
 /** true while a server undo / redo / revert runs: its events are handled by the caller */
 let stepping = false;
 
-function projectDuration(p: Project, plan: Plan): number {
+/** the edit's length: the Video pieces being edited when there are any (the cut may still be rebuilding) */
+function projectDuration(p: Project, plan: Plan, edl?: Edl | null): number {
+  const fps = p.timeline?.fps ?? DEFAULT_FPS;
+  if (edl?.segments?.length) return Math.max(edlDuration(edl, fps), planEnd(plan), 1);
   const a = p.analysis as Record<string, unknown> | null | undefined;
   const d =
     p.timeline?.duration ??
@@ -86,21 +90,29 @@ export async function loadProject(id: string, version?: string | null) {
   stash.clear();
   useEditor.setState({ status: 'loading', error: null, projectId: id, versions: null, assets: [] });
   try {
-    await ensureCatalog();
-    let versions = await api().versions(id).catch(() => null);
+    // catalog, versions and the project in parallel (one round trip instead of three in a row); the project is
+    // fetched again only when another version has to be activated first
+    const catalog = ensureCatalog();
+    const versionsP = api().versions(id).catch(() => null);
+    const projectP = api().getProject(id);
+    projectP.catch(() => {});
+    await catalog;
+    let versions = await versionsP;
+    let switched = false;
     if (version && versions && versions.active !== version && versions.items.some((v) => v.id === version)) {
       if (versions.writable) {
         await api().activateVersion(id, version);
         versions = { ...versions, active: version };
+        switched = true;
       } else toast('This server cannot switch versions yet: opening the active one', 'error');
     }
-    const p = await api().getProject(id);
+    const p = switched ? await api().getProject(id) : await projectP;
     if (seq !== loadSeq) return;
     const hist = historyOf(p);
     knownRev = hist ? hist.cursor : undefined;
     const doc = docOf(p);
     const fps = p.timeline?.fps ?? DEFAULT_FPS;
-    const duration = projectDuration(p, doc.plan);
+    const duration = projectDuration(p, doc.plan, doc.edl);
     playback.reset();
     playback.fps = fps;
     playback.setDuration(duration);
@@ -278,6 +290,15 @@ function isDirty(s: { history: H.History<Doc>; base: Doc }) {
 function startSync(id: string) {
   const offStore = useEditor.subscribe((s, prev) => {
     if (s.history === prev.history && s.base === prev.base) return;
+    // Video pieces edited (or undone): the timeline is as long as the new pieces at once, not when the re-cut ends
+    const edl = H.current(s.history).edl;
+    if (s.history !== prev.history && edl && edl !== H.current(prev.history).edl) {
+      const d = Math.max(edlDuration(edl, s.fps), planEnd(H.current(s.history).plan), 1);
+      if (Math.abs(d - s.duration) > 1e-3) {
+        useEditor.setState({ duration: d });
+        playback.setDuration(d);
+      }
+    }
     if (s.history !== prev.history && s.history.index >= prev.history.index) {
       const e = s.history.entries[s.history.index];
       const before = prev.history.entries[prev.history.index];
@@ -499,7 +520,7 @@ async function adoptServerState(id: string, rev: number | null) {
 }
 
 // ---------- external changes ----------
-function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: Edl | null | undefined }, source: string, changed?: string) {
+function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: Edl | null | undefined }, source: string, changed?: string, origin?: string) {
   const s = useEditor.getState();
   const cur = getDoc();
   let { plan, words, edl } = cur;
@@ -533,16 +554,26 @@ function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: E
       ? 'Transcript timing updated by the server'
       : !planChanged && (changed === 'edl' || changed === 'timeline')
         ? 'Cut updated by the server'
-        : source === 'file'
-          ? 'Change from a file edit (AI or another app)'
-          : source === 'api'
-            ? 'Change from the AI / API'
-            : `External change (${source})`;
+        : externalLabel(source, origin);
   const history = H.push(H.seal(s.history), doc, label, { source: 'external' });
   const ids = new Set(plan.effects.map((c) => c.id));
   useEditor.setState({ history, base: keptLocal ? base : doc, selection: s.selection.filter((x) => ids.has(x) || x.includes(':')) });
   if (keptLocal) toast(conflicts ? `External change merged (${conflicts} conflict(s), theirs kept)` : 'External change merged with your edits');
   else toast(label);
+}
+
+/** Is a project event the server's echo of a save made by this editor tab? */
+export function isOwnEcho(ev: { client?: string }): boolean {
+  return !!ev.client && ev.client === CLIENT_ID;
+}
+
+/** Who made an outside change, for its history entry and toast. */
+export function externalLabel(source: string, origin?: string): string {
+  if (source === 'file') return 'Change from a file edit (AI or another app)';
+  if (origin === 'editor') return 'Change from another editor window';
+  if (origin === 'mcp') return 'Change from the AI (MCP)';
+  if (origin === 'cli') return 'Change from the reel command line';
+  return source === 'api' ? 'Change from the AI / API' : `External change (${source})`;
 }
 
 async function onEvent(id: string, e: ServerEvent) {
@@ -554,7 +585,7 @@ async function onEvent(id: string, e: ServerEvent) {
     return;
   }
   if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
-  const ev = e as { plan?: unknown; words?: unknown; edl?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown };
+  const ev = e as { plan?: unknown; words?: unknown; edl?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown; client?: string; origin?: string };
   const st = useEditor.getState();
   if (st.switchingVersion || stepping) return; // our own switch / undo: the caller reloads the state itself
   // renamed / created / deleted / new final: refresh the list (an active change is handled below)
@@ -582,6 +613,9 @@ async function onEvent(id: string, e: ServerEvent) {
   // an event older than a revision we already saved on top of would roll our save back in the editor
   const stale = typeof ev.rev === 'number' && typeof knownRev === 'number' && ev.rev <= knownRev;
   if (typeof ev.rev === 'number' && !stale) knownRev = ev.rev;
+  // the echo of this tab's own save (the server may have normalised it - snapped piece edges, filled-in fps - so
+  // comparing contents is not enough): never an outside change
+  if (isOwnEcho(ev)) return;
   if (ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
     if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog); // not an echo of our save
@@ -590,7 +624,7 @@ async function onEvent(id: string, e: ServerEvent) {
   const evEdl = ev.edl !== undefined ? normalizeEdl(ev.edl) : undefined;
   const remoteEdl = evEdl !== undefined && evEdl !== null && sentEdls.includes(edlKey(evEdl)) ? undefined : evEdl; // our own save
   if (!remotePlan && !remoteWords && remoteEdl === undefined) return;
-  applyExternal({ plan: remotePlan, words: remoteWords, edl: remoteEdl }, ev.source ?? 'file', ev.changed);
+  applyExternal({ plan: remotePlan, words: remoteWords, edl: remoteEdl }, ev.source ?? 'file', ev.changed, ev.origin);
 }
 
 async function refreshMeta(id: string) {
@@ -598,7 +632,7 @@ async function refreshMeta(id: string) {
     const p = await api().getProject(id);
     if (useEditor.getState().projectId !== id) return;
     // a re-cut can change the length: take the project's own duration
-    const duration = projectDuration(p, getDoc().plan);
+    const duration = projectDuration(p, getDoc().plan, getDoc().edl);
     useEditor.setState({ project: metaOf(p), duration });
     playback.setDuration(duration);
     void refreshAssets(id);

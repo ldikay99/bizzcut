@@ -19,6 +19,8 @@ export interface Toast {
   id: number;
   kind: 'info' | 'error' | 'success';
   text: string;
+  /** one button on the toast (e.g. Undo); the toast closes when it is pressed */
+  action?: { label: string; run: () => void };
 }
 
 export interface EditorState {
@@ -134,10 +136,15 @@ export function useSingleSelection(): Clip | null {
 }
 
 let toastSeq = 1;
-export function toast(text: string, kind: Toast['kind'] = 'info', ms = 3500) {
-  const t: Toast = { id: toastSeq++, kind, text };
+export function toast(text: string, kind: Toast['kind'] = 'info', ms = 3500, action?: Toast['action']) {
+  const t: Toast = { id: toastSeq++, kind, text, action };
   useEditor.setState((s) => ({ toasts: [...s.toasts.slice(-4), t] }));
-  window.setTimeout(() => useEditor.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== t.id) })), ms);
+  window.setTimeout(() => dismissToast(t.id), ms);
+  return t.id;
+}
+
+export function dismissToast(id: number) {
+  useEditor.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) }));
 }
 
 export function trackJob(job: { id: string } & Partial<Job>) {

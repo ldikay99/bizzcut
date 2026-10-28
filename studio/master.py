@@ -60,6 +60,8 @@ def mix_graph(has_sfx, has_music, gate_thr, music_db=-22.0, duck=4.0, carve=4.0,
     """filter_complex for inputs [0]=voice, [1]=sfx, [2]=music -> [mix] (pre-level). sidechain=False: the music
     arrives already ducked (speech-keyed, audio_fx.duck_gain), no compressor on it."""
     key = has_music and sidechain
+    # a silent voice (a video without sound, a GIF) measures -70 LUFS: keep the thresholds inside ffmpeg's ranges
+    glue_thr_db = max(-60.0, glue_thr_db); gate_thr = min(1.0, max(0.0, gate_thr))
     p = [f'[0:a]aformat=sample_rates=48000:channel_layouts=stereo,'
          f'agate=threshold={gate_thr:.5f}:ratio=2:range=0.25:attack=8:release=250:knee=4'
          + (',asplit=2[voice][key]' if key else '[voice]')]

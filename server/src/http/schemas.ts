@@ -89,6 +89,10 @@ export const S = {
       duration: { type: ['number', 'null'] },
       updated: { type: 'string' },
       hasCut: { type: 'boolean' },
+      state: { type: 'string', enum: ['ready', 'processing', 'failed', 'incomplete'] },
+      error: { type: ['string', 'null'], description: 'why the analysis or first cut failed, in plain words' },
+      job: { type: ['object', 'null'] },
+      sourceDeletable: { type: 'boolean', description: 'the source was uploaded to the server and may be deleted with the project' },
     },
   },
   effectSpec: {

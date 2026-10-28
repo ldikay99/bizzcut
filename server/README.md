@@ -30,6 +30,7 @@ pnpm smoke [--full]      # end-to-end with the real engine on ~/videos/bruto.pro
 | `REEL_WEB_DIST` | `<repo>/web/dist` | built editor |
 | `REEL_STATE_DIR` | `%LOCALAPPDATA%/reel-studio` | catalog cache, projects opened outside the media roots |
 | `REEL_WATCH` | `1` | `0` disables the file watcher |
+| `REEL_FX_THUMBS` | `1` | `0` turns off the background generation of effect loops (`<state dir>/fx-thumbs`) |
 | `UPLOAD_ROOT` | `<first media root>/uploads` | where uploaded videos go (partials in `.partial/`) |
 | `UPLOAD_MAX` | `20GB` | largest upload (`500MB`, `20GB`, bytes) |
 | `UPLOAD_TTL_HOURS` | `24` | unfinished uploads without progress are deleted after this |
@@ -55,6 +56,9 @@ src/cli/index.ts         reel CLI
 
 ## Behaviour notes
 
+- **Effect loops** (`/api/fx-thumbs`): after start-up, and whenever the job queue has been idle for a few seconds,
+  `python -m studio thumbs` renders the missing loops below normal priority (sample: the open project's cut, pinned once).
+  Any user job (analysis, cut, preview, still, render, export) stops it at once; finished loops are kept and it resumes later.
 - **Project ids**: `<slug>-<8 hex>` = slug of the stem + sha1 of the absolute folder path (lower-cased on Windows).
   Deterministic, so they survive restarts; unknown ids trigger one rescan.
 - **Plan reads never write**. Clips without an `id` get a deterministic id on read; the first save stores real ids.
@@ -107,6 +111,7 @@ src/cli/index.ts         reel CLI
 ```
 GET    /api/health[?doctor=1]          GET /api/catalog[?refresh=1]       GET /api/export/presets
 GET    /api/music                      GET /api/videos                    GET /api/openapi.json
+GET    /api/fx-thumbs                  POST /api/fx-thumbs/want {keys}    GET /api/fx-thumbs/file/:sub/:name
 GET    /api/projects                   POST /api/projects {source}        GET /api/projects/:id  (+ paths:{folder, words_out, cut})
 GET    /api/projects/:id/plan          PUT  /api/projects/:id/plan        PATCH /api/projects/:id/settings
 POST   /api/projects/:id/clips         PATCH/DELETE /api/projects/:id/clips/:clipId

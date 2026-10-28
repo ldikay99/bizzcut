@@ -16,6 +16,8 @@ export interface VersionItem {
 export interface VersionsFile {
   active: string;
   items: VersionItem[];
+  /** ids of deleted versions: never handed out again (their final videos may still sit next to the project) */
+  retired?: string[];
 }
 
 export const VERSIONS_FILE = 'versions.json';
@@ -49,6 +51,7 @@ export async function readVersionsFile(dir: string): Promise<VersionsFile | null
   const active = items.some((i) => i.id === v.active) ? v.active : items[0]!.id;
   return {
     ...v,
+    retired: Array.isArray(v.retired) ? v.retired.filter((r) => typeof r === 'string' && isVersionId(r)) : undefined,
     active,
     items: items.map((i) => ({ ...i, name: String(i.name ?? defaultVersionName(i.id)), final: i.final ?? null, thumb: i.thumb ?? null })),
   };

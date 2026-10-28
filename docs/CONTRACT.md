@@ -121,6 +121,9 @@ the target into `plan.json` and updates `active` (+ a history entry). Duplicate 
 Final renders: `<name>_<VERSION ID UPPERCASE>_FINAL.mp4` next to the source (e.g. bruto_C_FINAL.mp4); exports
 `<name>_<ID>_<preset>.<ext>` in the exports folder.
 A project without versions.json is migrated on first read: plan.json becomes version "a".
+Deleting: any version can be deleted, broken ones included (missing or invalid plan file). The active one: the first
+other readable version becomes active. The only one: the project starts over with an empty plan under a new id (cut,
+transcript and history stay). Deleted ids go to `retired` in versions.json and are never handed out again; finals stay.
 
 ### Uploads (works locally and on a VPS - never ask users to type paths)
 Resumable chunked upload: `POST /api/uploads {name, size, type, purpose: "project"|"asset", project?}` -> `{id, offset}`;
@@ -131,6 +134,21 @@ analyze + default cut as a job. `purpose: asset` stores into `<stem>.studio/asse
 and returns a path usable in params (`images`, `source`, `file`). `DELETE /api/uploads/:id` aborts.
 The editor offers drag & drop anywhere + an "Open file" button; typing a server path stays only as an
 advanced option for local use.
+Formats (`GET /api/formats`; one list in server/src/services/formats.ts, mirrored by web/src/lib/formats.ts): every
+container ffmpeg reads (MP4, MOV incl. HEVC / ProRes / HDR, MKV, WebM, AVI, MTS/M2TS, 3GP, FLV, WMV, MPEG-TS, GIF ...).
+An audio file (MP3, WAV, M4A, AAC, FLAC, OGG, Opus ...) becomes a voice-over project on a generated 1080x1920 background.
+The analysis turns HDR into SDR, applies rotation once (ffmpeg's autorotate), makes VFR constant, and writes
+`source_web.mp4` (540p H.264 + AAC, source timestamps) when a browser cannot play the source; `media.source` is the
+original, that copy, or null - never a file the browser cannot decode.
+
+### Deleting projects, trash, failed analyses
+`DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
+`<REEL_STATE_DIR>/trash/<trashId>/` (purged after 14 days). `deleteSource` only applies to a source inside the uploads
+folder (never a user's own file); `deleteFinals` adds the finals and exports. All or nothing: a file in use answers
+409 and nothing moves. `GET /api/projects/:id/delete-preview`, `GET /api/trash`, `POST /api/trash/:trashId/restore`
+(trash id or project id), `DELETE /api/trash/:trashId`. A failed analysis / first cut writes `<stem>.studio/status.json`
+`{state:"failed", stage, error (plain words), detail}`; `GET /api/projects` gives each project
+`state: ready|processing|failed|incomplete` and `error`; `POST /api/projects/:id/retry` runs it again.
 
 ## 2. Engine CLI (Python) - all commands accept `--json`
 
@@ -150,9 +168,16 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | `python -m studio render <cut> <plan> <out.mp4> [--draft] --json` | `out`, `seconds`, `cached_chunks`, `rendered_chunks` |
 | `python -m studio render <cut> <plan> <out.png> --still 12.5 --json` | `stills: [paths]` |
 | `python -m studio master <video> <out> --json` | `lufs`, `true_peak` |
+| `python -m studio thumbs [--sample <cut>] [--keys k,...|@file] [--all] --json` | `out`, `index`, `rendered`, `cached`, `failed`, `seconds`, `bytes`; progress events `stage:"thumbs"` with `key` |
 
 `--draft`: 540-px short side, fast encoder, simple audio mix (no master) - for the editor's preview.
 Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches.
+
+`thumbs`: a short muted loop (216x384, 15 fps, about 2 s, H.264 faststart) of every effect, and of the presets asked for
+(keys `fx` or `fx__presetId`), drawn by the render path on a small pinned sample (cut from `--sample`, else a generated
+scene with an exact matte). Cache: `<out>/v<n>-<settings hash>/<key>.mp4` + `index.json` (`entries: {key: {file, hash}}`,
+`failed`); an entry is re-rendered only when its clip, its effect's code, the sample or the settings change. Runs below
+normal priority, in parallel only when the hardware profile has more than one worker; resumable.
 
 ### EffectSpec (catalog)
 ```jsonc
@@ -242,12 +267,18 @@ GET    /api/jobs/:jobId                    {id, kind, project, created, state: q
 DELETE /api/jobs/:jobId                    cancel
 GET    /api/projects/:id/waveform          {rate, peaks: [0..1]} (computed once with ffmpeg, cached)
 GET    /api/music                          [{file, name, bpm, score}]
+GET    /api/fx-thumbs                      effect loops {ready, running, pending, entries:{key:{url}}, failed:[key]}
+POST   /api/fx-thumbs/want {keys, project?} keys the editor can't draw live (made next, in the background)
+GET    /api/fx-thumbs/file/:sub/:name      one loop (MP4, Range)
 GET    /media/:id/<file>                   files inside the project folder + the final video, with HTTP Range support
-WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api"}
+WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
+                                            origin?, client?} | {type:"trash", action, id, trashId, name}
 ```
 `:id` = url-safe id of the project folder (base64url of its absolute path, or a short hash mapped in memory).
 Jobs: one queue; renders of the same project coalesce (a new preview request cancels the running preview).
 File watcher: an external write to plan.json/words_out.json/edl.json broadcasts `{type:"project"}`.
+Saves may send `X-Reel-Source` (editor, cli, ...) and `X-Reel-Client` (one id per editor tab); the change event
+carries them back as `origin` / `client`, so a tab ignores the echo of its own save and shows only outside changes.
 
 ### `reel` CLI (server package bin) - for the AI and power users
 ```

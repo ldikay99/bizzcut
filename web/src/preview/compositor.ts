@@ -1,11 +1,11 @@
 // The live preview compositor (see api.ts). One instance per player canvas.
 import type { Clip } from '../api/types';
-import type { Preview, PreviewBackend, PreviewCoverage, PreviewEvents, PreviewInputs, PreviewStats } from './api';
+import type { Preview, PreviewBackend, PreviewCoverage, PreviewEvents, PreviewInputs, PreviewMediaMap, PreviewStats } from './api';
 import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from './anim';
 
 /** render.KEEP_STATE: per-clip state that does not depend on animated params */
 const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
-import { FONT_KINDS, ensureFont, onFontsChanged, fontEpoch, NotReady, setFontBase } from './fonts';
+import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, takeFallbackUse } from './fonts';
 import type { Target } from './gl';
 import { GL, I3 } from './gl';
 import type { Meta } from './media';
@@ -27,7 +27,16 @@ interface TexEntry extends Tex {
 const TEX_BUDGET = 192 * 1024 * 1024;
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
 
+/** clips are immutable in the editor (an edit makes a new object): their signature is computed once */
+const sigCache = new WeakMap<Clip, string>();
 function stableSig(c: Clip): string {
+  const hit = sigCache.get(c);
+  if (hit !== undefined) return hit;
+  const s = computeSig(c);
+  sigCache.set(c, s);
+  return s;
+}
+function computeSig(c: Clip): string {
   const o: Record<string, unknown> = {};
   for (const k of Object.keys(c).sort()) if (!k.startsWith('_') && k !== 'start' && k !== 'end' && k !== 'id' && k !== 'enabled' && k !== 'track') o[k] = c[k];
   return JSON.stringify(o);
@@ -81,6 +90,7 @@ class Compositor implements Preview {
   private stale = 0;
   private drawMs: number[] = [];
   private disposed = false;
+  private fontsQueued = false;
   private offFonts: () => void;
   private wordsCache = new Map<string, { w: string; s: number; e: number }[] | 'loading'>();
   size: { W: number; H: number } | null = null;
@@ -96,11 +106,13 @@ class Compositor implements Preview {
     }
     this.pool = new VideoPool(6, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
     this.grabPool = new VideoPool(3, () => this.pumpGrabs(), (t) => this.gl?.deleteTex(t));
-    // the engine's fonts are small and needed by most plans: fetch them up front (cached by the browser)
-    if (this.backend === 'webgl2') for (const k of FONT_KINDS) void ensureFont(k).catch(() => {});
+    // fonts load on demand (text that needs one, a stand-in meanwhile) and the rest in the background once the first
+    // frame is up: fetching all of them up front queued the preview's meta behind them
     this.offFonts = onFontsChanged(() => {
       for (const s of this.states.values()) this.disposeState(s.st);
       this.states.clear();
+      for (const s of this.stash.values()) this.disposeState(s.st);
+      this.stash.clear();
       this.emit('ready', { meta: !!this.meta, fonts: true, matte: !!this.matte });
       this.requestRedraw();
     });
@@ -126,11 +138,15 @@ class Compositor implements Preview {
       this.metaKey = key;
       void this.reloadMeta(look);
     }
-    if (p.cutUrl !== undefined && p.cutUrl !== prev.cutUrl) {
+    if ((p.cutUrl !== undefined && p.cutUrl !== prev.cutUrl) || (p.baseMap !== undefined && p.baseMap !== prev.baseMap)) {
       for (const t of this.cutFrames.values()) this.gl?.release(t);
       this.cutFrames.clear();
     }
-    if (p.plan && p.plan !== prev.plan) this.requestRedraw();
+    if (p.baseMap !== undefined && p.baseMap !== prev.baseMap) this.requestRedraw();
+    if (p.plan && p.plan !== prev.plan) {
+      if (p.plan.effects.length < prev.plan.effects.length) this.pruneStates();
+      this.requestRedraw();
+    }
     if (p.words && p.words !== prev.words) this.requestRedraw();
   }
 
@@ -166,7 +182,18 @@ class Compositor implements Preview {
       for (const t of this.matteTex.values()) this.gl?.deleteTex(t);
       this.matteTex.clear();
       this.matte = new MatteStore(BASE, id, m, () => this.requestRedraw());
+      // upload each atlas as it arrives (prefetched around the playhead), not in the middle of a seek
+      this.matte.onChunk = (c) => {
+        const gl = this.gl;
+        if (!gl || gl.lost || this.matteTex.has(c.a)) return;
+        this.matteTex.set(c.a, gl.texFromPixels(c.bw, c.bh, c.data, 'r8'));
+        this.dropMattes();
+      };
+      this.matte.prefetch(Math.round(this.lastT * m.fps));
+      for (const s of this.states.values()) this.disposeState(s.st);
       this.states.clear();
+      for (const s of this.stash.values()) this.disposeState(s.st);
+      this.stash.clear();
       for (const t of this.cutFrames.values()) this.gl?.release(t);
       this.cutFrames.clear();
       this.applySize();
@@ -282,16 +309,58 @@ class Compositor implements Preview {
     return `${BASE}/api/projects/${encodeURIComponent(id)}/preview/file?path=${encodeURIComponent(p)}`;
   };
 
+  // ---------- edited Video pieces played from the source (inputs.baseMap) ----------
+  private vm: { src: Meta; map: PreviewMediaMap; m: Meta } | null = null;
+
+  /** frame of the current cut.mp4 that shows what edit frame j shows (identity without a map) */
+  private cutIndex(j: number, m: Meta, map: PreviewMediaMap | null | undefined): number {
+    if (!map) return j;
+    const k = Math.floor(map.srcToCut(map.toMedia((j + 0.5) / m.fps)) * m.fps + 1e-6);
+    return Math.max(0, Math.min(m.n - 1, k));
+  }
+
+  /**
+   * The meta in EDIT frames: with a map, the cut's face track and shots re-indexed through the edited pieces (so
+   * effects keep finding the face at the right moment); the matte and cut frames are reached through cutIndex.
+   */
+  private metaView(): Meta | null {
+    const m = this.meta;
+    const map = this.inputs.baseMap;
+    if (!m || !map) return m;
+    if (this.vm && this.vm.src === m && this.vm.map === map) return this.vm.m;
+    const n = Math.max(1, Math.round(map.duration * m.fps));
+    const face = new Float32Array(n * 3);
+    const hasFace = new Uint8Array(n);
+    const shot = new Int32Array(n);
+    const cuts: number[] = [];
+    for (let j = 0; j < n; j++) {
+      const k = this.cutIndex(j, m, map);
+      face[j * 3] = m.face[k * 3];
+      face[j * 3 + 1] = m.face[k * 3 + 1];
+      face[j * 3 + 2] = m.face[k * 3 + 2];
+      hasFace[j] = m.hasFace[k];
+      shot[j] = m.shot[k];
+      if (j > 0 && shot[j] !== shot[j - 1]) cuts.push(j);
+    }
+    const vm: Meta = { ...m, n, face, hasFace, shot, cuts };
+    this.vm = { src: m, map, m: vm };
+    return vm;
+  }
+
   /** graded cut frame idx, resized to the render target (side frames, backgrounds, face chips) */
   private cutFrame = (idx: number): Target | null => {
-    const m = this.meta;
-    if (!m || !this.inputs.cutUrl) return null;
+    const m = this.metaView();
+    const map = this.inputs.baseMap;
+    // with edited pieces the frame comes from the source the player shows, through the same map
+    const url = map ? (this.inputs.baseVideo?.currentSrc || null) : this.inputs.cutUrl;
+    if (!m || !url) return null;
     idx = Math.max(0, Math.min(m.n - 1, idx));
     const rw = this.curRender[0];
     const key = `cut:${idx}:${rw}`;
     const t = this.cutFrames.get(key);
     if (t) return t;
-    if (!this.grabQueue.some((q) => q.key === key)) this.grabQueue.push({ key, url: this.inputs.cutUrl, t: (idx + 0.25) / m.fps, shot: shotAt(m, idx), engine: true });
+    const at = map ? map.toMedia((idx + 0.25) / m.fps) : (idx + 0.25) / m.fps;
+    if (!this.grabQueue.some((q) => q.key === key)) this.grabQueue.push({ key, url, t: at, shot: shotAt(m, idx), engine: true });
     this.pumpGrabs();
     this.pendingWhat.push(`cut frame ${idx}`);
     return null;
@@ -446,6 +515,8 @@ class Compositor implements Preview {
   /** is the base video showing frame i? (when we own it, seek it there) */
   private baseAt(v: HTMLVideoElement, i: number, fps: number): boolean {
     if (v.readyState < 2) return false;
+    const map = this.inputs.baseMap;
+    if (map) return this.inputs.playing || (!v.seeking && Math.abs(v.currentTime - map.toMedia((i + 0.5) / fps)) <= 0.75 / fps);
     const target = (i + 0.25) / fps;
     if (v === this.ownVideo && !this.inputs.playing) {
       if (Math.abs(v.currentTime - target) > 0.4 / fps && !v.seeking) v.currentTime = target;
@@ -465,17 +536,13 @@ class Compositor implements Preview {
     }
     let atlas = this.matteTex.get(g.chunk.a);
     if (!atlas) {
-      atlas = gl.upload(null, g.chunk.bmp, { r8: true });
+      atlas = gl.texFromPixels(g.chunk.bw, g.chunk.bh, g.chunk.data, 'r8');
       this.matteTex.set(g.chunk.a, atlas);
     }
-    for (const a of m.dropped.splice(0)) {
-      const t = this.matteTex.get(a);
-      if (t) gl.deleteTex(t);
-      this.matteTex.delete(a);
-    }
+    this.dropMattes();
     const cols = this.meta!.matte.cols || 10;
-    const bw = g.chunk.bmp.width;
-    const bh = g.chunk.bmp.height;
+    const bw = g.chunk.bw;
+    const bh = g.chunk.bh;
     const cell = [((g.k % cols) * g.chunk.w) / bw, (Math.floor(g.k / cols) * g.chunk.h) / bh, g.chunk.w / bw, g.chunk.h / bh];
     const [rw, rh] = this.curRender;
     const out = gl.target(Math.round(rw / 2), Math.round(rh / 2), 'r8');
@@ -486,25 +553,69 @@ class Compositor implements Preview {
   }
   private frameTargets: Target[] = [];
 
+  /** free the textures of matte chunks the store let go */
+  private dropMattes() {
+    const m = this.matte;
+    if (!m) return;
+    for (const a of m.dropped.splice(0)) {
+      const t = this.matteTex.get(a);
+      if (t) this.gl?.deleteTex(t);
+      this.matteTex.delete(a);
+    }
+  }
+
   private stateFor(c: Clip, lt: number): State {
     const sig = stableSig(c) + `|${fontEpoch()}|${this.curRender[0]}`;
     const keyed = keyedValues(c, lt);
     let s = this.states.get(c.id);
     if (!s || s.sig !== sig) {
-      if (s) this.disposeState(s.st);
-      s = { sig, keyed, st: new Map() };
+      // a param changed: keep the old drawings for a while (undo / redo, toggling back, A/B of a value), then
+      // reuse whatever was cached for the new params
+      if (s) this.stashState(c.id, s);
+      const back = this.stash.get(`${c.id}|${sig}`);
+      if (back) this.stash.delete(`${c.id}|${sig}`);
+      s = back ?? { sig, keyed, st: new Map() };
+      if (back && back.keyed !== keyed) this.dropAnimated(back, keyed);
       this.states.set(c.id, s);
     } else if (s.keyed !== keyed) {
       // render.apply_fx: animated params changed -> drop the drawings cached with the old values, keep media/anchors
-      s.keyed = keyed;
-      for (const k of [...s.st.keys()]) if (!KEEP_STATE.has(k.split(':')[0])) {
-        const v = s.st.get(k);
-        const one = new Map([[k, v]]);
-        this.disposeState(one);
-        s.st.delete(k);
-      }
+      this.dropAnimated(s, keyed);
     }
     return s.st;
+  }
+
+  /** render.apply_fx: animated params changed -> drop the drawings cached with the old values, keep media/anchors */
+  private dropAnimated(s: { keyed: string; st: State }, keyed: string) {
+    s.keyed = keyed;
+    for (const k of [...s.st.keys()]) if (!KEEP_STATE.has(k.split(':')[0])) {
+      const v = s.st.get(k);
+      const one = new Map([[k, v]]);
+      this.disposeState(one);
+      s.st.delete(k);
+    }
+  }
+
+  /** recently replaced clip states, newest last (bounded; GL objects freed on eviction) */
+  private stash = new Map<string, { sig: string; keyed: string; st: State }>();
+  private stashState(id: string, s: { sig: string; keyed: string; st: State }) {
+    const k = `${id}|${s.sig}`;
+    this.stash.delete(k);
+    if (s.st.size) this.stash.set(k, s);
+    while (this.stash.size > 24) {
+      const [k0, old] = this.stash.entries().next().value as [string, { st: State }];
+      this.disposeState(old.st);
+      this.stash.delete(k0);
+    }
+  }
+
+  /** states of clips no longer in the plan move to the stash (undo brings them back) */
+  private pruneStates() {
+    const ids = new Set(this.inputs.plan.effects.map((c) => c.id));
+    for (const [id, s] of this.states) {
+      if (ids.has(id)) continue;
+      this.stashState(id, s);
+      this.states.delete(id);
+    }
   }
 
   /** free GL objects an effect kept in its state (3-D LUTs, targets) */
@@ -531,7 +642,9 @@ class Compositor implements Preview {
     const t0 = performance.now();
     this.frameCount++;
     this.pendingWhat = [];
-    const m = this.meta;
+    const m = this.metaView();
+    const map = this.inputs.baseMap;
+    const ci = (fi: number) => (this.meta ? this.cutIndex(fi, this.meta, map) : fi);
     const fps = m?.fps ?? this.inputs.fps ?? 30;
     const i = Math.max(0, Math.min((m?.n ?? 1e9) - 1, frameOf(t, fps)));
     const te = i / fps;
@@ -583,17 +696,17 @@ class Compositor implements Preview {
       },
       mediaUrl: this.mediaUrl,
       cutUrl: this.inputs.cutUrl,
-      matteMean: (fi, box) => this.matte?.mean(fi, box, m.W, m.H) ?? null,
+      matteMean: (fi, box) => this.matte?.mean(ci(fi), box, m.W, m.H) ?? null,
       matteLoading: (fi) => {
         const ms = this.matte;
-        const loading = !!ms && ms.has(fi) && !ms.get(fi);
+        const loading = !!ms && ms.has(ci(fi)) && !ms.get(ci(fi));
         if (loading) this.pendingWhat.push('matte');
         return loading;
       },
       pending: (w) => this.pendingWhat.push(w),
       words: this.inputs.words,
     };
-    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), native, () => this.buildMatte(i));
+    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), native, () => this.buildMatte(ci(i)));
     let layers = 0;
     for (const c of clips) {
       if (!this.drawable(c)) continue;
@@ -632,11 +745,20 @@ class Compositor implements Preview {
     for (const x of this.frameTargets.splice(0)) gl.release(x);
     this.evictTextures();
     this.pool.idle(performance.now() - 1500);
+    // text drawn with a stand-in font: the frame is not final until the engine font is there (its arrival redraws)
+    if (takeFallbackUse() && fontsPending()) this.pendingWhat.push('font');
+    if (!this.fontsQueued) {
+      this.fontsQueued = true;
+      const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (idle) idle(() => prefetchFonts(), { timeout: 3000 });
+      else window.setTimeout(() => prefetchFonts(), 1500);
+    }
     const ms = performance.now() - t0;
     this.stats(ms, layers, rw, rh);
     this.coverage(t, i, live, fallback);
-    if (this.pendingWhat.length && !this.inputs.playing) {
-      // assets on their way: their load callbacks redraw; poll a little as a safety net
+    if (this.pendingWhat.some((w) => w !== 'font') && !this.inputs.playing) {
+      // assets on their way: their load callbacks redraw; poll a little as a safety net (a font's arrival
+      // redraws through onFontsChanged)
       window.setTimeout(() => this.requestRedraw(), 120);
     }
   }

@@ -1,6 +1,6 @@
 import type {
-  Asset, Catalog, Edl, ExportOptions, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
-  UploadCreate, UploadStatus, VersionItem, VersionList, Word,
+  Asset, Catalog, DeleteOptions, DeletePreview, Edl, ExportOptions, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary,
+  RevisionInfo, ServerEvent, TrashEntry, UploadCreate, UploadStatus, VersionItem, VersionList, Word,
 } from './types';
 
 export interface ChunkProgress {
@@ -25,6 +25,17 @@ export interface Api {
   /** open a video or project folder; `job` is null when the project already exists (open it at once) */
   createProject(source: string): Promise<{ id: string | null; job: Job | null }>;
   getProject(id: string): Promise<Project>;
+  /** what a delete would remove (folder, source and whether it may go, finals) */
+  deletePreview(id: string): Promise<DeletePreview>;
+  /** move a project to the trash (restorable for 14 days) */
+  deleteProject(id: string, opts: DeleteOptions): Promise<{ trashId: string; name: string }>;
+  /** run a failed / unfinished analysis and first cut again */
+  retryProject(id: string): Promise<{ job: Job | null }>;
+  listTrash(): Promise<TrashEntry[]>;
+  /** put a deleted project back (trash id or project id) */
+  restoreProject(trashId: string): Promise<{ id: string; name: string }>;
+  /** delete a trash entry for good */
+  purgeTrash(trashId: string): Promise<void>;
   /** saves the plan; `rev` = the server revision it became (when the server reports it) */
   /** 409 (ApiError, body {plan, rev}) when meta.baseRev is not the server's current revision */
   putPlan(id: string, plan: Plan, meta?: SaveMeta): Promise<{ plan: Plan | null; rev: number | null }>;
@@ -57,7 +68,8 @@ export interface Api {
   /** copy a version (default: the active one) under a new id */
   duplicateVersion(id: string, from?: string, name?: string): Promise<VersionItem>;
   renameVersion(id: string, version: string, name: string): Promise<void>;
-  deleteVersion(id: string, version: string): Promise<void>;
+  /** any version; the only one: the project starts over with an empty edit (`reset`) */
+  deleteVersion(id: string, version: string): Promise<{ reset?: boolean } | void>;
   /** make a version active: the server saves the current one and copies the target into plan.json */
   activateVersion(id: string, version: string): Promise<void>;
 

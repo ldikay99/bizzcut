@@ -111,7 +111,7 @@ describe('versions', () => {
     expect((await readJ(f('versions/a.json'))).loudness).toBe('social');
   });
 
-  it('rename, delete (switching away from an active one), never the last', async () => {
+  it('rename, delete (switching away from an active one), ids never reused', async () => {
     const r = await app.inject({ method: 'PATCH', url: `/api/projects/${id}/versions/b`, payload: { name: '  Client v2  ' } });
     expect(r.json().name).toBe('Client v2');
     expect((await app.inject({ method: 'PATCH', url: `/api/projects/${id}/versions/zz`, payload: { name: 'x' } })).statusCode).toBe(404);
@@ -124,8 +124,11 @@ describe('versions', () => {
     expect(del.versions.map((v: { id: string }) => v.id)).toEqual(['a', 'b']);
     await expect(fs.stat(f('versions/c.json'))).rejects.toThrow();
     await app.inject({ method: 'DELETE', url: `/api/projects/${id}/versions/b` });
-    const last = await app.inject({ method: 'DELETE', url: `/api/projects/${id}/versions/a` });
-    expect(last.statusCode).toBe(409);
+    // a deleted id is never handed out again (its final video may still sit next to the project)
+    const d = (await app.inject({ method: 'POST', url: `/api/projects/${id}/versions`, payload: {} })).json();
+    expect(d.id).toBe('d');
+    expect((await readJ(f('versions.json'))).retired).toEqual(expect.arrayContaining(['b', 'c']));
+    await app.inject({ method: 'DELETE', url: `/api/projects/${id}/versions/d` });
   });
 
   it('serves each version\'s final and a thumbnail', async () => {

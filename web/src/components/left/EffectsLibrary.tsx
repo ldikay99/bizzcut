@@ -1,7 +1,7 @@
 // Effects library: every effect as a live animated thumbnail on the project's own frame (sample text for titles),
 // grouped by category with search and category chips. Drag a card onto the timeline, double-click it or use its
 // add button to place it at the playhead. Thumbnails share the renderer of the Styles panel (preview/thumbs.ts).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { EmptySearch } from '../../brand/Illustrations';
 import type { Clip, EffectSpec } from '../../api/types';
@@ -10,6 +10,7 @@ import { addEffect } from '../../state/actions';
 import { useEditor, useWords } from '../../state/store';
 import type { GridItem, GridSection } from './ThumbGrid';
 import { ThumbGrid } from './ThumbGrid';
+import { prefetchLoops } from './fxLoops';
 import { useThumbScene } from './thumbScene';
 import './styles-panel.css';
 
@@ -33,6 +34,7 @@ function item(e: EffectSpec): GridItem {
     label: e.label,
     styled: sampleClip(e),
     spec: e,
+    loopKey: e.name,
     title: `${e.label}${e.desc ? `: ${e.desc}` : ''}\n\nDrag onto the timeline, or double-click to add at the playhead.`,
     onDoubleClick: () => void addEffect(e.name),
     onDragStart: (ev) => {
@@ -60,7 +62,10 @@ export function EffectsLibrary() {
   const effects = useEditor((s) => s.effects);
   const words = useWords();
   const sceneAspect = useThumbScene();
+  const projectId = useEditor((s) => s.projectId);
   const [q, setQ] = useState('');
+  // loops of what the live thumbnails can't draw are made in the background before they are scrolled to
+  useEffect(() => prefetchLoops(effects, defaultParams, projectId), [effects, projectId]);
   const sections = useMemo<GridSection[]>(() => {
     const needle = q.trim().toLowerCase();
     const m = new Map<string, EffectSpec[]>();

@@ -1,6 +1,7 @@
 // API reachability. Network failures (and proxy 502/503/504) flip the app to "reconnecting": a health probe
-// retries with backoff (1, 2, 4 ... 15 s) and, once the server answers, everything that registered with
-// onReconnect runs (reload the project, flush unsaved edits, refresh lists).
+// retries with backoff (1, 2, 4, 8 s), right away when the window gets focus or the network comes back, and,
+// once the server answers, everything that registered with onReconnect runs (reload the project, flush unsaved
+// edits, refresh lists, reopen the events socket).
 import { create } from 'zustand';
 
 interface ConnectionState {
@@ -48,6 +49,16 @@ export function reportOk() {
   });
 }
 
+// back from sleep / another window / a network change: do not wait for the next backoff step
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.addEventListener === 'function') {
+  const now = () => {
+    if (!useConnection.getState().online) void probe();
+  };
+  window.addEventListener('online', now);
+  window.addEventListener('focus', now);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && now());
+}
+
 function schedule(ms: number) {
   window.clearTimeout(timer);
   useConnection.setState({ nextRetry: Date.now() + ms });
@@ -69,7 +80,7 @@ export async function probe() {
   } catch {
     const attempts = useConnection.getState().attempts + 1;
     useConnection.setState({ attempts });
-    schedule(Math.min(15000, 1000 * 2 ** Math.min(attempts, 4)));
+    schedule(Math.min(8000, 1000 * 2 ** Math.min(attempts, 3)));
   } finally {
     probing = false;
   }

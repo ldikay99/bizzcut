@@ -1,5 +1,6 @@
 // Picking and dropping files, keeping a FileSystemFileHandle when the browser offers one (resume after reload).
 import type { FileSystemFileHandleLike } from '../../lib/uploads';
+import { acceptAttr, AUDIO_EXT, IMAGE_EXT, VIDEO_EXT } from '../../lib/formats';
 
 export interface Picked {
   files: File[];
@@ -14,9 +15,11 @@ interface PickerWindow {
   }) => Promise<FileSystemFileHandleLike[]>;
 }
 
-const VIDEO_ACCEPT = { 'video/*': ['.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi'] };
+/** every video container ffmpeg reads, and audio files (a voice-over project) - not only what the OS calls video/* */
+const VIDEO_ACCEPT = { 'video/*': VIDEO_EXT.filter((e) => e !== '.gif'), 'image/gif': ['.gif'] };
+const AUDIO_ACCEPT = { 'audio/*': AUDIO_EXT };
 
-/** Open a file dialog. `kind` video = videos only; any = assets (video, images, audio, LUTs). */
+/** Open a file dialog. `kind` video = a project source (any video or audio file); any = assets (video, images, audio, LUTs). */
 export async function pickFiles(kind: 'video' | 'any', multiple = true): Promise<Picked> {
   const w = window as unknown as PickerWindow;
   if (w.showOpenFilePicker) {
@@ -25,12 +28,17 @@ export async function pickFiles(kind: 'video' | 'any', multiple = true): Promise
         multiple,
         types:
           kind === 'video'
-            ? [{ description: 'Videos', accept: VIDEO_ACCEPT }]
+            ? [
+                { description: 'Videos and audio', accept: { ...VIDEO_ACCEPT, ...AUDIO_ACCEPT } },
+                { description: 'Videos', accept: VIDEO_ACCEPT },
+                { description: 'Audio (voice-over)', accept: AUDIO_ACCEPT },
+              ]
             : [
-                { description: 'Media', accept: { ...VIDEO_ACCEPT, 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif'], 'audio/*': ['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg'] } },
+                { description: 'Media', accept: { 'video/*': VIDEO_ACCEPT['video/*'], 'image/*': IMAGE_EXT, ...AUDIO_ACCEPT } },
                 { description: 'LUTs', accept: { 'application/octet-stream': ['.cube'] } },
               ],
-        excludeAcceptAllOption: kind === 'video',
+        // "All files" stays available: anything else gets a clear message instead of being invisible
+        excludeAcceptAllOption: false,
       });
       const files = await Promise.all(handles.map((h) => h.getFile()));
       return { files, handles };
@@ -43,7 +51,7 @@ export async function pickFiles(kind: 'video' | 'any', multiple = true): Promise
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = multiple;
-    input.accept = kind === 'video' ? 'video/*' : 'video/*,image/*,audio/*,.cube';
+    input.accept = acceptAttr(kind === 'video' ? 'project' : 'asset');
     input.style.display = 'none';
     input.onchange = () => {
       const files = [...(input.files ?? [])];

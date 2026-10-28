@@ -22,6 +22,8 @@ const STATE_TEXT: Record<UploadItem['state'], string> = {
 /** One upload: progress, speed, time left, pause / resume / cancel, then the analysis job. */
 export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false }: { u: UploadItem; onOpen?(projectId: string): void; compact?: boolean }) {
   const pct = u.state === 'processing' && u.job ? jobFraction(u.job) : u.size ? u.offset / u.size : 0;
+  // the bytes all arrived and the server's analysis failed: say so, with the reason, and offer to analyse again
+  const analysisFailed = u.state === 'error' && u.purpose === 'project' && !!u.projectId && u.offset >= u.size;
   const now = useTicker(u.state === 'processing');
   const active = u.state === 'uploading' || u.state === 'queued' || u.state === 'offline';
   const sub =
@@ -40,14 +42,15 @@ export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false 
           <span className="upload-name ellipsis" title={u.name}>
             {u.name}
           </span>
-          <span className={`upload-state small ${u.state}`}>{STATE_TEXT[u.state]}</span>
+          <span className={`upload-state small ${u.state}`}>{analysisFailed ? 'Analysis failed' : STATE_TEXT[u.state]}</span>
         </div>
         <div className={`progress ${compact ? 'thin' : ''}`} aria-valuenow={Math.round(pct * 100)} role="progressbar" aria-valuemin={0} aria-valuemax={100}>
           <div className={`progress-bar ${u.state === 'error' ? 'bad' : ''} ${u.state === 'processing' ? 'processing' : ''}`} style={{ width: `${Math.max(2, pct * 100)}%` }} />
         </div>
+        {analysisFailed && u.error && <div className="upload-fail small">{u.error}</div>}
         <div className="row between">
           <span className="muted small mono ellipsis">{sub}</span>
-          {u.error && u.state !== 'offline' && <span className="error small ellipsis">{u.error}</span>}
+          {u.error && u.state !== 'offline' && !analysisFailed && <span className="error small ellipsis">{u.error}</span>}
         </div>
       </div>
       <div className="upload-actions">
@@ -79,7 +82,7 @@ export const UploadCard = memo(function UploadCard({ u, onOpen, compact = false 
           </>
         )}
         {u.state === 'error' && (
-          <button className="icon-btn" title="Retry" onClick={() => retry(u.key)}>
+          <button className="icon-btn" title={analysisFailed ? 'Analyse again' : 'Retry'} onClick={() => retry(u.key)}>
             <RotateCcw size={14} />
           </button>
         )}

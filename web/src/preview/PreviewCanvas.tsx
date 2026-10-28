@@ -74,13 +74,15 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     host.registerPreview(pv.backend === 'webgl2' ? { canDraw: (fx) => EFFECTS.has(effectName(fx).name) } : null);
     const showStats = new URLSearchParams(location.search).has('fps');
 
-    let lastPlan: unknown = null;
-    let lastWords: unknown = null;
     let cutUrl: string | null = null;
+    let sourceUrl: string | null = null;
+    // every store change lands here (selection, save state, jobs ...): setInputs is identity-checked and a new plan
+    // or transcript schedules one redraw for the next animation frame (several edits in one frame draw once)
     const push = () => {
       const s = useEditor.getState();
       const proj = host.getProject();
       cutUrl = proj?.cutUrl ?? null;
+      sourceUrl = proj?.sourceUrl ?? null;
       const plan = host.getPlan();
       const words = host.getWords();
       pv.setInputs({
@@ -94,16 +96,12 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
         timeline: s.project?.timeline ?? null,
         wordsPath: s.project?.paths?.words_out ?? null,
       });
-      if (plan !== lastPlan || words !== lastWords) {
-        lastPlan = plan;
-        lastWords = words;
-        if (!playback.playing && !idle) pv.drawFrame(playback.time);
-      }
     };
 
     // the player's main video is the base lane when it shows the cut (shared decoder, carries the audio);
     // when it shows a draft render instead, the live preview steps aside
     let base: HTMLVideoElement | null = null;
+    let baseMap: typeof playback.map = null;
     let idle = false;
     const onSeeked = () => {
       if (!playback.playing && !idle) pv.drawFrame(playback.time);
@@ -111,7 +109,9 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     const pickBase = () => {
       const v = playback.video;
       const src = v ? v.currentSrc || v.getAttribute('src') || '' : '';
-      const isCut = !!v && sameMedia(src, cutUrl);
+      // the cut, or the source played through edited Video pieces while the cut is rebuilt (playback.map)
+      const mapped = !!v && !!playback.map && sameMedia(src, sourceUrl);
+      const isCut = (!!v && sameMedia(src, cutUrl)) || mapped;
       const nowIdle = !!v && !!src && !isCut;
       if (nowIdle !== idle) {
         idle = nowIdle;
@@ -119,6 +119,11 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
         usePreviewStatus.setState({ idle });
       }
       const next = isCut ? v : null;
+      const map = mapped ? playback.map : null;
+      if (map !== baseMap) {
+        baseMap = map;
+        pv.setInputs({ baseMap: map });
+      }
       if (next === base) return;
       base?.removeEventListener('seeked', onSeeked);
       base?.removeEventListener('loadeddata', onSeeked);
@@ -140,7 +145,8 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     const hasVfc = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
     const onVideoFrame = (_now: number, md: VideoFrameCallbackMetadata) => {
       if (!playback.playing || !vfcVideo) return;
-      if (!idle) pv.drawFrame(md.mediaTime);
+      // the source through edited pieces: its media time is a source time, the clock knows the edit time
+      if (!idle) pv.drawFrame(baseMap ? baseMap.toEdit(md.mediaTime, baseMap.pieceAt(playback.time)) : md.mediaTime);
       vfc = vfcVideo.requestVideoFrameCallback(onVideoFrame);
     };
     const startVfc = () => {

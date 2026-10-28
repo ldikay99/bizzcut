@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { editorHost } from '../../state/editorHost';
 
@@ -7,6 +7,8 @@ import { editorHost } from '../../state/editorHost';
 const previewModules = import.meta.glob('../../preview/PreviewCanvas.tsx');
 const loadPreview = previewModules['../../preview/PreviewCanvas.tsx'];
 const PreviewCanvas = loadPreview ? lazy(loadPreview as () => Promise<{ default: ComponentType<Record<string, unknown>> }>) : null;
+// fetch the compositor's code while the project loads, not after the player first renders
+if (loadPreview) void loadPreview().catch(() => undefined);
 import { capturePointer } from '../../lib/pointer';
 import { EmptyMedia } from '../../brand/Illustrations';
 import {
@@ -14,8 +16,11 @@ import {
 } from 'lucide-react';
 import { api } from '../../api';
 import { frameAt, seekTimeForFrame } from '../../model/time';
+import { buildEdlMap } from '../../model/edlMap';
+import { isActive, jobFraction } from '../../lib/jobs';
 import { playback } from '../../state/playback';
-import { useEditor, usePlan } from '../../state/store';
+import { selectDoc, selectPlan, useEditor } from '../../state/store';
+import { prefetchMeta } from '../../preview/media';
 import { Select } from '../fields/Select';
 import { Overlay } from './Overlay';
 import { FULLSCREEN_EVENT, usePlayerUi } from './playerUi';
@@ -54,9 +59,20 @@ function useFit(ar: number) {
  */
 function useStill(autoNeeded: boolean, request: number) {
   const id = useEditor((s) => s.projectId);
-  const plan = usePlan();
   const fps = useEditor((s) => s.fps);
   const [still, setStill] = useState<{ url: string; frame: number } | null>(null);
+  // the plan only matters while an exact still is shown or wanted (an edit makes it stale): otherwise edits do not
+  // re-render the player at all
+  const [planRev, setPlanRev] = useState(0);
+  const wantPlan = useRef(false);
+  wantPlan.current = autoNeeded || still !== null;
+  useEffect(
+    () =>
+      useEditor.subscribe((s, prev) => {
+        if (wantPlan.current && selectPlan(s) !== selectPlan(prev)) setPlanRev((n) => n + 1);
+      }),
+    [],
+  );
   const [loading, setLoading] = useState(false);
   const [frame, setFrame] = useState(-1);
   const [playing, setPlaying] = useState(false);
@@ -112,7 +128,7 @@ function useStill(autoNeeded: boolean, request: number) {
       window.clearTimeout(timer);
       setLoading(false);
     };
-  }, [autoNeeded, request, playing, id, frame, fps, plan]);
+  }, [autoNeeded, request, playing, id, frame, fps, planRev]);
   return { still: still && still.frame === frame && !playing ? still : null, loading };
 }
 
@@ -195,11 +211,11 @@ function SplitDivider({ width }: { width: number }) {
 }
 
 export function Player() {
-  const { url, isPreview, previewUrl, cutUrl } = useMediaUrl();
+  const { url, isPreview, previewUrl, cutUrl, liveSource, updatingCut, sourceUrl, cutStale } = useMediaUrl();
   const showStill = useEditor((s) => s.showStill);
   const previewSource = useEditor((s) => s.previewSource);
-  const plan = usePlan();
-  const previewPlan = useEditor((s) => s.previewPlan);
+  // a draft render is outdated once the plan moved on (a boolean: edits do not re-render the player)
+  const planMoved = useEditor((s) => s.previewPlan !== null && s.previewPlan !== selectPlan(s));
   const duration = useEditor((s) => s.duration);
   const fps = useEditor((s) => s.fps);
   const mode = usePlayerUi((s) => s.mode);
@@ -217,7 +233,9 @@ export function Player() {
   const { ref, size } = useFit(ar);
   const stillRequest = useEditor((s) => s.stillRequest);
   const [coverageFallback, setCoverageFallback] = useState(false);
-  const { still, loading } = useStill(showStill && coverageFallback, stillRequest);
+  // the engine's still renders the saved cut: not while the pieces changed and the cut is being rebuilt
+  const { still, loading } = useStill(showStill && coverageFallback && !cutStale, stillRequest);
+  const onCoverage = useCallback((c: { fallback: string[] }) => setCoverageFallback(c.fallback.length > 0), []);
 
   const showOriginal = hold || mode === 'original';
   const splitOn = mode === 'split' && !hold;
@@ -225,13 +243,47 @@ export function Player() {
   const needOriginalVideo = isPreview && !!cutUrl && (showOriginal || splitOn);
 
   useEffect(() => setError(null), [url]);
+  // the live preview's face track / grade / matte list: requested as soon as the project is known
+  const projectId = useEditor((s) => s.projectId);
+  const look = useEditor((s) => String(selectPlan(s).grade ?? 'creator'));
+  useEffect(() => {
+    if (PreviewCanvas && projectId && cutUrl) prefetchMeta((import.meta.env.VITE_API_BASE as string | undefined) ?? '', projectId, look);
+  }, [projectId, cutUrl, look]);
+  // the last draft render is a snapshot: as soon as the plan is edited, go back to the live edit so every change
+  // shows at once (the menu still offers the draft)
+  useEffect(
+    () =>
+      useEditor.subscribe((s, prev) => {
+        if (s.previewSource === 'preview' && s.history !== prev.history && selectPlan(s) !== selectPlan(prev)) useEditor.setState({ previewSource: 'cut' });
+      }),
+    [],
+  );
   // the main video moves between layers (base / edited) and remounts: attach whatever element is mounted
+  // Video pieces edited and the cut not rebuilt yet: the source plays through the edited pieces (edit time ->
+  // piece -> source time), so a deleted / moved / trimmed piece shows at once
+  const edl = useEditor((s) => selectDoc(s).edl);
+  const timeline = useEditor((s) => s.project?.timeline);
+  const edlMap = useMemo(() => (liveSource && edl ? buildEdlMap(edl, fps, timeline) : null), [liveSource, edl, fps, timeline]);
+  const mapRef = useRef(edlMap);
+  mapRef.current = edlMap;
+  const liveUrl = useRef<string | null>(null);
+  liveUrl.current = liveSource ? url : null;
+  useEffect(() => {
+    // only while the source is the attached element (a remount sets it in attachMain first)
+    const v = playback.video;
+    if (v && liveUrl.current && v.getAttribute('src') === liveUrl.current) playback.setMap(edlMap);
+    else if (!edlMap) playback.setMap(null);
+  }, [edlMap]);
+  const recut = useEditor((s) => (s.recutJob ? s.jobs[s.recutJob] ?? null : null));
+
   const attachMain = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el;
     if (el) {
       const { volume: vol, muted: m } = usePlayerUi.getState();
       el.volume = vol;
       el.muted = m;
+      // the media map must be in place before the element is attached (attaching seeks it to the playhead)
+      playback.setMap(liveUrl.current && el.getAttribute('src') === liveUrl.current ? mapRef.current : null);
       playback.attach(el);
     }
     else if (playback.video === null || !playback.video.isConnected) playback.attach(null);
@@ -266,7 +318,7 @@ export function Player() {
     };
   }, []);
 
-  const stale = isPreview && previewPlan !== null && previewPlan !== plan;
+  const stale = isPreview && planMoved;
   const editedStyle: React.CSSProperties = showOriginal
     ? { visibility: 'hidden' }
     : splitOn
@@ -285,10 +337,16 @@ export function Player() {
       onLoadedMetadata={(e) => {
         const v = e.currentTarget;
         if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight);
-        if (Number.isFinite(v.duration) && v.duration > duration + 0.05) useEditor.setState({ duration: v.duration });
+        // the source (or a cut that is being rebuilt) does not have the edit's length
+        if (!cutStale && Number.isFinite(v.duration) && v.duration > duration + 0.05) useEditor.setState({ duration: v.duration });
+        if (liveSource && !v.videoWidth) usePlayerUi.getState().set({ sourceFailed: sourceUrl });
         playback.videoReady();
       }}
-      onError={() => setError('Could not load the video')}
+      onError={() => {
+        // a source this browser cannot decode: keep the old cut (with an "updating" state) until the re-cut is done
+        if (liveSource) usePlayerUi.getState().set({ sourceFailed: sourceUrl });
+        else setError('Could not load the video');
+      }}
     />
   ) : null;
 
@@ -317,7 +375,7 @@ export function Player() {
                   baseVideo={videoRef.current}
                   width={size.w}
                   height={size.h}
-                  onCoverage={(c: { fallback: string[] }) => setCoverageFallback(c.fallback.length > 0)}
+                  onCoverage={onCoverage}
                 />
               </Suspense>
             )}
@@ -326,9 +384,27 @@ export function Player() {
           </div>
           {splitOn && <SplitDivider width={size.w} />}
           {error && <div className="player-error">{error}</div>}
+          {updatingCut && !showOriginal && (
+            <div className="cut-updating" role="status">
+              <Loader2 size={13} className="spin" />
+              <span>
+                Updating the cut{recut && isActive(recut) ? ` ${Math.round(jobFraction(recut) * 100)}%` : '…'}
+              </span>
+              <span className="muted">showing the previous cut until it is ready</span>
+            </div>
+          )}
           <div className={`stage-badges ${splitOn ? 'below' : ''}`}>
             {showOriginal && <span className="badge badge-ok">original</span>}
-            {isPreview && !showOriginal && <span className={`badge ${stale ? 'badge-warn' : ''}`}>{stale ? 'preview (outdated)' : 'preview'}</span>}
+            {isPreview && !showOriginal && (
+              <span className={`badge badge-soft ${stale ? 'badge-warn' : ''}`} title="The player shows the last draft render; choose Live edit to see changes as you make them">
+                {stale ? 'draft, outdated' : 'draft render'}
+              </span>
+            )}
+            {liveSource && !showOriginal && (
+              <span className="badge badge-soft" title="Your piece edits play live from the source; the exact cut is being rebuilt in the background">
+                {recut && isActive(recut) ? `new cut ${Math.round(jobFraction(recut) * 100)}%` : 'new cut, live'}
+              </span>
+            )}
             {still && !showOriginal && <span className="badge badge-ok">exact frame</span>}
             {loading && (
               <span className="badge">

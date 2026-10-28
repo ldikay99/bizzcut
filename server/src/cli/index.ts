@@ -16,6 +16,12 @@ projects
   ls                                              list projects
   open <video|project> [--wait]                   create/open a project, print its id and editor URL
   show <id>                                       overview: settings, clips, cut points, media
+  delete <id> [--source] [--finals]               move a project to the trash (restorable for 14 days);
+                                                  --source: also its uploaded video (never your own files),
+                                                  --finals: also its final renders and exports
+  trash                                           recently deleted projects
+  restore <trashId|id>                            put a deleted project back
+  retry <id> [--wait]                             run a failed analysis and first cut again
 
 plan (times are seconds in EDIT time)
   plan <id> [--get | --set plan.json]             read or replace the plan
@@ -38,7 +44,7 @@ versions (several edits of the same video; edits apply to the active one)
   versions <id> new [name] [--from <vid>]         duplicate a version (default: the active one)
   versions <id> use <vid>                         switch to a version
   versions <id> rename <vid> <name>               rename a version
-  versions <id> rm <vid>                          delete a version (not the last one)
+  versions <id> rm <vid>                          delete a version (the only one: the project starts over empty)
 
 output
   preview <id> [--wait]                           draft preview render
@@ -170,6 +176,7 @@ async function jobOut(o: Opts, job: Job) {
   if (j.state === 'error') process.exitCode = 1;
 }
 
+const NL = '\n';
 const fmt = (t: unknown) => (typeof t === 'number' ? t.toFixed(2) : String(t));
 
 async function main(argv: string[]) {
@@ -209,6 +216,37 @@ async function main(argv: string[]) {
       const editor = `${o.url}/?project=${r.id}`;
       if (r.job && o.wait) await waitJob(o, r.job);
       return print(o, { ...r, editor }, () => `${r.id}\n${editor}` + (r.job && !o.wait ? `\ncreating: job ${r.job.id} (reel job ${r.job.id} --wait)` : ''));
+    }
+    case 'delete': {
+      const [idp] = need(o, 1, 'delete <id> [--source] [--finals]');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ trashId: string; name: string; items: { kind: string; name: string }[]; cancelledJobs: number }>(o, 'DELETE', `/api/projects/${id}`, {
+        deleteSource: o.flags.has('source'),
+        deleteFinals: o.flags.has('finals'),
+      });
+      return print(o, r, () =>
+        [`moved to the trash: ${r.name} (${r.trashId})`, ...r.items.map((i) => `  ${i.kind.padEnd(8)} ${i.name}`), `undo: reel restore ${r.trashId}`].join(NL),
+      );
+    }
+    case 'trash': {
+      const list = await api<{ trashId: string; name: string; deletedAt: string; expiresAt: string; items: { kind: string }[] }[]>(o, 'GET', '/api/trash');
+      return print(o, list, () =>
+        list.length
+          ? list.map((m) => `${m.trashId.padEnd(22)} ${m.deletedAt.slice(0, 16).replace('T', ' ')}  ${m.name}  (${m.items.map((i) => i.kind).join(', ')}; purged ${m.expiresAt.slice(0, 10)})`).join(NL)
+          : 'the trash is empty',
+      );
+    }
+    case 'restore': {
+      const [tid] = need(o, 1, 'restore <trashId|project id>');
+      const r = await api<{ id: string; name: string }>(o, 'POST', `/api/trash/${encodeURIComponent(tid!)}/restore`);
+      return print(o, r, () => `restored ${r.name}: ${r.id}
+${o.url}/?project=${r.id}`);
+    }
+    case 'retry': {
+      const [idp] = need(o, 1, 'retry <id>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ job: Job }>(o, 'POST', `/api/projects/${id}/retry`);
+      return jobOut(o, r.job);
     }
     case 'show': {
       const [idp] = need(o, 1, 'show <id>');

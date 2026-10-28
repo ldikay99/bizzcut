@@ -29,6 +29,12 @@ export interface PreviewInputs {
    * creates and drives its own muted element.
    */
   baseVideo: HTMLVideoElement | null;
+  /**
+   * Set when baseVideo is the SOURCE played through edited Video pieces (cut.mp4 is being rebuilt): edit time ->
+   * source time for the picture, and source time -> time in the current cut for the cut's face track, shots,
+   * matte and cut frames. null: baseVideo is the cut.
+   */
+  baseMap?: PreviewMediaMap | null;
   timeline?: CutTimeline | null;
   /** true while the transport plays (aux clip videos play along instead of seeking) */
   playing: boolean;
@@ -36,6 +42,15 @@ export interface PreviewInputs {
   rate?: number;
   /** absolute path of words_out.json: a captions clip whose `words` param points elsewhere is fetched */
   wordsPath?: string | null;
+}
+
+export interface PreviewMediaMap {
+  /** edit-time length of the edited pieces */
+  duration: number;
+  /** source time shown at edit time t */
+  toMedia(t: number): number;
+  /** time in the current cut.mp4 showing source time src (nearest when it lacks it) */
+  srcToCut(src: number): number;
 }
 
 export interface PreviewCoverage {

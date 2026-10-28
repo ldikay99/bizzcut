@@ -18,7 +18,17 @@ export function ConnectionBanner() {
   const online = useConnection((s) => s.online);
   const next = useConnection((s) => s.nextRetry);
   const secs = useCountdown(online ? null : next);
-  if (online) return null;
+  // a blip (one failed request the first probe answers) does not flash a banner: show it after 1.5 s offline
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (online) {
+      setShown(false);
+      return;
+    }
+    const t = window.setTimeout(() => setShown(true), 1500);
+    return () => window.clearTimeout(t);
+  }, [online]);
+  if (online || !shown) return null;
   return (
     <div className="conn-banner" role="status" aria-live="polite">
       <WifiOff size={14} />

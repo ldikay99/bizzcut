@@ -1,4 +1,4 @@
-import { useEditor } from '../state/store';
+import { dismissToast, useEditor } from '../state/store';
 
 export function Toasts() {
   const toasts = useEditor((s) => s.toasts);
@@ -6,8 +6,19 @@ export function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className={`toast toast-${t.kind}`}>
-          {t.text}
+        <div key={t.id} className={`toast toast-${t.kind} ${t.action ? 'has-action' : ''}`}>
+          <span className="toast-text">{t.text}</span>
+          {t.action && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                dismissToast(t.id);
+                t.action!.run();
+              }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

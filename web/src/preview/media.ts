@@ -1,6 +1,7 @@
 // Media the compositor needs besides the base video:
 //   Meta        /api/projects/:id/preview/meta: render size, face track, shots, base-grade LUTs, matte chunks
-//   MatteStore  /api/projects/:id/preview/matte/<chunk>: 90-frame grayscale atlases (LRU, prefetched ahead)
+//   MatteStore  /api/projects/:id/preview/matte/<chunk>: 90-frame grayscale atlases (decoded in a worker, kept
+//               around the playhead, prefetched nearest first)
 //   VideoPool   extra muted <video> elements for live clip cards / B-roll / transition sides (capped, LRU)
 
 export interface Meta {
@@ -17,10 +18,47 @@ export interface Meta {
   grade: { look: string; sat: number; shots: number; luts: Uint8Array } | null;
 }
 
+/**
+ * Raw meta documents being fetched (or fetched in the last few seconds): the player prefetches it as soon as the
+ * project is known, the compositor and the library thumbnails ask for it too - one request serves them all.
+ */
+const metaFetches = new Map<string, { at: number; p: Promise<unknown> }>();
+function fetchMetaJson(url: string): Promise<unknown> {
+  const hit = metaFetches.get(url);
+  if (hit && performance.now() - hit.at < 4000) return hit.p;
+  const p = fetch(url).then((r) => {
+    if (!r.ok) throw new Error(`preview meta: ${r.status}`);
+    return r.json() as Promise<unknown>;
+  });
+  const e = { at: performance.now(), p };
+  metaFetches.set(url, e);
+  // failures are not kept; successes only for a moment (a re-cut changes the meta behind the same URL)
+  p.then(
+    () => (e.at = performance.now()),
+    () => metaFetches.get(url) === e && metaFetches.delete(url),
+  );
+  return p;
+}
+
+/** start fetching the preview meta early (the compositor's own request then reuses it) */
+export function prefetchMeta(base: string, id: string, look: string): void {
+  void fetchMetaJson(metaUrl(base, id, look)).catch(() => undefined);
+}
+
+const metaUrl = (base: string, id: string, look: string) => `${base}/api/projects/${encodeURIComponent(id)}/preview/meta?look=${encodeURIComponent(look)}`;
+
 export async function loadMeta(base: string, id: string, look: string, signal?: AbortSignal): Promise<Meta> {
-  const r = await fetch(`${base}/api/projects/${encodeURIComponent(id)}/preview/meta?look=${encodeURIComponent(look)}`, { signal });
-  if (!r.ok) throw new Error(`preview meta: ${r.status}`);
-  const d = (await r.json()) as {
+  const json = fetchMetaJson(metaUrl(base, id, look));
+  const raw = await (signal
+    ? Promise.race([
+        json,
+        new Promise<never>((_, rej) => {
+          if (signal.aborted) rej(new DOMException('aborted', 'AbortError'));
+          signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError')), { once: true });
+        }),
+      ])
+    : json);
+  const d = raw as {
     W: number; H: number; fps: number; n: number; src: [number, number]; face: number[]; has_face: number[]; cuts: number[];
     matte: { chunk: number; chunks: number[]; shape: [number, number] | null; cols: number };
     grade: { look: string; sat: number; shots: number; luts: string } | null;
@@ -61,19 +99,62 @@ export function shotAt(m: Meta, i: number): number {
 // ---------- person matte ----------
 export interface MatteChunk {
   a: number;
-  bmp: ImageBitmap;
+  /** atlas pixels, one byte per pixel (bw x bh), row-major */
+  data: Uint8Array;
+  /** atlas size */
+  bw: number;
+  bh: number;
   frames: number;
+  /** one frame cell */
   w: number;
   h: number;
-  /** lazily read pixels (CPU occupancy tests, e.g. refs picking the emptiest zone) */
-  pixels?: Uint8ClampedArray;
 }
 
+/** chunks kept decoded (CPU bytes + the compositor's R8 texture): ~13 MB each at the default 288 px width */
+const MATTE_KEEP = 6;
+
+/** two decoders: the chunk under the playhead never waits behind a prefetch */
+const matteWorkers: { w: Worker; busy: number }[] = [];
+let workerSeq = 1;
+const workerWait = new Map<number, (r: { w: number; h: number; data: Uint8Array } | { error: string }) => void>();
+function decodeMatte(url: string): Promise<{ w: number; h: number; data: Uint8Array }> {
+  if (!matteWorkers.length) {
+    for (let i = 0; i < 2; i++) {
+      const w = new Worker(new URL('./matte.worker.ts', import.meta.url), { type: 'module' });
+      const slot = { w, busy: 0 };
+      w.onmessage = (ev: MessageEvent<{ id: number } & ({ w: number; h: number; data: Uint8Array } | { error: string })>) => {
+        slot.busy--;
+        const fn = workerWait.get(ev.data.id);
+        workerWait.delete(ev.data.id);
+        fn?.(ev.data);
+      };
+      matteWorkers.push(slot);
+    }
+  }
+  const slot = matteWorkers.reduce((a, b) => (b.busy < a.busy ? b : a));
+  const id = workerSeq++;
+  slot.busy++;
+  return new Promise((res, rej) => {
+    workerWait.set(id, (r) => ('error' in r ? rej(new Error(r.error)) : res(r)));
+    slot.w.postMessage({ id, url });
+  });
+}
+
+/**
+ * The person matte, 90-frame atlases fetched and decoded off the main thread, one at a time (nearest to the
+ * playhead first): the chunk of the playhead, then its neighbours (scrubbing and seeking stay on cached chunks).
+ */
 export class MatteStore {
   private chunks = new Map<number, MatteChunk>();
-  private pending = new Map<number, Promise<void>>();
+  private queue: number[] = [];
+  private busy = 0;
+  private inflight = new Set<number>();
   private failed = new Set<number>();
+  private disposed = false;
+  private focus = 0;
   width = 288;
+  /** called with every chunk that arrived (upload it now, not in the middle of a seek) */
+  onChunk: ((c: MatteChunk) => void) | null = null;
   constructor(private base: string, private id: string, private meta: Meta, private onLoad: () => void) {}
 
   private chunkOf(i: number) {
@@ -84,11 +165,10 @@ export class MatteStore {
     return this.meta.matte.chunks.includes(this.chunkOf(i));
   }
 
-  /** chunk holding frame i, loading it (and the next one) when missing; null until loaded */
+  /** chunk holding frame i, loading it (and its neighbours) when missing; null until loaded */
   get(i: number): { chunk: MatteChunk; k: number } | null {
     const a = this.chunkOf(i);
-    this.request(a);
-    this.request(a + this.meta.matte.chunk);
+    this.prefetch(i);
     const c = this.chunks.get(a);
     if (!c) return null;
     // LRU: most recent last
@@ -98,33 +178,70 @@ export class MatteStore {
     return k < c.frames ? { chunk: c, k } : null;
   }
 
+  /** the playhead is at frame i: fetch its chunk first, then the ones around it */
+  prefetch(i: number) {
+    const a = this.chunkOf(i);
+    const C = this.meta.matte.chunk;
+    if (a === this.focus && (this.chunks.has(a) || this.inflight.has(a) || this.queue[0] === a)) return;
+    this.focus = a;
+    const want = [a, a + C, a - C, a + 2 * C, a + 3 * C, a - 2 * C].filter((x) => this.meta.matte.chunks.includes(x)).slice(0, MATTE_KEEP);
+    this.queue = want.filter((x) => !this.chunks.has(x) && !this.inflight.has(x) && !this.failed.has(x));
+    this.pump();
+  }
+
   request(a: number) {
-    if (!this.meta.matte.chunks.includes(a) || this.chunks.has(a) || this.pending.has(a) || this.failed.has(a)) return;
-    const p = (async () => {
-      try {
-        const r = await fetch(`${this.base}/api/projects/${encodeURIComponent(this.id)}/preview/matte/${a}?w=${this.width}`);
-        if (!r.ok) throw new Error(String(r.status));
-        const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-        const shape = this.meta.matte.shape ?? [512, 288];
-        const w = this.width;
-        const h = Math.round((w * shape[0]) / shape[1]);
-        const cols = this.meta.matte.cols || 10;
-        const frames = Math.min(this.meta.matte.chunk, cols * Math.round(bmp.height / h));
-        this.chunks.set(a, { a, bmp, frames, w, h });
-        while (this.chunks.size > 4) {
-          const [k, old] = this.chunks.entries().next().value as [number, MatteChunk];
-          old.bmp.close();
-          this.chunks.delete(k);
-          this.dropped.push(k);
+    if (!this.meta.matte.chunks.includes(a) || this.chunks.has(a) || this.inflight.has(a) || this.failed.has(a) || this.queue.includes(a)) return;
+    this.queue.unshift(a);
+    this.pump();
+  }
+
+  private pump() {
+    // one prefetch at a time; the chunk under the playhead may start next to it
+    while (this.queue.length && !this.disposed && (this.busy < 1 || (this.busy < 2 && this.queue[0] === this.focus))) {
+      const a = this.queue.shift()!;
+      if (this.chunks.has(a) || this.inflight.has(a) || this.failed.has(a)) continue;
+      this.busy++;
+      this.inflight.add(a);
+      const url = new URL(`${this.base}/api/projects/${encodeURIComponent(this.id)}/preview/matte/${a}?w=${this.width}&fmt=r8`, location.href).href;
+      decodeMatte(url)
+        .then(({ w: bw, h: bh, data }) => {
+          if (this.disposed) return;
+          const shape = this.meta.matte.shape ?? [512, 288];
+          const w = this.width;
+          const h = Math.round((w * shape[0]) / shape[1]);
+          const cols = this.meta.matte.cols || 10;
+          const frames = Math.min(this.meta.matte.chunk, cols * Math.round(bh / h));
+          const c: MatteChunk = { a, data, bw, bh, frames, w, h };
+          this.chunks.set(a, c);
+          this.evict();
+          this.onChunk?.(c);
+          this.onLoad();
+        })
+        .catch(() => this.failed.add(a))
+        .finally(() => {
+          this.busy--;
+          this.inflight.delete(a);
+          this.pump();
+        });
+    }
+  }
+
+  private evict() {
+    const C = this.meta.matte.chunk;
+    while (this.chunks.size > MATTE_KEEP) {
+      // the farthest from the playhead goes
+      let far = -1;
+      let dist = -1;
+      for (const k of this.chunks.keys()) {
+        const d = Math.abs(k - this.focus) / C;
+        if (d > dist) {
+          dist = d;
+          far = k;
         }
-        this.onLoad();
-      } catch {
-        this.failed.add(a);
-      } finally {
-        this.pending.delete(a);
       }
-    })();
-    this.pending.set(a, p);
+      this.chunks.delete(far);
+      this.dropped.push(far);
+    }
   }
 
   /** chunk starts evicted since the last call (their GL textures can be freed) */
@@ -135,12 +252,6 @@ export class MatteStore {
     const g = this.get(i);
     if (!g) return null;
     const c = g.chunk;
-    if (!c.pixels) {
-      const cv = new OffscreenCanvas(c.bmp.width, c.bmp.height);
-      const x = cv.getContext('2d', { willReadFrequently: true })!;
-      x.drawImage(c.bmp, 0, 0);
-      c.pixels = x.getImageData(0, 0, c.bmp.width, c.bmp.height).data;
-    }
     const cols = this.meta.matte.cols || 10;
     const ox = (g.k % cols) * c.w;
     const oy = Math.floor(g.k / cols) * c.h;
@@ -150,13 +261,14 @@ export class MatteStore {
     const y1 = Math.min(c.h, Math.ceil((box[3] / H) * c.h));
     if (x1 <= x0 || y1 <= y0) return 0;
     let s = 0;
-    const stride = c.bmp.width * 4;
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += c.pixels[(oy + y) * stride + (ox + x) * 4];
+    const stride = c.bw;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += c.data[(oy + y) * stride + (ox + x)];
     return s / 255 / ((x1 - x0) * (y1 - y0));
   }
 
   dispose() {
-    for (const c of this.chunks.values()) c.bmp.close();
+    this.disposed = true;
+    this.queue = [];
     this.chunks.clear();
   }
 }
