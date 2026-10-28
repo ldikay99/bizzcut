@@ -212,17 +212,22 @@ void main() {
   o = s;
 }`;
 
+/** render._thumbs: without images, card effects get 10 raw frames of the cut, at (j + 0.5) / 10 of it */
+function cutThumbs(C: Frame): Item[] {
+  const n = C.S.meta.n;
+  return Array.from({ length: 10 }, (_, j) => {
+    const idx = Math.trunc((n * (j + 0.5)) / 10);
+    return { kind: 'own' as const, t: (idx + 0.5) / C.fps, raw: `@thumb:${idx}` };
+  });
+}
+
 register({
   name: 'refs',
-  supports: (o) => {
-    const it = items(o.images);
-    return it.length > 0 && it.every(fetchable);
-  },
+  supports: (o) => items(o.images).every(fetchable),
   draw(C, e, st) {
     const { W, H } = C;
     const u = W / 1080;
-    const its = items(e.o.images);
-    if (!its.length) return;
+    const its = items(e.o.images).length ? items(e.o.images) : cutThumbs(C);
     const labels = e.o.labels ? String(e.o.labels).split('|').map((s) => s.trim()) : [];
     const n = its.length;
     const accent = rgb(e.o.accent, [217, 119, 87]);
@@ -353,12 +358,14 @@ register({
     const k = easeOut(lt / 0.4) * easeInout(clamp((e.d - lt) / 0.3));
     const vert = layoutKind === 'top-bottom';
     if (k <= 0.002) return;
-    const its = items(e.o.images);
+    // no images: the media pane shows one of the cut's thumbnails (render._thumbs, never live)
+    const given = items(e.o.images);
+    const its = given.length ? given : cutThumbs(C);
     const pick = Math.trunc(num(e, 'pick', 0));
     let media: { tex: Tex; graded: Target | null } | null = null;
     if (its.length) {
       const it = its[pick % its.length];
-      if (flag(e, 'live', false) && it.kind !== 'path') media = liveTex(C, `split:${e.id}`, it, lt, num(e, 'speed', 1.0));
+      if (flag(e, 'live', false) && given.length && it.kind !== 'path') media = liveTex(C, `split:${e.id}`, it, lt, num(e, 'speed', 1.0));
       else {
         const t = stillTex(C, it);
         if (t) media = { tex: t, graded: null };
@@ -492,9 +499,10 @@ void main() {
 
 register({
   name: 'cutaway',
+  // no images: the engine draws nothing either
   supports: (o) => {
     const it = items(o.images);
-    return it.length > 0 && fetchable(it[0]);
+    return it.length === 0 || fetchable(it[0]);
   },
   draw(C, e) {
     const its = items(e.o.images);

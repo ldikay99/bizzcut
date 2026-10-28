@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "parity:all": "node src/preview/parity/allfx.mjs",
+    "parity:sweep": "node src/preview/parity/sweep.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.62.0",

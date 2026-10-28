@@ -178,6 +178,14 @@ export function rrect(w: number, h: number, r: number, fill: RGBA, outline?: RGB
 
 /** fx.shadowed: a soft drop shadow under the layer's alpha (Pillow pastes the shadow through its own alpha: a^2) */
 export function shadowed(im: Img, blur = 18, dy = 10, alpha = 120): Img {
+  const out = shadowOf(im, blur, dy, alpha);
+  const pad = Math.trunc(blur * 2 + Math.abs(dy));
+  out.g.drawImage(im.c, pad, pad);
+  return out;
+}
+
+/** the soft shadow alone of fx.shadowed (same padding), without the layer on top */
+export function shadowOf(im: Img, blur = 18, dy = 10, alpha = 120): Img {
   const pad = Math.trunc(blur * 2 + Math.abs(dy));
   const out = new Img(im.w + 2 * pad, im.h + 2 * pad);
   const sil = new Img(im.w, im.h);
@@ -191,7 +199,6 @@ export function shadowed(im: Img, blur = 18, dy = 10, alpha = 120): Img {
   out.g.filter = blur > 0 ? `blur(${blur}px)` : 'none';
   out.g.drawImage(sil.c, pad, pad + Math.trunc(dy));
   out.g.restore();
-  out.g.drawImage(im.c, pad, pad);
   return out;
 }
 

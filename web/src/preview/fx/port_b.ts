@@ -6,8 +6,9 @@ import { register } from '../frame';
 import { F } from '../fonts';
 import { Img as RImg, alphaComposite, blurImg, css, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
-import { PyRandom } from '../pyrandom';
+import { NpRandom, PyRandom } from '../pyrandom';
 import { inv } from '../gl';
+import { faceAt } from '../media';
 import { rotMat } from './motion';
 import { INK } from './util';
 
@@ -150,18 +151,20 @@ void main() { vec4 s = texture(u_src, v_uv); o = vec4(s.rgb * 0.92 + fxGrade(s.r
 
 register({
   name: 'pause-point',
-  // the engine freezes the picture, matte and face of the clip's first frame (with the effects before it); the
-  // preview freezes the graded cut frame and the first face it saw
-  approx: true,
+  // the engine freezes the picture, matte and face of the clip's first frame (with the effects before it in the
+  // plan); the preview freezes that graded cut frame, its matte and its face (effects stacked under a pause-point on
+  // its first frame are not frozen in)
   draw(C, e, st) {
     const { W, H } = C;
-    let f = st.get('face') as [number, number, number] | undefined;
-    if (!f) st.set('face', (f = [C.fx, C.fy, C.fw]));
     const i0 = Math.ceil(e.start * C.fps - 1e-6);
+    let f = st.get('face') as [number, number, number] | undefined;
+    if (!f) st.set('face', (f = C.i === i0 ? [C.fx, C.fy, C.fw] : faceAt(C.S.meta, i0)));
     if (C.i !== i0) {
       const fr = C.S.cutFrame(i0);
-      if (fr) C.setPicture(fr);
-      else C.S.pending('pause frame');
+      if (fr) {
+        C.setPicture(fr);
+        C.freezeMatte(i0, fr);
+      } else C.S.pending('pause frame');
     }
     [C.fx, C.fy, C.fw] = f;
     C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.4);
@@ -308,8 +311,14 @@ register({
   draw(C, e, st) {
     const k = clamp(C.lt / 0.06) * clamp((e.d - C.lt) / 0.12);
     C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.44);
+    // the export anchors the pages on the clip's first frame (face_cam is still at 1x there): so does the preview,
+    // whichever frame it draws first
     let anchor = st.get('anchor') as [number, number] | undefined;
-    if (!anchor) st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, C.fy - C.fw * 1.55)]));
+    if (!anchor) {
+      const i0 = Math.ceil(e.start * C.fps - 1e-6);
+      const [, fy, fw] = C.i === i0 ? [C.fx, C.fy, C.fw] : faceAt(C.S.meta, i0);
+      st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, fy - fw * 1.55)]));
+    }
     const durs = [0.15, 0.15, 0.17, 0.19, 0.22, 0.26, 0.3, 0.45];
     let t = C.lt;
     let j = 0;
@@ -320,10 +329,24 @@ register({
     if (k <= 0) return;
     const word = txt(e, 'text', 'Studio');
     const red = col(e, 'color', [214, 40, 40]);
-    const key = `pg${j}:${word}:${red}:${anchor}:${C.W}`;
+    const keyOf = (jj: number) => `pg${jj}:${word}:${red}:${anchor}:${C.W}`;
+    const key = keyOf(j);
     let pg = st.get(key) as Page | undefined;
+    const built = !pg;
     if (!pg) st.set(key, (pg = matchPage(C.W, C.H, word, red, j, anchor[0], anchor[1])));
-    C.filter(C.gl.fx('matchcut', MATCH), { u_pg: C.S.texOf(pg.sharp, true).tex, u_pb: C.S.texOf(pg.blur, true).tex, u_w: anchor, u_k: k }, true);
+    // the page is uploaded once (two full-frame textures, kept until the next page), not every frame
+    const gl = C.gl;
+    let tx = st.get('pgtex') as { key: string; a: WebGLTexture; b: WebGLTexture } | undefined;
+    if (!tx || tx.key !== key) {
+      const a = gl.upload(tx?.a ?? null, pg.sharp.c, { premultiply: true });
+      const b = gl.upload(tx?.b ?? null, pg.blur.c, { premultiply: true });
+      st.set('pgtex', (tx = { key, a, b }));
+      st.set('pgtex:a', { tex3: a });
+      st.set('pgtex:b', { tex3: b });
+    }
+    C.filter(gl.fx('matchcut', MATCH), { u_pg: tx.a, u_pb: tx.b, u_w: anchor, u_k: k }, true);
+    // the next page is drawn on a frame that did not have to draw one, so a cut never pays for two
+    if (!built && j + 1 < durs.length && !st.has(keyOf(j + 1))) st.set(keyOf(j + 1), matchPage(C.W, C.H, word, red, j + 1, anchor[0], anchor[1]));
   },
 });
 
@@ -447,8 +470,9 @@ register({
 });
 
 // ---------- uninstall ----------
-const GLITCH = `uniform sampler2D u_src; uniform vec3 u_bands[12]; uniform int i_n; uniform float u_sh, u_f, u_q;
-vec3 at(vec2 p) {
+const GLITCH = `uniform sampler2D u_src; uniform vec3 u_bands[12]; uniform int i_n; uniform float u_sh;
+void main() {
+  vec2 p = floor(v_px) + 0.5;
   float off = 0.0;
   for (int j = 0; j < 12; j++) {
     if (j >= i_n) break;
@@ -456,43 +480,72 @@ vec3 at(vec2 p) {
   }
   float x = p.x - off;
   float W = u_eng.x;
-  vec2 uy = vec2(0.0, p.y / u_eng.y);
-  float r = texture(u_src, vec2(mod(x - u_sh, W) / W, uy.y)).r;
-  float g = texture(u_src, vec2(mod(x, W) / W, uy.y)).g;
-  float b = texture(u_src, vec2(mod(x + u_sh, W) / W, uy.y)).b;
-  return vec3(r, g, b);
-}
+  float y = p.y / u_eng.y;
+  float r = texture(u_src, vec2(mod(x - u_sh, W) / W, y)).r;
+  float g = texture(u_src, vec2(mod(x, W) / W, y)).g;
+  float b = texture(u_src, vec2(mod(x + u_sh, W) / W, y)).b;
+  o = vec4(r, g, b, 1.0);
+}`;
+
+// cv2.resize INTER_AREA to u_n cells: each output texel is the mean of its block (k x k samples)
+const AREA = `uniform sampler2D u_src; uniform vec2 u_n; uniform float u_k;
 void main() {
-  vec2 p = v_px;
-  if (u_f > 1.0) {
-    // INTER_AREA shrink by f + nearest upscale: one sample at each block centre
-    vec2 n = max(floor(u_eng / u_f), 1.0);
-    p = (floor(p * n / u_eng) + 0.5) * u_eng / n;
+  vec2 b = u_eng / u_n;
+  vec2 c0 = floor(v_px / b) * b;
+  vec3 acc = vec3(0.0);
+  for (int i = 0; i < 48; i++) {
+    if (float(i) >= u_k) break;
+    for (int j = 0; j < 48; j++) {
+      if (float(j) >= u_k) break;
+      acc += texture(u_src, (c0 + (vec2(float(i), float(j)) + 0.5) * b / u_k) / u_eng).rgb;
+    }
   }
-  o = vec4(at(floor(p) + 0.5) * (1.0 - 0.6 * u_q), 1.0);
+  o = vec4(acc / (u_k * u_k), 1.0);
+}`;
+
+// INTER_NEAREST back to full size, darkened
+const NEAREST = `uniform sampler2D u_small; uniform vec2 u_n; uniform float u_q;
+void main() {
+  ivec2 c = ivec2(min(floor(floor(v_px) * u_n / u_eng), u_n - 1.0));
+  o = vec4(texelFetch(u_small, c, 0).rgb * (1.0 - 0.6 * u_q), 1.0);
 }`;
 
 register({
   name: 'uninstall',
-  // the glitch bands come from numpy's generator in the engine: same look, different bands
-  approx: true,
   draw(C, e, st) {
     const { W, H } = C;
     const p = clamp(C.lt / e.d);
     const g = p ** 1.6;
-    const rnd = new PyRandom(Math.trunc(C.t * 30));
+    const rnd = new NpRandom(Math.trunc(C.t * 30));
     const sh = Math.trunc(g * W * 0.025);
     const nb = Math.min(12, Math.trunc(2 + g * 10));
     const bands = new Float32Array(12 * 3);
-    for (let j = 0; j < nb; j++) bands.set([Math.trunc(rnd.uniform(0, H)), Math.trunc(rnd.uniform(8, 60)), Math.trunc(rnd.uniform(-1, 1) * g * W * 0.08)], j * 3);
-    const q = p > 0.82 ? (p - 0.82) / 0.18 : 0;
-    const f = p > 0.82 ? 1 + Math.trunc(q * 40) : 1;
+    for (let j = 0; j < nb; j++) {
+      const y0 = Math.trunc(rnd.uniform(0, H));
+      const hh = Math.trunc(rnd.uniform(8, 60));
+      bands.set([y0, hh, Math.trunc(rnd.uniform(-1, 1) * g * W * 0.08)], j * 3);
+    }
     const prog = C.gl.fx('uninstall', GLITCH);
     C.materialize();
     const gl = C.gl.gl;
     gl.useProgram(prog);
     gl.uniform3fv(gl.getUniformLocation(prog, 'u_bands'), bands);
-    C.filter(prog, { i_n: nb, u_sh: sh, u_f: f, u_q: q });
+    C.filter(prog, { i_n: nb, u_sh: sh });
+    if (p > 0.82) {
+      // shrink by f (INTER_AREA) and blow back up (INTER_NEAREST), darkened
+      const q = (p - 0.82) / 0.18;
+      const f = 1 + Math.trunc(q * 40);
+      const n: [number, number] = [Math.max(1, Math.trunc(W / f)), Math.max(1, Math.trunc(H / f))];
+      const src = C.materialize();
+      const small = C.gl.target(n[0], n[1]);
+      C.gl.bindTarget(small);
+      C.gl.draw(C.gl.fx('uninstall-area', AREA), { u_src: src.tex, u_n: n, u_k: Math.min(48, Math.max(1, Math.ceil((f * C.rw) / W))) });
+      const next = C.gl.target(C.rw, C.rh);
+      C.gl.bindTarget(next);
+      C.gl.draw(C.gl.fx('uninstall-nearest', NEAREST), { u_small: small.tex, u_n: n, u_q: q });
+      C.release(small);
+      C.swap(next);
+    }
     // the card: shadowed base once, progress and text redrawn only when they change
     const bw = Math.trunc(W * 0.7);
     const bh = Math.trunc(W * 0.2);
@@ -634,7 +687,9 @@ function glassGraph(C: Frame, st: Map<string, unknown>, slot: string, cx: number
   const y0 = cy - h / 2 + lift;
   const [bx0, by0, bx1, by1] = [x0, y0, x0 + w, y0 + h].map(Math.round);
   if (bx1 - bx0 >= 8 && by1 - by0 >= 8) {
-    const bl = C.blurred(7 * u, 2);
+    // only the blur under the card, out to its furthest refraction, is read
+    const reach = 126 * u + 4;
+    const bl = C.blurred(7 * u, 2, undefined, [bx0 - reach, by0 - reach, bx1 + reach, by1 + reach]);
     const cur = C.materialize();
     C.gl.bindTarget(cur);
     C.gl.draw(C.gl.fx('lglass', LGLASS), { u_blur: bl.tex, u_qsize: [bx1 - bx0, by1 - by0], u_r: 72 * u, u_u: u, u_mGain: 0 }, [bx1 - bx0, 0, bx0, 0, by1 - by0, by0], undefined, 'over');
@@ -646,8 +701,6 @@ function glassGraph(C: Frame, st: Map<string, unknown>, slot: string, cx: number
 
 register({
   name: 'over-the-shoulder-zoom',
-  // the graph cards are redrawn with canvas text and blur: close, not pixel-exact
-  approx: true,
   draw(C, e, st) {
     const p = clamp(C.lt / e.d);
     const z0 = num(e, 'zoom', 2.0);

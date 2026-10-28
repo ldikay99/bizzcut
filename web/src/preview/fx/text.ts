@@ -4,10 +4,11 @@ import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeBounce, easeInout, easeOut, flag, num, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
+import type { Target } from '../gl';
 import { register } from '../frame';
 import type { Img, Word } from '../raster';
 import { Img as RImg, resize, rrect, wordImg, alphaComposite, shadowed } from '../raster';
-import { PyRandom } from '../pyrandom';
+import { NpRandom } from '../pyrandom';
 import { Block, INK, WHITE, fontOf, glassQuad, textAnchor } from './util';
 import { spring } from './cine';
 
@@ -50,6 +51,42 @@ function blockImg(st: State, b: Block, which: 'im' | 'acc' = 'im'): [Img, number
     st.set(key, r);
   }
   return r;
+}
+
+// motion.glitch_rgba on the GPU: red from s px to the left, blue from s px to the right, alpha their max (straight
+// RGBA like the uint8 layer), then each slice of rows rolled sideways (wrapping) in turn
+const GL_SLICES = 8;
+const GLITCH_RGBA = `uniform sampler2D u_src; uniform vec2 u_size; uniform float u_s; uniform vec3 u_sl[${GL_SLICES}]; uniform int i_n;
+vec4 px(float x, float y) {
+  vec4 c = texelFetch(u_src, ivec2(int(x), int(y)), 0);
+  return vec4(c.a > 0.0 ? c.rgb / c.a : vec3(0.0), c.a);
+}
+void main() {
+  vec2 p = floor(v_uv * u_size);
+  float off = 0.0;
+  for (int j = 0; j < ${GL_SLICES}; j++) {
+    if (j >= i_n) break;
+    if (p.y >= u_sl[j].x && p.y < u_sl[j].x + u_sl[j].y) off += u_sl[j].z;
+  }
+  float x = mod(p.x - off, u_size.x);
+  vec4 g = px(x, p.y);
+  vec4 l = x >= u_s ? px(x - u_s, p.y) : vec4(g.rgb, 0.0);
+  vec4 r = x < u_size.x - u_s ? px(x + u_s, p.y) : vec4(g.rgb, 0.0);
+  float a = max(g.a, max(l.a, r.a));
+  vec3 c = vec3(x >= u_s ? l.r : g.r, g.g, x < u_size.x - u_s ? r.b : g.b);
+  o = vec4(c * a, a);
+}`;
+
+function glitchRgba(C: Frame, arr: Img, s: number, sl: Float32Array, n: number): Target {
+  const gl = C.gl;
+  const src = C.S.texOf(arr);
+  const prog = gl.fx('glitch-rgba', GLITCH_RGBA);
+  gl.gl.useProgram(prog);
+  gl.gl.uniform3fv(gl.gl.getUniformLocation(prog, 'u_sl'), sl);
+  const t = gl.target(arr.w, arr.h);
+  gl.bindTarget(t);
+  gl.draw(prog, { u_src: src.tex, u_size: [arr.w, arr.h], u_s: s, i_n: n });
+  return t;
 }
 
 function textBlock(C: Frame, e: Fx, st: State, b: Block, anim: string, out: string, bx: number, by: number, qOut: number, behind: boolean, guard: boolean, acc: readonly number[]) {
@@ -120,35 +157,32 @@ function textBlock(C: Frame, e: Fx, st: State, b: Block, anim: string, out: stri
     return;
   }
   if (anim === 'glitch') {
-    // numpy's PCG64 stream is not reproduced: same amounts and timing, different random slices
-    const rng = new PyRandom(Math.round(C.t * 30) + 17);
+    // numpy's default_rng(round(t * 30) + 17), drawn in the engine's order: burst, glitch_rgba's slices, flicker, jitter
+    const rng = new NpRandom(Math.round(C.t * 30) + 17);
     const burst = lt < 0.45 || rng.random() < 0.06;
     let amt = (1 - clamp(lt / 0.45)) * 0.9 + (burst && lt >= 0.45 ? 0.35 : 0);
     if (qOut < 1) amt = Math.max(amt, 1 - qOut);
-    const flick = amt < 0.3 || rng.random() > 0.25 ? 1.0 : 0.35;
-    const a = flick * (out !== 'glitch' ? al : 1);
-    const dx = rng.uniform(-1, 1) * amt * S * 0.15;
+    let layer: Img | Target = arr;
     if (amt > 0.02) {
-      const s = Math.trunc(amt * Math.max(4, arr.w * 0.02));
-      const t = C.S.texOf(arr);
-      // RGB split: red shifted right, blue left (drawn as tinted copies), then slices
-      C.quad(t, [arr.w, 0, Math.round(bx + x + dx + s), 0, arr.h, Math.round(by + y)], { alpha: a, color: [1, 0, 0, 1], mode: behind ? 1 : guard ? 2 : 0 });
-      C.quad(t, [arr.w, 0, Math.round(bx + x + dx - s), 0, arr.h, Math.round(by + y)], { alpha: a, color: [0, 0, 1, 1], mode: behind ? 1 : guard ? 2 : 0 });
-      const slices = Math.trunc(1 + amt * 5);
-      for (let k = 0; k < slices; k++) {
+      const sl = new Float32Array(GL_SLICES * 3);
+      const n = Math.min(GL_SLICES, Math.trunc(1 + amt * 5));
+      for (let k = 0; k < Math.trunc(1 + amt * 5); k++) {
         const y0 = Math.trunc(rng.uniform(0, arr.h));
         const hh = Math.trunc(rng.uniform(2, Math.max(3, arr.h * 0.18)));
         const off = Math.trunc(rng.uniform(-1, 1) * amt * arr.w * 0.08);
-        C.comp(arr, bx + x + dx + off, by + y + y0, a, behind, guard, [0, y0, arr.w, Math.min(hh, arr.h - y0)]);
+        if (k < n) sl.set([y0, hh, off], k * 3);
       }
-      C.comp(arr, bx + x + dx, by + y, a * 0.85, behind, guard);
-    } else C.comp(arr, bx + x + dx, by + y, a, behind, guard);
+      layer = glitchRgba(C, arr, Math.trunc(amt * Math.max(4, arr.w * 0.02)), sl, n);
+    }
+    const flick = amt < 0.3 || rng.random() > 0.25 ? 1.0 : 0.35;
+    const dx = rng.uniform(-1, 1) * amt * S * 0.15;
+    C.comp(layer, bx + x + dx, by + y, flick * (out !== 'glitch' ? al : 1), behind, guard);
+    if (layer !== arr) C.release(layer as Target);
   }
 }
 
 register({
   name: 'text',
-  approx: (o) => o.anim === 'glitch',
   draw(C, e, st) {
     const W = C.W;
     let lines = txt(e, 'text', 'Your title here').split('|').map((l) => l.trim()).filter(Boolean);

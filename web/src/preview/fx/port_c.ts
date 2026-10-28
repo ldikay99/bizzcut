@@ -9,7 +9,7 @@ import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { faceChip } from './social';
-import { PyRandom } from '../pyrandom';
+import { NpRandom, PyRandom } from '../pyrandom';
 import { INK } from './util';
 
 const GREEN = [34, 197, 94] as const;
@@ -151,11 +151,10 @@ register({
 });
 
 // ---------- reject-stamp ----------
-// The engine roughens the stamp's alpha with numpy noise (default_rng(3)) and shakes the frame with
-// default_rng(t * 30): same amounts here from another generator, so it is drawn live but marked approximate.
+// The engine roughens the stamp's alpha with numpy noise (default_rng(3), one draw per pixel) and shakes the frame
+// with default_rng(t * 30): the same generator here (pyrandom.NpRandom).
 register({
   name: 'reject-stamp',
-  approx: true,
   draw(C, e, st) {
     const W = C.W;
     const H = C.H;
@@ -171,10 +170,9 @@ register({
       // ink texture: alpha * clip(uniform(0.55, 1.6), 0, 1), once per stamp (not per frame)
       const d = im.g.getImageData(0, 0, im.w, im.h);
       const px = d.data;
-      const rng = new PyRandom(3);
+      const rng = new NpRandom(3);
       for (let q = 3; q < px.length; q += 4) {
-        if (px[q] === 0) continue;
-        const n = 0.55 + 1.05 * rng.random();
+        const n = rng.uniform(0.55, 1.6);
         if (n < 1) px[q] = Math.trunc(px[q] * n);
       }
       im.g.putImageData(d, 0, 0);
@@ -185,8 +183,9 @@ register({
     const sc = 2.3 - 1.3 * k * k;
     if (lt > 0.16 && lt < 0.45) {
       const a = ((0.45 - lt) / 0.29) * W * 0.012;
-      const rnd = new PyRandom(Math.trunc(C.t * 30));
-      C.warp([1, 0, rnd.uniform(-a, a), 0, 1, rnd.uniform(-a, a)], 0);
+      const rnd = new NpRandom(Math.trunc(C.t * 30));
+      const dx = rnd.uniform(-a, a);
+      C.warp([1, 0, dx, 0, 1, rnd.uniform(-a, a)], 0);
     }
     const y = clamp(e.o.y !== undefined && e.o.y !== null && e.o.y !== '' ? num(e, 'y', 0.5) * H : C.fy + C.fw * 2.7, 0, H * 0.85);
     C.place(stamp, W / 2, y, sc, num(e, 'angle', 12), k * clamp((e.d - lt) / 0.2), false, true);
@@ -477,7 +476,7 @@ register({
 // ---------- led-sign ----------
 // A dot-matrix sign: the letter grid is built once (11 rows a line) and drawn by one shader that also dims the room
 // around you. The glow (a gaussian of the dots) is summed analytically over the neighbouring cells; the flicker
-// phases come from another generator than numpy's, so the frame is marked approximate.
+// phases are numpy's default_rng(3).random (16 bits in the grid texture's green and blue).
 const LED = `
 uniform sampler2D u_src;
 uniform sampler2D u_L;
@@ -491,7 +490,8 @@ float bAt(int cx, int cy) {
   cy = clamp(cy, 0, int(u_grid.y) - 1);
   vec4 t = texelFetch(u_L, ivec2(cx, cy), 0);
   float lit = t.r * clamp((u_sweep - float(cx)) / 3.0, 0.0, 1.0);
-  float flick = 0.82 + 0.18 * sin(t.g * 50.0 + u_lt * 30.0);
+  float ph = (floor(t.g * 255.0 + 0.5) * 256.0 + floor(t.b * 255.0 + 0.5)) / 65535.0;
+  float flick = 0.82 + 0.18 * sin(ph * 50.0 + u_lt * 30.0);
   return max(lit * flick, 0.09);
 }
 void main() {
@@ -576,13 +576,15 @@ function ledGrid(C: Frame, lines: string[]): LedGrid {
   const cell = Math.trunc(Math.min((C.W * 0.96) / cols, (C.H * 0.3) / (mats.length * 12)));
   const im = new RImg(cols, rows);
   const d = im.g.createImageData(cols, rows);
-  const rnd = new PyRandom(3);
+  const rnd = new NpRandom(3);
   mats.forEach((m, i) => {
     const o = Math.trunc((cols - m.w) / 2);
     for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) d.data[((i * 12 + r) * cols + o + c) * 4] = m.v[r * m.w + c] * 255;
   });
   for (let q = 0; q < rows * cols; q++) {
-    d.data[q * 4 + 1] = Math.trunc(rnd.random() * 255);
+    const v = Math.round(Math.fround(rnd.random()) * 65535);
+    d.data[q * 4 + 1] = v >> 8;
+    d.data[q * 4 + 2] = v & 255;
     d.data[q * 4 + 3] = 255;
   }
   im.g.putImageData(d, 0, 0);
@@ -593,7 +595,6 @@ function ledGrid(C: Frame, lines: string[]): LedGrid {
 
 register({
   name: 'led-sign',
-  approx: true,
   draw(C, e, st) {
     const lt = C.lt;
     const k = clamp(lt / 0.2) * clamp((e.d - lt) / 0.2);

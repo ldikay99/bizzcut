@@ -559,7 +559,8 @@ class Compositor implements Preview {
     return !v.seeking && Math.floor(v.currentTime * fps + 1e-3) === i;
   }
 
-  private buildMatte(i: number): WebGLTexture | null {
+  /** the matte of frame i at half render size, its edges guided by that frame's picture (default: the base frame) */
+  private buildMatte(i: number, guide?: WebGLTexture): WebGLTexture | null {
     const gl = this.gl!;
     const m = this.matte;
     if (!m || !this.native) return null;
@@ -581,7 +582,7 @@ class Compositor implements Preview {
     const [rw, rh] = this.curRender;
     const out = gl.target(Math.round(rw / 2), Math.round(rh / 2), 'r8');
     gl.bindTarget(out);
-    gl.draw(gl.p.matte, { u_atlas: atlas, u_cell: cell, u_lowSize: [g.chunk.w, g.chunk.h], u_guide: this.native.tex, u_gain: 2.6 });
+    gl.draw(gl.p.matte, { u_atlas: atlas, u_cell: cell, u_lowSize: [g.chunk.w, g.chunk.h], u_guide: guide ?? this.native.tex, u_gain: 2.6 });
     this.frameTargets.push(out);
     return out.tex;
   }
@@ -777,7 +778,7 @@ class Compositor implements Preview {
       pending: (w) => this.pendingWhat.push(w),
       words: this.inputs.words,
     };
-    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), pic, () => this.buildMatte(ci(i)));
+    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), pic, (j?: number, guide?: WebGLTexture) => this.buildMatte(ci(j ?? i), guide));
     if (Fm) {
       C.moveMatte(Fm);
       [C.fx, C.fy] = apply(Fm, C.fx, C.fy);
@@ -823,6 +824,19 @@ class Compositor implements Preview {
       if (before) {
         C.mixFrom(before, a);
         gl.release(before);
+      }
+    }
+    // clips starting within the next second get to start their slow work (workers) before their first frame
+    if (this.inputs.playing) {
+      for (const c of renderList(this.inputs.plan)) {
+        if (c.start <= te || c.start > te + 1 || !this.drawable(c)) continue;
+        const impl = EFFECTS.get(effectName(c.fx).name);
+        if (!impl?.prepare) continue;
+        try {
+          impl.prepare(C, fxAt(c, 0, n, fps), this.stateFor(c, 0));
+        } catch {
+          /* a hint only */
+        }
       }
     }
     const cur = C.materialize();

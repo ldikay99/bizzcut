@@ -1,5 +1,6 @@
 // Group G of the live ports: vendor/fx.py timeline (red_timeline: the engine has no studio_timeline, so every look
-// draws this), studio/motion.py counter (big / pill / roll), vendor/fx.py noise (reel cards behind the head).
+// draws this), studio/motion.py counter (big / pill / roll), vendor/fx.py noise (reel cards behind the head) and
+// the-bill (a receipt printing out of a slot).
 // Rasters are built once per clip params (or once per discrete state) in `st` and only placed per frame.
 import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeInout, easeOut, flag, num, rgb, txt } from '../anim';
@@ -8,7 +9,7 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img, RGBA, Word } from '../raster';
-import { Img as RImg, blurImg, css, ellipse, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, blurImg, css, ellipse, polygon, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { fxVignette } from './port_b';
 import { FONTS, INK, WHITE, textAnchor } from './util';
 import { cardsDrawable, cardsOf } from './port_d';
@@ -98,7 +99,10 @@ register({
     const phX = pw * p;
     const nOn = TL_CLIPS.filter(([, a]) => pw * a < phX).length;
     const blurR = Math.trunc(W / 90);
-    const [lay, glow] = once(st, 'panel', String(nOn), () => {
+    // the lit clips are the nOn with the earliest starts: every state is known ahead, so the next one is drawn on a
+    // frame that did not have to draw one (each costs a blur)
+    const starts = TL_CLIPS.map(([, a]) => a).sort((x, y) => x - y);
+    const panel = (n: number) => {
       const lay = rrect(pw, phh, W * 0.03, [14, 10, 10, 215], [255, 70, 60, 90], 2);
       const f = F('mono', W * 0.022);
       for (let j = 0; j < 4; j++) f.draw(lay.g, pw * (0.05 + 0.3 * j), phh * 0.12, `00:0${j}`, css([170, 170, 175, 255]), 'lm');
@@ -106,7 +110,7 @@ register({
       let lit = 0;
       for (const [r, a, b] of TL_CLIPS) {
         const y0 = phh * (0.27 + 0.235 * r);
-        const on = pw * a < phX;
+        const on = n > 0 && a <= starts[n - 1];
         const box: [number, number, number, number] = [pw * a, y0, pw * b, y0 + phh * 0.17];
         roundedRect(lay.g, box, phh * 0.04, on ? ink(red) : [120, 30, 28, 255]);
         if (on) {
@@ -115,7 +119,18 @@ register({
         }
       }
       return [lay, lit ? blurImg(gl, blurR) : null] as [Img, Img | null];
+    };
+    const pk = (n: number) => `panel:${n}:${pw}:${red}`;
+    let built = false;
+    const [lay, glow] = cached(st, pk(nOn), () => {
+      built = true;
+      return panel(nOn);
     });
+    const next = starts.findIndex((a, k) => k >= nOn && a > (nOn ? starts[nOn - 1] : -1));
+    const n2 = next >= 0 ? starts.filter((a) => a <= starts[next]).length : -1;
+    // only this state and the next are kept
+    for (const k of [...st.keys()]) if (k.startsWith('panel:') && k !== pk(nOn) && k !== pk(n2)) st.delete(k);
+    if (!built && n2 >= 0 && !st.has(pk(n2))) st.set(pk(n2), panel(n2));
     const x0 = (W - pw) / 2;
     if (glow) C.comp(glow, x0, py, al, false, true);
     // the glowing playhead: a blurred thick line under the panel, a sharp white line over it
@@ -343,5 +358,68 @@ register({
       const k = easeBack((C.lt - t0) / 0.25);
       C.place(cards[i % cards.length], x * C.W, y * C.H, 0.6 + 0.4 * k, r, clamp((C.lt - t0) / 0.08) * out, true);
     }
+  },
+});
+
+// ---------- the-bill (vendor/fx.py fx_bill) ----------
+// a receipt prints out of a slot near the top of the frame, behind the person; the paper (with its torn edge and
+// shadow) is rebuilt only when the printed length changes
+const CREAM = [244, 233, 216] as const;
+const BILL = 'ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take';
+
+register({
+  name: 'the-bill',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const lines = txt(e, 'text', BILL).split('|');
+    const rec = cached(st, 'r', () => {
+      const pw = Math.trunc(W * 0.5);
+      const lh = Math.trunc(pw * 0.085);
+      const pad = Math.trunc(pw * 0.08);
+      const im = new RImg(pw, pad * 2 + lh * (lines.length + 1));
+      im.g.fillStyle = css([...CREAM, 255]);
+      im.g.fillRect(0, 0, im.w, im.h);
+      const f = F('mono', lh * 0.62);
+      lines.forEach((ln, i) => {
+        const last = i === lines.length - 1;
+        const y = pad + lh * i + (last ? lh : 0);
+        if (last)
+          for (let x = pad; x < pw - pad; x += 14) {
+            // ImageDraw writes the dash's pixels (ink at 140 alpha replaces the paper: see-through)
+            const yy = Math.round(y - lh * 0.45);
+            im.g.clearRect(x, yy - 1, 8, 2);
+            im.g.fillStyle = css([...INK, 140]);
+            im.g.fillRect(x, yy - 1, 8, 2);
+          }
+        f.draw(im.g, pad, y, ln, css([...INK, 255]), 'la');
+      });
+      return im;
+    });
+    const slotY = H * 0.075;
+    const sw = W * 0.62;
+    const maxH = Math.max(80, C.fy - C.fw * 1.3 - slotY);
+    const s = Math.min(1.0, maxH / rec.h);
+    const pr = easeInout(C.lt / (e.d * 0.75));
+    const L = Math.trunc(rec.h * pr);
+    const al = clamp((e.d - C.lt) / 0.25);
+    const cx = W / 2;
+    if (L > 2) {
+      const paper = once(st, 'paper', String(L), () => {
+        const z = 14;
+        const jag = new RImg(rec.w, L + z);
+        jag.g.drawImage(rec.c, 0, 0, rec.w, L, 0, 0, rec.w, L);
+        const pts: [number, number][] = [];
+        for (let x = 0; x <= rec.w; x += 2 * z) pts.push([x, L]);
+        pts.push([rec.w, L]);
+        for (let x = rec.w - 2 * z; x >= 0; x -= 2 * z) pts.push([x + z, L + z]);
+        polygon(jag.g, pts, [...CREAM, 255]);
+        return shadowed(jag, 10, 6, 90);
+      });
+      const h = s < 1 ? Math.trunc(paper.h * s) : paper.h;
+      // a new raster every printed line: uploaded without mipmaps and freed after the frame
+      C.place(paper, cx, slotY - 10 * s + h / 2, s < 1 ? s : 1, 0, al, true, false, true);
+    }
+    const slot = cached(st, 'slot', () => shadowed(rrect(sw, H * 0.03, H * 0.015, [30, 30, 34, 255], [90, 90, 96, 255], 3), 10, 6, 140));
+    C.place(slot, cx, slotY, 1, 0, al * clamp(C.lt / 0.15), true);
   },
 });

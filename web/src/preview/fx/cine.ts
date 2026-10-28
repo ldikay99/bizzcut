@@ -9,7 +9,8 @@ import type { Mat3, Target } from '../gl';
 import { mul } from '../gl';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
-import { PyRandom } from '../pyrandom';
+import { NpRandom, PyRandom } from '../pyrandom';
+import { fbm } from '../noise';
 import { rotMat } from './motion';
 
 const easeIn = (x: number) => clamp(x) ** 3;
@@ -494,15 +495,13 @@ void main() {
 
 register({
   name: 'rgb-split',
-  approx: true,
   draw(C, e) {
     const [p, side] = zphase(C, e);
     if (p < 0.01) return;
     const { W, H } = C;
     const u = W / 1080;
     const amt = num(e, 'amount', 1.0);
-    // numpy's generator is not reproduced: the same jitter range from Python's
-    const rng = new PyRandom(C.i * 7919 + 3);
+    const rng = new NpRandom(C.i * 7919 + 3);
     const jitter = flag(e, 'jitter', true);
     const jit = jitter ? 0.7 + 0.6 * rng.random() : 1.0;
     const sh = 34 * u * amt * p * jit;
@@ -533,78 +532,184 @@ const ORIGINS: Record<string, [number, number]> = {
   'top-left': [-0.05, 0.05], 'top-right': [1.05, 0.08], 'bottom-left': [-0.05, 0.92], 'bottom-right': [1.05, 0.95],
 };
 
-const BURN = `uniform sampler2D u_src; uniform vec2 u_o; uniform float u_g, u_amt, u_flick, u_seed, u_dmax; uniform vec2 u_shift;
+// noise fields by size / seed / scales, shared by every film-burn clip: computed in a worker (synchronously where
+// there is none, e.g. tests)
+const fields = new Map<string, Float32Array | 'busy'>();
+let noiseWorker: Worker | null | undefined;
+let noiseSeq = 0;
+const noiseJobs = new Map<number, string>();
+function field(h: number, w: number, seed: number, scales: number[]): Float32Array | null {
+  const key = `${h}x${w}:${seed}:${scales.join(',')}`;
+  const hit = fields.get(key);
+  if (hit instanceof Float32Array) return hit;
+  if (hit === 'busy') return null;
+  if (noiseWorker === undefined) {
+    try {
+      noiseWorker = typeof Worker !== 'undefined' ? new Worker(new URL('../noise.worker.ts', import.meta.url), { type: 'module' }) : null;
+    } catch {
+      noiseWorker = null;
+    }
+    noiseWorker?.addEventListener('message', (ev: MessageEvent<{ id: number; data: Float32Array }>) => {
+      const k = noiseJobs.get(ev.data.id);
+      noiseJobs.delete(ev.data.id);
+      if (k) fields.set(k, ev.data.data);
+    });
+  }
+  if (!noiseWorker) {
+    const f = fbm(h, w, seed, scales);
+    fields.set(key, f);
+    return f;
+  }
+  fields.set(key, 'busy');
+  const id = ++noiseSeq;
+  noiseJobs.set(id, key);
+  noiseWorker.postMessage({ id, h, w, seed, scales });
+  return null;
+}
+
+/** a 0..1 field as an RGBA8 texture, 16 bits in red (high) and green (low) */
+function fieldTex(C: Frame, f: Float32Array, w: number, h: number): WebGLTexture {
+  const px = new Uint8Array(w * h * 4);
+  for (let q = 0; q < f.length; q++) {
+    const v = Math.round(Math.min(1, Math.max(0, f[q])) * 65535);
+    px[4 * q] = v >> 8;
+    px[4 * q + 1] = v & 255;
+    px[4 * q + 3] = 255;
+  }
+  return C.gl.texFromPixels(w, h, px);
+}
+
+// the burn light at the work size (w x h = W/8 x H/8): rgb = L * 0.9 (the flicker can take it past 1), a = its luma * 0.9
+const BURN_LOW = `uniform sampler2D u_n; uniform sampler2D u_n2; uniform vec2 u_wh; uniform vec2 u_nwh; uniform vec2 u_o;
+uniform float u_g, u_amt, u_flick, u_dmax; uniform vec2 u_shift;
 uniform vec4 u_st[5]; uniform vec3 u_sc[5]; uniform int i_n;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + u_seed) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p, vec3 sc) { return (vn(p / sc.x) + 0.5 * vn(p / sc.y + 3.1) + 0.25 * vn(p / sc.z + 7.7)) / 1.75; }
+float fld(sampler2D t, ivec2 p) { vec4 c = texelFetch(t, p, 0); return (floor(c.r * 255.0 + 0.5) * 256.0 + floor(c.g * 255.0 + 0.5)) / 65535.0; }
+int r101(int p, int n) { for (int k = 0; k < 4; k++) { if (p < 0) p = -p; else if (p >= n) p = 2 * n - 2 - p; } return clamp(p, 0, n - 1); }
 vec3 ramp(float x) {
   vec3 c = u_sc[0];
   for (int i = 1; i < 5; i++) { if (i >= i_n) break; float a = u_st[i - 1].x, b = u_st[i].x;
-    if (x >= a) c = mix(u_sc[i - 1], u_sc[i], clamp((x - a) / max(b - a, 1e-4), 0.0, 1.0)); }
+    if (x >= a) c = mix(u_sc[i - 1], u_sc[i], clamp((x - a) / max(b - a, 1e-6), 0.0, 1.0)); }
   return c;
 }
 void main() {
-  vec4 s = texture(u_src, v_uv);
-  vec2 g = v_px / u_eng;
-  float D = sqrt(pow((g.x - u_o.x) * u_eng.x / u_eng.y, 2.0) + pow(g.y - u_o.y, 2.0)) / u_dmax;
-  vec2 gp = g * vec2(u_eng.x / u_eng.y, 1.0) * 40.0;
-  float n = fbm(gp + u_shift, vec3(10.0, 5.0, 2.4));
-  float n2 = fbm(gp * 2.0, vec3(1.6, 0.8, 0.4));
+  vec2 p = floor(v_uv * u_wh);
+  // cv2.warpAffine (INTER_LINEAR in 1/32 px steps, BORDER_REFLECT_101) of the big field by the creeping shift
+  vec2 q = floor((p + u_shift) * 32.0 + 0.5) / 32.0;
+  vec2 i0 = floor(q);
+  vec2 f = q - i0;
+  int nw = int(u_nwh.x), nh = int(u_nwh.y);
+  int x0 = r101(int(i0.x), nw), x1 = r101(int(i0.x) + 1, nw), y0 = r101(int(i0.y), nh), y1 = r101(int(i0.y) + 1, nh);
+  float n = mix(mix(fld(u_n, ivec2(x0, y0)), fld(u_n, ivec2(x1, y0)), f.x), mix(fld(u_n, ivec2(x0, y1)), fld(u_n, ivec2(x1, y1)), f.x), f.y);
+  float n2 = fld(u_n2, ivec2(p));
+  float D = sqrt(pow((p.x / u_wh.x - u_o.x) * u_eng.x / u_eng.y, 2.0) + pow(p.y / u_wh.y - u_o.y, 2.0)) / u_dmax;
   float front = u_g * 1.42 - 0.12;
   float shape = front - D - 0.42 * (n - 0.5) - 0.12 * (n2 - 0.5);
   float x = clamp(shape / 0.32, 0.0, 1.0);
   float inten = x * x * (3.0 - 2.0 * x) * (0.85 + 0.15 * n2);
   float heat = pow(clamp(shape / 0.75, 0.0, 1.0), 0.8) * inten;
-  vec3 L = clamp(ramp(heat) * inten * min(1.0, u_amt) * u_flick, 0.0, 1.0);
-  float lum = dot(L, vec3(0.299, 0.587, 0.114));
-  vec3 img = min(s.rgb * (lum * 0.9 + 1.0), 1.0);
+  vec3 L = ramp(heat) * inten * min(1.0, u_amt) * u_flick;
+  o = vec4(L * 0.9, dot(L, vec3(0.299, 0.587, 0.114)) * 0.9);
+}`;
+
+// full size: L by cv2 INTER_CUBIC (a = -0.75), the gain by INTER_LINEAR, the film over-exposed then the light screened on
+const BURN = `uniform sampler2D u_src; uniform sampler2D u_low; uniform vec2 u_wh;
+vec4 cubicW(float t) {
+  float a = -0.75;
+  float x0 = t + 1.0, x1 = t, x2 = 1.0 - t;
+  vec4 w;
+  w.x = ((a * x0 - 5.0 * a) * x0 + 8.0 * a) * x0 - 4.0 * a;
+  w.y = ((a + 2.0) * x1 - (a + 3.0)) * x1 * x1 + 1.0;
+  w.z = ((a + 2.0) * x2 - (a + 3.0)) * x2 * x2 + 1.0;
+  w.w = 1.0 - w.x - w.y - w.z;
+  return w;
+}
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 sp = v_px * u_wh / u_eng - 0.5;
+  vec2 i = floor(sp);
+  vec2 f = sp - i;
+  vec4 wx = cubicW(f.x);
+  vec4 wy = cubicW(f.y);
+  vec3 L = vec3(0.0);
+  for (int y = 0; y < 4; y++) {
+    vec3 row = vec3(0.0);
+    for (int x = 0; x < 4; x++) {
+      ivec2 c = ivec2(clamp(i + vec2(float(x) - 1.0, float(y) - 1.0), vec2(0.0), u_wh - 1.0));
+      row += texelFetch(u_low, c, 0).rgb * wx[x];
+    }
+    L += row * wy[y];
+  }
+  L = clamp(L / 0.9, 0.0, 1.0);
+  float gain = texture(u_low, clamp(v_px * u_wh / u_eng, vec2(0.5), u_wh - 0.5) / u_wh).a + 1.0;
+  vec3 img = min(s.rgb * gain, 1.0);
   o = vec4(img + L - img * L, s.a);
 }`;
 
 register({
   name: 'film-burn',
-  approx: true,
+  // the noise fields are started in the worker as the clip approaches
+  prepare(C, e) {
+    const w = Math.max(16, Math.trunc(C.W / 8));
+    const h = Math.max(16, Math.trunc(C.H / 8));
+    const seed = Math.trunc(num(e, 'seed', 7));
+    field(h + 24, w + 24, seed, [0.5, 0.25, 0.12]);
+    field(h, w, seed + 1, [0.08, 0.04]);
+  },
   draw(C, e, st) {
     const a0 = at(e);
     const amt = num(e, 'amount', 1.0);
     const sig = Math.max(0.06, (C.lt < a0 ? a0 : e.d - a0) * 0.62);
     const g = Math.exp(-(((C.lt - a0) / sig) ** 2)) * clamp(C.lt / 0.04) * clamp((e.d - C.lt) / 0.04);
     if (g * amt < 0.01) return;
+    const { W, H } = C;
+    const w = Math.max(16, Math.trunc(W / 8));
+    const h = Math.max(16, Math.trunc(H / 8));
     const seed = Math.trunc(num(e, 'seed', 7));
-    let org = st.get('org') as [number, number] | undefined;
-    if (!org) {
+    let burn = st.get('burn') as { org: [number, number]; n: WebGLTexture; n2: WebGLTexture; dmax: number } | undefined;
+    if (!burn) {
+      // (the compositor polls while a frame is pending, so the frame is redrawn once they arrive)
+      const N = field(h + 24, w + 24, seed, [0.5, 0.25, 0.12]);
+      const N2 = field(h, w, seed + 1, [0.08, 0.04]);
+      if (!N || !N2) {
+        C.S.pending('burn noise');
+        return;
+      }
       let o = txt(e, 'origin', 'auto');
       if (!(o in ORIGINS)) {
         const opts = ['left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
         o = opts[pyRandbelow(new PyRandom(seed), opts.length)];
       }
-      org = ORIGINS[o];
-      st.set('org', org);
+      const org = ORIGINS[o];
+      // D /= D.max(): the distance field is convex, its maximum is at a corner of the work grid
+      let dmax = 0;
+      for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) dmax = Math.max(dmax, Math.hypot(((x / w - org[0]) * W) / H, y / h - org[1]));
+      burn = { org, n: fieldTex(C, N, w + 24, h + 24), n2: fieldTex(C, N2, w, h), dmax };
+      st.set('burn', burn);
+      // the compositor frees { tex3 } entries with the clip state
+      st.set('burn:n', { tex3: burn.n });
+      st.set('burn:n2', { tex3: burn.n2 });
     }
-    const { W, H } = C;
-    // normalise the distance field like the engine (its maximum over the frame)
-    let dmax = 0;
-    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) dmax = Math.max(dmax, Math.hypot(((x - org[0]) * W) / H, y - org[1]));
     const prog = C.lt / Math.max(e.d, 1e-3);
     const stops = BURNS[txt(e, 'style', 'warm')] ?? BURNS.warm;
-    const prg = C.gl.fx('burn', BURN);
-    const gl = C.gl.gl;
-    C.materialize();
-    gl.useProgram(prg);
+    const gl = C.gl;
+    const low = gl.fx('burn-low', BURN_LOW);
+    gl.gl.useProgram(low);
     const st4 = new Float32Array(20);
     const sc3 = new Float32Array(15);
     stops.forEach(([x, c], i) => {
       st4[i * 4] = x;
       sc3.set(c, i * 3);
     });
-    gl.uniform4fv(gl.getUniformLocation(prg, 'u_st'), st4);
-    gl.uniform3fv(gl.getUniformLocation(prg, 'u_sc'), sc3);
-    C.filter(prg, {
-      u_o: org, u_g: g, u_amt: amt, u_flick: 1 + 0.05 * Math.sin(C.t * 47), u_seed: seed, u_dmax: dmax,
-      u_shift: [12 + 10 * Math.sin(prog * 2.1), 12 - 9 * prog], i_n: stops.length,
+    gl.gl.uniform4fv(gl.gl.getUniformLocation(low, 'u_st'), st4);
+    gl.gl.uniform3fv(gl.gl.getUniformLocation(low, 'u_sc'), sc3);
+    const L = gl.target(w, h);
+    gl.bindTarget(L);
+    gl.draw(low, {
+      u_n: burn.n, u_n2: burn.n2, u_wh: [w, h], u_nwh: [w + 24, h + 24], u_o: burn.org, u_g: g, u_amt: amt,
+      u_flick: 1 + 0.05 * Math.sin(C.t * 47), u_dmax: burn.dmax, u_shift: [12 + 10 * Math.sin(prog * 2.1), 12 - 9 * prog], i_n: stops.length,
     });
+    C.filter(gl.fx('burn', BURN), { u_low: L.tex, u_wh: [w, h] });
+    gl.release(L);
   },
 });
 
@@ -668,7 +773,6 @@ void main() { vec4 b = texture(u_b, v_uv); o = i_first == 1 ? b * u_w : texture(
 
 register({
   name: 'speed-ramp',
-  approx: true,
   draw(C, e, st) {
     const fps = C.fps;
     const a = Math.min(2.85, 2.7 * num(e, 'amount', 0.8));

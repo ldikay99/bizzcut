@@ -50,6 +50,7 @@ const gl = {
   draw: (prog: unknown) => calls.push(String((prog as { prog?: string }).prog ?? 'fx')),
   release: noop,
   fx: (name: string) => ({ prog: name }),
+  upload: () => ({}),
 };
 const tex = (w: number, h: number) => ({ tex: {}, w, h });
 const S = {
