@@ -36,7 +36,7 @@ export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y
       }}
     >
       <span>{label}</span>
-      <kbd>{kbd}</kbd>
+      {kbd && <kbd>{kbd}</kbd>}
     </button>
   );
   const left = Math.min(x, window.innerWidth - 240);
@@ -61,7 +61,7 @@ export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y
         {item('Move to the top', '', () => moveRowTo(row, 0), i <= 0)}
         {item('Move to the bottom', '', () => moveRowTo(row, rows.length - 1), i >= rows.length - 1)}
         <div className="menu-sep" />
-        {def.multi && item(`Add a ${def.label} row`, '', () => addRowOf(r.kind))}
+        {def.multi && item(`New ${def.label} row on top`, '', () => addRowOf(r.kind))}
         {item(
           n ? `Delete the row and its ${n} clip${n === 1 ? '' : 's'}` : 'Delete the row',
           'Del',

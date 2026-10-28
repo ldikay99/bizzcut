@@ -174,12 +174,12 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
     <div className="lane base-lane" data-lane="video" style={{ height: VIDEO_H, width }}>
       <TrackHeader
         lane="video"
-        name="Video"
+        name="V1 Video"
         icon={<LaneIcon track="video" />}
         color={VIDEO_COLOR}
         kind="base"
         count={pieces.length}
-        title="The footage: drag a piece to reorder, its edges to trim (later clips follow), Delete to remove, S to split"
+        title="V1, the footage: drag a piece to reorder, its edges to trim (later clips follow), Delete to remove, S to split. Video rows (V2, V3...) above it draw on top of it"
         extra={recut ? <span className="badge recut-badge" title="The server is re-cutting the video to match">updating</span> : suggestedBtn}
       />
       <div className="lane-body" style={{ left: HEADER_W, width: width - HEADER_W }} {...gest}>
@@ -289,7 +289,7 @@ export const VoiceLane = memo(function VoiceLane({ vp, pps, width, win, words, s
     <div className={`lane base-lane voice ${st && st.muted ? 'lane-off' : ''}`} data-lane="voice" style={{ height: VOICE_H, width }}>
       <TrackHeader
         lane="voice"
-        name="Voice"
+        name="A1 Voice"
         icon={<LaneIcon track="voice" />}
         color={VOICE_COLOR}
         st={st}

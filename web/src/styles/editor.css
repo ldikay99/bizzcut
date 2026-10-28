@@ -2596,6 +2596,8 @@
   cursor: grab;
   padding-left: 11px;
   outline: none;
+  /* dragging a header reorders rows: never select text on the way */
+  user-select: none;
 }
 .row-head:focus-visible {
   box-shadow: inset 0 0 0 2px var(--accent);
