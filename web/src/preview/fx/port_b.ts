@@ -151,18 +151,20 @@ void main() { vec4 s = texture(u_src, v_uv); o = vec4(s.rgb * 0.92 + fxGrade(s.r
 
 register({
   name: 'pause-point',
-  // the engine freezes the picture, matte and face of the clip's first frame (with the effects before it); the
-  // preview freezes the graded cut frame and the first face it saw
-  approx: true,
+  // the engine freezes the picture, matte and face of the clip's first frame (with the effects before it in the
+  // plan); the preview freezes that graded cut frame, its matte and its face (effects stacked under a pause-point on
+  // its first frame are not frozen in)
   draw(C, e, st) {
     const { W, H } = C;
-    let f = st.get('face') as [number, number, number] | undefined;
-    if (!f) st.set('face', (f = [C.fx, C.fy, C.fw]));
     const i0 = Math.ceil(e.start * C.fps - 1e-6);
+    let f = st.get('face') as [number, number, number] | undefined;
+    if (!f) st.set('face', (f = C.i === i0 ? [C.fx, C.fy, C.fw] : faceAt(C.S.meta, i0)));
     if (C.i !== i0) {
       const fr = C.S.cutFrame(i0);
-      if (fr) C.setPicture(fr);
-      else C.S.pending('pause frame');
+      if (fr) {
+        C.setPicture(fr);
+        C.freezeMatte(i0, fr);
+      } else C.S.pending('pause frame');
     }
     [C.fx, C.fy, C.fw] = f;
     C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.4);

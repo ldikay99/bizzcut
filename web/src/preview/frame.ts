@@ -173,6 +173,13 @@ export class Frame {
     return { u_matte: this.matteTex, u_mM: m.M, u_mRect: m.rect, u_mGain: this.matteTex ? m.gain : 0, u_mWrap: m.wrap };
   }
 
+  /** the person matte of another frame (a freeze frame, its picture as the edge guide), unmoved */
+  freezeMatte(frame: number, guide: Tex) {
+    this.matteBuilt = true;
+    this.matteTex = this.buildMatte(frame, guide.tex);
+    this.matte = { M: I3, rect: [0, 0, this.W, this.H], gain: 1, wrap: [0, 0] };
+  }
+
   get hasMatte(): boolean {
     this.matteU();
     return !!this.matteTex;
