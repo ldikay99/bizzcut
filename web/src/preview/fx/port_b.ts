@@ -672,7 +672,9 @@ function glassGraph(C: Frame, st: Map<string, unknown>, slot: string, cx: number
   const y0 = cy - h / 2 + lift;
   const [bx0, by0, bx1, by1] = [x0, y0, x0 + w, y0 + h].map(Math.round);
   if (bx1 - bx0 >= 8 && by1 - by0 >= 8) {
-    const bl = C.blurred(7 * u, 2);
+    // only the blur under the card, out to its furthest refraction, is read
+    const reach = 126 * u + 4;
+    const bl = C.blurred(7 * u, 2, undefined, [bx0 - reach, by0 - reach, bx1 + reach, by1 + reach]);
     const cur = C.materialize();
     C.gl.bindTarget(cur);
     C.gl.draw(C.gl.fx('lglass', LGLASS), { u_blur: bl.tex, u_qsize: [bx1 - bx0, by1 - by0], u_r: 72 * u, u_u: u, u_mGain: 0 }, [bx1 - bx0, 0, bx0, 0, by1 - by0, by0], undefined, 'over');

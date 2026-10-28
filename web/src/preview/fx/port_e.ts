@@ -260,7 +260,12 @@ export function liquidGlass(C: Frame, w: number, h: number, r: number, cx: numbe
     M = mul(xf, M);
   }
   if (C.rec) C.record(M);
-  const bl = C.blurred(Math.max(3, blur * 0.3), 2);
+  // the glass only reads the blur under itself, out to its furthest refraction (k at the rim, x1.1 for red)
+  const xs = [M[2], M[0] + M[2], M[1] + M[2], M[0] + M[1] + M[2]];
+  const ys = [M[5], M[3] + M[5], M[4] + M[5], M[3] + M[4] + M[5]];
+  const reach = 114 * (C.W / 2160) * k * 1.1 + 4;
+  const box: [number, number, number, number] = [Math.min(...xs) - reach, Math.min(...ys) - reach, Math.max(...xs) + reach, Math.max(...ys) + reach];
+  const bl = C.blurred(Math.max(3, blur * 0.3), 2, undefined, box);
   const gl = C.gl;
   const cur = C.materialize();
   const tmp = o.behind ? gl.target(C.rw, C.rh) : null;
@@ -288,7 +293,11 @@ export function liquidGlass(C: Frame, w: number, h: number, r: number, cx: numbe
     const rec = C.rec;
     C.xf = null;
     C.rec = null;
-    C.quad(tmp, [C.W, 0, 0, 0, C.H, 0], { mode: 1 });
+    const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+    const x1 = Math.min(C.W, Math.ceil(Math.max(...xs)));
+    const y1 = Math.min(C.H, Math.ceil(Math.max(...ys)));
+    if (x1 > x0 && y1 > y0) C.quad(tmp, [x1 - x0, 0, x0, 0, y1 - y0, y0], { mode: 1, UV: [(x1 - x0) / C.W, 0, x0 / C.W, 0, (y1 - y0) / C.H, y0 / C.H] });
     C.xf = xf;
     C.rec = rec;
     C.release(tmp);

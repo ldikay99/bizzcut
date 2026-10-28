@@ -622,11 +622,13 @@ function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: 
   const x0 = Math.trunc(cx - w / 2);
   const y0 = Math.trunc(cy - h / 2);
   const blur = Math.max(8, Math.trunc(C.W / 40));
-  const bl = C.blurred(Math.max(3.0, blur * 0.3), 2);
-  const gl = C.gl;
-  const cur = C.materialize();
   const X = Math.round(cx - w / 2);
   const Y = Math.round(cy + dy - h / 2);
+  // only the blur the panel reads: under the picture it is made from and under itself, out to the furthest refraction
+  const reach = 126 * (C.W / 2160) + 4;
+  const bl = C.blurred(Math.max(3.0, blur * 0.3), 2, undefined, [Math.min(x0, X) - reach, Math.min(y0, Y) - reach, Math.max(x0, X) + w + reach, Math.max(y0, Y) + h + reach]);
+  const gl = C.gl;
+  const cur = C.materialize();
   const hasMatte = C.hasMatte; // builds the matte (its own target) before ours is bound
   const mu = { u_matte: C.matteTex, u_mM: C.matte.M, u_mRect: C.matte.rect, u_mGain: hasMatte ? C.matte.gain : 0, u_mWrap: C.matte.wrap };
   gl.bindTarget(cur);

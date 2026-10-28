@@ -438,21 +438,33 @@ export class Frame {
    * A blurred copy of `src` (default cur) at `1/q` of the render size with gaussian sigma in ENGINE pixels.
    * The caller releases the target.
    */
-  blurred(sigma: number, q = 4, src?: Target): Target {
+  blurred(sigma: number, q = 4, src?: Target, rect?: [number, number, number, number]): Target {
     const gl = this.gl;
     const s = src ?? this.materialize();
     const w = Math.max(4, Math.round(this.rw / q));
     const h = Math.max(4, Math.round(this.rh / q));
+    // rect (engine px x0, y0, x1, y1): only the blur there is needed - each pass runs over it plus the kernel's reach
+    // (the downsample and the horizontal pass two reaches, so the vertical pass reads correct rows), the rest of the
+    // target is left as it was
+    const m = Math.ceil(Math.min(64, Math.ceil(((sigma * w) / this.W) * 3)) * (this.W / w)) + 2 * q;
+    const area = (k: number): [Mat3, Mat3] | [] => {
+      if (!rect) return [];
+      const x0 = Math.max(0, Math.floor(rect[0] - k * m));
+      const y0 = Math.max(0, Math.floor(rect[1] - k * m));
+      const x1 = Math.min(this.W, Math.ceil(rect[2] + k * m));
+      const y1 = Math.min(this.H, Math.ceil(rect[3] + k * m));
+      return [[x1 - x0, 0, x0, 0, y1 - y0, y0], [(x1 - x0) / this.W, 0, x0 / this.W, 0, (y1 - y0) / this.H, y0 / this.H]];
+    };
     const a = gl.target(w, h);
     gl.bindTarget(a);
-    gl.draw(gl.p.warp, { u_src: s.tex, u_inv: I3, u_border: 1 });
+    gl.draw(gl.p.warp, { u_src: s.tex, u_inv: I3, u_border: 1 }, ...area(2));
     // area-ish downsample: a second tap pass would be nicer; linear + blur hides it
     const sig = (sigma * w) / this.W;
     const b = gl.target(w, h);
     gl.bindTarget(b);
-    gl.draw(gl.p.blur, { u_src: a.tex, u_dir: [1 / w, 0], u_sigma: sig });
+    gl.draw(gl.p.blur, { u_src: a.tex, u_dir: [1 / w, 0], u_sigma: sig }, ...area(2));
     gl.bindTarget(a);
-    gl.draw(gl.p.blur, { u_src: b.tex, u_dir: [0, 1 / h], u_sigma: sig });
+    gl.draw(gl.p.blur, { u_src: b.tex, u_dir: [0, 1 / h], u_sigma: sig }, ...area(0));
     gl.release(b);
     return a;
   }
