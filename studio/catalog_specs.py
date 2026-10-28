@@ -12,6 +12,7 @@ semi-transparent (formats in docs/CONTRACT.md, parser: vendor/fx.py parse_colour
 import re
 
 from .common import fx
+from .media_clip import LAYOUTS as MEDIA_LAYOUTS
 
 F = fx()
 FONTS = ['montb', 'anton', 'inter', 'archivo', 'serif', 'didone', 'hand', 'mono']
@@ -127,6 +128,23 @@ SPECS = {s['name']: s for s in [
       [media(slots=1), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
        e('fit', 'cover', ['cover', 'contain'], 'Fit'),
        e('move', 'push', ['push', 'pull', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'none'], 'Move', 'cover only: pans travel across the spare room of the zoom')]),
+    # ---------- media clips (studio/media_clip.py): files of the project on a Video row ----------
+    S('media', 'Media clip', 'media', 'video-2', 'another video, photo or sound of the project on a Video row: picture in picture, split, side by side or full frame', 5.0,
+      [p('src', 'media', '', 'File', 'the video, photo or sound shown: a file of the project (an uploaded asset path)', slots=1),
+       f('in', 0.0, 0, 86400, 'Start in the file (s)', 'file time at the clip start', 0.01), f('speed', 1.0, 0.25, 4, 'Speed', step=0.05),
+       e('layout', 'custom', list(MEDIA_LAYOUTS), 'Layout', 'custom = the box below; the others compute it from the picture'),
+       f('x', 0.5, -1, 2, 'Centre x', 'fraction of the frame width', 0.001), f('y', 0.5, -1, 2, 'Centre y', 'fraction of the frame height', 0.001),
+       f('w', 1.0, 0.02, 4, 'Width', 'fraction of the frame width', 0.001), f('h', 1.0, 0.02, 4, 'Height', 'fraction of the frame height', 0.001),
+       e('fit', 'cover', ['cover', 'contain'], 'Fit', 'cover fills the box (cropping), contain shows the whole picture'),
+       f('crop_l', 0.0, 0, 0.95, 'Crop left', step=0.005), f('crop_t', 0.0, 0, 0.95, 'Crop top', step=0.005),
+       f('crop_r', 0.0, 0, 0.95, 'Crop right', step=0.005), f('crop_b', 0.0, 0, 0.95, 'Crop bottom', step=0.005),
+       f('radius', 0.0, 0, 0.5, 'Corner radius', 'fraction of the short side', 0.005), f('border', 0.0, 0, 80, 'Border', 'px at 1080 wide', 0.5),
+       col('border_color', '#FFFFFF', 'Border colour'), f('shadow', 0.0, 0, 1, 'Shadow', step=0.05), col('bg', '#00000000', 'Background', 'fills the box behind a contained picture'),
+       b('push', True, 'Make room', 'split layouts: the main video moves into the other half'),
+       f('volume', 0.0, -40, 12, 'Volume (dB)', '0 = as loud as the voice (with Match)', 0.5), b('mute', False, 'Mute'),
+       b('match', True, 'Match the voice', 'level the clip sound to the voice before the volume'),
+       b('sync', False, 'Follow the edit', 'file time = source time of the edit + offset (a second camera of the same moment)'),
+       f('offset', 0.0, -86400, 86400, 'Sync offset (s)', 'file time minus source time', 0.001)]),
     # ---------- base: camera ----------
     S('lean-in', 'Lean In', 'camera', 'camera', 'a fast punch-in on one word', 1.0, [f('zoom', 1.45, 1, 2, 'Zoom'), f('speed', 0.18, 0.05, 3, 'Ease time (s)')]),
     S('locked-on', 'Locked On', 'camera', 'camera', 'corner brackets snap onto your face and the camera follows you', 2.0, [t('text', 'LOCKED ON', 'Tag'), f('zoom', 1.35, 1, 2, 'Zoom')]),

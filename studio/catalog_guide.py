@@ -180,6 +180,13 @@ EFFECTS = {
                       'split screen, side by side, before after, comparison, pantalla dividida', depth='full-frame', duration=(2.0, 3.0, 10.0)),
     'cutaway': G('Full-frame B-roll: a clip or image covers the shot while the voice keeps going.', 'showing the thing being talked about; hiding a jump cut', 'covering the speaker for too long (> 4 s)',
                  'b-roll, cutaway, insert, footage, clip, image, recurso, inserto', status='recommended', depth='full-frame', duration=(1.0, 2.0, 6.0)),
+    'media': G('Another video, photo or sound of the project on a Video row: a face cam in a corner over a screen recording, a split, side by side, or a full-frame cutaway.',
+               'combining recordings (face cam + screen), showing a second angle or a photo in a box, switching the main picture for a section, adding a sound of the project',
+               'a still frame of this video (use cutaway / refs with @t)',
+               'media, video, clip, picture in picture, pip, face cam, webcam, screen recording, screen, split, side by side, second camera, angle, b-roll, '
+               'camara, pantalla, grabacion de pantalla, dividida, otro video', status='recommended', depth='front', duration=(1.0, 5.0, 3600.0),
+               position='layout = full | pip-br | pip-bl | pip-tr | pip-tl | top | bottom | left | right (the box follows the picture shape), '
+                        'or layout custom + x / y (centre) and w / h (size), fractions of the frame; crop_* trims the file first'),
     'check-pills': G('Grid-paper room, cards pinned behind, blue pills that get clicked.', 'a feature list for a product or a workflow', '', 'pills, features, checklist, buttons', depth='mixed', duration=(2.0, 3.0, 5.0)),
     # ---------- social / data ----------
     'comment-box': G('A comments sheet above the head types a comment, posts it, gets a heart and a reply.', 'answering a viewer comment; "comment X to get Y" calls to action', '', 'comment, reply, viewer, cta, comentario, responder',
@@ -295,6 +302,18 @@ PARAMS = {
     ('highlight-box', 'w'): dict(role='position', help='box width (fraction of the frame width)'), ('highlight-box', 'h'): dict(role='position', help='box height (fraction of the frame height)'),
     ('pause-point', 'label_x'): dict(role='position'),
     ('reject-stamp', 'y'): dict(role='position'),
+    ('media', 'src'): dict(help='ONE file of the project: a video, photo or sound (add_asset / the upload return its path; a bare name is looked up in assets/)', role='media', unit='one file path'),
+    ('media', 'in'): dict(unit='s (file time)', role='timing'),
+    ('media', 'speed'): dict(unit='x (1 = real time)', role='timing'),
+    ('media', 'w'): dict(unit='fraction of the frame width (1 = the whole width)'),
+    ('media', 'h'): dict(unit='fraction of the frame height (1 = the whole height)'),
+    ('media', 'volume'): dict(unit='dB', role='style'),
+    ('media', 'offset'): dict(unit='s (file time minus source time)', role='timing'),
+    ('media', 'sync'): dict(role='timing'),
+    ('media', 'layout'): dict(option_help={'custom': 'the box x / y / w / h', 'full': 'covers the whole frame (switch the main picture for a section)',
+                                           'pip-br': 'small box bottom right (face cam over a screen recording)', 'pip-bl': 'small box bottom left',
+                                           'pip-tr': 'small box top right', 'pip-tl': 'small box top left', 'top': 'top half (split)', 'bottom': 'bottom half (split)',
+                                           'left': 'left half (side by side)', 'right': 'right half (side by side)'}),
     ('cutaway', 'images'): dict(help='ONE item: "@t" (this video from t s, plays), "C:/clip.mp4@t" (another clip from t), or an image / folder'),
     ('split-screen', 'images'): dict(help='the reference: "@t" / "clip.mp4@t" (a frame, or plays with live=1) or image files; pick chooses which item'),
     ('bg-replace', 'source'): dict(role='media', help='mode image / video: an image or video file; "@12.5" = a frame of this video (video mode plays from 12.5 s); clip.mp4@3'),
@@ -382,9 +401,11 @@ def _media(spec):
     for p in spec['params']:
         if p.get('type') != 'media': continue
         accept = p.get('accept') or (['.cube'] if p['key'] == 'file' else ['@t', 'clip.mp4@t', 'image', 'folder'])
-        fmt = ('one item' if spec['name'] in ('cutaway',) or p['key'] in ('source', 'file') else 'items separated by |')
+        if spec['name'] == 'media': accept = ['video', 'image', 'audio']
+        fmt = ('one item' if spec['name'] in ('cutaway', 'media') or p['key'] in ('source', 'file') else 'items separated by |')
         out.append({'key': p['key'], 'accepts': accept, 'format': fmt,
-                    'example': '/abs/path/look.cube' if p['key'] == 'file' else ('@4.2' if fmt == 'one item' else '@4.2|@9.8|@15.1')})
+                    'example': '/abs/path/look.cube' if p['key'] == 'file' else '/abs/path/<project>.studio/assets/face.mp4' if spec['name'] == 'media'
+                    else ('@4.2' if fmt == 'one item' else '@4.2|@9.8|@15.1')})
     return out
 
 
@@ -413,10 +434,12 @@ def _example(spec, g):
     if spec['category'] == 'transition' or spec['track'] == 'transitions' or spec['name'] == 'speed-ramp':
         ex.update(start=round(4.0 - d / 2, 3), end=round(4.0 + d / 2, 3)); ex['params']['at'] = 4.0
     for p in spec['params']:
+        if spec['name'] == 'media': continue
         if p.get('type') == 'media': ex['params'][p['key']] = '@3.5' if p['key'] in ('source',) or spec['name'] == 'cutaway' else '@3.5|@8.2|@12.0'
         elif p.get('role') == 'content' and p.get('type') == 'text' and p.get('default') not in (None, ''): ex['params'][p['key']] = p['default']
     if spec['name'] == 'lut': ex['params'] = {'file': '/abs/path/look.cube'}
     if spec['name'] == 'captions': ex['params'] = {}
+    if spec['name'] == 'media': ex['params'] = {'src': '/abs/path/<project>.studio/assets/screen.mp4', 'layout': 'pip-br', 'radius': 0.12, 'shadow': 0.5}
     return ex
 
 
