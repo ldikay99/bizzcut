@@ -135,7 +135,7 @@ export class Frame {
     i: number,
     face: [number, number, number],
     private native: Target,
-    private buildMatte: () => WebGLTexture | null,
+    private buildMatte: (frame?: number, guide?: WebGLTexture) => WebGLTexture | null,
   ) {
     this.W = gl.W;
     this.H = gl.H;
