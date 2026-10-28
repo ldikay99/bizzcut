@@ -30,7 +30,7 @@ export const cardsDrawable = (o: Record<string, unknown>) => noImages(o.images) 
  * The card sources of fx.load_cards / render._thumbs: the images param (resolve_refs grabs '@t' frames of the cut,
  * ungraded; videos give their frame at 1 s), else 10 frames of the cut at (j + 0.5) / 10. Null until all loaded.
  */
-function sources(C: Frame, e: Fx): ImageBitmap[] | null {
+export function sources(C: Frame, e: Fx): ImageBitmap[] | null {
   const out: ImageBitmap[] = [];
   let missing = false;
   if (noImages(e.o.images)) {
@@ -59,10 +59,10 @@ function sources(C: Frame, e: Fx): ImageBitmap[] | null {
   return out;
 }
 
-const KINDS = ['pop', 'bw', 'warm', 'cool', 'moody'] as const;
+export const KINDS = ['pop', 'bw', 'warm', 'cool', 'moody'] as const;
 
 /** fx.grade on a straight-alpha RGBA buffer (fx.vary gives each card one of these looks) */
-function gradePixels(p: Uint8ClampedArray, kind: (typeof KINDS)[number]) {
+export function gradePixels(p: Uint8ClampedArray, kind: (typeof KINDS)[number]) {
   const cl = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
   for (let i = 0; i < p.length; i += 4) {
     let r = p[i] / 255;

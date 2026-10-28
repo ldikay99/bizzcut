@@ -1,0 +1,184 @@
+// group F of the live ports: place-in-grid (you shrink into the centre tile of a 3x3 reel grid on frosted glass).
+import { clamp, easeBack, easeInout, txt } from '../anim';
+import { F } from '../fonts';
+import type { Frame, State } from '../frame';
+import { register } from '../frame';
+import type { Img } from '../raster';
+import { Img as RImg } from '../raster';
+import { KINDS, cardsDrawable, gradePixels, sources } from './port_d';
+
+// ---------- fx.views_icon: the Instagram 'views' eye (an arc above a teardrop), white on transparent ----------
+type Seg = [number, number, number, number, number, number];
+const EYE: [[number, number], Seg[]][] = [
+  [[325, 490], [[-43, -9, -73, -30, -97, -68], [-28, -46, -14, -53, 22, -10], [37, 45, 79, 62, 133, 55], [33, -4, 50, -14, 80, -48], [40, -44, 60, -46, 37, -3], [-29, 52, -112, 87, -175, 74]]],
+  [[315, 405], [[-51, -50, -21, -115, 52, -115], [51, 0, 88, 65, 41, 72], [-14, 2, -29, 15, -38, 35], [-8, 18, -19, 33, -23, 33], [-4, 0, -19, -11, -32, -25]]],
+];
+
+export function viewsIcon(px: number): Img {
+  const k = px / 24;
+  const im = new RImg(Math.trunc((34 * px) / 24), px);
+  const g = im.g;
+  const tx = (x: number, y: number): [number, number] => [(0.1 * x - 19) * k, (80 - 0.1 * y - 29) * k];
+  g.fillStyle = '#fff';
+  for (const [[sx, sy], segs] of EYE) {
+    g.beginPath();
+    g.moveTo(...tx(sx, sy));
+    let cx = sx;
+    let cy = sy;
+    for (const s of segs) {
+      g.bezierCurveTo(...tx(cx + s[0], cy + s[1]), ...tx(cx + s[2], cy + s[3]), ...tx(cx + s[4], cy + s[5]));
+      cx += s[4];
+      cy += s[5];
+    }
+    g.closePath();
+    g.fill();
+  }
+  return im;
+}
+
+/** grid_tile's view-count overlay: bottom fade, eye, count (no picture, no mask) */
+function viewsOverlay(g: OffscreenCanvasRenderingContext2D, w: number, h: number, views: string) {
+  const u = w / 660;
+  const fh = Math.trunc(h * 0.28);
+  const gr = g.createLinearGradient(0, h - fh, 0, h);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = gr;
+  g.fillRect(0, h - fh, w, fh);
+  const ic = viewsIcon(Math.trunc(56 * u));
+  const x = Math.trunc(34 * u);
+  const y = Math.trunc(h - 92 * u);
+  g.drawImage(ic.c, x, y + Math.trunc(2 * u));
+  F('uib', 58 * u).draw(g, x + ic.w + 14 * u, y - 6 * u, views, '#fff', 'la');
+}
+
+/** fx.grid_tile: cover-cropped rounded tile with the views overlay and a thin white rim; look = fx.vary's grade */
+function gridTile(src: ImageBitmap, w: number, h: number, views: string, r: number, look: number | null): Img {
+  const im = new RImg(w, h);
+  const g = im.g;
+  const s = Math.max(w / src.width, h / src.height);
+  const rw = Math.trunc(src.width * s) + 1;
+  const rh = Math.trunc(src.height * s) + 1;
+  const l = Math.trunc((rw - w) / 2);
+  const t = Math.trunc((rh - h) / 2);
+  g.drawImage(src, (l * src.width) / rw, (t * src.height) / rh, (w * src.width) / rw, (h * src.height) / rh, 0, 0, w, h);
+  if (look !== null) {
+    const d = g.getImageData(0, 0, w, h);
+    gradePixels(d.data, KINDS[look % 5]);
+    g.putImageData(d, 0, 0);
+  }
+  if (views) viewsOverlay(g, w, h, views);
+  g.globalCompositeOperation = 'destination-in';
+  g.beginPath();
+  g.roundRect(0, 0, w, h, r);
+  g.fill();
+  g.globalCompositeOperation = 'source-over';
+  const lw = Math.max(1, Math.trunc((4 * w) / 660));
+  g.strokeStyle = 'rgba(255,255,255,0.5882)';
+  g.lineWidth = lw;
+  g.beginPath();
+  g.roundRect(1 + lw / 2, 1 + lw / 2, w - 3 - lw, h - 3 - lw, Math.max(0, r - lw / 2));
+  g.stroke();
+  return im;
+}
+
+// frosted backdrop: the frame blurred hard, saturation x1.25, 37% cream
+const FROST = `
+uniform sampler2D u_blur;
+void main() {
+  vec3 b = texture(u_blur, v_px / u_eng).rgb;
+  float l = dot(b, vec3(0.299, 0.587, 0.114));
+  b = clamp(l + (b - l) * 1.25, 0.0, 1.0);
+  o = vec4(b * 0.63 + vec3(1.0, 248.0 / 255.0, 238.0 / 255.0) * 0.37, 1.0);
+}`;
+
+// a rounded-rect outline of width u_w inside the quad (premultiplied colour)
+const RING = `
+uniform vec2 u_qsize;
+uniform float u_r;
+uniform float u_w;
+uniform vec4 u_col;
+void main() {
+  vec2 p = v_q * u_qsize - u_qsize * 0.5;
+  float d = sdRR(p, u_qsize * 0.5, u_r);
+  o = u_col * clamp(0.5 - d, 0.0, 1.0) * clamp(0.5 + d + u_w, 0.0, 1.0);
+}`;
+
+function ring(C: Frame, x: number, y: number, w: number, h: number, r: number, lw: number, col: readonly number[]) {
+  const gl = C.gl;
+  const cur = C.materialize();
+  gl.bindTarget(cur);
+  const a = col[3];
+  gl.draw(gl.fx('pig-ring', RING), { u_qsize: [w, h], u_r: Math.max(0, r), u_w: lw, u_col: [col[0] * a, col[1] * a, col[2] * a, a], u_mGain: 0 }, [w, 0, x, 0, h, y], undefined, 'over');
+}
+
+const VIEWS = '2.4M|847K|1.2M|312K|3.4M|596K|268K|1.8M|3.1M';
+
+register({
+  name: 'place-in-grid',
+  supports: cardsDrawable,
+  draw(C: Frame, e, st: State) {
+    const W = C.W;
+    const H = C.H;
+    const g = Math.trunc((33 * W) / 2160);
+    const m = Math.trunc((68 * W) / 2160);
+    const tw = Math.trunc((W - 2 * m - 2 * g) / 3);
+    const th = Math.trunc((tw * 16) / 9);
+    const top = Math.trunc((H - (3 * th + 2 * g)) / 2);
+    const r = Math.trunc((28 * W) / 2160);
+    const rect = (i: number): [number, number] => [m + (i % 3) * (tw + g), top + Math.trunc(i / 3) * (th + g)];
+    const views = (txt(e, 'views', '') || VIEWS).split('|');
+    const key = `tiles:${tw}:${views.join('|')}`;
+    let tiles = st.get(key) as Img[] | undefined;
+    if (!tiles) {
+      const src = sources(C, e);
+      if (src && src.length) {
+        const look = e.o.images === undefined || e.o.images === null || String(e.o.images).trim() === '';
+        tiles = Array.from({ length: 8 }, (_, i) => gridTile(src[i % src.length], tw, th, views[i % views.length], r, look ? i : null));
+        st.set(key, tiles);
+      }
+    }
+    const p = easeInout(clamp(C.lt / 0.45));
+    // the shot itself, then the frosted room drawn from it
+    const me = C.snapshot();
+    const bl = C.blurred(112, 8);
+    const gl = C.gl;
+    const cur = C.materialize();
+    gl.bindTarget(cur);
+    gl.draw(gl.fx('pig-frost', FROST), { u_blur: bl.tex, u_mGain: 0 });
+    C.release(bl);
+    if (tiles) {
+      [1, 5, 7, 3, 2, 8, 6, 0].forEach((slot, j) => {
+        const a = clamp((C.lt - 0.47 - j / 30) / 0.1);
+        if (a <= 0) return;
+        const [x, y] = rect(slot);
+        C.place(tiles![j], x + tw / 2, y + th / 2, 0.82 + 0.18 * easeBack(a), 0, clamp(a * 2));
+      });
+    }
+    const [cx, cy] = rect(4);
+    const w2 = Math.trunc(W + (tw - W) * p);
+    const h2 = Math.trunc(H + (th - H) * p);
+    const X = Math.round(cx * p);
+    const Y = Math.round(cy * p);
+    const rr = Math.trunc(r * p);
+    C.quad(me, [w2, 0, X, 0, h2, Y], { rr: [w2, h2, rr, 1] });
+    C.release(me);
+    if (p > 0.9) {
+      const ok = `ov:${tw}:${views[8 % views.length]}`;
+      let ov = st.get(ok) as Img | undefined;
+      if (!ov) {
+        ov = new RImg(tw, th);
+        viewsOverlay(ov.g, tw, th, views[8 % views.length]);
+        ov.g.globalCompositeOperation = 'destination-in';
+        ov.g.beginPath();
+        ov.g.roundRect(0, 0, tw, th, r);
+        ov.g.fill();
+        st.set(ok, ov);
+      }
+      C.quad(C.S.texOf(ov), [w2, 0, X, 0, h2, Y]);
+    }
+    const lw = Math.max(1, Math.trunc((4 * w2) / 660));
+    ring(C, X + 1, Y + 1, w2 - 2, h2 - 2, rr, lw, [1, 1, 1, 150 / 255]);
+    if (p > 0.95) ring(C, cx - 2, cy - 2, tw + 4, th + 4, r + 2, 8, [217 / 255, 119 / 255, 87 / 255, 1]);
+  },
+});
