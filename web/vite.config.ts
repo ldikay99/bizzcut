@@ -26,19 +26,8 @@ export default defineConfig(({ mode }) => {
       target: 'es2022',
       sourcemap: true,
       chunkSizeWarningLimit: 600,
-      rollupOptions: {
-        output: {
-          manualChunks(id: string) {
-            if (id.includes('node_modules')) {
-              if (/[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react';
-              if (id.includes('lucide-react')) return 'icons';
-              return 'vendor';
-            }
-            if (id.includes(`${path.sep}mock${path.sep}`) || id.includes('/mock/')) return 'mock';
-            return undefined;
-          },
-        },
-      },
+      // no manual chunks: hand-split vendor/react/icons chunks imported each other in a cycle and the
+      // production build crashed on load ("t is not a function"); the bundler's own split is safe
     },
     worker: { format: 'es' as const },
   };
