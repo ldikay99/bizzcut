@@ -455,3 +455,126 @@ register({
     C.comp(lay, 0, 0, clamp((e.d - C.lt) / 0.2));
   },
 });
+
+// ---------- check-pills ----------
+/** fx.thumb_grid: cols x rows of 4:5 cover-cropped rounded thumbs (look = fx.vary per index) */
+function thumbGrid(src: ImageBitmap[], cols: number, rows: number, cell: number, gap: number, i0 = 0, look = true): Img {
+  const ch = Math.trunc(cell * 1.25);
+  const im = new RImg(cols * cell + (cols - 1) * gap, rows * ch + (rows - 1) * gap);
+  for (let k = 0; k < cols * rows; k++) {
+    const b = src[(i0 + k) % src.length];
+    const s = Math.max(cell / b.width, ch / b.height);
+    const rw = Math.max(cell, Math.trunc(b.width * s));
+    const rh = Math.max(ch, Math.trunc(b.height * s));
+    const l = Math.trunc((rw - cell) / 2);
+    const tp = Math.trunc((rh - ch) * 0.3);
+    const t = new RImg(cell, ch);
+    t.g.drawImage(b, (l * b.width) / rw, (tp * b.height) / rh, (cell * b.width) / rw, (ch * b.height) / rh, 0, 0, cell, ch);
+    if (look) {
+      const d = t.g.getImageData(0, 0, cell, ch);
+      gradePixels(d.data, KINDS[(i0 + k) % 5]);
+      t.g.putImageData(d, 0, 0);
+    }
+    t.g.globalCompositeOperation = 'destination-in';
+    roundedRect(t.g, [0, 0, cell - 1, ch - 1], Math.max(4, Math.trunc(cell / 12)), [0, 0, 0, 255]);
+    alphaComposite(im, t, (k % cols) * (cell + gap), Math.trunc(k / cols) * (ch + gap));
+  }
+  return im;
+}
+
+/** fx.cursor: a white arrow pointer with a dark outline */
+function cursorImg(s: number): Img {
+  const im = new RImg(Math.trunc(s * 0.95), Math.trunc(s * 1.45));
+  const pts: P[] = [[3, 3], [3, s * 1.12], [s * 0.3, s * 0.87], [s * 0.5, s * 1.33], [s * 0.66, s * 1.26], [s * 0.46, s * 0.8], [s * 0.82, s * 0.8]];
+  polygon(im.g, pts, [255, 255, 255, 255]);
+  line(im.g, [...pts, pts[0]], [0, 0, 0, 255], Math.max(2, Math.trunc(s / 14)), 'curve');
+  return shadowed(im, 6, 3, 110);
+}
+
+/** fx.tick */
+function tick(g: OffscreenCanvasRenderingContext2D, x: number, y: number, s: number, color: RGBA = [255, 255, 255, 255], w?: number) {
+  line(g, [[x, y + s * 0.5], [x + s * 0.36, y + s * 0.85], [x + s, y + s * 0.1]], color, w ?? Math.max(3, Math.trunc(s / 5)), 'curve');
+}
+
+const GRIDPAPER = `
+uniform sampler2D u_src;
+uniform float u_k;
+uniform float u_step;
+uniform float u_lw;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 p = floor(v_px);
+  bool ln = mod(p.x, u_step) < u_lw || mod(p.y, u_step) < u_lw;
+  vec3 g = ln ? vec3(0.86, 0.875, 0.9) : vec3(0.935, 0.945, 0.96);
+  float m = matteAt(v_px);
+  o = vec4(s.rgb * (1.0 - u_k) + (s.rgb * m + g * (1.0 - m)) * u_k, s.a);
+}`;
+
+function board(src: ImageBitmap[], i: number, title: string, W: number): Img {
+  const bw = Math.trunc(W * 0.44);
+  const im = rrect(bw, Math.trunc(bw * 1.12), bw * 0.07, [255, 255, 255, 255]);
+  ellipse(im.g, [bw * 0.06, bw * 0.055, bw * 0.06 + bw * 0.09, bw * 0.145], [255, 160, 140, 255]);
+  F('uib', bw * 0.06).draw(im.g, bw * 0.19, bw * 0.1, title, 'rgb(20,20,22)', 'lm');
+  const gr = thumbGrid(src, 3, 3, Math.trunc(bw * 0.28), Math.trunc(bw * 0.025), i * 3);
+  alphaComposite(im, gr, Math.trunc((bw - gr.w) / 2), Math.trunc(bw * 0.2));
+  return shadowed(im, 16, 8, 70);
+}
+
+register({
+  name: 'check-pills',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const k = clamp(C.lt / 0.15);
+    const al = clamp((e.d - C.lt) / 0.2);
+    if (k > 0) C.filter(C.gl.fx('gridpaper', GRIDPAPER), { u_k: k, u_step: Math.max(20, Math.trunc(W / 20)), u_lw: Math.max(1, Math.trunc(W / 700)) }, true);
+    let boards = st.get('boards') as [Img, Img] | undefined;
+    if (!boards) {
+      const src = sources(C, e);
+      if (src && src.length) {
+        const s = (key: string, d: string) => (e.o[key] !== undefined && e.o[key] !== null ? String(e.o[key]) : d);
+        st.set('boards', (boards = [board(src, 0, s('handle', '@yourhandle'), W), board(src, 1, s('board', 'Reels  ·  22 effects'), W)]));
+      }
+    }
+    const by = Math.max(H * 0.17, C.fy - C.fw * 0.9);
+    if (boards) {
+      C.place(boards[0], W * 0.25, by, 0.6 + 0.4 * pop(C, 0.0), 8, al * clamp(C.lt / 0.1), true);
+      C.place(boards[1], W * 0.76, by - W * 0.02, 0.6 + 0.4 * pop(C, 0.1), -8, al * clamp((C.lt - 0.1) / 0.1), true);
+    }
+    const names = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : 'Hook|Captions|Cuts|B-roll').split('|');
+    const spots: P[] = [[-0.95, 2.35], [0.55, 2.0], [-0.35, 2.95], [0.95, 2.75], [0.1, 3.45], [-1.1, 3.3]];
+    const ph = W * 0.078;
+    let cu = st.get('cur') as Img | undefined;
+    if (!cu) st.set('cur', (cu = cursorImg(W * 0.055)));
+    const pos: [number, number, number][] = [];
+    names.forEach((n, i) => {
+      const [sx, sy] = spots[i % spots.length];
+      const x = clamp(C.fx + sx * C.fw * 1.6, W * 0.16, W * 0.84);
+      const y = clamp(C.fy + sy * C.fw, H * 0.3, H * 0.9);
+      const t0 = 0.22 + 0.2 * i;
+      pos.push([x, y, t0]);
+      if (C.lt < t0) return;
+      const clicked = C.lt >= t0 + 0.12;
+      const key = `pill${i}:${clicked ? 1 : 0}`;
+      let pill = st.get(key) as Img | undefined;
+      if (!pill) {
+        const t = textImg(n, ph * 0.42, 'uib', [255, 255, 255]);
+        const pw = Math.trunc(t.w + ph * (clicked ? 0.75 : 0.35));
+        const p = rrect(pw, ph, ph / 2, [10, 132, 255, 255]);
+        alphaComposite(p, t, Math.trunc(ph * 0.18), Math.trunc((ph - t.h) / 2));
+        if (clicked) tick(p.g, pw - ph * 0.55, ph * 0.33, ph * 0.33);
+        st.set(key, (pill = shadowed(p, 10, 5, 90)));
+      }
+      const sq = 1 - 0.1 * Math.sin(Math.PI * clamp((C.lt - t0 - 0.12) / 0.2));
+      C.place(pill, x, y, (0.5 + 0.5 * pop(C, t0, 0.25)) * sq, 0, al, false, true);
+    });
+    if (pos.length && C.lt > pos[0][2] - 0.1) {
+      const seg = pos.filter((p) => p[2] <= C.lt + 0.1);
+      const [tx, ty, t0] = seg[seg.length - 1];
+      const prev = seg.length > 1 ? pos[seg.length - 2] : null;
+      const [px, py] = prev ? [prev[0], prev[1]] : [W * 0.9, H * 0.95];
+      const q = easeInout((C.lt - (t0 - 0.12)) / 0.2);
+      C.place(cu, px + (tx - px) * q + ph * 0.3 + cu.w / 2, py + (ty - py) * q + ph * 0.1 + cu.h / 2, 1, 0, al);
+    }
+  },
+});
