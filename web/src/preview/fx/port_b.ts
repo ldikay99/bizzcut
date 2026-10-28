@@ -536,9 +536,10 @@ register({
       const q = (p - 0.82) / 0.18;
       const f = 1 + Math.trunc(q * 40);
       const n: [number, number] = [Math.max(1, Math.trunc(W / f)), Math.max(1, Math.trunc(H / f))];
+      const src = C.materialize();
       const small = C.gl.target(n[0], n[1]);
       C.gl.bindTarget(small);
-      C.gl.draw(C.gl.fx('uninstall-area', AREA), { u_src: C.materialize().tex, u_n: n, u_k: Math.min(48, Math.max(1, Math.ceil((f * C.rw) / W))) });
+      C.gl.draw(C.gl.fx('uninstall-area', AREA), { u_src: src.tex, u_n: n, u_k: Math.min(48, Math.max(1, Math.ceil((f * C.rw) / W))) });
       const next = C.gl.target(C.rw, C.rh);
       C.gl.bindTarget(next);
       C.gl.draw(C.gl.fx('uninstall-nearest', NEAREST), { u_small: small.tex, u_n: n, u_q: q });

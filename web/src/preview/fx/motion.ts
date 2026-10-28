@@ -149,9 +149,11 @@ register({
     const g = num(e, 'glow', 0.6);
     if (g > 0) {
       // bloom: the highlights, blurred at 1/8 size, spill light into the frame first
+      // (the picture is drawn first: materializing it binds its own target)
+      const src = C.materialize();
       const hl = C.gl.target(Math.max(8, Math.round(C.rw / 8)), Math.max(8, Math.round(C.rh / 8)));
       C.gl.bindTarget(hl);
-      C.gl.draw(C.gl.fx('highlights', HIGHLIGHTS), { u_src: C.materialize().tex });
+      C.gl.draw(C.gl.fx('highlights', HIGHLIGHTS), { u_src: src.tex });
       const bl = C.blurred(Math.max(2.0, (C.W / 8) * 0.035) * 8, 8, hl);
       C.release(hl);
       C.filter(C.gl.fx('flashglow', FLASHGLOW), { u_bl: bl.tex, u_k: a * g * 1.6 });
