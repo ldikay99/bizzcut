@@ -95,4 +95,7 @@ describe('group B ports draw without throwing', () => {
     run('locked-on', { text: 'target', zoom: 2 }, 2);
     run('locked-on', { zoom: 1, text: '' }, 0.3);
   });
+  it('swipe', () => {
+    for (const grade of ['moody', 'bw', 'warm', 'cool', 'pop', 'nope']) run('swipe', { grade }, 3);
+  });
 });

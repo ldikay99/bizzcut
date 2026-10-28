@@ -3,7 +3,8 @@
 import { clamp, easeInout, easeOut, num, txt } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
-import { Img as RImg, alphaComposite, line, rrect, shadowed, textImg } from '../raster';
+import { F } from '../fonts';
+import { Img as RImg, alphaComposite, css, ellipse, line, rrect, shadowed, textImg } from '../raster';
 import { INK } from './util';
 
 /** fx.vignette(c, strength): c.img *= 1 - strength * clip(((x - W/2) / .75W)^2 + ((y - H/2) / .7H)^2, 0, 1) */
@@ -79,5 +80,61 @@ register({
       return p;
     });
     C.place(pill, C.fx, C.fy + s * 1.25 + pill.h, 1, 0, clamp((C.lt - 0.15) / 0.15) * al, false, true);
+  },
+});
+
+// ---------- swipe ----------
+/** fx.grade(img, kind) as GLSL (kind: 0 moody, 1 bw, 2 warm, 3 cool, 4 pop) */
+export const FXGRADE = `
+vec3 fxGrade(vec3 c, int kind) {
+  float lum = dot(c, vec3(0.299, 0.587, 0.114));
+  if (kind == 1) return vec3(clamp((lum - 0.5) * 1.25 + 0.5, 0.0, 1.0));
+  if (kind == 2) return clamp(c * vec3(1.08, 1.0, 0.86) + 0.02, 0.0, 1.0);
+  if (kind == 3) return clamp(c * vec3(0.9, 1.0, 1.1), 0.0, 1.0);
+  if (kind == 4) return clamp((vec3(lum) + (c - lum) * 1.35 - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+  vec3 o = vec3(lum) + (c - lum) * 0.6;
+  o = pow(clamp(o, 0.0, 1.0), vec3(1.3)) * 0.88;
+  o = o + (1.0 - lum) * vec3(-0.03, 0.035, 0.065) + lum * vec3(0.05, 0.015, -0.04);
+  return clamp((o - 0.42) * 1.12 + 0.42, 0.0, 1.0);
+}`;
+export const GRADE_KIND: Record<string, number> = { moody: 0, bw: 1, warm: 2, cool: 3, pop: 4 };
+
+const SWIPE = `uniform sampler2D u_src; uniform float u_sp; uniform int i_kind;
+${FXGRADE}
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float ln = u_sp * u_eng.x + 0.22 * (v_px.y - u_eng.y * 0.5);
+  float a = clamp((v_px.x - ln) / 3.0 + 0.5, 0.0, 1.0);
+  vec3 c = mix(s.rgb, fxGrade(s.rgb, i_kind), a);
+  float edge = clamp(1.0 - abs(v_px.x - ln) / 3.5, 0.0, 1.0);
+  o = vec4(mix(c, vec3(1.0), edge), s.a);
+}`;
+
+register({
+  name: 'swipe',
+  draw(C, e, st) {
+    const p = C.lt / e.d;
+    const sp = p < 0.5 ? 1.05 - 0.95 * easeInout(p / 0.5) : 0.1 + 0.4 * easeInout((p - 0.5) / 0.4);
+    C.filter(C.gl.fx('swipe', SWIPE), { u_sp: sp, i_kind: GRADE_KIND[txt(e, 'grade', 'moody')] ?? 0 });
+    const hy = C.H * 0.62;
+    const hx = sp * C.W + 0.22 * (hy - C.H / 2);
+    const r = Math.trunc(C.W * 0.035);
+    const knob = once(st, 'knob', `${r}`, () => {
+      const h = new RImg(2 * r + 4, 2 * r + 4);
+      ellipse(h.g, [2, 2, 2 * r + 2, 2 * r + 2], [255, 255, 255, 255]);
+      F('mono', r * 0.7).draw(h.g, r + 2, r + 2, '< >', css([...INK, 255]), 'mm');
+      return shadowed(h, 8, 4, 110);
+    });
+    C.place(knob, hx, hy);
+    const pills = once(st, 'pills', `${C.W}`, () =>
+      (['before', 'after'] as const).map((lab) => {
+        const t = textImg(lab, C.W * 0.03, 'serif', INK);
+        const pill = rrect(t.w + 16, t.h, t.h / 2, [255, 255, 255, 225]);
+        alphaComposite(pill, t, 8, 0);
+        return pill;
+      }),
+    );
+    C.place(pills[0], C.W * 0.14, C.H * 0.88);
+    C.place(pills[1], C.W * 0.86, C.H * 0.88);
   },
 });
