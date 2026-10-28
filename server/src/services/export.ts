@@ -30,52 +30,48 @@ export interface ExportPreset {
   options: ExportOptions;
 }
 
-export const EXPORT_PRESETS: ExportPreset[] = [
+/** Built-in presets, used only when the engine has no `export` command (descriptions come from the engine). */
+const BUILTIN: Omit<ExportPreset, 'desc'>[] = [
   {
     name: 'reels-1080',
     label: 'Reels / TikTok / Shorts 1080p',
-    desc: '9:16 1080x1920, H.264 high, AAC 256k, -10 LUFS',
     options: { width: 1080, height: 1920, fps: 30, codec: 'h264', quality: 18, reframe: 'fill-blur', audio_codec: 'aac', audio_bitrate: '256k', loudness: -10, container: 'mp4' },
   },
   {
     name: 'reels-4k',
     label: 'Reels 4K',
-    desc: '9:16 2160x3840, H.264 high, AAC 256k, -10 LUFS',
     options: { width: 2160, height: 3840, fps: 30, codec: 'h264', quality: 18, reframe: 'fill-blur', audio_codec: 'aac', audio_bitrate: '256k', loudness: -10, container: 'mp4' },
   },
   {
     name: 'youtube-1080',
     label: 'YouTube 1080p',
-    desc: '16:9 1920x1080; vertical sources get a blurred fill (or a face-tracked crop)',
     options: { width: 1920, height: 1080, fps: 30, codec: 'h264', quality: 18, reframe: 'fill-blur', audio_codec: 'aac', audio_bitrate: '256k', loudness: -14, container: 'mp4' },
   },
   {
     name: 'youtube-4k',
     label: 'YouTube 4K',
-    desc: '16:9 3840x2160, H.264, AAC 256k',
     options: { width: 3840, height: 2160, fps: 30, codec: 'h264', quality: 18, reframe: 'fill-blur', audio_codec: 'aac', audio_bitrate: '256k', loudness: -14, container: 'mp4' },
   },
   {
     name: 'square-1080',
     label: 'Square 1080',
-    desc: '1:1 1080x1080, H.264, AAC 256k',
     options: { width: 1080, height: 1080, fps: 30, codec: 'h264', quality: 18, reframe: 'fill-blur', audio_codec: 'aac', audio_bitrate: '256k', loudness: -10, container: 'mp4' },
   },
   {
     name: 'master-prores',
     label: 'Master ProRes 422 HQ',
-    desc: 'ProRes 422 HQ, PCM 48 kHz, native size - for further editing',
     options: { codec: 'prores', audio_codec: 'pcm', loudness: null, container: 'mov' },
   },
   {
     name: 'web-small',
     label: 'Web small 720p',
-    desc: '720p short side, H.264, small file for sharing and review',
     options: { short_side: 720, fps: 30, codec: 'h264', quality: 28, audio_codec: 'aac', audio_bitrate: '128k', loudness: null, container: 'mp4' },
   },
-  { name: 'audio-wav', label: 'Audio WAV', desc: 'mastered mix, 48 kHz 16-bit WAV', options: { audio_only: true, audio_codec: 'pcm', container: 'wav', loudness: null } },
-  { name: 'audio-mp3', label: 'Audio MP3', desc: 'mastered mix, MP3 320k', options: { audio_only: true, audio_codec: 'mp3', audio_bitrate: '320k', container: 'mp3', loudness: null } },
+  { name: 'audio-wav', label: 'Audio WAV', options: { audio_only: true, audio_codec: 'pcm', container: 'wav', loudness: null } },
+  { name: 'audio-mp3', label: 'Audio MP3', options: { audio_only: true, audio_codec: 'mp3', audio_bitrate: '320k', container: 'mp3', loudness: null } },
 ];
+
+export const EXPORT_PRESETS: ExportPreset[] = BUILTIN.map((p) => ({ ...p, desc: p.label }));
 
 export function presetByName(name: string): ExportPreset | undefined {
   return EXPORT_PRESETS.find((p) => p.name === name);
@@ -115,8 +111,7 @@ export function fromEnginePreset(p: Record<string, unknown>): ExportPreset {
   const options: ExportOptions = { ...(rest as ExportOptions) };
   if (audio) options.audio_codec = audio as ExportOptions['audio_codec'];
   if (typeof ext === 'string') options.container = ext.replace(/^\./, '') as ExportOptions['container'];
-  const known = EXPORT_PRESETS.find((x) => x.name === name);
-  return { name, label: label ?? name, desc: desc ?? known?.desc ?? label ?? name, options };
+  return { name, label: label ?? name, desc: desc ?? label ?? name, options };
 }
 
 /** File extension of an export (preset container, else from the codec / audio-only choice). */

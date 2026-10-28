@@ -45,6 +45,9 @@ describe('REST API + WebSocket + file watcher', () => {
     expect(p.analysis.motion).toBeUndefined();
     expect(p.media.cut).toMatch(new RegExp(`^/media/${id}/cut\\.mp4\\?v=`));
     expect(p.media.preview).toBeNull();
+    expect(p.paths.words_out).toMatch(/clip\.studio\/words_out\.json$/);
+    expect(p.paths.cut).toMatch(/clip\.studio\/cut\.mp4$/);
+    expect(p.paths.folder).not.toContain('\\');
   });
 
   it('PUT plan validates and returns 400 details', async () => {
@@ -60,8 +63,8 @@ describe('REST API + WebSocket + file watcher', () => {
   it('clip routes, undo/redo and history', async () => {
     const add = (await app.inject({ method: 'POST', url: `/api/projects/${id}/clips`, payload: { fx: 'whip', start: 6.7, end: 6.9, params: { dir: 'left' } } })).json();
     const cid = add.clip.id as string;
-    const patch = await app.inject({ method: 'PATCH', url: `/api/projects/${id}/clips/${cid}`, payload: { params: { dir: 'right', strength: '0.7' }, label: 'Whip' } });
-    expect(patch.json().clip).toMatchObject({ dir: 'right', strength: '0.7', label: 'Whip' });
+    const patch = await app.inject({ method: 'PATCH', url: `/api/projects/${id}/clips/${cid}`, payload: { params: { dir: 'right', strength: '0.7', flip: true }, _label: 'Whip' } });
+    expect(patch.json().clip).toMatchObject({ dir: 'right', strength: '0.7', flip: '1', _label: 'Whip' });
     const mv = await app.inject({ method: 'POST', url: `/api/projects/${id}/clips/${cid}/move`, payload: { start: 8 } });
     expect(mv.json().clip).toMatchObject({ start: 8, end: 8.2 });
     const rm = await app.inject({ method: 'DELETE', url: `/api/projects/${id}/clips/${cid}` });
@@ -92,6 +95,9 @@ describe('REST API + WebSocket + file watcher', () => {
   it('presets, catalog, openapi', async () => {
     const presets = (await app.inject({ url: '/api/export/presets' })).json();
     expect(presets.map((p: { name: string }) => p.name)).toEqual(expect.arrayContaining(['reels-1080', 'youtube-1080', 'master-prores', 'audio-mp3']));
+    const music = (await app.inject({ url: '/api/music' })).json();
+    expect(music.length).toBeGreaterThan(0);
+    expect(music[0]).toEqual(expect.objectContaining({ file: expect.any(String), name: expect.any(String), bpm: null, score: null }));
     const cat = (await app.inject({ url: '/api/catalog' })).json();
     expect(cat.source).toBe('fallback');
     expect(cat.effects.find((e: { name: string }) => e.name === 'orbit')).toBeTruthy();
@@ -106,8 +112,19 @@ describe('REST API + WebSocket + file watcher', () => {
     expect(new Set(ops).size).toBe(ops.length);
   });
 
-  it('renders without a cut answer 409; unknown jobs 404', async () => {
+  it('unknown jobs answer 404', async () => {
     expect((await app.inject({ url: '/api/jobs/j_nope' })).statusCode).toBe(404);
+  });
+
+  it('DELETE /api/jobs/:id cancels; jobs carry project, created, cancelled state', async () => {
+    const job = studio.jobs.submit({ kind: 'cut', project: id, run: (ctx) => new Promise((_r, rej) => ctx.signal.addEventListener('abort', () => rej(new Error('x')))) });
+    await new Promise((r) => setTimeout(r, 20));
+    const del = await app.inject({ method: 'DELETE', url: `/api/jobs/${job.id}` });
+    expect(del.json().cancelled).toBe(true);
+    await studio.jobs.wait(job.id);
+    const j = (await app.inject({ url: `/api/jobs/${job.id}` })).json();
+    expect(j).toMatchObject({ id: job.id, kind: 'cut', project: id, state: 'cancelled' });
+    expect(typeof j.created).toBe('string');
   });
 
   it('pushes API edits and external file edits over the WebSocket, ignoring own writes', async () => {

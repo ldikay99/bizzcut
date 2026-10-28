@@ -19,8 +19,9 @@ export interface PlanCheck {
 export const GRADES = ['creator', 'cinematic', 'natural', 'none'];
 export const LOUDNESS = ['loud', 'social', 'reference'];
 export const PLAN_VERSION = 2;
-/** Keys of a clip that are not effect params. */
-export const CLIP_KEYS = new Set(['id', 'fx', 'start', 'end', 'track', 'enabled', 'label']);
+/** Keys of a clip that are not effect params (plus every key starting with `_`, which is UI-only). */
+export const CLIP_KEYS = new Set(['id', 'fx', 'start', 'end', 'track', 'enabled']);
+export const isUiKey = (k: string) => k.startsWith('_');
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -143,13 +144,10 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
       clip.start = roundTime(start);
       clip.end = roundTime(end);
     }
-    if (raw.enabled !== undefined) {
-      const b = bool(raw.enabled);
-      if (b === undefined) errors.push({ path: `${p}.enabled`, msg: 'enabled must be true or false' });
-      else clip.enabled = b;
-    }
-    if (raw.label !== undefined && raw.label !== null && typeof raw.label !== 'string') {
-      errors.push({ path: `${p}.label`, msg: 'label must be a string' });
+    // enabled is kept exactly as written (true/false or "1"/"0"); it only has to be one of those
+    if (raw.enabled !== undefined && bool(raw.enabled) === undefined) errors.push({ path: `${p}.enabled`, msg: 'enabled must be true/false or "1"/"0"' });
+    if (raw._label !== undefined && raw._label !== null && typeof raw._label !== 'string') {
+      errors.push({ path: `${p}._label`, msg: '_label must be a string' });
     }
     const spec = specs.get(clip.fx);
     if (raw.track === undefined || raw.track === null || raw.track === '') {
@@ -161,8 +159,10 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
     }
     if (specs.size && !spec) warnings.push({ path: `${p}.fx`, msg: `effect "${clip.fx}" is not in the catalog` });
     for (const [k, v] of Object.entries(raw)) {
-      if (CLIP_KEYS.has(k)) continue;
-      if (v !== null && typeof v === 'object') warnings.push({ path: `${p}.${k}`, msg: 'effect params are normally strings or numbers' });
+      if (CLIP_KEYS.has(k) || isUiKey(k)) continue;
+      // params are strings or numbers; booleans are written "1"/"0"
+      if (typeof v === 'boolean') clip[k] = v ? '1' : '0';
+      else if (v !== null && typeof v === 'object') warnings.push({ path: `${p}.${k}`, msg: 'effect params are normally strings or numbers' });
     }
     if (raw.id !== undefined) {
       if (typeof raw.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(raw.id)) {
@@ -217,27 +217,14 @@ export function guessTrack(fx: string): string {
   return 'overlay';
 }
 
-const TRACK_ORDER: Record<string, number> = { camera: 0, grade: 1, overlay: 2, text: 2, captions: 2, transitions: 3, audio: 4 };
+export const isEnabled = (c: Clip) => bool(c.enabled) !== false;
 
 /**
- * The plan the engine renders: disabled clips dropped, UI-only keys removed, clips in render order
- * (camera, grade, overlay/text/captions by start, transitions, audio). `label` is kept only for effects
- * that use it as a param.
+ * The plan the engine renders: the saved plan with disabled clips dropped. Everything else (ids, lanes,
+ * `_` UI keys, plan order) is passed through; the engine strips `_` keys and orders the lanes itself.
  */
-export function renderPlan(plan: Plan, catalog?: Catalog | null): Plan {
-  const specs = catalogIndex(catalog);
-  const clips = plan.effects
-    .filter((c) => c.enabled !== false)
-    .map((c, i) => ({ c, i, rank: TRACK_ORDER[c.track ?? guessTrack(c.fx)] ?? 2 }));
-  clips.sort((a, b) => a.rank - b.rank || (a.rank === 2 ? a.c.start - b.c.start : 0) || a.i - b.i);
-  const effects = clips.map(({ c }) => {
-    const { id: _id, enabled: _enabled, ...rest } = c;
-    const spec = specs.get(c.fx);
-    const usesLabel = !spec || spec.params.some((p) => p.key === 'label');
-    if (!usesLabel) delete (rest as Record<string, unknown>).label;
-    return rest as Clip;
-  });
-  return { ...plan, effects };
+export function renderPlan(plan: Plan): Plan {
+  return { ...plan, effects: plan.effects.filter(isEnabled) };
 }
 
 /** One-line description of what changed between two plans (history summaries). */

@@ -5,13 +5,14 @@ import { CatalogService } from '../engine/catalog.js';
 import { Engine, EngineCommandMissing, type RunResult } from '../engine/engine.js';
 import { HttpError } from '../types.js';
 import type { Clip, JobInfo, Plan, ProjectRef, Word } from '../types.js';
-import { slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
+import { readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
 import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
 import { emptyPlan, exportsDir, FILES, finalPath, ProjectStore } from './projects.js';
 import { SelfWrites } from './selfwrites.js';
+import { Waveforms } from './waveform.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -22,8 +23,9 @@ export interface ClipInput {
   start: number;
   end?: number;
   track?: string;
-  label?: string;
-  enabled?: boolean;
+  /** clip name in the timeline (UI only) */
+  _label?: string;
+  enabled?: boolean | string;
   params?: Record<string, unknown>;
 }
 
@@ -32,9 +34,10 @@ export interface ClipPatch {
   start?: number;
   end?: number;
   track?: string;
-  label?: string | null;
-  enabled?: boolean;
-  /** param values; null removes the param */
+  /** clip name in the timeline (UI only); null removes it */
+  _label?: string | null;
+  enabled?: boolean | string;
+  /** param values (and `_` UI keys); null removes the key */
   params?: Record<string, unknown>;
 }
 
@@ -48,10 +51,24 @@ export interface Settings {
   [k: string]: unknown;
 }
 
+export interface DoctorCheck {
+  ok: boolean;
+  what: string;
+  hint: string;
+}
+
 export interface DoctorReport {
   ok: boolean;
-  lines: string[];
+  checks: DoctorCheck[];
   checked: string;
+}
+
+export interface MusicTrack {
+  file: string;
+  name: string;
+  bpm: number | null;
+  score: number | null;
+  [k: string]: unknown;
 }
 
 /** Everything a person can do in the editor, as one service layer shared by REST, MCP and the CLI. */
@@ -65,6 +82,9 @@ export class Studio {
   private doctor: DoctorReport | null = null;
   private doctorRun: Promise<DoctorReport> | null = null;
   private presets: ExportPreset[] | null = null;
+  private music: { key: string; tracks: MusicTrack[] } | null = null;
+  private musicRun: Promise<MusicTrack[]> | null = null;
+  readonly waveforms = new Waveforms();
 
   constructor(readonly cfg: Config) {
     this.engine = new Engine(cfg);
@@ -92,6 +112,7 @@ export class Studio {
     };
   }
 
+  /** `python -m studio doctor --json` -> {ok, checks:[{ok, what, hint}]}; text output of older engines is parsed. */
   runDoctor(): Promise<DoctorReport> {
     if (this.doctorRun) return this.doctorRun;
     this.doctorRun = (async () => {
@@ -99,16 +120,22 @@ export class Studio {
       let r: RunResult | null = null;
       try {
         r = await this.engine.run('doctor', [], {
-          json: false,
           onEvent: (e) => {
             if (e.event === 'log' && e.stream !== 'stderr') lines.push(String(e.msg));
           },
         });
       } catch (err) {
-        lines.push(String((err as Error).message));
+        lines.push(`[!!] ${(err as Error).message}`);
       }
-      const ok = !!r && r.code === 0 && !lines.some((l) => l.includes('[!!]'));
-      this.doctor = { ok, lines, checked: new Date().toISOString() };
+      let checks = Array.isArray(r?.result.checks) ? (r!.result.checks as DoctorCheck[]) : null;
+      if (!checks) {
+        checks = lines
+          .map((l) => /^\s*\[(ok|!!)\]\s*(.*?)(?:\s+->\s+(.*))?$/.exec(l))
+          .filter((m): m is RegExpExecArray => !!m)
+          .map((m) => ({ ok: m[1] === 'ok', what: m[2]!, hint: m[3] ?? '' }));
+      }
+      const ok = typeof r?.result.ok === 'boolean' ? r.result.ok && r.code === 0 : !!r && r.code === 0 && checks.every((c) => c.ok);
+      this.doctor = { ok, checks, checked: new Date().toISOString() };
       return this.doctor;
     })().finally(() => {
       this.doctorRun = null;
@@ -135,7 +162,7 @@ export class Studio {
     const ready = exists && (await statOrNull(path.join(ref.dir, FILES.cut))) && (await statOrNull(path.join(ref.dir, FILES.analysis)));
     if (ready) return { id: ref.id, created: false, job: null, project: await this.projects.summary(ref) };
     if (!ref.source) throw new HttpError(400, 'project has no source video next to it; open the video file instead');
-    const job = this.jobs.submit({ kind: 'analyze', projectId: ref.id, run: (ctx) => this.createJob(ref, ctx) });
+    const job = this.jobs.submit({ kind: 'analyze', project: ref.id, run: (ctx) => this.createJob(ref, ctx) });
     return { id: ref.id, created: true, job, project: await this.projects.summary(ref) };
   }
 
@@ -155,7 +182,7 @@ export class Studio {
     await this.cutStep(ref, ctx);
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
     await this.projects.notifyMedia(ref, 'created');
-    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), cut: `/media/${ref.id}/${FILES.cut}` };
+    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}` };
   }
 
   private async cutStep(ref: ProjectRef, ctx: JobContext) {
@@ -168,7 +195,9 @@ export class Studio {
     if (!r.ok) throw new Error(r.error ?? 'cut failed');
     await this.projects.notifyMedia(ref, 'timeline');
     const tl = await this.projects.readTimeline(ref);
-    return { ...r.result, out: `/media/${ref.id}/${FILES.cut}`, duration: tl?.duration ?? r.result.duration ?? null };
+    const st = await statOrNull(path.join(ref.dir, FILES.cut));
+    const url = `/media/${ref.id}/${FILES.cut}?v=${Math.round(st?.mtimeMs ?? Date.now())}`;
+    return { ...r.result, out: slashPath(path.join(ref.dir, FILES.cut)), url, duration: tl?.duration ?? r.result.duration ?? null };
   }
 
   // ---------- plan ----------
@@ -193,8 +222,8 @@ export class Studio {
       ref,
       (plan) => {
         const clip: Clip = { id: '', fx: input.fx, start, end, track: input.track ?? spec?.track } as Clip;
-        if (input.label !== undefined) clip.label = input.label;
-        if (input.enabled !== undefined) clip.enabled = input.enabled;
+        if (input.enabled !== undefined) clip.enabled = input.enabled as boolean;
+        if (input._label !== undefined) clip._label = input._label;
         for (const [k, v] of Object.entries(input.params ?? {})) if (!CLIP_KEYS.has(k) && v !== null && v !== undefined) clip[k] = v;
         delete (clip as Partial<Clip>).id;
         if (!clip.track) delete clip.track;
@@ -216,9 +245,9 @@ export class Studio {
         if (patch.start !== undefined) c.start = roundTime(patch.start);
         if (patch.end !== undefined) c.end = roundTime(patch.end);
         if (patch.track !== undefined) c.track = patch.track;
-        if (patch.enabled !== undefined) c.enabled = patch.enabled;
-        if (patch.label === null) delete c.label;
-        else if (patch.label !== undefined) c.label = patch.label;
+        if (patch.enabled !== undefined) c.enabled = patch.enabled as boolean;
+        if (patch._label === null) delete c._label;
+        else if (patch._label !== undefined) c._label = patch._label;
         for (const [k, v] of Object.entries(patch.params ?? {})) {
           if (CLIP_KEYS.has(k)) continue;
           if (v === null) delete c[k];
@@ -322,13 +351,17 @@ export class Studio {
   async setEdl(id: string, edl: unknown) {
     const ref = await this.projects.resolve(id);
     const saved = await this.projects.writeEdl(ref, edl);
-    const job = this.jobs.submit({ kind: 'cut', projectId: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
+    const job = this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
     return { edl: saved, job };
   }
 
-  async listMusic() {
+  /**
+   * Music library ranked for a voice-over: `python -m studio music rank <folder>` (one JSON object per line) for
+   * every folder of library/music, cached in memory and on disk until the library changes.
+   */
+  async listMusic(): Promise<MusicTrack[]> {
     const root = path.join(this.cfg.repoRoot, 'library', 'music');
-    const out: { file: string; name: string; folder: string; size: number }[] = [];
+    const folders = new Map<string, { full: string; key: string }[]>();
     const walk = async (dir: string, depth: number) => {
       let entries: import('node:fs').Dirent[];
       try {
@@ -341,12 +374,69 @@ export class Studio {
         if (e.isDirectory() && depth < 4) await walk(full, depth + 1);
         else if (e.isFile() && AUDIO_EXT.has(path.extname(e.name).toLowerCase())) {
           const st = await statOrNull(full);
-          out.push({ file: slashPath(full), name: path.basename(e.name, path.extname(e.name)), folder: path.relative(root, dir).replace(/\\/g, '/'), size: st?.size ?? 0 });
+          const list = folders.get(dir) ?? [];
+          list.push({ full, key: `${full}:${st?.size}:${Math.round(st?.mtimeMs ?? 0)}` });
+          folders.set(dir, list);
         }
       }
     };
     await walk(root, 0);
-    return out.sort((a, b) => a.file.localeCompare(b.file));
+    const key = [...folders.values()].flat().map((f) => f.key).sort().join('|');
+    if (this.music?.key === key) return this.music.tracks;
+    const cacheFile = path.join(this.cfg.stateDir, 'music.json');
+    const cached = await readJson<{ key: string; tracks: MusicTrack[] }>(cacheFile).catch(() => undefined);
+    if (cached?.key === key) return (this.music = cached).tracks;
+    this.musicRun ??= (async () => {
+      const tracks: MusicTrack[] = [];
+      let ranked = true;
+      for (const [dir, files] of folders) {
+        const rows = new Map<string, Record<string, unknown>>();
+        try {
+          const r = await this.engine.run('music', ['rank', dir], {
+            json: false,
+            onEvent: (e) => {
+              if (e.event !== 'log' || e.stream === 'stderr') return;
+              try {
+                const row = JSON.parse(String(e.msg)) as Record<string, unknown>;
+                if (typeof row.file === 'string') rows.set(path.basename(row.file).toLowerCase(), row);
+              } catch {
+                /* not a result row */
+              }
+            },
+          });
+          if (!r.ok) ranked = false;
+        } catch {
+          ranked = false;
+        }
+        for (const f of files) {
+          const row = rows.get(path.basename(f.full).toLowerCase());
+          const { file: _f, tempo, score, ...rest } = row ?? {};
+          tracks.push({
+            ...rest,
+            file: slashPath(f.full),
+            name: path.basename(f.full, path.extname(f.full)),
+            folder: path.relative(root, dir).replace(/\\/g, '/'),
+            bpm: typeof tempo === 'number' ? Math.round(tempo) : null,
+            score: typeof score === 'number' ? score : null,
+          });
+        }
+      }
+      tracks.sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.file.localeCompare(b.file));
+      const entry = { key, tracks };
+      if (ranked) {
+        this.music = entry;
+        await writeJsonAtomic(cacheFile, entry).catch(() => undefined);
+      }
+      return tracks;
+    })().finally(() => {
+      this.musicRun = null;
+    });
+    return this.musicRun;
+  }
+
+  /** Audio peaks of the cut for the timeline: {rate, peaks}. */
+  async waveform(id: string) {
+    return this.waveforms.get(await this.projects.resolve(id));
   }
 
   // ---------- history ----------
@@ -388,7 +478,7 @@ export class Studio {
   private async writeRenderPlan(ref: ProjectRef, tag: string): Promise<string> {
     const plan = await this.projects.readPlan(ref);
     const file = path.join(ref.dir, 'renders', `.plan.${tag}.json`);
-    await writeJsonAtomic(file, renderPlan(plan, await this.catalog.get().catch(() => null)));
+    await writeJsonAtomic(file, renderPlan(plan));
     return file;
   }
 
@@ -404,7 +494,7 @@ export class Studio {
     const cut = await this.requireCut(ref);
     return this.jobs.submit({
       kind: 'preview',
-      projectId: ref.id,
+      project: ref.id,
       run: async (ctx) => {
         const tag = ctx.job.id;
         const planFile = await this.writeRenderPlan(ref, tag);
@@ -434,7 +524,7 @@ export class Studio {
   async render(id: string): Promise<JobInfo> {
     const ref = await this.projects.resolve(id);
     await this.requireCut(ref);
-    return this.jobs.submit({ kind: 'render', projectId: ref.id, run: (ctx) => this.renderFinal(ref, ctx) });
+    return this.jobs.submit({ kind: 'render', project: ref.id, run: (ctx) => this.renderFinal(ref, ctx) });
   }
 
   private async renderFinal(ref: ProjectRef, ctx: JobContext) {
@@ -465,7 +555,7 @@ export class Studio {
     const name = `renders/still_${tt.toFixed(2)}${w ? `_w${w}` : ''}.png`;
     const job = this.jobs.submit({
       kind: 'still',
-      projectId: ref.id,
+      project: ref.id,
       key: name,
       run: async (ctx) => {
         const planFile = await this.writeRenderPlan(ref, ctx.job.id);
@@ -487,7 +577,7 @@ export class Studio {
   async still(id: string, t: number, width?: number): Promise<{ url: string; file: string; t: number }> {
     const { job, ref, name, t: tt } = await this.stillJob(id, t, width);
     const done = await this.jobs.wait(job.id);
-    if (done.state !== 'done') throw new HttpError(done.canceled ? 409 : 500, `still failed: ${done.error}`);
+    if (done.state !== 'done') throw new HttpError(done.state === 'cancelled' ? 409 : 500, `still ${done.state}: ${done.error ?? ''}`);
     const file = path.join(ref.dir, name);
     const st = await statOrNull(file);
     if (!st) throw new HttpError(500, 'the engine did not write the still');
@@ -505,7 +595,7 @@ export class Studio {
     const ext = extFor(preset, req.options);
     return this.jobs.submit({
       kind: 'export',
-      projectId: ref.id,
+      project: ref.id,
       run: async (ctx) => {
         const dir = exportsDir(ref);
         await fs.mkdir(dir, { recursive: true });
@@ -585,7 +675,7 @@ export class Studio {
 
   cancelJob(id: string) {
     this.job(id);
-    return { canceled: this.jobs.cancel(id), job: this.jobs.get(id) };
+    return { cancelled: this.jobs.cancel(id), job: this.jobs.get(id) };
   }
 
   async close() {

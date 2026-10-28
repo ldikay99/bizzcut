@@ -26,15 +26,14 @@ describe('JobQueue', () => {
   it('a new preview cancels the running and queued previews of the same project', async () => {
     const q = new JobQueue(new EventBus());
     const log: string[] = [];
-    const a = q.submit({ kind: 'preview', projectId: 'p', run: body(200, log, 'a') });
+    const a = q.submit({ kind: 'preview', project: 'p', run: body(200, log, 'a') });
     await sleep(20);
-    const b = q.submit({ kind: 'preview', projectId: 'p', run: body(30, log, 'b') });
-    const other = q.submit({ kind: 'preview', projectId: 'q', run: body(30, log, 'other') });
+    const b = q.submit({ kind: 'preview', project: 'p', run: body(30, log, 'b') });
+    const other = q.submit({ kind: 'preview', project: 'q', run: body(30, log, 'other') });
     const done = await q.wait(b.id);
     expect(done.state).toBe('done');
     const ja = q.get(a.id)!;
-    expect(ja.state).toBe('error');
-    expect(ja.canceled).toBe(true);
+    expect(ja.state).toBe('cancelled');
     expect(log).toContain('kill a');
     expect((await q.wait(other.id)).state).toBe('done');
   });
@@ -42,13 +41,13 @@ describe('JobQueue', () => {
   it('renders are sequential and a queued render coalesces', async () => {
     const q = new JobQueue(new EventBus());
     const log: string[] = [];
-    const r1 = q.submit({ kind: 'render', projectId: 'p', run: body(60, log, 'r1') });
+    const r1 = q.submit({ kind: 'render', project: 'p', run: body(60, log, 'r1') });
     // while r1 is still queued a second request joins it
-    expect(q.submit({ kind: 'render', projectId: 'p', run: body(60, log, 'dup') }).id).toBe(r1.id);
+    expect(q.submit({ kind: 'render', project: 'p', run: body(60, log, 'dup') }).id).toBe(r1.id);
     await sleep(10);
-    const e1 = q.submit({ kind: 'export', projectId: 'q', run: body(10, log, 'e1') });
-    const r2 = q.submit({ kind: 'render', projectId: 'p', run: body(10, log, 'r2') });
-    const r3 = q.submit({ kind: 'render', projectId: 'p', run: body(10, log, 'r3') });
+    const e1 = q.submit({ kind: 'export', project: 'q', run: body(10, log, 'e1') });
+    const r2 = q.submit({ kind: 'render', project: 'p', run: body(10, log, 'r2') });
+    const r3 = q.submit({ kind: 'render', project: 'p', run: body(10, log, 'r3') });
     expect(r3.id).toBe(r2.id);
     await q.wait(r2.id);
     await q.wait(e1.id);
@@ -59,12 +58,12 @@ describe('JobQueue', () => {
   it('readers of a project wait for an earlier cut; a new cut cancels stale previews', async () => {
     const q = new JobQueue(new EventBus());
     const log: string[] = [];
-    const p0 = q.submit({ kind: 'preview', projectId: 'p', run: body(500, log, 'p0') });
+    const p0 = q.submit({ kind: 'preview', project: 'p', run: body(500, log, 'p0') });
     await sleep(20);
-    const cut = q.submit({ kind: 'cut', projectId: 'p', run: body(50, log, 'cut') });
-    const p1 = q.submit({ kind: 'preview', projectId: 'p', run: body(10, log, 'p1') });
+    const cut = q.submit({ kind: 'cut', project: 'p', run: body(50, log, 'cut') });
+    const p1 = q.submit({ kind: 'preview', project: 'p', run: body(10, log, 'p1') });
     await q.wait(p1.id);
-    expect(q.get(p0.id)!.canceled).toBe(true);
+    expect(q.get(p0.id)!.state).toBe('cancelled');
     expect(q.get(cut.id)!.state).toBe('done');
     expect(log.indexOf('end cut')).toBeLessThan(log.indexOf('start p1'));
   });
@@ -76,7 +75,7 @@ describe('JobQueue', () => {
     bus.on((e) => e.type === 'job' && e.job.progress.fraction !== undefined && seen.push(e.job.progress.fraction));
     const j = q.submit({
       kind: 'still',
-      projectId: 'p',
+      project: 'p',
       key: '1',
       run: async (ctx) => {
         ctx.engineEvent({ event: 'stage', stage: 'render', msg: 'go' });
@@ -90,10 +89,10 @@ describe('JobQueue', () => {
     expect(done.state).toBe('done');
     expect(seen).toContain(0.25);
     expect(done.progress.fraction).toBe(1);
-    const blocked = q.submit({ kind: 'cut', projectId: 'z', run: body(100, [], 'x') });
-    const queued = q.submit({ kind: 'cut', projectId: 'y', run: body(100, [], 'y') });
+    const blocked = q.submit({ kind: 'cut', project: 'z', run: body(100, [], 'x') });
+    const queued = q.submit({ kind: 'cut', project: 'y', run: body(100, [], 'y') });
     expect(q.cancel(queued.id)).toBe(true);
-    expect(q.get(queued.id)!.state).toBe('error');
+    expect(q.get(queued.id)!.state).toBe('cancelled');
     await q.wait(blocked.id);
   });
 });

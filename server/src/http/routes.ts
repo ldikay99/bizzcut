@@ -82,7 +82,15 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     () => studio.exportPresets(),
   );
   def(
-    { method: 'GET', url: '/api/music', summary: 'Music library tracks', tags: ['catalog'], operationId: 'listMusic', responses: { 200: { type: 'array' } } },
+    {
+      method: 'GET',
+      url: '/api/music',
+      summary: 'Music library ranked for a voice-over',
+      description: 'From `python -m studio music rank` (cached until the library changes). Higher score = sits better under a voice.',
+      tags: ['catalog'],
+      operationId: 'listMusic',
+      responses: { 200: { type: 'array', items: obj({ file: { type: 'string' }, name: { type: 'string' }, bpm: { type: ['number', 'null'] }, score: { type: ['number', 'null'] } }) } },
+    },
     () => studio.listMusic(),
   );
   def(
@@ -175,8 +183,8 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
           start: { type: 'number', description: 'seconds, edit time' },
           end: { type: 'number', description: 'seconds, edit time (default: start + the effect default duration)' },
           track: { type: 'string' },
-          label: { type: 'string' },
-          enabled: { type: 'boolean' },
+          _label: { type: 'string', description: 'clip name in the timeline (UI only)' },
+          enabled: {},
           params: { type: 'object', additionalProperties: true },
         },
         ['fx', 'start'],
@@ -189,11 +197,11 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     {
       method: 'PATCH',
       url: '/api/projects/:id/clips/:clipId',
-      summary: 'Change a clip (times, lane, label, enabled, params; a null param removes it)',
+      summary: 'Change a clip (times, lane, _label, enabled, params; a null param removes it)',
       tags: ['plan'],
       operationId: 'updateClip',
       params: clipParams,
-      body: obj({ fx: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, track: { type: 'string' }, label: { type: ['string', 'null'] }, enabled: { type: 'boolean' }, params: { type: 'object', additionalProperties: true } }),
+      body: obj({ fx: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, track: { type: 'string' }, _label: { type: ['string', 'null'] }, enabled: {}, params: { type: 'object', additionalProperties: true } }),
     },
     (req) => studio.updateClip(P(req).id!, P(req).clipId!, B(req) as never),
   );
@@ -273,6 +281,18 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       responses: { 200: { type: 'array', items: obj({ rev: { type: 'number' }, at: { type: 'string' }, summary: { type: 'string' }, source: { type: 'string' } }) } },
     },
     async (req) => (await studio.history(P(req).id!)).revisions,
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/waveform',
+      summary: 'Audio peaks of the cut (computed once with ffmpeg, cached as waveform.json)',
+      tags: ['cut'],
+      operationId: 'getWaveform',
+      params: idParams,
+      responses: { 200: obj({ rate: { type: 'number', description: 'peaks per second' }, peaks: { type: 'array', items: { type: 'number' }, description: '0..1, max |sample| per bin' } }) },
+    },
+    (req) => studio.waveform(P(req).id!),
   );
   def(
     {
@@ -370,7 +390,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       query: obj({ project: { type: 'string' }, active: { type: 'string', description: '1 = only queued/running' } }),
       responses: { 200: { type: 'array', items: S.job } },
     },
-    (req) => studio.jobs.list({ projectId: Q(req).project, active: Q(req).active === '1' }),
+    (req) => studio.jobs.list({ project: Q(req).project, active: Q(req).active === '1' }),
   );
   def(
     {
@@ -395,11 +415,22 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   );
   def(
     {
-      method: 'POST',
-      url: '/api/jobs/:jobId/cancel',
+      method: 'DELETE',
+      url: '/api/jobs/:jobId',
       summary: 'Cancel a job (kills the engine process tree)',
       tags: ['jobs'],
       operationId: 'cancelJob',
+      params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
+    },
+    (req) => studio.cancelJob(P(req).jobId!),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/jobs/:jobId/cancel',
+      summary: 'Cancel a job (same as DELETE /api/jobs/{jobId})',
+      tags: ['jobs'],
+      operationId: 'cancelJobPost',
       params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
     },
     (req) => studio.cancelJob(P(req).jobId!),

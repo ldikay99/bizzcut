@@ -89,7 +89,7 @@ def main():
     # video: encoded in a background thread (ffmpeg does the work) while the audio is processed
     emit('stage', stage='cut', msg='encoding video')
     vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps), '-map', '[vout]',
-            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-r', f'{fps:g}', '-an', '-movflags', '+faststart', str(vtmp)]
+            '-c:v', 'libx264', '-preset', 'fast', '-crf', '10', '-r', f'{fps:g}', '-an', '-movflags', '+faststart', str(vtmp)]
     verr = {}
     def encode_video():
         try: run(vcmd)

@@ -22,7 +22,7 @@ plan (times are seconds in EDIT time)
   add <id> <fx> <start> [end] [k=v ...]           add a clip (end defaults to the effect's duration)
   mv <id> <clipId> <start> [end]                  move a clip (keeps its duration without end)
   rm <id> <clipId>                                remove a clip
-  set <id> <clipId> k=v ...                       change params (k= removes; start/end/label/enabled/track/fx set the clip)
+  set <id> <clipId> k=v ...                       change params (k= removes; start/end/enabled/track/fx set the clip, _label= names it)
   settings <id> k=v ...                           grade=, sfx=, loudness=, ceiling=, music=<file>|none
   effects [category]                              effect catalog
   undo <id> | redo <id>                           server-side undo/redo
@@ -156,6 +156,7 @@ async function jobOut(o: Opts, job: Job) {
   const j = o.wait ? await waitJob(o, job) : job;
   print(o, j, () => {
     if (j.state === 'error') return `job ${j.id} failed: ${j.error}`;
+    if (j.state === 'cancelled') return `job ${j.id} cancelled`;
     if (j.state === 'done') return `job ${j.id} done${j.result?.out ? `: ${j.result.out}` : ''}`;
     return `job ${j.id} ${j.state} (reel job ${j.id} --wait)`;
   });
@@ -233,12 +234,11 @@ async function main(argv: string[]) {
       const id = await projectIdOf(o, idp!);
       const hasEnd = maybeEnd !== undefined && !maybeEnd.includes('=');
       const pairs = kv(hasEnd ? rest : [maybeEnd, ...rest].filter((x): x is string => !!x));
-      const { label, track, ...params } = pairs;
+      const { track, ...params } = pairs;
       const r = await api<{ clip: { id: string; start: number; end: number }; warnings: string[] }>(o, 'POST', `/api/projects/${id}/clips`, {
         fx,
         start: num(start!, 'start'),
         ...(hasEnd ? { end: num(maybeEnd!, 'end') } : {}),
-        ...(label ? { label } : {}),
         ...(track ? { track } : {}),
         params,
       });
@@ -267,7 +267,6 @@ async function main(argv: string[]) {
       for (const [k, v] of Object.entries(kv(pairs))) {
         if (k === 'start' || k === 'end') patch[k] = num(v, k);
         else if (k === 'enabled') patch.enabled = !['0', 'false', 'no', 'off'].includes(v.toLowerCase());
-        else if (k === 'label') patch.label = v === '' ? null : v;
         else if (k === 'track' || k === 'fx') patch[k] = v;
         else params[k] = v === '' ? null : v;
       }

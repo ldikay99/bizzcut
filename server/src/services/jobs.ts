@@ -15,7 +15,7 @@ export interface JobContext {
 
 export interface JobSpec {
   kind: JobKind;
-  projectId: string | null;
+  project: string | null;
   /** extra identity for coalescing (e.g. the still time) */
   key?: string;
   run: (ctx: JobContext) => Promise<unknown>;
@@ -44,13 +44,14 @@ interface Entry {
   lastBroadcast: number;
   timer: NodeJS.Timeout | null;
   seq: number;
+  cancelRequested: boolean;
 }
 
 const KEEP_FINISHED = 300;
 const LOG_LINES = 200;
 const BROADCAST_MS = 150;
 
-export const isFinished = (j: JobInfo) => j.state === 'done' || j.state === 'error';
+export const isFinished = (j: JobInfo) => j.state === 'done' || j.state === 'error' || j.state === 'cancelled';
 
 export class JobQueue {
   private jobs = new Map<string, Entry>();
@@ -64,10 +65,10 @@ export class JobQueue {
     return e ? { ...e.info, log: [...e.info.log] } : undefined;
   }
 
-  list(filter: { projectId?: string; active?: boolean } = {}): JobInfo[] {
+  list(filter: { project?: string; active?: boolean } = {}): JobInfo[] {
     return this.order
       .map((id) => this.jobs.get(id)!.info)
-      .filter((j) => (!filter.projectId || j.projectId === filter.projectId) && (!filter.active || !isFinished(j)))
+      .filter((j) => (!filter.project || j.project === filter.project) && (!filter.active || !isFinished(j)))
       .map((j) => publicJob(j));
   }
 
@@ -81,14 +82,14 @@ export class JobQueue {
   submit(spec: JobSpec): JobInfo {
     const same = (k: JobKind, states: JobInfo['state'][]) =>
       [...this.jobs.values()].filter(
-        (e) => e.info.kind === k && e.info.projectId === spec.projectId && states.includes(e.info.state) && (spec.key === undefined || e.spec.key === spec.key),
+        (e) => e.info.kind === k && e.info.project === spec.project && states.includes(e.info.state) && (spec.key === undefined || e.spec.key === spec.key),
       );
-    if (spec.projectId) {
+    if (spec.project) {
       if (spec.kind === 'preview') same('preview', ['queued', 'running']).forEach((e) => this.cancel(e.info.id));
       if (spec.kind === 'cut') {
         same('cut', ['queued', 'running']).forEach((e) => this.cancel(e.info.id));
         for (const e of this.jobs.values()) {
-          if (e.info.projectId === spec.projectId && (e.info.kind === 'preview' || e.info.kind === 'still') && !isFinished(e.info)) this.cancel(e.info.id);
+          if (e.info.project === spec.project && (e.info.kind === 'preview' || e.info.kind === 'still') && !isFinished(e.info)) this.cancel(e.info.id);
         }
       }
       if (spec.kind === 'render') {
@@ -103,18 +104,17 @@ export class JobQueue {
     const info: JobInfo = {
       id: newJobId(),
       kind: spec.kind,
-      projectId: spec.projectId,
+      project: spec.project,
       state: 'queued',
       progress: {},
       result: null,
       error: null,
-      canceled: false,
       created: new Date().toISOString(),
       started: null,
       finished: null,
       log: [],
     };
-    const entry: Entry = { info, spec, ctl: new AbortController(), waiters: [], lastBroadcast: 0, timer: null, seq: ++this.seq };
+    const entry: Entry = { info, spec, ctl: new AbortController(), waiters: [], lastBroadcast: 0, timer: null, seq: ++this.seq, cancelRequested: false };
     this.jobs.set(info.id, entry);
     this.order.push(info.id);
     this.prune();
@@ -127,9 +127,9 @@ export class JobQueue {
   cancel(id: string): boolean {
     const e = this.jobs.get(id);
     if (!e || isFinished(e.info)) return false;
-    e.info.canceled = true;
+    e.cancelRequested = true;
     if (e.info.state === 'queued') {
-      this.finish(e, 'error', null, 'canceled');
+      this.finish(e, 'cancelled', null, null);
       queueMicrotask(() => this.pump());
     } else {
       e.ctl.abort();
@@ -168,12 +168,12 @@ export class JobQueue {
   }
 
   private canStart(e: Entry): boolean {
-    const { kind, projectId } = e.info;
+    const { kind, project: projectId } = e.info;
     const lane = LANES[kind];
     if (this.running(lane.lane) >= lane.concurrency) return false;
     if (!projectId) return true;
     for (const o of this.jobs.values()) {
-      if (o === e || o.info.projectId !== projectId || isFinished(o.info)) continue;
+      if (o === e || o.info.project !== projectId || isFinished(o.info)) continue;
       if (READERS.has(kind) && WRITERS.has(o.info.kind)) {
         // wait for a running writer, or a writer queued before us (the cut we need)
         if (o.info.state === 'running' || o.seq < e.seq) return false;
@@ -231,15 +231,15 @@ export class JobQueue {
       .then(
         (result) => this.finish(e, 'done', result ?? null, null),
         (err: unknown) => {
-          const canceled = e.info.canceled || err instanceof EngineCanceled;
-          if (canceled) e.info.canceled = true;
-          this.finish(e, 'error', null, canceled ? 'canceled' : err instanceof Error ? err.message : String(err));
+          const cancelled = e.cancelRequested || err instanceof EngineCanceled;
+          if (cancelled) this.finish(e, 'cancelled', null, null);
+          else this.finish(e, 'error', null, err instanceof Error ? err.message : String(err));
         },
       )
       .finally(() => this.pump());
   }
 
-  private finish(e: Entry, state: 'done' | 'error', result: unknown, error: string | null): void {
+  private finish(e: Entry, state: 'done' | 'error' | 'cancelled', result: unknown, error: string | null): void {
     e.info.state = state;
     e.info.result = result;
     e.info.error = error;

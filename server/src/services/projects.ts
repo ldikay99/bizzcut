@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import type { CatalogService } from '../engine/catalog.js';
 import { HttpError } from '../types.js';
 import type { Edl, Plan, ProjectRef, ProjectSummary, Timeline, Word } from '../types.js';
-import { isInside, readJson, statOrNull, stripBom, toJsonText, writeFileAtomic } from '../util/fsx.js';
+import { isInside, readJson, slashPath, statOrNull, stripBom, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { History, type RevisionInfo } from './history.js';
@@ -371,6 +371,11 @@ export class ProjectStore {
       wordsSource: words.source,
       analysis: ProjectStore.analysisSummary(analysis),
       media,
+      paths: {
+        folder: slashPath(ref.dir),
+        words_out: slashPath(path.join(ref.dir, FILES.words)),
+        cut: slashPath(path.join(ref.dir, FILES.cut)),
+      },
       history: hist,
     };
   }

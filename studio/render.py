@@ -29,7 +29,8 @@ for _m in ('effects_bg', 'filters'):                          # optional effect 
 
 GRID = 60          # render chunk size in frames (fixed grid -> stable cache keys)
 LANE_ORDER = {'camera': 0, 'grade': 1, 'transitions': 9}   # everything else (overlay, text, captions...) = 5
-DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '26', '-threads', '2']
+DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-threads', '2']   # preview: fast but no visible loss (SSIM ~0.99)
+FINAL_X264 = ['-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-threads', '2']     # finals: quality first; chunks are cached anyway
 
 PASS_CHUNK = 240   # frames per pass-through job
 # matte edge: radius at 1/4 size, guided-filter eps, contrast gain. Tuned on hair/helmet edges with text behind the person.
@@ -114,6 +115,7 @@ class Scene:
         self.F = fx(); self.W, self.H = W, H; self.trk = trk; self.conf = conf; self.src = src; self.grade = grade
         self.frames = Frames(src, None)                      # native size; we upscale ourselves and keep the native for guidance
         self.gs = (W // 4, H // 4)                           # guided-filter coefficient size (they are smooth; s=4 as in the paper)
+        self.up_interp = cv2.INTER_LANCZOS4                  # upscaling small sources: Lanczos keeps them sharper (drafts use cubic)
         self.rgb = np.empty((H, W, 3), np.uint8); self.img = np.empty((H, W, 3), np.float32); self.m = np.empty((H, W), np.float32)
         self.u8 = np.empty((H, W, 3), np.uint8); self.buf = MaskBuffers(W, H)
 
@@ -124,7 +126,7 @@ class Scene:
         nat = self.grade_at(i, nat)
         if (nat.shape[1], nat.shape[0]) == (self.W, self.H): return nat, nat
         up = self.W > nat.shape[1]
-        cv2.resize(nat, (self.W, self.H), dst=self.rgb, interpolation=cv2.INTER_CUBIC if up else cv2.INTER_AREA)
+        cv2.resize(nat, (self.W, self.H), dst=self.rgb, interpolation=self.up_interp if up else cv2.INTER_AREA)
         return self.rgb, nat
 
     def grade_at(self, i, rgb):
@@ -194,7 +196,7 @@ def encoder_cmd(W, H, fps, dst, encoder):
     from .hw import ENC_ARGS
     base = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', f'{fps:.6g}', '-i', '-']
     pix = ['-pix_fmt', 'nv12'] if encoder in ('h264_qsv', 'h264_amf') else ['-pix_fmt', 'yuv420p']
-    args = DRAFT_ARGS if encoder == 'draft' else ENC_ARGS[encoder]
+    args = DRAFT_ARGS if encoder == 'draft' else FINAL_X264 if encoder == 'libx264' else ENC_ARGS[encoder]
     return base + args + pix + ['-color_range', 'tv', '-video_track_timescale', '30000', '-an', str(dst)]
 
 
@@ -205,6 +207,7 @@ def _job(args):
     from .track import ConfStore
     conf = ConfStore(trk['folder'], trk['n'], trk['shape'])
     sc = Scene(src, W, H, trk, conf, grade)
+    if encoder == 'draft': sc.up_interp = cv2.INTER_CUBIC
     # opt-in ffmpeg-only pass-through: same pixels (~1.5 levels), but not faster after the Python optimisations
     if kind == 'pass' and os.environ.get('RS_PASS', 'python') == 'ffmpeg':
         return _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0)

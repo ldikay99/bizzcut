@@ -79,7 +79,7 @@ export interface ProjectSummary {
   hasCut: boolean;
 }
 
-export type JobState = 'queued' | 'running' | 'done' | 'error';
+export type JobState = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
 export type JobKind = 'analyze' | 'cut' | 'preview' | 'render' | 'still' | 'export' | 'catalog';
 
 export interface JobProgress {
@@ -94,12 +94,12 @@ export interface JobProgress {
 export interface JobInfo {
   id: string;
   kind: JobKind;
-  projectId: string | null;
+  /** project id (null for jobs that belong to no project) */
+  project: string | null;
   state: JobState;
   progress: JobProgress;
   result: unknown;
   error: string | null;
-  canceled: boolean;
   created: string;
   started: string | null;
   finished: string | null;

@@ -33,6 +33,13 @@ const ok = (cond: unknown, what: string) => {
   console.log(`${cond ? '  ok ' : '  FAIL'} ${what}`);
   if (!cond) failures++;
 };
+/** Is any engine process still working on files under `dir`? (Windows: process command lines via PowerShell) */
+async function engineAlive(dir: string): Promise<boolean> {
+  if (process.platform !== 'win32') return false;
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='python.exe' OR Name='ffmpeg.exe'\" | ForEach-Object { $_.CommandLine }"], { encoding: 'utf8' });
+  return out.toLowerCase().includes(path.basename(dir).toLowerCase());
+}
 const hash = async (f: string) => createHash('sha1').update(await fs.readFile(f)).digest('hex');
 const t0 = Date.now();
 const secs = () => `${((Date.now() - t0) / 1000).toFixed(1)}s`;
@@ -52,7 +59,7 @@ async function waitJob(base: string, id: string, label: string, timeoutS = JOB_T
     const line = `${j.state} ${j.progress?.stage ?? ''} ${j.progress?.fraction !== undefined ? Math.round(j.progress.fraction * 100) + '%' : ''}`;
     if (line !== last) console.log(`     ${label}: ${line}`);
     last = line;
-    if (j.state === 'done' || j.state === 'error') return j;
+    if (j.state === 'done' || j.state === 'error' || j.state === 'cancelled') return j;
     if (Date.now() - t > timeoutS * 1000) throw new Error(`${label} timed out`);
   }
 }
@@ -77,6 +84,7 @@ async function readOnlyPhase() {
     ok(d.data.plan.effects.length > 0 && d.data.plan.effects.every((c: { id: string }) => c.id), `plan: ${d.data.plan.effects.length} clips, all with ids`);
     ok(d.data.timeline?.duration > 0, `timeline ${d.data.timeline?.duration}s, ${d.data.timeline?.cuts?.length} cuts`);
     ok(d.data.words.length > 0, `words: ${d.data.words.length} (${d.data.wordsSource})`);
+    ok(/words_out\.json$/.test(d.data.paths?.words_out ?? ''), `paths: ${JSON.stringify(d.data.paths)}`);
     const cat = await http(base, 'GET', '/api/catalog');
     ok(cat.data.effects.length > 20, `catalog: ${cat.data.effects.length} effects, ${cat.data.templates.length} templates (source ${cat.data.source}) ${secs()}`);
     const presets = await http(base, 'GET', '/api/export/presets');
@@ -87,6 +95,9 @@ async function readOnlyPhase() {
     ok(fin.status === 206 || fin.status === 404, `final video media: ${fin.status}`);
     const tr = await http(base, 'GET', `/api/projects/${p.id}/transcript`);
     ok(tr.data.sentences.length > 0, `transcript: "${tr.data.sentences[0]?.text.slice(0, 50)}..."`);
+    const music = await http(base, 'GET', '/api/music');
+    const top = music.data[0];
+    ok(Array.isArray(music.data) && music.data.length > 0 && typeof top?.bpm === 'number', `music ranked: ${music.data.length} tracks, top ${top?.name} ${top?.bpm} bpm score ${top?.score} ${secs()}`);
     const spec = await http(base, 'GET', '/api/openapi.json');
     ok(Object.keys(spec.data.paths).length > 25, `openapi: ${Object.keys(spec.data.paths).length} paths`);
   } finally {
@@ -145,6 +156,9 @@ async function writePhase() {
       ok(img.headers.get('content-type') === 'image/png' && (img.data as ArrayBuffer).byteLength > 10_000, `still served as PNG (${(img.data as ArrayBuffer).byteLength} bytes)`);
     }
 
+    const wf = await http(base, 'GET', `/api/projects/${id}/waveform`);
+    ok(wf.status === 200 && wf.data.rate === 100 && wf.data.peaks.length > 3000 && Math.max(...wf.data.peaks) > 0.1, `waveform: ${wf.data.peaks?.length} peaks at ${wf.data.rate}/s, max ${Math.max(...(wf.data.peaks ?? [0]))}`);
+
     // MCP over HTTP: tool list + still as image content
     const client = new Client({ name: 'smoke', version: '1' });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)));
@@ -158,17 +172,23 @@ async function writePhase() {
     if (FULL) {
       const pv = await http(base, 'POST', `/api/projects/${id}/preview`);
       const pj = await waitJob(base, pv.data.id, 'preview');
-      ok(pj.state === 'done', `draft preview ${pj.state} ${pj.error ?? pj.result?.url ?? ''} ${secs()}`);
+      ok(pj.state === 'done' && pj.project === id && /^\/media\//.test(pj.result?.url ?? ''), `draft preview ${pj.state} ${pj.error ?? pj.result?.url ?? ''} ${secs()}`);
       ok(events.some((e) => e.type === 'job' && e.job?.kind === 'preview' && e.job.state === 'running'), 'job progress over WebSocket');
       const ex = await http(base, 'POST', `/api/projects/${id}/export`, { preset: 'web-small' });
       const ej = await waitJob(base, ex.data.id, 'export');
-      ok(ej.state === 'done', `export web-small ${ej.state} ${ej.error ?? ej.result?.out ?? ''} ${secs()}`);
+      ok(ej.state === 'done' && /@exports\//.test(ej.result?.url ?? ''), `export web-small ${ej.state} ${ej.error ?? ej.result?.url ?? ''} ${secs()}`);
+      if (ej.state === 'done') {
+        const ex2 = await http(base, 'GET', ej.result.url, undefined, { range: 'bytes=0-99' });
+        ok(ex2.status === 206, `export served with ranges (${ex2.headers.get('content-range')})`);
+      }
       // cancel: start a preview and kill it
       const c1 = await http(base, 'POST', `/api/projects/${id}/preview`);
       await new Promise((r) => setTimeout(r, 4000));
-      await http(base, 'POST', `/api/jobs/${c1.data.id}/cancel`);
+      await http(base, 'DELETE', `/api/jobs/${c1.data.id}`);
       const cj = await waitJob(base, c1.data.id, 'cancel');
-      ok(cj.canceled && cj.state === 'error', 'preview canceled (process tree killed)');
+      ok(cj.state === 'cancelled', `preview ${cj.state} via DELETE /api/jobs/:id`);
+      await new Promise((r) => setTimeout(r, 1500));
+      ok(!(await engineAlive(tmp)), 'no engine process left for the cancelled preview');
     }
   } finally {
     ws.close();

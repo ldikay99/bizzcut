@@ -58,14 +58,22 @@ src/cli/index.ts         reel CLI
   Saves validate (400 with `details.errors[{path,msg}]`), keep unknown keys/params, write via temp file + rename,
   and record a revision. External edits of `plan.json` are recorded as revisions (`source: "file"`) so they can be undone.
 - **Undo/redo** move a cursor over the append-only revisions; `revert` restores an old revision as a new one.
-- **Renders** use a derived plan (`renders/.plan.<job>.json`): disabled clips removed, `id`/`enabled` stripped,
-  `label` kept only for effects that declare a `label` param, clips in render order. Previews render to a temp name
+- **Clip keys** are kept exactly on save (`id`, `track`, `enabled`, `_label` and any other `_` UI key, params).
+  Boolean params are written `"1"`/`"0"`; `enabled` may be `true/false` or `"1"/"0"`. `label` is an ordinary effect param.
+- **Renders** use the saved plan minus disabled clips (`renders/.plan.<job>.json`); the engine strips `_` keys and
+  orders the lanes. Previews render to a temp name
   and replace `renders/preview.mp4`; finals go to `<source folder>/<name>_editado_FINAL.mp4` (a `.proxy` stem renders
   to the name without it); exports to `<source folder>/exports/<name>_<preset>.<ext>`.
 - **Jobs**: lanes `analyze 1, cut 1, preview 1, render+export 1 (sequential), still 2`. A new preview cancels the
   running/queued preview of that project; a new cut cancels older cuts and stale previews/stills; a queued final
   render absorbs repeats. Readers of a project's cut wait for a running/earlier cut. Cancel kills the whole engine
-  process tree (`taskkill /T /F` on Windows, process group elsewhere).
+  process tree (`taskkill /T /F` on Windows, process group elsewhere). Jobs carry `project`, `created`, `progress`
+  `{stage, done, total, fraction, msg}`, `state` `queued|running|done|error|cancelled` and `result.url` for outputs.
+- **Waveform**: `GET /api/projects/:id/waveform` -> `{rate: 100, peaks: [0..1]}` (max |sample| per bin of mono 8 kHz
+  PCM decoded by ffmpeg), cached as `waveform.json` in the project and recomputed when `cut.mp4` changes.
+- **Music**: `GET /api/music` -> `[{file, name, bpm, score, ...}]` from `python -m studio music rank <folder>` for each
+  folder of `library/music`, cached in the state dir until the library changes (unranked files get `bpm/score: null`).
+- **Doctor**: `python -m studio doctor --json` -> `engine.doctor = {ok, checks:[{ok, what, hint}], checked}`.
 - **Engine compatibility**: `--json`/`--draft` are dropped automatically (once per command) when the engine rejects
   them (`--draft` falls back to `--width 540|960`); without `--json` stdout lines become job logs and `N/M jobs` lines
   become progress. Missing `catalog` falls back to a list parsed from the effect sources; missing `export` falls back
@@ -78,7 +86,7 @@ src/cli/index.ts         reel CLI
 ```
 GET    /api/health[?doctor=1]          GET /api/catalog[?refresh=1]       GET /api/export/presets
 GET    /api/music                      GET /api/videos                    GET /api/openapi.json
-GET    /api/projects                   POST /api/projects {source}        GET /api/projects/:id
+GET    /api/projects                   POST /api/projects {source}        GET /api/projects/:id  (+ paths:{folder, words_out, cut})
 GET    /api/projects/:id/plan          PUT  /api/projects/:id/plan        PATCH /api/projects/:id/settings
 POST   /api/projects/:id/clips         PATCH/DELETE /api/projects/:id/clips/:clipId
 POST   /api/projects/:id/clips/:clipId/move                               POST /api/projects/:id/template {name, at}
@@ -87,7 +95,8 @@ GET    /api/projects/:id/history       GET  /api/projects/:id/history/:rev
 POST   /api/projects/:id/revert {rev}  POST /api/projects/:id/undo        POST /api/projects/:id/redo
 POST   /api/projects/:id/preview       POST /api/projects/:id/render      POST /api/projects/:id/still {t}
 POST   /api/projects/:id/export {preset?, options?}
-GET    /api/jobs[?project=&active=1]   GET  /api/jobs/:jobId[?wait=s]     POST /api/jobs/:jobId/cancel
+GET    /api/jobs[?project=&active=1]   GET  /api/jobs/:jobId[?wait=s]     DELETE /api/jobs/:jobId (also POST .../cancel)
+GET    /api/projects/:id/waveform      POST /api/projects/:id/still {t, width?, async?}
 GET    /media/:id/*                    WS   /api/events                   POST|GET|DELETE /mcp
 ```
 

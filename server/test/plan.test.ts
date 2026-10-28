@@ -88,29 +88,44 @@ describe('checkPlan', () => {
   });
 });
 
+describe('clip keys', () => {
+  it('keeps id, track, enabled, _ UI keys and params as written; label is an ordinary param', () => {
+    const r = checkPlan(
+      { effects: [{ id: 'c_1', track: 'overlay', fx: 'profile-wall', start: 0, end: 1, enabled: '0', _label: 'Wall', _color: '#f00', label: 'views', count: '6' }] },
+      { catalog },
+    );
+    expect(r.ok).toBe(true);
+    expect(r.plan!.effects[0]).toEqual({ id: 'c_1', track: 'overlay', fx: 'profile-wall', start: 0, end: 1, enabled: '0', _label: 'Wall', _color: '#f00', label: 'views', count: '6' });
+  });
+
+  it('writes boolean params as "1"/"0" and validates enabled and _label', () => {
+    const r = checkPlan({ effects: [{ fx: 'orbit', start: 0, end: 1, live: true, loop: false, enabled: true }] });
+    expect(r.plan!.effects[0]).toMatchObject({ live: '1', loop: '0', enabled: true });
+    expect(checkPlan({ effects: [{ fx: 'orbit', start: 0, end: 1, enabled: 'maybe' }] }).ok).toBe(false);
+    expect(checkPlan({ effects: [{ fx: 'orbit', start: 0, end: 1, _label: 5 }] }).ok).toBe(false);
+  });
+});
+
 describe('renderPlan', () => {
-  it('drops disabled clips and UI-only keys, sorts camera -> overlays by start -> transitions', () => {
+  it('drops disabled clips (false or "0") and passes everything else through in plan order', () => {
     const plan = checkPlan(
       {
         effects: [
           { fx: 'whip', start: 6.69, end: 6.91 },
-          { fx: 'orbit', start: 4, end: 5, label: 'Hook' },
+          { fx: 'orbit', start: 4, end: 5, _label: 'Hook' },
           { fx: 'captions', start: 1, end: 3, enabled: true },
           { fx: 'orbit', start: 0, end: 3, enabled: false },
-          { fx: 'lean-in', start: 5.9, end: 6.8 },
-          { fx: 'profile-wall', start: 8, end: 9, label: 'views' },
+          { fx: 'lean-in', start: 5.9, end: 6.8, enabled: '0' },
+          { fx: 'profile-wall', start: 8, end: 9, label: 'views', enabled: '1' },
         ],
       },
       { catalog },
     ).plan!;
-    const r = renderPlan(plan, catalog);
-    expect(r.effects.map((c) => `${c.fx}@${c.start}`)).toEqual(['lean-in@5.9', 'captions@1', 'orbit@4', 'profile-wall@8', 'whip@6.69']);
-    for (const c of r.effects) {
-      expect(c).not.toHaveProperty('id');
-      expect(c).not.toHaveProperty('enabled');
-    }
-    expect(r.effects.find((c) => c.fx === 'orbit')).not.toHaveProperty('label');
-    expect(r.effects.find((c) => c.fx === 'profile-wall')!.label).toBe('views');
+    const r = renderPlan(plan);
+    expect(r.effects.map((c) => `${c.fx}@${c.start}`)).toEqual(['whip@6.69', 'orbit@4', 'captions@1', 'profile-wall@8']);
+    expect(r.effects[1]!._label).toBe('Hook');
+    expect(r.effects[3]!.label).toBe('views');
+    expect(r.grade).toBe(plan.grade);
   });
 });
 

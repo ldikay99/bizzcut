@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Studio } from '../services/studio.js';
 import { VERSION } from '../services/studio.js';
 import { HttpError, type JobInfo } from '../types.js';
+import { isEnabled } from '../services/plan.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -37,7 +38,7 @@ const projectId = z.string().describe('project id from list_projects / open_proj
 const clipId = z.string().describe('clip id (every clip in get_plan has an "id")');
 const params = z
   .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds)');
+  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0")');
 const wait = z.boolean().optional().describe('true = wait until the job finishes (progress is reported as MCP progress notifications); default false returns the job id at once');
 
 /** Wait for a job, forwarding its progress as MCP progress notifications when the client asked for them. */
@@ -59,7 +60,7 @@ async function track(studio: Studio, job: JobInfo, extra: Extra, doWait: boolean
 }
 
 function jobView(j: JobInfo) {
-  return { jobId: j.id, kind: j.kind, state: j.state, progress: j.progress, result: j.result, error: j.error, canceled: j.canceled };
+  return { jobId: j.id, kind: j.kind, project: j.project, state: j.state, progress: j.progress, result: j.result, error: j.error };
 }
 
 /** MCP server exposing the same service layer as the REST API: edits appear live in open editors. */
@@ -117,7 +118,7 @@ export function createMcpServer(studio: Studio): McpServer {
         duration: p.timeline?.duration ?? (p.analysis as { duration?: number } | null)?.duration ?? null,
         cuts: p.timeline?.cuts ?? [],
         settings,
-        clips: effects.map((c) => ({ id: c.id, fx: c.fx, track: c.track, start: c.start, end: c.end, ...(c.enabled === false ? { enabled: false } : {}), ...(c.label ? { label: c.label } : {}) })),
+        clips: effects.map((c) => ({ id: c.id, fx: c.fx, track: c.track, start: c.start, end: c.end, ...(isEnabled(c) ? {} : { enabled: false }), ...(c._label ? { _label: c._label } : {}) })),
         words: p.words.length,
         wordsSource: p.wordsSource,
         language: (p.analysis as { language?: string } | null)?.language ?? null,
@@ -166,12 +167,12 @@ export function createMcpServer(studio: Studio): McpServer {
         start: z.number().min(0).describe(`start, ${TIME}`),
         end: z.number().optional().describe(`end, ${TIME}`),
         track: z.string().optional().describe('UI lane; defaults to the effect\'s lane'),
-        label: z.string().optional().describe('short name shown in the editor'),
+        _label: z.string().optional().describe('clip name shown in the timeline (UI only, never reaches the effect)'),
         enabled: z.boolean().optional(),
         params: params.optional(),
       },
     },
-    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; label?: string; enabled?: boolean; params?: Record<string, unknown> }) => {
+    safe(async (a: { id: string; fx: string; start: number; end?: number; track?: string; _label?: string; enabled?: boolean; params?: Record<string, unknown> }) => {
       const { id, ...input } = a;
       return json(await studio.addClip(id, input));
     }),
@@ -181,7 +182,7 @@ export function createMcpServer(studio: Studio): McpServer {
     'update_clip',
     {
       title: 'Change a clip',
-      description: `Change a clip's params, label, lane, enabled flag or times (${TIME}). Only the given fields change; a param set to null is removed.`,
+      description: `Change a clip's params, timeline name (_label), lane, enabled flag or times (${TIME}). Only the given fields change; a param set to null is removed.`,
       inputSchema: {
         id: projectId,
         clipId,
@@ -190,11 +191,11 @@ export function createMcpServer(studio: Studio): McpServer {
         end: z.number().optional(),
         fx: z.string().optional().describe('swap the effect'),
         track: z.string().optional(),
-        label: z.string().nullable().optional(),
+        _label: z.string().nullable().optional().describe('clip name shown in the timeline; null removes it'),
         enabled: z.boolean().optional().describe('false keeps the clip in the project but does not render it'),
       },
     },
-    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; label?: string | null; enabled?: boolean }) => {
+    safe(async (a: { id: string; clipId: string; params?: Record<string, unknown>; start?: number; end?: number; fx?: string; track?: string; _label?: string | null; enabled?: boolean }) => {
       const { id, clipId: cid, ...patch } = a;
       return json(await studio.updateClip(id, cid, patch));
     }),
@@ -274,7 +275,7 @@ export function createMcpServer(studio: Studio): McpServer {
 
   server.registerTool(
     'list_music',
-    { title: 'List music', description: 'Tracks in the music library (absolute paths to use in set_settings music.file).', inputSchema: {} },
+    { title: 'List music', description: 'Music library ranked for sitting under a voice-over: file (absolute path for set_settings music.file), name, bpm, score (higher fits better). The first call analyses the library and can take a while.', inputSchema: {} },
     safe(async () => json(await studio.listMusic())),
   );
 
@@ -396,7 +397,7 @@ export function createMcpServer(studio: Studio): McpServer {
     'job_status',
     {
       title: 'Job status',
-      description: 'State of a job (queued, running, done, error), its progress (fraction 0..1, stage, message) and its result (e.g. the video url).',
+      description: 'State of a job (queued, running, done, error, cancelled), its progress (fraction 0..1, stage, message) and its result (e.g. the video url).',
       inputSchema: { jobId: z.string(), wait: z.number().min(0).max(600).optional().describe('seconds to wait for it to finish') },
     },
     safe(async ({ jobId, wait: w }: { jobId: string; wait?: number }) => {
