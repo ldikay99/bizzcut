@@ -90,4 +90,9 @@ describe('group B ports draw without throwing', () => {
     run('slow-push', { zoom: 2, blur: 0.02 }, 4);
     run('slow-push', { zoom: 1, blur: 0 }, 4);
   });
+  it('locked-on', () => {
+    run('locked-on', {}, 2);
+    run('locked-on', { text: 'target', zoom: 2 }, 2);
+    run('locked-on', { zoom: 1, text: '' }, 0.3);
+  });
 });
