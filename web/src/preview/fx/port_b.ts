@@ -4,8 +4,11 @@ import { clamp, col, easeBack, easeInout, easeOut, num, txt } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import { F } from '../fonts';
-import { Img as RImg, alphaComposite, css, ellipse, line, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
+import { PyRandom } from '../pyrandom';
+import { inv } from '../gl';
+import { rotMat } from './motion';
 import { INK } from './util';
 
 /** fx.vignette(c, strength): c.img *= 1 - strength * clip(((x - W/2) / .75W)^2 + ((y - H/2) / .7H)^2, 0, 1) */
@@ -209,5 +212,307 @@ register({
     const label = txt(e, 'text', 'look here');
     const lab = once(st, 'lab', `${label}:${colr}:${W}`, () => textImg(label, W * 0.07, 'hand', colr, 0, [22, 22, 24], 6));
     C.place(lab, tx, ty - lab.h * 0.2, 0.7 + 0.3 * easeBack(C.lt / 0.3), -6, clamp(C.lt / 0.1), false, true);
+  },
+});
+
+// ---------- match-cut ----------
+const MATCH_TXT = (
+  'one clip went in and every cut came back before lunch while editors once spent whole weeks rebuilding the same ' +
+  'timeline by hand early users called it unsettling then impossible to ignore the dead air was gone the captions ' +
+  'matched and the colour finally looked like the room it was shot in nobody opened an editing app all week'
+).split(' ');
+
+/** random.choice (Python 3: _randbelow via getrandbits) */
+function choice<T>(r: PyRandom, seq: readonly T[]): T {
+  const n = seq.length;
+  const k = Math.max(1, Math.ceil(Math.log2(n + 1)));
+  const g = r as unknown as { genrand(): number };
+  let v = g.genrand() >>> (32 - k);
+  while (v >= n) v = g.genrand() >>> (32 - k);
+  return seq[v];
+}
+
+interface Page {
+  sharp: RImg;
+  blur: RImg;
+}
+
+/** fx.match_page: one article page with the key word in a box locked at (wx, wy); the radial blur/darkening is
+ *  applied in the shader from a sharp and a (quarter-size) blurred copy */
+function matchPage(W: number, H: number, word: string, red: readonly number[], j: number, wx: number, wy: number): Page {
+  const rnd = new PyRandom(31 + j);
+  const paper = ([[246, 243, 236], [236, 229, 212], [251, 251, 250], [241, 236, 228], [232, 232, 230], [248, 240, 228]] as const)[j % 6];
+  const kind = (['serif', 'mont', 'ui', 'serif', 'anton', 'monts'] as const)[j % 6];
+  const size = W * [0.085, 0.07, 0.072, 0.095, 0.08, 0.068][j % 6];
+  const f = F(kind, size);
+  const lh = size * 1.22;
+  const im = new RImg(W, H);
+  const g = im.g;
+  g.fillStyle = css([...paper, 255]);
+  g.fillRect(0, 0, W, H);
+  const inkc = css([40, 38, 36, 255]);
+  const asc = -f.getbbox('Ag')[1];
+  const ww = f.getlength(word);
+  const bx0 = wx - ww / 2;
+  const run = (x: number, y: number, dir: number) => {
+    while (dir > 0 ? x < W + size : x > -size * 6) {
+      const w = choice(rnd, MATCH_TXT) + ' ';
+      if (dir < 0) x -= f.getlength(w);
+      f.draw(g, x, y, w, inkc);
+      if (dir > 0) x += f.getlength(w);
+    }
+  };
+  const off = rnd.uniform(0, size * 3);
+  let y = wy - asc - lh * Math.ceil((wy - asc) / lh + 1);
+  while (y < H + lh) {
+    if (!(Math.abs(y - (wy - asc)) < 1)) run(-off - rnd.uniform(0, size * 4), y, 1);
+    y += lh;
+  }
+  const ky = wy - asc;
+  rect(g, [0, ky - lh * 0.1, W, ky + lh * 0.95], [...paper, 255]);
+  run(bx0 - size * 0.45, ky, -1);
+  run(bx0 + ww + size * 0.45, ky, 1);
+  // blurred copy at 1/4 size (the paper colour under it keeps the borders from fading out)
+  const q = 4;
+  const blur = new RImg(W / q, H / q);
+  blur.g.fillStyle = css([...paper, 255]);
+  blur.g.fillRect(0, 0, blur.w, blur.h);
+  blur.g.filter = `blur(${(W * 0.006) / q}px)`;
+  blur.g.drawImage(im.c, 0, 0, blur.w, blur.h);
+  blur.g.filter = 'none';
+  // the word box goes on both copies (it is pasted after the blur in the engine)
+  const bb = f.getbbox(word);
+  const padx = size * 0.22;
+  const pady = size * 0.12;
+  const box = rrect(ww + 2 * padx, bb[3] - bb[1] + 2 * pady + size * 0.08, size * 0.08, [red[0], red[1], red[2], 255]);
+  f.draw(box.g, padx, pady - bb[1], word, 'rgb(255,255,255)');
+  const bxX = Math.trunc(bx0 - padx);
+  const bxY = Math.trunc(wy - asc + bb[1] - pady);
+  alphaComposite(im, box, bxX, bxY);
+  blur.g.drawImage(box.c, bxX / q, bxY / q, box.w / q, box.h / q);
+  return { sharp: im, blur };
+}
+
+const MATCH = `uniform sampler2D u_src; uniform sampler2D u_pg; uniform sampler2D u_pb; uniform vec2 u_w; uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 d = (v_px - u_w) / (u_eng * vec2(0.62, 0.32));
+  float dd = clamp(dot(d, d) - 0.15, 0.0, 1.0);
+  vec3 pg = mix(texture(u_pg, v_uv).rgb, texture(u_pb, v_uv).rgb, dd) * (1.0 - 0.18 * clamp(dd * 1.4, 0.0, 1.0));
+  float m = clamp(matteAt(v_px), 0.0, 1.0);
+  o = vec4(mix(s.rgb, mix(pg, s.rgb, m), u_k), s.a);
+}`;
+
+register({
+  name: 'match-cut',
+  draw(C, e, st) {
+    const k = clamp(C.lt / 0.06) * clamp((e.d - C.lt) / 0.12);
+    C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.44);
+    let anchor = st.get('anchor') as [number, number] | undefined;
+    if (!anchor) st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, C.fy - C.fw * 1.55)]));
+    const durs = [0.15, 0.15, 0.17, 0.19, 0.22, 0.26, 0.3, 0.45];
+    let t = C.lt;
+    let j = 0;
+    while (j < durs.length - 1 && t > durs[j]) {
+      t -= durs[j];
+      j += 1;
+    }
+    if (k <= 0) return;
+    const word = txt(e, 'text', 'Studio');
+    const red = col(e, 'color', [214, 40, 40]);
+    const key = `pg${j}:${word}:${red}:${anchor}:${C.W}`;
+    let pg = st.get(key) as Page | undefined;
+    if (!pg) st.set(key, (pg = matchPage(C.W, C.H, word, red, j, anchor[0], anchor[1])));
+    C.filter(C.gl.fx('matchcut', MATCH), { u_pg: C.S.texOf(pg.sharp, true).tex, u_pb: C.S.texOf(pg.blur, true).tex, u_w: anchor, u_k: k }, true);
+  },
+});
+
+// ---------- rabbit-hole ----------
+/** the frame pasted into itself up to 6 times, each level rotated and scaled about the face, with a white rim */
+const RABBIT = `uniform sampler2D u_src; uniform mat3 u_invs[6]; uniform int i_n; uniform float u_k, u_t;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec3 c = s.rgb;
+  for (int j = 0; j < 6; j++) {
+    if (j >= i_n) break;
+    vec2 q = (u_invs[j] * vec3(v_px, 1.0)).xy;
+    // distance inside the source frame (source px), ~1 px soft like the bilinear warp of a ones mask
+    float din = min(min(q.x, u_eng.x - q.x), min(q.y, u_eng.y - q.y));
+    float sc = length(vec2(u_invs[j][0][0], u_invs[j][0][1]));
+    float a = clamp(din / sc + 0.5, 0.0, 1.0) * u_k;
+    if (a <= 0.0) continue;
+    c = mix(c, texture(u_src, clamp(q, vec2(0.0), u_eng) / u_eng).rgb, a);
+    float bd = clamp(din / sc + 0.5, 0.0, 1.0) * clamp((u_t - din) / sc + 0.5, 0.0, 1.0) * u_k;
+    c = mix(c, vec3(1.0), bd);
+  }
+  float m = clamp(matteAt(v_px), 0.0, 1.0) * u_k;
+  o = vec4(mix(c, s.rgb, m), s.a);
+}`;
+
+register({
+  name: 'rabbit-hole',
+  draw(C, e) {
+    const k = easeOut(C.lt / 0.4) * clamp((e.d - C.lt) / 0.3);
+    if (k <= 0) return;
+    const r = num(e, 'ratio', 0.62);
+    const z = (((C.lt * num(e, 'speed', 0.8)) % 1.0) + 1.0) % 1.0;
+    const spin = num(e, 'spin', 10);
+    const arr = new Float32Array(9 * 6);
+    let n = 0;
+    for (let lev = 1; lev < 7; lev++) {
+      const s = r ** (lev - z * k);
+      if (s < 0.03) break;
+      const [a, b, c, d, ee, f] = inv(rotMat(C.fx, C.fy, (lev - z) * spin * k, s));
+      arr.set([a, d, 0, b, ee, 0, c, f, 1], n * 9);
+      n++;
+    }
+    const prog = C.gl.fx('rabbit', RABBIT);
+    C.materialize();
+    const g = C.gl.gl;
+    g.useProgram(prog);
+    g.uniformMatrix3fv(g.getUniformLocation(prog, 'u_invs'), false, arr);
+    C.filter(prog, { i_n: n, u_k: k, u_t: Math.max(4, Math.trunc(C.W / 120)) }, true);
+  },
+});
+
+// ---------- reel-frame ----------
+function heartImg(size: number, color: readonly number[]): RImg {
+  const s = Math.trunc(size);
+  const im = new RImg(s, s);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 60; i++) {
+    const t = (2 * Math.PI * i) / 59;
+    pts.push([s / 2 + (s * 0.48 * (16 * Math.sin(t) ** 3)) / 16, s * 0.46 - (s * 0.46 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))) / 16]);
+  }
+  polygon(im.g, pts, [color[0], color[1], color[2], 255]);
+  return im;
+}
+
+/** fx.reel_icons: like / comment / share column */
+function reelIcons(size: number): RImg {
+  const s = Math.trunc(size);
+  const im = new RImg(s, Math.trunc(s * 3.6));
+  const g = im.g;
+  const w = Math.max(3, Math.trunc(s / 12));
+  alphaComposite(im, heartImg(s * 0.8, [255, 255, 255]), Math.trunc(s * 0.1), 0);
+  const f = F('ui', s * 0.24);
+  f.draw(g, s / 2, s * 0.95, '26.9K', 'rgb(255,255,255)', 'mm');
+  ellipse(g, [s * 0.15, s * 1.25, s * 0.85, s * 1.95], null, [255, 255, 255, 255], w);
+  f.draw(g, s / 2, s * 2.15, '412', 'rgb(255,255,255)', 'mm');
+  const pts: [number, number][] = [[s * 0.12, s * 2.75], [s * 0.9, s * 2.45], [s * 0.55, s * 3.25], [s * 0.45, s * 2.88]];
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x + 0.5, y + 0.5) : g.moveTo(x + 0.5, y + 0.5)));
+  g.closePath();
+  g.strokeStyle = 'rgb(255,255,255)';
+  g.lineWidth = w;
+  g.stroke();
+  return im;
+}
+
+const REELFRAME = `uniform sampler2D u_src; uniform sampler2D u_bl; uniform vec4 u_box; uniform float u_r, u_dark;
+void main() {
+  vec3 bg = texture(u_bl, v_uv).rgb * (1.0 - u_dark);
+  vec2 sz = u_box.zw;
+  vec2 p = v_px - u_box.xy;
+  float a = clamp(0.5 - sdRR(p - sz * 0.5, sz * 0.5, u_r), 0.0, 1.0);
+  vec3 ins = texture(u_src, clamp(p / sz, 0.0, 1.0)).rgb;
+  o = vec4(mix(bg, ins, a), 1.0);
+}`;
+
+register({
+  name: 'reel-frame',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const k = easeOut(C.lt / 0.35) * clamp((e.d - C.lt) / 0.3);
+    if (k <= 0) return;
+    const s = 1 - 0.2 * k;
+    const iw = Math.trunc(W * s);
+    const ih = Math.trunc(H * s);
+    const x0 = Math.trunc((W - iw) / 2);
+    const y0 = Math.trunc((H - ih) * 0.42);
+    // cv2: 1/16 area shrink + linear upscale + gaussian 12 px: about one gaussian of sigma ~14 px
+    const bl = C.blurred(14, 8);
+    C.filter(C.gl.fx('reelframe', REELFRAME), { u_bl: bl.tex, u_box: [x0, y0, iw, ih], u_r: W * 0.05 * k + 1, u_dark: 0.45 * k });
+    C.release(bl);
+    C.moveMatte([iw / W, 0, x0, 0, ih / H, y0]);
+    C.fx = x0 + C.fx * s;
+    C.fy = y0 + C.fy * s;
+    C.fw *= s;
+    const ic = once(st, 'ic', `${W}`, () => shadowed(reelIcons(W * 0.075), 6, 2, 120));
+    C.comp(ic, x0 + iw - ic.w - W * 0.01, y0 + ih * 0.52, k);
+    const handle = txt(e, 'text', '@your.handle');
+    const hdl = once(st, 'hdl', `${handle}:${W}`, () => textImg(handle, W * 0.032, 'ui', [255, 255, 255], 0, [22, 22, 24], 4));
+    C.comp(hdl, x0 + W * 0.03, y0 + ih - hdl.h - W * 0.04, k);
+  },
+});
+
+// ---------- uninstall ----------
+const GLITCH = `uniform sampler2D u_src; uniform vec3 u_bands[12]; uniform int i_n; uniform float u_sh, u_f, u_q;
+vec3 at(vec2 p) {
+  float off = 0.0;
+  for (int j = 0; j < 12; j++) {
+    if (j >= i_n) break;
+    if (p.y >= u_bands[j].x && p.y < u_bands[j].x + u_bands[j].y) off += u_bands[j].z;
+  }
+  float x = p.x - off;
+  float W = u_eng.x;
+  vec2 uy = vec2(0.0, p.y / u_eng.y);
+  float r = texture(u_src, vec2(mod(x - u_sh, W) / W, uy.y)).r;
+  float g = texture(u_src, vec2(mod(x, W) / W, uy.y)).g;
+  float b = texture(u_src, vec2(mod(x + u_sh, W) / W, uy.y)).b;
+  return vec3(r, g, b);
+}
+void main() {
+  vec2 p = v_px;
+  if (u_f > 1.0) {
+    // INTER_AREA shrink by f + nearest upscale: one sample at each block centre
+    vec2 n = max(floor(u_eng / u_f), 1.0);
+    p = (floor(p * n / u_eng) + 0.5) * u_eng / n;
+  }
+  o = vec4(at(floor(p) + 0.5) * (1.0 - 0.6 * u_q), 1.0);
+}`;
+
+register({
+  name: 'uninstall',
+  // the glitch bands come from numpy's generator in the engine: same look, different bands
+  approx: true,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const p = clamp(C.lt / e.d);
+    const g = p ** 1.6;
+    const rnd = new PyRandom(Math.trunc(C.t * 30));
+    const sh = Math.trunc(g * W * 0.025);
+    const nb = Math.min(12, Math.trunc(2 + g * 10));
+    const bands = new Float32Array(12 * 3);
+    for (let j = 0; j < nb; j++) bands.set([Math.trunc(rnd.uniform(0, H)), Math.trunc(rnd.uniform(8, 60)), Math.trunc(rnd.uniform(-1, 1) * g * W * 0.08)], j * 3);
+    const q = p > 0.82 ? (p - 0.82) / 0.18 : 0;
+    const f = p > 0.82 ? 1 + Math.trunc(q * 40) : 1;
+    const prog = C.gl.fx('uninstall', GLITCH);
+    C.materialize();
+    const gl = C.gl.gl;
+    gl.useProgram(prog);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'u_bands'), bands);
+    C.filter(prog, { i_n: nb, u_sh: sh, u_f: f, u_q: q });
+    // the card: shadowed base once, progress and text redrawn only when they change
+    const bw = Math.trunc(W * 0.7);
+    const bh = Math.trunc(W * 0.2);
+    const base = once(st, 'base', `${W}`, () => shadowed(rrect(bw, bh, 22, [245, 245, 247, 240]), 16, 8, 120));
+    const pad = Math.trunc(16 * 2 + 8);
+    const ep = easeInout(p);
+    const pw = Math.round(bw * 0.88 * Math.max(0.03, ep));
+    const pct = Math.trunc(ep * 100);
+    const label = txt(e, 'text', 'Uninstalling...');
+    const card = once(st, 'card', `${W}:${pw}:${pct}:${label}`, () => {
+      const im = new RImg(base.w, base.h);
+      const d = im.g;
+      d.drawImage(base.c, 0, 0);
+      d.translate(pad, pad);
+      F('ui', bh * 0.18).draw(d, bw * 0.06, bh * 0.28, label, css([...INK, 255]), 'lm');
+      roundedRect(d, [bw * 0.06, bh * 0.56, bw * 0.94, bh * 0.7], 8, [215, 215, 220, 255]);
+      roundedRect(d, [bw * 0.06, bh * 0.56, bw * 0.06 + pw, bh * 0.7], 8, [0, 122, 255, 255]);
+      F('ui', bh * 0.13).draw(d, bw * 0.94, bh * 0.85, `${pct}%`, 'rgb(110,110,110)', 'rm');
+      return im;
+    });
+    C.place(card, W / 2, H * 0.16, 0.8 + 0.2 * easeBack(C.lt / 0.3), 0, clamp(C.lt / 0.1), false, false, true);
   },
 });

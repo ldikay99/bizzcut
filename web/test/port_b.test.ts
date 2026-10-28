@@ -102,4 +102,21 @@ describe('group B ports draw without throwing', () => {
     run('pause-point', {}, 2);
     run('pause-point', { text: 'this one', color: '#FF3B30', label_x: 0.2 }, 2);
   });
+  it('match-cut', () => {
+    run('match-cut', {}, 2);
+    run('match-cut', { text: 'Reel', color: '#0A84FF' }, 2.5);
+  });
+  it('rabbit-hole', () => {
+    run('rabbit-hole', {}, 2.5);
+    run('rabbit-hole', { ratio: 0.85, speed: 3, spin: -45 }, 2.5);
+    run('rabbit-hole', { ratio: 0.4, speed: 0, spin: 0 }, 1);
+  });
+  it('reel-frame', () => {
+    run('reel-frame', {}, 2.5);
+    run('reel-frame', { text: '@studio' }, 0.5);
+  });
+  it('uninstall', () => {
+    run('uninstall', {}, 2);
+    run('uninstall', { text: 'Deleting CapCut...' }, 4);
+  });
 });
