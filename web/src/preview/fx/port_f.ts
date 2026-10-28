@@ -633,7 +633,6 @@ function widgetsV1(C: Frame, e: Fx, st: State) {
 
 register({
   name: 'glass-widgets',
-  approx: true,
   draw(C, e, st) {
     (e.o.look === 'simple' ? widgetsV1 : widgetsV2)(C, e, st);
   },
