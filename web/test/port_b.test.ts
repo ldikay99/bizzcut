@@ -106,4 +106,9 @@ describe('group B ports draw without throwing', () => {
     run('match-cut', {}, 2);
     run('match-cut', { text: 'Reel', color: '#0A84FF' }, 2.5);
   });
+  it('rabbit-hole', () => {
+    run('rabbit-hole', {}, 2.5);
+    run('rabbit-hole', { ratio: 0.85, speed: 3, spin: -45 }, 2.5);
+    run('rabbit-hole', { ratio: 0.4, speed: 0, spin: 0 }, 1);
+  });
 });

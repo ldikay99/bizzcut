@@ -7,6 +7,8 @@ import { F } from '../fonts';
 import { Img as RImg, alphaComposite, css, ellipse, line, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
+import { inv } from '../gl';
+import { rotMat } from './motion';
 import { INK } from './util';
 
 /** fx.vignette(c, strength): c.img *= 1 - strength * clip(((x - W/2) / .75W)^2 + ((y - H/2) / .7H)^2, 0, 1) */
@@ -322,5 +324,53 @@ register({
     let pg = st.get(key) as Page | undefined;
     if (!pg) st.set(key, (pg = matchPage(C.W, C.H, word, red, j, anchor[0], anchor[1])));
     C.filter(C.gl.fx('matchcut', MATCH), { u_pg: C.S.texOf(pg.sharp, true).tex, u_pb: C.S.texOf(pg.blur, true).tex, u_w: anchor, u_k: k }, true);
+  },
+});
+
+// ---------- rabbit-hole ----------
+/** the frame pasted into itself up to 6 times, each level rotated and scaled about the face, with a white rim */
+const RABBIT = `uniform sampler2D u_src; uniform mat3 u_invs[6]; uniform int i_n; uniform float u_k, u_t;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec3 c = s.rgb;
+  for (int j = 0; j < 6; j++) {
+    if (j >= i_n) break;
+    vec2 q = (u_invs[j] * vec3(v_px, 1.0)).xy;
+    // distance inside the source frame (source px), ~1 px soft like the bilinear warp of a ones mask
+    float din = min(min(q.x, u_eng.x - q.x), min(q.y, u_eng.y - q.y));
+    float sc = length(vec2(u_invs[j][0][0], u_invs[j][0][1]));
+    float a = clamp(din / sc + 0.5, 0.0, 1.0) * u_k;
+    if (a <= 0.0) continue;
+    c = mix(c, texture(u_src, clamp(q, vec2(0.0), u_eng) / u_eng).rgb, a);
+    float bd = clamp(din / sc + 0.5, 0.0, 1.0) * clamp((u_t - din) / sc + 0.5, 0.0, 1.0) * u_k;
+    c = mix(c, vec3(1.0), bd);
+  }
+  float m = clamp(matteAt(v_px), 0.0, 1.0) * u_k;
+  o = vec4(mix(c, s.rgb, m), s.a);
+}`;
+
+register({
+  name: 'rabbit-hole',
+  draw(C, e) {
+    const k = easeOut(C.lt / 0.4) * clamp((e.d - C.lt) / 0.3);
+    if (k <= 0) return;
+    const r = num(e, 'ratio', 0.62);
+    const z = (((C.lt * num(e, 'speed', 0.8)) % 1.0) + 1.0) % 1.0;
+    const spin = num(e, 'spin', 10);
+    const arr = new Float32Array(9 * 6);
+    let n = 0;
+    for (let lev = 1; lev < 7; lev++) {
+      const s = r ** (lev - z * k);
+      if (s < 0.03) break;
+      const [a, b, c, d, ee, f] = inv(rotMat(C.fx, C.fy, (lev - z) * spin * k, s));
+      arr.set([a, d, 0, b, ee, 0, c, f, 1], n * 9);
+      n++;
+    }
+    const prog = C.gl.fx('rabbit', RABBIT);
+    C.materialize();
+    const g = C.gl.gl;
+    g.useProgram(prog);
+    g.uniformMatrix3fv(g.getUniformLocation(prog, 'u_invs'), false, arr);
+    C.filter(prog, { i_n: n, u_k: k, u_t: Math.max(4, Math.trunc(C.W / 120)) }, true);
   },
 });
