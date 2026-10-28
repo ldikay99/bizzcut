@@ -1,9 +1,10 @@
-// Styles panel commands: apply a style preset to a clip, or swap a transition for another one. Both go through the
+// Styles panel commands: apply a style preset to a clip, or swap its effect for another one. Both go through the
 // normal history (undoable, saved with a readable summary).
 import type { StylePreset } from '../api/types';
 import { clipName } from '../model/plan';
 import * as ops from '../model/ops';
 import { applyPreset, styleLabel, swapEffect } from '../model/presets';
+import { isLocked } from '../model/trackState';
 import { commitPlan } from './actions';
 import { getDoc, useEditor } from './store';
 
@@ -19,7 +20,7 @@ export function applyStylePreset(clipId: string, preset: StylePreset): boolean {
   return true;
 }
 
-/** Turn the clip into effect `fx` (a transition swap), optionally with one of its presets. */
+/** Turn the clip into effect `fx` (same id, timing and content), optionally with one of its presets. */
 export function swapClipEffect(clipId: string, fx: string, preset?: StylePreset): boolean {
   const s = useEditor.getState();
   const clip = getDoc().plan.effects.find((c) => c.id === clipId);
@@ -27,7 +28,9 @@ export function swapClipEffect(clipId: string, fx: string, preset?: StylePreset)
   if (!clip || !to) return false;
   const from = s.catalog.get(clip.fx);
   if (clip.fx === fx) return preset ? applyStylePreset(clipId, preset) : false;
-  const next = swapEffect(clip, from, to, preset);
+  let next = swapEffect(clip, from, to, preset);
+  // a title that becomes an overlay (or back) moves to that lane, unless the lane is locked
+  if (next.track !== clip.track && isLocked(getDoc().plan, next.track)) next = { ...next, track: clip.track };
   const name = clipName(clip, from);
   commitPlan((p) => ops.replaceClip(p, next), styleLabel(name, preset ? `${to.label} / ${preset.label}` : to.label));
   return true;

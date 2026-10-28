@@ -9,6 +9,8 @@ import { thumbDrawable, thumbLive, thumbSpec, thumbs } from '../../preview/thumb
 import { playback } from '../../state/playback';
 import { useLoop } from './fxLoops';
 import { RESIZE_END } from '../Resizer';
+import type { Placed } from './gridPlace';
+import { keepPlace, settle } from './gridPlace';
 
 export interface GridItem {
   key: string;
@@ -44,8 +46,9 @@ const OVERSCAN = 300;
 
 type Row = { kind: 'head'; y: number; h: number; s: GridSection } | { kind: 'items'; y: number; h: number; s: GridSection; items: GridItem[]; thumbH: number };
 
-/** columns of at least `minCard` px filling the width (re-laid out only when the panel settles: see ThumbGrid) */
-function layout(sections: GridSection[], width: number, minCard: number) {
+/** columns of at least `minCard` px filling the width (re-laid out only when the panel settles: see ThumbGrid);
+ *  `lead`: blank space above the first section (see settle) */
+function layout(sections: GridSection[], width: number, minCard: number, lead: number) {
   const inner = Math.max(minCard * 2 + GAP, width - 2 * PAD);
   const cols = Math.max(2, Math.floor((inner + GAP) / (minCard + GAP)));
   const cardW = Math.floor((inner - GAP * (cols - 1)) / cols);
@@ -53,7 +56,8 @@ function layout(sections: GridSection[], width: number, minCard: number) {
   const left = PAD;
   const rows: Row[] = [];
   const tops = new Map<string, number>();
-  let y = 0;
+  const ends = new Map<string, number>();
+  let y = lead;
   for (const s of sections) {
     tops.set(s.id, y);
     rows.push({ kind: 'head', y, h: HEAD_H, s });
@@ -64,8 +68,9 @@ function layout(sections: GridSection[], width: number, minCard: number) {
       rows.push({ kind: 'items', y, h: rowH, s, items: s.items.slice(i, i + cols), thumbH });
       y += rowH;
     }
+    ends.set(s.id, y);
   }
-  return { rows, total: y + PAD, cols, cardW, gap, left, tops };
+  return { rows, total: y + PAD, cols, cardW, gap, left, tops, ends };
 }
 
 export function ThumbGrid({
@@ -81,7 +86,7 @@ export function ThumbGrid({
   words: Word[];
   opts: ThumbOptions;
   minCard?: number;
-  /** scroll back to the top when this changes (a new clip) */
+  /** scroll back to the top when this changes (a new clip); other changes of the sections keep the user's place */
   resetKey?: string;
   chips?: boolean;
   empty?: ReactNode;
@@ -89,6 +94,12 @@ export function ThumbGrid({
   const scroller = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ w: 300, h: 600, top: 0 });
   const raf = useRef(0);
+  /** scroll offset as of the last scroll event (the browser clamps scrollTop when the content shrinks) */
+  const scrolled = useRef(0);
+  /** section of the card clicked last */
+  const clicked = useRef<string | null>(null);
+  const placed = useRef<(Placed & { key: string | undefined }) | null>(null);
+  const [lead, setLead] = useState(0);
 
   // keep the player smooth: thumbnails hold still while it plays
   useEffect(() => playback.onState((st) => thumbs().setPaused(st.playing)), []);
@@ -111,12 +122,32 @@ export function ThumbGrid({
     };
   }, []);
 
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 });
-    setView((v) => ({ ...v, top: 0 }));
-  }, [resetKey]);
+  const lay = useMemo(() => layout(sections, view.w, minCard, lead), [sections, view.w, minCard, lead]);
 
-  const lay = useMemo(() => layout(sections, view.w, minCard), [sections, view.w, minCard]);
+  // A new clip starts at the top. When the sections of the same clip change (a swap gives it other styles above the
+  // swap cards, an undo, a resize) the section the user is working in stays where it was on screen, so the card just
+  // clicked stays under the pointer instead of the grid sliding other cards (or another effect's styles) under it.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const prev = placed.current;
+    const next: Placed = { tops: lay.tops, ends: lay.ends, y: el.getBoundingClientRect().top };
+    let to: { scroll: number; lead: number } | null = null;
+    if (prev && prev.key !== resetKey) to = { scroll: 0, lead: 0 };
+    else if (prev) {
+      const keep = keepPlace(prev, next, scrolled.current, el.clientHeight, clicked.current);
+      if (keep) to = settle(keep.top, lead, keep.clicked);
+    }
+    // remembered as laid out with the new lead, so the re-layout it causes is not taken for a move
+    const shift = to ? to.lead - lead : 0;
+    const moved = (m: Map<string, number>) => (shift ? new Map([...m].map(([k, v]) => [k, v + shift])) : m);
+    placed.current = { tops: moved(next.tops), ends: moved(next.ends), y: next.y, key: resetKey };
+    if (!to) return;
+    if (to.lead !== lead) setLead(to.lead);
+    el.scrollTop = to.scroll;
+    scrolled.current = el.scrollTop;
+    setView((v) => (v.top === el.scrollTop ? v : { ...v, top: el.scrollTop }));
+  }, [lay, resetKey]);
   const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
   const pw = Math.min(232, Math.round(lay.cardW * dpr));
   const lo = view.top - OVERSCAN;
@@ -126,6 +157,7 @@ export function ThumbGrid({
   const count = sections.reduce((n, s) => n + s.items.length, 0);
 
   const onScroll = () => {
+    if (scroller.current) scrolled.current = scroller.current.scrollTop;
     if (raf.current) return;
     raf.current = requestAnimationFrame(() => {
       raf.current = 0;
@@ -162,7 +194,12 @@ export function ThumbGrid({
               // cards are positioned one by one (keyed by item, not by row) so a change in the column count
               // moves them instead of re-creating their canvases and videos
               r.items.map((it, j) => (
-                <div key={`c:${r.s.id}:${it.key}`} className="styles-cell" style={{ top: r.y, left: lay.left + j * (lay.cardW + lay.gap) }}>
+                <div
+                  key={`c:${r.s.id}:${it.key}`}
+                  className="styles-cell"
+                  style={{ top: r.y, left: lay.left + j * (lay.cardW + lay.gap) }}
+                  onClickCapture={() => (clicked.current = r.s.id)}
+                >
                   <ThumbCard item={it} words={words} opts={opts} w={lay.cardW} h={r.thumbH} pw={pw} ph={Math.round((pw * r.thumbH) / lay.cardW)} />
                 </div>
               ))

@@ -63,8 +63,10 @@ function SingleClip({ clip }: { clip: Clip }) {
   const spec = useEditor((s) => s.catalog.get(clip.fx));
   const def = TRACK_BY_ID[clip.track];
   const compatible = TRACKS.filter((t) => canMoveToTrack(clip.track, t.id));
+  // keyed by the effect too: a swapped clip gets fresh fields (no half-typed text or open editor of the old effect
+  // writing into the new one)
   return (
-    <div className="form inspector-form" key={clip.id}>
+    <div className="form inspector-form" key={`${clip.id}:${clip.fx}`}>
       <div className="insp-head" style={{ '--c': def.color } as React.CSSProperties}>
         <div className="insp-title">
           <span className="dot" style={{ background: def.color }} />

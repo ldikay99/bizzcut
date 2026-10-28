@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AudioLines, FileText, Film, History, LayoutTemplate, Palette, SlidersHorizontal, Sparkles } from 'lucide-react';
-import { presetsOf } from '../../model/presets';
+import { presetsOf, swapTargets } from '../../model/presets';
 import { selectPlan, useEditor } from '../../state/store';
 import { Inspector } from '../inspector/Inspector';
 import type { LeftTab } from '../../state/ui';
@@ -38,7 +38,7 @@ export function LeftPanel({ withInspector = false }: { withInspector?: boolean }
     if (s.selection.length !== 1) return false;
     const c = selectPlan(s).effects.find((x) => x.id === s.selection[0]);
     const spec = c ? s.catalog.get(c.fx) : undefined;
-    return !!spec && (presetsOf(spec).length > 0 || s.effects.some((e) => e.track === c!.track && e.name !== c!.fx && e.track !== 'audio'));
+    return !!spec && (presetsOf(spec).length > 0 || swapTargets(c!, s.effects).some((e) => e.name !== c!.fx));
   });
   const prevSel = useRef(selKey);
   useEffect(() => {
