@@ -1,12 +1,12 @@
 // vendor/fx.py widget and list overlays: todo (a checklist card that ticks off), checklist (a glass task list),
 // apple-toggles (a settings card flipping its switches), liquid-glass-graph (plus look=bento), glass-widgets,
 // tier-list. Card rasters are cached per visible state, so a frame only redraws what changed.
-import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { RGBA } from '../raster';
-import { Img as RImg, alphaComposite, css, ellipse, fitText, line, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, blurImg, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
 
 const INK = [22, 22, 24] as const;
 
@@ -390,5 +390,118 @@ register({
       const y = hh + 13 * u + rh * i + rh / 2;
       C.comp(sp, X + 56 * u - sp.w / 2, Y + y - sp.h / 2, fade, false, true);
     });
+  },
+});
+
+// ---------- liquid-glass-graph ----------
+/** fx.num_parts: '197K' -> [197, 'K', 0]; '4.8' -> [4.8, '', 1] */
+function numParts(v: unknown): [number, string, number] {
+  const s = String(v ?? '').trim();
+  let i = s.length;
+  while (i && !/[0-9]/.test(s[i - 1])) i--;
+  const n = s.slice(0, i).replace(/,/g, '') || '0';
+  return [parseFloat(n) || 0, s.slice(i), n.includes('.') ? n.split('.')[1].length : 0];
+}
+
+/** Python f'{v:.{dp}f}' (round half to even is not worth it here) */
+const fixed = (v: number, dp: number) => v.toFixed(dp);
+
+register({
+  name: 'liquid-glass-graph',
+  supports: (o) => o.look !== 'bento',
+  approx: true,
+  draw(C, e, st) {
+    const lt = C.lt;
+    const q = easeOut(lt / 0.4);
+    const al = clamp((e.d - lt) / 0.2) * clamp(lt / 0.12);
+    if (al <= 0) return;
+    const W = C.W;
+    const cw = Math.trunc(W * 0.74);
+    const ch = Math.trunc(W * 0.46);
+    const sc = 0.88 + 0.12 * q;
+    const cx = W / 2;
+    const cy = Math.min(C.H - ch * 0.62, C.fy + C.fw * 2.7) + (1 - q) * W * 0.08;
+    const gw = Math.trunc(cw * sc);
+    const gh = Math.trunc(ch * sc);
+    const R = Math.trunc(gh * 0.12);
+    // fx.shadowed(im, max(10, W // 70), W // 90, 90): the glass silhouette's shadow, hollow under the glass
+    const sb = Math.max(10, Math.trunc(W / 70));
+    const sdy = Math.trunc(W / 90);
+    const spad = Math.trunc(sb * 2 + sdy);
+    const sh = cacheGet(st, 'sh', `${gw}|${gh}`, () => {
+      const s = shadowed(rrect(gw, gh, R, [0, 0, 0, 240]), sb, sdy, 90);
+      s.g.save();
+      s.g.globalCompositeOperation = 'destination-out';
+      roundedRect(s.g, [spad, spad, spad + gw - 1, spad + gh - 1], R, [0, 0, 0, 255]);
+      s.g.restore();
+      return s;
+    });
+    const X = Math.round(cx - (gw + 2 * spad) / 2) + spad;
+    const Y = Math.round(cy - (gh + 2 * spad) / 2) + spad;
+    C.comp(sh, X - spad, Y - spad, al, false, true);
+    liquidGlass(C, gw, gh, gh * 0.12, X + gw / 2, Y + gh / 2, { amt: 0.16, blur: Math.max(10, Math.trunc(W / 30)), dark: 0.12, fade: al });
+    // the top highlight (white, alpha fading out by 45% down), clipped to the card
+    const hi = cacheGet(st, 'hi', `${gw}|${gh}`, () => {
+      const im = new RImg(gw, gh);
+      const gr = im.g.createLinearGradient(0, 0, 0, gh);
+      gr.addColorStop(0, 'rgba(255,255,255,0.1804)');
+      gr.addColorStop(1 / 2.2, 'rgba(255,255,255,0)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      im.g.fillStyle = gr;
+      im.g.beginPath();
+      im.g.roundRect(0, 0, gw, gh, R);
+      im.g.fill();
+      return im;
+    });
+    C.comp(hi, X, Y, al, false, true);
+    const pad = gw * 0.07;
+    const g = easeInout((lt - 0.25) / Math.max(0.3, e.d * 0.72));
+    const green = rgb(e.o.color, [52, 211, 110]) as number[];
+    const ga = green[3] ?? 255;
+    const ink = (a = 255): RGBA => [green[0], green[1], green[2], ga >= 255 ? a : Math.trunc((ga * a + 127) / 255)];
+    const n = 60;
+    const npts = Math.trunc(n * g) + 1;
+    const lab = txt(e, 'text', 'RETENTION').toUpperCase();
+    // curve, grid lines and label: they change only when the curve gains a point
+    const lay = cacheGet(st, 'lay', `${gw}|${gh}|${npts}|${green.join(',')}|${lab}`, () => {
+      const im = new RImg(gw, gh);
+      const d = im.g;
+      F('mono', gw * 0.04).draw(d, pad, pad * 0.9, lab, 'rgba(255,255,255,0.7451)');
+      const x0 = pad;
+      const x1 = gw - pad;
+      const y0 = gh - pad * 0.9;
+      const y1 = gh * 0.36;
+      const yc = (u: number) => y0 - (y0 - y1) * u ** 1.5 + Math.sin(u * 13) * gh * 0.018 * (1 - u);
+      const pts: [number, number][] = [];
+      for (let j = 0; j < npts; j++) pts.push([x0 + ((x1 - x0) * j) / n, yc(j / n)]);
+      if (pts.length > 1) {
+        polygon(d, [...pts, [pts[pts.length - 1][0], y0], [x0, y0]], ink(55));
+        const lw = Math.max(4, Math.trunc(gw * 0.011));
+        const glow = new RImg(gw, gh);
+        line(glow.g, pts, ink(), lw * 3, 'curve');
+        d.drawImage(blurImg(glow, lw * 2, false).c, 0, 0);
+        line(d, pts, ink(), lw, 'curve');
+        const [hx, hy] = pts[pts.length - 1];
+        const r = lw * 1.9;
+        ellipse(d, [hx - r, hy - r, hx + r, hy + r], [255, 255, 255, 255], ink(), Math.max(2, Math.trunc(lw / 2)));
+      }
+      for (let j = 1; j < 4; j++) {
+        const yy = y0 - ((y0 - y1) * j) / 3.4;
+        line(d, [[x0, yy], [x1, yy]], [255, 255, 255, 40], Math.max(1, Math.trunc(gw * 0.002)), null);
+      }
+      return im;
+    });
+    C.comp(lay, X, Y, al, false, true);
+    // the counting number
+    const [a] = numParts(e.o.from ?? '0');
+    const [b, suf, dp] = numParts(e.o.to ?? '59%');
+    const s = `${fixed(a + (b - a) * g, dp)}${suf}`;
+    const f = F('uib', gw * 0.12);
+    const numIm = cacheGet(st, 'num', `${gw}|${s}`, () => {
+      const im = new RImg(Math.ceil(f.getlength(s) + gw * 0.05), Math.ceil(gw * 0.2));
+      f.draw(im.g, 0, 0, s, 'rgba(255,255,255,1)');
+      return im;
+    });
+    C.comp(numIm, X + gw - pad - f.getlength(s), Y + pad * 0.55, al, false, true);
   },
 });

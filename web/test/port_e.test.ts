@@ -139,3 +139,15 @@ describe('live ports: glass lists', () => {
     run('checklist', { text: 'one|two::meta|three', title: 'T' }, 1);
   });
 });
+
+describe('live ports: glass graph', () => {
+  it('liquid-glass-graph: glass card, curve and counter; bento stays with the engine', () => {
+    const g = EFFECTS.get('liquid-glass-graph')!;
+    expect(g.supports!({})).toBe(true);
+    expect(g.supports!({ look: 'bento' })).toBe(false);
+    const a = run('liquid-glass-graph', {}, 3);
+    expect(a.calls.some((c) => c.op === 'gl.draw')).toBe(true);
+    expect(a.calls.filter((c) => c.op === 'comp').length).toBe(4);
+    run('liquid-glass-graph', { from: '1,200', to: '4.85K', color: '#FF00FF', text: 'views' }, 2);
+  });
+});
