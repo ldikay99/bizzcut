@@ -178,4 +178,10 @@ describe('port_c', () => {
     expect(c.filter((x) => x[0] === 'place').length).toBeGreaterThan(10);
     run('pastel-word', { text: 'hi', name: 'A', handle: '@a ', role: 'dev' }, 2);
   });
+
+  it('headline-wall', () => {
+    const c = run('headline-wall', {}, 3);
+    expect(c.filter((x) => x[0] === 'place' && x[7] === true).length).toBeGreaterThan(10);
+    run('headline-wall', { text: 'one::1 view|two', count: 4, gap: 0.2, total: '9', label: 'x' }, 2);
+  });
 });
