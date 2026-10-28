@@ -71,7 +71,7 @@ const browser = spawn(exe, [...flags, 'about:blank'], { stdio: 'ignore' });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function cdpUrl() {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 400; i++) {
     try {
       const r = await fetch(`http://127.0.0.1:${port}/json/version`);
       if (r.ok) return (await r.json()).webSocketDebuggerUrl;

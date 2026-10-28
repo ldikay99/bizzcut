@@ -133,10 +133,11 @@ async function main() {
     const t0 = performance.now();
     // only=none: base video + plan grade only; only=grade: + the grade lane (isolating colour differences)
     const onlyQ = qs.get('only');
-    const live = await pv.capture(t, onlyQ ? { only: (c: Clip) => onlyQ === 'grade' && c.track === 'grade' } : {});
+    // a busy machine can take a while to seek and load: a frame captured before it is ready is not a parity result
+    const live = await pv.capture(t, { timeoutMs: 60000, ...(onlyQ ? { only: (c: Clip) => onlyQ === 'grade' && c.track === 'grade' } : {}) });
     if (qs.has('png')) state.images[`live_f${String(frame).padStart(5, '0')}`] = live.toDataURL('image/png');
     const liveMs = performance.now() - t0;
-    const base = await pv.capture(t, { only: (c: Clip) => c.track === 'grade' || c.track === 'camera' });
+    const base = await pv.capture(t, { timeoutMs: 60000, only: (c: Clip) => c.track === 'grade' || c.track === 'camera' });
     log(`${k + 1}/${times.length}  t=${t.toFixed(2)}  engine still`);
     const t1 = performance.now();
     // nostill=1: compare against the last still the server rendered for this time (debugging the live side);

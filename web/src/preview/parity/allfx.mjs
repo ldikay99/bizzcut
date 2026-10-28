@@ -57,7 +57,7 @@ async function main() {
   const browser = spawn(exe, [...flags, 'about:blank'], { stdio: 'ignore' });
   try {
     let wsUrl = null;
-    for (let i = 0; i < 100 && !wsUrl; i++) {
+    for (let i = 0; i < 400 && !wsUrl; i++) {
       try {
         const r = await fetch(`http://127.0.0.1:${port}/json/version`);
         if (r.ok) wsUrl = (await r.json()).webSocketDebuggerUrl;
