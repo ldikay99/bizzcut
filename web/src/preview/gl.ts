@@ -148,8 +148,10 @@ vec4 bicubic(vec2 sp) {
   }
   return clamp(acc, 0.0, 1.0);
 }
+uniform int u_bmode;     // outside the picture: 0 reflect, 1 replicate, 3 wrap (np.roll)
 void main() {
-  vec2 q = reflectPx((u_inv * vec3(v_px, 1.0)).xy);
+  vec2 q = (u_inv * vec3(v_px, 1.0)).xy;
+  q = u_bmode == 3 ? mod(q, u_eng) : u_bmode == 1 ? clamp(q, vec2(0.0), u_eng) : reflectPx(q);
   vec2 sp = q / u_eng * u_srcSize;
   o = u_cubic > 0.5 ? bicubic(sp) : texture(u_src, sp / u_srcSize);
   o.a = 1.0;
@@ -285,7 +287,7 @@ export interface Programs {
 }
 
 /** integer uniforms (everything else numeric is a float); effect shaders name theirs i_* */
-const INTS = new Set(['u_useTex', 'u_mode', 'u_row', 'u_on', 'u_border']);
+const INTS = new Set(['u_useTex', 'u_mode', 'u_row', 'u_on', 'u_border', 'u_bmode']);
 
 export type U = number | boolean | number[] | Float32Array | Mat3 | WebGLTexture | null | { tex3: WebGLTexture };
 
