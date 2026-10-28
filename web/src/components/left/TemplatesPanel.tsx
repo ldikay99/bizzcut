@@ -1,5 +1,5 @@
 import { LayoutTemplate } from 'lucide-react';
-import { TRACK_BY_ID, trackForFx } from '../../model/tracks';
+import { trackDef, trackForFx } from '../../model/tracks';
 import { insertTemplate } from '../../state/actions';
 import { useEditor } from '../../state/store';
 import { DND_TEMPLATE } from './EffectsLibrary';
@@ -40,8 +40,8 @@ export function TemplatesPanel() {
                     style={{
                       left: `${(c.start / (len || 1)) * 100}%`,
                       width: `${Math.max(2, ((c.end - c.start) / (len || 1)) * 100)}%`,
-                      top: `${['camera', 'overlay', 'text', 'captions', 'transitions', 'grade', 'audio'].indexOf(tr) * 4}px`,
-                      background: TRACK_BY_ID[tr]?.color,
+                      top: `${['camera', 'overlay', 'text', 'captions', 'transitions', 'grade', 'audio'].indexOf(trackDef(tr).id) * 4}px`,
+                      background: trackDef(tr).color,
                     }}
                   />
                 );

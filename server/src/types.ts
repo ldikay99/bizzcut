@@ -1,5 +1,6 @@
-export type Track = 'camera' | 'overlay' | 'text' | 'captions' | 'transitions' | 'audio' | 'grade';
-export const TRACKS: readonly Track[] = ['camera', 'grade', 'overlay', 'text', 'captions', 'transitions', 'audio'];
+/** Row kinds (CONTRACT "Rows"); a row id is a kind (the original row) or `<kind>-<n>` (services/rows.ts). */
+export type Track = 'camera' | 'overlay' | 'text' | 'captions' | 'transitions' | 'audio' | 'grade' | 'video';
+export const TRACKS: readonly Track[] = ['camera', 'grade', 'overlay', 'text', 'captions', 'transitions', 'audio', 'video'];
 
 export type ParamValue = string | number | boolean | null;
 

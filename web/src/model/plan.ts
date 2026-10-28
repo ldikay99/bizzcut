@@ -1,6 +1,7 @@
 import type { Clip, EffectSpec, ParamSpec, ParamValue, Plan, TrackId, Word } from '../api/types';
 import { CLIP_KEYS, GENERIC_KEYS, isUiKey } from '../api/types';
-import { isTrackId, trackForFx } from './tracks';
+import { trackForFx } from './tracks';
+import { defaultRow, normalizeTracks, resolveTrack } from './rows';
 import { r4 } from './time';
 
 const KNOWN = new Set<string>(CLIP_KEYS);
@@ -52,6 +53,9 @@ export function normalizePlan(raw: unknown, catalog?: Map<string, EffectSpec>): 
   const taken = new Set<string>();
   const seen = new Map<string, number>();
   const effects: Clip[] = [];
+  const tracks = normalizeTracks(src.tracks);
+  // rows as declared (clips on `video` go to the lowest declared video row)
+  const rowsPlan = { version: 2, effects: [], ...(tracks ? { tracks } : {}) } as Plan;
   for (const item of list) {
     if (!item || typeof item !== 'object') continue;
     const d = item as Record<string, unknown>;
@@ -68,7 +72,7 @@ export function normalizePlan(raw: unknown, catalog?: Map<string, EffectSpec>): 
       while (taken.has(id)) id = `c_${fnv1a(id).slice(0, 6)}`;
     }
     taken.add(id);
-    const track: TrackId = isTrackId(d.track) ? d.track : trackForFx(fx, catalog);
+    const track: TrackId = resolveTrack(rowsPlan, d.track) ?? defaultRow(rowsPlan, trackForFx(fx, catalog));
     const clip: Clip = { id, track, fx, start, end, enabled: bool(d.enabled, true) };
     for (const [k, v] of Object.entries(d)) {
       if (KNOWN.has(k) || v === undefined) continue;
@@ -77,6 +81,7 @@ export function normalizePlan(raw: unknown, catalog?: Map<string, EffectSpec>): 
     effects.push(clip);
   }
   const out: Plan = { ...(src as Record<string, unknown>), version: 2, effects } as Plan;
+  if (tracks) out.tracks = tracks;
   if (Array.isArray(raw)) return { version: 2, effects };
   return out;
 }

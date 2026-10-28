@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react';
 import * as A from '../../state/actions';
-import { deleteSelectedPieces, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
+import { addRowOf, deleteSelectedPieces, moveRowTo, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
 import { getDoc, useEditor } from '../../state/store';
 import { layoutEdl } from '../../model/edl';
+import { groupRows, rowById } from '../../model/rows';
+import { TRACK_BY_ID, kindOf } from '../../model/tracks';
+import type { RowUi } from './TrackHeader';
 
-/** Right-click menu: clips, or a Video / Voice piece (`piece` = its index). */
-export function ContextMenu({ x, y, onClose, piece }: { x: number; y: number; onClose(): void; piece?: number }) {
+/** Right-click menu: clips, a Video / Voice piece (`piece` = its index) or a row (`row` = its id). */
+export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y: number; onClose(): void; piece?: number; row?: string; rowUi?: RowUi }) {
   const ref = useRef<HTMLDivElement>(null);
   const n = useEditor((s) => s.selection.length);
   const unlinked = useEditor((s) => s.unlinkedPieces);
@@ -21,9 +24,12 @@ export function ContextMenu({ x, y, onClose, piece }: { x: number; y: number; on
       window.removeEventListener('keydown', esc);
     };
   }, [onClose]);
-  const item = (label: string, kbd: string, fn: () => void) => (
+  const item = (label: string, kbd: string, fn: () => void, disabled = false, title?: string) => (
     <button
       className="menu-item"
+      role="menuitem"
+      disabled={disabled}
+      title={title}
       onClick={() => {
         fn();
         onClose();
@@ -35,6 +41,37 @@ export function ContextMenu({ x, y, onClose, piece }: { x: number; y: number; on
   );
   const left = Math.min(x, window.innerWidth - 240);
   const top = Math.min(y, window.innerHeight - 280);
+
+  if (row !== undefined && rowUi) {
+    const plan = getDoc().plan;
+    const r = rowById(plan, row);
+    if (!r) return null;
+    const rows = groupRows(plan, r.group);
+    const i = rows.findIndex((x) => x.id === row);
+    const n = plan.effects.filter((c) => c.track === row).length;
+    const def = TRACK_BY_ID[r.kind];
+    return (
+      <div className="menu" ref={ref} style={{ left, top }} role="menu" aria-label={`${r.name} row`}>
+        <div className="menu-head muted small">
+          {r.name} · {n ? `${n} clip${n === 1 ? '' : 's'}` : 'empty'}
+        </div>
+        {item('Rename', 'F2', () => rowUi.rename(row))}
+        {item('Move up (draws over the row above)', 'Alt+Up', () => moveRowTo(row, i - 1), i <= 0)}
+        {item('Move down', 'Alt+Down', () => moveRowTo(row, i + 1), i >= rows.length - 1)}
+        {item('Move to the top', '', () => moveRowTo(row, 0), i <= 0)}
+        {item('Move to the bottom', '', () => moveRowTo(row, rows.length - 1), i >= rows.length - 1)}
+        <div className="menu-sep" />
+        {def.multi && item(`Add a ${def.label} row`, '', () => addRowOf(r.kind))}
+        {item(
+          n ? `Delete the row and its ${n} clip${n === 1 ? '' : 's'}` : 'Delete the row',
+          'Del',
+          () => rowUi.remove(row),
+          r.base,
+          r.base ? 'The original row of a kind stays (rename or hide it instead)' : undefined,
+        )}
+      </div>
+    );
+  }
 
   if (piece !== undefined) {
     const doc = getDoc();
@@ -59,6 +96,9 @@ export function ContextMenu({ x, y, onClose, piece }: { x: number; y: number; on
     );
   }
 
+  const sel = useEditor.getState().selection;
+  const kinds = new Set(getDoc().plan.effects.filter((c) => sel.includes(c.id)).map((c) => kindOf(c.track)));
+  const moveKind = kinds.size === 1 ? [...kinds][0] : null;
   return (
     <div className="menu" ref={ref} style={{ left, top }} role="menu">
       <div className="menu-head muted small">{n} clip{n === 1 ? '' : 's'}</div>
@@ -68,6 +108,7 @@ export function ContextMenu({ x, y, onClose, piece }: { x: number; y: number; on
       {item('Cut', 'Ctrl+X', () => A.copySelected(true))}
       {item('Paste at playhead', 'Ctrl+V', () => void A.paste())}
       {item('Enable / disable', 'E', A.toggleEnabledSelected)}
+      {moveKind && TRACK_BY_ID[moveKind].multi && item(`Move to a new ${TRACK_BY_ID[moveKind].label} row`, '', () => A.moveToNewRow(sel, moveKind))}
       {item('Delete', 'Del', A.deleteSelected)}
     </div>
   );

@@ -1,7 +1,8 @@
 // Style presets (catalog `presets`, docs/CONTRACT.md): named param sets per effect. Applying one sets only the keys it
 // lists (null = back to the effect's default) and never touches the clip's id, timing, lane or text; swapping the
 // effect of a clip (e.g. Whip -> Dissolve, Orbit -> Timeline) keeps its timing, name, generic animation keys and content.
-import type { Clip, EffectSpec, ParamSpec, ParamValue, StylePreset, TrackId } from '../api/types';
+import type { Clip, EffectSpec, ParamSpec, ParamValue, StylePreset, TrackId, TrackKind } from '../api/types';
+import { kindOf } from './tracks';
 import { CLIP_KEYS, isUiKey } from '../api/types';
 
 /** Section order in the Styles panel (unknown groups go last, in catalog order). */
@@ -129,10 +130,12 @@ export function applyPreset(clip: Clip, preset: StylePreset, spec?: EffectSpec):
 }
 
 /** lanes whose effects a clip can be swapped between (titles and overlays trade places; the rest stay in their lane) */
-const SWAP_LANES: Partial<Record<TrackId, TrackId[]>> = { overlay: ['overlay', 'text'], text: ['overlay', 'text'] };
+const SWAP_LANES: Partial<Record<TrackKind, TrackKind[]>> = { overlay: ['overlay', 'text'], text: ['overlay', 'text'] };
 
-function swapLanes(track: TrackId): TrackId[] {
-  return track === 'audio' ? [] : (SWAP_LANES[track] ?? [track]);
+/** kinds a clip on this row can be swapped between */
+function swapLanes(track: TrackId): TrackKind[] {
+  const k = kindOf(track) ?? 'overlay';
+  return k === 'audio' || k === 'video' ? [] : (SWAP_LANES[k] ?? [k]);
 }
 
 /** UI-only key holding the content (words, images, times) of earlier effects of a swapped clip that its current
@@ -174,10 +177,12 @@ function adaptContent(v: ParamValue, from: ParamSpec | undefined, to: ParamSpec)
     .join('|');
 }
 
-/** the lane a swapped clip goes to: the new effect's own lane when the clip sat in the old effect's own lane */
+/** the row a swapped clip goes to: a row of the new effect's own kind when the clip sat on a row of the old effect's
+ *  own kind (the original row of that kind here: the caller picks the row, see rows.ts rowForKind) */
 function swapLane(clip: Clip, from: EffectSpec | undefined, to: EffectSpec): TrackId {
-  if (to.track === clip.track || !swapLanes(clip.track).includes(to.track)) return clip.track;
-  return !from || from.track === clip.track ? to.track : clip.track;
+  const kind = kindOf(clip.track);
+  if (to.track === kind || !swapLanes(clip.track).includes(to.track)) return clip.track;
+  return !from || from.track === kind ? to.track : clip.track;
 }
 
 /**
@@ -227,9 +232,10 @@ export function styleLabel(clipName: string, presetLabel: string): string {
 /** Effects a clip can be swapped to in place, by lane: the effects of its lane (transitions, camera moves, grade
  *  looks...); titles and overlays list both lanes. Catalog order, so the cards never move when the clip changes
  *  effect; the clip's own effect is listed even when the clip sits in another lane than its effect's. */
-export function swapGroups(clip: Clip, effects: EffectSpec[]): { lane: TrackId; items: EffectSpec[] }[] {
+export function swapGroups(clip: Clip, effects: EffectSpec[]): { lane: TrackKind; items: EffectSpec[] }[] {
   const lanes = swapLanes(clip.track);
-  const laneOf = (e: EffectSpec) => (e.name === clip.fx && !lanes.includes(e.track) ? clip.track : e.track);
+  const own = kindOf(clip.track) ?? 'overlay';
+  const laneOf = (e: EffectSpec) => (e.name === clip.fx && !lanes.includes(e.track) ? own : e.track);
   return lanes.map((lane) => ({ lane, items: effects.filter((e) => laneOf(e) === lane) })).filter((g) => g.items.length > 0);
 }
 

@@ -28,9 +28,19 @@ applies to the active version.
   sticker: anchor=custom + x/y; callout: target=point + x/y; captions: y; face-anchored graphics: layer_x / layer_y
   (fractions, + = right/down) and layer_scale. plan.framing {zoom, x, y} (set_settings) reframes the base video.
 
+## Rows (several per kind) and stacking
+- Every clip sits on a row (\`track\`): the original rows camera, overlay, text, captions, transitions, grade, audio,
+  plus added ones (overlay-2, text-2, camera-2, captions-2, grade-2, video-2 = V2, audio-2 = A2). list_rows shows them
+  top to bottom. Groups render in a fixed order: camera, grade, video rows, layers (overlay / text / captions rows),
+  transitions; inside a group a HIGHER row draws ON TOP. Transitions have one row (one transition per cut).
+- To combine effects on purpose (a sticker over a card, two camera moves, a second caption style) put the second clip
+  on its own row: \`track: "new"\` in an add op, or {op: "add_row", kind, ref: "r"} then \`track: "r"\`. Stacked rows
+  silence the "two graphics at once" warning. update_row {row, to: "top"} restacks, remove_row {row, delete_clips}
+  removes a row (one undo step). Rows only change this project's edit.
+
 ## Workflow
 1. Read: get_timeline (duration, cut points with their transition, shots, sentences, what each lane is busy with,
-   free stretches for graphics); find_phrase "<words>" for the exact time a phrase is said; grab_frame t=... to see
+   rows, free stretches for graphics); find_phrase "<words>" for the exact time a phrase is said; grab_frame t=... to see
    the shot (where is the face, where is empty space).
 2. Choose: list_effects {search: "show comments"} ranks effects for an intent; describe_effect <name> tells what it
    is for, when not to use it, every param (unit, range, default, options with meaning), where it sits relative to the
@@ -60,6 +70,10 @@ applies to the active version.
 Add a caption line over a sentence (captions read the corrected words; set_words fixes them):
   find_phrase {id, text: "the real problem"} -> start 12.40, end 13.85
   edit_clips {id, ops: [{op: "add", fx: "captions", start: 12.4, end: 18.0}]}
+
+A sticker stacked over a card on purpose (its own row, drawn on top):
+  edit_clips {id, ops: [{op: "add", fx: "refs", start: 2, end: 6},
+                        {op: "add", fx: "sticker", start: 3, end: 5, track: "new"}]}
 
 A title on a key word:
   edit_clips {id, ops: [{op: "add", fx: "text", start: 3.1, end: 5.2, params: {text: "ZERO APPS", anim: "pop", pos: "above-head"}}]}

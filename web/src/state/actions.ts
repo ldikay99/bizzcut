@@ -5,7 +5,8 @@ import type { Clip, EffectSpec, ParamValue, Plan, Template, TrackId, Word } from
 import * as H from '../model/history';
 import * as ops from '../model/ops';
 import { clipName, normalizePlan, normalizeWords } from '../model/plan';
-import { TRACK_BY_ID } from '../model/tracks';
+import { TRACK_BY_ID, kindOf, trackDef, trackForFx } from '../model/tracks';
+import { addRow, rowById } from '../model/rows';
 import { quantize, r4 } from '../model/time';
 import { playback } from './playback';
 import type { Doc } from './store';
@@ -251,9 +252,20 @@ export async function transcribe(forCaptions = false): Promise<void> {
   }
 }
 
-export function addEffect(fx: string, at = playback.time, extra: Parameters<typeof ops.addClip>[4] = {}) {
+/** Add a clip of an effect at `at` (default row of its kind; a busy row sends it to a free row above, else to a new
+ *  row); `newRow`: always on a new row of its kind, on top of its group (one undo step with the clip). */
+export function addEffect(fx: string, at = playback.time, extra: NonNullable<Parameters<typeof ops.addClip>[4]> & { newRow?: boolean } = {}) {
   const s = useEditor.getState();
   const spec = s.catalog.get(fx);
+  let base = getDoc().plan;
+  const { newRow, ...rest } = extra;
+  extra = rest;
+  const kind = trackForFx(fx, s.catalog);
+  if (newRow && TRACK_BY_ID[kind].multi) {
+    const r0 = addRow(base, kind);
+    base = r0.plan;
+    extra = { ...extra, track: r0.id };
+  }
   let start = at;
   const params: Record<string, ParamValue> = { ...(extra.params ?? {}) };
   // transitions centre on the nearest cut
@@ -266,13 +278,15 @@ export function addEffect(fx: string, at = playback.time, extra: Parameters<type
       if (spec.params.some((p) => p.key === 'at')) params.at = String(r4(near));
     }
   }
-  const r = ops.addClip(getDoc().plan, fx, start, opsCtx(), { ...extra, params });
+  const r = ops.addClip(base, fx, start, opsCtx(), { ...extra, params });
   if (!r.id) {
-    toast(`No room for ${spec?.label ?? fx} in the ${TRACK_BY_ID[extra.track ?? spec?.track ?? 'overlay']?.label ?? ''} lane here`, 'error');
+    toast(`No room for ${spec?.label ?? fx} in the ${trackDef(extra.track ?? spec?.track ?? 'overlay').label} row here`, 'error');
     return null;
   }
   const plan = ops.replaceClip(r.plan, fillRequired(r.plan.effects.find((c) => c.id === r.id)!));
-  commitPlan(() => plan, `Added ${extra.label ?? spec?.label ?? fx} at ${secs(start)}`, { select: [r.id] });
+  const made = r.rows[0] ?? (base !== getDoc().plan ? r.track : null);
+  const onRow = made ? ` on a new row ${rowById(plan, made)?.name ?? ''}` : '';
+  commitPlan(() => plan, `Added ${extra.label ?? spec?.label ?? fx} at ${secs(start)}${onRow}`, { select: [r.id] });
   return r.id;
 }
 
@@ -298,8 +312,19 @@ export function setClipTimes(id: string, start: number, end: number, coalesce?: 
 
 export function setClipTrack(id: string, track: TrackId) {
   const r = ops.moveClips(getDoc().plan, [id], 0, opsCtx(), { targetTrack: track });
-  if (r.track) commitPlan(() => r.plan, `Moved ${clipsLabel([id])} to the ${TRACK_BY_ID[track].label} lane`);
-  else toast('That lane is not compatible or has no room', 'error');
+  if (r.track) commitPlan(() => r.plan, `Moved ${clipsLabel([id])} to row ${rowById(r.plan, track)?.name ?? track}`);
+  else toast('That row is not compatible or has no room', 'error');
+}
+
+/** Put clips on a new row of a kind, on top of its group (one undo step: the row and the move). */
+export function moveToNewRow(ids: string[], kind = kindOf(getDoc().plan.effects.find((c) => c.id === ids[0])?.track)) {
+  if (!kind || !ids.length) return;
+  const r = ops.moveToNewRow(getDoc().plan, ids, kind);
+  if (!r.track) {
+    toast('Those clips cannot share a row', 'error');
+    return;
+  }
+  commitPlan(() => r.plan, `Moved ${clipsLabel(ids)} to a new row ${rowById(r.plan, r.track)?.name ?? ''}`, { select: ids });
 }
 
 export function updateSettings(patch: Partial<Plan>, label: string, coalesce?: string) {

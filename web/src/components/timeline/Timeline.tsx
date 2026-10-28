@@ -3,13 +3,15 @@ import { capturePointer } from '../../lib/pointer';
 import {
   Copy, Crosshair, Diamond, Eye, Magnet, Maximize2, Scissors, Trash2, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import type { Plan, TrackId } from '../../api/types';
+import type { Plan, TrackId, TrackKind } from '../../api/types';
+import type { LaneLayout } from '../../model/layout';
 import { layoutLanes } from '../../model/layout';
+import { addRow, defaultRow, deleteRow, nextRowId, rowById } from '../../model/rows';
 import * as ops from '../../model/ops';
 import { planEnd } from '../../model/plan';
 import type { SnapTargets } from '../../model/snapping';
 import { buildSnapTargets, snapMoveDelta, snapTime } from '../../model/snapping';
-import { TRACK_BY_ID, canMoveToTrack } from '../../model/tracks';
+import { TRACK_BY_ID, canMoveToTrack, kindOf, trackForFx } from '../../model/tracks';
 import * as A from '../../state/actions';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor, usePlan, useWords } from '../../state/store';
@@ -20,12 +22,33 @@ import { ContextMenu } from './ContextMenu';
 import { BED_H, BedLane, VIDEO_H, VOICE_H, VideoLane, VoiceLane } from './BaseLanes';
 import { KeyframeLanes, keysHeight } from './KeyframeLanes';
 import { AddMenu } from './AddMenu';
+import { AddRowMenu } from './AddRowMenu';
 import { trackStates } from '../../model/trackState';
-import { isPieceId } from '../../state/pieces';
+import { deleteRowWithClips, isPieceId, moveRowTo } from '../../state/pieces';
+import { ConfirmDialog } from '../ConfirmDialog';
+import type { RowUi } from './TrackHeader';
 import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport } from './viewport';
 
 const EMPTY: number[] = [];
 const SNAP_PX = 8;
+/** the top band of a group's first row: dropping (or dragging a clip) there makes a new row on top of the group */
+const EDGE_PX = 7;
+/** the strip under the last lane: dropping an effect there puts it on a new row */
+const NEWROW_H = 26;
+/** rows this far outside the view draw only their header */
+const VMARGIN = 400;
+
+interface LaneTop {
+  track: TrackId;
+  top: number;
+  h: number;
+  group: string;
+  /** first row of its group */
+  first: boolean;
+}
+
+/** where a drag is over: a row (or the top band of its group: `edge`), or the new-row strip at the bottom */
+type Hit = { track: TrackId; group: string; edge: boolean } | { bottom: true };
 
 type Gesture =
   | {
@@ -40,7 +63,10 @@ type Gesture =
       clicked: string;
       fromTrack: TrackId | null;
       targets: SnapTargets | null;
+      /** id the clips get while they are dragged over the new-row band of their group */
+      newRow: TrackId | null;
     }
+  | { kind: 'rowdrag'; id: TrackId; y0: number; moved: boolean; to: number; from: number }
   | { kind: 'trim'; id: string; edge: ops.Edge; origin: Plan; key: string; targets: SnapTargets | null; moved: boolean }
   | { kind: 'marquee'; x0: number; y0: number; cx: number; additive: string[]; moved: boolean }
   | { kind: 'fade'; id: string; which: 'in' | 'out'; x0: number; f0: number; dur: number; key: string }
@@ -70,41 +96,79 @@ export function Timeline() {
   const gesture = useRef<Gesture | null>(null);
   const zoomAnchor = useRef<{ t: number; px: number } | null>(null);
   const [win, setWin] = useState<[number, number]>([0, 120]);
-  const [drop, setDrop] = useState<TrackId | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; piece?: number } | null>(null);
+  /** `row:<id>`, `edge:<group>` (a new row on top of the group) or `bottom` (the new-row strip) */
+  const [drop, setDrop] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; piece?: number; row?: TrackId } | null>(null);
+  const [renaming, setRenaming] = useState<TrackId | null>(null);
+  const [confirmDel, setConfirmDel] = useState<TrackId | null>(null);
   const [follow, setFollow] = useState(true);
+  const [vwin, setVwin] = useState<[number, number]>([0, 1600]);
+  const rowLineRef = useRef<HTMLDivElement>(null);
 
   const selection = useMemo(() => new Set(selectionArr), [selectionArr]);
-  const lanes = useMemo(() => layoutLanes(plan.effects), [plan.effects]);
+  const prevLanes = useRef<LaneLayout[] | undefined>(undefined);
+  const lanes = useMemo(() => {
+    const l = layoutLanes(plan, prevLanes.current);
+    prevLanes.current = l;
+    return l;
+  }, [plan]);
+  const rowUi = useMemo<RowUi>(
+    () => ({
+      menu: (row, x, y) => setMenu({ x, y, row }),
+      rename: (row) => setRenaming(row),
+      remove: (row) => {
+        if (getDoc().plan.effects.some((c) => c.track === row)) setConfirmDel(row);
+        else deleteRowWithClips(row);
+      },
+    }),
+    [],
+  );
   const tstates = useMemo(() => trackStates(plan), [plan]);
   const hasEdl = useEditor((s) => !!s.history.entries[s.history.index].doc.edl?.segments.length);
   const keysOpen = useEditor((s) => s.keysOpen);
   // the keyframe section shows the single selected clip
   const kfClip = selectionArr.length === 1 && !isPieceId(selectionArr[0]) ? plan.effects.find((c) => c.id === selectionArr[0]) ?? null : null;
   const kfH = keysHeight(kfClip, kfClip ? catalog.get(kfClip.fx) : undefined, keysOpen);
-  const pictureLanes = lanes.filter((l) => l.track !== 'audio');
-  const audioLane = lanes.find((l) => l.track === 'audio');
+  const pictureLanes = useMemo(() => lanes.filter((l) => l.row.group !== 'audio' && l.row.group !== 'video'), [lanes]);
+  const videoLanes = useMemo(() => lanes.filter((l) => l.row.group === 'video'), [lanes]);
+  const audioLanes = useMemo(() => lanes.filter((l) => l.row.group === 'audio'), [lanes]);
   const total = Math.max(duration, planEnd(plan));
   const contentW = HEADER_W + total * pps + 240;
-  // vertical layout, top to bottom: picture lanes, keyframes, Video, Voice, audio clips, Music, SFX
+  // vertical layout, top to bottom: picture rows (camera, layers, transitions, grade), keyframes, video rows (V2...),
+  // Video (V1), Voice, audio rows, Music, SFX, the new-row strip
   const laneTops = useMemo(() => {
-    const tops: { track: TrackId; top: number; h: number }[] = [];
+    const tops: LaneTop[] = [];
     let y = RULER_H;
-    for (const l of pictureLanes) {
+    const put = (l: LaneLayout) => {
       const h = laneHeight(l.rowCount);
-      tops.push({ track: l.track, top: y, h });
+      const prev = tops[tops.length - 1];
+      tops.push({ track: l.track, top: y, h, group: l.row.group, first: !prev || prev.group !== l.row.group || prev.top + prev.h !== y });
       y += h;
-    }
+    };
+    pictureLanes.forEach(put);
     y += kfH;
+    videoLanes.forEach(put);
     if (hasEdl) y += VIDEO_H + VOICE_H;
-    if (audioLane) {
-      const h = laneHeight(audioLane.rowCount);
-      tops.push({ track: 'audio', top: y, h });
-      y += h;
-    }
+    audioLanes.forEach(put);
     y += BED_H * 2;
-    return { tops, height: y };
-  }, [pictureLanes, audioLane, kfH, hasEdl]);
+    const dropTop = y;
+    y += NEWROW_H;
+    return { tops, height: y, dropTop };
+  }, [pictureLanes, videoLanes, audioLanes, kfH, hasEdl]);
+  /** per row: its place in its group, whether it shares a stacking position with a neighbour */
+  const rowInfo = useMemo(() => {
+    const m = new Map<TrackId, { index: number; size: number; tied: boolean }>();
+    const by = new Map<string, LaneLayout[]>();
+    for (const l of lanes) by.set(l.row.group, [...(by.get(l.row.group) ?? []), l]);
+    for (const list of by.values()) {
+      list.forEach((l, i) => {
+        const near = [list[i - 1], list[i + 1]].filter(Boolean);
+        const tied = l.row.group !== 'audio' && near.some((o) => o.row.order === l.row.order);
+        m.set(l.track, { index: i, size: list.length, tied });
+      });
+    }
+    return m;
+  }, [lanes]);
 
   // ---------- viewport ----------
   const updateWin = useCallback(() => {
@@ -115,16 +179,26 @@ export function Timeline() {
     setWin((w) => (w[0] === q0 && w[1] === q1 ? w : [q0, q1]));
   }, [vp]);
 
+  // rows far outside the view draw only their header; quantised so scrolling only re-renders past a block
+  const updateVwin = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const q = Math.floor(el.scrollTop / 200) * 200;
+    const next: [number, number] = [q - VMARGIN, q + el.clientHeight + 200 + VMARGIN];
+    setVwin((w) => (w[0] === next[0] && w[1] === next[1] ? w : next));
+  }, []);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => {
       vp.set({ width: e.contentRect.width, height: e.contentRect.height });
       updateWin();
+      updateVwin();
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [vp, updateWin]);
+  }, [vp, updateWin, updateVwin]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -143,6 +217,7 @@ export function Timeline() {
     if (!el) return;
     vp.set({ scrollLeft: el.scrollLeft, scrollTop: el.scrollTop });
     updateWin();
+    updateVwin();
   };
 
   const zoomTo = useCallback(
@@ -233,10 +308,25 @@ export function Timeline() {
     vp.st.scrollTop = el.scrollTop;
   };
   const timeAt = (clientX: number) => (clientX - geo.current.left + vp.st.scrollLeft - HEADER_W) / vp.st.pps;
-  const laneAt = (clientY: number): TrackId | null => {
+  const hitAt = (clientY: number): Hit | null => {
     const y = clientY - geo.current.top + vp.st.scrollTop;
-    return laneTops.tops.find((l) => y >= l.top && y < l.top + l.h)?.track ?? null;
+    if (y >= laneTops.dropTop) return { bottom: true };
+    const l = laneTops.tops.find((x) => y >= x.top && y < x.top + x.h);
+    if (!l) return null;
+    return { track: l.track, group: l.group, edge: l.first && y < l.top + EDGE_PX && l.group !== 'transitions' };
   };
+  const showRowLine = (y: number | null, label = '') => {
+    const el = rowLineRef.current;
+    if (!el) return;
+    if (y === null) el.style.display = 'none';
+    else {
+      el.style.display = 'block';
+      el.style.transform = `translate3d(0,${y - 1}px,0)`;
+      el.dataset.label = label;
+    }
+  };
+  /** the top of a group's first row (where a new row of that group appears) */
+  const groupTop = (group: string) => laneTops.tops.find((l) => l.group === group)?.top ?? null;
   const targetsFor = (exclude: Set<string>, kinds?: { playhead?: boolean }) => {
     const s = useEditor.getState();
     if (!s.snapping) return null;
@@ -269,8 +359,19 @@ export function Timeline() {
     setMenu(null);
     measure();
     const target = e.target as HTMLElement;
-    if (target.closest('.lane-head') && !target.closest('.ruler')) return;
     const el = scrollRef.current!;
+    const head = target.closest<HTMLElement>('.row-head');
+    if (head && !target.closest('button, input, .lane-gain')) {
+      // dragging a row header reorders the rows of its group
+      const id = head.dataset.row!;
+      const info = rowInfo.get(id);
+      if (info && info.size > 1) {
+        gesture.current = { kind: 'rowdrag', id, y0: e.clientY, moved: false, to: info.index, from: info.index };
+        capturePointer(el, e.pointerId);
+      }
+      return;
+    }
+    if (target.closest('.lane-head') && !target.closest('.ruler')) return;
     if (target.closest('.ruler')) {
       playback.pause();
       const g: Gesture = { kind: 'scrub', targets: targetsFor(new Set(), { playhead: false }) };
@@ -312,7 +413,7 @@ export function Timeline() {
       else {
         const clips = origin.effects.filter((c) => ids.includes(c.id));
         const fromTrack = clips.every((c) => c.track === clips[0]?.track) ? clips[0]?.track ?? null : null;
-        gesture.current = { kind: 'move', ids, origin, x0: e.clientX, y0: e.clientY, key, moved: false, dup: e.altKey, clicked: id, fromTrack, targets: null };
+        gesture.current = { kind: 'move', ids, origin, x0: e.clientX, y0: e.clientY, key, moved: false, dup: e.altKey, clicked: id, fromTrack, targets: null, newRow: null };
       }
       capturePointer(el, e.pointerId);
       return;
@@ -360,23 +461,63 @@ export function Timeline() {
       const s0 = Math.min(...moving.map((c) => c.start));
       const e0 = Math.max(...moving.map((c) => c.end));
       const snap = snapMoveDelta(noSnap ? null : g.targets, s0, e0, dx / vp.st.pps, thr);
-      const lane = laneAt(e.clientY);
-      const targetTrack = g.fromTrack && lane && lane !== g.fromTrack && canMoveToTrack(g.fromTrack, lane) ? lane : null;
-      setDrop(targetTrack);
-      const r = ops.moveClips(g.origin, g.ids, snap.delta, ctx, { targetTrack, quantize: !snap.hit });
+      const hit = hitAt(e.clientY);
+      const fromKind = g.fromTrack ? kindOf(g.fromTrack) : null;
+      // dragged up onto the top band of its own group: onto a new row of the clips' kind, on top of the group (a clip
+      // grabbed near its top edge and moved sideways stays on its row)
+      const toNew =
+        !!fromKind && dy < -3 && !!hit && 'track' in hit && hit.edge && hit.group === TRACK_BY_ID[fromKind].group && TRACK_BY_ID[fromKind].multi;
+      const lane = hit && 'track' in hit ? hit.track : null;
+      if (toNew && !g.newRow) g.newRow = nextRowId(g.origin, fromKind!);
+      const targetTrack = toNew ? g.newRow : g.fromTrack && lane && lane !== g.fromTrack && canMoveToTrack(g.fromTrack, lane) ? lane : null;
+      setDrop(toNew ? `edge:${(hit as { group: string }).group}` : targetTrack ? `row:${targetTrack}` : null);
+      const origin = toNew ? addRow(g.origin, fromKind!, { id: g.newRow! }).plan : g.origin;
+      const r = ops.moveClips(origin, g.ids, snap.delta, ctx, { targetTrack, quantize: !snap.hit });
       if (!r.ok) return;
       const who = A.clipsLabel(g.ids);
       const first = r.plan.effects.find((c) => c.id === g.ids[0]);
       const label = g.dup
         ? `Duplicated ${who} to ${A.describe.secs(first?.start ?? 0)}`
         : r.track
-          ? `Moved ${who} to the ${TRACK_BY_ID[r.track].label} lane`
+          ? toNew
+            ? `Moved ${who} to a new row ${rowById(origin, r.track)?.name ?? ''}`
+            : `Moved ${who} to row ${rowById(r.plan, r.track)?.name ?? r.track}`
           : g.ids.length > 1
             ? `Moved ${who} by ${A.describe.secs(r.delta)}`
             : `Moved ${who} to ${A.describe.secs(first?.start ?? 0)}`;
-      // apply only the moved clips onto the current plan: an external change during the drag is kept
-      A.commitPlan((cur) => ops.applyClips(cur, r.plan, g.ids, g.dup ? g.ids : []), label, { coalesce: g.key, select: g.ids });
+      const made = g.newRow;
+      // apply only the moved clips onto the current plan: an external change during the drag is kept. The new row
+      // exists while the clips are on it: leaving the band takes it away again (all one undo step)
+      A.commitPlan(
+        (cur) => {
+          let p = cur;
+          const has = !!made && !!p.tracks?.[made];
+          if (made && r.track === made && !has) p = addRow(p, fromKind!, { id: made }).plan;
+          p = ops.applyClips(p, r.plan, g.ids, g.dup ? g.ids : []);
+          if (made && r.track !== made && has && !p.effects.some((c) => c.track === made)) p = deleteRow(p, made);
+          return p;
+        },
+        label,
+        { coalesce: g.key, select: g.ids },
+      );
       showSnap(snap.hit && Math.abs(r.delta - snap.delta) < 1e-4 ? snap.hit.t : null);
+      const gt = toNew ? groupTop((hit as { group: string }).group) : null;
+      showRowLine(gt, 'New row');
+      return;
+    }
+    if (g.kind === 'rowdrag') {
+      if (!g.moved && Math.abs(e.clientY - g.y0) < 4) return;
+      g.moved = true;
+      const row = lanes.find((l) => l.track === g.id)?.row;
+      if (!row) return;
+      const group = laneTops.tops.filter((l) => l.group === row.group);
+      const y = e.clientY - geo.current.top + vp.st.scrollTop;
+      // insertion slot: before the first row whose middle is below the pointer
+      let slot = group.findIndex((l) => y < l.top + l.h / 2);
+      if (slot < 0) slot = group.length;
+      g.to = slot > g.from ? slot - 1 : slot;
+      const lineY = slot < group.length ? group[slot].top : group[group.length - 1].top + group[group.length - 1].h;
+      showRowLine(g.to === g.from ? null : lineY, '');
       return;
     }
     if (g.kind === 'trim') {
@@ -439,7 +580,7 @@ export function Timeline() {
     const el = scrollRef.current;
     const ev = lastMove.current;
     const g = gesture.current;
-    if (!el || !ev || !g || g.kind === 'scrub') {
+    if (!el || !ev || !g || g.kind === 'scrub' || g.kind === 'rowdrag') {
       edgeRaf.current = 0;
       return;
     }
@@ -472,9 +613,14 @@ export function Timeline() {
     cancelAnimationFrame(edgeRaf.current);
     edgeRaf.current = 0;
     showSnap(null);
+    showRowLine(null);
     setDrop(null);
     if (marqueeRef.current) marqueeRef.current.style.display = 'none';
     if (!g) return;
+    if (g.kind === 'rowdrag') {
+      if (g.moved && g.to !== g.from) moveRowTo(g.id, g.to);
+      return;
+    }
     if (g.kind === 'move' && !g.moved && !e.shiftKey && useEditor.getState().selection.length > 1) A.select([g.clicked]);
     if (g.kind === 'marquee' && !g.moved) {
       if (!g.additive.length) A.clearSelection();
@@ -491,13 +637,28 @@ export function Timeline() {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     measure();
-    const lane = laneAt(e.clientY);
-    if (lane !== drop) setDrop(lane);
+    // the effect being dragged is not readable before the drop: show rows, the top bands and the new-row strip
+    const hit = hitAt(e.clientY);
+    const key = !hit ? null : 'bottom' in hit ? 'bottom' : hit.edge && types.includes(DND_FX) ? `edge:${hit.group}` : `row:${hit.track}`;
+    if (key !== drop) {
+      setDrop(key);
+      showRowLine(key?.startsWith('edge:') ? groupTop(key.slice(5)) : null, 'New row');
+    }
+  };
+  /** where a dropped effect goes: the row under the pointer when it takes that kind; a new row on the top band of
+   *  its group or on the strip under the last lane (a busy row also sends it to a free row above, else a new one) */
+  const dropPlace = (fx: string, hit: Hit | null): { track?: TrackId; newRow?: boolean } => {
+    const kind: TrackKind = trackForFx(fx, catalog);
+    if (!hit) return {};
+    if ('bottom' in hit) return { newRow: true };
+    if (hit.edge && hit.group === TRACK_BY_ID[kind].group) return { newRow: true };
+    return canMoveToTrack(defaultRow(getDoc().plan, kind), hit.track) ? { track: hit.track } : {};
   };
   const onDrop = (e: React.DragEvent) => {
     const fx = e.dataTransfer.getData(DND_FX);
     const tpl = e.dataTransfer.getData(DND_TEMPLATE);
     setDrop(null);
+    showRowLine(null);
     if (!fx && !tpl) return;
     e.preventDefault();
     measure();
@@ -507,9 +668,7 @@ export function Timeline() {
       if (template) A.insertTemplate(template, t);
       return;
     }
-    const spec = catalog.get(fx);
-    const lane = laneAt(e.clientY);
-    A.addEffect(fx, t, { track: spec && lane && canMoveToTrack(spec.track, lane) ? lane : undefined });
+    A.addEffect(fx, t, dropPlace(fx, hitAt(e.clientY)));
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
@@ -527,6 +686,32 @@ export function Timeline() {
     const id = clipEl.dataset.clip!;
     if (!useEditor.getState().selection.includes(id)) A.select([id]);
     setMenu({ x: e.clientX, y: e.clientY });
+  };
+
+  const laneEl = (l: LaneLayout) => {
+    const info = rowInfo.get(l.track);
+    const lt = laneTops.tops.find((x) => x.track === l.track);
+    const offscreen = !!lt && (lt.top + lt.h < vwin[0] || lt.top > vwin[1]);
+    return (
+      <Lane
+        key={l.track}
+        lane={l}
+        pps={pps}
+        win={win}
+        selection={selection}
+        catalog={catalog}
+        width={contentW}
+        dropTarget={drop === `row:${l.track}`}
+        st={tstates[l.track]}
+        index={info?.index ?? 0}
+        groupSize={info?.size ?? 1}
+        ui={rowUi}
+        renaming={renaming === l.track}
+        tied={!!info?.tied}
+        groupStart={!!lt?.first && lt.top > RULER_H}
+        offscreen={offscreen}
+      />
+    );
   };
 
   // visible cut lines
@@ -600,49 +785,34 @@ export function Timeline() {
         onPointerUp={endGesture}
         onPointerCancel={endGesture}
         onDragOver={onDragOver}
-        onDragLeave={() => setDrop(null)}
+        onDragLeave={(e) => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          setDrop(null);
+          showRowLine(null);
+        }}
         onDrop={onDrop}
         onContextMenu={onContextMenu}
       >
         <div className="tl-content" style={{ width: contentW, height: laneTops.height }}>
           <div className="ruler" style={{ width: contentW, height: RULER_H }}>
             <div className="lane-head ruler-head">
-              <span className="muted small">{Math.round(pps)} px/s</span>
+              <AddRowMenu />
+              <span className="muted small ruler-pps">{Math.round(pps)} px/s</span>
             </div>
             <Ruler vp={vp} cuts={cuts} fps={fps} />
             <div ref={knobRef} className="playhead-knob" aria-hidden />
           </div>
-          {pictureLanes.map((l) => (
-            <Lane
-              key={l.track}
-              lane={l}
-              pps={pps}
-              win={win}
-              selection={selection}
-              catalog={catalog}
-              width={contentW}
-              dropTarget={drop === l.track}
-              st={tstates[l.track]}
-            />
-          ))}
+          {pictureLanes.map(laneEl)}
           {kfClip && <KeyframeLanes clip={kfClip} spec={catalog.get(kfClip.fx)} pps={pps} width={contentW} />}
+          {videoLanes.map(laneEl)}
           {hasEdl && <VideoLane pps={pps} width={contentW} win={win} />}
           {hasEdl && <VoiceLane vp={vp} pps={pps} width={contentW} win={win} words={words} st={tstates.voice} />}
-          {audioLane && (
-            <Lane
-              key="audio"
-              lane={audioLane}
-              pps={pps}
-              win={win}
-              selection={selection}
-              catalog={catalog}
-              width={contentW}
-              dropTarget={drop === 'audio'}
-              st={tstates.audio}
-            />
-          )}
+          {audioLanes.map(laneEl)}
           <BedLane lane="music" pps={pps} width={contentW} duration={total} st={tstates.music} />
           <BedLane lane="sfx" pps={pps} width={contentW} duration={total} st={tstates.sfx} />
+          <div className={`newrow-zone ${drop === 'bottom' ? 'drop' : ''}`} style={{ width: contentW, height: NEWROW_H }} aria-hidden>
+            <span className="newrow-hint">Drop an effect here to put it on a new row</span>
+          </div>
           {plan.effects.length === 0 && <EmptyGuide />}
           <div className="lanes-bg" style={{ left: HEADER_W, top: RULER_H, height: laneTops.height - RULER_H }} />
           {visibleCuts.map((c) => (
@@ -651,12 +821,14 @@ export function Timeline() {
           <div ref={loopRef} className="loop-region" style={{ top: RULER_H, height: laneTops.height - RULER_H }} />
           <div ref={snapLineRef} className="snap-line" style={{ height: laneTops.height }} />
           <div ref={marqueeRef} className="marquee" />
+          <div ref={rowLineRef} className="row-insert" style={{ width: contentW }} aria-hidden />
           <div className="playhead-track" style={{ left: HEADER_W, height: laneTops.height }}>
             <div ref={playheadRef} className="playhead" />
           </div>
         </div>
       </div>
-      {menu && <ContextMenu x={menu.x} y={menu.y} piece={menu.piece} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} piece={menu.piece} row={menu.row} rowUi={rowUi} onClose={() => setMenu(null)} />}
+      {confirmDel && <DeleteRowDialog id={confirmDel} onClose={() => setConfirmDel(null)} />}
     </section>
   );
 }
@@ -706,5 +878,29 @@ function SnapKinds() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Deleting a row that has clips: they go with it (one undo step brings both back). */
+function DeleteRowDialog({ id, onClose }: { id: TrackId; onClose(): void }) {
+  const plan = usePlan();
+  const row = rowById(plan, id);
+  const n = plan.effects.filter((c) => c.track === id).length;
+  if (!row) return null;
+  return (
+    <ConfirmDialog
+      title={`Delete the row ${row.name}?`}
+      confirmLabel={n ? `Delete the row and ${n} clip${n === 1 ? '' : 's'}` : 'Delete the row'}
+      danger
+      onConfirm={() => {
+        deleteRowWithClips(id);
+        onClose();
+      }}
+      onCancel={onClose}
+    >
+      <p>
+        {n ? `Its ${n} clip${n === 1 ? ' is' : 's are'} deleted with it.` : 'The row is empty.'} Undo (Ctrl+Z) brings {n ? 'them' : 'it'} back.
+      </p>
+    </ConfirmDialog>
   );
 }

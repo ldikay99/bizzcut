@@ -1,9 +1,9 @@
 // One icon per lane, used on lane headers, clips, the Add menu and the inspector: you can tell what a clip does
 // at a glance (icon + name + lane colour).
 import { AudioLines, Blend, Captions, Clapperboard, Layers, Music, Palette, Sparkle, Type, Video, Mic } from 'lucide-react';
-import type { TrackId } from '../../api/types';
+import type { TrackKind } from '../../api/types';
 
-export function LaneIcon({ track, size = 13 }: { track: TrackId | 'video' | 'voice' | 'music' | 'sfx'; size?: number }) {
+export function LaneIcon({ track, size = 13 }: { track: TrackKind | 'voice' | 'music' | 'sfx'; size?: number }) {
   switch (track) {
     case 'camera':
       return <Video size={size} />;

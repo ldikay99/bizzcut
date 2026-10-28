@@ -5,6 +5,8 @@ import { clipName } from '../model/plan';
 import * as ops from '../model/ops';
 import { applyPreset, styleLabel, swapEffect } from '../model/presets';
 import { isLocked } from '../model/trackState';
+import { rowForKind, rowOrder } from '../model/rows';
+import { kindOf } from '../model/tracks';
 import { commitPlan } from './actions';
 import { getDoc, useEditor } from './store';
 
@@ -29,8 +31,13 @@ export function swapClipEffect(clipId: string, fx: string, preset?: StylePreset)
   const from = s.catalog.get(clip.fx);
   if (clip.fx === fx) return preset ? applyStylePreset(clipId, preset) : false;
   let next = swapEffect(clip, from, to, preset);
-  // a title that becomes an overlay (or back) moves to that lane, unless the lane is locked
-  if (next.track !== clip.track && isLocked(getDoc().plan, next.track)) next = { ...next, track: clip.track };
+  // a title that becomes an overlay (or back) moves to a row of that kind about as high as its row (free there if
+  // one is), unless that row is locked
+  const plan = getDoc().plan;
+  if (next.track !== clip.track) {
+    const row = rowForKind(plan, kindOf(next.track) ?? to.track, clip.start, clip.end, rowOrder(plan, clip.track), new Set([clip.id]));
+    next = { ...next, track: isLocked(plan, row) ? clip.track : row };
+  }
   const name = clipName(clip, from);
   commitPlan((p) => ops.replaceClip(p, next), styleLabel(name, preset ? `${to.label} / ${preset.label}` : to.label));
   return true;

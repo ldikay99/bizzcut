@@ -1,7 +1,8 @@
 // Pure clip operations on a plan. Every function returns a new plan (unchanged clips keep their identity, so
 // memoised views only re-render what moved) and never mutates its input.
-import type { Clip, EffectSpec, ParamValue, Plan, Template, TrackId } from '../api/types';
-import { TRACK_BY_ID, canMoveToTrack, trackForFx } from './tracks';
+import type { Clip, EffectSpec, ParamValue, Plan, Template, TrackId, TrackKind } from '../api/types';
+import { canMoveToTrack, trackDef, trackForFx } from './tracks';
+import { addRow, defaultRow, roomyRow } from './rows';
 import { newClipId, shiftClip } from './plan';
 import { rebaseKeys } from './keyframes';
 import { DEFAULT_FPS, clamp, quantize, r4 } from './time';
@@ -113,7 +114,7 @@ export function moveClips(
     const lanes = new Set(moving.map((c) => tgt ?? c.track));
     let dd = d;
     for (const lane of lanes) {
-      if (!TRACK_BY_ID[lane].exclusive) continue;
+      if (!trackDef(lane).exclusive) continue;
       const others = laneClips(plan, lane, sel);
       const mine = moving.filter((c) => (tgt ?? c.track) === lane);
       if (moving.length === 1) {
@@ -166,7 +167,7 @@ export function trimClip(plan: Plan, id: string, edge: Edge, t: number, ctx: Ops
   const hiLimit = Math.max(ctx.duration, c.end);
   let lo = 0;
   let hi = hiLimit;
-  if (TRACK_BY_ID[c.track].exclusive) {
+  if (trackDef(c.track).exclusive) {
     for (const o of laneClips(plan, c.track, new Set([id]))) {
       if (o.end <= c.start + EPS) lo = Math.max(lo, o.end);
       if (o.start >= c.end - EPS) hi = Math.min(hi, o.start);
@@ -269,15 +270,20 @@ export function copyClips(plan: Plan, ids: string[]): Clipboard | null {
   return { clips, origin: Math.min(...clips.map((c) => c.start)) };
 }
 
-/** Place clips (relative to their earliest start) at time `at`; exclusive lanes look for room. */
+/**
+ * Place clips (relative to their earliest start) at time `at`. A clip whose row is busy there goes to the nearest
+ * free row of its kind above, else onto a new row on top of the group (like an NLE); a transition (one row) looks
+ * for room in time instead.
+ */
 function placeClips(
   plan: Plan,
   incoming: Clip[],
   ctx: OpsContext,
-): { plan: Plan; ids: string[]; skipped: number } {
+): { plan: Plan; ids: string[]; skipped: number; rows: TrackId[] } {
   const taken = idSet(plan);
-  let effects = plan.effects.slice();
+  let cur = plan;
   const ids: string[] = [];
+  const rows: TrackId[] = [];
   let skipped = 0;
   const hi = ctx.duration;
   for (const raw of incoming) {
@@ -287,8 +293,13 @@ function placeClips(
       continue;
     }
     if (c.end > hi) c = { ...c, end: r4(hi) };
-    if (TRACK_BY_ID[c.track].exclusive) {
-      const others = effects.filter((o) => o.track === c.track).sort((a, b) => a.start - b.start);
+    const room = roomyRow(cur, c.track, c.start, c.end);
+    if (room.id !== c.track) {
+      cur = room.plan;
+      c = { ...c, track: room.id };
+      if (room.created) rows.push(room.id);
+    } else if (trackDef(c.track).exclusive) {
+      const others = cur.effects.filter((o) => o.track === c.track).sort((a, b) => a.start - b.start);
       const s = fitInLane(others, c.start, c.end - c.start, 0, hi);
       if (s === null) {
         skipped++;
@@ -297,10 +308,10 @@ function placeClips(
       if (Math.abs(s - c.start) > EPS) c = shiftClip(c, r4(s - c.start), ctx.catalog?.get(c.fx));
     }
     const id = newClipId(taken);
-    effects = [...effects, { ...c, id }];
+    cur = { ...cur, effects: [...cur.effects, { ...c, id }] };
     ids.push(id);
   }
-  return { plan: { ...plan, effects }, ids, skipped };
+  return { plan: cur, ids, skipped, rows };
 }
 
 export function pasteClips(plan: Plan, cb: Clipboard, at: number, ctx: OpsContext) {
@@ -310,13 +321,13 @@ export function pasteClips(plan: Plan, cb: Clipboard, at: number, ctx: OpsContex
 }
 
 /** Template clips have relative times: inserting at T offsets every clip and its time params by T. */
-export function templateClips(tpl: Template, at: number, catalog?: Map<string, EffectSpec>): Clip[] {
+export function templateClips(tpl: Template, at: number, catalog?: Map<string, EffectSpec>, plan?: Plan): Clip[] {
   const T = r4(at);
   return tpl.clips.map((tc, i) => {
     const spec = catalog?.get(tc.fx);
     const base: Clip = {
       id: `tpl_${i}`,
-      track: tc.track ?? trackForFx(tc.fx, catalog),
+      track: tc.track ?? (plan ? defaultRow(plan, trackForFx(tc.fx, catalog)) : trackForFx(tc.fx, catalog)),
       fx: tc.fx,
       start: r4(tc.start),
       end: r4(tc.end),
@@ -329,7 +340,7 @@ export function templateClips(tpl: Template, at: number, catalog?: Map<string, E
 }
 
 export function insertTemplate(plan: Plan, tpl: Template, at: number, ctx: OpsContext) {
-  return placeClips(plan, templateClips(tpl, at, ctx.catalog), ctx);
+  return placeClips(plan, templateClips(tpl, at, ctx.catalog, plan), ctx);
 }
 
 /** A new clip of an effect at `start` with its default duration. */
@@ -339,9 +350,9 @@ export function addClip(
   start: number,
   ctx: OpsContext,
   extra: { params?: Record<string, ParamValue>; duration?: number; track?: TrackId; label?: string; end?: number } = {},
-): { plan: Plan; id: string | null } {
+): { plan: Plan; id: string | null; track: TrackId | null; rows: TrackId[] } {
   const spec = ctx.catalog?.get(fx);
-  const track = extra.track ?? trackForFx(fx, ctx.catalog);
+  const track = extra.track ?? defaultRow(plan, trackForFx(fx, ctx.catalog));
   const dur = Math.max(minDuration(ctx), extra.end !== undefined ? extra.end - start : extra.duration ?? spec?.default_duration ?? 3);
   const s = clamp(quantize(start, ctx.fps), 0, Math.max(0, ctx.duration - minDuration(ctx)));
   const clip: Clip = {
@@ -355,7 +366,18 @@ export function addClip(
     ...(extra.params ?? {}),
   };
   const r = placeClips(plan, [clip], ctx);
-  return { plan: r.plan, id: r.ids[0] ?? null };
+  const id = r.ids[0] ?? null;
+  return { plan: r.plan, id, track: id ? r.plan.effects.find((c) => c.id === id)!.track : null, rows: r.rows };
+}
+
+/** Move clips (all of one group) onto a new row of `kind` on top of its group: one edit. */
+export function moveToNewRow(plan: Plan, ids: string[], kind: TrackKind): { plan: Plan; track: TrackId | null } {
+  const sel = new Set(ids);
+  const moving = plan.effects.filter((c) => sel.has(c.id));
+  if (!moving.length) return { plan, track: null };
+  const r = addRow(plan, kind);
+  if (!moving.every((c) => canMoveToTrack(c.track, r.id))) return { plan, track: null };
+  return { plan: { ...r.plan, effects: r.plan.effects.map((c) => (sel.has(c.id) ? { ...c, track: r.id } : c)) }, track: r.id };
 }
 
 /** Clips intersecting [t0, t1] (for marquee selection and virtualised drawing). */

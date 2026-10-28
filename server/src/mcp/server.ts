@@ -6,7 +6,8 @@ import type { Studio } from '../services/studio.js';
 import { VERSION } from '../services/studio.js';
 import { HttpError, type JobInfo } from '../types.js';
 import { isEnabled } from '../services/plan.js';
-import { addAsset, applyEdits, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
+import { addAsset, applyEdits, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, ROW_ADD_KINDS, timelineInfo, type EditOp } from '../services/assist.js';
+import { rowsView } from '../services/rows.js';
 import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
 
@@ -183,7 +184,7 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Project overview',
       description:
-        'Overview of a project: source, duration, the clips on the timeline (id, fx, track, start-end), cut points, settings, media urls and history state. ' +
+        'Overview of a project: source, duration, the clips on the timeline (id, fx, track = row, start-end), the rows (top to bottom; a higher row draws on top inside its group), cut points, settings, media urls and history state. ' +
         'Use get_plan for the full clip params and get_transcript for the words.',
       inputSchema: { id: projectId },
     },
@@ -198,6 +199,7 @@ export function createMcpServer(studio: Studio): McpServer {
         cuts: p.timeline?.cuts ?? [],
         settings,
         clips: effects.map((c) => ({ id: c.id, fx: c.fx, track: c.track, start: c.start, end: c.end, ...(isEnabled(c) ? {} : { enabled: false }), ...(c._label ? { _label: c._label } : {}) })),
+        rows: rowsView(p.plan),
         words: p.words.length,
         wordsSource: p.wordsSource,
         language: (p.analysis as { language?: string } | null)?.language ?? null,
@@ -249,17 +251,28 @@ export function createMcpServer(studio: Studio): McpServer {
   };
   const opSchema = z
     .object({
-      op: z.enum(OP_TYPES).describe('add | update | move | remove | swap (another effect, same clip) | preset (a style preset)'),
+      op: z.enum(OP_TYPES).describe('add | update | move | remove | swap (another effect, same clip) | preset (a style preset) | add_row | update_row | remove_row'),
       clipId: z.string().optional().describe('update / move / remove / swap / preset: the clip id, or the "ref" of a clip added earlier in this batch'),
       fx: z.string().optional().describe('add / swap / update: effect name (describe_effect)'),
       start: z.number().optional().describe(`add / move / update: start, ${TIME}`),
       end: z.number().optional().describe(`end, ${TIME}; add without end = the effect's default duration; move without end keeps the length`),
-      track: z.string().optional().describe("lane; leave it out to use the effect's lane"),
+      track: z.string().optional().describe("row id (overlay, overlay-2, text, video-2...; list_rows), a ref of a row added in this batch, or \"new\" = a new row of the effect's kind on top of its group (to stack it over what is there); leave it out to use the effect's row"),
       _label: z.string().nullable().optional().describe('clip name in the timeline (UI only); null removes it'),
       enabled: z.boolean().optional().describe('false keeps the clip but does not render it'),
       params: params.optional(),
       preset: z.string().optional().describe('swap / preset: preset id or label (list_presets)'),
-      ref: z.string().optional().describe('add: a name later ops of this batch can use as clipId'),
+      ref: z.string().optional().describe('add: a name later ops of this batch can use as clipId; add_row: a name later ops can use as track / row'),
+      kind: z.string().optional().describe(`add_row: ${ROW_ADD_KINDS.join(' | ')}`),
+      row: z.string().optional().describe('update_row / remove_row: the row id (list_rows) or the ref of a row added in this batch'),
+      name: z.string().optional().describe('add_row / update_row: the row name shown in its header ("" = default)'),
+      position: z.enum(['top', 'bottom']).optional().describe('add_row: top of its group (default, draws over the others) or bottom'),
+      to: z.union([z.number().int(), z.enum(['top', 'bottom', 'up', 'down'])]).optional().describe("update_row: move the row inside its group (0 = top: draws on top of the group's other rows)"),
+      hidden: z.boolean().optional().describe('update_row: not drawn, not rendered'),
+      lock: z.boolean().optional().describe('update_row: no edits in the editor'),
+      mute: z.boolean().optional().describe('update_row: not rendered'),
+      solo: z.boolean().optional().describe('update_row: only soloed rows render'),
+      gain_db: z.number().optional().describe('update_row: audio rows'),
+      delete_clips: z.boolean().optional().describe('remove_row: also delete the clips on it (undo brings them back)'),
     })
     .passthrough();
 
@@ -270,7 +283,9 @@ export function createMcpServer(studio: Studio): McpServer {
       description:
         'Apply several clip edits at once, checked against the effect catalog and saved as ONE revision (one undo step). ' +
         'ops: {op:"add", fx, start, end?, params?} | {op:"update", clipId, params?/start?/end?/fx?/enabled?/_label?} | {op:"move", clipId, start, end?} (time params like `at` move along) | ' +
-        '{op:"remove", clipId} | {op:"swap", clipId, fx, preset?, params?} (keeps timing and content) | {op:"preset", clipId, preset}. ' +
+        '{op:"remove", clipId} | {op:"swap", clipId, fx, preset?, params?} (keeps timing and content) | {op:"preset", clipId, preset} | ' +
+        '{op:"add_row", kind, name?, position?, ref?} | {op:"update_row", row, name?, to?, hidden?, lock?, mute?, solo?} | {op:"remove_row", row, delete_clips?}. ' +
+        'Rows: several per kind; inside a group a higher row draws on top. Stack two graphics on purpose by putting one on its own row (track: "new", or add_row + its ref as track). ' +
         `Times are ${TIME}. A param set to null is removed (back to its default). ` +
         'All or nothing: any error saves nothing and every error says how to fix it (did you mean, allowed range, options, nearest cut). Warnings (two graphics at once, a rejected effect, an unusual length) do not block. ' +
         'dry_run: true only checks. Returns what each op did, the changed clips (with ids) and the warnings.',
@@ -300,7 +315,7 @@ export function createMcpServer(studio: Studio): McpServer {
         fx: z.string().describe('effect name from list_effects, e.g. "captions", "text", "zoom-in", "refs"'),
         start: z.number().min(0).describe(`start, ${TIME}`),
         end: z.number().optional().describe(`end, ${TIME}`),
-        track: z.string().optional().describe("lane; defaults to the effect's lane"),
+        track: z.string().optional().describe("row id (overlay, overlay-2, text, video-2...; list_rows), a ref of a row added in this batch, or \"new\" = a new row of the effect's kind on top of its group (to stack it over what is there); leave it out to use the effect's row"),
         _label: z.string().optional().describe('clip name shown in the timeline (UI only, never reaches the effect)'),
         enabled: z.boolean().optional(),
         params: params.optional(),
@@ -326,7 +341,7 @@ export function createMcpServer(studio: Studio): McpServer {
         start: z.number().min(0).optional(),
         end: z.number().optional(),
         fx: z.string().optional().describe('swap the effect (keeps timing and content params)'),
-        track: z.string().optional(),
+        track: z.string().optional().describe('move the clip to another row of its group (row id, or "new" = a new row on top)'),
         _label: z.string().nullable().optional().describe('clip name shown in the timeline; null removes it'),
         enabled: z.boolean().optional().describe('false keeps the clip in the project but does not render it'),
         ...checks,
@@ -357,6 +372,73 @@ export function createMcpServer(studio: Studio): McpServer {
     safe(async ({ id, clipId: cid, base_rev }: { id: string; clipId: string; base_rev?: number | null }) => {
       const r = await applyEdits(studio, id, [{ op: 'remove', clipId: cid }], { base_rev });
       return json({ removed: cid, rev: r.rev ?? null });
+    }),
+  );
+
+  // ---------- rows ----------
+  const rowId = z.string().describe('row id from list_rows (e.g. overlay-2)');
+  server.registerTool(
+    'list_rows',
+    {
+      title: 'List the rows',
+      description:
+        'The rows of the timeline, top to bottom: id, kind, name, group, order, clip count, switches (hidden, lock, mute, solo). Several rows per kind (Overlay, Overlay 2...; V2 / A2 for extra video / audio). ' +
+        'Stacking: groups render camera, grade, video rows, layers (overlay / text / captions rows), transitions; inside a group a higher row draws on top (rows with the same order share one layer: their clips stack in plan order).',
+      inputSchema: { id: projectId },
+    },
+    safe(async ({ id }: { id: string }) => json({ rows: rowsView(await studio.getPlan(id)) })),
+  );
+
+  server.registerTool(
+    'add_row',
+    {
+      title: 'Add a row',
+      description: `Add an empty row (one undo step) on top of its group, so what goes on it draws over the group's other rows. Then put clips on it with track = the returned row id. Kinds: ${ROW_ADD_KINDS.join(', ')}. Only this project's edit changes.`,
+      inputSchema: { id: projectId, kind: z.string().describe(ROW_ADD_KINDS.join(' | ')), name: z.string().optional().describe('shown in its header'), position: z.enum(['top', 'bottom']).optional(), base_rev: baseRev },
+    },
+    safe(async ({ id, kind, name, position, base_rev }: { id: string; kind: string; name?: string; position?: 'top' | 'bottom'; base_rev?: number | null }) => {
+      const r = await applyEdits(studio, id, [{ op: 'add_row', kind, name, position }], { base_rev });
+      return json({ row: r.results[0]?.row ?? null, rev: r.rev ?? null, rows: rowsView(await studio.getPlan(id)) });
+    }),
+  );
+
+  server.registerTool(
+    'update_row',
+    {
+      title: 'Rename, move or switch a row',
+      description:
+        'Rename a row, move it inside its group (to: 0 = top / "top" / "bottom" / "up" / "down"; a higher row draws on top) or set its switches (hidden, lock, mute, solo, gain_db). One undo step. ' +
+        'Moving a row gives every row of its group its own order. To move a clip to another row use update_clip track.',
+      inputSchema: {
+        id: projectId,
+        row: rowId,
+        name: z.string().optional(),
+        to: z.union([z.number().int(), z.enum(['top', 'bottom', 'up', 'down'])]).optional(),
+        hidden: z.boolean().optional(),
+        lock: z.boolean().optional(),
+        mute: z.boolean().optional(),
+        solo: z.boolean().optional(),
+        gain_db: z.number().optional(),
+        base_rev: baseRev,
+      },
+    },
+    safe(async ({ id, base_rev, ...a }: { id: string; row: string; name?: string; to?: number | 'top' | 'bottom' | 'up' | 'down'; hidden?: boolean; lock?: boolean; mute?: boolean; solo?: boolean; gain_db?: number; base_rev?: number | null }) => {
+      const r = await applyEdits(studio, id, [{ op: 'update_row', ...a }], { base_rev });
+      return json({ result: r.results[0] ?? null, rev: r.rev ?? null, rows: rowsView(await studio.getPlan(id)) });
+    }),
+  );
+
+  server.registerTool(
+    'remove_row',
+    {
+      title: 'Remove a row',
+      description:
+        'Delete an added row (original rows stay). A row with clips needs delete_clips: true and its clips go with it; it is one revision, so undo (or revert) brings the row and its clips back. Only this project\'s edit changes; source files are never touched.',
+      inputSchema: { id: projectId, row: rowId, delete_clips: z.boolean().optional(), base_rev: baseRev },
+    },
+    safe(async ({ id, row, delete_clips, base_rev }: { id: string; row: string; delete_clips?: boolean; base_rev?: number | null }) => {
+      const r = await applyEdits(studio, id, [{ op: 'remove_row', row, delete_clips }], { base_rev });
+      return json({ result: r.results[0] ?? null, rev: r.rev ?? null });
     }),
   );
 
@@ -587,7 +669,7 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'Timeline: cuts, shots, free space',
       description:
-        `The structure of the edit (${TIME}): duration, every cut point with the transition on it (or null), shots with what is said, sentences, the clips of each lane, ` +
+        `The structure of the edit (${TIME}): duration, every cut point with the transition on it (or null), shots with what is said, sentences, the clips of each row, the rows (top to bottom), ` +
         'and the stretches with no graphic on screen (where captions or a new graphic can go). Read it before placing transitions or graphics.',
       inputSchema: { id: projectId },
     },
@@ -921,7 +1003,7 @@ export function createMcpServer(studio: Studio): McpServer {
 /** Tool names in registration order (for docs and tests). */
 export const TOOL_NAMES = [
   'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan',
-  'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
+  'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'list_rows', 'add_row', 'update_row', 'remove_row', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
   'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
   'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets',
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',

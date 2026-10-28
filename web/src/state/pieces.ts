@@ -1,11 +1,12 @@
-// Commands on the base Video / Voice pieces (edl.json) and on lane switches (plan.tracks). EDL edits ripple the
-// effects and words that sit after (or on) the changed footage, all as ONE undoable step.
-import type { Edl } from '../api/types';
+// Commands on the base Video / Voice pieces (edl.json), on rows and on lane switches (plan.tracks). EDL edits ripple
+// the effects and words that sit after (or on) the changed footage, all as ONE undoable step; every row change
+// (add, rename, reorder, delete with its clips) is one undoable step too.
+import type { Edl, TrackId, TrackKind } from '../api/types';
 import type { EdlChange } from '../model/edl';
 import { deletePieces, layoutEdl, movePiece, rippleThrough, setPieceAudio, splitPiece, trimPiece } from '../model/edl';
 import type { LaneKey, TrackFlags } from '../model/trackState';
 import { setTrackFlags, trackStates } from '../model/trackState';
-import { TRACK_BY_ID } from '../model/tracks';
+import { addRow, deleteRow, groupRows, moveRow, renameRow, rowById } from '../model/rows';
 import { commit, commitPlan } from './actions';
 import { playback } from './playback';
 import type { Doc } from './store';
@@ -99,8 +100,8 @@ export function setPieceAudioFrom(origin: Doc, i: number, patch: { audio_offset?
 }
 
 // ---------- lane switches ----------
-const LANE_NAMES: Record<string, string> = { voice: 'Voice', music: 'Music', sfx: 'SFX', audio: 'Audio clips' };
-export const laneName = (k: string) => LANE_NAMES[k] ?? TRACK_BY_ID[k as keyof typeof TRACK_BY_ID]?.label ?? k;
+const LANE_NAMES: Record<string, string> = { voice: 'Voice', music: 'Music', sfx: 'SFX' };
+export const laneName = (k: string) => LANE_NAMES[k] ?? rowById(getDoc().plan, k)?.name ?? k;
 
 export function setLane(lane: LaneKey, patch: TrackFlags, coalesce?: string) {
   const what = Object.entries(patch)
@@ -116,4 +117,46 @@ export function unlinkedPieces(edl: Edl | null, manual: Set<number>): Set<number
     if (s.audio_offset) out.add(i);
   });
   return out;
+}
+
+// ---------- rows ----------
+/** Add an empty row of a kind on top of its group; returns its id. */
+export function addRowOf(kind: TrackKind): TrackId {
+  const r = addRow(getDoc().plan, kind);
+  const name = rowById(r.plan, r.id)?.name ?? r.id;
+  commitPlan(() => r.plan, `Added row ${name}`);
+  return r.id;
+}
+
+export function renameRowTo(id: TrackId, name: string) {
+  const old = laneName(id);
+  const next = renameRow(getDoc().plan, id, name);
+  const now = rowById(next, id)?.name ?? name;
+  if (now !== old) commitPlan(() => next, `Renamed row ${old} to ${now}`);
+}
+
+/** Delete an added row with every clip on it (one undo step brings both back). */
+export function deleteRowWithClips(id: TrackId) {
+  const plan = getDoc().plan;
+  const row = rowById(plan, id);
+  if (!row || row.base) return;
+  const n = plan.effects.filter((c) => c.track === id).length;
+  const sel = useEditor.getState().selection;
+  commitPlan((p) => deleteRow(p, id), `Deleted row ${row.name}${n ? ` and its ${n} clip${n === 1 ? '' : 's'}` : ''}`, {
+    select: sel.filter((cid) => !plan.effects.some((c) => c.id === cid && c.track === id)),
+  });
+}
+
+/** Move a row to position `to` of its group (0 = top: draws over the rest of the group). */
+export function moveRowTo(id: TrackId, to: number) {
+  const plan = getDoc().plan;
+  const row = rowById(plan, id);
+  if (!row) return;
+  const rows = groupRows(plan, row.group);
+  const from = rows.findIndex((r) => r.id === id);
+  const dest = Math.max(0, Math.min(rows.length - 1, to));
+  const next = moveRow(plan, id, dest);
+  if (next === plan) return;
+  const where = dest === 0 ? 'to the top' : dest === rows.length - 1 ? 'to the bottom' : dest < from ? 'up' : dest > from ? 'down' : 'in place';
+  commitPlan(() => next, `Moved row ${row.name} ${where}`);
 }

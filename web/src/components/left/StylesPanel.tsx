@@ -6,7 +6,7 @@ import type { Clip, EffectSpec } from '../../api/types';
 import { EmptySelect } from '../../brand/Illustrations';
 import { clipName, defaultParams } from '../../model/plan';
 import { applyPreset, groupPresets, isTransition, presetMatches, presetsOf, swapEffect, swapGroups, swapTitle } from '../../model/presets';
-import { TRACK_BY_ID } from '../../model/tracks';
+import { trackDef } from '../../model/tracks';
 import { useEditor, useSingleSelection, useWords } from '../../state/store';
 import { applyStylePreset, swapClipEffect } from '../../state/styles';
 import type { GridSection } from './ThumbGrid';
@@ -24,7 +24,7 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
   return useMemo(() => {
     if (!clip) return { sections: [], spec: undefined };
     const spec = catalog.get(clip.fx);
-    const aspect = SCENE_LANES.has(clip.track) || isTransition(spec) ? sceneAspect : 1.25;
+    const aspect = SCENE_LANES.has(trackDef(clip.track).id) || isTransition(spec) ? sceneAspect : 1.25;
     const presets: GridSection[] = groupPresets(presetsOf(spec)).map((g) => ({
       id: g.group,
       title: g.group,
@@ -46,7 +46,7 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
       groups.reduce((n, g) => n + g.items.length, 0) > 1
         ? groups.map((g) => ({
             id: `swap:${g.lane}`,
-            title: swapTitle(g.lane, clip.track),
+            title: swapTitle(g.lane, trackDef(clip.track).id),
             aspect,
             items: g.items.map((to) => ({
               key: `fx:${to.name}`,
@@ -61,7 +61,7 @@ function useSections(clip: Clip | null, sceneAspect: number): { sections: GridSe
           }))
         : [];
     // swapping is the main choice for transitions, camera moves and looks; titles and overlays lead with their styles
-    const swapFirst = SCENE_LANES.has(clip.track) || !presets.length;
+    const swapFirst = SCENE_LANES.has(trackDef(clip.track).id) || !presets.length;
     return { sections: swapFirst ? [...swap, ...presets] : [...presets, ...swap], spec };
   }, [clip, catalog, effects, sceneAspect]);
 }
@@ -90,7 +90,7 @@ export function StylesPanel() {
     );
   }
   const name = clipName(clip, spec);
-  const color = TRACK_BY_ID[clip.track]?.color ?? '#888';
+  const color = trackDef(clip.track).color;
   return (
     <div className="styles-panel">
       <div className="styles-head">
@@ -106,7 +106,7 @@ export function StylesPanel() {
         sections={sections}
         words={words}
         opts={opts}
-        minCard={SCENE_LANES.has(clip.track) ? 60 : 88}
+        minCard={SCENE_LANES.has(trackDef(clip.track).id) ? 60 : 88}
         resetKey={clip.id}
         empty={
           <div className="empty-state">

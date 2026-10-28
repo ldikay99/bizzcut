@@ -8,7 +8,7 @@
 // free-aspect rect). Writing it moves the effect's anchor through T and multiplies its size by s, so the result
 // matches what the live preview showed while dragging (the clip drawn through T).
 import type { Clip, EffectSpec, ParamValue } from '../api/types';
-import { effectName, paramsAt } from '../preview/anim';
+import { effectName, paramsAt, rowKind } from '../preview/anim';
 import type { Affine } from './stageXf';
 import { LAYER_FX, applyAffine, centreScale, mulAffine } from './stageXf';
 
@@ -335,7 +335,7 @@ function nameOf(c: Clip): string {
 export function stageCaps(c: Clip, spec?: EffectSpec): Caps {
   const m = MAP[nameOf(c)];
   if (m) return m.caps;
-  const lane = spec?.track ?? c.track;
+  const lane = spec?.track ?? rowKind(c.track);
   if (WHY[lane]) return { ...NONE, why: WHY[lane] };
   if (FULL.has(nameOf(c))) return { ...NONE, why: 'This effect fills the whole frame: it has no position to move' };
   return { ...NONE, why: 'This effect places itself around the person: it cannot be moved by hand' };
