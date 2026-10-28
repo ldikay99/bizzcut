@@ -1,7 +1,7 @@
 // vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, countdown-flip.
 // Rasters (text, boxes, stamps) are built once per clip params in `st` and only placed per frame.
 import type { Fx } from '../anim';
-import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
@@ -469,6 +469,156 @@ register({
     const blink = Math.trunc(lt * 2.5) % 2 === 0 ? 1.0 : 0.35;
     C.place(dot, W * 0.07, H * 0.93, 1, 0, al * k * blink, false, true);
     C.place(tag, W * 0.07 + dot.w + tag.w / 2, H * 0.93, 1, 0, al * k, false, true);
+  },
+});
+
+// ---------- led-sign ----------
+// A dot-matrix sign: the letter grid is built once (11 rows a line) and drawn by one shader that also dims the room
+// around you. The glow (a gaussian of the dots) is summed analytically over the neighbouring cells; the flicker
+// phases come from another generator than numpy's, so the frame is marked approximate.
+const LED = `
+uniform sampler2D u_src;
+uniform sampler2D u_L;
+uniform vec4 u_box;      // x0, y0, cell, dot area
+uniform vec2 u_grid;     // cols, rows
+uniform vec3 u_face;
+uniform vec3 u_col;
+uniform float u_k, u_kc, u_sweep, u_lt;
+float bAt(int cx, int cy) {
+  cx = clamp(cx, 0, int(u_grid.x) - 1);
+  cy = clamp(cy, 0, int(u_grid.y) - 1);
+  vec4 t = texelFetch(u_L, ivec2(cx, cy), 0);
+  float lit = t.r * clamp((u_sweep - float(cx)) / 3.0, 0.0, 1.0);
+  float flick = 0.82 + 0.18 * sin(t.g * 50.0 + u_lt * 30.0);
+  return max(lit * flick, 0.09);
+}
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float m = matteAt(v_px);
+  vec2 q = vec2((v_px.x - u_face.x) / (u_eng.x * 0.6), (v_px.y - (u_face.y + u_eng.y * 0.25)) / (u_eng.y * 0.55));
+  float d = dot(q, q);
+  float bright = 1.0 - u_k * (0.84 - 0.3 * clamp(1.0 - d, 0.0, 1.0));
+  vec3 c = s.rgb * (bright * (1.0 - m) + m * (1.0 - 0.18 * u_k));
+  float cell = u_box.z;
+  vec2 p = v_px - u_box.xy;
+  vec2 size = u_grid * cell;
+  if (p.x >= 0.0 && p.y >= 0.0 && p.x < size.x && p.y < size.y) {
+    ivec2 ci = ivec2(floor(p / cell));
+    vec2 lp = p - vec2(ci) * cell;
+    float dt = clamp(cell * 0.36 - length(lp - cell * 0.5) + 0.5, 0.0, 1.0);
+    float pan = dt * bAt(ci.x, ci.y);
+    float sg = cell * 0.9;
+    float glow = 0.0;
+    for (int dy = -3; dy <= 3; dy++)
+      for (int dx = -3; dx <= 3; dx++) {
+        vec2 ctr = (vec2(ci + ivec2(dx, dy)) + 0.5) * cell;
+        vec2 r = p - ctr;
+        glow += bAt(ci.x + dx, ci.y + dy) * exp(-dot(r, r) / (2.0 * sg * sg));
+      }
+    glow *= u_box.w / (6.2831853 * sg * sg);
+    vec3 v = clamp(u_col * (pan + glow * 1.6), 0.0, 1.0);
+    c = clamp(c + v * u_kc * (1.0 - m), 0.0, 1.0);
+  }
+  o = vec4(c, s.a);
+}`;
+
+interface LedGrid {
+  im: Img;
+  cols: number;
+  rows: number;
+  cell: number;
+  area: number;
+}
+
+/** the letter grid of fx_led_sign's setup(): text at 40 px, cropped to its ink, box-resized to 11 rows, > 0.42 */
+function ledGrid(C: Frame, lines: string[]): LedGrid {
+  const mats: { w: number; h: number; v: Uint8Array }[] = [];
+  for (const s of lines) {
+    const f = F('uib', 40);
+    const w = Math.trunc(f.getlength(s)) + 8;
+    const im = new RImg(w, 56);
+    f.draw(im.g, 4, 2, s, '#fff', 'la');
+    const a = im.g.getImageData(0, 0, im.w, im.h).data;
+    let x0 = im.w;
+    let y0 = im.h;
+    let x1 = 0;
+    let y1 = 0;
+    for (let y = 0; y < im.h; y++)
+      for (let x = 0; x < im.w; x++)
+        if (a[(y * im.w + x) * 4 + 3]) {
+          x0 = Math.min(x0, x);
+          y0 = Math.min(y0, y);
+          x1 = Math.max(x1, x + 1);
+          y1 = Math.max(y1, y + 1);
+        }
+    if (x1 <= x0) [x0, y0, x1, y1] = [0, 0, w, 56];
+    const cw = x1 - x0;
+    const chh = y1 - y0;
+    const rows = 11;
+    const cols = Math.max(1, Math.round((cw / chh) * rows));
+    const v = new Uint8Array(rows * cols);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const ya = y0 + Math.floor((r * chh) / rows);
+        const yb = Math.max(ya + 1, y0 + Math.floor(((r + 1) * chh) / rows));
+        const xa = x0 + Math.floor((c * cw) / cols);
+        const xb = Math.max(xa + 1, x0 + Math.floor(((c + 1) * cw) / cols));
+        let sum = 0;
+        for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) sum += a[(y * im.w + x) * 4 + 3];
+        v[r * cols + c] = sum / ((yb - ya) * (xb - xa) * 255) > 0.42 ? 1 : 0;
+      }
+    mats.push({ w: cols, h: rows, v });
+  }
+  const cols = Math.max(...mats.map((m) => m.w)) + 2;
+  const rows = mats.length * 12 - 1;
+  const cell = Math.trunc(Math.min((C.W * 0.96) / cols, (C.H * 0.3) / (mats.length * 12)));
+  const im = new RImg(cols, rows);
+  const d = im.g.createImageData(cols, rows);
+  const rnd = new PyRandom(3);
+  mats.forEach((m, i) => {
+    const o = Math.trunc((cols - m.w) / 2);
+    for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) d.data[((i * 12 + r) * cols + o + c) * 4] = m.v[r * m.w + c] * 255;
+  });
+  for (let q = 0; q < rows * cols; q++) {
+    d.data[q * 4 + 1] = Math.trunc(rnd.random() * 255);
+    d.data[q * 4 + 3] = 255;
+  }
+  im.g.putImageData(d, 0, 0);
+  let area = 0;
+  for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) area += clamp(cell * 0.36 - Math.hypot(x - cell / 2 + 0.5, y - cell / 2 + 0.5) + 0.5);
+  return { im, cols, rows, cell, area };
+}
+
+register({
+  name: 'led-sign',
+  approx: true,
+  draw(C, e, st) {
+    const lt = C.lt;
+    const k = clamp(lt / 0.2) * clamp((e.d - lt) / 0.2);
+    C.faceCam(1 + (num(e, 'push', 1.08) - 1) * easeInout(lt / e.d), 0.42);
+    const lines = txt(e, 'text', 'STUDIO').toUpperCase().split('|');
+    const colr = rgb(e.o.color, [255, 146, 48]);
+    const g = cached(st, 'm', () => ledGrid(C, lines));
+    const sweep = clamp((lt - 0.15) / 0.75) * (g.cols + 4);
+    const pw = g.cols * g.cell;
+    const ph = g.rows * g.cell;
+    const x0 = Math.trunc(C.W / 2 - pw / 2);
+    const y0 = Math.trunc(Math.max(C.H * 0.03, C.fy - C.fw * 0.75 - ph));
+    const tex = C.S.texOf(g.im);
+    C.filter(
+      C.gl.fx('led-sign', LED),
+      {
+        u_L: tex.tex,
+        u_box: [x0, y0, g.cell, g.area],
+        u_grid: [g.cols, g.rows],
+        u_col: [colr[0] / 255, colr[1] / 255, colr[2] / 255],
+        u_k: k,
+        u_kc: k * (((colr as readonly number[])[3] ?? 255) / 255),
+        u_sweep: sweep,
+        u_lt: lt,
+      },
+      true,
+    );
   },
 });
 

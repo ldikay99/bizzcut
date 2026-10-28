@@ -21,6 +21,9 @@ class Ctx2D {
       fontBoundingBoxDescent: px * 0.22,
     };
   }
+  createImageData(w: number, h: number) {
+    return { data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h };
+  }
   getImageData(_x: number, _y: number, w: number, h: number) {
     return { data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h };
   }
@@ -160,5 +163,12 @@ describe('port_c', () => {
     expect(c.some((x) => x[0] === 'filter' && x[3] === true)).toBe(true);
     expect(c.filter((x) => x[0] === 'place').length).toBeGreaterThan(8);
     run('red-collage', { text: 'go', lines: 'a|b|c|d', color: '#2244ff', tag: 'REC' });
+  });
+
+  it('led-sign', () => {
+    const c = run('led-sign');
+    expect(c.some((x) => x[0] === 'faceCam')).toBe(true);
+    expect(c.filter((x) => x[0] === 'filter').length).toBe(7);
+    run('led-sign', { text: 'open|late', color: '#00ff88', push: 1.2 });
   });
 });
