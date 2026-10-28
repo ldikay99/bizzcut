@@ -40,9 +40,11 @@ export function useFrameThumb(src: string | null, t: number | null, w = 120): st
       setUrl(null);
       return;
     }
-    thumbnail(src, t, w).then((u) => on && setUrl(u));
+    // while a frame is being scrubbed only the moment the pointer rests on is grabbed (one hidden video seeks them all)
+    const timer = setTimeout(() => void thumbnail(src, t, w).then((u) => on && u && setUrl(u)), 90);
     return () => {
       on = false;
+      clearTimeout(timer);
     };
   }, [src, t, w]);
   return url;
@@ -214,7 +216,7 @@ export function MediaListEditor({ clip, spec }: { clip: Clip; spec: ParamSpec })
     if (files.length) {
       e.preventDefault();
       const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
-      void upload(files.map((f, k) => (f.name && f.name !== 'image.png' ? f : new File([f], `screenshot-${stamp}${k ? `-${k}` : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }))), sel);
+      void upload(files.map((f, k) => (f.name && f.name !== 'image.png' ? f : new File([f], `screenshot-${stamp}${k ? `-${k}` : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }))));
       return;
     }
     const text = e.clipboardData.getData('text/plain').trim();
