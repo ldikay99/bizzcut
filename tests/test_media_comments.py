@@ -122,7 +122,7 @@ class CommentsRenderTest(unittest.TestCase):
         before, after = render('comment-box', clip, 3.0)
         self.assertGreater(np.abs(after - before).mean(), 0.01)
         self.assertGreater(near(after, MAGENTA), 0.003, 'the screenshot shows inside the sheet')
-        self.assertGreater(near(after, (20, 200, 230)), 0.0002, 'the avatar photo shows')
+        self.assertGreater(near(render('comment-box', clip, 1.0)[1], (20, 200, 230)), 0.0002, 'the avatar photo shows (before the list scrolls)')
         before0, early = render('comment-box', clip, 0.05)
         self.assertLess(near(early, MAGENTA), 0.0005, 'comments pop in one after another')
 
