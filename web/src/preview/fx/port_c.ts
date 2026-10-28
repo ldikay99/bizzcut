@@ -11,7 +11,7 @@ import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
 const GREEN = [34, 197, 94] as const;
-const CREAM = [255, 244, 214] as const;
+const CREAM = [244, 233, 216] as const;
 
 /** fx.fade */
 const fade = (C: Frame, e: Fx, t = 0.2) => clamp((e.d - C.lt) / t);
@@ -145,6 +145,49 @@ register({
       return [p.w, p.h, shadowed(p, 10, 4, 80)] as const;
     });
     C.place(pill[2], W * 0.93 - pill[0] / 2, top + pill[1] * 0.95, 0.6 + 0.4 * pop(C, 0.62), 0, clamp((lt - 0.62) / 0.1) * k, false, true);
+  },
+});
+
+// ---------- reject-stamp ----------
+// The engine roughens the stamp's alpha with numpy noise (default_rng(3)) and shakes the frame with
+// default_rng(t * 30): same amounts here from another generator, so it is drawn live but marked approximate.
+register({
+  name: 'reject-stamp',
+  approx: true,
+  draw(C, e, st) {
+    const W = C.W;
+    const H = C.H;
+    const lt = C.lt;
+    const stamp = cached(st, 's', () => {
+      const word = txt(e, 'text', 'REJECTED').toUpperCase();
+      const colr = rgb(e.o.color, [214, 40, 40]);
+      const t = fitText(word, W * 0.62, 'bold', 200, { fill: colr });
+      const pad = Math.trunc(t.h * 0.12);
+      const im = new RImg(t.w + 4 * pad, t.h + 2 * pad);
+      roundedRect(im.g, [3, 3, im.w - 4, im.h - 4], 18, null, [colr[0], colr[1], colr[2], (colr as readonly number[])[3] ?? 255], Math.max(6, Math.trunc(pad / 2)));
+      alphaComposite(im, t, 2 * pad, pad);
+      // ink texture: alpha * clip(uniform(0.55, 1.6), 0, 1), once per stamp (not per frame)
+      const d = im.g.getImageData(0, 0, im.w, im.h);
+      const px = d.data;
+      const rng = new PyRandom(3);
+      for (let q = 3; q < px.length; q += 4) {
+        if (px[q] === 0) continue;
+        const n = 0.55 + 1.05 * rng.random();
+        if (n < 1) px[q] = Math.trunc(px[q] * n);
+      }
+      im.g.putImageData(d, 0, 0);
+      im.version++;
+      return im;
+    });
+    const k = clamp(lt / 0.16);
+    const sc = 2.3 - 1.3 * k * k;
+    if (lt > 0.16 && lt < 0.45) {
+      const a = ((0.45 - lt) / 0.29) * W * 0.012;
+      const rnd = new PyRandom(Math.trunc(C.t * 30));
+      C.warp([1, 0, rnd.uniform(-a, a), 0, 1, rnd.uniform(-a, a)], 0);
+    }
+    const y = clamp(e.o.y !== undefined && e.o.y !== null && e.o.y !== '' ? num(e, 'y', 0.5) * H : C.fy + C.fw * 2.7, 0, H * 0.85);
+    C.place(stamp, W / 2, y, sc, num(e, 'angle', 12), k * clamp((e.d - lt) / 0.2), false, true);
   },
 });
 

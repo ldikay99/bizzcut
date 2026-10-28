@@ -121,4 +121,11 @@ describe('port_c', () => {
     expect(c.filter((x) => x[0] === 'fill').length).toBeGreaterThan(4);
     run('split-headline', { text: 'Big.|words here', hl: 'words', color: '#3366ff80', height: 0.5, push: 0.2, pill: 'go' });
   });
+
+  it('reject-stamp', () => {
+    const c = run('reject-stamp', {}, 1.5);
+    expect(c.some((x) => x[0] === 'warp')).toBe(true);
+    expect(c.some((x) => x[0] === 'place')).toBe(true);
+    run('reject-stamp', { text: 'nope', color: '#00ff00', angle: -8, y: 0.3 }, 1.5);
+  });
 });
