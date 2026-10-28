@@ -1,16 +1,21 @@
-"""Cut a video down to the kept segments in one ffmpeg run, with voice mastering.
+"""Cut a video down to the kept segments, with voice processing v2 (studio.voice).
 
-usage: python -m studio.cut <video> <edl.json> <out.mp4> [--no-audio-fx]
+usage: python -m studio.cut <video> <edl.json> <out.mp4> [--no-audio-fx] [--audio '{"denoise":0.8}'] [--json]
 
 edl.json: {"segments": [{"start": 0.0, "end": 6.8}, ...], "fps": 30, "audio": "voice" | "none"}
-Writes <out>.timeline.json (segment map + cut points in output time) next to the output.
+Voice settings: --audio JSON, else the "audio" dict of plan.json next to the edl, else the defaults.
+Writes next to the output:
+  <out>.timeline.json   segment map + cut points in output time
+  <out>.voice.flac      the raw (unprocessed) cut voice, so the master can re-process it with other settings
+  <out>.voice.json      the settings the cut's audio was processed with
+The video is encoded while the audio is processed (in parallel), then both are muxed.
 """
-import argparse, time
-from concurrent.futures import ThreadPoolExecutor
+import argparse, json, subprocess, threading, time
 from pathlib import Path
 
-from .audio import TARGET, fmt, measure, noise_floor, voice_chain
-from .common import load_json, probe, run, save_json
+import numpy as np
+
+from .common import emit, json_cli, load_json, log, probe, run, save_json
 
 FADE = 0.025  # seconds of audio fade at each join, kills clicks
 
@@ -34,7 +39,7 @@ def src_to_out(timeline, t):
     return None
 
 
-def audio_graph(tl, src_has_audio):
+def audio_graph(tl, src_has_audio=True):
     parts, labels = [], []
     for i, s in enumerate(tl['segments']):
         d = s['src_end'] - s['src_start']
@@ -50,43 +55,80 @@ def video_graph(tl, fps):
     return f"[0:v]fps={fps:g},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
 
 
+def cut_audio(video, tl, mono=True):
+    """The kept segments' audio, joined with short fades, as float32 at 48 kHz."""
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video), '-filter_complex', audio_graph(tl) + ';[acat]aresample=48000[o]',
+                        '-map', '[o]', '-ac', '1' if mono else '2', '-f', 'f32le', '-'], capture_output=True)
+    if r.returncode: raise RuntimeError('audio cut failed: ' + r.stderr.decode(errors='ignore')[-800:])
+    x = np.frombuffer(r.stdout, np.float32).copy()
+    n = int(round(tl['duration'] * 48000))
+    x = x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
+    return x if mono else x.reshape(-1, 2)
+
+
+def voice_settings(edl_path, cli_json=None):
+    if cli_json: return json.loads(cli_json)
+    plan = load_json(Path(edl_path).parent / 'plan.json', {}) or {}
+    return plan.get('audio') if isinstance(plan, dict) and isinstance(plan.get('audio'), dict) else {}
+
+
 def main():
+    json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('edl'); ap.add_argument('out')
     ap.add_argument('--no-audio-fx', action='store_true', help='keep the original sound (only joins are faded)')
+    ap.add_argument('--audio', help='voice settings JSON (keys of studio.voice.DEFAULTS)')
     a = ap.parse_args(); T0 = time.perf_counter()
     info = probe(a.video); edl = load_json(a.edl)
     fps = float(edl.get('fps') or min(round(info['fps'], 3), 30.0))
     segs = sorted(({'start': max(0.0, float(s['start'])), 'end': min(info['dur'], float(s['end']))} for s in edl['segments']), key=lambda s: s['start'])
     tl = build_timeline([s for s in segs if s['end'] > s['start']], fps)
     fx = info['has_audio'] and edl.get('audio', 'voice') != 'none' and not a.no_audio_fx
+    out = Path(a.out); vtmp = out.with_name(out.stem + '.video.tmp.mp4')
 
-    agraph = audio_graph(tl, info['has_audio']) if info['has_audio'] else None
-    nf, p1 = -45.0, None
-    if fx:  # pass 1: measure the mastered, concatenated audio (and the raw one, side by side)
-        nf = noise_floor(a.video)
-        plain = f"loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json"
-        with ThreadPoolExecutor(2) as ex:
-            b = ex.submit(measure, [a.video], agraph + f';[acat]{plain}[m]', 'm')
-            p = ex.submit(measure, [a.video], agraph + f';[acat]{voice_chain(None, nf)}[m]', 'm')
-            before, p1 = b.result(), p.result()
-        print(f'pass 1 (measure)  {time.perf_counter() - T0:5.1f}s   before: {fmt(before)}', flush=True)
+    # video: encoded in a background thread (ffmpeg does the work) while the audio is processed
+    emit('stage', stage='cut', msg='encoding video')
+    vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps), '-map', '[vout]',
+            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-r', f'{fps:g}', '-an', '-movflags', '+faststart', str(vtmp)]
+    verr = {}
+    def encode_video():
+        try: run(vcmd)
+        except Exception as ex: verr['e'] = ex
+    th = threading.Thread(target=encode_video); th.start()
 
-    graph = video_graph(tl, fps)
-    if agraph:
-        graph += ';' + agraph + ';[acat]' + (voice_chain(p1, nf) if fx else 'aresample=48000') + '[aout]'
-    T1 = time.perf_counter()
-    cmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', graph, '-map', '[vout]']
-    if agraph: cmd += ['-map', '[aout]', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000']
-    cmd += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-r', f'{fps:g}', '-movflags', '+faststart', a.out]
-    run(cmd)
-    print(f'pass 2 (render)   {time.perf_counter() - T1:5.1f}s', flush=True)
-    save_json(Path(a.out).with_suffix('.timeline.json'), tl)
-    if fx:
-        after = measure([a.out], f"loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json")
-        print(f'after: {fmt(after)}')
-    print(f"done: {a.out}  ({tl['duration']:.2f}s, {len(tl['segments'])} segments)  total {time.perf_counter() - T0:.1f}s")
+    y = None; rep = {}
+    if info['has_audio']:
+        from . import voice as V
+        emit('stage', stage='audio', msg='voice processing')
+        x = cut_audio(a.video, tl)
+        if fx:
+            s = V.settings(voice_settings(a.edl, a.audio))
+            V.encode(x, out.with_suffix('.voice.flac'), 'flac', mono=True)              # raw stem for re-processing at master time
+            lu0 = V.D.loudness(x) + V.STEREO_DB
+            y = V.process(x, s, log=log, info=rep)
+            save_json(out.with_suffix('.voice.json'), {'key': V.settings_key(s), 'settings': s, 'lufs': rep.get('lufs'),
+                                                        'true_peak': rep.get('true_peak')})
+            log(f'audio: {lu0:.1f} -> {rep.get("lufs", 0):.1f} LUFS, true peak {rep.get("true_peak", 0):.1f} dBTP  '
+                f'({time.perf_counter() - T0:.1f}s)')
+        else:
+            y = x
+            for p in (out.with_suffix('.voice.flac'), out.with_suffix('.voice.json')): p.unlink(missing_ok=True)
+    th.join()
+    if 'e' in verr: raise verr['e']
+    emit('progress', stage='cut', done=1, total=2)
+    if y is not None:
+        from . import voice as V
+        V.encode(y, out, 'aac', '256k', video=vtmp)
+        vtmp.unlink(missing_ok=True)
+    else:
+        vtmp.replace(out)
+    save_json(out.with_suffix('.timeline.json'), tl)
+    emit('progress', stage='cut', done=2, total=2)
+    log(f"done: {a.out}  ({tl['duration']:.2f}s, {len(tl['segments'])} segments)  total {time.perf_counter() - T0:.1f}s")
+    emit('result', ok=True, out=str(out), timeline=str(out.with_suffix('.timeline.json')), duration=tl['duration'],
+         lufs=rep.get('lufs'), true_peak=rep.get('true_peak'))
 
 
 if __name__ == '__main__':
-    main()
+    from .common import run_cli
+    run_cli(main)

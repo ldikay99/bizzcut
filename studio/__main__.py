@@ -6,6 +6,7 @@ Commands (each also works on its own: python -m studio.<command> --help)
   cut      <video> <edl> <out>    remove dead air, CFR 30, voice chain + timeline
   render   <cut> <plan> <out>     effects + colour + sound design + music + master (or --still t1,t2 for checks)
   master   <video> <out>      loud, clean, never-over-0-dB audio for any video (--target loud|social|reference)
+  voice    <in> <out>         voice clean-up only: neural denoise, EQ, de-ess, leveler (presets: natural|broadcast|warm|bright)
   music    rank <folder>      score tracks for a voice-over;  music arrange <track> <out.wav> --duration --hit
   sfx      --demo out.wav     audition the sound library
   track    <video>            person matte + face (normally automatic during render)
@@ -15,7 +16,7 @@ Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --s
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'music', 'sfx', 'track', 'hw', 'doctor']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'track', 'hw', 'doctor']
 
 
 def doctor():

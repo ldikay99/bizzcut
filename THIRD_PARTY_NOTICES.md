@@ -10,6 +10,7 @@ copies of the software; they are not shown in the product.
 | Font: Permanent Marker | `vendor/fonts/` | Apache License 2.0 - `vendor/fonts/LICENSE-PermanentMarker.txt` |
 | YuNet face detector | `vendor/models/yunet.onnx` | MIT (OpenCV Zoo) |
 | Selfie segmenter | `vendor/models/selfie_segmenter.tflite` | Apache License 2.0 |
+| DeepFilterNet3 speech enhancement model, (c) 2021 Hendrik Schröter | downloaded by `setup_env.py` / on first use, not committed | MIT or Apache-2.0 |
 | Robust Video Matting (mobilenetv3) | downloaded by `setup_env.py`, not committed | GPL-3.0 - internal use only; replace before distributing the software |
 | Music (Mixkit) | downloaded by `tools/fetch_music.py`, not committed | Mixkit Stock Music Free License - see `library/music/mixkit/LICENSE.md` |
 | Python packages (numpy, opencv-python, pillow, mediapipe, faster-whisper, onnxruntime) | installed by `setup_env.py` | BSD / Apache-2.0 / MIT (see each package) |

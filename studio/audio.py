@@ -1,7 +1,9 @@
-"""Voice mastering: clearer, more compact spoken word at -14 LUFS (two-pass loudnorm).
+"""Voice mastering for any file: clean, clear, compact spoken word at -14 LUFS.
 
-usage: python -m studio.audio <in> <out> [--preset voice]
+usage: python -m studio.audio <in> <out> [--preset broadcast|natural|warm|bright|flat|v1] [--audio JSON] [--json]
 Video inputs keep their video stream untouched (stream copy); only the audio is processed.
+The processing is studio.voice (v2: neural denoise, dynamic EQ, leveler, compressor, true-peak limiter).
+`--preset v1` runs the previous ffmpeg-only chain (voice_chain below, kept for comparison and as a fallback).
 """
 import argparse, json, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -64,24 +66,39 @@ def fmt(m):
 
 
 def main():
+    from .common import emit, json_cli, log
+    from . import voice as V
+    json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('src'); ap.add_argument('dst'); ap.add_argument('--preset', default='voice', choices=['voice'])
+    ap.add_argument('src'); ap.add_argument('dst')
+    ap.add_argument('--preset', default='broadcast', choices=[*V.PRESETS, 'v1', 'voice'])
+    ap.add_argument('--audio', default='{}', help='voice settings JSON (keys of studio.voice.DEFAULTS)')
     a = ap.parse_args(); T0 = time.perf_counter()
-    nf = noise_floor(a.src)
-    plain = f"loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json"
-    with ThreadPoolExecutor(2) as ex:   # "before" stats and pass 1 run side by side
-        before = ex.submit(measure, [a.src], plain); p1 = ex.submit(measure, [a.src], voice_chain(None, nf))
-        before, p1 = before.result(), p1.result()
-    print(f'noise floor for afftdn: {nf:.1f} dB   [{time.perf_counter() - T0:.1f}s]')
-    print('before :', fmt(before))
     has_video = 'video' in run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', a.src]).stdout
-    cmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.src, '-af', voice_chain(p1, nf)]
-    cmd += (['-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-movflags', '+faststart'] if has_video else ['-map', '0:a:0'])
-    cmd += ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] if not a.dst.lower().endswith('.wav') else ['-c:a', 'pcm_s16le']
-    run(cmd + [a.dst])
-    after = measure([a.dst], plain)
-    print('after  :', fmt(after), f'   total {time.perf_counter() - T0:.1f}s')
+    if a.preset != 'v1':
+        cfg = json.loads(a.audio); cfg.setdefault('voice_preset', 'broadcast' if a.preset == 'voice' else a.preset)
+        x = V.load_audio(a.src); info = {}
+        y = V.process(x, cfg, log=log, info=info)
+        V.encode(y, a.dst, V.codec_for(a.dst), '256k', video=a.src if has_video and not a.dst.lower().endswith(('.wav', '.mp3', '.flac', '.m4a')) else None)
+        lufs, tp = info.get('lufs'), info.get('true_peak')
+    else:
+        nf = noise_floor(a.src)
+        plain = f"loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json"
+        with ThreadPoolExecutor(2) as ex:   # "before" stats and pass 1 run side by side
+            before = ex.submit(measure, [a.src], plain); p1 = ex.submit(measure, [a.src], voice_chain(None, nf))
+            before, p1 = before.result(), p1.result()
+        log(f'noise floor for afftdn: {nf:.1f} dB   [{time.perf_counter() - T0:.1f}s]')
+        log('before :', fmt(before))
+        cmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.src, '-af', voice_chain(p1, nf)]
+        cmd += (['-map', '0:v:0', '-map', '0:a:0', '-c:v', 'copy', '-movflags', '+faststart'] if has_video else ['-map', '0:a:0'])
+        cmd += ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000'] if not a.dst.lower().endswith('.wav') else ['-c:a', 'pcm_s16le']
+        run(cmd + [a.dst])
+        after = measure([a.dst], plain); lufs, tp = float(after['input_i']), float(after['input_tp'])
+        log('after  :', fmt(after))
+    log(f'wrote {a.dst}  ({time.perf_counter() - T0:.1f}s)')
+    emit('result', ok=True, out=a.dst, lufs=lufs, true_peak=tp)
 
 
 if __name__ == '__main__':
-    main()
+    from .common import run_cli
+    run_cli(main)

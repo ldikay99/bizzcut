@@ -22,3 +22,5 @@ library/music/**/*.mp3
 # local
 .env
 .DS_Store
+vendor/models/deepfilternet3/
+vendor/models/*.tar.gz

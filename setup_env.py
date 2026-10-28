@@ -39,6 +39,7 @@ def main():
     if not RVM.exists():
         print('downloading matting model'); RVM.parent.mkdir(parents=True, exist_ok=True); urllib.request.urlretrieve(RVM_URL, RVM)
     subprocess.run([str(PY), str(ROOT / "tools" / "fetch_music.py")], check=False)
+    subprocess.run([str(PY), '-c', 'from studio.voice_dfn import ensure_model; ensure_model()'], cwd=ROOT, check=False)   # voice denoise model
     subprocess.run([str(PY), '-m', 'studio.hw', '--force'], cwd=ROOT, check=True)
     print(f'\nready. run tools with: "{PY}" -m studio.<analyze|cut|track|render> ...')
 
