@@ -1,0 +1,7182 @@
+{
+ "effects": [
+  {
+   "name": "lean-in",
+   "label": "Lean In",
+   "category": "camera",
+   "track": "camera",
+   "desc": "a fast punch-in on one word",
+   "default_duration": 1.0,
+   "params": [
+    {
+     "key": "zoom",
+     "label": "Zoom",
+     "default": 1.45,
+     "type": "float",
+     "min": 1,
+     "max": 2,
+     "role": "style",
+     "unit": "scale factor (1 = no zoom)",
+     "help": "Zoom; 1 to 2; default 1.45"
+    },
+    {
+     "key": "speed",
+     "label": "Ease time (s)",
+     "default": 0.18,
+     "type": "float",
+     "min": 0.05,
+     "max": 3,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Ease time (s); 0.05 to 3; default 0.18"
+    }
+   ],
+   "purpose": "Fast punch-in on one word (or a slow push with speed 3-4).",
+   "use_when": "emphasis on a key word; with speed=4 a slow push that also works on screen recordings",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "acercar",
+    "camera",
+    "emphasis",
+    "enfasis",
+    "lean in",
+    "punch in",
+    "word",
+    "zoom"
+   ],
+   "depth": "camera",
+   "duration": {
+    "min": 0.5,
+    "typical": 1.0,
+    "max": 4.0
+   },
+   "position": {
+    "model": "camera",
+    "params": [],
+    "how": "moves the whole frame; aim with target / x / y where present"
+   },
+   "example": {
+    "fx": "lean-in",
+    "start": 2.0,
+    "end": 3.0,
+    "params": {}
+   }
+  },
+  {
+   "name": "punch-in",
+   "label": "Punch In",
+   "category": "camera",
+   "track": "camera",
+   "desc": "punch-in: a fast zoom on the face or a point that overshoots and settles, with motion blur",
+   "default_duration": 1.5,
+   "params": [
+    {
+     "key": "zoom",
+     "type": "float",
+     "default": 1.3,
+     "label": "Zoom",
+     "min": 1.05,
+     "max": 2.5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "scale factor (1 = no zoom)",
+     "help": "Zoom; 1.05 to 2.5; default 1.3"
+    },
+    {
+     "key": "in",
+     "type": "float",
+     "default": 0.22,
+     "label": "Punch time (s)",
+     "min": 0.05,
+     "max": 1.5,
+     "step": 0.01,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Punch time (s); 0.05 to 1.5; default 0.22"
+    },
+    {
+     "key": "overshoot",
+     "type": "float",
+     "default": 0.18,
+     "label": "Overshoot",
+     "min": 0,
+     "max": 0.5,
+     "step": 0.01,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Overshoot; 0 to 0.5; default 0.18"
+    },
+    {
+     "key": "out",
+     "type": "float",
+     "default": 0.0,
+     "label": "Ease out (s)",
+     "help": "Ease out (s): 0 = stay zoomed until the clip ends; 0 to 2; default 0.0",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "s (duration)"
+    },
+    {
+     "key": "blur",
+     "type": "float",
+     "default": 1.0,
+     "label": "Motion blur",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Fast zoom on the face or a point that overshoots and settles.",
+   "use_when": "emphasis on a word or a claim; pacing on long talking shots",
+   "avoid_when": "back-to-back with other camera moves",
+   "status": "recommended",
+   "intents": [
+    "acercar",
+    "camera",
+    "emphasis",
+    "enfasis",
+    "punch in",
+    "zoom"
+   ],
+   "depth": "camera",
+   "duration": {
+    "min": 0.6,
+    "typical": 1.5,
+    "max": 4.0
+   },
+   "position": {
+    "model": "camera",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "moves the whole frame; aim with target / x / y where present"
+   },
+   "example": {
+    "fx": "punch-in",
+    "start": 2.0,
+    "end": 3.5,
+    "params": {}
+   }
+  },
+  {
+   "name": "captions",
+   "label": "Captions",
+   "category": "captions",
+   "track": "captions",
+   "desc": "short animated captions, the spoken word highlighted",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "words",
+     "label": "Words",
+     "default": "",
+     "type": "words",
+     "help": "Words: leave empty: captions read the project's corrected words (words_out.json, edit time); set_words fixes spelling or timing",
+     "role": "content",
+     "unit": "JSON words file"
+    },
+    {
+     "key": "max",
+     "label": "Words per chunk",
+     "default": 3,
+     "type": "int",
+     "min": 1,
+     "max": 8,
+     "help": "Words per chunk: how many words show at once; 1 to 8; default 3",
+     "role": "style",
+     "unit": "count"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "default": 0.074,
+     "type": "float",
+     "help": "Size: x frame width; 0.03 to 0.14; default 0.074",
+     "min": 0.03,
+     "max": 0.14,
+     "step": 0.002,
+     "role": "position",
+     "unit": "fraction of the frame width"
+    },
+    {
+     "key": "accent",
+     "label": "Highlight",
+     "default": "#FFD60A",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Highlight; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
+    },
+    {
+     "key": "y",
+     "label": "Height",
+     "default": 0.76,
+     "type": "float",
+     "min": 0.1,
+     "max": 0.95,
+     "role": "position",
+     "help": "Height: vertical position of the caption line (0 = top, 1 = bottom); 0.1 to 0.95; default 0.76",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)"
+    }
+   ],
+   "presets": [
+    {
+     "id": "styles-punchy",
+     "label": "Punchy",
+     "group": "Styles",
+     "params": {
+      "max": 1,
+      "size": 0.1
+     }
+    },
+    {
+     "id": "styles-duo",
+     "label": "Duo",
+     "group": "Styles",
+     "params": {
+      "max": 2,
+      "size": 0.085
+     }
+    },
+    {
+     "id": "styles-classic",
+     "label": "Classic",
+     "group": "Styles",
+     "params": {
+      "max": 3,
+      "size": 0.074
+     }
+    },
+    {
+     "id": "styles-subtitle",
+     "label": "Subtitle",
+     "group": "Styles",
+     "params": {
+      "max": 6,
+      "size": 0.056
+     }
+    },
+    {
+     "id": "colours-yellow",
+     "label": "Yellow",
+     "group": "Colours",
+     "params": {
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "colours-orange",
+     "label": "Orange",
+     "group": "Colours",
+     "params": {
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "colours-sky",
+     "label": "Sky",
+     "group": "Colours",
+     "params": {
+      "accent": "#38BDF8"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "accent": "#FB7185"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "accent": "#A78BFA"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "accent": "#F5B301"
+     }
+    },
+    {
+     "id": "colours-red",
+     "label": "Red",
+     "group": "Colours",
+     "params": {
+      "accent": "#FF4D4D"
+     }
+    },
+    {
+     "id": "colours-white",
+     "label": "White",
+     "group": "Colours",
+     "params": {
+      "accent": "#FFFFFF"
+     }
+    },
+    {
+     "id": "layout-high",
+     "label": "High",
+     "group": "Layout",
+     "params": {
+      "y": 0.32
+     }
+    },
+    {
+     "id": "layout-middle",
+     "label": "Middle",
+     "group": "Layout",
+     "params": {
+      "y": 0.55
+     }
+    },
+    {
+     "id": "layout-low",
+     "label": "Low",
+     "group": "Layout",
+     "params": {
+      "y": 0.76
+     }
+    },
+    {
+     "id": "layout-bottom",
+     "label": "Bottom",
+     "group": "Layout",
+     "params": {
+      "y": 0.86
+     }
+    },
+    {
+     "id": "sizes-small",
+     "label": "Small",
+     "group": "Sizes",
+     "params": {
+      "size": 0.058
+     }
+    },
+    {
+     "id": "sizes-medium",
+     "label": "Medium",
+     "group": "Sizes",
+     "params": {
+      "size": 0.074
+     }
+    },
+    {
+     "id": "sizes-large",
+     "label": "Large",
+     "group": "Sizes",
+     "params": {
+      "size": 0.092
+     }
+    },
+    {
+     "id": "sizes-extra-large",
+     "label": "Extra large",
+     "group": "Sizes",
+     "params": {
+      "size": 0.11
+     }
+    }
+   ],
+   "purpose": "Short animated captions with the spoken word highlighted, read from the corrected words.",
+   "use_when": "support text where nothing else is on screen; long talking stretches",
+   "avoid_when": "over other text or graphics; repeating words already on screen",
+   "status": "recommended",
+   "intents": [
+    "captions",
+    "subtitles",
+    "subtitulos",
+    "texto",
+    "transcript",
+    "words"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 1.0,
+    "typical": 4.0,
+    "max": 600.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "size",
+     "y"
+    ],
+    "how": "y = height of the caption line (fraction of the frame height, 0.76 default = lower third); size = letter size"
+   },
+   "example": {
+    "fx": "captions",
+    "start": 2.0,
+    "end": 6.0,
+    "params": {}
+   }
+  },
+  {
+   "name": "cutaway",
+   "label": "B-roll Cutaway",
+   "category": "cards",
+   "track": "overlay",
+   "desc": "full-frame B-roll: a clip or image covers the shot while the voice keeps going",
+   "default_duration": 2.0,
+   "params": [
+    {
+     "key": "images",
+     "label": "Images",
+     "default": "",
+     "type": "media",
+     "help": "Images: ONE item: \"@t\" (this video from t s, plays), \"C:/clip.mp4@t\" (another clip from t), or an image / folder",
+     "role": "media",
+     "unit": "media items separated by |"
+    },
+    {
+     "key": "speed",
+     "label": "Clip speed",
+     "default": 1.0,
+     "type": "float",
+     "min": 0.25,
+     "max": 4,
+     "role": "style",
+     "unit": "x playback speed",
+     "help": "Clip speed; 0.25 to 4; default 1.0"
+    },
+    {
+     "key": "fade",
+     "label": "Fade (s)",
+     "default": 0.15,
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Fade (s); 0 to 1; default 0.15"
+    },
+    {
+     "key": "zoom",
+     "label": "Slow push",
+     "default": 1.06,
+     "type": "float",
+     "min": 1,
+     "max": 1.4,
+     "role": "style",
+     "unit": "scale factor (1 = no zoom)",
+     "help": "Slow push; 1 to 1.4; default 1.06"
+    },
+    {
+     "key": "fit",
+     "label": "Fit",
+     "default": "cover",
+     "type": "enum",
+     "options": [
+      "cover",
+      "contain"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Fit; one of \"cover\", \"contain\"; default \"cover\""
+    },
+    {
+     "key": "move",
+     "label": "Move",
+     "default": "push",
+     "type": "enum",
+     "help": "Move: cover only: pans travel across the spare room of the zoom; one of \"push\", \"pull\", \"pan-left\", \"pan-right\", \"pan-up\", \"pan-down\", \"none\"; default \"push\"",
+     "options": [
+      "push",
+      "pull",
+      "pan-left",
+      "pan-right",
+      "pan-up",
+      "pan-down",
+      "none"
+     ],
+     "role": "style",
+     "unit": "one of the options"
+    }
+   ],
+   "purpose": "Full-frame B-roll: a clip or image covers the shot while the voice keeps going.",
+   "use_when": "showing the thing being talked about; hiding a jump cut",
+   "avoid_when": "covering the speaker for too long (> 4 s)",
+   "status": "recommended",
+   "intents": [
+    "b-roll",
+    "b-roll cutaway",
+    "cards",
+    "clip",
+    "cutaway",
+    "footage",
+    "image",
+    "insert",
+    "inserto",
+    "overlay",
+    "recurso"
+   ],
+   "depth": "full-frame",
+   "duration": {
+    "min": 1.0,
+    "typical": 2.0,
+    "max": 6.0
+   },
+   "position": {
+    "model": "full-frame",
+    "params": [],
+    "how": "covers or re-lays-out the whole frame; nothing to place"
+   },
+   "media": [
+    {
+     "key": "images",
+     "accepts": [
+      "@t",
+      "clip.mp4@t",
+      "image",
+      "folder"
+     ],
+     "format": "one item",
+     "example": "@4.2"
+    }
+   ],
+   "example": {
+    "fx": "cutaway",
+    "start": 2.0,
+    "end": 4.0,
+    "params": {
+     "images": "@3.5"
+    }
+   }
+  },
+  {
+   "name": "orbit",
+   "label": "Orbit",
+   "category": "cards",
+   "track": "overlay",
+   "desc": "your reels circle your head: in front at the bottom, behind you at the top",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "count",
+     "label": "Cards",
+     "default": 6,
+     "type": "int",
+     "min": 1,
+     "max": 12,
+     "role": "style",
+     "unit": "count",
+     "help": "Cards; 1 to 12; default 6"
+    },
+    {
+     "key": "size",
+     "label": "Card size",
+     "default": 0.2,
+     "type": "float",
+     "min": 0.1,
+     "max": 0.35,
+     "role": "style",
+     "unit": "fraction of the frame width",
+     "help": "Card size; 0.1 to 0.35; default 0.2"
+    },
+    {
+     "key": "images",
+     "label": "Images",
+     "default": "",
+     "type": "media",
+     "help": "Images: \"@t\" frames of this video, clip.mp4@t, or a folder; items separated by |",
+     "role": "media",
+     "unit": "media items separated by |"
+    },
+    {
+     "key": "speed",
+     "label": "Speed",
+     "default": 1.9,
+     "type": "float",
+     "help": "Speed: radians per second; 0 to 5; default 1.9",
+     "min": 0,
+     "max": 5,
+     "role": "style",
+     "unit": "radians per second"
+    }
+   ],
+   "purpose": "Cards circle the head: in front at the bottom, behind at the top.",
+   "use_when": "the hook: showing many examples at once",
+   "avoid_when": "serious topics",
+   "status": "recommended",
+   "intents": [
+    "cards",
+    "circle",
+    "examples",
+    "hook",
+    "orbit",
+    "orbita",
+    "overlay"
+   ],
+   "depth": "mixed",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 5.0
+   },
+   "position": {
+    "model": "auto",
+    "params": [],
+    "how": "placed automatically from the tracked face; no position params"
+   },
+   "media": [
+    {
+     "key": "images",
+     "accepts": [
+      "@t",
+      "clip.mp4@t",
+      "image",
+      "folder"
+     ],
+     "format": "items separated by |",
+     "example": "@4.2|@9.8|@15.1"
+    }
+   ],
+   "example": {
+    "fx": "orbit",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "images": "@3.5|@8.2|@12.0"
+    }
+   }
+  },
+  {
+   "name": "refs",
+   "label": "References",
+   "category": "cards",
+   "track": "overlay",
+   "desc": "example cards pop into the empty space, or the video slides down under a panel of them",
+   "default_duration": 2.5,
+   "params": [
+    {
+     "key": "labels",
+     "label": "Labels",
+     "default": "",
+     "type": "text",
+     "help": "Labels: one short label per card, separated by | (same order as images)",
+     "multiline": true,
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "accent",
+     "label": "Accent",
+     "default": "#D97757",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Accent; #RRGGBB or #RRGGBBAA (alpha); default \"#D97757\""
+    },
+    {
+     "key": "mode",
+     "label": "Mode",
+     "default": "auto",
+     "type": "enum",
+     "options": [
+      "auto",
+      "space",
+      "push"
+     ],
+     "option_help": {
+      "auto": "space when there is empty room beside the person, else push",
+      "space": "cards pop into the empty space",
+      "push": "the video slides down under a panel of cards"
+     },
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Mode; one of \"auto\", \"space\", \"push\"; default \"auto\""
+    },
+    {
+     "key": "zone",
+     "label": "Zone",
+     "default": "auto",
+     "type": "enum",
+     "options": [
+      "auto",
+      "top",
+      "left",
+      "right"
+     ],
+     "role": "position",
+     "help": "Zone: space mode: where the cards go (auto = the emptiest zone); one of \"auto\", \"top\", \"left\", \"right\"; default \"auto\"",
+     "unit": "one of the options"
+    },
+    {
+     "key": "title",
+     "label": "Title",
+     "default": "",
+     "type": "text",
+     "multiline": true,
+     "help": "Title: lines separated by |",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "height",
+     "label": "Panel height",
+     "default": 0.4,
+     "type": "float",
+     "min": 0.2,
+     "max": 0.6,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Panel height; 0.2 to 0.6; default 0.4"
+    },
+    {
+     "key": "panel",
+     "label": "Panel background",
+     "default": "blur",
+     "type": "enum",
+     "help": "Panel background: push mode: blurred shot, or a solid brand panel; one of \"blur\", \"solid\"; default \"blur\"",
+     "options": [
+      "blur",
+      "solid"
+     ],
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "aspect",
+     "label": "Card aspect",
+     "default": 0.62,
+     "type": "float",
+     "min": 0.4,
+     "max": 1.5,
+     "role": "style",
+     "unit": "number",
+     "help": "Card aspect; 0.4 to 1.5; default 0.62"
+    },
+    {
+     "key": "stagger",
+     "label": "Stagger (s)",
+     "default": 0.16,
+     "type": "float",
+     "min": 0,
+     "max": 0.6,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Stagger (s); 0 to 0.6; default 0.16"
+    },
+    {
+     "key": "live",
+     "label": "Play clips",
+     "default": false,
+     "type": "bool",
+     "options": [
+      "0",
+      "1"
+     ],
+     "help": "Play clips: 1 = each card plays its clip from its @time (needs @t or clip.mp4@t items); 0 = still frames; default \"0\" (\"1\" = on, \"0\" = off)",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "images",
+     "type": "media",
+     "default": "",
+     "label": "Images",
+     "help": "Images: \"@t\" frames of this video, clip.mp4@t, or a folder; items separated by |",
+     "role": "media",
+     "unit": "media items separated by |"
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "purpose": "Reference cards pop into the empty space, or the video slides down under a panel of them.",
+   "use_when": "the hook (examples of what is coming); showing examples, sources, other clips",
+   "avoid_when": "more than 6 cards; over the face",
+   "status": "recommended",
+   "intents": [
+    "b-roll",
+    "cards",
+    "clips",
+    "ejemplos",
+    "examples",
+    "overlay",
+    "references",
+    "referencias",
+    "refs"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.0,
+    "typical": 2.5,
+    "max": 6.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "mode",
+     "zone",
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "mode=space puts cards in the empty zone (zone auto|top|left|right); mode=push slides the video down under a panel; layer_x/layer_y/layer_scale move the cards"
+   },
+   "media": [
+    {
+     "key": "images",
+     "accepts": [
+      "@t",
+      "clip.mp4@t",
+      "image",
+      "folder"
+     ],
+     "format": "items separated by |",
+     "example": "@4.2|@9.8|@15.1"
+    }
+   ],
+   "example": {
+    "fx": "refs",
+    "start": 2.0,
+    "end": 4.5,
+    "params": {
+     "images": "@3.5|@8.2|@12.0"
+    }
+   }
+  },
+  {
+   "name": "counter",
+   "label": "Number Counter",
+   "category": "data",
+   "track": "text",
+   "desc": "a number counts up (or down) with a punch at the end: big, pill or rolling odometer digits",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "from",
+     "type": "text",
+     "default": "0",
+     "label": "From",
+     "role": "content",
+     "unit": "text",
+     "help": "From; default \"0\""
+    },
+    {
+     "key": "to",
+     "type": "text",
+     "default": "10K",
+     "label": "To",
+     "help": "To: the final number as shown: 250K, $1.2M, 97%, 4.8 (prefix / suffix are taken from it); default \"10K\"",
+     "role": "content",
+     "unit": "text"
+    },
+    {
+     "key": "prefix",
+     "type": "text",
+     "default": "",
+     "label": "Prefix",
+     "help": "Prefix: e.g. $ (taken from \"To\" when written there)",
+     "role": "content",
+     "unit": "text"
+    },
+    {
+     "key": "caption",
+     "type": "text",
+     "default": "",
+     "label": "Caption",
+     "role": "content",
+     "unit": "text",
+     "help": "Caption"
+    },
+    {
+     "key": "style",
+     "type": "enum",
+     "default": "big",
+     "label": "Style",
+     "options": [
+      "big",
+      "pill",
+      "roll"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Style; one of \"big\", \"pill\", \"roll\"; default \"big\""
+    },
+    {
+     "key": "font",
+     "type": "enum",
+     "default": "anton",
+     "label": "Font",
+     "options": [
+      "montb",
+      "anton",
+      "inter",
+      "archivo",
+      "serif",
+      "didone",
+      "hand",
+      "mono"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Font; one of \"montb\", \"anton\", \"inter\", \"archivo\", \"serif\", \"didone\", \"hand\", \"mono\"; default \"anton\""
+    },
+    {
+     "key": "size",
+     "type": "float",
+     "default": null,
+     "label": "Size",
+     "help": "Size: x frame width (default 0.24 big, 0.13 pill/roll); 0.04 to 0.4; default: chosen by the effect",
+     "min": 0.04,
+     "max": 0.4,
+     "step": 0.01,
+     "role": "style",
+     "unit": "fraction of the frame width"
+    },
+    {
+     "key": "color",
+     "type": "color",
+     "default": "#FFFFFF",
+     "label": "Colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFFFFF\""
+    },
+    {
+     "key": "accent",
+     "type": "color",
+     "default": "#FFD60A",
+     "label": "Accent",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Accent; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
+    },
+    {
+     "key": "count_for",
+     "type": "float",
+     "default": 0,
+     "label": "Count time (s)",
+     "help": "Count time (s): 0 = auto; 0 to 10; default 0",
+     "min": 0,
+     "max": 10,
+     "role": "style",
+     "unit": "s (duration)"
+    },
+    {
+     "key": "delay",
+     "type": "float",
+     "default": 0.15,
+     "label": "Delay (s)",
+     "min": 0,
+     "max": 3,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Delay (s); 0 to 3; default 0.15"
+    },
+    {
+     "key": "ease",
+     "type": "enum",
+     "default": "out",
+     "label": "Easing",
+     "options": [
+      "out",
+      "inout",
+      "linear"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Easing; one of \"out\", \"inout\", \"linear\"; default \"out\""
+    },
+    {
+     "key": "separator",
+     "type": "bool",
+     "default": true,
+     "label": "Thousands separator",
+     "role": "style",
+     "unit": "\"1\" / \"0\"",
+     "help": "Thousands separator; default \"1\" (\"1\" = on, \"0\" = off)"
+    },
+    {
+     "key": "panel",
+     "type": "bool",
+     "default": true,
+     "label": "Dark panel (roll)",
+     "role": "style",
+     "unit": "\"1\" / \"0\"",
+     "help": "Dark panel (roll); default \"1\" (\"1\" = on, \"0\" = off)"
+    },
+    {
+     "key": "behind",
+     "type": "bool",
+     "default": null,
+     "label": "Behind me",
+     "help": "Behind me: default: on for big, off otherwise; default: chosen by the effect",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "pos",
+     "type": "enum",
+     "default": "auto",
+     "label": "Position",
+     "options": [
+      "auto",
+      "above-head",
+      "top",
+      "middle",
+      "bottom",
+      "custom"
+     ],
+     "option_help": {
+      "auto": "the effect picks a free spot (above the head when there is room)",
+      "above-head": "centred above the head",
+      "top": "top of the frame",
+      "middle": "middle of the frame",
+      "bottom": "bottom of the frame",
+      "custom": "centre at x / y"
+     },
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Position; one of \"auto\", \"above-head\", \"top\", \"middle\", \"bottom\", \"custom\"; default \"auto\""
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (custom); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (custom); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "A number counts up (or down) with a punch at the end.",
+   "use_when": "any number said aloud: money, views, percentages, time saved",
+   "avoid_when": "numbers the user did not give",
+   "status": "recommended",
+   "intents": [
+    "cifra",
+    "contador",
+    "count up",
+    "counter",
+    "data",
+    "money",
+    "number",
+    "number counter",
+    "numero",
+    "stat",
+    "text"
+   ],
+   "depth": "mixed",
+   "duration": {
+    "min": 1.5,
+    "typical": 3.0,
+    "max": 5.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "pos",
+     "x",
+     "y"
+    ],
+    "how": "pos = auto | above-head | top | middle | bottom | custom (+ x / y); behind = behind the person"
+   },
+   "example": {
+    "fx": "counter",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "from": "0",
+     "to": "10K"
+    }
+   }
+  },
+  {
+   "name": "adjust",
+   "label": "Adjust",
+   "category": "grade",
+   "track": "grade",
+   "desc": "basic colour correction in one pass: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance",
+   "default_duration": 5.0,
+   "params": [
+    {
+     "key": "exposure",
+     "type": "float",
+     "default": 0.0,
+     "label": "Exposure (stops)",
+     "min": -3,
+     "max": 3,
+     "step": 0.05,
+     "role": "style",
+     "unit": "stops (EV)",
+     "help": "Exposure (stops); -3 to 3; default 0.0"
+    },
+    {
+     "key": "contrast",
+     "type": "float",
+     "default": 0.0,
+     "label": "Contrast",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Contrast; -1 to 1; default 0.0"
+    },
+    {
+     "key": "highlights",
+     "type": "float",
+     "default": 0.0,
+     "label": "Highlights",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Highlights; -1 to 1; default 0.0"
+    },
+    {
+     "key": "shadows",
+     "type": "float",
+     "default": 0.0,
+     "label": "Shadows",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Shadows; -1 to 1; default 0.0"
+    },
+    {
+     "key": "whites",
+     "type": "float",
+     "default": 0.0,
+     "label": "Whites",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Whites; -1 to 1; default 0.0"
+    },
+    {
+     "key": "blacks",
+     "type": "float",
+     "default": 0.0,
+     "label": "Blacks",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Blacks; -1 to 1; default 0.0"
+    },
+    {
+     "key": "temperature",
+     "type": "float",
+     "default": 0.0,
+     "label": "Temperature",
+     "min": -100,
+     "max": 100,
+     "step": 1,
+     "role": "style",
+     "unit": "-100..100 (cool / green .. warm / magenta)",
+     "help": "Temperature; -100 to 100; default 0.0"
+    },
+    {
+     "key": "tint",
+     "type": "float",
+     "default": 0.0,
+     "label": "Tint",
+     "min": -100,
+     "max": 100,
+     "step": 1,
+     "role": "style",
+     "unit": "-100..100 (cool / green .. warm / magenta)",
+     "help": "Tint; -100 to 100; default 0.0"
+    },
+    {
+     "key": "saturation",
+     "type": "float",
+     "default": 1.0,
+     "label": "Saturation",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Saturation; 0 to 2; default 1.0"
+    },
+    {
+     "key": "vibrance",
+     "type": "float",
+     "default": 0.0,
+     "label": "Vibrance",
+     "min": -1,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Vibrance; -1 to 1; default 0.0"
+    },
+    {
+     "key": "protect_skin",
+     "type": "float",
+     "default": 0.0,
+     "label": "Protect skin",
+     "help": "Protect skin: keep skin tones close to the original; 0 to 1; default 0.0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount"
+    },
+    {
+     "key": "mix",
+     "type": "float",
+     "default": 1.0,
+     "label": "Strength",
+     "help": "Strength: like the opacity of an adjustment layer; 0 to 1; default 1.0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "unit": "0-1 strength",
+     "role": "style"
+    },
+    {
+     "key": "mix_end",
+     "type": "float",
+     "default": null,
+     "label": "Strength at end",
+     "help": "Strength at end: optional: ramps from Strength at the start to this at the end; 0 to 1; default: chosen by the effect",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "unit": "0-1 strength",
+     "role": "style"
+    },
+    {
+     "key": "fade_in",
+     "type": "float",
+     "default": 0.0,
+     "label": "Fade in (s)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Fade in (s); 0 to 5; default 0.0"
+    },
+    {
+     "key": "fade_out",
+     "type": "float",
+     "default": 0.0,
+     "label": "Fade out (s)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Fade out (s); 0 to 5; default 0.0"
+    }
+   ],
+   "purpose": "Basic colour correction in one pass (exposure, contrast, highlights, shadows, temperature, saturation...).",
+   "use_when": "fixing a shot: too dark, too warm, flat",
+   "avoid_when": "",
+   "status": "ok",
+   "intents": [
+    "adjust",
+    "brightness",
+    "brillo",
+    "color correction",
+    "contrast",
+    "corregir color",
+    "exposure",
+    "grade"
+   ],
+   "depth": "full-frame",
+   "duration": {
+    "min": 1.0,
+    "typical": 5.0,
+    "max": 600.0
+   },
+   "position": {
+    "model": "full-frame",
+    "params": [],
+    "how": "covers or re-lays-out the whole frame; nothing to place"
+   },
+   "example": {
+    "fx": "adjust",
+    "start": 2.0,
+    "end": 7.0,
+    "params": {}
+   }
+  },
+  {
+   "name": "lut",
+   "label": "LUT",
+   "category": "grade",
+   "track": "grade",
+   "desc": "apply a .cube colour LUT (3-D trilinear or 1-D)",
+   "default_duration": 5.0,
+   "params": [
+    {
+     "key": "file",
+     "label": "LUT file",
+     "default": "",
+     "type": "media",
+     "help": "LUT file: a .cube LUT file (upload it as an asset first)",
+     "accept": [
+      ".cube"
+     ],
+     "role": "media",
+     "unit": "media items separated by |"
+    },
+    {
+     "key": "intensity",
+     "type": "float",
+     "default": 1.0,
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Intensity; 0 to 1; default 1.0"
+    },
+    {
+     "key": "mix",
+     "type": "float",
+     "default": 1.0,
+     "label": "Strength",
+     "help": "Strength: like the opacity of an adjustment layer; 0 to 1; default 1.0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "unit": "0-1 strength",
+     "role": "style"
+    },
+    {
+     "key": "mix_end",
+     "type": "float",
+     "default": null,
+     "label": "Strength at end",
+     "help": "Strength at end: optional: ramps from Strength at the start to this at the end; 0 to 1; default: chosen by the effect",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "unit": "0-1 strength",
+     "role": "style"
+    },
+    {
+     "key": "fade_in",
+     "type": "float",
+     "default": 0.0,
+     "label": "Fade in (s)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Fade in (s); 0 to 5; default 0.0"
+    },
+    {
+     "key": "fade_out",
+     "type": "float",
+     "default": 0.0,
+     "label": "Fade out (s)",
+     "min": 0,
+     "max": 5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Fade out (s); 0 to 5; default 0.0"
+    }
+   ],
+   "purpose": "Apply a .cube colour LUT.",
+   "use_when": "the user gives a LUT / a brand look",
+   "avoid_when": "",
+   "status": "ok",
+   "intents": [
+    "color grade",
+    "cube",
+    "grade",
+    "look",
+    "lut"
+   ],
+   "depth": "full-frame",
+   "duration": {
+    "min": 1.0,
+    "typical": 5.0,
+    "max": 600.0
+   },
+   "position": {
+    "model": "full-frame",
+    "params": [],
+    "how": "covers or re-lays-out the whole frame; nothing to place"
+   },
+   "media": [
+    {
+     "key": "file",
+     "accepts": [
+      ".cube"
+     ],
+     "format": "one item",
+     "example": "/abs/path/look.cube"
+    }
+   ],
+   "example": {
+    "fx": "lut",
+    "start": 2.0,
+    "end": 7.0,
+    "params": {
+     "file": "/abs/path/look.cube"
+    }
+   }
+  },
+  {
+   "name": "callout",
+   "label": "Callout",
+   "category": "motion",
+   "track": "overlay",
+   "desc": "a circle, arrow, box or corner brackets draw themselves around your face (or a point), with a label",
+   "default_duration": 2.5,
+   "params": [
+    {
+     "key": "shape",
+     "type": "enum",
+     "default": "circle",
+     "label": "Shape",
+     "options": [
+      "circle",
+      "arrow",
+      "underline",
+      "box",
+      "brackets"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Shape; one of \"circle\", \"arrow\", \"underline\", \"box\", \"brackets\"; default \"circle\""
+    },
+    {
+     "key": "style",
+     "type": "enum",
+     "default": "clean",
+     "label": "Style",
+     "help": "Style: marker = hand-drawn, variable-width line; one of \"clean\", \"marker\"; default \"clean\"",
+     "options": [
+      "clean",
+      "marker"
+     ],
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "text",
+     "type": "text",
+     "default": "this",
+     "label": "Label",
+     "role": "content",
+     "unit": "text",
+     "help": "Label; default \"this\""
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Target",
+     "options": [
+      "face",
+      "point"
+     ],
+     "help": "Target: what the move aims at; one of \"face\", \"point\"; default \"face\"",
+     "role": "position",
+     "option_help": {
+      "face": "around the tracked face",
+      "point": "around the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "size",
+     "type": "float",
+     "default": 1.0,
+     "label": "Size",
+     "min": 0.4,
+     "max": 3,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Size; 0.4 to 3; default 1.0"
+    },
+    {
+     "key": "color",
+     "type": "color",
+     "default": "#FFD60A",
+     "label": "Colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
+    },
+    {
+     "key": "width",
+     "type": "float",
+     "default": 9,
+     "label": "Line width (px at 1080)",
+     "min": 2,
+     "max": 30,
+     "step": 1,
+     "role": "style",
+     "unit": "px at 1080 wide (scales with the frame)",
+     "help": "Line width (px at 1080); 2 to 30; default 9"
+    },
+    {
+     "key": "label_side",
+     "type": "enum",
+     "default": "auto",
+     "label": "Label side",
+     "options": [
+      "auto",
+      "left",
+      "right",
+      "top"
+     ],
+     "role": "position",
+     "help": "Label side: where the label goes; auto picks empty space (labels must never sit behind the person); one of \"auto\", \"left\", \"right\", \"top\"; default \"auto\"",
+     "unit": "one of the options"
+    },
+    {
+     "key": "arrow",
+     "type": "bool",
+     "default": null,
+     "label": "Arrow to label",
+     "help": "Arrow to label: default: on for circle; default: chosen by the effect",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    }
+   ],
+   "presets": [
+    {
+     "id": "shapes-circle-clean",
+     "label": "Circle clean",
+     "group": "Shapes",
+     "params": {
+      "shape": "circle",
+      "style": "clean"
+     }
+    },
+    {
+     "id": "shapes-circle-marker",
+     "label": "Circle marker",
+     "group": "Shapes",
+     "params": {
+      "shape": "circle",
+      "style": "marker"
+     }
+    },
+    {
+     "id": "shapes-arrow-clean",
+     "label": "Arrow clean",
+     "group": "Shapes",
+     "params": {
+      "shape": "arrow",
+      "style": "clean"
+     }
+    },
+    {
+     "id": "shapes-arrow-marker",
+     "label": "Arrow marker",
+     "group": "Shapes",
+     "params": {
+      "shape": "arrow",
+      "style": "marker"
+     }
+    },
+    {
+     "id": "shapes-underline-clean",
+     "label": "Underline clean",
+     "group": "Shapes",
+     "params": {
+      "shape": "underline",
+      "style": "clean"
+     }
+    },
+    {
+     "id": "shapes-underline-marker",
+     "label": "Underline marker",
+     "group": "Shapes",
+     "params": {
+      "shape": "underline",
+      "style": "marker"
+     }
+    },
+    {
+     "id": "shapes-box-clean",
+     "label": "Box clean",
+     "group": "Shapes",
+     "params": {
+      "shape": "box",
+      "style": "clean"
+     }
+    },
+    {
+     "id": "shapes-box-marker",
+     "label": "Box marker",
+     "group": "Shapes",
+     "params": {
+      "shape": "box",
+      "style": "marker"
+     }
+    },
+    {
+     "id": "shapes-brackets-clean",
+     "label": "Brackets clean",
+     "group": "Shapes",
+     "params": {
+      "shape": "brackets",
+      "style": "clean"
+     }
+    },
+    {
+     "id": "shapes-brackets-marker",
+     "label": "Brackets marker",
+     "group": "Shapes",
+     "params": {
+      "shape": "brackets",
+      "style": "marker"
+     }
+    },
+    {
+     "id": "colours-yellow",
+     "label": "Yellow",
+     "group": "Colours",
+     "params": {
+      "color": "#FFD60A"
+     }
+    },
+    {
+     "id": "colours-orange",
+     "label": "Orange",
+     "group": "Colours",
+     "params": {
+      "color": "#FF7A3D"
+     }
+    },
+    {
+     "id": "colours-sky",
+     "label": "Sky",
+     "group": "Colours",
+     "params": {
+      "color": "#38BDF8"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "color": "#34D399"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "color": "#FB7185"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "color": "#A78BFA"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "color": "#A3E635"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "color": "#F5B301"
+     }
+    },
+    {
+     "id": "colours-red",
+     "label": "Red",
+     "group": "Colours",
+     "params": {
+      "color": "#FF4D4D"
+     }
+    },
+    {
+     "id": "colours-white",
+     "label": "White",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF"
+     }
+    },
+    {
+     "id": "styles-thin-line",
+     "label": "Thin line",
+     "group": "Styles",
+     "params": {
+      "width": 5
+     }
+    },
+    {
+     "id": "styles-regular-line",
+     "label": "Regular line",
+     "group": "Styles",
+     "params": {
+      "width": 9
+     }
+    },
+    {
+     "id": "styles-heavy-line",
+     "label": "Heavy line",
+     "group": "Styles",
+     "params": {
+      "width": 16
+     }
+    }
+   ],
+   "purpose": "A circle, arrow, box or brackets draw around the face (or a point) with a label.",
+   "use_when": "pointing at the speaker or a detail with a short label",
+   "avoid_when": "labels behind the person (keep them in empty space)",
+   "status": "recommended",
+   "intents": [
+    "arrow",
+    "callout",
+    "circle",
+    "circulo",
+    "flecha",
+    "highlight",
+    "label",
+    "marcar",
+    "motion",
+    "overlay"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 1.5,
+    "typical": 2.5,
+    "max": 4.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "target",
+     "x",
+     "y",
+     "label_side"
+    ],
+    "how": "target = face | point (+ x / y); label_side = auto | left | right | top"
+   },
+   "example": {
+    "fx": "callout",
+    "start": 2.0,
+    "end": 4.5,
+    "params": {
+     "text": "this"
+    }
+   }
+  },
+  {
+   "name": "apple-toggles",
+   "label": "Settings Toggles",
+   "category": "social",
+   "track": "overlay",
+   "desc": "a phone settings card flips its switches on, one line at a time",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "text",
+     "label": "Rows",
+     "default": "One clip|Pick the effects|Zero editing apps",
+     "type": "text",
+     "multiline": true,
+     "help": "Rows: lines separated by |; default \"One clip|Pick the effects|Zero editing apps\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "pos",
+     "label": "Position",
+     "default": "above",
+     "type": "enum",
+     "options": [
+      "above",
+      "below"
+     ],
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Position; one of \"above\", \"below\"; default \"above\""
+    },
+    {
+     "key": "zoom",
+     "label": "Push-in",
+     "default": 1.12,
+     "type": "float",
+     "min": 1,
+     "max": 1.5,
+     "role": "style",
+     "unit": "scale factor (1 = no zoom)",
+     "help": "Push-in; 1 to 1.5; default 1.12"
+    },
+    {
+     "key": "ticks",
+     "label": "Ticks",
+     "default": "",
+     "type": "text",
+     "help": "Ticks: when each switch flips, seconds FROM THE CLIP START separated by | (one per row)",
+     "step": 0.01,
+     "unit": "s from the clip start, list",
+     "relative": true,
+     "role": "timing"
+    },
+    {
+     "key": "color",
+     "label": "On colour",
+     "default": "#34C759",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "On colour; #RRGGBB or #RRGGBBAA (alpha); default \"#34C759\""
+    },
+    {
+     "key": "overlap",
+     "label": "Tuck behind head",
+     "default": 0.08,
+     "type": "float",
+     "min": -0.5,
+     "max": 1,
+     "role": "style",
+     "unit": "-1..1 amount",
+     "help": "Tuck behind head; -0.5 to 1; default 0.08"
+    }
+   ],
+   "purpose": "A phone settings card flips its switches on, one line at a time.",
+   "use_when": "turning things \"on\": features, habits, settings",
+   "avoid_when": "",
+   "status": "ok",
+   "intents": [
+    "apple toggles",
+    "interruptores",
+    "on off",
+    "overlay",
+    "settings",
+    "settings toggles",
+    "social",
+    "switches",
+    "toggles"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 6.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "pos"
+    ],
+    "how": "placed by its position params: pos"
+   },
+   "example": {
+    "fx": "apple-toggles",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "text": "One clip|Pick the effects|Zero editing apps"
+    }
+   }
+  },
+  {
+   "name": "comment-box",
+   "label": "Comment Box",
+   "category": "social",
+   "track": "overlay",
+   "desc": "a comments sheet above your head types your word, posts it, gets a heart and your reply",
+   "default_duration": 3.5,
+   "params": [
+    {
+     "key": "look",
+     "label": "Look",
+     "default": "",
+     "type": "enum",
+     "options": [
+      "",
+      "bar"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Look; one of \"\", \"bar\""
+    },
+    {
+     "key": "text",
+     "type": "text",
+     "default": "EFFECTS",
+     "label": "Comment",
+     "help": "Comment: the comment that gets typed (the viewer's word or question); default \"EFFECTS\"",
+     "role": "content",
+     "unit": "text"
+    },
+    {
+     "key": "handle",
+     "type": "text",
+     "default": "yourhandle",
+     "label": "Handle",
+     "help": "Handle: user name shown on the comment, without @; default \"yourhandle\"",
+     "role": "content",
+     "unit": "text"
+    },
+    {
+     "key": "reply",
+     "type": "text",
+     "default": "Sent you the pack",
+     "label": "Reply",
+     "role": "content",
+     "unit": "text",
+     "help": "Reply; default \"Sent you the pack\""
+    },
+    {
+     "key": "chip",
+     "type": "text",
+     "default": "22 effects",
+     "label": "Chip",
+     "role": "content",
+     "unit": "text",
+     "help": "Chip; default \"22 effects\""
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "presets": [
+    {
+     "id": "styles-comments-sheet",
+     "label": "Comments sheet",
+     "group": "Styles",
+     "params": {
+      "look": ""
+     }
+    },
+    {
+     "id": "styles-comment-bar",
+     "label": "Comment bar",
+     "group": "Styles",
+     "params": {
+      "look": "bar"
+     }
+    }
+   ],
+   "purpose": "A comments sheet above the head types a comment, posts it, gets a heart and a reply.",
+   "use_when": "answering a viewer comment; \"comment X to get Y\" calls to action",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "comentario",
+    "comment",
+    "comment box",
+    "cta",
+    "overlay",
+    "reply",
+    "responder",
+    "social",
+    "viewer"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.5,
+    "typical": 3.5,
+    "max": 6.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "placed automatically around the tracked face; move it with layer_x / layer_y (fractions of the frame) and resize with layer_scale"
+   },
+   "example": {
+    "fx": "comment-box",
+    "start": 2.0,
+    "end": 5.5,
+    "params": {
+     "text": "EFFECTS",
+     "handle": "yourhandle",
+     "reply": "Sent you the pack",
+     "chip": "22 effects"
+    }
+   }
+  },
+  {
+   "name": "messages",
+   "label": "Messages",
+   "category": "social",
+   "track": "overlay",
+   "desc": "message notifications pop in one after another, creamy glass with a soft glow, stacking up",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "text",
+     "label": "Messages",
+     "default": "how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS",
+     "type": "text",
+     "multiline": true,
+     "help": "Messages: one message per item, separated by | (keep each under ~40 characters, at most 5); default \"how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "title",
+     "label": "App name",
+     "default": "Messages",
+     "type": "text",
+     "multiline": true,
+     "help": "App name: lines separated by |; default \"Messages\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "y",
+     "label": "Bottom of stack",
+     "default": 0.61,
+     "type": "float",
+     "min": 0.2,
+     "max": 0.98,
+     "role": "position",
+     "help": "Bottom of stack: where the bottom of the message stack sits (fraction of the frame height); 0.2 to 0.98; default 0.61",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)"
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "presets": [
+    {
+     "id": "layout-high-stack",
+     "label": "High stack",
+     "group": "Layout",
+     "params": {
+      "y": 0.42
+     }
+    },
+    {
+     "id": "layout-middle-stack",
+     "label": "Middle stack",
+     "group": "Layout",
+     "params": {
+      "y": 0.61
+     }
+    },
+    {
+     "id": "layout-low-stack",
+     "label": "Low stack",
+     "group": "Layout",
+     "params": {
+      "y": 0.8
+     }
+    },
+    {
+     "id": "labels-messages",
+     "label": "Messages",
+     "group": "Labels",
+     "params": {
+      "title": "Messages"
+     }
+    },
+    {
+     "id": "labels-inbox",
+     "label": "Inbox",
+     "group": "Labels",
+     "params": {
+      "title": "Inbox"
+     }
+    },
+    {
+     "id": "labels-dms",
+     "label": "DMs",
+     "group": "Labels",
+     "params": {
+      "title": "DMs"
+     }
+    },
+    {
+     "id": "labels-replies",
+     "label": "Replies",
+     "group": "Labels",
+     "params": {
+      "title": "Replies"
+     }
+    },
+    {
+     "id": "labels-chat",
+     "label": "Chat",
+     "group": "Labels",
+     "params": {
+      "title": "Chat"
+     }
+    }
+   ],
+   "purpose": "Message notifications pop in one after another, stacking up.",
+   "use_when": "what people say / ask; DMs; showing several comments",
+   "avoid_when": "more than 5 messages",
+   "status": "recommended",
+   "intents": [
+    "chat",
+    "comentarios",
+    "comments",
+    "dms",
+    "mensajes",
+    "messages",
+    "notificaciones",
+    "notifications",
+    "overlay",
+    "social"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 6.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "y",
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "y = where the bottom of the stack sits (fraction of the frame height); layer_x/layer_y/layer_scale move the stack"
+   },
+   "example": {
+    "fx": "messages",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "text": "how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS",
+     "title": "Messages"
+    }
+   }
+  },
+  {
+   "name": "sticker",
+   "label": "Hand-drawn Sticker",
+   "category": "social",
+   "track": "overlay",
+   "desc": "a hand-drawn doodle or illustration (check, arrow, star, hard hat, calendar, warning...) draws itself on next to you",
+   "default_duration": 2.0,
+   "params": [
+    {
+     "key": "color",
+     "label": "Colour",
+     "default": null,
+     "type": "color",
+     "alpha": true,
+     "help": "Colour: line doodles: the marker colour; illustrations: the main fill; #RRGGBB or #RRGGBBAA (alpha); default: chosen by the effect",
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA"
+    },
+    {
+     "key": "icon",
+     "type": "enum",
+     "default": "star",
+     "label": "Drawing",
+     "options": [
+      "check",
+      "cross",
+      "arrow",
+      "circle",
+      "underline",
+      "scribble",
+      "pow",
+      "star",
+      "sparkle",
+      "heart",
+      "bubble",
+      "hardhat",
+      "calendar",
+      "clock",
+      "coin",
+      "cash",
+      "warning",
+      "tools",
+      "bulb",
+      "question"
+     ],
+     "help": "Drawing: which drawing: line doodles (check, cross, arrow, circle, underline, scribble) or illustrations (pow, star, sparkle, heart, bubble, hardhat, calendar, clock, coin, cash, warning, tools, bulb, question); one of \"check\", \"cross\", \"arrow\", \"circle\", \"underline\", \"scribble\", \"pow\", \"star\", \"sparkle\", \"heart\", \"bubble\", \"hardhat\", \"calendar\", \"clock\", \"coin\", \"cash\", \"warning\", \"tools\", \"bulb\", \"question\"; default \"star\"",
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "anim",
+     "type": "enum",
+     "default": "draw",
+     "label": "Animation",
+     "help": "Animation: draw = the lines draw themselves on, then the colour fills in; one of \"draw\", \"pop\", \"bounce\", \"float\", \"wiggle\", \"burst\"; default \"draw\"",
+     "options": [
+      "draw",
+      "pop",
+      "bounce",
+      "float",
+      "wiggle",
+      "burst"
+     ],
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "draw_time",
+     "type": "float",
+     "default": 0.55,
+     "label": "Draw time (s)",
+     "min": 0.1,
+     "max": 3,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Draw time (s); 0.1 to 3; default 0.55"
+    },
+    {
+     "key": "text",
+     "type": "text",
+     "default": "",
+     "label": "Text",
+     "help": "Text: words in the speech bubble / day on the calendar",
+     "role": "content",
+     "unit": "text"
+    },
+    {
+     "key": "size",
+     "type": "float",
+     "default": 0.2,
+     "label": "Size",
+     "help": "Size: x frame width; 0.05 to 0.6; default 0.2",
+     "min": 0.05,
+     "max": 0.6,
+     "step": 0.01,
+     "role": "style",
+     "unit": "fraction of the frame width"
+    },
+    {
+     "key": "angle",
+     "type": "float",
+     "default": -6,
+     "label": "Angle",
+     "min": -45,
+     "max": 45,
+     "role": "style",
+     "unit": "degrees",
+     "help": "Angle; -45 to 45; default -6"
+    },
+    {
+     "key": "anchor",
+     "type": "enum",
+     "default": "face-right",
+     "label": "Position",
+     "options": [
+      "face-right",
+      "face-left",
+      "above-head",
+      "top-left",
+      "top-right",
+      "bottom-left",
+      "bottom-right",
+      "center",
+      "custom"
+     ],
+     "option_help": {
+      "face-right": "right of the face",
+      "face-left": "left of the face",
+      "above-head": "above the head",
+      "top-left": "top-left corner",
+      "top-right": "top-right corner",
+      "bottom-left": "bottom-left corner",
+      "bottom-right": "bottom-right corner",
+      "center": "frame centre",
+      "custom": "centre at x / y"
+     },
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Position; one of \"face-right\", \"face-left\", \"above-head\", \"top-left\", \"top-right\", \"bottom-left\", \"bottom-right\", \"center\", \"custom\"; default \"face-right\""
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (custom); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (custom); 0 to 1; default 0.5"
+    },
+    {
+     "key": "outline",
+     "type": "bool",
+     "default": null,
+     "label": "White rim",
+     "help": "White rim: default: on for illustrations, off for line doodles; default: chosen by the effect",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "behind",
+     "type": "bool",
+     "default": false,
+     "label": "Behind me",
+     "role": "style",
+     "unit": "\"1\" / \"0\"",
+     "help": "Behind me; default \"0\" (\"1\" = on, \"0\" = off)"
+    },
+    {
+     "key": "boil",
+     "type": "bool",
+     "default": false,
+     "label": "Boil",
+     "help": "Boil: the line redraws itself a few times a second, like hand-drawn animation; default \"0\" (\"1\" = on, \"0\" = off)",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "count",
+     "type": "int",
+     "default": 9,
+     "label": "Count (burst)",
+     "min": 1,
+     "max": 40,
+     "role": "style",
+     "unit": "count",
+     "help": "Count (burst); 1 to 40; default 9"
+    },
+    {
+     "key": "seed",
+     "type": "int",
+     "default": 3,
+     "label": "Seed (burst)",
+     "min": 0,
+     "max": 9999,
+     "help": "Seed (burst): random seed: the same number gives the same pattern, change it for a variation; 0 to 9999; default 3",
+     "unit": "integer",
+     "role": "style"
+    }
+   ],
+   "presets": [
+    {
+     "id": "looks-check-draw-on",
+     "label": "Check / Draw on",
+     "group": "Looks",
+     "params": {
+      "icon": "check",
+      "anim": "draw",
+      "boil": "0",
+      "color": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-cross-pop",
+     "label": "Cross / Pop",
+     "group": "Looks",
+     "params": {
+      "icon": "cross",
+      "anim": "pop",
+      "boil": "0",
+      "color": "#FF7A3D"
+     }
+    },
+    {
+     "id": "looks-arrow-bounce",
+     "label": "Arrow / Bounce",
+     "group": "Looks",
+     "params": {
+      "icon": "arrow",
+      "anim": "bounce",
+      "boil": "0",
+      "color": "#38BDF8"
+     }
+    },
+    {
+     "id": "looks-circle-float",
+     "label": "Circle / Float",
+     "group": "Looks",
+     "params": {
+      "icon": "circle",
+      "anim": "float",
+      "boil": "0",
+      "color": "#34D399"
+     }
+    },
+    {
+     "id": "looks-underline-wiggle",
+     "label": "Underline / Wiggle",
+     "group": "Looks",
+     "params": {
+      "icon": "underline",
+      "anim": "wiggle",
+      "boil": "0",
+      "color": "#FB7185"
+     }
+    },
+    {
+     "id": "looks-scribble-burst",
+     "label": "Scribble / Burst",
+     "group": "Looks",
+     "params": {
+      "icon": "scribble",
+      "anim": "burst",
+      "boil": "0",
+      "color": "#A78BFA"
+     }
+    },
+    {
+     "id": "looks-pow-draw-on",
+     "label": "Pow / Draw on",
+     "group": "Looks",
+     "params": {
+      "icon": "pow",
+      "anim": "draw",
+      "boil": "0",
+      "color": "#A3E635"
+     }
+    },
+    {
+     "id": "looks-star-pop",
+     "label": "Star / Pop",
+     "group": "Looks",
+     "params": {
+      "icon": "star",
+      "anim": "pop",
+      "boil": "0",
+      "color": "#F5B301"
+     }
+    },
+    {
+     "id": "looks-sparkle-bounce",
+     "label": "Sparkle / Bounce",
+     "group": "Looks",
+     "params": {
+      "icon": "sparkle",
+      "anim": "bounce",
+      "boil": "0",
+      "color": "#FF4D4D"
+     }
+    },
+    {
+     "id": "looks-heart-float",
+     "label": "Heart / Float",
+     "group": "Looks",
+     "params": {
+      "icon": "heart",
+      "anim": "float",
+      "boil": "0",
+      "color": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-speech-bubble-wiggle",
+     "label": "Speech bubble / Wiggle",
+     "group": "Looks",
+     "params": {
+      "icon": "bubble",
+      "anim": "wiggle",
+      "boil": "0",
+      "color": "#FF7A3D"
+     }
+    },
+    {
+     "id": "looks-hard-hat-burst",
+     "label": "Hard hat / Burst",
+     "group": "Looks",
+     "params": {
+      "icon": "hardhat",
+      "anim": "burst",
+      "boil": "0",
+      "color": "#38BDF8"
+     }
+    },
+    {
+     "id": "looks-calendar-draw-on",
+     "label": "Calendar / Draw on",
+     "group": "Looks",
+     "params": {
+      "icon": "calendar",
+      "anim": "draw",
+      "boil": "0",
+      "color": "#34D399"
+     }
+    },
+    {
+     "id": "looks-clock-pop",
+     "label": "Clock / Pop",
+     "group": "Looks",
+     "params": {
+      "icon": "clock",
+      "anim": "pop",
+      "boil": "0",
+      "color": "#FB7185"
+     }
+    },
+    {
+     "id": "looks-coin-bounce",
+     "label": "Coin / Bounce",
+     "group": "Looks",
+     "params": {
+      "icon": "coin",
+      "anim": "bounce",
+      "boil": "0",
+      "color": "#A78BFA"
+     }
+    },
+    {
+     "id": "looks-cash-float",
+     "label": "Cash / Float",
+     "group": "Looks",
+     "params": {
+      "icon": "cash",
+      "anim": "float",
+      "boil": "0",
+      "color": "#A3E635"
+     }
+    },
+    {
+     "id": "looks-warning-wiggle",
+     "label": "Warning / Wiggle",
+     "group": "Looks",
+     "params": {
+      "icon": "warning",
+      "anim": "wiggle",
+      "boil": "0",
+      "color": "#F5B301"
+     }
+    },
+    {
+     "id": "looks-tools-burst",
+     "label": "Tools / Burst",
+     "group": "Looks",
+     "params": {
+      "icon": "tools",
+      "anim": "burst",
+      "boil": "0",
+      "color": "#FF4D4D"
+     }
+    },
+    {
+     "id": "looks-idea-bulb-draw-on",
+     "label": "Idea bulb / Draw on",
+     "group": "Looks",
+     "params": {
+      "icon": "bulb",
+      "anim": "draw",
+      "boil": "0",
+      "color": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-question-pop",
+     "label": "Question / Pop",
+     "group": "Looks",
+     "params": {
+      "icon": "question",
+      "anim": "pop",
+      "boil": "0",
+      "color": "#FF7A3D"
+     }
+    },
+    {
+     "id": "drawings-check",
+     "label": "Check",
+     "group": "Drawings",
+     "params": {
+      "icon": "check"
+     }
+    },
+    {
+     "id": "drawings-cross",
+     "label": "Cross",
+     "group": "Drawings",
+     "params": {
+      "icon": "cross"
+     }
+    },
+    {
+     "id": "drawings-arrow",
+     "label": "Arrow",
+     "group": "Drawings",
+     "params": {
+      "icon": "arrow"
+     }
+    },
+    {
+     "id": "drawings-circle",
+     "label": "Circle",
+     "group": "Drawings",
+     "params": {
+      "icon": "circle"
+     }
+    },
+    {
+     "id": "drawings-underline",
+     "label": "Underline",
+     "group": "Drawings",
+     "params": {
+      "icon": "underline"
+     }
+    },
+    {
+     "id": "drawings-scribble",
+     "label": "Scribble",
+     "group": "Drawings",
+     "params": {
+      "icon": "scribble"
+     }
+    },
+    {
+     "id": "drawings-pow",
+     "label": "Pow",
+     "group": "Drawings",
+     "params": {
+      "icon": "pow"
+     }
+    },
+    {
+     "id": "drawings-star",
+     "label": "Star",
+     "group": "Drawings",
+     "params": {
+      "icon": "star"
+     }
+    },
+    {
+     "id": "drawings-sparkle",
+     "label": "Sparkle",
+     "group": "Drawings",
+     "params": {
+      "icon": "sparkle"
+     }
+    },
+    {
+     "id": "drawings-heart",
+     "label": "Heart",
+     "group": "Drawings",
+     "params": {
+      "icon": "heart"
+     }
+    },
+    {
+     "id": "drawings-speech-bubble",
+     "label": "Speech bubble",
+     "group": "Drawings",
+     "params": {
+      "icon": "bubble"
+     }
+    },
+    {
+     "id": "drawings-hard-hat",
+     "label": "Hard hat",
+     "group": "Drawings",
+     "params": {
+      "icon": "hardhat"
+     }
+    },
+    {
+     "id": "drawings-calendar",
+     "label": "Calendar",
+     "group": "Drawings",
+     "params": {
+      "icon": "calendar"
+     }
+    },
+    {
+     "id": "drawings-clock",
+     "label": "Clock",
+     "group": "Drawings",
+     "params": {
+      "icon": "clock"
+     }
+    },
+    {
+     "id": "drawings-coin",
+     "label": "Coin",
+     "group": "Drawings",
+     "params": {
+      "icon": "coin"
+     }
+    },
+    {
+     "id": "drawings-cash",
+     "label": "Cash",
+     "group": "Drawings",
+     "params": {
+      "icon": "cash"
+     }
+    },
+    {
+     "id": "drawings-warning",
+     "label": "Warning",
+     "group": "Drawings",
+     "params": {
+      "icon": "warning"
+     }
+    },
+    {
+     "id": "drawings-tools",
+     "label": "Tools",
+     "group": "Drawings",
+     "params": {
+      "icon": "tools"
+     }
+    },
+    {
+     "id": "drawings-idea-bulb",
+     "label": "Idea bulb",
+     "group": "Drawings",
+     "params": {
+      "icon": "bulb"
+     }
+    },
+    {
+     "id": "drawings-question",
+     "label": "Question",
+     "group": "Drawings",
+     "params": {
+      "icon": "question"
+     }
+    },
+    {
+     "id": "animations-draw-on",
+     "label": "Draw on",
+     "group": "Animations",
+     "params": {
+      "anim": "draw",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-pop",
+     "label": "Pop",
+     "group": "Animations",
+     "params": {
+      "anim": "pop",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-bounce",
+     "label": "Bounce",
+     "group": "Animations",
+     "params": {
+      "anim": "bounce",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-float",
+     "label": "Float",
+     "group": "Animations",
+     "params": {
+      "anim": "float",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-wiggle",
+     "label": "Wiggle",
+     "group": "Animations",
+     "params": {
+      "anim": "wiggle",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-burst",
+     "label": "Burst",
+     "group": "Animations",
+     "params": {
+      "anim": "burst",
+      "boil": "0"
+     }
+    },
+    {
+     "id": "animations-hand-drawn-boil",
+     "label": "Hand-drawn boil",
+     "group": "Animations",
+     "params": {
+      "anim": "draw",
+      "boil": "1"
+     }
+    },
+    {
+     "id": "colours-original",
+     "label": "Original",
+     "group": "Colours",
+     "params": {
+      "color": null
+     }
+    },
+    {
+     "id": "colours-yellow",
+     "label": "Yellow",
+     "group": "Colours",
+     "params": {
+      "color": "#FFD60A"
+     }
+    },
+    {
+     "id": "colours-orange",
+     "label": "Orange",
+     "group": "Colours",
+     "params": {
+      "color": "#FF7A3D"
+     }
+    },
+    {
+     "id": "colours-sky",
+     "label": "Sky",
+     "group": "Colours",
+     "params": {
+      "color": "#38BDF8"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "color": "#34D399"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "color": "#FB7185"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "color": "#A78BFA"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "color": "#A3E635"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "color": "#F5B301"
+     }
+    },
+    {
+     "id": "colours-red",
+     "label": "Red",
+     "group": "Colours",
+     "params": {
+      "color": "#FF4D4D"
+     }
+    },
+    {
+     "id": "colours-white",
+     "label": "White",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF"
+     }
+    }
+   ],
+   "purpose": "A hand-drawn doodle or illustration (check, arrow, star, warning...) draws itself on next to the person.",
+   "use_when": "a small accent on a word: check, warning, idea, money, time",
+   "avoid_when": "over the face; behind the person",
+   "status": "recommended",
+   "intents": [
+    "arrow",
+    "check",
+    "dibujo",
+    "doodle",
+    "drawing",
+    "hand-drawn sticker",
+    "icon",
+    "icono",
+    "overlay",
+    "social",
+    "star",
+    "sticker"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 1.0,
+    "typical": 2.0,
+    "max": 4.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "anchor",
+     "x",
+     "y"
+    ],
+    "how": "anchor = face-right | face-left | above-head | corners | center | custom (+ x / y); size, angle"
+   },
+   "example": {
+    "fx": "sticker",
+    "start": 2.0,
+    "end": 4.0,
+    "params": {}
+   }
+  },
+  {
+   "name": "the-bill",
+   "label": "The Bill",
+   "category": "social",
+   "track": "overlay",
+   "desc": "prints every instruction like a ticket, into the wall above your head",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "text",
+     "label": "Lines",
+     "default": "ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take",
+     "type": "text",
+     "multiline": true,
+     "help": "Lines: lines separated by |; default \"ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    }
+   ],
+   "purpose": "Prints instructions like a receipt into the wall above the head.",
+   "use_when": "only when the user asks for a receipt by name",
+   "avoid_when": "always otherwise: rejected, it never fit the context",
+   "status": "rejected",
+   "instead": [
+    "todo",
+    "checklist",
+    "messages"
+   ],
+   "intents": [
+    "bill",
+    "overlay",
+    "receipt",
+    "recibo",
+    "social",
+    "the bill",
+    "ticket"
+   ],
+   "depth": "behind",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 4.0
+   },
+   "position": {
+    "model": "auto",
+    "params": [],
+    "how": "placed automatically from the tracked face; no position params"
+   },
+   "example": {
+    "fx": "the-bill",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "text": "ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take"
+    }
+   }
+  },
+  {
+   "name": "todo",
+   "label": "To-Do",
+   "category": "social",
+   "track": "overlay",
+   "desc": "a checklist card beside your head that ticks off as you talk",
+   "default_duration": 3.5,
+   "params": [
+    {
+     "key": "text",
+     "label": "Items",
+     "default": "record the clip|cut the dead air|post it",
+     "type": "text",
+     "multiline": true,
+     "help": "Items: lines separated by |; default \"record the clip|cut the dead air|post it\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "ticks",
+     "label": "Ticks",
+     "default": "",
+     "type": "time",
+     "help": "Ticks: absolute edit times when each item gets ticked, separated by | (one per item; use the word times where each step is said)",
+     "multiple": true,
+     "step": 0.01,
+     "role": "timing",
+     "unit": "s (edit time) list"
+    },
+    {
+     "key": "title",
+     "label": "Title",
+     "default": "TO DO",
+     "type": "text",
+     "multiline": true,
+     "help": "Title: lines separated by |; default \"TO DO\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "purpose": "A checklist card beside the head that ticks items off as they are said.",
+   "use_when": "a list of steps said aloud: tick each one on its word",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "checklist",
+    "list",
+    "lista",
+    "overlay",
+    "pasos",
+    "social",
+    "steps",
+    "tick",
+    "to-do",
+    "todo"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.5,
+    "typical": 3.5,
+    "max": 8.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "placed automatically around the tracked face; move it with layer_x / layer_y (fractions of the frame) and resize with layer_scale"
+   },
+   "example": {
+    "fx": "todo",
+    "start": 2.0,
+    "end": 5.5,
+    "params": {
+     "text": "record the clip|cut the dead air|post it",
+     "title": "TO DO"
+    }
+   }
+  },
+  {
+   "name": "kinetic",
+   "label": "Kinetic Text",
+   "category": "text",
+   "track": "text",
+   "desc": "big words slam in behind the person, one line per spoken beat, tucked behind the head",
+   "default_duration": 2.5,
+   "params": [
+    {
+     "key": "text",
+     "label": "Text",
+     "default": "BIG|IDEA",
+     "type": "text",
+     "multiline": true,
+     "help": "Text: one line per spoken beat, separated by | (2-4 lines of 1-2 words; the last line uses the accent colour); default \"BIG|IDEA\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "times",
+     "label": "Times",
+     "default": "",
+     "type": "time",
+     "help": "Times: when each line lands (edit-time seconds separated by |)",
+     "multiple": true,
+     "step": 0.01,
+     "unit": "s (edit time) list",
+     "role": "timing"
+    },
+    {
+     "key": "font",
+     "label": "Font",
+     "default": "anton",
+     "type": "enum",
+     "options": [
+      "bold",
+      "anton",
+      "serif",
+      "ui",
+      "uib",
+      "mont",
+      "montb",
+      "didone",
+      "didoneb",
+      "hand",
+      "mono"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Font; one of \"bold\", \"anton\", \"serif\", \"ui\", \"uib\", \"mont\", \"montb\", \"didone\", \"didoneb\", \"hand\", \"mono\"; default \"anton\""
+    },
+    {
+     "key": "color",
+     "label": "Colour",
+     "default": "#FFFAF0",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFFAF0\""
+    },
+    {
+     "key": "accent",
+     "label": "Last line",
+     "default": "#FFD60A",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Last line; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
+    },
+    {
+     "key": "overlap",
+     "label": "Tuck behind head",
+     "default": 0.45,
+     "type": "float",
+     "help": "Tuck behind head: how far the block tucks behind the head (x face width; 0 = sits above the head); 0 to 1.5; default 0.45",
+     "min": 0,
+     "max": 1.5,
+     "unit": "x face width",
+     "role": "style"
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "presets": [
+    {
+     "id": "looks-condensed-classic",
+     "label": "Condensed / Classic",
+     "group": "Looks",
+     "params": {
+      "font": "anton",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-condensed-lime",
+     "label": "Condensed / Lime",
+     "group": "Looks",
+     "params": {
+      "font": "anton",
+      "color": "#FFFFFF",
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "looks-geometric-sunset",
+     "label": "Geometric / Sunset",
+     "group": "Looks",
+     "params": {
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "looks-geometric-gold",
+     "label": "Geometric / Gold",
+     "group": "Looks",
+     "params": {
+      "font": "montb",
+      "color": "#FFF4D6",
+      "accent": "#F5B301"
+     }
+    },
+    {
+     "id": "looks-fashion-bold-ocean",
+     "label": "Fashion Bold / Ocean",
+     "group": "Looks",
+     "params": {
+      "font": "didoneb",
+      "color": "#FFFFFF",
+      "accent": "#38BDF8"
+     }
+    },
+    {
+     "id": "looks-fashion-bold-cobalt",
+     "label": "Fashion Bold / Cobalt",
+     "group": "Looks",
+     "params": {
+      "font": "didoneb",
+      "color": "#FFFFFF",
+      "accent": "#2563EB"
+     }
+    },
+    {
+     "id": "looks-grotesque-mint",
+     "label": "Grotesque / Mint",
+     "group": "Looks",
+     "params": {
+      "font": "bold",
+      "color": "#FFFFFF",
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "looks-grotesque-crimson",
+     "label": "Grotesque / Crimson",
+     "group": "Looks",
+     "params": {
+      "font": "bold",
+      "color": "#FFFFFF",
+      "accent": "#E11D48"
+     }
+    },
+    {
+     "id": "looks-serif-rose",
+     "label": "Serif / Rose",
+     "group": "Looks",
+     "params": {
+      "font": "serif",
+      "color": "#FFFFFF",
+      "accent": "#FB7185"
+     }
+    },
+    {
+     "id": "looks-serif-classic",
+     "label": "Serif / Classic",
+     "group": "Looks",
+     "params": {
+      "font": "serif",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-handwritten-violet",
+     "label": "Handwritten / Violet",
+     "group": "Looks",
+     "params": {
+      "font": "hand",
+      "color": "#FFFFFF",
+      "accent": "#A78BFA"
+     }
+    },
+    {
+     "id": "looks-handwritten-sunset",
+     "label": "Handwritten / Sunset",
+     "group": "Looks",
+     "params": {
+      "font": "hand",
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "styles-above-head",
+     "label": "Above head",
+     "group": "Styles",
+     "params": {
+      "overlap": 0.0
+     }
+    },
+    {
+     "id": "styles-tucked",
+     "label": "Tucked",
+     "group": "Styles",
+     "params": {
+      "overlap": 0.45
+     }
+    },
+    {
+     "id": "styles-deep-tuck",
+     "label": "Deep tuck",
+     "group": "Styles",
+     "params": {
+      "overlap": 0.9
+     }
+    },
+    {
+     "id": "styles-low-tuck",
+     "label": "Low tuck",
+     "group": "Styles",
+     "params": {
+      "overlap": 1.3
+     }
+    },
+    {
+     "id": "colours-classic",
+     "label": "Classic",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "colours-sunset",
+     "label": "Sunset",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "colours-ocean",
+     "label": "Ocean",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#38BDF8"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FB7185"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#A78BFA"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "color": "#FFF4D6",
+      "accent": "#F5B301"
+     }
+    },
+    {
+     "id": "colours-cobalt",
+     "label": "Cobalt",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#2563EB"
+     }
+    },
+    {
+     "id": "colours-crimson",
+     "label": "Crimson",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#E11D48"
+     }
+    },
+    {
+     "id": "fonts-condensed",
+     "label": "Condensed",
+     "group": "Fonts",
+     "params": {
+      "font": "anton"
+     }
+    },
+    {
+     "id": "fonts-grotesque",
+     "label": "Grotesque",
+     "group": "Fonts",
+     "params": {
+      "font": "bold"
+     }
+    },
+    {
+     "id": "fonts-geometric",
+     "label": "Geometric",
+     "group": "Fonts",
+     "params": {
+      "font": "montb"
+     }
+    },
+    {
+     "id": "fonts-geometric-light",
+     "label": "Geometric Light",
+     "group": "Fonts",
+     "params": {
+      "font": "mont"
+     }
+    },
+    {
+     "id": "fonts-ui-sans",
+     "label": "UI Sans",
+     "group": "Fonts",
+     "params": {
+      "font": "uib"
+     }
+    },
+    {
+     "id": "fonts-ui-light",
+     "label": "UI Light",
+     "group": "Fonts",
+     "params": {
+      "font": "ui"
+     }
+    },
+    {
+     "id": "fonts-serif",
+     "label": "Serif",
+     "group": "Fonts",
+     "params": {
+      "font": "serif"
+     }
+    },
+    {
+     "id": "fonts-fashion",
+     "label": "Fashion",
+     "group": "Fonts",
+     "params": {
+      "font": "didone"
+     }
+    },
+    {
+     "id": "fonts-fashion-bold",
+     "label": "Fashion Bold",
+     "group": "Fonts",
+     "params": {
+      "font": "didoneb"
+     }
+    },
+    {
+     "id": "fonts-handwritten",
+     "label": "Handwritten",
+     "group": "Fonts",
+     "params": {
+      "font": "hand"
+     }
+    },
+    {
+     "id": "fonts-mono",
+     "label": "Mono",
+     "group": "Fonts",
+     "params": {
+      "font": "mono"
+     }
+    }
+   ],
+   "purpose": "Big words slam in behind the person, one line per spoken beat.",
+   "use_when": "a spoken line of 2-4 short beats; the hook",
+   "avoid_when": "long lines (they get split by the head)",
+   "status": "recommended",
+   "intents": [
+    "behind head",
+    "kinetic",
+    "kinetic text",
+    "text",
+    "texto detras",
+    "typography",
+    "words"
+   ],
+   "depth": "behind",
+   "duration": {
+    "min": 1.5,
+    "typical": 2.5,
+    "max": 5.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "placed automatically around the tracked face; move it with layer_x / layer_y (fractions of the frame) and resize with layer_scale"
+   },
+   "example": {
+    "fx": "kinetic",
+    "start": 2.0,
+    "end": 4.5,
+    "params": {
+     "text": "BIG|IDEA"
+    }
+   }
+  },
+  {
+   "name": "lower-third",
+   "label": "Lower Third",
+   "category": "text",
+   "track": "text",
+   "desc": "name and role title slides in at the bottom: clean, bar, glass or bold style",
+   "default_duration": 4.0,
+   "params": [
+    {
+     "key": "name",
+     "type": "text",
+     "default": "Your Name",
+     "label": "Name",
+     "role": "content",
+     "unit": "text",
+     "help": "Name; default \"Your Name\""
+    },
+    {
+     "key": "title",
+     "type": "text",
+     "default": "Creator · Studio",
+     "label": "Role",
+     "role": "content",
+     "unit": "text",
+     "help": "Role; default \"Creator · Studio\""
+    },
+    {
+     "key": "style",
+     "type": "enum",
+     "default": "clean",
+     "label": "Style",
+     "options": [
+      "clean",
+      "bar",
+      "glass",
+      "bold"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Style; one of \"clean\", \"bar\", \"glass\", \"bold\"; default \"clean\""
+    },
+    {
+     "key": "accent",
+     "type": "color",
+     "default": "#FFD60A",
+     "label": "Accent",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Accent; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
+    },
+    {
+     "key": "side",
+     "type": "enum",
+     "default": "left",
+     "label": "Side",
+     "options": [
+      "left",
+      "right"
+     ],
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Side; one of \"left\", \"right\"; default \"left\""
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.8,
+     "label": "Height",
+     "min": 0.5,
+     "max": 0.95,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Height; 0.5 to 0.95; default 0.8"
+    }
+   ],
+   "presets": [
+    {
+     "id": "looks-clean-yellow",
+     "label": "Clean / Yellow",
+     "group": "Looks",
+     "params": {
+      "style": "clean",
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "looks-clean-mint",
+     "label": "Clean / Mint",
+     "group": "Looks",
+     "params": {
+      "style": "clean",
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "looks-clean-lime",
+     "label": "Clean / Lime",
+     "group": "Looks",
+     "params": {
+      "style": "clean",
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "looks-bar-orange",
+     "label": "Bar / Orange",
+     "group": "Looks",
+     "params": {
+      "style": "bar",
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "looks-bar-rose",
+     "label": "Bar / Rose",
+     "group": "Looks",
+     "params": {
+      "style": "bar",
+      "accent": "#FB7185"
+     }
+    },
+    {
+     "id": "looks-bar-gold",
+     "label": "Bar / Gold",
+     "group": "Looks",
+     "params": {
+      "style": "bar",
+      "accent": "#F5B301"
+     }
+    },
+    {
+     "id": "looks-glass-sky",
+     "label": "Glass / Sky",
+     "group": "Looks",
+     "params": {
+      "style": "glass",
+      "accent": "#38BDF8"
+     }
+    },
+    {
+     "id": "looks-glass-violet",
+     "label": "Glass / Violet",
+     "group": "Looks",
+     "params": {
+      "style": "glass",
+      "accent": "#A78BFA"
+     }
+    },
+    {
+     "id": "looks-glass-red",
+     "label": "Glass / Red",
+     "group": "Looks",
+     "params": {
+      "style": "glass",
+      "accent": "#FF4D4D"
+     }
+    },
+    {
+     "id": "looks-bold-mint",
+     "label": "Bold / Mint",
+     "group": "Looks",
+     "params": {
+      "style": "bold",
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "looks-bold-lime",
+     "label": "Bold / Lime",
+     "group": "Looks",
+     "params": {
+      "style": "bold",
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "looks-bold-yellow",
+     "label": "Bold / Yellow",
+     "group": "Looks",
+     "params": {
+      "style": "bold",
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "styles-clean-left",
+     "label": "Clean left",
+     "group": "Styles",
+     "params": {
+      "style": "clean",
+      "side": "left"
+     }
+    },
+    {
+     "id": "styles-clean-right",
+     "label": "Clean right",
+     "group": "Styles",
+     "params": {
+      "style": "clean",
+      "side": "right"
+     }
+    },
+    {
+     "id": "styles-bar-left",
+     "label": "Bar left",
+     "group": "Styles",
+     "params": {
+      "style": "bar",
+      "side": "left"
+     }
+    },
+    {
+     "id": "styles-bar-right",
+     "label": "Bar right",
+     "group": "Styles",
+     "params": {
+      "style": "bar",
+      "side": "right"
+     }
+    },
+    {
+     "id": "styles-glass-left",
+     "label": "Glass left",
+     "group": "Styles",
+     "params": {
+      "style": "glass",
+      "side": "left"
+     }
+    },
+    {
+     "id": "styles-glass-right",
+     "label": "Glass right",
+     "group": "Styles",
+     "params": {
+      "style": "glass",
+      "side": "right"
+     }
+    },
+    {
+     "id": "styles-bold-left",
+     "label": "Bold left",
+     "group": "Styles",
+     "params": {
+      "style": "bold",
+      "side": "left"
+     }
+    },
+    {
+     "id": "styles-bold-right",
+     "label": "Bold right",
+     "group": "Styles",
+     "params": {
+      "style": "bold",
+      "side": "right"
+     }
+    },
+    {
+     "id": "colours-yellow",
+     "label": "Yellow",
+     "group": "Colours",
+     "params": {
+      "accent": "#FFD60A"
+     }
+    },
+    {
+     "id": "colours-orange",
+     "label": "Orange",
+     "group": "Colours",
+     "params": {
+      "accent": "#FF7A3D"
+     }
+    },
+    {
+     "id": "colours-sky",
+     "label": "Sky",
+     "group": "Colours",
+     "params": {
+      "accent": "#38BDF8"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "accent": "#34D399"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "accent": "#FB7185"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "accent": "#A78BFA"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "accent": "#A3E635"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "accent": "#F5B301"
+     }
+    },
+    {
+     "id": "colours-red",
+     "label": "Red",
+     "group": "Colours",
+     "params": {
+      "accent": "#FF4D4D"
+     }
+    },
+    {
+     "id": "colours-white",
+     "label": "White",
+     "group": "Colours",
+     "params": {
+      "accent": "#FFFFFF"
+     }
+    }
+   ],
+   "purpose": "Name and role slide in at the bottom.",
+   "use_when": "introducing the speaker or a guest",
+   "avoid_when": "over captions (same zone)",
+   "status": "recommended",
+   "intents": [
+    "intro",
+    "lower third",
+    "name",
+    "nombre",
+    "presentacion",
+    "text",
+    "title"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 2.5,
+    "typical": 4.0,
+    "max": 6.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "side",
+     "y"
+    ],
+    "how": "y = height (fraction of the frame), side = left | right"
+   },
+   "example": {
+    "fx": "lower-third",
+    "start": 2.0,
+    "end": 6.0,
+    "params": {
+     "name": "Your Name",
+     "title": "Creator · Studio"
+    }
+   }
+  },
+  {
+   "name": "split-headline",
+   "label": "Split Headline",
+   "category": "text",
+   "track": "text",
+   "desc": "a headline card slides down and pushes you into the bottom of the frame",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "height",
+     "label": "Card height",
+     "default": 0.36,
+     "type": "float",
+     "min": 0.2,
+     "max": 0.5,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Card height; 0.2 to 0.5; default 0.36"
+    },
+    {
+     "key": "push",
+     "label": "Push down",
+     "default": 0.72,
+     "type": "float",
+     "min": 0,
+     "max": 1,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Push down; 0 to 1; default 0.72"
+    },
+    {
+     "key": "color",
+     "label": "Accent",
+     "default": "#22C55E",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Accent; #RRGGBB or #RRGGBBAA (alpha); default \"#22C55E\""
+    },
+    {
+     "key": "text",
+     "label": "Text",
+     "default": "Studio|edits my|reels.",
+     "type": "text",
+     "multiline": true,
+     "help": "Text: lines separated by |; default \"Studio|edits my|reels.\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "hl",
+     "label": "Highlighted word",
+     "default": "edits",
+     "type": "text",
+     "multiline": true,
+     "help": "Highlighted word: lines separated by |; default \"edits\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "pill",
+     "label": "Pill",
+     "default": "in seconds →",
+     "type": "text",
+     "multiline": true,
+     "help": "Pill: lines separated by |; default \"in seconds →\"",
+     "role": "content",
+     "unit": "text; items separated by |"
+    }
+   ],
+   "purpose": "A headline card slides down and pushes the video into the bottom of the frame.",
+   "use_when": "opening a section with a headline while the speaker keeps talking",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "card",
+    "headline",
+    "push down",
+    "split",
+    "split headline",
+    "text",
+    "titular"
+   ],
+   "depth": "full-frame",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 6.0
+   },
+   "position": {
+    "model": "full-frame",
+    "params": [],
+    "how": "covers or re-lays-out the whole frame; nothing to place"
+   },
+   "example": {
+    "fx": "split-headline",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "text": "Studio|edits my|reels.",
+     "hl": "edits",
+     "pill": "in seconds →"
+    }
+   }
+  },
+  {
+   "name": "spotlight",
+   "label": "Spotlight",
+   "category": "text",
+   "track": "text",
+   "desc": "kill the lights, keep you lit (look=sparkle: golden rays and a gold word)",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "look",
+     "label": "Look",
+     "default": "",
+     "type": "enum",
+     "options": [
+      "",
+      "sparkle"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Look; one of \"\", \"sparkle\""
+    },
+    {
+     "key": "push",
+     "label": "Push-in",
+     "default": 1.1,
+     "type": "float",
+     "min": 1,
+     "max": 1.5,
+     "role": "style",
+     "unit": "scale factor (1 = no zoom)",
+     "help": "Push-in; 1 to 1.5; default 1.1"
+    },
+    {
+     "key": "text",
+     "label": "Word",
+     "default": "",
+     "type": "text",
+     "multiline": true,
+     "help": "Word: lines separated by |",
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "color",
+     "label": "Colour",
+     "default": "#FFB7A5",
+     "type": "color",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFB7A5\""
+    },
+    {
+     "key": "font",
+     "label": "Font",
+     "default": "serif",
+     "type": "enum",
+     "options": [
+      "bold",
+      "anton",
+      "serif",
+      "ui",
+      "uib",
+      "mont",
+      "montb",
+      "didone",
+      "didoneb",
+      "hand",
+      "mono"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Font; one of \"bold\", \"anton\", \"serif\", \"ui\", \"uib\", \"mont\", \"montb\", \"didone\", \"didoneb\", \"hand\", \"mono\"; default \"serif\""
+    },
+    {
+     "key": "layer_x",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move X",
+     "help": "Move X: moves the graphics sideways, fraction of the frame width (drag them on the player); -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame width (+ = right)"
+    },
+    {
+     "key": "layer_y",
+     "type": "float",
+     "default": 0.0,
+     "label": "Move Y",
+     "help": "Move Y: moves the graphics up / down, fraction of the frame height; -1 to 1; default 0.0",
+     "min": -1,
+     "max": 1,
+     "step": 0.005,
+     "role": "position",
+     "unit": "fraction of the frame height (+ = down)"
+    },
+    {
+     "key": "layer_scale",
+     "type": "float",
+     "default": 1.0,
+     "label": "Scale",
+     "help": "Scale: scales the graphics about the frame centre (corner handles on the player); 0.2 to 4; default 1.0",
+     "min": 0.2,
+     "max": 4,
+     "step": 0.01,
+     "role": "position",
+     "unit": "scale factor (1 = as designed)"
+    }
+   ],
+   "purpose": "Lights go down, the person stays lit, a title behind the head (look=sparkle: golden rays).",
+   "use_when": "a reveal: \"my tip\", \"the secret\"",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "foco",
+    "reveal",
+    "revelar",
+    "spotlight",
+    "text",
+    "tip",
+    "title behind"
+   ],
+   "depth": "behind",
+   "duration": {
+    "min": 2.0,
+    "typical": 3.0,
+    "max": 5.0
+   },
+   "position": {
+    "model": "layer",
+    "params": [
+     "layer_x",
+     "layer_y",
+     "layer_scale"
+    ],
+    "how": "placed automatically around the tracked face; move it with layer_x / layer_y (fractions of the frame) and resize with layer_scale"
+   },
+   "example": {
+    "fx": "spotlight",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {}
+   }
+  },
+  {
+   "name": "text",
+   "label": "Animated Text",
+   "category": "text",
+   "track": "text",
+   "desc": "animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes",
+   "default_duration": 3.0,
+   "params": [
+    {
+     "key": "text",
+     "type": "text",
+     "default": "Your title here",
+     "label": "Text",
+     "help": "Text: lines separated by |; default \"Your title here\"",
+     "multiline": true,
+     "role": "content",
+     "unit": "text; items separated by |"
+    },
+    {
+     "key": "anim",
+     "type": "enum",
+     "default": "pop",
+     "label": "Animation",
+     "help": "Animation: how the text enters; one of \"pop\", \"spring\", \"typewriter\", \"highlight\", \"slide\", \"reveal\", \"bounce\", \"glitch\", \"fade\", \"none\"; default \"pop\"",
+     "options": [
+      "pop",
+      "spring",
+      "typewriter",
+      "highlight",
+      "slide",
+      "reveal",
+      "bounce",
+      "glitch",
+      "fade",
+      "none"
+     ],
+     "option_help": {
+      "pop": "scales in with a bounce",
+      "spring": "springy scale",
+      "typewriter": "typed letter by letter",
+      "highlight": "words get a highlight box as they are said (use times)",
+      "slide": "slides up",
+      "reveal": "a bar wipes it in",
+      "bounce": "drops and bounces",
+      "glitch": "glitches in",
+      "fade": "fades in",
+      "none": "static, no entrance"
+     },
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "out",
+     "type": "enum",
+     "default": "fade",
+     "label": "Exit",
+     "options": [
+      "fade",
+      "slide",
+      "pop",
+      "glitch",
+      "none"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Exit; one of \"fade\", \"slide\", \"pop\", \"glitch\", \"none\"; default \"fade\""
+    },
+    {
+     "key": "out_time",
+     "type": "float",
+     "default": 0.24,
+     "label": "Exit time (s)",
+     "min": 0.05,
+     "max": 1,
+     "role": "style",
+     "unit": "s (duration)",
+     "help": "Exit time (s); 0.05 to 1; default 0.24"
+    },
+    {
+     "key": "font",
+     "type": "enum",
+     "default": "montb",
+     "label": "Font",
+     "options": [
+      "montb",
+      "anton",
+      "inter",
+      "archivo",
+      "serif",
+      "didone",
+      "hand",
+      "mono"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Font; one of \"montb\", \"anton\", \"inter\", \"archivo\", \"serif\", \"didone\", \"hand\", \"mono\"; default \"montb\""
+    },
+    {
+     "key": "size",
+     "type": "float",
+     "default": 0.095,
+     "label": "Size",
+     "help": "Size: x frame width; 0.03 to 0.3; default 0.095",
+     "min": 0.03,
+     "max": 0.3,
+     "step": 0.005,
+     "role": "style",
+     "unit": "fraction of the frame width"
+    },
+    {
+     "key": "upper",
+     "type": "bool",
+     "default": false,
+     "label": "Uppercase",
+     "role": "style",
+     "unit": "\"1\" / \"0\"",
+     "help": "Uppercase; default \"0\" (\"1\" = on, \"0\" = off)"
+    },
+    {
+     "key": "align",
+     "type": "enum",
+     "default": "center",
+     "label": "Align",
+     "options": [
+      "center",
+      "left",
+      "right"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Align; one of \"center\", \"left\", \"right\"; default \"center\""
+    },
+    {
+     "key": "color",
+     "type": "color",
+     "default": "#FFFFFF",
+     "label": "Colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFFFFF\""
+    },
+    {
+     "key": "accent",
+     "type": "color",
+     "default": "#FFD60A",
+     "label": "Accent",
+     "help": "Accent: highlight box / caret / reveal bar; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\"",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA"
+    },
+    {
+     "key": "hl_text",
+     "type": "color",
+     "default": "#121214",
+     "label": "Highlighted word colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Highlighted word colour; #RRGGBB or #RRGGBBAA (alpha); default \"#121214\""
+    },
+    {
+     "key": "stroke",
+     "type": "float",
+     "default": 0.0,
+     "label": "Outline",
+     "help": "Outline: x size; 0 to 0.12; default 0.0",
+     "min": 0,
+     "max": 0.12,
+     "step": 0.01,
+     "role": "style",
+     "unit": "fraction of the text size"
+    },
+    {
+     "key": "bg",
+     "type": "enum",
+     "default": "none",
+     "label": "Line boxes",
+     "options": [
+      "none",
+      "box",
+      "pill"
+     ],
+     "option_help": {
+      "none": "no box (shadow only)",
+      "box": "a box behind each line",
+      "pill": "a rounded pill behind each line"
+     },
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Line boxes; one of \"none\", \"box\", \"pill\"; default \"none\""
+    },
+    {
+     "key": "bg_color",
+     "type": "color",
+     "default": "#101012",
+     "label": "Box colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Box colour; #RRGGBB or #RRGGBBAA (alpha); default \"#101012\""
+    },
+    {
+     "key": "bg_opacity",
+     "type": "float",
+     "default": 0.92,
+     "label": "Box opacity",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Box opacity; 0 to 1; default 0.92"
+    },
+    {
+     "key": "pos",
+     "type": "enum",
+     "default": "auto",
+     "label": "Position",
+     "options": [
+      "auto",
+      "above-head",
+      "top",
+      "middle",
+      "bottom",
+      "custom"
+     ],
+     "option_help": {
+      "auto": "the effect picks a free spot (above the head when there is room)",
+      "above-head": "centred above the head",
+      "top": "top of the frame",
+      "middle": "middle of the frame",
+      "bottom": "bottom of the frame",
+      "custom": "centre at x / y"
+     },
+     "role": "position",
+     "unit": "one of the options",
+     "help": "Position; one of \"auto\", \"above-head\", \"top\", \"middle\", \"bottom\", \"custom\"; default \"auto\""
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (custom); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (custom)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (custom); 0 to 1; default 0.5"
+    },
+    {
+     "key": "behind",
+     "type": "bool",
+     "default": false,
+     "label": "Behind me",
+     "help": "Behind me: tuck the text behind the person; default \"0\" (\"1\" = on, \"0\" = off)",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "times",
+     "type": "time",
+     "default": "",
+     "label": "Times",
+     "help": "Times: absolute edit times when each word lands / is highlighted, separated by | (anim typewriter / highlight / pop)",
+     "multiple": true,
+     "step": 0.01,
+     "unit": "s (edit time) list",
+     "role": "timing"
+    },
+    {
+     "key": "speed",
+     "type": "float",
+     "default": 0,
+     "label": "Word span (s)",
+     "help": "Word span (s): 0 = auto; 0 to 10; default 0",
+     "min": 0,
+     "max": 10,
+     "role": "style",
+     "unit": "s (duration)"
+    },
+    {
+     "key": "cps",
+     "type": "float",
+     "default": 0,
+     "label": "Typing speed (chars/s)",
+     "help": "Typing speed (chars/s): 0 = auto; 0 to 60; default 0",
+     "min": 0,
+     "max": 60,
+     "role": "style",
+     "unit": "characters per second (0 = auto)"
+    }
+   ],
+   "presets": [
+    {
+     "id": "looks-pop-classic",
+     "label": "Pop / Classic",
+     "group": "Looks",
+     "params": {
+      "anim": "pop",
+      "out": "pop",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012"
+     }
+    },
+    {
+     "id": "looks-pop-rose",
+     "label": "Pop / Rose",
+     "group": "Looks",
+     "params": {
+      "anim": "pop",
+      "out": "pop",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#FB7185",
+      "hl_text": "#22070D",
+      "bg_color": "#2A0E15"
+     }
+    },
+    {
+     "id": "looks-pop-cobalt",
+     "label": "Pop / Cobalt",
+     "group": "Looks",
+     "params": {
+      "anim": "pop",
+      "out": "pop",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#2563EB",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#0B1530"
+     }
+    },
+    {
+     "id": "looks-spring-sunset",
+     "label": "Spring / Sunset",
+     "group": "Looks",
+     "params": {
+      "anim": "spring",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D",
+      "hl_text": "#1A0D05",
+      "bg_color": "#2B1408"
+     }
+    },
+    {
+     "id": "looks-spring-violet",
+     "label": "Spring / Violet",
+     "group": "Looks",
+     "params": {
+      "anim": "spring",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#FFFFFF",
+      "accent": "#A78BFA",
+      "hl_text": "#140A2A",
+      "bg_color": "#1C1235"
+     }
+    },
+    {
+     "id": "looks-spring-crimson",
+     "label": "Spring / Crimson",
+     "group": "Looks",
+     "params": {
+      "anim": "spring",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#FFFFFF",
+      "accent": "#E11D48",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#1F0710"
+     }
+    },
+    {
+     "id": "looks-typewriter-ocean",
+     "label": "Typewriter / Ocean",
+     "group": "Looks",
+     "params": {
+      "anim": "typewriter",
+      "out": "fade",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "mono",
+      "color": "#FFFFFF",
+      "accent": "#38BDF8",
+      "hl_text": "#04121C",
+      "bg_color": "#0A2235"
+     }
+    },
+    {
+     "id": "looks-typewriter-lime",
+     "label": "Typewriter / Lime",
+     "group": "Looks",
+     "params": {
+      "anim": "typewriter",
+      "out": "fade",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "mono",
+      "color": "#FFFFFF",
+      "accent": "#A3E635",
+      "hl_text": "#0F1A04",
+      "bg_color": "#141F0A"
+     }
+    },
+    {
+     "id": "looks-typewriter-paper",
+     "label": "Typewriter / Paper",
+     "group": "Looks",
+     "params": {
+      "anim": "typewriter",
+      "out": "fade",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "mono",
+      "color": "#16161A",
+      "accent": "#D62839",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#F6F1E7"
+     }
+    },
+    {
+     "id": "looks-highlight-mint",
+     "label": "Highlight / Mint",
+     "group": "Looks",
+     "params": {
+      "anim": "highlight",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "inter",
+      "color": "#FFFFFF",
+      "accent": "#34D399",
+      "hl_text": "#04140D",
+      "bg_color": "#0D2A1F"
+     }
+    },
+    {
+     "id": "looks-highlight-gold",
+     "label": "Highlight / Gold",
+     "group": "Looks",
+     "params": {
+      "anim": "highlight",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "inter",
+      "color": "#FFF4D6",
+      "accent": "#F5B301",
+      "hl_text": "#1A1300",
+      "bg_color": "#17130A"
+     }
+    },
+    {
+     "id": "looks-highlight-ink",
+     "label": "Highlight / Ink",
+     "group": "Looks",
+     "params": {
+      "anim": "highlight",
+      "out": "fade",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "inter",
+      "color": "#121214",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#FFFFFF"
+     }
+    },
+    {
+     "id": "looks-slide-up-rose",
+     "label": "Slide up / Rose",
+     "group": "Looks",
+     "params": {
+      "anim": "slide",
+      "out": "slide",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92,
+      "font": "anton",
+      "color": "#FFFFFF",
+      "accent": "#FB7185",
+      "hl_text": "#22070D",
+      "bg_color": "#2A0E15"
+     }
+    },
+    {
+     "id": "looks-slide-up-cobalt",
+     "label": "Slide up / Cobalt",
+     "group": "Looks",
+     "params": {
+      "anim": "slide",
+      "out": "slide",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92,
+      "font": "anton",
+      "color": "#FFFFFF",
+      "accent": "#2563EB",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#0B1530"
+     }
+    },
+    {
+     "id": "looks-slide-up-smoke",
+     "label": "Slide up / Smoke",
+     "group": "Looks",
+     "params": {
+      "anim": "slide",
+      "out": "slide",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92,
+      "font": "anton",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012B3"
+     }
+    },
+    {
+     "id": "looks-reveal-violet",
+     "label": "Reveal / Violet",
+     "group": "Looks",
+     "params": {
+      "anim": "reveal",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "didone",
+      "color": "#FFFFFF",
+      "accent": "#A78BFA",
+      "hl_text": "#140A2A",
+      "bg_color": "#1C1235"
+     }
+    },
+    {
+     "id": "looks-reveal-crimson",
+     "label": "Reveal / Crimson",
+     "group": "Looks",
+     "params": {
+      "anim": "reveal",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "didone",
+      "color": "#FFFFFF",
+      "accent": "#E11D48",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#1F0710"
+     }
+    },
+    {
+     "id": "looks-reveal-classic",
+     "label": "Reveal / Classic",
+     "group": "Looks",
+     "params": {
+      "anim": "reveal",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "didone",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012"
+     }
+    },
+    {
+     "id": "looks-bounce-lime",
+     "label": "Bounce / Lime",
+     "group": "Looks",
+     "params": {
+      "anim": "bounce",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#A3E635",
+      "hl_text": "#0F1A04",
+      "bg_color": "#141F0A"
+     }
+    },
+    {
+     "id": "looks-bounce-paper",
+     "label": "Bounce / Paper",
+     "group": "Looks",
+     "params": {
+      "anim": "bounce",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#16161A",
+      "accent": "#D62839",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#F6F1E7"
+     }
+    },
+    {
+     "id": "looks-bounce-sunset",
+     "label": "Bounce / Sunset",
+     "group": "Looks",
+     "params": {
+      "anim": "bounce",
+      "out": "fade",
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "montb",
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D",
+      "hl_text": "#1A0D05",
+      "bg_color": "#2B1408"
+     }
+    },
+    {
+     "id": "looks-glitch-gold",
+     "label": "Glitch / Gold",
+     "group": "Looks",
+     "params": {
+      "anim": "glitch",
+      "out": "glitch",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#FFF4D6",
+      "accent": "#F5B301",
+      "hl_text": "#1A1300",
+      "bg_color": "#17130A"
+     }
+    },
+    {
+     "id": "looks-glitch-ink",
+     "label": "Glitch / Ink",
+     "group": "Looks",
+     "params": {
+      "anim": "glitch",
+      "out": "glitch",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#121214",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#FFFFFF"
+     }
+    },
+    {
+     "id": "looks-glitch-ocean",
+     "label": "Glitch / Ocean",
+     "group": "Looks",
+     "params": {
+      "anim": "glitch",
+      "out": "glitch",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92,
+      "font": "archivo",
+      "color": "#FFFFFF",
+      "accent": "#38BDF8",
+      "hl_text": "#04121C",
+      "bg_color": "#0A2235"
+     }
+    },
+    {
+     "id": "looks-fade-cobalt",
+     "label": "Fade / Cobalt",
+     "group": "Looks",
+     "params": {
+      "anim": "fade",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "serif",
+      "color": "#FFFFFF",
+      "accent": "#2563EB",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#0B1530"
+     }
+    },
+    {
+     "id": "looks-fade-smoke",
+     "label": "Fade / Smoke",
+     "group": "Looks",
+     "params": {
+      "anim": "fade",
+      "out": "fade",
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "serif",
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012B3"
+     }
+    },
+    {
+     "id": "looks-fade-mint",
+     "label": "Fade / Mint",
+     "group": "Looks",
+     "params": {
+      "anim": "fade",
+      "out": "fade",
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92,
+      "font": "serif",
+      "color": "#FFFFFF",
+      "accent": "#34D399",
+      "hl_text": "#04140D",
+      "bg_color": "#0D2A1F"
+     }
+    },
+    {
+     "id": "animations-pop",
+     "label": "Pop",
+     "group": "Animations",
+     "params": {
+      "anim": "pop",
+      "out": "pop"
+     }
+    },
+    {
+     "id": "animations-spring",
+     "label": "Spring",
+     "group": "Animations",
+     "params": {
+      "anim": "spring",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-typewriter",
+     "label": "Typewriter",
+     "group": "Animations",
+     "params": {
+      "anim": "typewriter",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-highlight",
+     "label": "Highlight",
+     "group": "Animations",
+     "params": {
+      "anim": "highlight",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-slide-up",
+     "label": "Slide up",
+     "group": "Animations",
+     "params": {
+      "anim": "slide",
+      "out": "slide"
+     }
+    },
+    {
+     "id": "animations-reveal",
+     "label": "Reveal",
+     "group": "Animations",
+     "params": {
+      "anim": "reveal",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-bounce",
+     "label": "Bounce",
+     "group": "Animations",
+     "params": {
+      "anim": "bounce",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-glitch",
+     "label": "Glitch",
+     "group": "Animations",
+     "params": {
+      "anim": "glitch",
+      "out": "glitch"
+     }
+    },
+    {
+     "id": "animations-fade",
+     "label": "Fade",
+     "group": "Animations",
+     "params": {
+      "anim": "fade",
+      "out": "fade"
+     }
+    },
+    {
+     "id": "animations-static",
+     "label": "Static",
+     "group": "Animations",
+     "params": {
+      "anim": "none",
+      "out": "none"
+     }
+    },
+    {
+     "id": "styles-shadow",
+     "label": "Shadow",
+     "group": "Styles",
+     "params": {
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-outline",
+     "label": "Outline",
+     "group": "Styles",
+     "params": {
+      "bg": "none",
+      "stroke": 0.08,
+      "upper": "0",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-bold-outline",
+     "label": "Bold outline",
+     "group": "Styles",
+     "params": {
+      "bg": "none",
+      "stroke": 0.12,
+      "upper": "1",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-caps",
+     "label": "Caps",
+     "group": "Styles",
+     "params": {
+      "bg": "none",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-box",
+     "label": "Box",
+     "group": "Styles",
+     "params": {
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-soft-box",
+     "label": "Soft box",
+     "group": "Styles",
+     "params": {
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.6
+     }
+    },
+    {
+     "id": "styles-caps-box",
+     "label": "Caps box",
+     "group": "Styles",
+     "params": {
+      "bg": "box",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-pill",
+     "label": "Pill",
+     "group": "Styles",
+     "params": {
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "0",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "styles-caps-pill",
+     "label": "Caps pill",
+     "group": "Styles",
+     "params": {
+      "bg": "pill",
+      "stroke": 0.0,
+      "upper": "1",
+      "bg_opacity": 0.92
+     }
+    },
+    {
+     "id": "colours-classic",
+     "label": "Classic",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012"
+     }
+    },
+    {
+     "id": "colours-sunset",
+     "label": "Sunset",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FF7A3D",
+      "hl_text": "#1A0D05",
+      "bg_color": "#2B1408"
+     }
+    },
+    {
+     "id": "colours-ocean",
+     "label": "Ocean",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#38BDF8",
+      "hl_text": "#04121C",
+      "bg_color": "#0A2235"
+     }
+    },
+    {
+     "id": "colours-mint",
+     "label": "Mint",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#34D399",
+      "hl_text": "#04140D",
+      "bg_color": "#0D2A1F"
+     }
+    },
+    {
+     "id": "colours-rose",
+     "label": "Rose",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FB7185",
+      "hl_text": "#22070D",
+      "bg_color": "#2A0E15"
+     }
+    },
+    {
+     "id": "colours-violet",
+     "label": "Violet",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#A78BFA",
+      "hl_text": "#140A2A",
+      "bg_color": "#1C1235"
+     }
+    },
+    {
+     "id": "colours-lime",
+     "label": "Lime",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#A3E635",
+      "hl_text": "#0F1A04",
+      "bg_color": "#141F0A"
+     }
+    },
+    {
+     "id": "colours-gold",
+     "label": "Gold",
+     "group": "Colours",
+     "params": {
+      "color": "#FFF4D6",
+      "accent": "#F5B301",
+      "hl_text": "#1A1300",
+      "bg_color": "#17130A"
+     }
+    },
+    {
+     "id": "colours-cobalt",
+     "label": "Cobalt",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#2563EB",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#0B1530"
+     }
+    },
+    {
+     "id": "colours-crimson",
+     "label": "Crimson",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#E11D48",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#1F0710"
+     }
+    },
+    {
+     "id": "colours-paper",
+     "label": "Paper",
+     "group": "Colours",
+     "params": {
+      "color": "#16161A",
+      "accent": "#D62839",
+      "hl_text": "#FFFFFF",
+      "bg_color": "#F6F1E7",
+      "bg": "box"
+     }
+    },
+    {
+     "id": "colours-ink",
+     "label": "Ink",
+     "group": "Colours",
+     "params": {
+      "color": "#121214",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#FFFFFF",
+      "bg": "box"
+     }
+    },
+    {
+     "id": "colours-smoke",
+     "label": "Smoke",
+     "group": "Colours",
+     "params": {
+      "color": "#FFFFFF",
+      "accent": "#FFD60A",
+      "hl_text": "#121214",
+      "bg_color": "#101012B3",
+      "bg": "box"
+     }
+    },
+    {
+     "id": "fonts-geometric",
+     "label": "Geometric",
+     "group": "Fonts",
+     "params": {
+      "font": "montb"
+     }
+    },
+    {
+     "id": "fonts-condensed",
+     "label": "Condensed",
+     "group": "Fonts",
+     "params": {
+      "font": "anton"
+     }
+    },
+    {
+     "id": "fonts-ui-sans",
+     "label": "UI Sans",
+     "group": "Fonts",
+     "params": {
+      "font": "inter"
+     }
+    },
+    {
+     "id": "fonts-grotesque",
+     "label": "Grotesque",
+     "group": "Fonts",
+     "params": {
+      "font": "archivo"
+     }
+    },
+    {
+     "id": "fonts-serif",
+     "label": "Serif",
+     "group": "Fonts",
+     "params": {
+      "font": "serif"
+     }
+    },
+    {
+     "id": "fonts-fashion",
+     "label": "Fashion",
+     "group": "Fonts",
+     "params": {
+      "font": "didone"
+     }
+    },
+    {
+     "id": "fonts-handwritten",
+     "label": "Handwritten",
+     "group": "Fonts",
+     "params": {
+      "font": "hand"
+     }
+    },
+    {
+     "id": "fonts-mono",
+     "label": "Mono",
+     "group": "Fonts",
+     "params": {
+      "font": "mono"
+     }
+    }
+   ],
+   "purpose": "Animated title (pop, typewriter, highlight, slide, reveal, bounce, glitch, fade) with optional boxes; the general-purpose text effect.",
+   "use_when": "any title, label, keyword or quote on screen",
+   "avoid_when": "over other text; long sentences",
+   "status": "recommended",
+   "intents": [
+    "animated text",
+    "frase",
+    "headline",
+    "label",
+    "quote",
+    "text",
+    "texto",
+    "title",
+    "titulo",
+    "word"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 1.0,
+    "typical": 3.0,
+    "max": 10.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "pos",
+     "x",
+     "y"
+    ],
+    "how": "pos = auto | above-head | top | middle | bottom | custom; with custom, x / y are the centre (fractions of the frame); behind=1 tucks it behind the person"
+   },
+   "example": {
+    "fx": "text",
+    "start": 2.0,
+    "end": 5.0,
+    "params": {
+     "text": "Your title here"
+    }
+   }
+  },
+  {
+   "name": "blur-dissolve",
+   "label": "Blur Dissolve",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "defocus dissolve: the shot melts out of focus into the next one, which pulls back into focus",
+   "default_duration": 0.6,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "amount",
+     "type": "float",
+     "default": 1.0,
+     "label": "Defocus",
+     "min": 0.2,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Defocus; 0.2 to 2; default 1.0"
+    }
+   ],
+   "purpose": "The shot defocuses into the next one, which pulls back into focus.",
+   "use_when": "calm, premium topic changes",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "blur",
+    "blur dissolve",
+    "defocus",
+    "desenfoque",
+    "premium",
+    "soft",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "blur-dissolve",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "crash-zoom",
+   "label": "Crash Zoom",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "a violent punch into the face before the cut, the next shot snaps in",
+   "default_duration": 0.3,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Zoom",
+     "default": 1.0,
+     "type": "float",
+     "min": 0.3,
+     "max": 1.6,
+     "role": "style",
+     "unit": "number",
+     "help": "Zoom; 0.3 to 1.6; default 1.0"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Violent punch into the face right before the cut; the next shot snaps in.",
+   "use_when": "punch lines, strong claims, the payoff of the hook",
+   "avoid_when": "more than 2-3 times per video; soft topics",
+   "status": "recommended",
+   "intents": [
+    "crash zoom",
+    "golpe",
+    "impact",
+    "punch line",
+    "remate",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "crash-zoom",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "dissolve",
+   "label": "Dissolve",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "cross-dissolve between the two shots of a cut",
+   "default_duration": 0.5,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    }
+   ],
+   "purpose": "Plain cross-dissolve between the two shots.",
+   "use_when": "slow, calm or emotional moments; time passing",
+   "avoid_when": "energetic reels (feels slow)",
+   "status": "ok",
+   "intents": [
+    "crossfade",
+    "dissolve",
+    "fundido",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "dissolve",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "flash",
+   "label": "Flash",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "soft white flash on a cut",
+   "default_duration": 0.25,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Amount",
+     "default": 0.85,
+     "type": "float",
+     "min": 0.1,
+     "max": 1,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Amount; 0.1 to 1; default 0.85"
+    },
+    {
+     "key": "glow",
+     "label": "Bloom",
+     "default": 0.6,
+     "type": "float",
+     "help": "Bloom: the highlights glow out before the frame whitens (0 = flat flash); 0 to 1.5; default 0.6",
+     "min": 0,
+     "max": 1.5,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    }
+   ],
+   "presets": [
+    {
+     "id": "styles-bloom",
+     "label": "Bloom",
+     "group": "Styles",
+     "params": {
+      "amount": 0.85,
+      "glow": 0.6
+     }
+    },
+    {
+     "id": "styles-flat",
+     "label": "Flat",
+     "group": "Styles",
+     "params": {
+      "amount": 0.85,
+      "glow": 0.0
+     }
+    },
+    {
+     "id": "styles-soft",
+     "label": "Soft",
+     "group": "Styles",
+     "params": {
+      "amount": 0.5,
+      "glow": 0.4
+     }
+    }
+   ],
+   "purpose": "Soft white flash (with bloom) on a cut.",
+   "use_when": "a reveal, a before/after, the moment the result appears",
+   "avoid_when": "many cuts in a row",
+   "status": "recommended",
+   "intents": [
+    "destello",
+    "flash",
+    "reveal",
+    "transition",
+    "transitions",
+    "white"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "flash",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "light-leak",
+   "label": "Light Leak",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "a film light leak washes over the cut (warm, golden, pink, cool or rainbow)",
+   "default_duration": 0.8,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "style",
+     "type": "enum",
+     "default": "warm",
+     "label": "Style",
+     "options": [
+      "warm",
+      "golden",
+      "pink",
+      "cool",
+      "rainbow"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Style; one of \"warm\", \"golden\", \"pink\", \"cool\", \"rainbow\"; default \"warm\""
+    },
+    {
+     "key": "amount",
+     "type": "float",
+     "default": 0.75,
+     "label": "Amount",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Amount; 0 to 1; default 0.75"
+    },
+    {
+     "key": "seed",
+     "type": "int",
+     "default": 4,
+     "label": "Seed",
+     "min": 0,
+     "max": 9999,
+     "help": "Seed: random seed: the same number gives the same pattern, change it for a variation; 0 to 9999; default 4",
+     "unit": "integer",
+     "role": "style"
+    }
+   ],
+   "presets": [
+    {
+     "id": "styles-warm",
+     "label": "Warm",
+     "group": "Styles",
+     "params": {
+      "style": "warm"
+     }
+    },
+    {
+     "id": "styles-golden",
+     "label": "Golden",
+     "group": "Styles",
+     "params": {
+      "style": "golden"
+     }
+    },
+    {
+     "id": "styles-pink",
+     "label": "Pink",
+     "group": "Styles",
+     "params": {
+      "style": "pink"
+     }
+    },
+    {
+     "id": "styles-cool",
+     "label": "Cool",
+     "group": "Styles",
+     "params": {
+      "style": "cool"
+     }
+    },
+    {
+     "id": "styles-rainbow",
+     "label": "Rainbow",
+     "group": "Styles",
+     "params": {
+      "style": "rainbow"
+     }
+    }
+   ],
+   "purpose": "A film light leak washes over the cut.",
+   "use_when": "soft topic changes, warm vlog moments, chapter cards",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "film",
+    "light leak",
+    "luz",
+    "transition",
+    "transitions",
+    "vlog",
+    "warm"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "light-leak",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "push-transition",
+   "label": "Push",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "push: the next shot pushes the current one out of frame, with motion blur",
+   "default_duration": 0.5,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "dir",
+     "type": "enum",
+     "default": "left",
+     "label": "Direction",
+     "options": [
+      "left",
+      "right",
+      "up",
+      "down"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Direction; one of \"left\", \"right\", \"up\", \"down\"; default \"left\""
+    },
+    {
+     "key": "blur",
+     "type": "float",
+     "default": 1.0,
+     "label": "Motion blur",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    }
+   ],
+   "presets": [
+    {
+     "id": "directions-left",
+     "label": "Left",
+     "group": "Directions",
+     "params": {
+      "dir": "left"
+     }
+    },
+    {
+     "id": "directions-right",
+     "label": "Right",
+     "group": "Directions",
+     "params": {
+      "dir": "right"
+     }
+    },
+    {
+     "id": "directions-up",
+     "label": "Up",
+     "group": "Directions",
+     "params": {
+      "dir": "up"
+     }
+    },
+    {
+     "id": "directions-down",
+     "label": "Down",
+     "group": "Directions",
+     "params": {
+      "dir": "down"
+     }
+    }
+   ],
+   "purpose": "The next shot pushes the current one out of the frame.",
+   "use_when": "only when the user asks for a push by name",
+   "avoid_when": "always otherwise: rejected, it leaves a seam line across the frame",
+   "status": "rejected",
+   "instead": [
+    "zoom-through",
+    "zoom-in"
+   ],
+   "intents": [
+    "empujar",
+    "push",
+    "push transition",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "push-transition",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "shake-cut",
+   "label": "Impact Shake",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "impact cut: a small push before the cut, then the next shot lands with a decaying camera jolt",
+   "default_duration": 0.6,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "amount",
+     "type": "float",
+     "default": 1.0,
+     "label": "Amount",
+     "min": 0.2,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Amount; 0.2 to 2; default 1.0"
+    },
+    {
+     "key": "rotation",
+     "type": "float",
+     "default": 1.6,
+     "label": "Rotation (deg)",
+     "min": 0,
+     "max": 5,
+     "step": 0.1,
+     "role": "style",
+     "unit": "degrees",
+     "help": "Rotation (deg); 0 to 5; default 1.6"
+    },
+    {
+     "key": "decay",
+     "type": "float",
+     "default": 9.0,
+     "label": "Settle speed",
+     "min": 3,
+     "max": 20,
+     "step": 0.5,
+     "role": "style",
+     "unit": "number",
+     "help": "Settle speed; 3 to 20; default 9.0"
+    },
+    {
+     "key": "blur",
+     "type": "float",
+     "default": 1.0,
+     "label": "Motion blur",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    },
+    {
+     "key": "seed",
+     "type": "int",
+     "default": 3,
+     "label": "Seed",
+     "min": 0,
+     "max": 9999,
+     "help": "Seed: random seed: the same number gives the same pattern, change it for a variation; 0 to 9999; default 3",
+     "unit": "integer",
+     "role": "style"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Small push before the cut, then the next shot lands with a camera jolt.",
+   "use_when": "punch lines, big numbers, beat drops",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "impact",
+    "impact shake",
+    "jolt",
+    "punch line",
+    "sacudida",
+    "shake",
+    "shake cut",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "shake-cut",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "slide",
+   "label": "Slide",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "slide: the next shot slides in over the current one, with a soft edge shadow",
+   "default_duration": 0.5,
+   "params": [
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "dir",
+     "type": "enum",
+     "default": "left",
+     "label": "Direction",
+     "options": [
+      "left",
+      "right",
+      "up",
+      "down"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Direction; one of \"left\", \"right\", \"up\", \"down\"; default \"left\""
+    },
+    {
+     "key": "blur",
+     "type": "float",
+     "default": 1.0,
+     "label": "Motion blur",
+     "min": 0,
+     "max": 2,
+     "step": 0.05,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    }
+   ],
+   "presets": [
+    {
+     "id": "directions-left",
+     "label": "Left",
+     "group": "Directions",
+     "params": {
+      "dir": "left"
+     }
+    },
+    {
+     "id": "directions-right",
+     "label": "Right",
+     "group": "Directions",
+     "params": {
+      "dir": "right"
+     }
+    },
+    {
+     "id": "directions-up",
+     "label": "Up",
+     "group": "Directions",
+     "params": {
+      "dir": "up"
+     }
+    },
+    {
+     "id": "directions-down",
+     "label": "Down",
+     "group": "Directions",
+     "params": {
+      "dir": "down"
+     }
+    }
+   ],
+   "purpose": "The next shot slides in over the current one.",
+   "use_when": "only when the user asks for a slide by name",
+   "avoid_when": "always otherwise: rejected, it leaves an edge line across the frame",
+   "status": "rejected",
+   "instead": [
+    "zoom-in",
+    "blur-dissolve"
+   ],
+   "intents": [
+    "deslizar",
+    "slide",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "slide",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "spin-zoom",
+   "label": "Spin Zoom",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "rotates and zooms through the cut with motion blur",
+   "default_duration": 0.45,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Zoom",
+     "default": 0.6,
+     "type": "float",
+     "min": 0.2,
+     "max": 1.2,
+     "role": "style",
+     "unit": "number",
+     "help": "Zoom; 0.2 to 1.2; default 0.6"
+    },
+    {
+     "key": "angle",
+     "label": "Rotation",
+     "default": 35,
+     "type": "float",
+     "min": 5,
+     "max": 90,
+     "role": "style",
+     "unit": "degrees",
+     "help": "Rotation; 5 to 90; default 35"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Rotating zoom through the cut with motion blur.",
+   "use_when": "a playful beat or a big switch",
+   "avoid_when": "more than once per video; serious content",
+   "status": "sparingly",
+   "instead": [
+    "zoom-through",
+    "zoom-in"
+   ],
+   "intents": [
+    "giro",
+    "playful",
+    "rotate",
+    "spin",
+    "spin zoom",
+    "transition",
+    "transitions"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "spin-zoom",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "whip",
+   "label": "Whip Pan",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "whip-pan transition with motion blur across a cut",
+   "default_duration": 0.3,
+   "params": [
+    {
+     "key": "strength",
+     "label": "Strength",
+     "default": 1.0,
+     "type": "float",
+     "min": 0.2,
+     "max": 2,
+     "role": "style",
+     "unit": "number",
+     "help": "Strength; 0.2 to 2; default 1.0"
+    },
+    {
+     "key": "dir",
+     "label": "Direction",
+     "default": "left",
+     "type": "enum",
+     "options": [
+      "left",
+      "right",
+      "up",
+      "down"
+     ],
+     "role": "style",
+     "unit": "one of the options",
+     "help": "Direction; one of \"left\", \"right\", \"up\", \"down\"; default \"left\""
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    }
+   ],
+   "presets": [
+    {
+     "id": "directions-left",
+     "label": "Left",
+     "group": "Directions",
+     "params": {
+      "dir": "left"
+     }
+    },
+    {
+     "id": "directions-right",
+     "label": "Right",
+     "group": "Directions",
+     "params": {
+      "dir": "right"
+     }
+    },
+    {
+     "id": "directions-up",
+     "label": "Up",
+     "group": "Directions",
+     "params": {
+      "dir": "up"
+     }
+    },
+    {
+     "id": "directions-down",
+     "label": "Down",
+     "group": "Directions",
+     "params": {
+      "dir": "down"
+     }
+    },
+    {
+     "id": "styles-soft",
+     "label": "Soft",
+     "group": "Styles",
+     "params": {
+      "strength": 0.6
+     }
+    },
+    {
+     "id": "styles-normal",
+     "label": "Normal",
+     "group": "Styles",
+     "params": {
+      "strength": 1.0
+     }
+    },
+    {
+     "id": "styles-hard",
+     "label": "Hard",
+     "group": "Styles",
+     "params": {
+      "strength": 1.6
+     }
+    }
+   ],
+   "purpose": "Whip-pan transition with motion blur.",
+   "use_when": "only when the user asks for a whip by name",
+   "avoid_when": "always otherwise: the user rejected it (feels like turning a page)",
+   "status": "rejected",
+   "instead": [
+    "zoom-in",
+    "zoom-through",
+    "crash-zoom"
+   ],
+   "intents": [
+    "barrido",
+    "transition",
+    "transitions",
+    "whip",
+    "whip pan"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "whip",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "zoom-in",
+   "label": "Zoom In",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "the shot rushes in, the next one lands from close up",
+   "default_duration": 0.4,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Zoom",
+     "default": 0.7,
+     "type": "float",
+     "min": 0.2,
+     "max": 1.5,
+     "role": "style",
+     "unit": "number",
+     "help": "Zoom; 0.2 to 1.5; default 0.7"
+    },
+    {
+     "key": "blur",
+     "label": "Motion blur",
+     "default": 1.0,
+     "type": "float",
+     "min": 0,
+     "max": 2,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Zoom transition: the shot rushes in and the next one lands from close up.",
+   "use_when": "a cut that rushes into a problem, an example or the next point; the default energetic cut for talking heads",
+   "avoid_when": "calm or emotional moments (use blur-dissolve)",
+   "status": "recommended",
+   "intents": [
+    "acercar",
+    "corte",
+    "cut",
+    "punch",
+    "transicion",
+    "transition",
+    "transitions",
+    "zoom",
+    "zoom in"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "zoom-in",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "zoom-out",
+   "label": "Zoom Out",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "the shot pulls away into the frame, the next one grows back",
+   "default_duration": 0.4,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Zoom",
+     "default": 0.45,
+     "type": "float",
+     "min": 0.1,
+     "max": 1,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Zoom; 0.1 to 1; default 0.45"
+    },
+    {
+     "key": "blur",
+     "label": "Motion blur",
+     "default": 1.0,
+     "type": "float",
+     "min": 0,
+     "max": 2,
+     "role": "style",
+     "unit": "number",
+     "help": "Motion blur; 0 to 2; default 1.0"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Zoom transition: the shot pulls away and the next one grows back.",
+   "use_when": "a cut that reveals: an object, the room, the result, a wider view",
+   "avoid_when": "every cut in a row (vary with zoom-in / zoom-through)",
+   "status": "recommended",
+   "intents": [
+    "alejar",
+    "cut",
+    "pull back",
+    "reveal",
+    "transicion",
+    "transition",
+    "transitions",
+    "zoom out"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "zoom-out",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  },
+  {
+   "name": "zoom-through",
+   "label": "Zoom In / Out",
+   "category": "transition",
+   "track": "transitions",
+   "desc": "punches into the shot, the next one arrives pulling back out",
+   "default_duration": 0.45,
+   "params": [
+    {
+     "key": "amount",
+     "label": "Zoom",
+     "default": 0.8,
+     "type": "float",
+     "min": 0.2,
+     "max": 1.5,
+     "role": "style",
+     "unit": "number",
+     "help": "Zoom; 0.2 to 1.5; default 0.8"
+    },
+    {
+     "key": "at",
+     "type": "time",
+     "default": null,
+     "label": "Cut at",
+     "help": "Cut at: the cut point the transition is centred on, absolute edit time (default: the middle of the clip); put it exactly on a cut (get_timeline lists them) and keep it inside the clip",
+     "unit": "s (edit time)",
+     "role": "timing"
+    },
+    {
+     "key": "target",
+     "type": "enum",
+     "default": "face",
+     "label": "Aim at",
+     "help": "Aim at: face (centre when no face is tracked), centre, or the X/Y point; one of \"face\", \"center\", \"point\"; default \"face\"",
+     "options": [
+      "face",
+      "center",
+      "point"
+     ],
+     "role": "position",
+     "option_help": {
+      "face": "the tracked face (the frame centre when no face is found)",
+      "center": "the frame centre",
+      "point": "the x / y point"
+     },
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "X (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)",
+     "help": "X (point); 0 to 1; default 0.5"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Y (point)",
+     "min": 0,
+     "max": 1,
+     "step": 0.01,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)",
+     "help": "Y (point); 0 to 1; default 0.5"
+    }
+   ],
+   "purpose": "Zoom transition in and out: punches into the shot, the next arrives pulling back.",
+   "use_when": "cuts into a cutaway, a new idea or a new topic",
+   "avoid_when": "",
+   "status": "recommended",
+   "intents": [
+    "cut",
+    "new idea",
+    "transicion",
+    "transition",
+    "transitions",
+    "zoom",
+    "zoom in / out",
+    "zoom in out",
+    "zoom through"
+   ],
+   "depth": "cut",
+   "duration": {
+    "min": 0.2,
+    "typical": 0.45,
+    "max": 1.2
+   },
+   "position": {
+    "model": "cut",
+    "params": [
+     "target",
+     "x",
+     "y"
+    ],
+    "how": "sits on a cut: set at = the cut time and centre the clip on it; zooms aim with target (face / center / point + x / y)"
+   },
+   "example": {
+    "fx": "zoom-through",
+    "start": 3.775,
+    "end": 4.225,
+    "params": {
+     "at": 4.0
+    }
+   }
+  }
+ ],
+ "templates": [],
+ "source": "engine",
+ "guide": {
+  "time": "Every time is seconds in EDIT time: the timeline of the cut video, 0 = its first frame. Clip start/end, `at`, `times`, `ticks`, `from`/`to` of progress-bar and `@t` frame references all use it (only the EDL uses source time). Params marked \"relative\": true count from the clip start instead.",
+  "values": "Params are strings or numbers. Booleans are written \"1\" / \"0\" (true/false are accepted and stored as \"1\"/\"0\"). A missing param uses its default; null in an update removes it (back to the default).",
+  "text": "Multi-line text params split lines (or items) with \"|\". Some take \"value::label\" pairs per item, e.g. \"Hook::0:01|Captions::auto\". Keep on-screen words short: 1-4 words per line on a vertical video.",
+  "colors": "Colours: \"#RRGGBB\" opaque, \"#RRGGBBAA\" with alpha (80 = about half, FF = opaque); also #RGB, #RGBA, rgb(), rgba(r,g,b,0.5), names white/black/transparent. Drawn things blend at that alpha; colours that tint the picture (dip, flare, vignette, split-tone) use alpha as strength. Write #RRGGBBAA when in doubt.",
+  "media": "Media params (images, source, file) take items separated by \"|\": \"@12.4\" = the frame of THIS edited video at 12.4 s (live cards play from there), \"C:/path/clip.mp4@3\" = another clip from 3 s, an image file, or a folder of images. Upload a file first (add_asset / POST /api/uploads purpose=asset) and use the path it returns.",
+  "position": "Three ways an effect is placed: (1) its own position params (text/counter pos=custom + x/y, sticker anchor=custom + x/y, callout target=point + x/y, captions y, lower-third y/side, highlight-box x/y/w/h, tap x/y); x/y are fractions of the frame, 0,0 = top-left, 1,1 = bottom-right; (2) the layer transform layer_x / layer_y (fractions of the frame, + = right / down) and layer_scale (1 = as designed) on face-anchored graphics; (3) automatic: most graphics follow the tracked face. plan.framing {zoom, x, y} reframes the whole base video before any effect.",
+  "lanes": "Lanes (clip.track): camera (moves the frame), grade (colour/filters, stack in order), overlay (graphics, cards), text (titles), captions, transitions (on a cut), audio. Render order: camera, grade, overlay/text/captions in plan order, transitions last. Use the effect's own lane (the catalog `track`).",
+  "generic": "Every clip also takes opacity 0-1, fade_in / fade_out (s), keyframes {\"param\": [[t_rel, value, ease]]} (t relative to the clip start, ease linear|in|out|inout|hold), sfx (\"off\" or a sound name) and sfx_gain (dB).",
+  "editorial": [
+   "Hook (first ~6 s) is the strongest part: show examples of what is coming (refs mode=push live=1 with @t clips of later shots, orbit of @t cards), not just a headline.",
+   "One graphic layer at a time: do not stack overlays/text over each other; leave clean seconds between strong moments.",
+   "Captions only where nothing else is on screen, and never repeating text that is already shown.",
+   "A transition on every cut point, chosen by what the cut does: zoom-in (rush into a problem/example), zoom-through (into a cutaway or new idea), zoom-out (reveal an object or the room), crash-zoom (punch line, strong claim), spin-zoom (playful, max once per video), light-leak / blur-dissolve (soft topic change), flash (reveal), dip black (chapter/time jump), shake-cut (punch line, big number).",
+   "Rejected by the user, never use unless asked by name: whip (\"page turn\" feel), push-transition, slide (they leave a line across the frame), the-bill (receipt graphic that never fits the context).",
+   "Never cover the face. Text centred behind a head is split by it: keep words short or move them. Small labels (callout text, sticker text, tap) must never sit behind the person: put them in empty space (use still / grab_frame to see where it is).",
+   "References go where the person leaves empty space (above the head, beside them, over a desk); pushing the video down to make room (refs mode=push, split-headline) works well.",
+   "Graphics must fit the context literally (what is being said at that moment), not be a gimmick. Illustrative messages are fine; real numbers only when the user gives them.",
+   "Check the result: render a still at the middle of every new clip and look at it before calling the edit done."
+  ]
+ }
+}
