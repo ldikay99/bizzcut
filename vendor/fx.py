@@ -36,6 +36,11 @@ ALIASES = {'the-noise': 'noise', 'the-lineup': 'lineup', 'bill': 'the-bill', 'to
            'imessage': 'messages', 'texts': 'messages', 'notifications': 'messages', 'grid': 'place-in-grid', 'profile-grid': 'place-in-grid'}
 LOOK_NAMES = {'glitter-spotlight': ('spotlight', 'sparkle'), 'glitter': ('spotlight', 'sparkle')}  # a named look of another effect
 CARD_FX = ('noise', 'orbit', 'carousel-spin', 'place-in-grid', 'check-pills', 'profile-wall', 'phone-fan', 'broll-split', 'timeline')
+# reel-studio: effects whose graphics can be moved / scaled as one layer (clip params layer_x, layer_y, layer_scale):
+# everything they composite goes through comp/place (or the few direct writes that honour c.xf), camera moves and
+# full-frame looks they apply stay where they are
+LAYER_FX = ('kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs', 'todo', 'checklist',
+            'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph')
 
 
 def effect(name, desc):
@@ -269,6 +274,12 @@ def comp(c, layer, x, y, alpha=1.0, behind=False, guard=False):
         if layer.mode != 'RGBA': layer = layer.convert('RGBA')
         L = np.asarray(layer); u8 = True
     else: L = layer; u8 = L.dtype == np.uint8
+    xf = getattr(c, 'xf', None)
+    if xf:                                   # reel-studio: the clip's layer transform (moved / scaled on the stage)
+        s, tx, ty = xf; x, y = x * s + tx, y * s + ty
+        if abs(s - 1) > 1e-3:
+            h, w = L.shape[:2]; nw, nh = max(1, int(round(w * s))), max(1, int(round(h * s)))
+            L = cv2.resize(np.ascontiguousarray(L), (nw, nh), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
     h, w = L.shape[:2]; x, y = int(round(x)), int(round(y))
     x0, y0, x1, y1 = max(0, x), max(0, y), min(c.W, x + w), min(c.H, y + h)
     if x1 <= x0 or y1 <= y0 or alpha <= 0: return
@@ -293,6 +304,14 @@ def comp(c, layer, x, y, alpha=1.0, behind=False, guard=False):
             c.warnings.append({'fx': getattr(c, 'cur_fx', '?'), 't': round(c.t, 2), 'hidden': round(hidden, 2), 'box': [x0, y0, x1, y1]})
     rgb = cv2.multiply(np.ascontiguousarray(L[..., :3]), 1 / 255.0, dtype=cv2.CV_32F) if u8 else np.ascontiguousarray(L[..., :3], np.float32)
     dst[:] = cv2.blendLinear(rgb, np.ascontiguousarray(dst), a, cv2.subtract(1.0, a))
+
+
+def xf_rect(c, x, y, w, h):
+    """reel-studio: a rect (top-left x, y and size) through the clip's layer transform c.xf, for effects that write
+    into c.img directly instead of compositing a layer (glass made from the frame behind it)."""
+    xf = getattr(c, 'xf', None)
+    if not xf: return x, y, w, h
+    s, tx, ty = xf; return x * s + tx, y * s + ty, w * s, h * s
 
 
 def place(c, im, cx, cy, scale=1.0, rot=0.0, alpha=1.0, behind=False, guard=False):
@@ -883,7 +902,10 @@ def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=2
     """A glass panel made from whatever sits behind it. liquid=True (default since 27 Oct 2026) is see-through liquid
     glass: light blur, refraction bending the room at the rim (rounded-rect SDF, offset along the normal), a red/blue
     fringe and a specular edge lit from the top-left. liquid=False is the old frosted card."""
-    w, h = int(w), int(h); blur = blur or max(8, c.W // 40); x0, y0 = int(cx - w / 2), int(cy - h / 2)
+    w, h = int(w), int(h); blur = blur or max(8, c.W // 40)
+    xf = getattr(c, 'xf', None)                          # reel-studio: moved by the clip's layer transform: made from what is behind it there
+    if xf: cx, cy = cx * xf[0] + xf[1], cy * xf[0] + xf[2]
+    x0, y0 = int(cx - w / 2), int(cy - h / 2)
     if not liquid:
         pad = blur * 2
         xs = np.clip(np.arange(x0 - pad, x0 + w + pad), 0, c.W - 1); ys = np.clip(np.arange(y0 - pad, y0 + h + pad), 0, c.H - 1)
@@ -2133,13 +2155,16 @@ def msg_bubble(c, y, title, body, a):
     halo = Image.new('RGBA', (ww + int(240 * u), hh + int(240 * u)), (0, 0, 0, 0)); p = int(120 * u)
     ImageDraw.Draw(halo).rounded_rectangle([p - 30 * u, p - 30 * u, p + ww + 30 * u, p + hh + 30 * u], int(100 * u), fill=(255, 250, 240, int(215 * clamp(a * 2))))
     comp(c, halo.filter(ImageFilter.GaussianBlur(56 * u)), xs - p, ys - p)
-    gx0, gy0, gx1, gy1 = max(0, xs), max(0, ys), min(c.W, xs + ww), min(c.H, ys + hh)
+    # the glass is written straight into the frame: where the clip's layer transform puts the bubble
+    gx, gy, gw, gh = [int(round(v)) for v in xf_rect(c, xs, ys, ww, hh)]; gw, gh = max(1, gw), max(1, gh)
+    gx0, gy0, gx1, gy1 = max(0, gx), max(0, gy), min(c.W, gx + gw), min(c.H, gy + gh)
     if gx1 <= gx0 or gy1 <= gy0: return
     reg = cv2.GaussianBlur(c.img[gy0:gy1, gx0:gx1], (0, 0), 20 * u)
     yy = np.linspace(0, 1, gy1 - gy0, dtype=np.float32)[:, None, None]
     reg = reg * (1 - 0.78) + np.float32([252, 246, 238]) / 255 * 0.78 + (1 - yy) * 0.08
     mk = Image.new('L', (ww, hh), 0); ImageDraw.Draw(mk).rounded_rectangle([0, 0, ww - 1, hh - 1], int(70 * u * s), fill=255)
-    mk = np.asarray(mk, np.float32)[gy0 - ys:gy1 - ys, gx0 - xs:gx1 - xs, None] / 255 * clamp(a * 2.5)
+    if (gw, gh) != (ww, hh): mk = mk.resize((gw, gh), Image.BILINEAR)
+    mk = np.asarray(mk, np.float32)[gy0 - gy:gy1 - gy, gx0 - gx:gx1 - gx, None] / 255 * clamp(a * 2.5)
     dst = c.img[gy0:gy1, gx0:gx1]; dst[:] = dst * (1 - mk) + np.clip(reg, 0, 1) * mk
     lay = Image.new('RGBA', (ww, hh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); v = s * u; al = int(255 * clamp(a * 2.5))
     d.rounded_rectangle([1, 1, ww - 2, hh - 2], int(70 * v), outline=(255, 255, 255, int(170 * clamp(a * 2.5))), width=max(1, int(3 * v)))

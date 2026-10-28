@@ -119,8 +119,9 @@ def person_mask(gray_full, gray_small, conf_small, buf, out, r=8, eps=2e-3, gain
 
 
 class Scene:
-    def __init__(self, src, W, H, trk, conf, grade=None):
+    def __init__(self, src, W, H, trk, conf, grade=None, framing=None):
         self.F = fx(); self.W, self.H = W, H; self.trk = trk; self.conf = conf; self.src = src; self.grade = grade
+        self.framing = framing; self.fr = np.empty((H, W, 3), np.uint8) if framing else None
         self.frames = Frames(src, None)                      # native size; we upscale ourselves and keep the native for guidance
         self.gs = (W // 4, H // 4)                           # guided-filter coefficient size (they are smooth; s=4 as in the paper)
         self.up_interp = cv2.INTER_LANCZOS4                  # upscaling small sources: Lanczos keeps them sharper (drafts use cubic)
@@ -132,10 +133,13 @@ class Scene:
         nat = self.frames.get(i)
         if nat is None: return None, None
         nat = self.grade_at(i, nat)
-        if (nat.shape[1], nat.shape[0]) == (self.W, self.H): return nat, nat
-        up = self.W > nat.shape[1]
-        cv2.resize(nat, (self.W, self.H), dst=self.rgb, interpolation=self.up_interp if up else cv2.INTER_AREA)
-        return self.rgb, nat
+        if (nat.shape[1], nat.shape[0]) == (self.W, self.H): out = nat
+        else:
+            up = self.W > nat.shape[1]
+            out = cv2.resize(nat, (self.W, self.H), dst=self.rgb, interpolation=self.up_interp if up else cv2.INTER_AREA)
+        if self.framing:                                     # reframed: the matte guidance is the reframed picture too
+            out = reframe(out, self.framing, dst=self.fr); return out, out
+        return out, nat
 
     def grade_at(self, i, rgb):
         """Colour-grade a camera frame of this video with its shot's LUT (studio.grade)."""
@@ -152,10 +156,14 @@ class Scene:
         ci = min(i, len(self.conf) - 1)
         gsm = cv2.resize(cv2.cvtColor(nat if nat is not None else rgb, cv2.COLOR_RGB2GRAY), self.gs, interpolation=cv2.INTER_AREA).astype(np.float32) * np.float32(1 / 255)
         conf = cv2.resize(np.asarray(self.conf[ci]), self.gs, interpolation=cv2.INTER_LINEAR).astype(np.float32) * np.float32(1 / 255)
+        if self.framing: conf = reframe(conf, self.framing, cv2.INTER_LINEAR)
         cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY, dst=self.buf.g)
         if matte: c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
         else: self.m.fill(0); c.m = self.m                       # only colour filters active: no matte needed
         fxn, fyn, fwn = self.trk['face'][ci]; c.fx, c.fy, c.fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
+        if self.framing:
+            M = framing_matrix(self.framing, self.W, self.H); c.fx, c.fy, c.fw = M[0, 0] * c.fx + M[0, 2], M[1, 1] * c.fy + M[1, 2], c.fw * M[0, 0]
+        c.reframe = (lambda im, fr=self.framing: reframe(im, fr)) if self.framing else None   # other frames of this video (transition sides)
         c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at; c.warnings = self.warnings
         return c
 
@@ -218,6 +226,22 @@ def clip_opacity(f, lt):
 
 
 KEEP_STATE = {'clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn'}   # per-clip state that does not depend on animated params
+LAYER_KEYS = ('layer_x', 'layer_y', 'layer_scale')        # the layer transform: applied while compositing, cached drawings stay valid
+
+
+def _num(v, d):
+    try: return d if v in (None, '') else float(v)
+    except (TypeError, ValueError): return d
+
+
+def layer_xf(f, W, H):
+    """(scale, tx, ty) of a clip's layer transform in output px, or None: its graphics are scaled by layer_scale about
+    the frame centre, then moved by (layer_x, layer_y) fractions of the frame (vendor/fx.py LAYER_FX, contract
+    "Stage transforms"). The live preview applies the same matrix (web/src/preview/compositor.ts)."""
+    if f.name not in fx().LAYER_FX: return None
+    s = max(0.05, _num(f.o.get('layer_scale'), 1.0)); x, y = _num(f.o.get('layer_x'), 0.0), _num(f.o.get('layer_y'), 0.0)
+    if abs(s - 1) < 1e-4 and abs(x) < 1e-5 and abs(y) < 1e-5: return None
+    return s, (1 - s) * W / 2 + x * W, (1 - s) * H / 2 + y * H
 
 
 def apply_fx(c, fxs, t):
@@ -230,17 +254,46 @@ def apply_fx(c, fxs, t):
             for k, keys in kf.items():
                 if k != 'opacity' and keys:
                     v = key_value(keys, c.lt)
-                    if f.o.get(k) != v: f.o[k] = v; changed = True
+                    if f.o.get(k) != v: f.o[k] = v; changed = changed or k not in LAYER_KEYS
             if changed:                                         # drop drawings cached with the old values (keep open media)
                 for key in [k for k in f.state if k not in KEEP_STATE]: del f.state[key]
         a = clip_opacity(f, c.lt); c.cur_fx = f.o.get('id') or f.name
         if a <= 0.001: continue
-        if a >= 0.999:
-            F.EFFECTS[f.name][0](c, f); continue
-        before = c.img.copy()                                   # partial opacity: mix the effect's result over the frame before it
-        F.EFFECTS[f.name][0](c, f)
-        c.img = cv2.addWeighted(c.img.astype(np.float32), a, before, 1 - a, 0)
+        c.xf = layer_xf(f, c.W, c.H)
+        try:
+            if a >= 0.999:
+                F.EFFECTS[f.name][0](c, f); continue
+            before = c.img.copy()                               # partial opacity: mix the effect's result over the frame before it
+            F.EFFECTS[f.name][0](c, f)
+            c.img = cv2.addWeighted(c.img.astype(np.float32), a, before, 1 - a, 0)
+        finally:
+            c.xf = None
     return len(act) > 0
+
+
+# ---------- framing (plan.framing): the base video moved / scaled on the stage ----------
+def framing_of(meta):
+    """plan.framing {zoom, x, y} -> (zoom, x, y) or None for the identity. The picture is scaled by zoom about the
+    frame centre, then moved by (x, y) fractions of the frame; outside the moved picture is black (only when the
+    video was shrunk below the frame on purpose). Every frame of the edited video gets it: the camera frames, the
+    sides of transitions, the matte and the face track, so effects follow the reframed person."""
+    fr = meta.get('framing') if isinstance(meta, dict) else None
+    if not isinstance(fr, dict): return None
+    z = min(8.0, max(0.1, _num(fr.get('zoom'), 1.0))); x, y = _num(fr.get('x'), 0.0), _num(fr.get('y'), 0.0)
+    if abs(z - 1) < 1e-4 and abs(x) < 1e-5 and abs(y) < 1e-5: return None
+    return z, x, y
+
+
+def framing_matrix(fr, W, H):
+    """2x3 forward matrix of a framing (zoom, x, y) for a W x H image."""
+    z, x, y = fr
+    return np.float32([[z, 0, (1 - z) * W / 2 + x * W], [0, z, (1 - z) * H / 2 + y * H]])
+
+
+def reframe(img, fr, interp=cv2.INTER_CUBIC, dst=None):
+    """An image (rgb, matte, confidence) through the framing, same size; black / zero outside the moved picture."""
+    h, w = img.shape[:2]
+    return cv2.warpAffine(img, framing_matrix(fr, w, h), (w, h), dst=dst, flags=interp, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
 def to_u8(img): return cv2.convertScaleAbs(img, alpha=255.0)
@@ -256,15 +309,15 @@ def encoder_cmd(W, H, fps, dst, encoder):
 
 
 def _job(args):
-    (kind, src, a, b, W, H, fps, plan, trk_path, dst, encoder, stills, grade) = args
+    (kind, src, a, b, W, H, fps, plan, trk_path, dst, encoder, stills, grade, framing) = args
     cv2.setNumThreads(2); t0 = time.perf_counter()
     trk = trk_path                                               # dict(face, shot, folder, n, shape) - small
     from .track import ConfStore
     conf = ConfStore(trk['folder'], trk['n'], trk['shape'])
-    sc = Scene(src, W, H, trk, conf, grade)
+    sc = Scene(src, W, H, trk, conf, grade, framing)
     if encoder == 'draft': sc.up_interp = cv2.INTER_CUBIC
     # opt-in ffmpeg-only pass-through: same pixels (~1.5 levels), but not faster after the Python optimisations
-    if kind == 'pass' and os.environ.get('RS_PASS', 'python') == 'ffmpeg':
+    if kind == 'pass' and os.environ.get('RS_PASS', 'python') == 'ffmpeg' and not framing:
         return _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0)
     if kind == 'pass':
         enc = subprocess.Popen(encoder_cmd(W, H, fps, dst, encoder), stdin=subprocess.PIPE)
@@ -358,14 +411,15 @@ def code_version(files=VIDEO_CODE):
     return _CODE_VER[files]
 
 
-def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig):
+def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig, framing=None):
     """Content key of one rendered chunk: everything that can change its pixels."""
     t0, t1 = a / fps, b / fps
     fxs = [d for d in plan if float(d['start']) < t1 and float(d['end']) > t0] if kind == 'fx' else []
     shots = sorted({int(x) for x in trk['shot'][a:b]})
     g = None if not grade else [grade['look'], grade['sat']] + [grade['luts'][min(s_, len(grade['luts']) - 1)].tobytes().hex()[:64] for s_ in shots]
     face = np.round(trk['face'][a:b], 4).tobytes().hex() if kind == 'fx' else ''
-    blob = json.dumps([code_version(), vid_sig, kind, a, b, W, H, encoder, g, fxs, hashlib.sha1(face.encode()).hexdigest()], sort_keys=True, default=str)
+    blob = json.dumps([code_version(), vid_sig, kind, a, b, W, H, encoder, g, fxs, hashlib.sha1(face.encode()).hexdigest()] + ([list(framing)] if framing else []),
+                      sort_keys=True, default=str)
     return hashlib.sha1(blob.encode()).hexdigest()[:20]
 
 
@@ -451,13 +505,13 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     if draft: encoder = 'draft'                                 # editor preview: fast encode (size comes from --width)
     for d in plan: d['end'] = min(float(d['end']), n / fps)
     from .grade import plan_grade
-    grade = plan_grade(video, trk, meta['grade'])
+    grade = plan_grade(video, trk, meta['grade']); framing = framing_of(meta)
     t1 = time.perf_counter()
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     if stills:
         idx = sorted({min(n - 1, int(round(float(s) * fps))) for s in stills})
         paths = {i: (dst if len(idx) == 1 else str(Path(dst).with_name(f'{Path(dst).stem}_{i / fps:.2f}.png'))) for i in idx}
-        args = [('fx', video, i, i + 1, W, H, fps, plan, trk_path, None, encoder, paths, grade) for i in idx]
+        args = [('fx', video, i, i + 1, W, H, fps, plan, trk_path, None, encoder, paths, grade, framing) for i in idx]
         with ProcessPoolExecutor(min(workers, len(args))) as ex: res = list(ex.map(_job, args))
         warns = summarize_warnings([w for r in res for w in r[4]], log)
         for i in idx: log('saved', paths[i])
@@ -468,10 +522,10 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     import atexit; atexit.register(shutil.rmtree, tmp, True)      # no scratch left behind, even if the render fails
     cache = workdir(video) / 'render_cache' / f'{W}x{H}_{encoder}'; cache.mkdir(parents=True, exist_ok=True)
     vsig = signature(video)
-    keys = [chunk_key(k, a, b, fps, plan, W, H, encoder, grade, trk, vsig) for k, a, b in jobs]
+    keys = [chunk_key(k, a, b, fps, plan, W, H, encoder, grade, trk, vsig, framing) for k, a, b in jobs]
     files = [cache / f'{key}.mp4' for key in keys]
     todo = [j for j, f in enumerate(files) if not f.exists()]
-    args = [(jobs[j][0], video, jobs[j][1], jobs[j][2], W, H, fps, plan, trk_path, str(tmp / f'{j:05d}.mp4'), encoder, None, grade) for j in todo]
+    args = [(jobs[j][0], video, jobs[j][1], jobs[j][2], W, H, fps, plan, trk_path, str(tmp / f'{j:05d}.mp4'), encoder, None, grade, framing) for j in todo]
     log(f'render: {n} frames ({fx_frames} with effects), {len(jobs)} chunks: {len(jobs) - len(todo)} cached, {len(todo)} to render on {workers} workers, {W}x{H}, {encoder}')
     emit('stage', stage='render', msg=f'{len(todo)} of {len(jobs)} chunks to render')
     done = 0; busy = {'fx': 0.0, 'pass': 0.0}; nfr = {'fx': 0, 'pass': 0}; all_warn = []

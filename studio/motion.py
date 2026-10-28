@@ -1022,6 +1022,7 @@ def side_frame(c, e, idx):
                 if getattr(c, 'grade_at', None): rgb = c.grade_at(idx, rgb)
                 if (rgb.shape[1], rgb.shape[0]) != (c.W, c.H):
                     rgb = cv2.resize(rgb, (c.W, c.H), interpolation=cv2.INTER_CUBIC if c.W > rgb.shape[1] else cv2.INTER_AREA)
+                if getattr(c, 'reframe', None): rgb = c.reframe(rgb)      # plan.framing, like the current frame
                 img = rgb.astype(np.float32) * np.float32(1 / 255)
         e.state[key] = img if img is not None else np.ascontiguousarray(c.img, np.float32).copy()
     return e.state[key]

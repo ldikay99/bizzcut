@@ -333,6 +333,13 @@ SPECS = {s['name']: s for s in [
 ]}
 
 
+# the layer transform of effects without their own position (vendor/fx.py LAYER_FX): set by dragging on the stage
+LAYER = [f('layer_x', 0.0, -1, 1, 'Move X', 'moves the graphics sideways, fraction of the frame width (drag them on the player)', 0.005),
+         f('layer_y', 0.0, -1, 1, 'Move Y', 'moves the graphics up / down, fraction of the frame height', 0.005),
+         f('layer_scale', 1.0, 0.2, 4, 'Scale', 'scales the graphics about the frame centre (corner handles on the player)', 0.01)]
+for _n in F.LAYER_FX: SPECS[_n]['params'] = SPECS[_n]['params'] + [dict(q) for q in LAYER]
+
+
 def missing():
     """Registered effects without a curated spec (should be empty; the test checks it)."""
     from . import effects_pro  # noqa: F401  (registers everything)

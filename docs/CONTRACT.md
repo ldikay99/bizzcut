@@ -60,6 +60,23 @@ Generic clip keys, applied by the engine to ANY effect and mirrored by the edito
 - `keyframes`: `{"<param or opacity>": [[t, value, ease], ...]}` - t in seconds RELATIVE to the clip start, ease =
   `linear|in|out|inout|hold` (how the curve leaves that key). Numeric params are interpolated every frame; text
   params switch at keys (hold). Example: `{"opacity": [[0,0,"out"],[0.4,1,"linear"]], "zoom": [[0,1,"inout"],[2,1.3,"hold"]]}`.
+### Stage transforms (moving things on the player)
+What a drag on the editor's player writes; the engine renders exactly the same (live preview: web/src/model/stageXf.ts).
+- `plan.framing = {"zoom": 1.2, "x": 0.05, "y": -0.02}` (optional, whole video): the base video is scaled by `zoom`
+  (0.1-8) about the frame centre, then moved by `x`/`y` fractions of the frame. Applied to every frame of the edited
+  video before any effect (camera frames, transition sides, person matte and face track), so effects follow the
+  reframed person. Outside the moved picture is black: the editor keeps `|x|, |y| <= (zoom - 1) / 2` when zoomed in,
+  so edges only show when the video is shrunk below the frame on purpose. `null` removes it.
+- Effects with a position of their own are moved through it: `text` / `counter` `pos=custom` + `x`/`y` (+ `size`),
+  `sticker` `anchor=custom` + `x`/`y` (+ `size`, `angle`), `callout` `target=point` + `x`/`y` (+ `size`), `tap` `x`/`y`,
+  `captions` `y` (+ `size`), `lower-third` `y` + `side`, `highlight-box` `x`/`y`/`w`/`h`, `progress-bar` and
+  `apple-toggles` `pos`, `pause-point` `label_x`.
+- Layer transform, effects with no position of their own (`kinetic`, `headline-box`, `comment-box`, `messages`,
+  `spotlight`, `reject-stamp`, `refs`, `todo`, `checklist`, `tier-list`, `countdown-flip`, `lineup`, `scribble`,
+  `headline-wall`, `liquid-glass-graph`; vendor/fx.py `LAYER_FX`): clip params `layer_scale` (default 1) and `layer_x`,
+  `layer_y` (default 0) scale everything the effect composites about the frame centre, then move it by fractions of
+  the frame (`p' = s * (p - centre) + centre + (x W, y H)`). Camera moves and full-frame looks the effect applies stay
+  in place; glass panels sample the frame where they land. Keyframes work on them like on any param.
 ### Tracks: mute / solo / lock / hide
 `plan.tracks = {"overlay": {"mute": false, "solo": false, "lock": false, "hidden": false}, "text": {...}, ...,
 "voice": {"mute": false, "gain_db": 0}, "music": {"mute": false, "gain_db": 0}, "sfx": {"mute": false, "gain_db": 0}}`.

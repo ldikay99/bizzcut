@@ -16,6 +16,12 @@ const catalog: Catalog = {
 };
 
 describe('checkPlan', () => {
+  it('checks the framing of the base video', () => {
+    expect(checkPlan({ framing: { zoom: 1.2, x: 0.05, y: -0.02 }, effects: [] }).plan?.framing).toEqual({ zoom: 1.2, x: 0.05, y: -0.02 });
+    expect(checkPlan({ framing: null, effects: [] }).plan).not.toHaveProperty('framing');
+    expect(checkPlan({ framing: { zoom: 20 }, effects: [] }).ok).toBe(false);
+    expect(checkPlan({ framing: 'big', effects: [] }).ok).toBe(false);
+  });
   it('assigns unique ids, a version and default lanes; keeps unknown params and keys', () => {
     const r = checkPlan(SAMPLE_PLAN, { catalog });
     expect(r.ok).toBe(true);

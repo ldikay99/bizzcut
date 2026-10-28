@@ -4,6 +4,7 @@ import { num, txt } from '../anim';
 import type { FontKind } from '../fonts';
 import { F } from '../fonts';
 import type { Mat3 } from '../gl';
+import { mul as mulM } from '../gl';
 import type { Frame } from '../frame';
 import type { Word } from '../raster';
 
@@ -125,6 +126,15 @@ void main() {
 
 export function glassQuad(C: Frame, blurTex: WebGLTexture, M: Mat3, qw: number, qh: number, r: number, mul: number, add: readonly number[], grad: number, alpha: number, maskA = 1) {
   const gl = C.gl;
+  // the clip's layer transform: the panel moves (and samples the frame where it lands, like fx.xf_rect)
+  if (C.xf) {
+    const s = Math.hypot(C.xf[0], C.xf[3]);
+    M = mulM(C.xf, M);
+    qw *= s;
+    qh *= s;
+    r *= s;
+  }
+  if (C.rec) C.record(M);
   const cur = C.materialize();
   gl.bindTarget(cur);
   gl.draw(gl.fx('glass', GLASS), { u_blur: blurTex, u_qsize: [qw, qh], u_r: r, u_mul: mul, u_add: add as number[], u_grad: grad, u_alpha: alpha, u_maskA: maskA, u_mGain: 0 }, M, undefined, 'over');
