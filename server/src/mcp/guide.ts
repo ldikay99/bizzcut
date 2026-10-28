@@ -8,7 +8,8 @@ export const INSTRUCTIONS =
   '4) edit: edit_clips with a batch of ops (add / update / move / remove / swap / preset) - validated against the catalog, saved as ONE undo step, nothing is saved when an op has an error (the error says how to fix it; dry_run: true checks only); ' +
   '5) verify: check_edit (rules, overlaps, cuts without transition) and still at the middle of each new clip to SEE the result (faces not covered, text readable, labels not behind the person). ' +
   'Editorial rules: strong hook with examples in the first 6 s; one graphic at a time; captions only where nothing else is on screen; a transition on every cut chosen by context (zoom-in, zoom-through, zoom-out, crash-zoom...); ' +
-  'never use whip, push-transition, slide or the-bill unless asked by name; never cover the face. get_guide has the full guide with examples.';
+  'never use whip, push-transition, slide or the-bill unless asked by name; never cover the face. ' +
+  'To cut the video itself (pauses, filler words, retakes, ranges, pieces): list_pieces, then split_at / delete_range / ripple_delete_pieces / trim_piece / move_piece / keep_only / cut_silences / cut_phrase (suggest first, then apply) - one undo step each, the source is never modified. get_guide has the full guide with examples.';
 
 export const GUIDE = `# Editing with Reel Studio (connected models, scripts, the reel CLI)
 
@@ -52,6 +53,15 @@ applies to the active version.
    add_clip / update_clip / move_clip / remove_clip / swap_effect / apply_preset are single-op shortcuts.
 4. Verify: check_edit lists problems, cuts without a transition and missing basics; still t=<middle of a clip>
    returns the finished frame as an image - look at it. Fix and repeat. preview renders the whole draft.
+
+## Trimming the cut
+The footage is a list of pieces of the raw source. list_pieces shows them (index, edit and source times, suggested
+dead air, what is said). split_at, delete_range (ripple, or lift for effect clips only), ripple_delete_pieces,
+trim_piece (delta or to), move_piece, keep_only, cut_silences and cut_phrase (mode suggest = list only, the default;
+apply = cut) edit them in EDIT time; clips, time params and words after the change follow the footage like in the
+editor. Each call is one undo step for plan + edl + words, dry_run writes nothing, the source video is never
+modified. To remove filler words or a retake: find_phrase / cut_phrase {text, mode: "suggest"}, check the matches,
+then cut_phrase with occurrence (or all) and mode "apply". There is no clip speed.
 
 ## Editorial rules (the user's)
 - Hook (first ~6 s) is the strongest part: show examples of what is coming (refs mode=push live=1 with "@t" clips of
