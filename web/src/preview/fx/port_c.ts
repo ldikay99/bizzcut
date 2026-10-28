@@ -6,7 +6,7 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
@@ -416,6 +416,59 @@ register({
       return im;
     });
     C.comp(bc, W * 0.95 - bc.w, H * 0.93 - bc.h, al * k, false, true);
+  },
+});
+
+// ---------- red-collage ----------
+const RED = [238, 34, 34] as const;
+
+// black and white you, the room 0.62 darker, then fx.vignette(0.45 k)
+const COLLAGE = `
+uniform sampler2D u_src;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  float g = clamp((l - 0.5) * 1.25 + 0.5, 0.0, 1.0);
+  float m = matteAt(v_px);
+  float bw = g * m + g * 0.62 * (1.0 - m);
+  vec3 c = s.rgb * (1.0 - u_k) + vec3(bw) * u_k;
+  vec2 q = (v_px - u_eng * 0.5) / (u_eng * vec2(0.75, 0.7));
+  float d = clamp(dot(q, q), 0.0, 1.0);
+  o = vec4(c * (1.0 - 0.45 * u_k * d), s.a);
+}`;
+
+register({
+  name: 'red-collage',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const lt = C.lt;
+    const k = clamp(lt / 0.15);
+    if (k > 0) C.filter(C.gl.fx('red-collage', COLLAGE), { u_k: k }, true);
+    const red = rgb(e.o.color, [...RED] as [number, number, number]);
+    const al = fade(C, e);
+    const w = cached(st, 'w', () => fitText(txt(e, 'text', 'EDIT').toUpperCase(), W * 0.98, 'uib', 700, { fill: red, glow: [red, 34] }));
+    const s = 1.12 - 0.12 * easeOut(lt / 0.4);
+    C.place(w, W / 2, Math.max(w.h * 0.42, C.fy - C.fw * 1.05), s, 0, clamp(lt / 0.12) * al, true);
+    const lines = txt(e, 'lines', 'ONE CLIP.|22 EFFECTS.|ZERO APPS.').split('|');
+    const size = cached(st, 'sz', () => linesFit(lines, W * 0.8, 'uib', Math.trunc(W * 0.14)));
+    let y = Math.max(H * 0.5, C.fy + C.fw * 1.55);
+    lines.forEach((ln, j) => {
+      const im = cached(st, `l:${j}`, () => textImg(ln, size, 'uib', j === 1 ? red : [255, 255, 255], 0, [22, 22, 24], 8));
+      const kk = clamp((lt - 0.18 - 0.13 * j) / 0.16);
+      if (kk > 0) C.place(im, W * 0.05 + im.w / 2, y + im.h / 2, 1.4 - 0.4 * easeOut(kk), 0, kk * al, false, true);
+      y += size;
+    });
+    const tag = cached(st, 'tag', () => textImg(txt(e, 'tag', 'REC  ·  RED COLLAGE'), W * 0.027, 'mono', red));
+    const dot = cached(st, 'dot', () => {
+      const n = Math.trunc(tag.h * 0.4);
+      const im = new RImg(n, n);
+      ellipse(im.g, [0, 0, n - 1, n - 1], [red[0], red[1], red[2], (red as readonly number[])[3] ?? 255]);
+      return im;
+    });
+    const blink = Math.trunc(lt * 2.5) % 2 === 0 ? 1.0 : 0.35;
+    C.place(dot, W * 0.07, H * 0.93, 1, 0, al * k * blink, false, true);
+    C.place(tag, W * 0.07 + dot.w + tag.w / 2, H * 0.93, 1, 0, al * k, false, true);
   },
 });
 

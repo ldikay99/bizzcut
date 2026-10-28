@@ -154,4 +154,11 @@ describe('port_c', () => {
     expect(ed.some((x) => x[0] === 'filter')).toBe(true);
     run('cover-star', { look: 'editorial', text: 'long title here', lines_y: 0.4, right: 'x' });
   });
+
+  it('red-collage', () => {
+    const c = run('red-collage');
+    expect(c.some((x) => x[0] === 'filter' && x[3] === true)).toBe(true);
+    expect(c.filter((x) => x[0] === 'place').length).toBeGreaterThan(8);
+    run('red-collage', { text: 'go', lines: 'a|b|c|d', color: '#2244ff', tag: 'REC' });
+  });
 });
