@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/http/app.js';
 import { TOOL_NAMES } from '../src/mcp/server.js';
 import { MEDIA_TOOL_NAMES } from '../src/mcp/media.js';
-import { fileSig, foreignMedia, rowKindOf } from '../src/services/media.js';
+import { fileSig, foreignMedia } from '../src/services/media.js';
 import { blockedAddress, checkUrl } from '../src/util/safeFetch.js';
 import { Studio } from '../src/services/studio.js';
 import { CATALOG, session, type Call } from './ai-helpers.js';
@@ -34,11 +34,7 @@ function pair(dir: string) {
 }
 
 describe('media clip rules', () => {
-  it('row kinds of added rows; the prepared media stamp', () => {
-    expect(rowKindOf('video-2')).toBe('video');
-    expect(rowKindOf('video-12')).toBe('video');
-    expect(rowKindOf('overlay')).toBe('overlay');
-    expect(rowKindOf('video-1')).toBe('video-1');
+  it('the prepared media stamp is the engine one', () => {
     expect(fileSig({ size: 10, mtimeMs: 1999.9 })).toBe('10:1');
   });
 

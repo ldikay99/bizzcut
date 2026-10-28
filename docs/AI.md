@@ -67,6 +67,10 @@ keys) and the editorial rules. Presets (`presets: [{id, label, group, params}]`)
    swapped to.
 3. **Edit** - `edit_clips {ops: [...]}`: one batch = one revision = one undo step, all or nothing. Single-op
    shortcuts: `add_clip`, `update_clip`, `move_clip`, `remove_clip`, `swap_effect`, `apply_preset`.
+   Rows: several rows per kind (`list_rows`); inside a group a higher row draws on top. To stack two graphics (or two
+   camera moves, two caption styles) on purpose, put one on its own row: `track: "new"` on an add, or an `add_row` op
+   with a `ref` used as `track` by later ops. `update_row` renames / restacks / hides, `remove_row` removes an added row
+   (`delete_clips: true` when it has clips; undo brings them back). Row tools only change this project's edit.
 4. **Verify** - `check_edit` (problems, warnings, cuts without a transition, missing basics), then `still` at the
    middle of each new clip and look at the image. `preview` renders the whole draft.
 
@@ -75,12 +79,13 @@ Errors stop the batch (nothing is saved) and each one says how to fix it:
 - unknown effect or param -> `did you mean "amount"?` plus the effect's params;
 - number out of range -> `amount = 9 is out of range: allowed 0.2 to 1.5, default 0.7`;
 - enum -> the options with what each does; colour -> the accepted formats; boolean -> `"1"` / `"0"`;
-- wrong lane -> the effect's lane; clip past the end of the video -> the duration;
+- a row of another group (a sticker on a camera row) or an unknown row -> the rows there are; clip past the end of
+  the video -> the duration;
 - a transition off a cut -> `the nearest cut is at 6.8 s` and the closest cuts (`snap: true` moves a near miss onto
   the cut; a transition given only `params.at` is centred on it);
 - times outside the clip (`at` must be inside it), `@t` outside the video, media files that do not exist
   (-> `add_asset`), bad keyframes, a clip id that does not exist (with the closest ids).
-Warnings never block: two graphics at once, captions over text, two camera moves or transitions overlapping, a
+Warnings never block: two graphics at once (not for clips stacked on rows of their own), captions over text, two camera moves or transitions overlapping, a
 rejected effect (with what to use instead), an unusual length. `force: true` turns unknown params, other lanes and
 off-cut transitions into warnings. Problems already in a clip before an update (older params) are only warnings.
 `dry_run: true` checks without saving. Without the engine catalog (fallback) only effect names are checked.
@@ -91,8 +96,8 @@ id, timing, enabled, name, opacity / fades, sound keys and opacity keyframes sta
 images, times) moves to the new effect's param of the same meaning, params whose name means something else there
 (an app name, a big number) never carry over, content the new effect cannot use waits in the UI-only `_kept` and
 comes back on a later swap; sample content, style params and unknown leftovers are dropped. Titles and overlays
-trade lanes (unless the clip was placed in the other lane on purpose or the target lane is locked); an effect of an
-unrelated lane takes its own lane.
+trade rows (onto a row of the new kind about as high as the clip's row, unless the clip was placed on the other kind
+on purpose or that row is locked); an effect of an unrelated kind takes its own row.
 
 ## Editorial rules (the user's)
 - The hook (first ~6 s) is the strongest part: show examples of what is coming (`refs` mode push live 1 with `@t`
@@ -117,7 +122,8 @@ unrelated lane takes its own lane.
 |---|---|
 | `list_projects`, `open_project`, `get_project`, `retry_project`, `delete_project`, `list_trash`, `restore_project` | projects |
 | `get_plan`, `set_plan` | the whole plan (set_plan is validated structurally; prefer edit_clips) |
-| **`edit_clips`** | batch of add / update / move / remove / swap / preset ops, validated, one undo step, `dry_run`, `force`, `snap` |
+| **`edit_clips`** | batch of add / update / move / remove / swap / preset / add_row / update_row / remove_row ops, validated, one undo step, `dry_run`, `force`, `snap` |
+| `list_rows`, `add_row`, `update_row`, `remove_row` | the timeline's rows (several per kind, a higher row draws on top): list, add, rename / move / switch, remove |
 | `add_clip`, `update_clip`, `move_clip`, `remove_clip` | one op each (same validation) |
 | **`swap_effect`** | turn a clip into another effect in place, optional preset and params |
 | **`apply_preset`** | restyle a clip with a preset of its effect |
@@ -131,7 +137,7 @@ unrelated lane takes its own lane.
 | `list_templates`, `apply_template`, `list_music` | templates and music |
 | `get_transcript` | sentences and words with edit-time start / end |
 | **`find_phrase`** | when a word or phrase is said (accents, case and near spellings tolerated) |
-| **`get_timeline`** | cuts with their transition, shots, sentences, lanes, free stretches |
+| **`get_timeline`** | cuts with their transition, shots, sentences, clips per row, the rows, free stretches |
 | `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
 | **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
 | **`add_asset`**, **`list_assets`** | put an image / clip / LUT (base64, url or server path) into the project, get the path for params |

@@ -50,16 +50,6 @@ interface MetaFile {
   error?: string;
 }
 
-/** The row media clips go on when none is given (CONTRACT "Rows": `track: "video"` = the lowest video row). */
-export const VIDEO_ROW = 'video-2';
-const ROW_RE = /^(camera|overlay|text|captions|transitions|grade|audio|video)-([1-9]\d*)$/;
-
-/** The kind of an added row id (`video-3` -> `video`, `overlay-2` -> `overlay`); any other id as it is. */
-export function rowKindOf(track: string): string {
-  const m = ROW_RE.exec(track);
-  return m && Number(m[2]) >= 2 ? m[1]! : track;
-}
-
 /**
  * Media clips whose file is not one of the project's own (outside its folder), new in `next` (paths the previous plan
  * already used are left alone, so a project moved with its files still saves). Every save refuses them: a clip can never

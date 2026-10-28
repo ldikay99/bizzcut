@@ -1,12 +1,22 @@
 // Lane header, Premiere-style: icon + name, then eye (hide), lock, M (mute), S (solo) for picture lanes; M and a
-// volume slider for audio lanes. Every switch is an undoable edit of plan.tracks.
-import { memo, useRef } from 'react';
-import { Eye, EyeOff, Lock, Unlock } from 'lucide-react';
+// volume slider for audio lanes. Every switch is an undoable edit of plan.tracks. Rows also have a menu (rename,
+// reorder, add, delete), a double-click rename and keys while the header has the focus: F2 / Enter rename, Alt +
+// arrows move the row, Delete removes an added row; dragging the header reorders rows inside their group.
+import { memo, useEffect, useRef } from 'react';
+import { Eye, EyeOff, GripVertical, Lock, MoreHorizontal, Unlock } from 'lucide-react';
 import type { TrackState } from '../../model/trackState';
 import type { LaneKey } from '../../model/trackState';
+import type { Row } from '../../model/rows';
 import { sealHistory } from '../../state/actions';
-import { setLane } from '../../state/pieces';
+import { moveRowTo, renameRowTo, setLane } from '../../state/pieces';
 import { capturePointer } from '../../lib/pointer';
+
+/** Row commands that need the timeline (its menu, the rename field, the delete confirmation). */
+export interface RowUi {
+  menu(id: string, x: number, y: number): void;
+  rename(id: string | null): void;
+  remove(id: string): void;
+}
 
 interface Props {
   lane: LaneKey | 'video';
@@ -18,6 +28,15 @@ interface Props {
   count?: number;
   extra?: React.ReactNode;
   title?: string;
+  /** a timeline row: menu, rename, reorder */
+  row?: Row;
+  /** position in its group and the group's size (keyboard moves) */
+  index?: number;
+  groupSize?: number;
+  ui?: RowUi;
+  renaming?: boolean;
+  /** shares its stacking position with a neighbour (older plans: Overlay, Text and Captions mix by clip order) */
+  tied?: boolean;
 }
 
 function Gain({ lane, db }: { lane: LaneKey; db: number }) {
@@ -69,18 +88,100 @@ function Gain({ lane, db }: { lane: LaneKey; db: number }) {
   );
 }
 
-export const TrackHeader = memo(function TrackHeader({ lane, name, icon, color, st, kind, count, extra, title }: Props) {
+function RenameField({ row, ui }: { row: Row; ui: RowUi }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  const finish = (save: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (save && ref.current) renameRowTo(row.id, ref.current.value);
+    ui.rename(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`.track-head[data-row="${row.id}"]`)?.focus());
+  };
+  return (
+    <input
+      ref={ref}
+      className="track-rename"
+      defaultValue={row.name}
+      maxLength={40}
+      aria-label={`Name of the row ${row.name}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      }}
+      onBlur={() => finish(true)}
+    />
+  );
+}
+
+export const TrackHeader = memo(function TrackHeader({ lane, name, icon, color, st, kind, count, extra, title, row, index = 0, groupSize = 1, ui, renaming, tied }: Props) {
   const isLane = lane !== 'video';
   const L = lane as LaneKey;
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!row || !ui || e.target !== e.currentTarget) return;
+    const handled = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    if (e.key === 'F2' || (e.key === 'Enter' && !e.altKey)) {
+      handled();
+      ui.rename(row.id);
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      handled();
+      moveRowTo(row.id, index + (e.key === 'ArrowUp' ? -1 : 1));
+      // the header re-renders at its new place: keep the keyboard on it
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(`.track-head[data-row="${row.id}"]`)?.focus());
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && !row.base) {
+      handled();
+      ui.remove(row.id);
+    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      handled();
+      const r = e.currentTarget.getBoundingClientRect();
+      ui.menu(row.id, r.left + 24, r.bottom);
+    }
+  };
   return (
-    <div className={`lane-head track-head ${st && !st.visible ? 'off' : ''}`} title={title}>
+    <div
+      className={`lane-head track-head ${st && !st.visible ? 'off' : ''} ${row ? 'row-head' : ''} ${tied ? 'tied' : ''}`}
+      title={title}
+      data-row={row?.id}
+      tabIndex={row ? 0 : undefined}
+      role={row ? 'group' : undefined}
+      aria-label={row ? `${name} row, ${index + 1} of ${groupSize} in its group, ${count ? `${count} clips` : 'empty'}` : undefined}
+      onKeyDown={row ? onKeyDown : undefined}
+      onDoubleClick={row && ui ? (e) => !(e.target as HTMLElement).closest('button, input') && ui.rename(row.id) : undefined}
+      onContextMenu={
+        row && ui
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              ui.menu(row.id, e.clientX, e.clientY);
+            }
+          : undefined
+      }
+    >
+      {row && groupSize > 1 && (
+        <span className="track-grip" aria-hidden>
+          <GripVertical size={11} />
+        </span>
+      )}
       <span className="track-icon" style={{ color }}>
         {icon}
       </span>
-      <span className="track-name ellipsis">
-        {name}
-        {count ? <span className="muted small"> {count}</span> : null}
-      </span>
+      {row && ui && renaming ? (
+        <RenameField row={row} ui={ui} />
+      ) : (
+        <span className="track-name ellipsis">
+          {name}
+          {count ? <span className="muted small"> {count}</span> : null}
+        </span>
+      )}
       {extra}
       {isLane && st && (
         <span className="track-btns" onPointerDown={(e) => e.stopPropagation()}>
@@ -107,7 +208,21 @@ export const TrackHeader = memo(function TrackHeader({ lane, name, icon, color, 
               S
             </button>
           )}
-          {kind === 'audio' && lane !== 'audio' && <Gain lane={L} db={st.gainDb} />}
+          {kind === 'audio' && !row && <Gain lane={L} db={st.gainDb} />}
+          {row && ui && (
+            <button
+              className="tbtn"
+              title={`Row menu: rename, move, add a row${row.base ? '' : ', delete'}`}
+              aria-label={`${name} row menu`}
+              aria-haspopup="menu"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                ui.menu(row.id, r.left, r.bottom + 2);
+              }}
+            >
+              <MoreHorizontal size={12} />
+            </button>
+          )}
         </span>
       )}
     </div>

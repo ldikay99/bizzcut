@@ -1,7 +1,6 @@
 import { derivedClipId, newClipId } from '../util/ids.js';
 import type { Catalog, Clip, EffectSpec, Plan } from '../types.js';
-import { TRACKS } from '../types.js';
-import { rowKindOf } from './media.js';
+import { BEDS, defaultRow, isKind, kindOf, normalizeTracks, resolveTrack } from './rows.js';
 
 export interface Issue {
   path: string;
@@ -124,6 +123,30 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
     }
   }
 
+  // rows and lane switches (CONTRACT "Rows"): a map {row id: entry}; a list [{id, ...}] is read as the map
+  if (src.tracks === null) delete plan.tracks;
+  else if (src.tracks !== undefined) {
+    if (typeof src.tracks !== 'object') errors.push({ path: 'tracks', msg: 'tracks must be an object {"<row id>": {kind, name, order, hidden, lock, mute, solo}} or a list of rows' });
+    else {
+      const rawList = Array.isArray(src.tracks) ? (src.tracks as unknown[]) : Object.entries(src.tracks as Record<string, unknown>).map(([id, e]) => (isObj(e) ? { ...e, id } : e));
+      const t = normalizeTracks(src.tracks) ?? {};
+      for (const r of rawList) {
+        const id = isObj(r) ? r.id : undefined;
+        const path = `tracks.${typeof id === 'string' ? id : '?'}`;
+        if (!isObj(r) || typeof id !== 'string' || !id) {
+          errors.push({ path, msg: 'every row needs an id and must be an object' });
+          continue;
+        }
+        if (!kindOf(id) && !BEDS.includes(id)) warnings.push({ path, msg: `unknown row "${id}": rows are camera, overlay, text, captions, transitions, grade, audio or <kind>-<n> (overlay-2, video-2, audio-2); voice, music, sfx are the audio beds` });
+        if (r.kind !== undefined && r.kind !== kindOf(id)) warnings.push({ path: `${path}.kind`, msg: `kind "${String(r.kind)}" does not match the row id (the id decides: ${kindOf(id) ?? 'not a row'}); dropped` });
+        if (r.name !== undefined && typeof r.name !== 'string') errors.push({ path: `${path}.name`, msg: 'name must be a string' });
+        if (r.order !== undefined && num(r.order) === undefined) errors.push({ path: `${path}.order`, msg: 'order must be a number (higher = shown higher, draws on top)' });
+      }
+      plan.tracks = t;
+    }
+  }
+  const rowsPlan = { effects: [], ...(plan.tracks ? { tracks: plan.tracks } : {}) } as Plan;
+
   const effects = src.effects;
   if (effects === undefined) {
     // a settings-only plan is valid: no clips yet
@@ -165,11 +188,14 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
     }
     const spec = specs.get(clip.fx);
     if (raw.track === undefined || raw.track === null || raw.track === '') {
-      clip.track = spec?.track ?? guessTrack(clip.fx);
+      const kind = spec?.track ?? guessTrack(clip.fx);
+      clip.track = isKind(kind) ? defaultRow(rowsPlan, kind) : kind;
     } else if (typeof raw.track !== 'string') {
       errors.push({ path: `${p}.track`, msg: 'track must be a string' });
-    } else if (!(TRACKS as readonly string[]).includes(raw.track) && rowKindOf(raw.track) === raw.track) {
-      warnings.push({ path: `${p}.track`, msg: `unknown track "${raw.track}" (expected ${TRACKS.join(', ')})` });
+    } else {
+      const row = resolveTrack(rowsPlan, raw.track);
+      if (row) clip.track = row;
+      else warnings.push({ path: `${p}.track`, msg: `unknown row "${raw.track}" (rows: camera, overlay, text, captions, transitions, grade, audio, or an added one like overlay-2, video-2)` });
     }
     if (specs.size && !spec) warnings.push({ path: `${p}.fx`, msg: `effect "${clip.fx}" is not in the catalog` });
     for (const [k, v] of Object.entries(raw)) {

@@ -14,6 +14,7 @@ import { playback } from './playback';
 import { getDoc, useEditor } from './store';
 import type { TrackState } from '../model/trackState';
 import { trackStates } from '../model/trackState';
+import { renderList } from '../preview/anim';
 
 export interface PreviewCapabilities {
   /** true when the live preview draws this effect faithfully (so no server still is needed for it) */
@@ -83,11 +84,9 @@ export const editorHost = {
   getTracks(): Record<string, TrackState> {
     return trackStates(getDoc().plan);
   },
-  /** clips that render at time t (enabled, on a visible lane) */
+  /** clips that render at time t (enabled, on a visible row), in render order: the last one draws on top */
   activeClips(t: number): Clip[] {
-    const plan = getDoc().plan;
-    const tracks = trackStates(plan);
-    return plan.effects.filter((c) => c.enabled && c.start <= t && c.end > t && tracks[c.track]?.visible !== false);
+    return renderList(getDoc().plan).filter((c) => c.start <= t && c.end > t);
   },
   getProject(): ProjectInfo | null {
     const s = useEditor.getState();

@@ -127,16 +127,21 @@ describe('split / duplicate / delete / enable / clipboard', () => {
     expect(get(setEnabled(p, ['a'], false), 'a').enabled).toBe(false);
   });
 
-  it('pastes relative to the earliest clip, finding room in exclusive lanes', () => {
+  it('pastes relative to the earliest clip; a busy row sends the clip to a new row', () => {
     const cb = copyClips(p, ['a', 'b'])!;
     expect(cb.origin).toBe(2);
     const r = pasteClips(p, cb, 10, ctx);
     expect(r.ids).toHaveLength(2);
     expect(get(r.plan, r.ids[0])).toMatchObject({ start: 10, end: 14 });
     expect(get(r.plan, r.ids[1])).toMatchObject({ start: 14, end: 16 });
-    // pasting b over itself pushes it to the nearest free spot
+    // pasting b over itself keeps its time and lands on a new camera row on top (like an NLE)
     const r2 = pasteClips(p, copyClips(p, ['b'])!, 6.5, ctx);
-    expect(get(r2.plan, r2.ids[0])).toMatchObject({ start: 8, end: 10 });
+    expect(get(r2.plan, r2.ids[0])).toMatchObject({ start: 6.5, end: 8.5, track: 'camera-2' });
+    expect(r2.plan.tracks?.['camera-2']).toMatchObject({ kind: 'camera', name: 'Camera 2', order: 1 });
+    // transitions have one row: a busy one still finds room in time
+    const q = plan(clip('t', 'transitions', 6, 6.3));
+    const r3 = pasteClips(q, copyClips(q, ['t'])!, 6.1, ctx);
+    expect(get(r3.plan, r3.ids[0])).toMatchObject({ track: 'transitions', start: 6.3 });
   });
 
   it('adds a clip with the catalog default duration and lane', () => {

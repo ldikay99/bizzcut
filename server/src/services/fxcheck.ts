@@ -4,10 +4,9 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Catalog, Clip, EffectSpec, ParamSpec, Plan } from '../types.js';
-import { TRACKS } from '../types.js';
 import { isInside } from '../util/fsx.js';
-import { rowKindOf, VIDEO_ROW } from './media.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
+import { defaultRow, isKind, kindOf, planRows, resolveTrack, rowForKind, rowOrder } from './rows.js';
 
 export interface Problem {
   /** where: "params.amount", "start", "fx", ... */
@@ -378,20 +377,27 @@ export function checkClip(input: Clip, ctx: CheckContext, opts: CheckOptions = {
 
   if (!spec) return { ...out, clip };
 
-  // lane (a row: an original lane or an added one, video-2 -> its kind video; CONTRACT "Rows")
-  if (clip.track === 'video' && spec.track === 'video') clip.track = VIDEO_ROW;
-  if (clip.track !== undefined && clip.track !== null && clip.track !== '' && rowKindOf(String(clip.track)) !== String(clip.track)) {
-    const kind = rowKindOf(String(clip.track));
-    if (strict && kind !== spec.track) soft({ path: 'track', msg: `${spec.name} belongs on a "${spec.track}" row, not "${clip.track}"`, hint: 'leave track out (the effect row is used)' });
-  } else if (clip.track !== undefined && clip.track !== null && clip.track !== '') {
-    if (!(TRACKS as readonly string[]).includes(String(clip.track))) {
-      out.errors.push({ path: 'track', msg: `unknown lane "${clip.track}"${mean(didYouMean(String(clip.track), TRACKS))}`, hint: `lanes: ${TRACKS.join(', ')}; leave it out to use the effect's lane (${spec.track})` });
-    } else if (strict && clip.track !== spec.track && (SWAP_LANES[String(clip.track)] ?? []).includes(spec.track)) {
-      out.warnings.push({ path: 'track', msg: `${spec.name} sits on the "${clip.track}" lane (its own lane is "${spec.track}")` });
-    } else if (strict && clip.track !== spec.track) {
-      soft({ path: 'track', msg: `${spec.name} belongs on the "${spec.track}" lane, not "${clip.track}"`, hint: 'leave track out (the effect lane is used)' });
+  // row (CONTRACT "Rows"): an original row (= its kind) or an added one (overlay-2); "video" = the lowest video row
+  const rowsPlan = ctx.plan ?? ({ effects: [] } as unknown as Plan);
+  if (clip.track !== undefined && clip.track !== null && clip.track !== '') {
+    const row = resolveTrack(rowsPlan, clip.track);
+    const kind = kindOf(row);
+    if (!row || !kind) {
+      const known = planRows(rowsPlan).map((r) => r.id);
+      out.errors.push({
+        path: 'track',
+        msg: `unknown row "${clip.track}"${mean(didYouMean(String(clip.track), known))}`,
+        hint: `rows: ${known.join(', ')} (add_row makes another, "new" puts the clip on a new row); leave it out to use the effect's row (${spec.track})`,
+      });
+    } else {
+      clip.track = row;
+      if (strict && kind !== spec.track && (SWAP_LANES[kind] ?? []).includes(spec.track)) {
+        out.warnings.push({ path: 'track', msg: `${spec.name} sits on the ${kind} row "${row}" (its own kind is ${spec.track})` });
+      } else if (strict && kind !== spec.track) {
+        soft({ path: 'track', msg: `${spec.name} belongs on the "${spec.track}" row or another ${spec.track} row, not "${row}" (${kind})`, hint: 'leave track out (the effect row is used), or give a row of its kind (list_rows)' });
+      }
     }
-  } else clip.track = spec.track === 'video' ? VIDEO_ROW : spec.track;
+  } else clip.track = isKind(spec.track) ? defaultRow(rowsPlan, spec.track) : spec.track;
 
   // params
   if (strict) {
@@ -464,34 +470,41 @@ function transitionOnCut(clip: Clip, spec: EffectSpec, ctx: CheckContext, opts: 
   soft({ path: 'params.at', msg: `${spec.name} at ${fmt(at)} s is not on a cut: the nearest cut is at ${fmt(near)} s`, hint: `closest cuts: ${close.join(', ')} s; set at to one of them (and centre the clip on it), or pass snap: true` });
 }
 
-/** Overlap and stacking warnings of one clip against the rest of the plan (rule: one graphic layer at a time). */
+/**
+ * Overlap and stacking warnings of one clip against the rest of the plan (rule: one graphic layer at a time). Clips
+ * stacked on purpose - on different rows with their own stacking order (a row added for it, or rows put in order) -
+ * are not warned about: the higher row draws on top.
+ */
 export function overlapWarnings(clip: Clip, plan: Plan, cat: Catalog | null): Problem[] {
   const out: Problem[] = [];
   if (!isEnabled(clip)) return out;
   const idx = specIndex(cat);
   const spec = idx.get(clip.fx);
-  const lane = String(clip.track ?? spec?.track ?? '');
-  const others = plan.effects.filter((c) => c.id !== clip.id && isEnabled(c) && Math.min(c.end, clip.end) - Math.max(c.start, clip.start) > 0.15);
+  const rowOf = (c: Clip) => String(c.track ?? idx.get(c.fx)?.track ?? '');
+  const laneOf = (c: Clip) => kindOf(rowOf(c)) ?? rowOf(c);
+  const lane = laneOf(clip);
+  const stacked = (o: Clip) => rowOf(o) !== rowOf(clip) && rowOrder(plan, rowOf(o)) !== rowOrder(plan, rowOf(clip));
+  const others = plan.effects.filter((c) => c.id !== clip.id && isEnabled(c) && Math.min(c.end, clip.end) - Math.max(c.start, clip.start) > 0.15 && !stacked(c));
   const deep = (s: EffectSpec | undefined) => (s?.depth === 'full-frame' ? 'full-frame' : '');
   if (GRAPHIC_LANES.has(lane)) {
     for (const o of others) {
-      const ol = String(o.track ?? idx.get(o.fx)?.track ?? '');
+      const ol = laneOf(o);
       if (!GRAPHIC_LANES.has(ol)) continue;
       const span = `${fmt(Math.max(o.start, clip.start))}-${fmt(Math.min(o.end, clip.end))} s`;
       if (lane === 'captions' || ol === 'captions') {
         out.push({ path: 'start', msg: lane === 'captions' ? `captions overlap ${o.fx} (${o.id}) at ${span}` : `overlaps captions (${o.id}) at ${span}`, hint: 'captions only where nothing else is on screen: trim one of them' });
       } else if (!(deep(spec) && deep(idx.get(o.fx)))) {
-        out.push({ path: 'start', msg: `overlaps ${o.fx} (${o.id}) at ${span}: two graphics at once`, hint: 'one graphic layer at a time - move or trim one, unless they are meant to build together' });
+        out.push({ path: 'start', msg: `overlaps ${o.fx} (${o.id}) at ${span}: two graphics at once`, hint: 'one graphic layer at a time - move or trim one; to stack them on purpose put one on its own row (track: "new", or add_row) - the higher row draws on top' });
       }
     }
   } else if (lane === 'camera' && !isTransitionSpec(spec)) {
     for (const o of others) {
       const os = idx.get(o.fx);
-      if (String(o.track ?? os?.track) === 'camera' && !isTransitionSpec(os)) out.push({ path: 'start', msg: `two camera moves at once: overlaps ${o.fx} (${o.id})`, hint: 'camera moves fight each other: trim one' });
+      if (laneOf(o) === 'camera' && !isTransitionSpec(os)) out.push({ path: 'start', msg: `two camera moves at once: overlaps ${o.fx} (${o.id})`, hint: 'camera moves fight each other: trim one, or put one on a camera row of its own (track: "new") to combine them on purpose' });
     }
   } else if (lane === 'transitions') {
     for (const o of others) {
-      if (String(o.track ?? idx.get(o.fx)?.track) === 'transitions') out.push({ path: 'start', msg: `two transitions overlap: ${o.fx} (${o.id})`, hint: 'one transition per cut' });
+      if (laneOf(o) === 'transitions') out.push({ path: 'start', msg: `two transitions overlap: ${o.fx} (${o.id})`, hint: 'one transition per cut' });
     }
   }
   return out;
@@ -616,12 +629,16 @@ function adaptContent(v: string | number, from: ParamSpec | undefined, to: Param
  *  takes its own lane */
 function swapLane(clip: Clip, from: EffectSpec | undefined, to: EffectSpec, plan?: Plan): string {
   const cur = String(clip.track ?? from?.track ?? to.track);
-  if (to.track === cur) return cur;
-  const pair = SWAP_LANES[cur];
-  const target = !pair || !pair.includes(to.track) ? to.track : !from || from.track === cur ? to.track : cur;
+  const kind = kindOf(cur) ?? cur;
+  if (to.track === kind) return cur;
+  const pair = SWAP_LANES[kind];
+  const targetKind = !pair || !pair.includes(to.track) ? to.track : !from || from.track === kind ? to.track : kind;
+  if (targetKind === kind) return cur;
+  // a row of the new kind about as high as the clip's row (a free one when there is one)
+  const target = plan && isKind(targetKind) ? rowForKind(plan, targetKind, clip.start, clip.end, rowOrder(plan, cur), new Set([clip.id])) : targetKind;
   const tracks = isObj(plan?.tracks) ? (plan!.tracks as Record<string, unknown>) : {};
   const flags = tracks[target];
-  return target !== cur && isObj(flags) && truthy(flags.lock) ? cur : target;
+  return isObj(flags) && truthy(flags.lock) ? cur : target;
 }
 
 /**

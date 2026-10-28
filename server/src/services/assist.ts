@@ -29,6 +29,7 @@ import {
   type Problem,
 } from './fxcheck.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
+import { KINDS, addRow, deleteRow, groupRows, isKind, kindOf as rowKind, moveRow, planRows, renameRow, rowById, rowsView, setRowFlags } from './rows.js';
 import { FILES, sourceToEdit } from './projects.js';
 import type { Studio } from './studio.js';
 import { makeThumb } from './thumbs.js';
@@ -45,9 +46,14 @@ export type EditOp =
   | { op: 'move'; clipId: string; start: number; end?: number }
   | { op: 'remove'; clipId: string }
   | { op: 'swap'; clipId: string; fx: string; preset?: string; params?: Params }
-  | { op: 'preset'; clipId: string; preset: string };
+  | { op: 'preset'; clipId: string; preset: string }
+  | { op: 'add_row'; kind: string; name?: string; position?: 'top' | 'bottom'; ref?: string }
+  | { op: 'update_row'; row: string; name?: string; to?: number | 'top' | 'bottom' | 'up' | 'down'; hidden?: boolean; lock?: boolean; mute?: boolean; solo?: boolean; gain_db?: number }
+  | { op: 'remove_row'; row: string; delete_clips?: boolean };
 
-export const OP_TYPES = ['add', 'update', 'move', 'remove', 'swap', 'preset'] as const;
+export const OP_TYPES = ['add', 'update', 'move', 'remove', 'swap', 'preset', 'add_row', 'update_row', 'remove_row'] as const;
+/** kinds rows can be added for (a cut has one transition: one transitions row) */
+export const ROW_ADD_KINDS = (Object.keys(KINDS) as (keyof typeof KINDS)[]).filter((k) => KINDS[k].multi);
 
 export interface EditOptions extends CheckOptions {
   /** check everything, save nothing */
@@ -66,7 +72,10 @@ export interface EditProblem extends Problem {
 interface EditResult {
   op: number;
   action: string;
+  /** '' for row ops */
   clipId: string;
+  /** row ops: the row id */
+  row?: string;
   fx?: string;
   start?: number;
   end?: number;
@@ -109,6 +118,20 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
   const taken = new Set(plan.effects.map((c) => c.id));
   const idx = specIndex(ctx.catalog);
   const resolveId = (id: string) => refs.get(id) ?? id;
+  /** refs of rows added earlier in the batch (add_row ref) */
+  const rowRefs = new Map<string, string>();
+  const resolveRow = (r: string) => rowRefs.get(r) ?? r;
+  /** a row change: the batch works on one plan object (the clip checks read it) */
+  const setPlan = (next: Plan) => {
+    if (next === plan) return;
+    if (next.tracks) plan.tracks = next.tracks;
+    else delete plan.tracks;
+    if (next.effects !== plan.effects) {
+      const keep = new Set(next.effects.map((c) => c.id));
+      for (const id of [...touched]) if (!keep.has(id)) touched.delete(id);
+      plan.effects = next.effects;
+    }
+  };
 
   ops.forEach((raw, i) => {
     const op = raw as EditOp & Record<string, unknown>;
@@ -141,6 +164,27 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
       touched.add(r.clip.id);
       return r.clip;
     };
+    const rowAt = (row: unknown): string | null => {
+      const id = typeof row === 'string' ? resolveRow(row) : '';
+      if (id && rowById(plan, id)) return id;
+      const known = planRows(plan).map((r) => r.id);
+      const near = didYouMean(String(row ?? ''), known);
+      errors.push({ op: i, path: 'row', msg: `row ${JSON.stringify(row)} not found${near.length ? ` - did you mean ${near.join(' or ')}?` : ''}`, hint: `rows: ${known.join(', ')} (list_rows)` });
+      return null;
+    };
+    /** the row a clip op asks for: a ref of a row added in this batch, or "new" = a new row of the effect's kind on top */
+    const trackFor = (track: string, fx: string): string => {
+      if (track !== 'new') return resolveRow(track);
+      const kind = idx.get(fx)?.track;
+      if (!isKind(kind) || !KINDS[kind].multi) {
+        errors.push({ op: i, path: 'track', msg: `track "new": ${fx} has no row kind that takes added rows`, hint: 'leave track out (its row is used)' });
+        return track;
+      }
+      const r = addRow(plan, kind);
+      setPlan(r.plan);
+      results.push({ op: i, action: `added row ${r.id}`, clipId: '', row: r.id });
+      return r.id;
+    };
     const setParams = (c: Clip, ps: Params) => {
       for (const [k, v] of Object.entries(ps)) {
         if (CLIP_KEYS.has(k)) {
@@ -172,7 +216,7 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
         const start = cutAt !== undefined ? roundTime(Math.max(0, cutAt - len / 2)) : roundTime(num(op.start)!);
         const end = num(op.end) !== undefined ? roundTime(num(op.end)!) : roundTime(start + len);
         const clip = { id, fx: spec?.name ?? op.fx, start, end } as Clip;
-        if (op.track) clip.track = op.track;
+        if (op.track) clip.track = trackFor(op.track, clip.fx);
         if (op.enabled !== undefined) clip.enabled = op.enabled as boolean;
         if (op._label !== undefined) clip._label = op._label;
         setParams(clip, paramsIn(op.params));
@@ -195,7 +239,7 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
         }
         if (op.start !== undefined) c.start = roundTime(Number(op.start));
         if (op.end !== undefined) c.end = roundTime(Number(op.end));
-        if (op.track !== undefined) c.track = op.track;
+        if (op.track !== undefined) c.track = trackFor(op.track, c.fx);
         if (op.enabled !== undefined) c.enabled = op.enabled as boolean;
         if (op._label === null) delete c._label;
         else if (op._label !== undefined) c._label = op._label;
@@ -257,6 +301,79 @@ export function runOps(base: Plan, ops: EditOp[], ctx: CheckContext, opts: Check
         }
         const c = check(applyPreset(old, pr.preset!, spec), k, Object.keys(pr.preset!.params));
         results.push({ op: i, action: `preset ${pr.preset!.id}`, clipId: c.id, fx: c.fx });
+        return;
+      }
+      case 'add_row': {
+        const kind = op.kind;
+        if (!isKind(kind) || !KINDS[kind].multi) {
+          const near = didYouMean(String(kind ?? ''), ROW_ADD_KINDS);
+          errors.push({ op: i, path: 'kind', msg: `add_row kind ${JSON.stringify(kind)} is not one of ${ROW_ADD_KINDS.join(', ')}${near.length ? ` - did you mean ${near.join(' or ')}?` : ''}`, hint: 'transitions have one row (one transition per cut)' });
+          return;
+        }
+        if (op.position !== undefined && op.position !== 'top' && op.position !== 'bottom') {
+          errors.push({ op: i, path: 'position', msg: 'position must be "top" (default: draws over its group) or "bottom"' });
+          return;
+        }
+        const r = addRow(plan, kind, { name: typeof op.name === 'string' ? op.name : undefined, position: op.position });
+        setPlan(r.plan);
+        if (typeof op.ref === 'string' && op.ref) rowRefs.set(op.ref, r.id);
+        results.push({ op: i, action: `added row ${r.id}`, clipId: '', row: r.id });
+        return;
+      }
+      case 'update_row': {
+        const id = rowAt(op.row);
+        if (!id) return;
+        const done: string[] = [];
+        if (op.name !== undefined) {
+          if (typeof op.name !== 'string') {
+            errors.push({ op: i, path: 'name', msg: 'name must be a string ("" = the default name)' });
+            return;
+          }
+          setPlan(renameRow(plan, id, op.name));
+          done.push(`renamed "${rowById(plan, id)!.name}"`);
+        }
+        const flags: Record<string, boolean | number> = {};
+        for (const k of ['hidden', 'lock', 'mute', 'solo'] as const) {
+          if (op[k] === undefined) continue;
+          if (typeof op[k] !== 'boolean') errors.push({ op: i, path: k, msg: `${k} must be true or false` });
+          else flags[k] = op[k] as boolean;
+        }
+        if (op.gain_db !== undefined) {
+          if (num(op.gain_db) === undefined) errors.push({ op: i, path: 'gain_db', msg: 'gain_db must be a number (dB)' });
+          else flags.gain_db = num(op.gain_db)!;
+        }
+        if (Object.keys(flags).length) {
+          setPlan(setRowFlags(plan, id, flags));
+          done.push(Object.entries(flags).map(([k, v]) => `${k} ${v}`).join(', '));
+        }
+        if (op.to !== undefined) {
+          const rows = groupRows(plan, rowById(plan, id)!.group);
+          const at = rows.findIndex((r) => r.id === id);
+          const to = op.to === 'top' ? 0 : op.to === 'bottom' ? rows.length - 1 : op.to === 'up' ? at - 1 : op.to === 'down' ? at + 1 : num(op.to);
+          if (to === undefined || !Number.isInteger(to)) {
+            errors.push({ op: i, path: 'to', msg: 'to must be "top", "bottom", "up", "down" or a position in the row\'s group (0 = top)' });
+            return;
+          }
+          setPlan(moveRow(plan, id, to));
+          done.push(`moved to position ${Math.max(0, Math.min(rows.length - 1, to))} of ${rows.length} in its group`);
+        }
+        results.push({ op: i, action: `updated row ${id}${done.length ? `: ${done.join('; ')}` : ''}`, clipId: '', row: id });
+        return;
+      }
+      case 'remove_row': {
+        const id = rowAt(op.row);
+        if (!id) return;
+        if (rowKind(id) === id) {
+          errors.push({ op: i, path: 'row', msg: `${id} is an original row: it stays (rename or hide it instead)` });
+          return;
+        }
+        const n = plan.effects.filter((c) => c.track === id).length;
+        if (n && op.delete_clips !== true) {
+          errors.push({ op: i, path: 'row', msg: `row ${id} has ${n} clip${n === 1 ? '' : 's'}`, hint: 'pass delete_clips: true to delete them with the row, or move them to another row first (update track)' });
+          return;
+        }
+        setPlan(deleteRow(plan, id));
+        results.push({ op: i, action: `removed row ${id}${n ? ` and its ${n} clip${n === 1 ? '' : 's'}` : ''}`, clipId: '', row: id });
       }
     }
   });
@@ -324,7 +441,7 @@ export async function lintProject(studio: Studio, id: string) {
   }
   const isTr = (c: Clip) => {
     const s = idx.get(c.fx);
-    return isEnabled(c) && (s ? s.category === 'transition' || s.track === 'transitions' : c.track === 'transitions');
+    return isEnabled(c) && (s ? s.category === 'transition' || s.track === 'transitions' : rowKind(c.track) === 'transitions');
   };
   const trans = plan.effects.filter(isTr);
   const bare = ctx.cuts.filter((t) => !trans.some((c) => Math.abs((num(c.at) ?? (c.start + c.end) / 2) - t) <= 0.12));
@@ -365,8 +482,9 @@ export async function timelineInfo(studio: Studio, id: string) {
   const duration = tl?.duration ?? null;
   const on = plan.effects.filter(isEnabled);
   const lane = (c: Clip) => String(c.track ?? idx.get(c.fx)?.track ?? 'overlay');
+  const kind = (c: Clip) => rowKind(lane(c)) ?? lane(c);
   const cuts = (tl?.cuts ?? []).map((t) => {
-    const tr = on.find((c) => lane(c) === 'transitions' && Math.abs((num(c.at) ?? (c.start + c.end) / 2) - t) <= 0.12);
+    const tr = on.find((c) => kind(c) === 'transitions' && Math.abs((num(c.at) ?? (c.start + c.end) / 2) - t) <= 0.12);
     return { t: Math.round(t * 1000) / 1000, transition: tr ? { id: tr.id, fx: tr.fx } : null };
   });
   const shots: { start: number; end: number; text: string }[] = [];
@@ -382,7 +500,7 @@ export async function timelineInfo(studio: Studio, id: string) {
   for (const c of on) (lanes[lane(c)] ??= []).push({ id: c.id, fx: c.fx, start: c.start, end: c.end });
   for (const l of Object.values(lanes)) l.sort((a, b) => a.start - b.start);
   // stretches with no graphic (overlay, text, captions): where a new graphic or captions can go
-  const busy = on.filter((c) => ['overlay', 'text', 'captions'].includes(lane(c))).map((c) => [c.start, c.end] as const).sort((a, b) => a[0] - b[0]);
+  const busy = on.filter((c) => ['overlay', 'text', 'captions'].includes(kind(c))).map((c) => [c.start, c.end] as const).sort((a, b) => a[0] - b[0]);
   const free: { start: number; end: number }[] = [];
   let t = 0;
   for (const [a, b] of busy) {
@@ -397,8 +515,11 @@ export async function timelineInfo(studio: Studio, id: string) {
     shots,
     sentences: transcript.sentences,
     lanes,
+    rows: rowsView(plan),
     free_for_graphics: free,
-    note: 'all times are seconds in edit time; a transition goes on a cut (at = cut.t, clip centred on it)',
+    note:
+      'all times are seconds in edit time; a transition goes on a cut (at = cut.t, clip centred on it); lanes are keyed by row id; ' +
+      'rows are listed top to bottom: inside a group a higher row draws on top',
   };
 }
 

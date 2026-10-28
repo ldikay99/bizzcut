@@ -1,8 +1,10 @@
-import type { Clip, TrackId } from '../api/types';
-import { TRACKS } from './tracks';
+import type { Clip, Plan, TrackId } from '../api/types';
+import type { Row } from './rows';
+import { planRows } from './rows';
 
 export interface LaneLayout {
   track: TrackId;
+  row: Row;
   clips: Clip[];
   /** row of each clip id (overlapping clips stack) */
   rows: Map<string, number>;
@@ -25,13 +27,30 @@ export function packRows(clips: Clip[]): { rows: Map<string, number>; rowCount: 
   return { rows, rowCount: Math.max(1, ends.length) };
 }
 
-export function layoutLanes(effects: Clip[]): LaneLayout[] {
-  const by = new Map<TrackId, Clip[]>(TRACKS.map((t) => [t.id, []]));
-  for (const c of effects) (by.get(c.track) ?? by.get('overlay')!).push(c);
-  return TRACKS.map((t) => {
-    const clips = by.get(t.id)!.sort((a, b) => a.start - b.start);
-    const { rows, rowCount } = packRows(clips);
-    return { track: t.id, clips, rows, rowCount };
+function sameClips(a: Clip[], b: Clip[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+const sameRow = (a: Row, b: Row) => a.id === b.id && a.name === b.name && a.order === b.order && a.kind === b.kind;
+
+/**
+ * One layout per row, in display order. `prev` (the last result) lets rows whose clips did not change keep their
+ * layout object, so a timeline with many rows only re-renders the rows an edit touched.
+ */
+export function layoutLanes(plan: Plan | Clip[], prev?: LaneLayout[]): LaneLayout[] {
+  const p: Plan = Array.isArray(plan) ? { version: 2, effects: plan } : plan;
+  const rows = planRows(p);
+  const by = new Map<TrackId, Clip[]>(rows.map((r) => [r.id, []]));
+  for (const c of p.effects) (by.get(c.track) ?? by.get('overlay')!).push(c);
+  const old = new Map((prev ?? []).map((l) => [l.track, l]));
+  return rows.map((row) => {
+    const clips = by.get(row.id)!.sort((a, b) => a.start - b.start);
+    const o = old.get(row.id);
+    if (o && sameRow(o.row, row) && sameClips(o.clips, clips)) return o;
+    const { rows: packed, rowCount } = packRows(clips);
+    return { track: row.id, row, clips, rows: packed, rowCount };
   });
 }
 

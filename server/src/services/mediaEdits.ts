@@ -8,7 +8,7 @@ import { HttpError, type Clip, type ProjectRef } from '../types.js';
 import { isInside, slashPath, statOrNull } from '../util/fsx.js';
 import { addAsset, applyEdits, type EditOp } from './assist.js';
 import { isEnabled } from './plan.js';
-import { mediaDir, VIDEO_ROW, type AssetMedia } from './media.js';
+import { mediaDir, type AssetMedia } from './media.js';
 import type { Studio } from './studio.js';
 
 export const LAYOUTS = ['custom', 'full', 'pip-br', 'pip-bl', 'pip-tr', 'pip-tl', 'top', 'bottom', 'left', 'right'] as const;
@@ -104,7 +104,7 @@ export async function placeMedia(studio: Studio, id: string, input: PlaceInput, 
   let end = input.end !== undefined ? Number(input.end) : start + (fileLeft ?? (m.kind === 'image' ? 5 : total ?? 5));
   if (total !== null) end = Math.min(end, total);
   if (!(end > start)) throw new HttpError(400, `the clip would have no length (start ${start}, end ${end})`);
-  const op: EditOp = { op: 'add', fx: 'media', start: r3(start), end: r3(end), track: input.row ?? VIDEO_ROW, params: params as Record<string, string | number | boolean | null>, ...(input.label ? { _label: input.label } : {}) };
+  const op: EditOp = { op: 'add', fx: 'media', start: r3(start), end: r3(end), track: input.row ?? 'video', params: params as Record<string, string | number | boolean | null>, ...(input.label ? { _label: input.label } : {}) };
   const r = await applyEdits(studio, id, [op], { summary: summary ?? `Placed ${path.basename(file)}${layout !== 'custom' ? ` (${layout})` : ''}` });
   return { ...r, media: m, ...(sync ? { sync } : {}) };
 }
@@ -173,7 +173,7 @@ export async function switchSource(studio: Studio, id: string, input: { start: n
     const known = plan.effects.find((c) => c.fx === 'media' && String(c.sync ?? '') === '1' && path.resolve(String(c.src ?? '')) === path.resolve(file));
     sync = typeof input.offset === 'number' ? { offset: input.offset, confidence: 1 } : known ? { offset: Number(known.offset ?? 0), confidence: 1 } : await studio.media.sync(ref, file);
     ops.push({
-      op: 'add', fx: 'media', start: r3(start), end: r3(end), track: input.row ?? VIDEO_ROW,
+      op: 'add', fx: 'media', start: r3(start), end: r3(end), track: input.row ?? 'video',
       params: { src: slashPath(file), layout: 'full', sync: '1', offset: r3(sync.offset), mute: '1' },
     });
   }
