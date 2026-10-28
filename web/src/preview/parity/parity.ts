@@ -146,7 +146,13 @@ async function main() {
       : qs.has('nostill')
         ? { url: `/media/${encodeURIComponent(id)}/renders/still_${Number(t.toFixed(3)).toFixed(2)}.png` }
         : await json<{ url: string }>('POST', `/api/projects/${encodeURIComponent(id)}/still`, { t: Number(t.toFixed(3)) });
-    const still = await loadImage(st.url);
+    let still: HTMLImageElement;
+    try {
+      still = await loadImage(st.url);
+    } catch (e) {
+      console.warn(`no engine still for t=${t.toFixed(2)}: ${e}`);
+      continue;
+    }
     const stillMs = performance.now() - t1;
     const W = live.width;
     const H = live.height;

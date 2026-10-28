@@ -185,4 +185,6 @@ main()
     } catch {
       /* the browser may still hold files for a moment */
     }
+    // nothing left to wait for (a socket or the browser handle can keep node alive)
+    process.exit(process.exitCode ?? 0);
   });

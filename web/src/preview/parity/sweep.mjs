@@ -6,6 +6,7 @@
 //
 //   node web/src/preview/parity/sweep.mjs --project <id> [--url http://127.0.0.1:5274] [--only orbit,refs]
 //        [--python <exe>] [--repo <reel-studio root>] [--out <dir>] [--no-live] [--no-engine] [--browser <exe>] [--plan]
+//        [--clips <variants.json>]
 // --plan samples the project's own plan instead (every clip with its real params).
 // Writes <out>/sweep.md + sweep.json (per effect: MAD over the frame and inside the effect's footprint) and the
 // engine | live | difference images of every sample under <out>/<batch>/.
@@ -89,15 +90,25 @@ async function main() {
   let cur = null;
   // --plan: the project's own plan as one batch (real params, overlapping clips), sampled the same way
   if (args.plan) batches.push({ clips: proj.plan.effects.filter((c) => c.enabled !== false && c.track !== 'grade' && c.track !== 'audio'), real: proj.plan.effects });
-  else for (const spec of cat.effects) {
-    const d = Math.max(0.3, Number(spec.default_duration ?? 3));
-    if (!cur || cur.t + d > dur - 0.4) batches.push((cur = { t: 0.3, clips: [] }));
-    cur.clips.push(bareClip(spec, cur.t, proj.paths.words_out));
-    cur.t += d + 0.35;
+  else {
+    // --clips <file.json>: [{ fx, ...params, dur? }] variants laid out the same way (named by fx + their index)
+    const specs = new Map(cat.effects.map((s) => [s.name, s]));
+    const list = args.clips ? JSON.parse(readFileSync(args.clips, 'utf8')).map((c, k) => ({ spec: specs.get(c.fx), extra: c, k })) : cat.effects.map((spec) => ({ spec, extra: null }));
+    for (const { spec, extra, k } of list) {
+      const d = Math.max(0.3, Number(extra?.dur ?? spec.default_duration ?? 3));
+      if (!cur || cur.t + d > dur - 0.4) batches.push((cur = { t: 0.3, clips: [] }));
+      const c = bareClip({ ...spec, default_duration: d }, cur.t, proj.paths.words_out);
+      if (extra) {
+        const { dur: _d, ...params } = extra;
+        Object.assign(c, params, { id: `sw_${spec.name}_${k}`, fx: `${spec.name}`, _label: `${spec.name}#${k}` });
+      }
+      cur.clips.push(c);
+      cur.t += d + 0.35;
+    }
   }
   const rows = [];
   for (const [bi, b] of batches.entries()) {
-    const want = b.clips.filter((c) => !only || only.has(c.fx));
+    const want = b.clips.filter((c) => !only || only.has(c.fx) || only.has(c._label));
     if (!want.length) continue;
     const plan = { ...meta, effects: b.real ?? b.clips };
     const hash = createHash('sha1').update(JSON.stringify(plan)).digest('hex').slice(0, 10);
@@ -105,8 +116,8 @@ async function main() {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, 'plan.json'), JSON.stringify(plan, null, 1));
     writeFileSync(path.join(dir, 'clips.json'), JSON.stringify(plan.effects));
-    const frames = b.clips.flatMap((c) => sampleFrames(c, fps).map((f) => ({ f, fx: c.fx, track: c.track })));
-    const sel = frames.filter((s) => want.some((c) => c.fx === s.fx));
+    const frames = b.clips.flatMap((c) => sampleFrames(c, fps).map((f) => ({ f, fx: c._label ?? c.fx, track: c.track })));
+    const sel = frames.filter((s) => want.some((c) => (c._label ?? c.fx) === s.fx));
     const missing = sel.filter((s) => !existsSync(path.join(dir, `s_${(s.f / fps).toFixed(2)}.png`)));
     if (missing.length && !args['no-engine']) {
       // the engine names stills <stem>_<t>.png only when there are several
@@ -134,7 +145,7 @@ async function main() {
     if (rep.error) console.error(`  page error: ${rep.error.slice(0, 500)}`);
     for (const s of sel) {
       const r = rep.results.find((x) => x.frame === s.f);
-      rows.push({ fx: s.fx, track: s.track, frame: s.f, batch: path.basename(bdir), live: r ? r.clips.find((c) => c.fx === s.fx)?.live ?? null : null, mad: r?.mad ?? null, fpMad: r?.fpMad ?? null, fpArea: r?.fpArea ?? null, fpBad: r?.fpBad ?? null });
+      rows.push({ fx: s.fx, track: s.track, frame: s.f, batch: path.basename(bdir), live: r ? r.clips.find((c) => (c.label ?? c.fx) === s.fx)?.live ?? null : null, mad: r?.mad ?? null, fpMad: r?.fpMad ?? null, fpArea: r?.fpArea ?? null, fpBad: r?.fpBad ?? null });
     }
   }
   if (args['no-live']) return;
