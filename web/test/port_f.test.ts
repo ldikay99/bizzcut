@@ -142,15 +142,18 @@ describe('live ports: glass bento', () => {
 });
 
 describe('live ports: glass widgets', () => {
-  it('glass-widgets: grade, seven glass widgets behind you and the pill in front; simple stays with the engine', () => {
+  it('glass-widgets: grade, seven glass widgets behind you and the pill in front; look=simple too', () => {
     const g = EFFECTS.get('glass-widgets')!;
-    expect(g.supports!({})).toBe(true);
-    expect(g.supports!({ look: 'simple' })).toBe(false);
+    expect(g.supports?.({ look: 'simple' }) ?? true).toBe(true);
     const a = run('glass-widgets', {}, 4);
     expect(a.calls.filter((c) => c.op === 'place').length).toBe(9);
     expect(a.calls.filter((c) => c.op === 'quad').length).toBe(7);
     expect(a.calls.some((c) => c.op === 'filter')).toBe(true);
     const b = run('glass-widgets', { grade: 'none', dark: 0.6, title: 'T', text: '12', sub: 'a|b|c', name: 'N', handle: '@h', song: 's', day: 'MON', date: '1', event: 'x' }, 2);
     expect(b.calls.some((c) => c.op === 'filter')).toBe(false);
+    const s = run('glass-widgets', { look: 'simple' }, 4);
+    expect(s.calls.filter((c) => c.op === 'place').length).toBe(5);
+    expect(s.calls.filter((c) => c.op === 'quad').length).toBe(3);
+    run('glass-widgets', { look: 'simple', pill: 'Made in one go', label: 'x', grade: 'moody' }, 1.5);
   });
 });

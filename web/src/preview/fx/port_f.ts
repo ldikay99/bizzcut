@@ -556,11 +556,82 @@ function widgetsV2(C: Frame, e: Fx, st: State) {
   }, { front: true, amt: 0.16, tint: [70, 70, 76], dark: 0 });
 }
 
+/** fx.glass_widgets_v1 (look=simple): stat tile, render bar, profile, the Edited-by pill */
+function widgetsV1(C: Frame, e: Fx, st: State) {
+  const W = C.W;
+  const H = C.H;
+  const lt = C.lt;
+  gradeMix(C, txt(e, 'grade', 'warm'), 0.6 * clamp(lt / 0.3));
+  const al = clamp((e.d - lt) / 0.2);
+  const gd = num(e, 'dark', 0.2);
+  const mg = W * 0.055;
+  const show = (i: number, t0: number, s0: number, w: number, h: number, x: number, y: number, r: number, sig: string, draw: Draw, front = false) => {
+    const sc = s0 + (1 - s0) * pop(lt, t0);
+    const fa = al * clamp((lt - t0) / 0.1);
+    if (fa <= 0 || sc <= 0.01) return;
+    const iw = Math.trunc(w);
+    const ih = Math.trunc(h);
+    if (front) {
+      const sh = cacheGet(st, `vs${i}`, `${iw}|${ih}`, () => tileShadow(iw, ih, Math.trunc(r), 14, 6));
+      C.place(sh, x, y + 3 * sc, sc, 0, fa, false, true);
+    }
+    liquidGlass(C, iw * sc, ih * sc, r * sc, x, y, front ? { amt: 0.16, tint: [70, 70, 76], fade: fa } : { amt: 0.14, dark: gd, fade: fa, behind: true });
+    const im = cacheGet(st, `vt${i}`, `${iw}|${ih}|${sig}`, () => {
+      const t = new RImg(iw, ih);
+      draw(t.g, iw, ih);
+      return t;
+    });
+    C.place(im, x, y, sc, 0, fa, !front, front);
+  };
+  const S = W * 0.31;
+  const yTop = H * 0.07;
+  const title = txt(e, 'title', 'Studio');
+  const big = txt(e, 'text', '22');
+  const sub = txt(e, 'sub', 'effects|one clip');
+  show(0, 0, 0.6, S, S, mg + S / 2, yTop + S / 2, S * 0.2, `${title}|${big}|${sub}`, (d) => {
+    ellipse(d, [S * 0.1, S * 0.115, S * 0.16, S * 0.175], [217, 119, 87, 255]);
+    F('uim', S * 0.085).draw(d, S * 0.2, S * 0.145, title, W255(235), 'lm');
+    F('uib', S * 0.44).draw(d, S * 0.08, S * 0.2, big, '#fff');
+    sub.split('|').forEach((ln, j) => F('uim', S * 0.085).draw(d, S * 0.1, S * (0.7 + 0.11 * j), ln, W255(235)));
+  });
+  const bw = W * 0.37;
+  const bh = W * 0.15;
+  const bx = W - mg - bw / 2;
+  const p = Math.round(easeInout(lt / Math.max(0.3, e.d * 0.85)) * 200) / 200;
+  const label = txt(e, 'label', 'glass UI');
+  show(1, 0.12, 0.6, bw, bh, bx, yTop + bh / 2, bh * 0.28, `${p}|${label}`, (d) => {
+    ellipse(d, [bh * 0.17, bh * 0.2, bh * 0.28, bh * 0.31], [255, 69, 58, 255]);
+    F('uim', bh * 0.19).draw(d, bh * 0.36, bh * 0.255, 'Rendering', W255(240), 'lm');
+    roundedRect(d, [bh * 0.17, bh * 0.5, bw - bh * 0.17, bh * 0.6], bh * 0.05, [255, 255, 255, 70]);
+    roundedRect(d, [bh * 0.17, bh * 0.5, bh * 0.17 + (bw - bh * 0.34) * Math.max(0.04, p), bh * 0.6], bh * 0.05, [255, 255, 255, 245]);
+    F('uim', bh * 0.14).draw(d, bh * 0.17, bh * 0.78, `${label}  ·  ${Math.trunc(p * 100)}%`, W255(210), 'lm');
+  });
+  const cy2 = yTop + bh + mg * 0.45 + bh / 2;
+  const av = faceChip(C, e, st, bh * 0.62);
+  const name = txt(e, 'name', 'Your Name');
+  const handle = txt(e, 'handle', '@yourhandle');
+  show(2, 0.24, 0.6, bw, bh, bx, cy2, bh * 0.28, `${av ? av.id : 0}|${name}|${handle}`, (d) => {
+    if (av) d.drawImage(av.c, Math.trunc(bw - bh * 0.19 - av.w), Math.trunc((bh - av.h) / 2));
+    F('uib', bh * 0.22).draw(d, bh * 0.2, bh * 0.36, name, '#fff', 'lm');
+    F('uim', bh * 0.14).draw(d, bh * 0.2, bh * 0.66, handle, W255(215), 'lm');
+  });
+  const f1 = F('uim', W * 0.045);
+  const f2 = F('uib', W * 0.045);
+  const pill = txt(e, 'pill', 'Edited with |Studio');
+  const [pre, hi] = pill.includes('|') ? pill.split('|') : [pill, ''];
+  const tw = f1.getlength(pre) + f2.getlength(hi ?? '');
+  const ph = W * 0.105;
+  const pw = tw + ph * 0.9;
+  show(3, 0.4, 0.7, pw, ph, W / 2, H * 0.865, ph / 2, pill, (d, w, h) => {
+    f1.draw(d, (w - tw) / 2, h / 2, pre, '#fff', 'lm');
+    if (hi) f2.draw(d, (w - tw) / 2 + f1.getlength(pre), h / 2, hi, 'rgba(255,176,146,1)', 'lm');
+  }, true);
+}
+
 register({
   name: 'glass-widgets',
-  supports: (o) => o.look !== 'simple',
   approx: true,
   draw(C, e, st) {
-    widgetsV2(C, e, st);
+    (e.o.look === 'simple' ? widgetsV1 : widgetsV2)(C, e, st);
   },
 });
