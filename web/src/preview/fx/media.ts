@@ -23,6 +23,7 @@ uniform float u_bw;
 uniform vec4 u_bg;      // straight rgba 0-1
 uniform vec4 u_bc;
 uniform vec3 u_sh;      // alpha, blur px, offset y px
+uniform float u_premul; // the picture's texture holds premultiplied colour (decoded images)
 float sdShape(vec2 p) {
   vec2 h = (u_R.zw - u_R.xy) * 0.5;
   return sdRR(p - (u_R.xy + h), h, u_r);
@@ -36,6 +37,7 @@ void main() {
   float inpic = (p.x >= u_rect.x && p.x < u_rect.z && p.y >= u_rect.y && p.y < u_rect.w) ? 1.0 : 0.0;
   vec2 q = u_win.xy + (p - u_rect.xy) * (u_win.zw - u_win.xy) / (u_rect.zw - u_rect.xy);
   vec4 pc = texture(u_pic, q / u_picSize);
+  if (u_premul > 0.5 && pc.a > 0.0) pc.rgb /= pc.a; // the engine composites straight colour
   float pa = pc.a * ci * inpic;
   float abg = u_bg.a * ci;
   float A = pa + abg * (1.0 - pa);
@@ -130,6 +132,7 @@ function draw(C: Frame, e: Fx, st: State) {
     u_bg: [bg[0] / 255, bg[1] / 255, bg[2] / 255, bg[3] / 255],
     u_bc: [bc[0] / 255, bc[1] / 255, bc[2] / 255, bc[3] / 255],
     u_sh: sh,
+    u_premul: kind === 'image' ? 1 : 0,
   });
   // what the stage can grab: the shape
   if (C.rec) C.record([g.R[2] - g.R[0], 0, g.R[0], 0, g.R[3] - g.R[1], g.R[1]]);
