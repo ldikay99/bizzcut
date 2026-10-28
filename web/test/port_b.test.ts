@@ -98,4 +98,8 @@ describe('group B ports draw without throwing', () => {
   it('swipe', () => {
     for (const grade of ['moody', 'bw', 'warm', 'cool', 'pop', 'nope']) run('swipe', { grade }, 3);
   });
+  it('pause-point', () => {
+    run('pause-point', {}, 2);
+    run('pause-point', { text: 'this one', color: '#FF3B30', label_x: 0.2 }, 2);
+  });
 });

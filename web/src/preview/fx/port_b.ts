@@ -1,10 +1,11 @@
 // Camera / frame-motion effects of vendor/fx.py: slow-push, locked-on, rabbit-hole, swipe, reel-frame, pause-point,
 // uninstall (ported line by line; rasters are cached per clip, per-frame work stays on the GPU).
-import { clamp, easeInout, easeOut, num, txt } from '../anim';
+import { clamp, col, easeBack, easeInout, easeOut, num, txt } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import { F } from '../fonts';
-import { Img as RImg, alphaComposite, css, ellipse, line, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, line, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { arrowPts } from './draw';
 import { INK } from './util';
 
 /** fx.vignette(c, strength): c.img *= 1 - strength * clip(((x - W/2) / .75W)^2 + ((y - H/2) / .7H)^2, 0, 1) */
@@ -136,5 +137,77 @@ register({
     );
     C.place(pills[0], C.W * 0.14, C.H * 0.88);
     C.place(pills[1], C.W * 0.86, C.H * 0.88);
+  },
+});
+
+// ---------- pause-point ----------
+const BWMIX = `uniform sampler2D u_src;
+${FXGRADE}
+void main() { vec4 s = texture(u_src, v_uv); o = vec4(s.rgb * 0.92 + fxGrade(s.rgb, 1) * 0.08, s.a); }`;
+
+register({
+  name: 'pause-point',
+  // the engine freezes the picture, matte and face of the clip's first frame (with the effects before it); the
+  // preview freezes the graded cut frame and the first face it saw
+  approx: true,
+  draw(C, e, st) {
+    const { W, H } = C;
+    let f = st.get('face') as [number, number, number] | undefined;
+    if (!f) st.set('face', (f = [C.fx, C.fy, C.fw]));
+    const i0 = Math.ceil(e.start * C.fps - 1e-6);
+    if (C.i !== i0) {
+      const fr = C.S.cutFrame(i0);
+      if (fr) C.setPicture(fr);
+      else C.S.pending('pause frame');
+    }
+    [C.fx, C.fy, C.fw] = f;
+    C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.4);
+    C.filter(C.gl.fx('bwmix', BWMIX), {});
+    const colr = col(e, 'color', [255, 214, 10]);
+    const icon = once(st, 'icon', `${W}x${H}`, () => {
+      const im = new RImg(W * 0.2, H * 0.06 + W * 0.12);
+      roundedRect(im.g, [W * 0.05, H * 0.06, W * 0.05 + W * 0.1, H * 0.06 + W * 0.1], 16, [0, 0, 0, 150]);
+      for (const bx of [0.075, 0.11]) {
+        // ImageDraw writes the bar's pixels (no blending over the dark square)
+        const box: [number, number, number, number] = [W * bx, H * 0.06 + W * 0.025, W * (bx + 0.017), H * 0.06 + W * 0.075];
+        const [x0, y0, x1, y1] = [Math.round(box[0]), Math.round(box[1]), Math.round(box[2]) + 1, Math.round(box[3]) + 1];
+        im.g.clearRect(x0, y0, x1 - x0, y1 - y0);
+        rect(im.g, box, [255, 255, 255, 230]);
+      }
+      return im;
+    });
+    C.comp(icon, 0, 0);
+    const tx = W * num(e, 'label_x', 0.72);
+    const ty = C.fy - C.fw * 2.2;
+    const pts = arrowPts(tx - W * 0.05, ty + W * 0.06, C.fx + C.fw * 0.75, C.fy - C.fw * 0.35, 0.3);
+    const k = easeOut((C.lt - 0.15) / 0.4);
+    const wd = Math.max(6, Math.trunc(W / 140));
+    if (k > 0) {
+      const n = Math.max(2, Math.trunc(pts.length * clamp(k)));
+      const head = k >= 0.99;
+      const pad = Math.ceil(W * 0.04 + wd * 2);
+      const xs = pts.map((q) => q[0]);
+      const ys = pts.map((q) => q[1]);
+      const bx = Math.floor(Math.min(...xs)) - pad;
+      const by = Math.floor(Math.min(...ys)) - pad;
+      const key = `${n}:${head}:${pts[0].map(Math.round)}:${pts[39].map(Math.round)}:${colr}`;
+      const lay = once(st, 'arrow', key, () => {
+        const im = new RImg(Math.max(...xs) - bx + pad, Math.max(...ys) - by + pad);
+        const loc = pts.map(([x, y]) => [x - bx, y - by] as [number, number]);
+        const ink: [number, number, number, number] = [colr[0], colr[1], colr[2], 255];
+        line(im.g, loc.slice(0, n), ink, wd, 'curve');
+        if (head) {
+          const [[xa, ya], [xb, yb]] = [loc[loc.length - 4], loc[loc.length - 1]];
+          const a = Math.atan2(yb - ya, xb - xa);
+          const size = W * 0.04;
+          for (const s of [2.6, -2.6]) line(im.g, [[xb, yb], [xb + size * Math.cos(a + s), yb + size * Math.sin(a + s)]], ink, wd, null);
+        }
+        return im;
+      });
+      C.comp(lay, bx, by, 1, false, false, undefined, true);
+    }
+    const label = txt(e, 'text', 'look here');
+    const lab = once(st, 'lab', `${label}:${colr}:${W}`, () => textImg(label, W * 0.07, 'hand', colr, 0, [22, 22, 24], 6));
+    C.place(lab, tx, ty - lab.h * 0.2, 0.7 + 0.3 * easeBack(C.lt / 0.3), -6, clamp(C.lt / 0.1), false, true);
   },
 });
