@@ -2,14 +2,17 @@
 
     python -m studio.hw            show the profile (measures it the first time, ~20 s)
     python -m studio.hw --force    measure again (new GPU/driver, changed power settings)
+    python -m studio.hw --transcribe <video|audio>   measure the transcription backends on that speech
 
 Nothing here assumes a particular machine. It finds out:
   workers   how many render processes still add throughput (a 15 W laptop saturates early, a desktop scales on)
   encoder   the fastest H.264 encoder that really works with that many parallel sessions
             (NVENC / QuickSync / AMF / VideoToolbox / libx264 - listed by ffmpeg is not enough, drivers can be missing)
   onnx      ONNX Runtime providers that really run the matting model, fastest first, with ms/frame
+  transcribe  the speech-to-text backends that decode at the same time (CUDA / Intel GPU / NPU / Apple / CPU),
+            measured on the first real speech the engine transcribes (or: python -m studio.hw --transcribe <video>)
 """
-import argparse, json, os, platform, shutil, socket, subprocess, sys, tempfile, time
+import argparse, json, os, platform, shutil, socket, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -22,6 +25,7 @@ ENC_ARGS = {
     'h264_amf': ['-c:v', 'h264_amf', '-quality', 'quality', '-rc', 'cqp', '-qp_i', '18', '-qp_p', '20'],
     'h264_videotoolbox': ['-c:v', 'h264_videotoolbox', '-q:v', '65'],
 }
+MEASURE_S, MEASURE_MIN = 60.0, 30.0   # seconds of speech the transcription backends are timed on; least audio to measure on
 ONNX_ORDER = ['CUDAExecutionProvider', 'DmlExecutionProvider', 'CoreMLExecutionProvider', 'OpenVINOExecutionProvider', 'CPUExecutionProvider']
 
 
@@ -96,6 +100,84 @@ def onnx_profile(model_path, log=print):
     return out
 
 
+def _wer(ref, hyp):
+    """word error rate of hyp against ref (lists of words)"""
+    d = list(range(len(hyp) + 1))
+    for i, r in enumerate(ref, 1):
+        prev, d[0] = d[0], i
+        for j, h in enumerate(hyp, 1):
+            prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (r != h))
+    return d[-1] / max(1, len(ref))
+
+
+def measure_transcribe(audio, model='small', log=print):
+    """Every available backend decodes the same real speech (up to MEASURE_S of it); one whose words disagree badly
+    with the CPU's (a broken driver, a bad conversion) is out. The fastest wins, and a second worker joins it only if
+    both at once really finish more speech per second (an iGPU next to the CPU cores; two CPU workers of half the
+    threads each on a hybrid laptop chip)."""
+    from . import transcribe as T
+    sample = audio[:int(MEASURE_S * T.SR)]; secs = len(sample) / T.SR; half = max(2, (os.cpu_count() or 4) // 2)
+    label = lambda sp: sp['backend'] + (f" x{sp['threads']}" if sp.get('threads') else '')
+    def wall(bs):
+        t = time.perf_counter(); ths = [threading.Thread(target=b.run, args=(sample, None)) for b in bs]
+        for th in ths: th.start()
+        for th in ths: th.join()
+        return time.perf_counter() - t
+    cands = [{'backend': 'cpu'}, {'backend': 'cpu', 'threads': half}] + [{'backend': b} for b in T.available() if b != 'cpu']
+    res, ref, ready = [], None, {}
+    for spec in cands:                                                 # the CPU first: its words are the reference
+        try:
+            t = time.perf_counter(); b = T.make(spec['backend'], model, spec.get('threads', 0)).load(); tl = time.perf_counter() - t
+            b.run(sample[:T.SR * 5], None)                                # warm-up: first-call allocations, kernel choice
+            t = time.perf_counter(); segs, lang, _ = b.run(sample, None); tr = time.perf_counter() - t
+        except Exception as ex:
+            log(f'  transcribe {label(spec)}: unusable ({(str(ex).splitlines() or [type(ex).__name__])[0][:90]})'); continue
+        words = [''.join(c for c in w['w'].lower() if c.isalnum()) for s in segs for w in s['words']]
+        words = [w for w in words if w]
+        ref = words if ref is None else ref
+        wer = round(_wer(ref, words), 3); ok = bool(words) and wer <= 0.35
+        res.append({**spec, 'load_s': round(tl, 1), 'rtf': round(tr / secs, 3), 'wer_vs_cpu': wer, 'language': lang, 'ok': ok})
+        if ok: ready[label(spec)] = (spec, b)
+        log(f'  transcribe {label(spec)}: {tr:.1f}s for {secs:.0f}s of speech (x{secs / tr:.1f} real time), load {tl:.1f}s, '
+            f'words {wer:.0%} apart from the cpu')
+    good = sorted((r for r in res if r['ok']), key=lambda r: r['rtf'])
+    if not good: return [{'backend': 'cpu'}], res
+    best = {k: good[0][k] for k in ('backend', 'threads') if k in good[0]}; plan = [best]
+    # a partner at the same time: the CPU next to a GPU/NPU, or a second half-thread CPU worker next to the first
+    if best['backend'] == 'cpu':
+        partner = {'backend': 'cpu', 'threads': half}; pair = [T.make('cpu', model, half).load(), T.make('cpu', model, half).load()]
+        first = partner
+    else:
+        cpu = next((r for r in good if r['backend'] == 'cpu'), None)
+        partner = {k: cpu[k] for k in ('backend', 'threads') if k in cpu} if cpu else None
+        pair = [ready[label(best)][1], ready[label(partner)][1]] if partner else None; first = best
+    if pair:
+        both = 2 * secs / wall(pair); alone = 1 / good[0]['rtf']
+        log(f'  transcribe {label(first)} + {label(partner)} at once: x{both:.1f} real time (the best alone x{alone:.1f})')
+        res.append({'pair': [label(first), label(partner)], 'rtf': round(1 / both, 3)})
+        if both >= alone * 1.15: plan = [first, partner]
+    return plan, res
+
+
+def transcriber(audio=None, model='small', force=False, log=print):
+    """The measured transcription plan of this machine, e.g. [{'backend': 'ov-gpu'}, {'backend': 'cpu', 'threads': 7}]:
+    measured once on real speech (the first audio of at least MEASURE_MIN seconds), kept in the profile and measured
+    again when the backends on offer change (new GPU, driver, package). Until then: the CPU, which always works."""
+    from . import transcribe as T
+    prof = json.loads(CACHE.read_text()) if CACHE.exists() else {}
+    avail = T.available(); t = prof.get('transcribe') or {}
+    if not force and t.get('model') == model and t.get('available') == avail and t.get('plan'): return t['plan']
+    if audio is None or len(audio) < MEASURE_MIN * T.SR: return [{'backend': 'cpu'}]
+    log(f"Measuring transcription on this machine once ({', '.join(avail)})...")
+    t0 = time.perf_counter(); plan, res = measure_transcribe(audio, model, log)
+    prof = json.loads(CACHE.read_text()) if CACHE.exists() else {}      # profile() may have run meanwhile
+    prof['transcribe'] = {'model': model, 'available': avail, 'plan': plan, 'measured': res, 'at': time.strftime('%Y-%m-%d %H:%M')}
+    CACHE.parent.mkdir(parents=True, exist_ok=True); CACHE.write_text(json.dumps(prof, indent=1))
+    log(f"  => transcription on {' + '.join(p['backend'] + (' x' + str(p['threads']) if p.get('threads') else '') for p in plan)}"
+        f"  ({time.perf_counter() - t0:.0f}s, saved {CACHE})")
+    return plan
+
+
 def profile(force=False, log=print):
     if CACHE.exists() and not force:
         return json.loads(CACHE.read_text())
@@ -106,6 +188,8 @@ def profile(force=False, log=print):
     onnx = onnx_profile(MODELS / 'rvm_mobilenetv3.onnx', log) if (MODELS / 'rvm_mobilenetv3.onnx').exists() else []
     prof = {'host': socket.gethostname(), 'system': platform.platform(), 'cpu_threads': os.cpu_count(), 'workers': workers,
             'encoder': enc, 'encoder_timings': enc_t, 'onnx': onnx, 'measured': time.strftime('%Y-%m-%d %H:%M')}
+    old = json.loads(CACHE.read_text()).get('transcribe') if CACHE.exists() else None
+    if old: prof['transcribe'] = old                                     # measured on speech, not here: keep it
     CACHE.parent.mkdir(parents=True, exist_ok=True); CACHE.write_text(json.dumps(prof, indent=1))
     log(f'  => {workers} workers, encoder {enc}, matting on {onnx[0]["provider"] if onnx else "mediapipe (no onnxruntime)"}  ({time.perf_counter() - t:.0f}s, saved {CACHE})')
     return prof
@@ -113,5 +197,10 @@ def profile(force=False, log=print):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--force', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--force', action='store_true'); ap.add_argument('--model', default='small')
+    ap.add_argument('--transcribe', metavar='MEDIA', help='measure the transcription backends on the speech of this file')
+    a = ap.parse_args()
+    if a.transcribe:
+        from .transcribe import read_audio
+        transcriber(read_audio(a.transcribe), a.model, force=True)
     print(json.dumps(profile(a.force), indent=1))
