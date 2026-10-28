@@ -64,7 +64,7 @@ export const S = {
     type: 'object',
     properties: {
       id: { type: 'string' },
-      kind: { type: 'string', enum: ['analyze', 'cut', 'preview', 'render', 'still', 'export', 'catalog'] },
+      kind: { type: 'string', enum: ['analyze', 'transcribe', 'cut', 'preview', 'render', 'still', 'export', 'catalog'] },
       project: { type: ['string', 'null'], description: 'project id' },
       state: { type: 'string', enum: ['queued', 'running', 'done', 'error', 'cancelled'] },
       progress: {

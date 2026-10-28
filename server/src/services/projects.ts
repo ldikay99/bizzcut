@@ -49,6 +49,8 @@ export const FILES = {
   webSource: 'source_web.mp4',
   /** last failure of the analysis / first cut: {state, stage, error, detail, at} */
   status: 'status.json',
+  /** the edl as the first cut wrote it: while edl.json still equals it, the cut lines may follow the words */
+  firstEdl: 'edl.first.json',
 } as const;
 
 export const WATCHED = [FILES.plan, FILES.edl, FILES.words, FILES.timeline];
@@ -437,7 +439,7 @@ export class ProjectStore {
   /** Compact analysis for the editor: no per-frame motion, no full word list. */
   static analysisSummary(a: Record<string, unknown> | null) {
     if (!a) return null;
-    const pick = ['probe', 'language', 'duration', 'duration_after', 'shots', 'cuts', 'silences', 'transcript', 'suggested_keep', 'dead_air', 'kept_visual_silences'];
+    const pick = ['probe', 'language', 'duration', 'duration_after', 'shots', 'cuts', 'silences', 'transcript', 'transcript_state', 'transcript_done', 'suggested_keep', 'dead_air', 'kept_visual_silences'];
     const out: Record<string, unknown> = {};
     for (const k of pick) if (a[k] !== undefined) out[k] = a[k];
     out.words = Array.isArray(a.words) ? a.words.length : 0;
@@ -956,6 +958,11 @@ export class ProjectStore {
       rev: current,
       [kind]: data,
     });
+  }
+
+  /** The transcript grew (the engine is still decoding): editors take the words, nothing is recorded in the history. */
+  async notifyWords(ref: ProjectRef, words: Word[]) {
+    await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, origin: 'transcribe' });
   }
 
   /** Broadcast that engine output changed (new cut, new preview). */

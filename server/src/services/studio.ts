@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import { CatalogService } from '../engine/catalog.js';
 import { Engine, EngineCanceled, EngineCommandMissing, type EngineEvent, type RunResult } from '../engine/engine.js';
 import { HttpError } from '../types.js';
-import type { Clip, JobInfo, Plan, ProjectRef, Segment, Word } from '../types.js';
+import type { Clip, Edl, JobInfo, Plan, ProjectRef, Segment, Word } from '../types.js';
 import { isInside, readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
 import { closeStreamsUnder } from '../http/media.js';
 import { humanError, type FailStage } from './errors.js';
@@ -13,7 +13,7 @@ import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
-import { checkEdl, emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore, type EditMeta } from './projects.js';
+import { checkEdl, emptyPlan, exportsDir, FILES, fileRev, finalPathFor, ProjectStore, wordsToEdit, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
 import { FxThumbs } from './fxthumbs.js';
 import { versionThumbRel } from './versions.js';
@@ -204,7 +204,9 @@ export class Studio {
     const list = await this.projects.list();
     return Promise.all(
       list.map(async (p) => {
-        const job = this.jobs.list({ project: p.id, active: true }).find((j) => j.kind === 'analyze' || j.kind === 'cut') ?? null;
+        const active = this.jobs.list({ project: p.id, active: true });
+        const job = active.find((j) => j.kind === 'analyze' || j.kind === 'cut') ?? null;
+        const words = active.find((j) => j.kind === 'transcribe') ?? null;
         const fail = await readJson<FailStatus>(path.join(p.dir, FILES.status)).catch(() => undefined);
         const state: ProjectState = job ? 'processing' : fail?.state === 'failed' ? 'failed' : p.hasCut ? 'ready' : 'incomplete';
         return {
@@ -213,6 +215,8 @@ export class Studio {
           error: state === 'failed' ? fail!.error : state === 'incomplete' ? 'The analysis did not finish (the server stopped while it ran).' : null,
           failedStage: state === 'failed' ? fail!.stage : null,
           job: job ? { id: job.id, kind: job.kind, state: job.state, progress: job.progress } : null,
+          /** the words are still being decoded (the project is already editable) */
+          transcribing: words ? { id: words.id, kind: words.kind, state: words.state, progress: words.progress } : null,
           sourceDeletable: !!p.source && isInside(this.cfg.uploadRoot, p.source),
         };
       }),
@@ -237,7 +241,7 @@ export class Studio {
       throw new HttpError(409, 'The original video of this project was moved or deleted, so it cannot be analysed again. Delete the project and upload the video again.');
     }
     const fail = await readJson<FailStatus>(path.join(ref.dir, FILES.status)).catch(() => undefined);
-    for (const j of this.jobs.list({ project: ref.id, active: true })) if (j.kind === 'analyze' || j.kind === 'cut') this.jobs.cancel(j.id);
+    for (const j of this.jobs.list({ project: ref.id, active: true })) if (j.kind === 'analyze' || j.kind === 'transcribe' || j.kind === 'cut') this.jobs.cancel(j.id);
     // an edl the server would refuse (the cause of old "invalid edl" failures) is rebuilt from the analysis
     const edl = await this.projects.readEdl(ref);
     if (edl && !checkEdl(edl).edl) await fs.rm(path.join(ref.dir, FILES.edl), { force: true });
@@ -306,7 +310,10 @@ export class Studio {
   }
 
   async getProject(id: string) {
-    return this.projects.detail(await this.projects.resolve(id));
+    const ref = await this.projects.resolve(id);
+    const d = await this.projects.detail(ref);
+    this.resumeTranscript(ref, d.analysis);
+    return d;
   }
 
   /**
@@ -345,27 +352,100 @@ export class Studio {
 
   private async createSteps(ref: ProjectRef, ctx: JobContext, opts: { force?: boolean }, at: (s: FailStage) => void) {
     if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
-    ctx.progress({ stage: 'analyze', msg: 'transcribing and analysing the video', fraction: 0 });
-    // one bar for the whole job: analysis is the first 60 %, the cut the rest
-    const a = await this.engine.run('analyze', [ref.source, ...(opts.force ? ['--force'] : [])], { onEvent: phase(ctx, 0, 0.6), signal: ctx.signal });
+    ctx.progress({ stage: 'analyze', msg: 'reading the video', fraction: 0 });
+    // one bar for the whole job: analysis is the first 40 %, the cut the rest. The words are not waited for: a
+    // transcribe job decodes them once the video can be edited (minutes for a long talk, seconds for this part)
+    const a = await this.engine.run('analyze', [ref.source, '--transcript', 'later', ...(opts.force ? ['--force'] : [])], {
+      onEvent: phase(ctx, 0, 0.4),
+      signal: ctx.signal,
+    });
     if (!a.ok) throw new Error(a.error ?? 'analyze failed');
     at('cut');
     const edlFile = path.join(ref.dir, FILES.edl);
+    const analysis = await this.projects.readAnalysis(ref);
     if (!(await statOrNull(edlFile))) {
-      const analysis = await this.projects.readAnalysis(ref);
-      const keep = (analysis?.suggested_keep as { s: number; e: number }[] | undefined) ?? [];
-      const dead = (analysis?.dead_air as { s: number; e: number; kind?: string }[] | undefined) ?? [];
-      const dur = Number(analysis?.duration ?? 0);
-      // nothing is removed automatically: the whole video stays, split at the analysis' cut lines, and the pieces it
-      // would drop are marked `suggested: "remove"` for the user or the editing agent to delete
-      const segments = dur > 0 ? splitAtCutLines(dur, keep, dead) : [{ start: 0, end: 1e6 }];
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
-      await this.projects.writeEdl(ref, { segments, fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
+      const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
+      await writeJsonAtomic(path.join(ref.dir, FILES.firstEdl), edl);
     }
-    await this.cutStep(ref, ctx, 0.6);
+    await this.cutStep(ref, ctx, 0.4);
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
     await this.projects.notifyMedia(ref, 'created');
-    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}` };
+    const words = wordsPending(analysis) ? this.startTranscript(ref) : null;
+    return { id: ref.id, analysis: slashPath(path.join(ref.dir, FILES.analysis)), url: `/media/${ref.id}/${FILES.cut}`, transcribe: words?.id ?? null };
+  }
+
+  // ---------- transcript (in the background, after the project opened) ----------
+
+  /** The words of a project whose analysis left them for later: a job of its own that edits and re-cuts never wait for. */
+  private startTranscript(ref: ProjectRef): JobInfo {
+    return this.jobs.submit({ kind: 'transcribe', project: ref.id, run: (ctx) => this.transcribeJob(ref, ctx) });
+  }
+
+  /** A project opened whose words never finished (the server stopped while they were decoded): go on with them. */
+  private resumeTranscript(ref: ProjectRef, analysis: Record<string, unknown> | null) {
+    if (!wordsPending(analysis) || !ref.source) return;
+    if (this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'analyze' || j.kind === 'transcribe')) return;
+    this.startTranscript(ref);
+  }
+
+  private async transcribeJob(ref: ProjectRef, ctx: JobContext) {
+    if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new Error('the source video is missing');
+    ctx.progress({ stage: 'transcribe', msg: 'transcribing the voice', fraction: 0 });
+    let pushed: Promise<unknown> = Promise.resolve();
+    // engine progress is real: seconds of audio decoded out of the total; each "words" event = analysis.json rewritten
+    const r = await this.engine.run('analyze', [ref.source, '--transcript', 'only'], {
+      signal: ctx.signal,
+      onEvent: (ev) => {
+        if (ev.event === 'words') pushed = pushed.then(() => this.pushTranscript(ref)).catch((err) => ctx.log(`words: ${(err as Error).message}`));
+        else ctx.engineEvent(ev);
+      },
+    });
+    await pushed;
+    if (!r.ok) throw new Error(r.error ?? 'transcription failed');
+    ctx.progress({ stage: 'transcribe', msg: 'words done', done: undefined, total: undefined, fraction: 1 });
+    const words = await this.pushTranscript(ref, true);
+    const cut = await this.followWords(ref).catch((err) => (ctx.log(`cut lines: ${(err as Error).message}`), null));
+    return { id: ref.id, words, language: r.result.language ?? null, cut: cut?.id ?? null };
+  }
+
+  /**
+   * The words decoded so far, in edit time, to every editor: a transcript filling in is not an edit (no history
+   * entry). Words the user or the AI already corrected (words_out.json) stay; only the new ones after them are added,
+   * and at the end that list is saved.
+   */
+  private async pushTranscript(ref: ProjectRef, final = false): Promise<number> {
+    const [a, tl] = await Promise.all([this.projects.readAnalysis(ref), this.projects.readTimeline(ref)]);
+    if (!a || !Array.isArray(a.words) || !tl) return 0;
+    const fresh = wordsToEdit(a.words as Word[], tl);
+    const own = await readJson<Word[]>(path.join(ref.dir, FILES.words)).catch(() => undefined);
+    if (!Array.isArray(own)) {
+      await this.projects.notifyWords(ref, fresh);
+      return fresh.length;
+    }
+    const end = own.reduce((m, w) => Math.max(m, w.e), -1);
+    const merged = [...own, ...fresh.filter((w) => w.s >= end - 1e-3)];
+    if (merged.length === own.length) return own.length;
+    if (final) await this.projects.writeWords(ref, merged, undefined, { source: 'transcribe', summary: 'transcript completed' });
+    else await this.projects.notifyWords(ref, merged);
+    return merged.length;
+  }
+
+  /**
+   * With the words in, the proposed cut lines come from them (pauses between words, not only silences). The edl is
+   * replaced only while it is still the first cut nobody touched - and the whole video stays either way: the new
+   * pieces are only marked `suggested: "remove"`.
+   */
+  private async followWords(ref: ProjectRef): Promise<JobInfo | null> {
+    const firstFile = path.join(ref.dir, FILES.firstEdl);
+    const [first, cur, analysis] = await Promise.all([readJson<Edl>(firstFile).catch(() => undefined), this.projects.readEdl(ref), this.projects.readAnalysis(ref)]);
+    if (!first || !cur || !sameSegments(first.segments, cur.segments) || wordsPending(analysis)) return null;
+    const segments = cutLines(analysis);
+    if (sameSegments(segments, cur.segments)) return null;
+    const rev = await fileRev(path.join(ref.dir, FILES.edl));
+    const edl = await this.projects.writeEdl(ref, { ...cur, segments }, rev, { source: 'transcribe', summary: 'cut lines from the words' });
+    await writeJsonAtomic(firstFile, edl);
+    return this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
   }
 
   private async cutStep(ref: ProjectRef, ctx: JobContext, from = 0) {
@@ -1000,6 +1080,26 @@ function phase(ctx: JobContext, lo: number, hi: number) {
     ctx.engineEvent(ev);
     if (keep !== undefined && ctx.job.progress.fraction === undefined) ctx.progress({ fraction: keep });
   };
+}
+
+/** Is the analysis still waiting for (or receiving) its words? */
+export function wordsPending(a: Record<string, unknown> | null | undefined): boolean {
+  return a?.transcript_state === 'pending' || a?.transcript_state === 'running';
+}
+
+/** The first cut of an analysis: nothing is removed automatically - the whole video stays, split at the analysis' cut
+ *  lines, and the pieces it would drop are marked `suggested: "remove"` for the user or the editing agent to delete. */
+export function cutLines(a: Record<string, unknown> | null | undefined): Segment[] {
+  const keep = (a?.suggested_keep as { s: number; e: number }[] | undefined) ?? [];
+  const dead = (a?.dead_air as { s: number; e: number; kind?: string }[] | undefined) ?? [];
+  const dur = Number(a?.duration ?? 0);
+  return dur > 0 ? splitAtCutLines(dur, keep, dead) : [{ start: 0, end: 1e6 }];
+}
+
+/** Same pieces (to the millisecond), same suggestions. */
+export function sameSegments(a: Segment[], b: Segment[]): boolean {
+  const k = (s: Segment) => `${Math.round(s.start * 1000)}:${Math.round(s.end * 1000)}:${s.suggested ?? ''}`;
+  return a.length === b.length && a.every((s, i) => k(s) === k(b[i]!));
 }
 
 /** The whole source split into pieces at every boundary of the suggested keep ranges; pieces outside them are

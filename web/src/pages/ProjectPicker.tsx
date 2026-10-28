@@ -267,7 +267,7 @@ function StatusPanel({ p, job, onRetry, onDelete, busy }: { p: ProjectSummary; j
   );
 }
 
-function ProjectBlock({ p, job, onDelete, onChanged }: { p: ProjectSummary; job: Job | null; onDelete(): void; onChanged(): void }) {
+function ProjectBlock({ p, job, words, onDelete, onChanged }: { p: ProjectSummary; job: Job | null; words: Job | null; onDelete(): void; onChanged(): void }) {
   // the list may already carry the versions ({active, versions: [...]} or {versions: {active, items}})
   const [versions, setVersions] = useState<VersionList | null | undefined>(
     () => asVersionList({ active: (p as { active?: string }).active, versions: p.versions }, true) ?? undefined,
@@ -309,6 +309,11 @@ function ProjectBlock({ p, job, onDelete, onChanged }: { p: ProjectSummary; job:
             {state === 'failed' && <span className="badge badge-err">failed</span>}
             {state === 'incomplete' && <span className="badge badge-warn">not finished</span>}
             {state === 'processing' && <span className="badge badge-accent">analysing</span>}
+            {state !== 'processing' && words && (
+              <span className="badge badge-accent" title="The project can be edited; the words, captions and pause suggestions fill in as they are transcribed">
+                transcribing {Math.round(jobFraction(words) * 100)}%
+              </span>
+            )}
           </div>
           <div className="muted small ellipsis">
             {p.source ? baseName(p.source) : ''}
@@ -588,15 +593,21 @@ export default function ProjectPicker() {
         if (e.type === 'trash') return refresh();
         if (e.type !== 'job') return;
         const job = (e as { job: Job }).job;
-        if (job.kind !== 'analyze' && job.kind !== 'cut') return;
+        if (job.kind !== 'analyze' && job.kind !== 'cut' && job.kind !== 'transcribe') return;
         setJobs((m) => ({ ...m, [job.id]: job }));
-        if (job.state === 'done' || job.state === 'error' || job.state === 'cancelled') refresh();
+        if ((job.state === 'done' || job.state === 'error' || job.state === 'cancelled') && job.kind !== 'transcribe') refresh();
       }),
     [refresh],
   );
   const jobFor = (p: ProjectSummary): Job | null => {
     const id = p.job?.id;
-    return (id && jobs[id]) || Object.values(jobs).find((j) => j.project === p.id && (j.state === 'running' || j.state === 'queued')) || null;
+    return (id && jobs[id]) || Object.values(jobs).find((j) => j.project === p.id && j.kind !== 'transcribe' && (j.state === 'running' || j.state === 'queued')) || null;
+  };
+  /** the words of an editable project, still being decoded */
+  const wordsFor = (p: ProjectSummary): Job | null => {
+    const j = (p.transcribing?.id && jobs[p.transcribing.id]) || Object.values(jobs).find((x) => x.project === p.id && x.kind === 'transcribe');
+    if (j) return j.state === 'running' || j.state === 'queued' ? j : null;
+    return (p.transcribing as Job | null | undefined) ?? null;
   };
 
   // an upload finished its analysis: refresh the list; open it when it was the only one in flight
@@ -741,7 +752,7 @@ export default function ProjectPicker() {
           )}
           <div className="p-list">
             {shown.map((p) => (
-              <ProjectBlock key={p.id} p={p} job={jobFor(p)} onDelete={() => setDeleting(p)} onChanged={refresh} />
+              <ProjectBlock key={p.id} p={p} job={jobFor(p)} words={wordsFor(p)} onDelete={() => setDeleting(p)} onChanged={refresh} />
             ))}
           </div>
           <TrashSection entries={trash} onRestore={(t) => restore(t.trashId, t.name)} onPurge={setPurging} />

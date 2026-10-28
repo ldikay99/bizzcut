@@ -26,6 +26,9 @@ export interface JobSpec {
 /** Concurrency per kind. Renders and exports share one sequential lane: each already uses every core. */
 export const LANES: Record<JobKind, { lane: string; concurrency: number }> = {
   analyze: { lane: 'analyze', concurrency: 1 },
+  // the words of a project that is already editable: neither a writer nor a reader of the cut, so edits and re-cuts
+  // of that project go on while it runs
+  transcribe: { lane: 'transcribe', concurrency: 1 },
   cut: { lane: 'cut', concurrency: 1 },
   preview: { lane: 'preview', concurrency: 1 },
   render: { lane: 'render', concurrency: 1 },
@@ -79,7 +82,7 @@ export class JobQueue {
    *  - preview: a new request cancels queued and running previews
    *  - cut: a new request cancels older cuts, and previews/stills of the old cut
    *  - render: joins a render that is still queued (it reads the latest plan when it starts)
-   *  - analyze, still (same t): joins the queued/running one
+   *  - analyze, transcribe, still (same t): joins the queued/running one
    */
   submit(spec: JobSpec): JobInfo {
     const same = (k: JobKind, states: JobInfo['state'][]) =>
@@ -103,7 +106,7 @@ export class JobQueue {
         const q = same('render', ['queued'])[0];
         if (q) return publicJob(q.info);
       }
-      if (spec.kind === 'analyze' || (spec.kind === 'still' && !spec.supersede)) {
+      if (spec.kind === 'analyze' || spec.kind === 'transcribe' || (spec.kind === 'still' && !spec.supersede)) {
         const q = same(spec.kind, ['queued', 'running'])[0];
         if (q) return publicJob(q.info);
       }

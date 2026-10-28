@@ -102,7 +102,9 @@ export function createMcpServer(studio: Studio): McpServer {
       title: 'Open or create a project',
       description:
         'Open the project for a video file (absolute path) or a <stem>.studio folder. If the video has no project yet, one is created: ' +
-        'the engine transcribes and analyses it and makes a default cut without dead air (a job that can take minutes). Returns the project id and, when created, a job id.',
+        'the engine analyses it and makes a first cut that keeps the whole video with the dead air marked (a job of seconds to a few minutes); ' +
+        'the words follow in a "transcribe" job while the project can already be edited (get_transcript fills in as they arrive). ' +
+        'Returns the project id and, when created, a job id.',
       inputSchema: { source: z.string().describe('absolute path of the video file or of its .studio folder'), wait },
     },
     safe(async ({ source, wait: w }: { source: string; wait?: boolean }, extra) => {

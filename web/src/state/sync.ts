@@ -562,6 +562,25 @@ function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: E
   else toast(label);
 }
 
+/**
+ * The transcript grew (the server is still decoding the voice): not an edit, so no history entry and no toast. Every
+ * snapshot whose words were the server's take the new list; one where the user corrected words keeps them and gets
+ * only the words after them, so undo never loses the transcript and never undoes the user's fixes.
+ */
+function adoptTranscript(remote: Word[]) {
+  const s = useEditor.getState();
+  const old = s.base.words;
+  if (sameWords(remote, old)) return;
+  const fill = (w: Word[]): Word[] => {
+    if (w === old || sameWords(w, old)) return remote;
+    const end = w.reduce((m, x) => Math.max(m, x.e), -1);
+    const more = remote.filter((x) => x.s >= end - 1e-3);
+    return more.length ? [...w, ...more] : w;
+  };
+  const entries = s.history.entries.map((e) => ({ ...e, doc: { ...e.doc, words: fill(e.doc.words) } }));
+  useEditor.setState({ history: { entries, index: s.history.index }, base: { ...s.base, words: remote } });
+}
+
 /** Is a project event the server's echo of a save made by this editor tab? */
 export function isOwnEcho(ev: { client?: string }): boolean {
   return !!ev.client && ev.client === CLIENT_ID;
@@ -616,6 +635,7 @@ async function onEvent(id: string, e: ServerEvent) {
   // the echo of this tab's own save (the server may have normalised it - snapped piece edges, filled-in fps - so
   // comparing contents is not enough): never an outside change
   if (isOwnEcho(ev)) return;
+  if (ev.changed === 'words' && ev.origin === 'transcribe' && Array.isArray(ev.words)) return adoptTranscript(normalizeWords(ev.words));
   if (ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
     if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog); // not an echo of our save
