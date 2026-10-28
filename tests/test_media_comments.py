@@ -13,11 +13,20 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from studio import effects_pro  # noqa: E402,F401  (registers every effect)
 from studio.common import fx  # noqa: E402
-from studio.render import media_stills, resolve_refs  # noqa: E402
 from tests.test_effects_catalog import H, W, frame_ctx  # noqa: E402
 
 F = fx()
 MAGENTA = (230, 20, 200)
+
+
+def media_stills(spec, video):
+    from studio.render import media_stills as ms   # lazily: studio.render also loads optional effect packs
+    return ms(spec, video)
+
+
+def resolve_refs(plan, video, fps):
+    from studio.render import resolve_refs as rr
+    return rr(plan, video, fps)
 
 
 def solid(path, rgb, size=(120, 200)):
