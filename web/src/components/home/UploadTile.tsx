@@ -8,7 +8,7 @@ import { FileKindIcon } from '../../brand/FileIcons';
 import type { HomeView } from '../../lib/dashboard';
 import { jobActivity, jobElapsed, jobFraction } from '../../lib/jobs';
 import type { UploadItem } from '../../lib/uploads';
-import { assetKind, cancel, dismiss, formatBytes, formatEta, pause, provideFile, resume, retry } from '../../lib/uploads';
+import { assetKind, cancel, dismiss, formatBytes, formatEta, pause, provideFile, resume, retry, stopAnalysis } from '../../lib/uploads';
 import { pickFiles } from '../upload/files';
 import { STATE_TEXT, useTicker } from '../upload/UploadCard';
 import { ProgressRing, StatePill } from './Status';
@@ -81,6 +81,11 @@ export const UploadTile = memo(function UploadTile({ u, view, onOpen }: { u: Upl
       )}
       {(active || u.state === 'paused' || u.state === 'needs-file') && (
         <button className="icon-btn" title="Cancel upload" aria-label={`Cancel ${u.name}`} onClick={() => void cancel(u.key)}>
+          <X size={14} />
+        </button>
+      )}
+      {processing && (
+        <button className="icon-btn" title="Stop the analysis" aria-label={`Stop analysing ${u.name}`} onClick={() => void stopAnalysis(u.key)}>
           <X size={14} />
         </button>
       )}

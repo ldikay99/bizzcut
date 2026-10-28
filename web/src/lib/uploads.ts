@@ -335,13 +335,42 @@ function followJob(key: string, jobId: string) {
   });
   const poll = window.setInterval(() => {
     if (api().events.state() === 'open') return;
-    api().job(jobId).then(onJob).catch(() => {});
+    api().job(jobId).then(onJob).catch(gone);
   }, 2000);
+  // the job may have ended (or the server restarted and forgot it) while nothing was listening
+  api().job(jobId).then(onJob).catch(gone);
+  function gone(e: unknown) {
+    if (!(e instanceof ApiError) || e.status !== 404 || get(key)?.state !== 'processing') return;
+    patch(key, { state: 'error', error: 'The analysis stopped (the server restarted). Analyse it again or dismiss it.' });
+    stop();
+  }
   function stop() {
     off();
     window.clearInterval(poll);
   }
 }
+
+/** Stop an analysis in progress and drop its card (the project itself stays, with Retry on the home page). */
+export async function stopAnalysis(key: string) {
+  const u = get(key);
+  if (u?.job && !['done', 'error', 'cancelled'].includes(u.job.state)) await api().cancelJob(u.job.id).catch(() => {});
+  dismiss(key);
+}
+
+/** After a reload: analyses that were running are followed again; cards of deleted projects go away. */
+async function reattach() {
+  const waiting = useUploads.getState().items.filter((u) => u.state === 'processing' || (u.state === 'error' && u.projectId));
+  if (!waiting.length) return;
+  const known = await api()
+    .listProjects()
+    .then((ps) => new Set(ps.map((p) => p.id)))
+    .catch(() => null);
+  for (const u of waiting) {
+    if (known && u.projectId && !known.has(u.projectId)) dismiss(u.key);
+    else if (u.state === 'processing' && u.job) followJob(u.key, u.job.id);
+  }
+}
+if (typeof window !== 'undefined') queueMicrotask(() => void reattach());
 
 // resume automatically when the connection comes back
 if (typeof window !== 'undefined') {
