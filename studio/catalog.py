@@ -5,10 +5,12 @@ default_duration, params[{key, type, default, ...}]. Sources, later ones win:
   1. inferred from the effect's code (every `e.o.get('key', default)` / `e.o['key']`) - nothing is ever missing
   2. curated SPECS in studio/catalog_specs.py (ranges, enums, labels, help)
   3. a `spec` attribute on the effect function
+then studio/catalog_guide.py adds what each effect is for, when to use it, its position model and every param's unit.
 Templates come from studio/templates (if present).
 """
 import ast, inspect, json, re, sys
 
+from .catalog_guide import GUIDE_RULES, enrich
 from .common import emit, fx, json_cli, run_cli
 
 TRANSITIONS = {'whip', 'zoom-blur', 'flash'}
@@ -103,14 +105,14 @@ def build():
         for p in spec['params']:                                   # time lists move with their clip in the editor
             if p['key'] in MULTI_TIME and p.get('type') != 'time': p.update(type='time', multiple=True, step=0.01)
         spec['params'] = [p for p in spec['params'] if not p['key'].startswith('_')]
-        effects.append(spec)
+        effects.append(enrich(spec))
     templates = []
     try:
         from .templates import list_templates
         templates = list_templates()
     except Exception:
         pass
-    return {'effects': sorted(effects, key=lambda s: (s['category'], s['name'])), 'templates': templates}
+    return {'effects': sorted(effects, key=lambda s: (s['category'], s['name'])), 'templates': templates, 'guide': GUIDE_RULES}
 
 
 def main():
