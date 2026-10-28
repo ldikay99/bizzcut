@@ -284,7 +284,8 @@ export function Player() {
     if (v && liveUrl.current && v.getAttribute('src') === liveUrl.current) playback.setMap(edlMap);
     else if (!edlMap) playback.setMap(null);
   }, [edlMap]);
-  const recut = useEditor((s) => (s.recutJob ? s.jobs[s.recutJob] ?? null : null));
+  // the re-cut this editor asked for, else one the server runs (the first cut of a new project, cut lines following the words)
+  const recut = useEditor((s) => (s.recutJob ? s.jobs[s.recutJob] ?? null : Object.values(s.jobs).find((j) => j.kind === 'cut' && j.project === s.projectId && isActive(j)) ?? null));
 
   const attachMain = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el;
@@ -414,7 +415,7 @@ export function Player() {
             )}
             {liveSource && !showOriginal && (
               <span className="badge badge-soft" title="Your piece edits play live from the source; the exact cut is being rebuilt in the background">
-                {recut && isActive(recut) ? `new cut ${Math.round(jobFraction(recut) * 100)}%` : 'new cut, live'}
+                {recut && isActive(recut) ? `${cutUrl ? 'new cut' : 'first cut'} ${Math.round(jobFraction(recut) * 100)}%` : 'new cut, live'}
               </span>
             )}
             {still && !showOriginal && <span className="badge badge-ok">exact frame</span>}
