@@ -130,3 +130,12 @@ describe('live ports: toggles and tiers', () => {
     run('tier-list', { title: 'x', item: 'Mine', others: 'a|b' }, 3);
   });
 });
+
+describe('live ports: glass lists', () => {
+  it('checklist: glass panel, rows, spinners and ticks', () => {
+    const a = run('checklist', {}, 4);
+    expect(a.calls.some((c) => c.op === 'gl.draw')).toBe(true);
+    expect(a.calls.filter((c) => c.op === 'comp').length).toBeGreaterThanOrEqual(2);
+    run('checklist', { text: 'one|two::meta|three', title: 'T' }, 1);
+  });
+});

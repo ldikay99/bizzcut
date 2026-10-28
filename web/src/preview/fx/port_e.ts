@@ -3,8 +3,9 @@
 // tier-list. Card rasters are cached per visible state, so a frame only redraws what changed.
 import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
-import type { State } from '../frame';
+import type { Frame, State } from '../frame';
 import { register } from '../frame';
+import type { RGBA } from '../raster';
 import { Img as RImg, alphaComposite, css, ellipse, fitText, line, roundedRect, rrect, shadowed, textImg } from '../raster';
 
 const INK = [22, 22, 24] as const;
@@ -205,5 +206,189 @@ register({
     const ey = by - bd.h / 2 + 18 + pad + rh / 2;
     const q = easeBack((lt - 0.45) / 0.4);
     if (lt > 0.4) C.place(tl, sx + (ex - sx) * q, sy + (ey - sy) * q, 1.25 - 0.25 * clamp(q), 18 * (1 - clamp(q)), al, false, true);
+  },
+});
+
+// ---------- liquid glass (fx.glass, liquid=True) ----------
+// The room behind the panel, lightly blurred, bent at the rim along the radial normal (a red/blue fringe), with a
+// specular edge lit from the top-left. One pass over the panel quad, reading a blurred copy of cur.
+const LIQUID = `
+uniform sampler2D u_blur;
+uniform vec2 u_qsize;
+uniform float u_r;
+uniform float u_u;
+uniform float u_dark;
+uniform vec3 u_tint;
+uniform float u_alpha;
+void main() {
+  vec2 xy = v_q * u_qsize;
+  vec2 p = xy - u_qsize * 0.5;
+  float sdf = sdRR(p, u_qsize * 0.5, u_r);
+  float d = max(-sdf, 0.0) / u_u;
+  vec2 n = p / (length(p) + 1e-3);
+  float k = (70.0 * exp(-d / 14.0) + 34.0 * exp(-d / 70.0) + 10.0 * exp(-d / 260.0)) * u_u;
+  vec3 c;
+  c.r = texture(u_blur, (v_px + n * k * 1.10) / u_eng).r;
+  c.g = texture(u_blur, (v_px + n * k) / u_eng).g;
+  c.b = texture(u_blur, (v_px + n * k * 0.90) / u_eng).b;
+  c = c * (1.0 - u_dark * 0.3) * 0.9 + u_tint + 0.05 * (1.0 - 0.30 * (xy.y / u_qsize.y)) - 0.04;
+  float spec = exp(-d / 5.0) * clamp(0.55 - 0.45 * (n.x * 0.6 + n.y * 0.8), 0.0, 1.0);
+  c = clamp(c + spec * 0.85 + exp(-d / 30.0) * 0.10, 0.0, 1.0);
+  float a = clamp(0.5 - sdf, 0.0, 1.0) * u_alpha;
+  o = vec4(c * a, a);
+}`;
+
+/** fx.glass(c, w, h, r, cx, cy, amt, tint, blur, alpha, dark) drawn straight into cur, times `fade` */
+function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: number, o: { amt?: number; tint?: readonly number[]; blur?: number; alpha?: number; dark?: number; fade?: number } = {}) {
+  w = Math.trunc(w);
+  h = Math.trunc(h);
+  const fade = o.fade ?? 1;
+  if (fade <= 0 || w < 2 || h < 2) return;
+  const blur = o.blur || Math.max(8, Math.trunc(C.W / 40));
+  const amt = o.amt ?? 0.22;
+  const tint = o.tint ?? [255, 255, 255];
+  const x0 = Math.trunc(cx - w / 2);
+  const y0 = Math.trunc(cy - h / 2);
+  const bl = C.blurred(Math.max(3, blur * 0.3), 2);
+  const gl = C.gl;
+  const cur = C.materialize();
+  gl.bindTarget(cur);
+  gl.draw(
+    gl.fx('liquid', LIQUID),
+    {
+      u_blur: bl.tex,
+      u_qsize: [w, h],
+      u_r: Math.max(2, r),
+      u_u: C.W / 2160,
+      u_dark: o.dark ?? 0,
+      u_tint: [(tint[0] / 255) * amt * 0.25, (tint[1] / 255) * amt * 0.25, (tint[2] / 255) * amt * 0.25],
+      u_alpha: ((o.alpha ?? 240) / 255) * fade,
+      u_mGain: 0,
+    },
+    [w, 0, x0, 0, h, y0],
+    undefined,
+    'over',
+  );
+  C.release(bl);
+}
+
+/** fx.tick */
+function tick(g: OffscreenCanvasRenderingContext2D, x: number, y: number, s: number, color: RGBA = [255, 255, 255, 255], w?: number) {
+  line(g, [[x, y + s * 0.5], [x + s * 0.36, y + s * 0.85], [x + s, y + s * 0.1]], color, w || Math.max(3, Math.trunc(s / 5)), 'curve');
+}
+
+// ---------- checklist ----------
+const ORANGE = [217, 119, 87] as const;
+
+register({
+  name: 'checklist',
+  // ImageDraw writes the faint strokes straight into the glass (see-through holes); here they are drawn over it
+  approx: true,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const u = W / 1080;
+    const lt = C.lt;
+    const al = clamp((e.d - lt) / 0.2);
+    const rows = txt(e, 'text', 'Found your face::every frame|Cut you out of the room::matte|Put the text behind you::depth|Graded the colour::warm|Rendered in 4K::2160p')
+      .split('|')
+      .map((x) => {
+        const p = x.split('::');
+        return [p[0], p[1] ?? ''] as [string, string];
+      });
+    const n = rows.length;
+    const cw = W * 0.9;
+    const rh = 104 * u;
+    const hh = 120 * u;
+    const chh = hh + rh * n + 26 * u;
+    const y0 = Math.min(Math.max(C.fy + C.fw * 1.35, H * 0.42), H * 0.93 - chh);
+    const cy = y0 + chh / 2 + (1 - easeOut(lt / 0.35)) * H * 0.12;
+    const span = Math.max(0.4, e.d - 0.55);
+    const doneAt = rows.map((_, i) => 0.3 + (span * (i + 1)) / n);
+    const nd = doneAt.filter((t) => lt >= t).length;
+    // per row: 'p' pending, 's' spinning, else the tick pop (quantized)
+    const states = rows.map((_, i) => {
+      const start = i ? doneAt[i - 1] : 0.3;
+      if (lt >= doneAt[i]) return (Math.round(easeBack((lt - doneAt[i]) / 0.25) * 200) / 200).toFixed(3);
+      return lt >= start ? 's' : 'p';
+    });
+    const title = txt(e, 'title', 'Editing your clip');
+    const gw = Math.trunc(cw);
+    const gh = Math.trunc(chh);
+    const fade = al * clamp(lt / 0.12);
+    const R = Math.trunc(40 * u);
+    // the shadow of the panel silhouette (fx.shadowed of the glass, alpha 240), hollow so the glass shows through
+    const sh = cacheGet(st, 'sh', `${gw}|${gh}`, () => {
+      const s = shadowed(rrect(gw, gh, R, [0, 0, 0, 240]), 24, 12, 120);
+      s.g.save();
+      s.g.globalCompositeOperation = 'destination-out';
+      roundedRect(s.g, [60, 60, 60 + gw - 1, 60 + gh - 1], R, [0, 0, 0, 255]);
+      s.g.restore();
+      return s;
+    });
+    const X = Math.round(W / 2 - (gw + 120) / 2) + 60;
+    const Y = Math.round(cy - (gh + 120) / 2) + 60;
+    C.comp(sh, X - 60, Y - 60, fade, false, true);
+    liquidGlass(C, gw, gh, 40 * u, X + gw / 2, Y + gh / 2, { amt: 0.78, tint: [14, 13, 16], blur: Math.trunc(30 * u), fade });
+    const lay = cacheGet(st, 'lay', `${gw}|${gh}|${title}|${nd}|${states.join(',')}|${rows.flat().join('|')}`, () => {
+      const g = new RImg(gw, gh);
+      const d = g.g;
+      const sx = 44 * u;
+      const sy = hh / 2;
+      for (let a = 0; a < 4; a++) {
+        const ang = (a * Math.PI) / 2 + Math.PI / 4;
+        line(d, [[sx, sy], [sx + 18 * u * Math.cos(ang), sy + 18 * u * Math.sin(ang)]], [...ORANGE, 255], Math.trunc(7 * u), null);
+        line(d, [[sx, sy], [sx + 18 * u * Math.cos(ang + Math.PI / 4), sy + 18 * u * Math.sin(ang + Math.PI / 4)]], [...ORANGE, 255], Math.trunc(5 * u), null);
+      }
+      F('uib', 42 * u).draw(d, 80 * u, hh / 2, title, 'rgba(255,255,255,1)', 'lm');
+      F('uim', 28 * u).draw(d, cw - 36 * u, hh / 2, `${nd} of ${n}`, 'rgba(170,170,176,1)', 'rm');
+      line(d, [[30 * u, hh], [cw - 30 * u, hh]], [255, 255, 255, 30], Math.max(1, Math.trunc(2 * u)), null);
+      rows.forEach(([t, meta], i) => {
+        const y = hh + 13 * u + rh * i + rh / 2;
+        const x = 56 * u;
+        const r0 = 24 * u;
+        let fc: RGBA;
+        let mc: RGBA;
+        const s = states[i];
+        if (s !== 'p' && s !== 's') {
+          const rr = r0 * (0.6 + 0.4 * parseFloat(s));
+          ellipse(d, [x - rr, y - rr, x + rr, y + rr], [52, 199, 89, 255]);
+          tick(d, x - rr * 0.5, y - rr * 0.45, rr, [255, 255, 255, 255], Math.trunc(5 * u));
+          fc = [255, 255, 255, 255];
+          mc = [52, 199, 89, 255];
+        } else if (s === 's') {
+          ellipse(d, [x - r0, y - r0, x + r0, y + r0], null, [255, 255, 255, 50], Math.trunc(5 * u));
+          fc = [255, 255, 255, 255];
+          mc = [170, 170, 176, 255];
+        } else {
+          ellipse(d, [x - r0, y - r0, x + r0, y + r0], null, [255, 255, 255, 60], Math.trunc(4 * u));
+          fc = [255, 255, 255, 110];
+          mc = [170, 170, 176, 90];
+        }
+        F('uib', 40 * u).draw(d, x + 48 * u, y, t, css(fc), 'lm');
+        F('mono', 28 * u).draw(d, cw - 36 * u, y, meta, css(mc), 'rm');
+      });
+      return g;
+    });
+    C.comp(lay, X, Y, fade, false, true);
+    // spinners: one small arc raster per 6 degrees, shared by the spinning rows
+    const r0 = 24 * u;
+    const aw = Math.trunc(5 * u);
+    states.forEach((s, i) => {
+      if (s !== 's') return;
+      const a0 = Math.round(((lt * 540) % 360) / 6) * 6;
+      const sp = cacheGet(st, `arc${a0}`, `${r0}`, () => {
+        const S = Math.ceil(2 * r0 + 4);
+        const im = new RImg(S, S);
+        const c0 = S / 2;
+        im.g.beginPath();
+        im.g.arc(c0, c0, r0 - aw / 2 + 0.5, (a0 * Math.PI) / 180, ((a0 + 100) * Math.PI) / 180);
+        im.g.strokeStyle = css([...ORANGE, 255]);
+        im.g.lineWidth = aw;
+        im.g.stroke();
+        return im;
+      });
+      const y = hh + 13 * u + rh * i + rh / 2;
+      C.comp(sp, X + 56 * u - sp.w / 2, Y + y - sp.h / 2, fade, false, true);
+    });
   },
 });
