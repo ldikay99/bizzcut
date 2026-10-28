@@ -169,7 +169,8 @@ export function createMcpServer(studio: Studio): McpServer {
       description:
         'Transcribe a project (words with times for get_transcript, captions and the pause cut lines). Not done on import: ' +
         'call this before get_transcript / captions on a new project. The words fill in while it runs; a project already ' +
-        'transcribed returns state "done" at once.',
+        'transcribed returns state "done" at once. Project-scoped: no paths; it reads only the own source of this project (never modified) and ' +
+        'writes only the transcript of this project.',
       inputSchema: { id: projectId, wait },
     },
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {

@@ -265,7 +265,8 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       description:
         'Starts a transcribe job (never automatic on import). The words fill in as pieces are decoded: project events ' +
         'changed:"words", origin:"transcribe"; job progress is seconds of audio decoded. A project already transcribed ' +
-        'returns state "done" and no job.',
+        'returns state "done" and no job. Project-scoped: it takes no paths, reads only the own source of the project (never modified) and ' +
+        'writes only the transcript of that project (analysis.json / words in its .studio folder).',
       tags: ['projects'],
       operationId: 'transcribeProject',
       params: idParams,

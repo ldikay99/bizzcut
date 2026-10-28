@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/http/app.js';
 import { edlTimeline, wordsToEdit } from '../src/services/projects.js';
 import { cutLines, sameSegments, scanPending, Studio, wordsPending } from '../src/services/studio.js';
@@ -89,6 +89,16 @@ describe('transcription on demand', () => {
     const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/transcribe` });
     expect(r.statusCode).toBe(202);
     expect(r.json()).toMatchObject({ state: 'done', job: null });
+  });
+
+  it('is project-scoped: a path in the request is ignored, the engine gets only the project source', async () => {
+    await analysis({ transcript_state: 'none', scan_state: 'done' });
+    const engine = (studio as unknown as { engine: { run: (...a: unknown[]) => Promise<unknown> } }).engine;
+    const run = vi.spyOn(engine, 'run').mockResolvedValue({ ok: true, code: 0, result: {}, error: null, detail: null });
+    const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/transcribe`, payload: { source: 'C:/somewhere/else.mp4', path: '/etc/x' } });
+    await studio.jobs.wait(r.json().job.id);
+    const args = run.mock.calls.map((c) => c[1] as string[]);
+    expect(args).toEqual([[fx.video, '--transcript', 'only']]);
   });
 
   it('starts a transcribe job when asked; a silent video says so', async () => {

@@ -446,7 +446,9 @@ export class Studio {
   // ---------- transcript (asked for, in the background) ----------
 
   /** Transcribe a project's voice (the editor's Transcribe / Generate captions, the API, MCP): a job of its own that
-   *  edits and re-cuts never wait for; the words fill in as they are decoded. A transcript already made is kept. */
+   *  edits and re-cuts never wait for; the words fill in as they are decoded. A transcript already made is kept.
+   *  Project-scoped: only the project id - the engine reads the project's own source (never writes it) and writes only
+   *  into the project's folder. */
   async transcribeProject(id: string): Promise<{ id: string; job: JobInfo | null; state: string }> {
     const ref = await this.projects.resolve(id);
     if (!ref.source || !(await statOrNull(ref.source))?.isFile()) throw new HttpError(409, 'The original video of this project was moved or deleted, so it cannot be transcribed.');
