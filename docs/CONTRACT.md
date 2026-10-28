@@ -148,7 +148,8 @@ Resumable chunked upload: `POST /api/uploads {name, size, type, purpose: "projec
 interrupted upload resumes); when complete the server verifies size (+ optional sha256), moves the file to
 `UPLOAD_ROOT` (default `<first MEDIA_ROOT>/uploads`) and, for `purpose: project`, creates the project and starts
 analyze + default cut as a job. That job does not wait for the words: when it is done the whole video is editable (cut
-lines from the silences, `suggested: "remove"`), and a `transcribe` job decodes the voice in the background - the
+lines from the silences, `suggested: "remove"`; the first cut is encoded by a `cut` job meanwhile and until cut.mp4
+exists the editor plays the source through the pieces), and a `transcribe` job decodes the voice in the background - the
 editor's words, captions and transcript fill in as pieces arrive (no history entries), and when the words are in, the
 cut lines follow them if edl.json is still the first cut (edl.first.json) nobody touched. Nothing is ever removed. `purpose: asset` stores into `<stem>.studio/assets/` (B-roll, images, music, LUTs)
 and returns a path usable in params (`images`, `source`, `file`). `DELETE /api/uploads/:id` aborts.
