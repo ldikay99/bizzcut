@@ -311,8 +311,14 @@ register({
   draw(C, e, st) {
     const k = clamp(C.lt / 0.06) * clamp((e.d - C.lt) / 0.12);
     C.faceCam(1 + 0.06 * easeOut(C.lt / e.d), 0.44);
+    // the export anchors the pages on the clip's first frame (face_cam is still at 1x there): so does the preview,
+    // whichever frame it draws first
     let anchor = st.get('anchor') as [number, number] | undefined;
-    if (!anchor) st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, C.fy - C.fw * 1.55)]));
+    if (!anchor) {
+      const i0 = Math.ceil(e.start * C.fps - 1e-6);
+      const [, fy, fw] = C.i === i0 ? [C.fx, C.fy, C.fw] : faceAt(C.S.meta, i0);
+      st.set('anchor', (anchor = [C.W / 2, Math.max(C.H * 0.1, fy - fw * 1.55)]));
+    }
     const durs = [0.15, 0.15, 0.17, 0.19, 0.22, 0.26, 0.3, 0.45];
     let t = C.lt;
     let j = 0;
