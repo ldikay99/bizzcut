@@ -11,6 +11,8 @@ import type { Img, RGBA, Word } from '../raster';
 import { Img as RImg, blurImg, css, ellipse, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { fxVignette } from './port_b';
 import { FONTS, INK, WHITE, textAnchor } from './util';
+import { cardsDrawable, cardsOf } from './port_d';
+import { PyRandom } from '../pyrandom';
 
 /** fx.fade */
 const fade = (C: Frame, e: Fx, t = 0.2) => clamp((e.d - C.lt) / t);
@@ -316,3 +318,30 @@ function roll(C: Frame, e: Fx, st: Map<string, unknown>, final: string, p: numbe
     C.place(lab, cx, cy + cellh * 0.8, 1, 0, al, behind, !behind);
   }
 }
+
+// ---------- noise (vendor/fx.py fx_noise) ----------
+// reel cards (the clip's images, else frames of the cut each with its own look) pile up behind the head, one every 0.22 s
+register({
+  name: 'noise',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const cw = Math.trunc(C.W * num(e, 'size', 0.34));
+    const pos = cached(st, `pos:${e.d}`, () => {
+      const rnd = new PyRandom(7);
+      const n = Math.min(16, Math.max(4, Math.trunc(e.d / 0.22)));
+      const out: [number, number, number][] = [];
+      for (let i = 0; i < n; i++) out.push([rnd.uniform(0.14, 0.86), rnd.uniform(0.12, 0.52), rnd.uniform(-7, 7)]);
+      return out;
+    });
+    const cards = cardsOf(C, e, st, cw);
+    if (!cards || !cards.length) return;
+    const out = clamp((e.d - C.lt) / 0.2);
+    for (let i = 0; i < pos.length; i++) {
+      const t0 = i * 0.22;
+      if (C.lt < t0) break;
+      const [x, y, r] = pos[i];
+      const k = easeBack((C.lt - t0) / 0.25);
+      C.place(cards[i % cards.length], x * C.W, y * C.H, 0.6 + 0.4 * k, r, clamp((C.lt - t0) / 0.08) * out, true);
+    }
+  },
+});

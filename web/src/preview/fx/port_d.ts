@@ -112,7 +112,7 @@ export function reelCard(src: ImageBitmap, w: number, look: number | null, radiu
 }
 
 /** the clip's cards at width cw (cached per clip; built once every source has loaded) */
-function cardsOf(C: Frame, e: Fx, st: State, cw: number): Img[] | null {
+export function cardsOf(C: Frame, e: Fx, st: State, cw: number): Img[] | null {
   const key = `cards:${cw}`;
   const hit = st.get(key) as Img[] | undefined;
   if (hit) return hit;

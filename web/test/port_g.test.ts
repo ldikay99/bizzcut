@@ -63,6 +63,9 @@ function frame(lt: number, calls: Call[]): Frame {
       matteMean: () => null,
       matteLoading: () => false,
       words: [],
+      cutUrl: 'cut.mp4',
+      bitmap: () => ({ width: 1080, height: 1920 }) as unknown as ImageBitmap,
+      mediaUrl: (p: string) => p,
     },
     hasMatte: false,
     matte: { M: [1, 0, 0, 0, 1, 0], rect: [0, 0, W, H], gain: 1, wrap: [0, 0] },
@@ -152,5 +155,20 @@ describe('live ports: counter', () => {
     expect(comps.some((c) => Array.isArray(c.args[6]))).toBe(true);
     expect(a.calls.filter((c) => c.op === 'place').length).toBe(2);
     run('counter', { style: 'roll', panel: false, to: '4.8', behind: true }, 3);
+  });
+});
+
+describe('live ports: noise', () => {
+  it('noise: cards from frames of the cut pile up behind the head', () => {
+    const g = EFFECTS.get('noise')!;
+    expect(g.supports!({})).toBe(true);
+    expect(g.supports!({ images: '@1.5|@3' })).toBe(true);
+    expect(g.supports!({ images: 'refs/folder' })).toBe(false);
+    const a = run('noise', {}, 3);
+    const pl = a.calls.filter((c) => c.op === 'place');
+    expect(pl.length).toBe(Math.min(16, Math.ceil((3 * 0.6) / 0.22 + 1e-9)));
+    expect(pl.every((c) => c.args[6] === true)).toBe(true);
+    const b = run('noise', { size: 0.5, images: '@1.5|@3' }, 4);
+    expect(b.calls.some((c) => c.op === 'place')).toBe(true);
   });
 });
