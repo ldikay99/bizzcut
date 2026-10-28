@@ -684,8 +684,6 @@ function glassGraph(C: Frame, st: Map<string, unknown>, slot: string, cx: number
 
 register({
   name: 'over-the-shoulder-zoom',
-  // the graph cards are redrawn with canvas text and blur: close, not pixel-exact
-  approx: true,
   draw(C, e, st) {
     const p = clamp(C.lt / e.d);
     const z0 = num(e, 'zoom', 2.0);
