@@ -113,6 +113,15 @@ export function paramsAt(c: Clip, lt: number): Record<string, unknown> {
   return o;
 }
 
+/** the keyframed params' values at lt (render.apply_fx drops cached drawings when these change) */
+export function keyedValues(c: Clip, lt: number): string {
+  const kf = keyframesOf(c);
+  if (!kf) return '';
+  const o: Record<string, unknown> = {};
+  for (const [k, keys] of Object.entries(kf)) if (k !== 'opacity' && keys?.length) o[k] = keyValue(keys, lt);
+  return JSON.stringify(o);
+}
+
 export function hasKeyframes(c: Clip): boolean {
   const kf = keyframesOf(c);
   return !!kf && Object.entries(kf).some(([k, v]) => k !== 'opacity' && Array.isArray(v) && v.length > 0);
@@ -179,6 +188,8 @@ export const css = (c: readonly number[], a = 255) => `rgba(${c[0] | 0},${c[1] |
 
 // ---------- plan -> render list (render.py load_plan) ----------
 export const LANE_ORDER: Record<string, number> = { camera: 0, grade: 1, transitions: 9 };
+/** effects_cine.RETIME_FX: they replace the source frame, so they render first in their lane */
+export const RETIME = new Set(['speed-ramp']);
 
 /** vendor/fx.py ALIASES + studio/filters.py aliases (names the engine resolves before running an effect) */
 export const ALIASES: Record<string, string> = {
@@ -187,7 +198,7 @@ export const ALIASES: Record<string, string> = {
   backdrop: 'backdrop-word', stamp: 'reject-stamp', countdown: 'countdown-flip', cover: 'cover-star', rain: 'shortcut-rain',
   glass: 'glass-widgets', widgets: 'glass-widgets', collage: 'red-collage', split: 'split-headline', pastel: 'pastel-word',
   pills: 'check-pills', 'auto-edit': 'timeline', headline: 'headline-box', wall: 'profile-wall', tiers: 'tier-list',
-  tier: 'tier-list', 'b-roll': 'broll-split', fan: 'phone-fan', dots: 'dot-reveal',
+  tier: 'tier-list', broll: 'broll-split', 'b-roll': 'broll-split', fan: 'phone-fan', dots: 'dot-reveal',
   headlines: 'headline-wall', tasks: 'checklist', 'liquid-glass': 'liquid-glass-graph', 'glass-graph': 'liquid-glass-graph',
   carousel: 'carousel-spin', match: 'match-cut', toggles: 'apple-toggles', led: 'led-sign', push: 'slow-push', 'push-in': 'slow-push',
   ots: 'over-the-shoulder-zoom', 'shoulder-zoom': 'over-the-shoulder-zoom', 'corner-zoom': 'over-the-shoulder-zoom',
@@ -196,8 +207,6 @@ export const ALIASES: Record<string, string> = {
   bw: 'black-white', 'b&w': 'black-white', 'black-and-white': 'black-white', monochrome: 'black-white',
   film: 'film-look', cube: 'lut', 'split-toning': 'split-tone', unsharp: 'sharpen', basic: 'adjust', color: 'adjust', colour: 'adjust',
 };
-// note: vendor/fx.py also aliases 'broll' -> 'broll-split'; the editor's catalog has a separate 'broll' cutaway
-// (effects_pro.fx_broll), which is what the preview draws for fx "broll".
 export const LOOK_NAMES: Record<string, [string, string]> = { 'glitter-spotlight': ['spotlight', 'sparkle'], glitter: ['spotlight', 'sparkle'] };
 
 export function effectName(fx: string): { name: string; look?: string } {
@@ -220,7 +229,12 @@ export function renderList(plan: Plan): Clip[] {
   );
   return list
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => (LANE_ORDER[a.c.track] ?? 5) - (LANE_ORDER[b.c.track] ?? 5) || a.i - b.i)
+    .sort(
+      (a, b) =>
+        (LANE_ORDER[a.c.track] ?? 5) - (LANE_ORDER[b.c.track] ?? 5) ||
+        Number(!RETIME.has(a.c.fx.toLowerCase().replace(/^\/+/, ''))) - Number(!RETIME.has(b.c.fx.toLowerCase().replace(/^\/+/, ''))) ||
+        a.i - b.i,
+    )
     .map((x) => x.c);
 }
 

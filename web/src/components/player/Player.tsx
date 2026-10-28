@@ -94,8 +94,12 @@ function useStill(autoNeeded: boolean, request: number) {
         if (!cancelled && r?.url) {
           const img = new Image();
           img.src = r.url;
-          await img.decode().catch(() => {});
-          if (!cancelled) setStill({ url: r.url, frame });
+          // only an image that decoded replaces the live picture: a failed still must never show as a broken image
+          const ok = await img.decode().then(
+            () => img.naturalWidth > 0,
+            () => false,
+          );
+          if (!cancelled && ok) setStill({ url: r.url, frame });
         }
       } catch {
         /* the live overlay stays */
@@ -317,7 +321,7 @@ export function Player() {
                 />
               </Suspense>
             )}
-            {still && <img className="layer still" src={still.url} alt="rendered frame" draggable={false} />}
+            {still && <img className="layer still" src={still.url} alt="" draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />}
             {overlayOn && !still && <Overlay width={size.w} height={size.h} />}
           </div>
           {splitOn && <SplitDivider width={size.w} />}

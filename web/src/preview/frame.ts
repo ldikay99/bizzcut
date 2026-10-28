@@ -36,6 +36,8 @@ export interface Services {
   cutUrl: string | null;
   /** matte occupancy over an engine box at frame i (null: no matte) */
   matteMean(i: number, box: [number, number, number, number]): number | null;
+  /** frame i has a person matte that is still downloading (choices made from it must wait) */
+  matteLoading(i: number): boolean;
   /** mark the frame as incomplete (an asset is still loading): it is redrawn when the asset arrives */
   pending(what: string): void;
   words: { w: string; s: number; e: number }[];
@@ -235,6 +237,37 @@ export class Frame {
     this.fw *= sc;
   }
 
+  /**
+   * Average of the picture warped by each forward matrix (motion blur samples); the matte and face follow `M`.
+   * One matrix behaves like warp() (folded into the base when nothing was drawn yet).
+   */
+  warpN(mats: Mat3[], M: Mat3, border: 0 | 1 | 2 = 2) {
+    if (mats.length <= 1) {
+      this.warp(mats[0] ?? M, border === 1 ? 1 : 0);
+      return;
+    }
+    const gl = this.gl;
+    const src = this.materialize();
+    const prog = gl.fx('warpn', WARPN);
+    const g = gl.gl;
+    g.useProgram(prog);
+    const arr = new Float32Array(9 * 9);
+    mats.slice(0, 9).forEach((F, k) => {
+      const [a, b, c, d, e, f] = inv(F);
+      arr.set([a, d, 0, b, e, 0, c, f, 1], k * 9);
+    });
+    g.uniformMatrix3fv(g.getUniformLocation(prog, 'u_invs'), false, arr);
+    const next = gl.target(this.rw, this.rh);
+    gl.bindTarget(next);
+    gl.draw(prog, { u_src: src.tex, i_n: Math.min(9, mats.length) });
+    this.swap(next);
+    this.moveMatte(M);
+    const [nx, ny] = apply(M, this.fx, this.fy);
+    this.fx = nx;
+    this.fy = ny;
+    this.fw *= Math.hypot(M[0], M[1]);
+  }
+
   /** the matte follows an affine move (cv2.warpAffine of c.m: outside the source = 0) */
   moveMatte(Fwd: Mat3) {
     const Inv = inv(Fwd);
@@ -352,11 +385,29 @@ export class Frame {
   }
 }
 
+const WARPN = `
+uniform sampler2D u_src;
+uniform mat3 u_invs[9];
+uniform int i_n;
+void main() {
+  vec4 acc = vec4(0.0);
+  for (int k = 0; k < 9; k++) {
+    if (k >= i_n) break;
+    acc += texture(u_src, reflectPx((u_invs[k] * vec3(v_px, 1.0)).xy) / u_eng);
+  }
+  o = acc / float(i_n);
+}`;
+
 // ---------- effect registry ----------
 export interface EffectImpl {
   name: string;
   /** false when these params use an option the preview does not draw */
   supports?(o: Record<string, unknown>): boolean;
+  /**
+   * drawn live, but not pixel-exact (random fields the engine draws with numpy, heavy retiming): the player still
+   * asks the engine for the exact frame when paused on it
+   */
+  approx?: boolean | ((o: Record<string, unknown>) => boolean);
   draw(C: Frame, e: Fx, st: State): void;
 }
 

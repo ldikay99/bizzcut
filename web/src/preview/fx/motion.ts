@@ -145,9 +145,29 @@ register({
     const a0 = at(e);
     const half = Math.max(0.04, Math.min(a0, e.d - a0));
     const a = clamp(1 - Math.abs(C.lt - a0) / half) ** 1.6 * num(e, 'amount', 0.85);
-    if (a > 0) C.fill(0, 0, C.W, C.H, [255, 255, 255], a);
+    if (a <= 0) return;
+    const g = num(e, 'glow', 0.6);
+    if (g > 0) {
+      // bloom: the highlights, blurred at 1/8 size, spill light into the frame first
+      const hl = C.gl.target(Math.max(8, Math.round(C.rw / 8)), Math.max(8, Math.round(C.rh / 8)));
+      C.gl.bindTarget(hl);
+      C.gl.draw(C.gl.fx('highlights', HIGHLIGHTS), { u_src: C.materialize().tex });
+      const bl = C.blurred(Math.max(2.0, (C.W / 8) * 0.035) * 8, 8, hl);
+      C.release(hl);
+      C.filter(C.gl.fx('flashglow', FLASHGLOW), { u_bl: bl.tex, u_k: a * g * 1.6 });
+      C.release(bl);
+    }
+    C.fill(0, 0, C.W, C.H, [255, 255, 255], a);
   },
 });
+
+const FLASHGLOW = `uniform sampler2D u_src; uniform sampler2D u_bl; uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  o = vec4(min(s.rgb + texture(u_bl, v_uv).rgb * u_k, 1.0), s.a);
+}`;
+const HIGHLIGHTS = `uniform sampler2D u_src;
+void main() { vec3 h = clamp((texture(u_src, v_uv).rgb - 0.55) / 0.45, 0.0, 1.0); o = vec4(h * h, 1.0); }`;
 
 /** motion.ab: progress through the transition and the A (before the cut) / B (after) pictures */
 function ab(C: Frame, e: Fx): { p: number; A: Target | null; B: Target | null; own: Target | null } {

@@ -76,7 +76,11 @@ export interface Preview {
   readonly backend: PreviewBackend;
   /** update any subset of the inputs; cheap when nothing relevant changed (identity checks) */
   setInputs(p: Partial<PreviewInputs>): void;
-  /** true when this clip is drawn live (ported effect, supported options, media reachable) */
+  /**
+   * true when this clip is drawn live and faithfully (ported effect, supported options). Effects drawn from random
+   * fields or heavy retiming (film-burn, rgb-split, speed-ramp, glitch text) are drawn live but return false here,
+   * so the player still shows the engine's exact frame when paused on them.
+   */
   canDraw(clip: Clip): boolean;
   /** draw the edit at edit time t (seconds; quantised to the frame grid like the engine: frame = floor(t*fps)) */
   drawFrame(t: number): void;

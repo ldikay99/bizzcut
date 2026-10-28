@@ -6,3 +6,4 @@ import './captions';
 import './draw';
 import './social';
 import './cards';
+import './cine';

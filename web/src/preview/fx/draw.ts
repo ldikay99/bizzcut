@@ -4,7 +4,7 @@ import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeBounce, easeInout, easeOut, flag, num, txt } from '../anim';
 import type { FontKind } from '../fonts';
 import { F } from '../fonts';
-import type { State } from '../frame';
+import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import { PyRandom } from '../pyrandom';
 import type { Img, RGBA } from '../raster';
@@ -340,7 +340,7 @@ export function doodleImg(name: string, size: number, frac = 1.0, color: readonl
     sil.g.fillRect(0, 0, im.w, im.h);
     const dil = new RImg(im.w, im.h);
     for (let y = -rk; y <= rk; y++) for (let x = -rk; x <= rk; x++) if (x * x + y * y <= rk * rk) dil.g.drawImage(sil.c, x, y);
-    const base = blurImg(dil, 1.0);
+    const base = blurImg(dil, 1.0, false);
     base.g.drawImage(im.c, 0, 0);
     im = base;
   }
@@ -418,6 +418,38 @@ register({
 });
 
 // ---------- callout ----------
+/** effects_pro.best_spot: the candidate centre where a w x h element is least covered by the person, clear of the
+ *  face, the frame edges, the caption band and the top UI strip (matte and face of frame k0) */
+export function bestSpot(C: Frame, k0: number, face: [number, number, number], w: number, h: number, cands: [number, number][], margin = 0.03): [number, number] {
+  const { W, H } = C;
+  let best = cands[0];
+  let score = 1e9;
+  for (const [x, y] of cands) {
+    const x0 = Math.trunc(x - w / 2);
+    const y0 = Math.trunc(y - h / 2);
+    const x1 = Math.trunc(x + w / 2);
+    const y1 = Math.trunc(y + h / 2);
+    const out = Math.max(0, -x0) + Math.max(0, -y0) + Math.max(0, x1 - W) + Math.max(0, y1 - H);
+    const cx0 = Math.max(0, x0);
+    const cy0 = Math.max(0, y0);
+    const cx1 = Math.min(W, x1);
+    const cy1 = Math.min(H, y1);
+    const cover = cx1 > cx0 && cy1 > cy0 ? (C.S.matteMean(k0, [cx0, cy0, cx1, cy1]) ?? 0) : 1.0;
+    const dx = (x - face[0]) / (face[2] * 1.2 + w / 2);
+    const dy = (y - face[1]) / (face[2] * 1.6 + h / 2);
+    const fc = dx * dx + dy * dy < 1 ? 1.0 : 0.0;
+    const edge = Math.min(x0, y0, W - x1, H - y1) < margin * W ? 1.0 : 0.0;
+    const band = Math.max(0, Math.min(y1, H * 0.86) - Math.max(y0, H * 0.68)) / Math.max(h, 1);
+    const ui = Math.max(0, Math.min(y1, H * 0.06) - Math.max(y0, 0)) / Math.max(h, 1);
+    const s = cover * 3 + fc * 2 + (out / Math.max(w, h)) * 4 + edge * 0.3 + band * 2.5 + ui * 1.5;
+    if (s < score) {
+      best = [x, y];
+      score = s;
+    }
+  }
+  return best;
+}
+
 /** fx.arrow_pts: quadratic curve with a sideways bend */
 export function arrowPts(x0: number, y0: number, x1: number, y1: number, bend = 0.25, n = 40): P[] {
   const mx = (x0 + x1) / 2 - (y1 - y0) * bend;
@@ -454,6 +486,27 @@ register({
     if (side === 'auto') side = tx < W / 2 ? 'right' : 'left';
     let lx = tx + (rx + W * 0.2) * (side === 'right' ? 1 : side === 'left' ? -1 : 0);
     let ly = ty - ry * (side === 'left' || side === 'right' ? 1.25 : 1.8);
+    if (label && txt(e, 'label_side', 'auto') === 'auto') {
+      // the label never sits behind the person: a spot picked once, on the clip's first frame (effects_pro.best_spot)
+      let spot = st.get('spot') as [number, number] | undefined;
+      if (!spot) {
+        const m = C.S.meta;
+        const k0 = Math.max(0, Math.min(m.n - 1, Math.round(e.start * C.fps)));
+        const f0: [number, number, number] = [m.face[k0 * 3] * W, m.face[k0 * 3 + 1] * H, Math.max(m.face[k0 * 3 + 2] * W, W * 0.05)];
+        let [tx0, ty0, rx0, ry0] = [tx, ty, rx, ry];
+        if (txt(e, 'target', 'face') !== 'point') [tx0, ty0, rx0, ry0] = [f0[0], f0[1] - f0[2] * 0.05, f0[2] * 0.98 * sz, f0[2] * 1.32 * sz];
+        const s0 = tx0 < W / 2 ? 'right' : 'left';
+        const lx0 = tx0 + (rx0 + W * 0.2) * (s0 === 'right' ? 1 : -1);
+        const ly0 = ty0 - ry0 * 1.25;
+        const ew = label.length * 30 * u + 70 * u;
+        const eh = 92 * u;
+        const off = rx0 + W * 0.2;
+        spot = bestSpot(C, k0, f0, ew, eh, [[lx0, ly0], [tx0 - off, ty0 - ry0 * 1.25], [tx0 + off, ty0 - ry0 * 1.25], [tx0, ty0 - ry0 * 1.8 - eh], [tx0, ty0 + ry0 * 1.6 + eh]]);
+        if (!C.S.matteLoading(k0)) st.set('spot', spot);
+      }
+      [lx, ly] = spot;
+      side = lx > tx + rx * 0.5 ? 'right' : lx < tx - rx * 0.5 ? 'left' : side;
+    }
     lx = Math.min(W * 0.84, Math.max(W * 0.16, lx));
     ly = Math.max(H * 0.06, ly);
     const x0 = Math.trunc(Math.min(tx - rx, lx - W * 0.16) - 40 * u);

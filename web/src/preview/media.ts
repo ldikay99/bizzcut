@@ -258,7 +258,11 @@ export class VideoPool {
       return v.readyState >= 2;
     }
     if (!v.paused) v.pause();
-    const frameT = (Math.floor(target * fps + 1e-3) + 0.25) / fps;
+    // the engine reads frame round(t * fps) (Python round: halves go to the even frame)
+    const x = target * fps;
+    let fi = Math.round(x);
+    if (Math.abs(x % 1) === 0.5 && fi % 2 !== 0) fi -= 1;
+    const frameT = (fi + 0.25) / fps;
     if (Math.abs(s.want - frameT) > 1e-4 || (Math.abs(v.currentTime - frameT) > 0.5 / fps && !v.seeking)) {
       s.want = frameT;
       s.ready = false;

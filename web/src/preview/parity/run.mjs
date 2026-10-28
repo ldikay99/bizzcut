@@ -47,7 +47,9 @@ if (args.nostill) q.set('nostill', '1');
 if (args.only) q.set('only', args.only);
 if (args.png) q.set('png', '1');
 if (args.fx) q.set('fx', args.fx);
-const pageUrl = `${base}/src/preview/parity/index.html?${q}`;
+if (args.w) q.set('w', args.w);
+// --shot /?project=<id>: screenshot of any editor page after --wait seconds (headless rendering checks)
+const pageUrl = args.shot ? `${base}${args.shot}` : `${base}/src/preview/parity/index.html?${q}`;
 const flags = [
   `--remote-debugging-port=${port}`,
   `--user-data-dir=${profile}`,
@@ -107,6 +109,15 @@ async function main() {
   await send(ws, 'Page.navigate', { url: pageUrl }, sessionId);
   console.log('page:', pageUrl);
   const evalv = async (expr) => (await send(ws, 'Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }, sessionId)).result.value;
+  if (args.shot) {
+    await sleep(Number(args.wait ?? 12) * 1000);
+    if (args.eval) console.log('eval:', JSON.stringify(await evalv(args.eval)));
+    const shot = await send(ws, 'Page.captureScreenshot', { format: 'png' }, sessionId);
+    writeFileSync(path.join(outDir, 'shot.png'), Buffer.from(shot.data, 'base64'));
+    console.log(`screenshot: ${path.join(outDir, 'shot.png')}`);
+    ws.close();
+    return;
+  }
   const t0 = Date.now();
   let last = '';
   for (;;) {
@@ -121,7 +132,10 @@ async function main() {
   }
   const res = await evalv(`(() => { const p = window.__parity; return { results: p.results, gpu: p.gpu, bench: p.bench, error: p.error, keys: Object.keys(p.images) } })()`);
   for (const k of res.keys) {
-    const url = await evalv(`window.__parity.images[${JSON.stringify(k)}]`);
+    // in 1 MB pieces: one huge DevTools message can stall the socket
+    const len = await evalv(`window.__parity.images[${JSON.stringify(k)}].length`);
+    let url = '';
+    for (let i = 0; i < len; i += 1 << 20) url += await evalv(`window.__parity.images[${JSON.stringify(k)}].slice(${i}, ${i + (1 << 20)})`);
     writeFileSync(path.join(outDir, `${k}.${url.startsWith('data:image/png') ? 'png' : 'jpg'}`), Buffer.from(url.split(',')[1], 'base64'));
   }
   writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({ project, gpu: res.gpu, results: res.results, bench: res.bench, error: res.error }, null, 2));

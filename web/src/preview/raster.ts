@@ -64,13 +64,30 @@ export function resize(im: Img, w: number, h: number): Img {
   return out;
 }
 
-/** im.filter(ImageFilter.GaussianBlur(r)) (radius = standard deviation in both) */
-export function blurImg(im: Img, r: number): Img {
+/**
+ * im.filter(ImageFilter.GaussianBlur(r)) (radius = standard deviation in both). Pillow blurs straight-alpha
+ * channels separately, so a coloured layer on transparent black gets darker towards its soft edges (colour x
+ * coverage); `pil` reproduces that (canvas filters blur premultiplied colour, which keeps the colour).
+ */
+export function blurImg(im: Img, r: number, pil = true): Img {
   if (r <= 0.05) return im;
   const out = new Img(im.w, im.h);
   out.g.filter = `blur(${r}px)`;
   out.g.drawImage(im.c, 0, 0);
   out.g.filter = 'none';
+  if (pil) {
+    const d = out.g.getImageData(0, 0, out.w, out.h);
+    const p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const a = p[i + 3] / 255;
+      if (a < 1) {
+        p[i] *= a;
+        p[i + 1] *= a;
+        p[i + 2] *= a;
+      }
+    }
+    out.g.putImageData(d, 0, 0);
+  }
   return out;
 }
 

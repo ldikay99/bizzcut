@@ -9,6 +9,7 @@ import type { Img, Word } from '../raster';
 import { Img as RImg, resize, rrect, wordImg, alphaComposite, shadowed } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { Block, INK, WHITE, fontOf, glassQuad, textAnchor } from './util';
+import { spring } from './cine';
 
 const same = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
@@ -147,6 +148,7 @@ function textBlock(C: Frame, e: Fx, st: State, b: Block, anim: string, out: stri
 
 register({
   name: 'text',
+  approx: (o) => o.anim === 'glitch',
   draw(C, e, st) {
     const W = C.W;
     let lines = txt(e, 'text', 'Your title here').split('|').map((l) => l.trim()).filter(Boolean);
@@ -183,7 +185,7 @@ register({
     const qOut = tOut ? clamp((d - lt) / tOut) : 1.0;
     const times = txt(e, 'times', '').split('|').filter((t) => t.trim()).map((t) => Number(t) - e.start);
     const span = num(e, 'speed', 0) || Math.max(0.3, Math.min(d * 0.65, 0.32 * n));
-    const starts = ['highlight', 'pop', 'bounce'].includes(anim)
+    const starts = ['highlight', 'pop', 'bounce', 'spring'].includes(anim)
       ? [...times, ...Array.from({ length: Math.max(0, n - times.length) }, (_, k) => (span * (times.length + k)) / Math.max(1, n))]
       : new Array(n).fill(0);
     if (bg === 'box' || bg === 'pill') {
@@ -204,9 +206,9 @@ register({
           k = 1.0;
         } else {
           pw = lw + S * 0.55;
-          const t0 = anim === 'slide' ? 0.09 * li : anim === 'pop' || anim === 'bounce' ? starts[Math.min(starts.length - 1, b!.words.filter((w) => w.line < li).length)] : 0.04 * li;
+          const t0 = anim === 'slide' ? 0.09 * li : anim === 'pop' || anim === 'bounce' || anim === 'spring' ? starts[Math.min(starts.length - 1, b!.words.filter((w) => w.line < li).length)] : 0.04 * li;
           k = easeOut((lt - t0) / 0.25);
-          if (anim === 'slide' || anim === 'pop' || anim === 'bounce') sx = 0.6 + 0.4 * k;
+          if (anim === 'slide' || anim === 'pop' || anim === 'bounce' || anim === 'spring') sx = 0.6 + 0.4 * k;
         }
         k *= ['fade', 'slide', 'pop'].includes(out) ? qOut : 1;
         if (k <= 0) return;
@@ -255,6 +257,13 @@ register({
         sc = 0.35 + 0.65 * easeBack(k);
         al = clamp(k * 3);
         rot = (1 - easeOut(k)) * (j % 2 ? -6 : 6);
+      } else if (anim === 'spring') {
+        // rises and settles on a damped spring (effects_cine.spring, 22% overshoot)
+        if (lt < t0) continue;
+        const k = spring((lt - t0) / 0.2, 0.22);
+        sc = 0.55 + 0.45 * k;
+        dy = (1 - k) * S * 0.55;
+        al = clamp((lt - t0) / 0.07);
       } else if (anim === 'bounce') {
         if (lt < t0) continue;
         const k = clamp((lt - t0) / 0.5);

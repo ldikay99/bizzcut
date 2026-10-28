@@ -223,12 +223,12 @@ async function runBench(pv: Preview, [a, b]: number[], cutUrl: string, fps: numb
   v.style.cssText = 'position:fixed;left:-2000px;width:4px;height:4px';
   await new Promise((r) => (v.onloadeddata = r));
   const canvas = document.getElementById('live') as HTMLCanvasElement;
-  canvas.style.cssText = 'position:static;width:405px;height:720px';
-  pv.resize(405, 720, 1);
-  pv.setInputs({ baseVideo: v });
-  // warm-up: load fonts / matte / helper videos of the range
+  canvas.style.cssText = `position:static;width:${Number(qs.get('w') ?? 405)}px;height:auto`;
+  const cssW = Number(qs.get('w') ?? 405);
+  // warm-up on the compositor's own video: load fonts / matte / helper videos of the range
   for (let t = a; t < b; t += 0.5) await pv.capture(t, { timeoutMs: 6000 });
-  pv.resize(405, 720, 1);
+  pv.setInputs({ baseVideo: v });
+  pv.resize(cssW, Math.round((cssW * 16) / 9), 1);
   v.currentTime = a;
   await new Promise((r) => (v.onseeked = r));
   pv.setInputs({ playing: true, rate: 1 });

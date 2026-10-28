@@ -8,7 +8,7 @@ import { mul } from '../gl';
 import type { Frame, Tex } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, rrect, shadowed, textImg, wordImg } from '../raster';
 import { INK } from './util';
 
 type Item = { kind: 'own'; t: number; raw: string } | { kind: 'clip'; src: string; t: number; raw: string } | { kind: 'path'; path: string; raw: string };
@@ -229,7 +229,7 @@ register({
     let zone = st.get('zone') as Zone | undefined;
     if (!zone) {
       zone = pickZone(C, e, txt(e, 'mode', 'auto'), txt(e, 'zone', 'auto'));
-      st.set('zone', zone);
+      if (!C.S.matteLoading(Math.round(e.start * C.fps))) st.set('zone', zone);
     }
     const kind = zone[0];
     let box = zone[1];
@@ -465,19 +465,24 @@ register({
   },
 });
 
-// ---------- B-roll cutaway ----------
-const BROLL = `
+// ---------- B-roll cutaway (effects_pro.fx_cutaway) ----------
+const CUTAWAY = `
 uniform sampler2D u_src;
 uniform sampler2D u_media;
 uniform sampler2D u_blur;
-uniform vec4 u_uv;      // cover: media uv window; contain: fg rect in engine px (x, y, w, h)
+uniform vec4 u_uv;      // contain: fg rect in engine px (x, y, w, h)
+uniform mat3 u_m;       // cover: engine px -> media px (inverse of the engine's warp)
+uniform vec2 u_msize;
 uniform float u_a;
 uniform int i_contain;
 void main() {
   vec4 s = texture(u_src, v_uv);
   vec3 m;
-  if (i_contain == 0) m = texture(u_media, u_uv.xy + v_uv * u_uv.zw).rgb;
-  else {
+  if (i_contain == 0) {
+    vec2 q = (u_m * vec3(v_px, 1.0)).xy;
+    q = mod(q, 2.0 * u_msize); q = mix(q, 2.0 * u_msize - q, step(u_msize, q));   // BORDER_REFLECT_101-ish
+    m = texture(u_media, q / u_msize).rgb;
+  } else {
     vec2 q = (v_px - u_uv.xy) / u_uv.zw;
     if (q.x >= 0.0 && q.y >= 0.0 && q.x < 1.0 && q.y < 1.0) m = texture(u_media, q).rgb;
     else m = texture(u_blur, v_uv).rgb * 0.55;
@@ -486,7 +491,7 @@ void main() {
 }`;
 
 register({
-  name: 'broll',
+  name: 'cutaway',
   supports: (o) => {
     const it = items(o.images);
     return it.length > 0 && fetchable(it[0]);
@@ -502,39 +507,48 @@ register({
     let media: { tex: Tex; graded: Target | null } | null = null;
     if (it.kind !== 'path' || isVideo(it.path)) {
       const item: Item = it.kind === 'path' ? { kind: 'clip', src: it.path, t: 0, raw: it.raw } : it;
-      media = liveTex(C, `broll:${e.id}`, item, C.lt, speed);
+      media = liveTex(C, `cutaway:${e.id}`, item, C.lt, speed);
     } else {
       const t = stillTex(C, it);
       if (t) media = { tex: t, graded: null };
     }
     if (!media) {
-      C.S.pending('broll media');
+      C.S.pending('cutaway media');
       return;
     }
     const { W, H } = C;
-    const z = 1 + (num(e, 'zoom', 1.06) - 1) * clamp(C.lt / Math.max(e.d, 1e-3));
     const w = media.tex.w;
     const h = media.tex.h;
     if (txt(e, 'fit', 'cover') === 'contain') {
+      const z = 1 + (num(e, 'zoom', 1.06) - 1) * clamp(C.lt / Math.max(e.d, 1e-3));
       const sc = Math.min(W / w, H / h) * z;
       const fw = Math.trunc(w * sc);
       const fh = Math.trunc(h * sc);
       const y0 = Math.max(0, Math.trunc((H - fh) / 2));
       const x0 = Math.max(0, Math.trunc((W - fw) / 2));
       const bl = C.blurred(4 * 8, 8, { tex: media.tex.tex } as Target);
-      C.filter(C.gl.fx('broll', BROLL), { u_media: media.tex.tex, u_blur: bl.tex, u_uv: [x0, y0, fw, fh], u_a: a, i_contain: 1 });
+      C.filter(C.gl.fx('cutaway', CUTAWAY), { u_media: media.tex.tex, u_blur: bl.tex, u_uv: [x0, y0, fw, fh], u_a: a, i_contain: 1, u_m: [1, 0, 0, 0, 1, 0], u_msize: [w, h] });
       C.release(bl);
     } else {
-      const sc = Math.max(W / w, H / h) * z;
-      const rw = Math.ceil(w * sc);
-      const rh = Math.ceil(h * sc);
-      const y0 = Math.trunc((rh - H) / 2);
-      const x0 = Math.trunc((rw - W) / 2);
-      C.filter(C.gl.fx('broll', BROLL), { u_media: media.tex.tex, u_blur: null, u_uv: [x0 / rw, y0 / rh, W / rw, H / rh], u_a: a, i_contain: 0 });
+      // one float warp (push / pull / pans in the zoom's spare room), like the engine
+      const zm = Math.max(1.0, num(e, 'zoom', 1.06));
+      const mv = String(e.o.move || 'push');
+      let k = clamp(C.lt / Math.max(e.d, 1e-3));
+      if (mv.startsWith('pan')) k = 0.4 * k + 0.6 * k * k * (3 - 2 * k);
+      const cov = Math.max(W / w, H / h);
+      const zt = mv === 'pull' ? zm - (zm - 1) * k : mv === 'none' ? 1.0 : mv.startsWith('pan') ? zm : 1 + (zm - 1) * k;
+      const sc = cov * zt;
+      const rx = Math.max(0, ((w * sc - W) / 2) * 0.98);
+      const ry = Math.max(0, ((h * sc - H) / 2) * 0.98);
+      const off: Record<string, [number, number]> = {
+        'pan-left': [-rx * (1 - 2 * k), 0], 'pan-right': [rx * (1 - 2 * k), 0], 'pan-up': [0, -ry * (1 - 2 * k)], 'pan-down': [0, ry * (1 - 2 * k)],
+      };
+      const [ox, oy] = off[mv] ?? [0, 0];
+      const tx = W / 2 - (sc * w) / 2 + ox;
+      const ty = H / 2 - (sc * h) / 2 + oy;
+      C.filter(C.gl.fx('cutaway', CUTAWAY), { u_media: media.tex.tex, u_blur: null, u_uv: [0, 0, 1, 1], u_m: [1 / sc, 0, -tx / sc, 0, 1 / sc, -ty / sc], u_msize: [w, h], u_a: a, i_contain: 0 });
     }
     if (media.graded) C.release(media.graded);
     C.matte.gain *= 1 - a;
   },
 });
-
-export { css };

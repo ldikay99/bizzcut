@@ -1,7 +1,10 @@
 // The live preview compositor (see api.ts). One instance per player canvas.
 import type { Clip } from '../api/types';
 import type { Preview, PreviewBackend, PreviewCoverage, PreviewEvents, PreviewInputs, PreviewStats } from './api';
-import { clipOpacity, frameOf, fxAt, renderList, effectName } from './anim';
+import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from './anim';
+
+/** render.KEEP_STATE: per-clip state that does not depend on animated params */
+const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
 import { FONT_KINDS, ensureFont, onFontsChanged, fontEpoch, NotReady, setFontBase } from './fonts';
 import type { Target } from './gl';
 import { GL, I3 } from './gl';
@@ -60,7 +63,7 @@ class Compositor implements Preview {
   private grabPool: VideoPool;
   private texes = new Map<number, TexEntry>();
   private texBytes = 0;
-  private states = new Map<string, { sig: string; st: State }>();
+  private states = new Map<string, { sig: string; keyed: string; st: State }>();
   private cutFrames = new Map<string, Target>();
   private grabQueue: { key: string; url: string; t: number; shot: number | null; engine: boolean }[] = [];
   private images = new Map<string, (Tex & { bmp: ImageBitmap }) | 'loading' | 'error'>();
@@ -175,21 +178,31 @@ class Compositor implements Preview {
   }
 
   // ---------- coverage ----------
+  /** drawn live and faithful (approximate effects are drawn too, but reported as fallback) */
   canDraw(c: Clip): boolean {
+    if (!this.drawable(c)) return false;
+    const impl = EFFECTS.get(effectName(c.fx).name)!;
+    const ap = impl.approx;
+    return !(typeof ap === 'function' ? ap(this.paramsOf(c)) : ap);
+  }
+
+  private paramsOf(c: Clip): Record<string, unknown> {
+    const o: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(c)) if (!k.startsWith('_')) o[k] = v;
+    return o;
+  }
+
+  /** the compositor can draw this clip at all (ported effect, supported options) */
+  private drawable(c: Clip): boolean {
     if (this.backend !== 'webgl2') return false;
-    const { name } = effectName(c.fx);
-    const impl = EFFECTS.get(name);
+    const impl = EFFECTS.get(effectName(c.fx).name);
     if (!impl) return false;
-    if (impl.supports) {
-      const o: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(c)) if (!k.startsWith('_')) o[k] = v;
-      try {
-        return impl.supports(o);
-      } catch {
-        return false;
-      }
+    if (!impl.supports) return true;
+    try {
+      return impl.supports(this.paramsOf(c));
+    } catch {
+      return false;
     }
-    return true;
   }
 
   // ---------- sizing ----------
@@ -473,13 +486,23 @@ class Compositor implements Preview {
   }
   private frameTargets: Target[] = [];
 
-  private stateFor(c: Clip): State {
+  private stateFor(c: Clip, lt: number): State {
     const sig = stableSig(c) + `|${fontEpoch()}|${this.curRender[0]}`;
+    const keyed = keyedValues(c, lt);
     let s = this.states.get(c.id);
     if (!s || s.sig !== sig) {
       if (s) this.disposeState(s.st);
-      s = { sig, st: new Map() };
+      s = { sig, keyed, st: new Map() };
       this.states.set(c.id, s);
+    } else if (s.keyed !== keyed) {
+      // render.apply_fx: animated params changed -> drop the drawings cached with the old values, keep media/anchors
+      s.keyed = keyed;
+      for (const k of [...s.st.keys()]) if (!KEEP_STATE.has(k.split(':')[0])) {
+        const v = s.st.get(k);
+        const one = new Map([[k, v]]);
+        this.disposeState(one);
+        s.st.delete(k);
+      }
     }
     return s.st;
   }
@@ -561,13 +584,19 @@ class Compositor implements Preview {
       mediaUrl: this.mediaUrl,
       cutUrl: this.inputs.cutUrl,
       matteMean: (fi, box) => this.matte?.mean(fi, box, m.W, m.H) ?? null,
+      matteLoading: (fi) => {
+        const ms = this.matte;
+        const loading = !!ms && ms.has(fi) && !ms.get(fi);
+        if (loading) this.pendingWhat.push('matte');
+        return loading;
+      },
       pending: (w) => this.pendingWhat.push(w),
       words: this.inputs.words,
     };
     const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), native, () => this.buildMatte(i));
     let layers = 0;
     for (const c of clips) {
-      if (!live.includes(c.id)) continue;
+      if (!this.drawable(c)) continue;
       const lt = te - c.start;
       const a = clipOpacity(c, lt);
       if (a <= 0.001) continue;
@@ -577,7 +606,7 @@ class Compositor implements Preview {
       C.lt = lt;
       const before = a < 0.999 ? C.snapshot() : null;
       try {
-        impl.draw(C, e, this.stateFor(c));
+        impl.draw(C, e, this.stateFor(c, lt));
         layers++;
       } catch (err) {
         if (err instanceof NotReady) this.pendingWhat.push(err.message);

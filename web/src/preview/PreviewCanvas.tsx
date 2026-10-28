@@ -53,16 +53,23 @@ export interface PreviewCanvasProps {
 }
 
 export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const badge = useRef<HTMLSpanElement>(null);
   const stats = useRef<HTMLSpanElement>(null);
   const coverageCb = useRef(onCoverage);
   coverageCb.current = onCoverage;
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
+    const hostEl = ref.current;
+    if (!hostEl) return;
+    // a fresh canvas per mount: a canvas keeps its first context forever, so a remount (React StrictMode in dev, HMR)
+    // on the same element would get the disposed, lost WebGL context and could not fall back to 2D either
+    const canvas = document.createElement('canvas');
+    canvas.className = 'layer preview-canvas';
+    canvas.setAttribute('aria-label', 'Live preview');
+    hostEl.appendChild(canvas);
     const pv: Preview = createPreview(canvas);
+    if (pv.backend === 'none') canvas.style.display = 'none';
     usePreviewStatus.setState({ backend: pv.backend });
     host.registerPreview(pv.backend === 'webgl2' ? { canDraw: (fx) => EFFECTS.has(effectName(fx).name) } : null);
     const showStats = new URLSearchParams(location.search).has('fps');
@@ -201,13 +208,14 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       base?.removeEventListener('loadeddata', onSeeked);
       host.registerPreview(null);
       pv.dispose();
+      canvas.remove();
       usePreviewStatus.setState({ backend: null, needsStill: false, idle: false });
     };
   }, [host]);
 
   return (
     <>
-      <canvas ref={ref} className="layer preview-canvas" aria-label="Live preview" />
+      <div ref={ref} className="layer preview-host" />
       <span ref={badge} className="preview-approx" hidden title="Some effects here are drawn by the engine only: pause to see the exact frame">
         approximate
       </span>

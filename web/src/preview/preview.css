@@ -37,3 +37,7 @@
 .preview-stats:empty {
   display: none;
 }
+
+.stage .layer.preview-host {
+  pointer-events: none;
+}
