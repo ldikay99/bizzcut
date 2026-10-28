@@ -164,7 +164,7 @@ Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only 
   "params": [
     {"key": "count", "type": "int", "default": 6, "min": 1, "max": 12, "label": "Cards"},
     {"key": "images", "type": "media", "default": "", "help": "@t frames of this video, clip.mp4@t, or a folder"},
-    {"key": "color", "type": "color", "default": "#FFD60A"},
+    {"key": "color", "type": "color", "default": "#FFD60A", "alpha": true},   // any colour may carry alpha (below)
     {"key": "text", "type": "text", "default": "", "multiline": true, "help": "lines separated by |"},
     {"key": "dir", "type": "enum", "options": ["left","right","up","down"], "default": "left"},
     {"key": "at", "type": "time", "default": null}            // absolute edit time (transitions/taps)
@@ -172,6 +172,51 @@ Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only 
 }
 ```
 param types: `int | float | text | color | enum | bool | time | media | words`.
+Colours: `#RRGGBB`, or `#RRGGBBAA` for a semi-transparent colour (also read: `#RGB`, `#RGBA`, `rgb()`, `rgba()`).
+Editors write `#RRGGBB` while the colour is opaque.
+
+#### Style presets (`presets`, optional)
+Named looks of an effect, shown in the editor's Styles panel as live thumbnails and usable by any client:
+```jsonc
+"presets": [
+  {"id": "looks-pop-sunset", "label": "Pop / Sunset", "group": "Looks",
+   "params": {"anim": "pop", "out": "pop", "bg": "box", "font": "montb", "color": "#FFFFFF", "accent": "#FF7A3D"}},
+  {"id": "colours-original", "label": "Original", "group": "Colours", "params": {"color": null}}
+]
+```
+Applying a preset sets exactly its `params` on the clip (`null` removes the key: back to the effect default) and
+drops keyframe tracks of those keys; the clip keeps its id, lane, timing and content (text, words, media, times).
+Presets never set content params. Groups (sections): `Looks` (everything at once), `Animations`, `Styles`,
+`Colours`, `Fonts`, plus `Drawings`, `Shapes`, `Directions`, `Layout`, `Sizes`, `Labels` where they apply, so a
+client can mix them (an animation, then a palette). Swapping a clip to another effect of its lane (e.g. a
+transition for another) keeps id, lane, timing, `enabled`, `_` keys, `opacity`/`fade_in`/`fade_out`, `sfx` keys,
+opacity keyframes and the content params both effects share (`at`, `text`...), and drops the old style params.
+
+#### Colour values (every `color` param, RGBA)
+Every `color` param has `"alpha": true` in the catalog: it may be semi-transparent. Accepted values (case-insensitive):
+
+| form | example | alpha |
+|---|---|---|
+| `#RGB`, `#RRGGBB` | `#FD0`, `#FFD60A` | opaque |
+| `#RGBA`, `#RRGGBBAA` | `#FD08`, `#FFD60A80` | hex digit(s), `FF` = opaque, `80` = about half |
+| `rgb(r, g, b)` | `rgb(255, 214, 10)` | opaque |
+| `rgba(r, g, b, a)` | `rgba(255, 214, 10, 0.5)` | see below |
+| CSS space syntax | `rgb(255 214 10 / 50%)` | see below |
+| list / tuple of 3 or 4 | `[255, 214, 10, 0.5]` | see below |
+| names | `white`, `black`, `transparent` | `transparent` = alpha 0 |
+
+- Channels r, g, b are 0-255 (or `N%`). The `#` may be omitted (`FFD60A`); `rgb()` and `rgba()` both take 3 or 4 values.
+- Alpha outside hex: **a number <= 1 is a fraction** (`0.5` = half, `1` = opaque), **above 1 it is 0-255** (`128` = half),
+  `N%` is a percentage. Hex alpha is always `00`-`FF`. No alpha = opaque. Write `#RRGGBBAA` when in doubt.
+- An empty or unparseable value falls back to the param's default (a bad colour never fails a render).
+- What alpha does: drawn things (text fill and outline, boxes, pills, bars, strokes, stickers, callouts, accents,
+  panels, dividers) composite over what is under them at that alpha; a see-through text fill shows the shot inside
+  the letters, not its outline, and its shadow is lightened to match. For colours that act on the picture (grade tints:
+  `split-tone` shadows/highlights, `black-white` tone, `vignette` colour; `dip` colour; `flare` streak; LED sign;
+  sparkle gold), alpha is the strength of that colour (`#00000080` dips half way to black).
+  Opacity params that already exist multiply with it (`bg_opacity`, `track_opacity`, clip `opacity`).
+- Engine API (`vendor/fx.py`): `rgba(v, default) -> (r, g, b, a 0-255)`, `alpha(v) -> 0..1`, `rgb(v, default)` -> an
+  (r, g, b) tuple that keeps the alpha as `.a`. Alpha 255 renders exactly as a plain `#RRGGBB`.
 
 ### Template
 A named, reusable group of clips with relative times: `{"name","label","desc","clips":[{fx,start,end,params}]}`.

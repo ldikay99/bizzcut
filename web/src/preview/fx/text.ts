@@ -190,7 +190,7 @@ register({
       : new Array(n).fill(0);
     if (bg === 'box' || bg === 'pill') {
       const bgc = col(e, 'bg_color', same(fill, WHITE) ? [16, 16, 18] : [255, 255, 255]);
-      const bga = num(e, 'bg_opacity', 0.92);
+      const bga = num(e, 'bg_opacity', 0.92) * (((bgc as readonly number[])[3] ?? 255) / 255);
       const f = F(b.kind, S);
       const typed = anim === 'typewriter' ? Math.trunc(lt * cps(e, b)) : 0;
       b.lines.forEach(([lx, ly, lw, line], li) => {

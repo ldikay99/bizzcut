@@ -2,6 +2,7 @@
 // every move (the caller coalesces them into one history entry) and seal the entry on release.
 import { useEffect, useId, useState } from 'react';
 import { Crosshair } from 'lucide-react';
+import { formatColour, parseColour } from '../../model/colour';
 import { formatTime, parseTime } from '../../model/time';
 import { sealHistory } from '../../state/actions';
 import { Select } from './Select';
@@ -96,37 +97,74 @@ export function NumberControl({
   );
 }
 
+/**
+ * Colour with alpha: a swatch over the transparency grid (opens the system picker), the hex value (accepts #RGB,
+ * #RGBA, #RRGGBB, #RRGGBBAA, rgb(), rgba()) and an opacity slider. Emits '#RRGGBB' when opaque, '#RRGGBBAA' otherwise.
+ */
 export function ColorControl({ value, placeholder, onChange }: { value: unknown; placeholder?: string | null; onChange(v: string | null): void }) {
   const v = typeof value === 'string' && value ? value : '';
-  const norm = (s: string) => (s.startsWith('#') ? s : `#${s}`);
-  const shown = v ? norm(v) : placeholder ? norm(String(placeholder)) : '#ffffff';
+  const cur = parseColour(v) ?? parseColour(placeholder) ?? { r: 255, g: 255, b: 255, a: 255 };
+  const opaque = formatColour({ ...cur, a: 255 });
   const [text, setText] = useState(v);
   useEffect(() => setText(v), [v]);
+  const pct = Math.round((cur.a / 255) * 100);
   return (
-    <div className="row color">
-      <input type="color" value={/^#[0-9a-f]{6}$/i.test(shown) ? shown : '#ffffff'} onChange={(e) => onChange(e.target.value.toUpperCase())} onBlur={sealHistory} aria-label="color" />
-      <input
-        className="input mono grow"
-        value={text}
-        placeholder={placeholder ?? ''}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={(e) => {
-          const s = e.target.value.trim();
-          if (!s) onChange(null);
-          else if (/^#?[0-9a-f]{6}$/i.test(s)) onChange(norm(s).toUpperCase());
-          else setText(v);
-          sealHistory();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-          e.stopPropagation();
-        }}
-      />
-      {v && (
-        <button className="link small" onClick={() => onChange(null)}>
-          reset
-        </button>
-      )}
+    <div className="color-ctl">
+      <div className="row color">
+        <label className="swatch" title="Pick a colour">
+          <span style={{ background: `rgba(${cur.r},${cur.g},${cur.b},${(cur.a / 255).toFixed(3)})` }} />
+          <input
+            type="color"
+            value={opaque.toLowerCase()}
+            onChange={(e) => {
+              const c = parseColour(e.target.value);
+              if (c) onChange(formatColour({ ...c, a: cur.a }));
+            }}
+            onBlur={sealHistory}
+            aria-label="colour"
+          />
+        </label>
+        <input
+          className="input mono grow"
+          value={text}
+          placeholder={placeholder ?? ''}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={(e) => {
+            const s = e.target.value.trim();
+            const c = parseColour(s);
+            if (!s) onChange(null);
+            else if (c) onChange(formatColour(c));
+            else setText(v);
+            sealHistory();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            e.stopPropagation();
+          }}
+          aria-label="hex colour"
+        />
+        {v && (
+          <button className="link small" onClick={() => onChange(null)}>
+            reset
+          </button>
+        )}
+      </div>
+      <div className="row alpha-row">
+        <input
+          type="range"
+          className="slider alpha-slider"
+          min={0}
+          max={100}
+          step={1}
+          value={pct}
+          style={{ '--c': opaque } as React.CSSProperties}
+          onChange={(e) => onChange(formatColour({ ...cur, a: Math.round((Number(e.target.value) / 100) * 255) }))}
+          onPointerUp={sealHistory}
+          onKeyUp={sealHistory}
+          aria-label="opacity"
+        />
+        <span className="alpha-val mono small">{pct}%</span>
+      </div>
     </div>
   );
 }

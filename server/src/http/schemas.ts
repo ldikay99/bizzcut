@@ -101,6 +101,15 @@ export const S = {
       desc: { type: 'string' },
       default_duration: { type: 'number' },
       params: { type: 'array', items: { type: 'object', additionalProperties: true } },
+      presets: {
+        type: 'array',
+        description: 'named style variations: apply = set these params on the clip (null = back to the default), timing and text stay',
+        items: {
+          type: 'object',
+          properties: { id: { type: 'string' }, label: { type: 'string' }, group: { type: 'string' }, params: { type: 'object', additionalProperties: true } },
+          additionalProperties: true,
+        },
+      },
     },
     additionalProperties: true,
   },

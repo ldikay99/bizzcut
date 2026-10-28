@@ -3,6 +3,7 @@
 //   studio/motion.py  ease_bounce, env, txt/col/num/flag param readers
 //   studio/render.py  EASE, key_value, clip_opacity, load_plan (lanes, mute/solo/hidden, order, aliases)
 import type { Clip, Plan } from '../api/types';
+import { parseColour } from '../model/colour';
 
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const easeOut = (x: number) => {
@@ -168,14 +169,15 @@ export function txt(e: Fx, k: string, d = ''): string {
 
 export type RGB = [number, number, number];
 
-/** fx.rgb: '#RRGGBB' / 'RRGGBB' / [r,g,b] -> ints */
+/**
+ * fx.rgb: '#RGB' / '#RGBA' / '#RRGGBB' / '#RRGGBBAA' / rgb() / rgba() / [r,g,b(,a)] -> ints. A semi-transparent
+ * colour comes back with its alpha (0-255) as a 4th element, which the rasters' css() applies to fills and strokes.
+ */
 export function rgb(v: unknown, d: RGB): RGB {
   if (v === null || v === undefined) return d;
-  if (Array.isArray(v)) return [Number(v[0]) | 0, Number(v[1]) | 0, Number(v[2]) | 0];
-  const s = String(v).replace(/^#+/, '');
-  const p = (i: number) => parseInt(s.slice(i, i + 2), 16);
-  const out: RGB = [p(0), p(2), p(4)];
-  return out.some((x) => !Number.isFinite(x)) ? d : out;
+  const c = parseColour(v);
+  if (!c) return d;
+  return (c.a < 255 ? [c.r, c.g, c.b, c.a] : [c.r, c.g, c.b]) as RGB;
 }
 
 /** motion.col: the param's colour, else the default ('' counts as unset) */

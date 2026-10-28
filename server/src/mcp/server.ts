@@ -273,7 +273,8 @@ export function createMcpServer(studio: Studio): McpServer {
     {
       title: 'List effects',
       description:
-        'The effect catalog: name, category, default lane (track), what it looks like, default duration and params (key, type, default, help). ' +
+        'The effect catalog: name, category, default lane (track), what it looks like, default duration, params (key, type, default, help) and style presets ' +
+        '(presets: [{id, label, group, params}] - to restyle a clip, update_clip with the params of a preset; null removes a key). ' +
         'Filter by category (motion, text, cards, camera, grade, transition, social, data, captions, background) or lane.',
       inputSchema: { category: z.string().optional() },
     },

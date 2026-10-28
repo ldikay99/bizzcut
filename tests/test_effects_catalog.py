@@ -95,6 +95,84 @@ class CatalogTest(unittest.TestCase):
                     self.assertEqual(c.m.shape, (H, W))
 
 
+def _lum(hexc):
+    r, g, b = (int(hexc.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    lin = lambda c: c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def contrast(a, b):
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+class PresetTest(unittest.TestCase):
+    """Style presets (catalog `presets`): valid params for their effect, readable palettes, served by the catalog."""
+    REQUIRED = {'text': 40, 'captions': 10, 'kinetic': 20, 'lower-third': 12, 'sticker': 40, 'callout': 12, 'highlight-box': 8,
+                'messages': 3, 'comment-box': 2}
+    CONTENT_OK = {('messages', 'title')}                         # text params a preset may set (labels, not the user's words)
+
+    def test_required_effects_have_presets(self):
+        for name, n in self.REQUIRED.items():
+            with self.subTest(effect=name):
+                self.assertGreaterEqual(len(SPECS[name].get('presets', [])), n)
+                groups = {p['group'] for p in SPECS[name]['presets']}
+                self.assertTrue(groups, 'presets are grouped in sections')
+
+    def test_presets_are_valid_params(self):
+        from studio.catalog_specs import GROUPS
+        for name, s in SPECS.items():
+            spec = {p['key']: p for p in s['params']}
+            ids = [p['id'] for p in s.get('presets', [])]
+            self.assertEqual(len(ids), len(set(ids)), f'{name}: duplicate preset ids')
+            for pr in s.get('presets', []):
+                with self.subTest(effect=name, preset=pr['id']):
+                    self.assertTrue(pr['label'] and pr['id']); self.assertIn(pr['group'], GROUPS)
+                    self.assertTrue(pr['params'], 'a preset changes something')
+                    for k, v in pr['params'].items():
+                        self.assertIn(k, spec, f'unknown param {k}')
+                        p = spec[k]
+                        self.assertNotIn(k, RESERVED)
+                        if p['type'] in ('text', 'words', 'media', 'time'): self.assertIn((name, k), self.CONTENT_OK, f'{k}: presets never touch content')
+                        if v is None: continue
+                        if p['type'] == 'enum': self.assertIn(v, p['options'])
+                        if p['type'] in ('int', 'float'):
+                            self.assertIsInstance(v, (int, float))
+                            if 'min' in p: self.assertTrue(p['min'] <= v <= p['max'], f'{k}={v} outside its range')
+                        if p['type'] == 'color': F.rgb(v, (0, 0, 0)); self.assertRegex(v, r'^#[0-9A-F]{6}([0-9A-F]{2})?$')
+                        if p['type'] == 'bool': self.assertIn(v, ('0', '1'))
+
+    def test_palettes_are_readable(self):
+        from studio.catalog_specs import PALETTES
+        for name, fg, acc, on_acc, box in PALETTES:
+            with self.subTest(palette=name):
+                if len(box) == 9: self.assertGreaterEqual(int(box[7:], 16), 0x99, 'a translucent box still carries the text')
+                self.assertGreaterEqual(contrast(fg, box[:7]), 7.0, 'text on its box')
+                self.assertGreaterEqual(contrast(on_acc, acc), 4.5, 'highlighted word on the accent')
+        for pr in SPECS['text']['presets']:
+            o = pr['params']
+            if 'color' in o and o.get('bg', 'none') == 'none' and _lum(o['color']) < 0.2:
+                self.fail(f"{pr['id']}: dark text without a box")
+
+    def test_looks_render(self):
+        """Every text look renders frames (catches option combinations the effect does not handle)."""
+        for name in ('text', 'lower-third', 'sticker', 'callout', 'kinetic'):
+            for pr in SPECS[name]['presets']:
+                with self.subTest(effect=name, preset=pr['id']):
+                    clip = {**default_clip(name, 2.0), **{k: v for k, v in pr['params'].items() if v is not None}}
+                    e = F.Fx(clip, 30)
+                    for lt in (0.0, 0.6, 1.95):
+                        c = frame_ctx(); c.lt = lt; c.t = lt; c.frame = int(lt * 30)
+                        F.EFFECTS[name][0](c, e)
+                        self.assertTrue(np.isfinite(c.img).all())
+
+    def test_catalog_serves_presets(self):
+        from studio.catalog import build
+        cat = {e['name']: e for e in build()['effects']}
+        for name in self.REQUIRED:
+            self.assertEqual(cat[name].get('presets'), SPECS[name]['presets'])
+
+
 class FilterTest(unittest.TestCase):
     def setUp(self):
         self.c = frame_ctx(); self.c.lt = 1.0; self.c.t = 1.0; self.c.frame = 30

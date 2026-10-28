@@ -1,0 +1,232 @@
+// A virtualised grid of live effect thumbnails in sections (Styles panel, Effects library). Only the rows on screen
+// are mounted; every thumbnail is drawn by the shared renderer in preview/thumbs.ts (one WebGL context, one loop).
+import type { ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Clip, EffectSpec, Word } from '../../api/types';
+import type { ThumbOptions } from '../../preview/thumbs';
+import { thumbDrawable, thumbSpec, thumbs } from '../../preview/thumbs';
+import { playback } from '../../state/playback';
+
+export interface GridItem {
+  key: string;
+  label: string;
+  /** the clip this card draws */
+  styled: Clip;
+  spec: EffectSpec | undefined;
+  selected?: boolean;
+  title?: string;
+  onClick?: () => void;
+  onDoubleClick?: () => void;
+  /** drag source (Effects library: drop on the timeline) */
+  onDragStart?: (ev: React.DragEvent) => void;
+  /** small corner action (e.g. add at playhead) */
+  action?: ReactNode;
+}
+
+export interface GridSection {
+  id: string;
+  title: string;
+  items: GridItem[];
+  /** H / W of the cards (default 5 / 4) */
+  aspect?: number;
+}
+
+const GAP = 8;
+const PAD = 10;
+const LABEL_H = 22;
+const HEAD_H = 34;
+const OVERSCAN = 300;
+
+type Row = { kind: 'head'; y: number; h: number; s: GridSection } | { kind: 'items'; y: number; h: number; s: GridSection; items: GridItem[]; thumbH: number };
+
+function layout(sections: GridSection[], width: number, minCard: number) {
+  const inner = Math.max(minCard * 2 + GAP, width - 2 * PAD);
+  const cols = Math.max(2, Math.floor((inner + GAP) / (minCard + GAP)));
+  const cardW = Math.floor((inner - GAP * (cols - 1)) / cols);
+  const rows: Row[] = [];
+  const tops = new Map<string, number>();
+  let y = 0;
+  for (const s of sections) {
+    tops.set(s.id, y);
+    rows.push({ kind: 'head', y, h: HEAD_H, s });
+    y += HEAD_H;
+    const thumbH = Math.round(cardW * (s.aspect ?? 1.25));
+    const rowH = thumbH + LABEL_H + GAP;
+    for (let i = 0; i < s.items.length; i += cols) {
+      rows.push({ kind: 'items', y, h: rowH, s, items: s.items.slice(i, i + cols), thumbH });
+      y += rowH;
+    }
+  }
+  return { rows, total: y + PAD, cols, cardW, tops };
+}
+
+export function ThumbGrid({
+  sections,
+  words,
+  opts,
+  minCard = 88,
+  resetKey,
+  chips = true,
+  empty,
+}: {
+  sections: GridSection[];
+  words: Word[];
+  opts: ThumbOptions;
+  minCard?: number;
+  /** scroll back to the top when this changes (a new clip) */
+  resetKey?: string;
+  chips?: boolean;
+  empty?: ReactNode;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ w: 300, h: 600, top: 0 });
+  const raf = useRef(0);
+
+  // keep the player smooth: thumbnails hold still while it plays
+  useEffect(() => playback.onState((st) => thumbs().setPaused(st.playing)), []);
+
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setView((v) => ({ ...v, w: el.clientWidth, h: el.clientHeight })));
+    ro.observe(el);
+    setView((v) => ({ ...v, w: el.clientWidth, h: el.clientHeight }));
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+    setView((v) => ({ ...v, top: 0 }));
+  }, [resetKey]);
+
+  const lay = useMemo(() => layout(sections, view.w, minCard), [sections, view.w, minCard]);
+  const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+  const pw = Math.min(232, Math.round(lay.cardW * dpr));
+  const lo = view.top - OVERSCAN;
+  const hi = view.top + view.h + OVERSCAN;
+  const visible = lay.rows.filter((r) => r.y + r.h >= lo && r.y <= hi);
+  const current = [...lay.rows].reverse().find((r) => r.kind === 'head' && r.y <= view.top + 4)?.s.id ?? sections[0]?.id;
+  const count = sections.reduce((n, s) => n + s.items.length, 0);
+
+  const onScroll = () => {
+    if (raf.current) return;
+    raf.current = requestAnimationFrame(() => {
+      raf.current = 0;
+      const el = scroller.current;
+      if (el) setView((v) => (v.top === el.scrollTop ? v : { ...v, top: el.scrollTop }));
+    });
+  };
+
+  return (
+    <>
+      {chips && sections.length > 1 && (
+        <nav className="styles-chips" aria-label="Sections">
+          {sections.map((s) => (
+            <button
+              key={s.id}
+              className={`style-chip ${current === s.id ? 'on' : ''}`}
+              onClick={() => scroller.current?.scrollTo({ top: lay.tops.get(s.id) ?? 0, behavior: 'smooth' })}
+            >
+              {s.title}
+              <span className="chip-n">{s.items.length}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className="styles-scroll" ref={scroller} onScroll={onScroll}>
+        {count === 0 && empty}
+        <div className="styles-canvas" style={{ height: count ? lay.total : 0 }}>
+          {visible.map((r) =>
+            r.kind === 'head' ? (
+              <h3 key={`h:${r.s.id}`} className="styles-sec" style={{ top: r.y, height: r.h }}>
+                {r.s.title} <span className="muted">{r.s.items.length}</span>
+              </h3>
+            ) : (
+              <div key={`r:${r.s.id}:${r.y}`} className="styles-row" style={{ top: r.y, gridTemplateColumns: `repeat(${lay.cols}, ${lay.cardW}px)`, columnGap: GAP }} role="list">
+                {r.items.map((it) => (
+                  <ThumbCard key={it.key} item={it} words={words} opts={opts} w={lay.cardW} h={r.thumbH} pw={pw} ph={Math.round((pw * r.thumbH) / lay.cardW)} />
+                ))}
+              </div>
+            ),
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** stable identity of what a thumbnail draws (moving the clip in time does not redraw it) */
+function sigOf(c: Clip, words: Word[], opts: ThumbOptions): string {
+  const o: Record<string, unknown> = {};
+  for (const k of Object.keys(c).sort()) if (k !== 'start' && k !== 'end' && k !== 'id' && !k.startsWith('_')) o[k] = c[k];
+  const cap = c.fx === 'captions' ? `${words.length}|${c.start.toFixed(2)}` : '';
+  return `${JSON.stringify(o)}|${(c.end - c.start).toFixed(2)}|${cap}|${opts.overlayBg ?? ''}|${(opts.sceneAspect ?? 0).toFixed(3)}`;
+}
+
+const ThumbCard = memo(function ThumbCard({ item, words, opts, w, h, pw, ph }: { item: GridItem; words: Word[]; opts: ThumbOptions; w: number; h: number; pw: number; ph: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const drawable = useMemo(() => thumbDrawable(item.styled), [item.styled]);
+  const [failed, setFailed] = useState(false);
+  const sig = sigOf(item.styled, words, opts);
+  // redraw only when what it draws changes
+  const ts = useMemo(() => thumbSpec(item.styled, item.spec, words, opts), [sig]);
+  const tsRef = useRef(ts);
+  tsRef.current = ts;
+
+  // register the canvas (it is re-created when its pixel size changes: see its key)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !drawable) return;
+    return thumbs().observe(el, tsRef.current, () => setFailed(true));
+  }, [drawable, pw, ph]);
+
+  useEffect(() => {
+    if (ref.current) thumbs().update(ref.current, ts);
+  }, [ts]);
+
+  const live = drawable && !failed;
+  return (
+    <div
+      className={`style-card ${item.selected ? 'selected' : ''}`}
+      style={{ width: w }}
+      role="listitem"
+      draggable={!!item.onDragStart}
+      onDragStart={item.onDragStart}
+    >
+      <button
+        className="style-hit"
+        onClick={item.onClick}
+        onDoubleClick={item.onDoubleClick}
+        title={item.title ?? (item.selected ? `${item.label} (current)` : item.label)}
+        aria-pressed={item.onClick ? !!item.selected : undefined}
+      >
+        <span className="style-thumb" style={{ height: h }}>
+          {live ? <canvas key={`${pw}x${ph}`} ref={ref} width={pw} height={ph} /> : <Placeholder label={item.label} />}
+          {item.selected && (
+            <span className="style-check" aria-hidden>
+              <svg viewBox="0 0 16 16" width="12" height="12">
+                <path d="M3.5 8.4l3 3 6-6.6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          )}
+        </span>
+        <span className="style-label">{item.label}</span>
+      </button>
+      {item.action && <span className="style-action">{item.action}</span>}
+    </div>
+  );
+});
+
+function Placeholder({ label }: { label: string }) {
+  return (
+    <span className="style-ph">
+      <svg viewBox="0 0 40 32" width="34" height="28" aria-hidden>
+        <rect x="2" y="3" width="36" height="26" rx="5" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path d="M9 22l7-8 5 6 4-4 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx="28" cy="11" r="2.6" fill="currentColor" />
+      </svg>
+      <span className="style-ph-name">{label}</span>
+      <span className="style-ph-note">shown on the player</span>
+    </span>
+  );
+}

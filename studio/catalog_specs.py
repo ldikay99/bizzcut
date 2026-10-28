@@ -4,7 +4,11 @@ SPECS[name] = {name, label, category, track, desc, default_duration, params:[{ke
 options, label, help, multiline}]}. Ranges and enums are hand-set from how each effect reads its params; `default`
 is what the effect uses when the key is missing, so a clip with no params renders exactly the defaults listed here.
 param types: int | float | text | color | enum | bool | time | media | words.
+Every `color` param also carries `alpha: True`: it accepts alpha (#RRGGBBAA, #RGBA, rgba(), ...) and the engine draws it
+semi-transparent (formats in docs/CONTRACT.md, parser: vendor/fx.py parse_colour).
 """
+import re
+
 from .common import fx
 
 F = fx()
@@ -18,6 +22,7 @@ def p(key, type, default=None, label=None, help=None, **kw):
     d = {'key': key, 'type': type, 'default': default, 'label': label or key.replace('_', ' ').capitalize()}
     if help: d['help'] = help
     if type == 'text' and isinstance(default, str) and '|' in default: d.setdefault('multiline', True)
+    if type == 'color': d['alpha'] = True                            # every colour may be semi-transparent
     d.update(kw); return d
 
 
@@ -226,7 +231,7 @@ SPECS = {s['name']: s for s in [
 
     # ---------- motion graphics ----------
     S('text', 'Animated Text', 'text', 'text', 'animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes', 3.0,
-      [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'spring', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade'], 'Animation'),
+      [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'spring', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade', 'none'], 'Animation', 'none = static, no entrance'),
        e('out', 'fade', ['fade', 'slide', 'pop', 'glitch', 'none'], 'Exit'), f('out_time', 0.24, 0.05, 1, 'Exit time (s)'),
        e('font', 'montb', FONTS, 'Font'), f('size', 0.095, 0.03, 0.3, 'Size', 'x frame width', 0.005), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
        col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent', 'highlight box / caret / reveal bar'), col('hl_text', '#121214', 'Highlighted word colour'), f('stroke', 0.0, 0, 0.12, 'Outline', 'x size', 0.01),
@@ -332,3 +337,191 @@ def missing():
     """Registered effects without a curated spec (should be empty; the test checks it)."""
     from . import effects_pro  # noqa: F401  (registers everything)
     return sorted(set(F.EFFECTS) - set(SPECS))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Style presets: named param sets per effect, shown as live thumbnails in the editor's Styles panel and usable by any
+# editing client ("apply preset X" = set its params on the clip, keep the clip's timing, text and id).
+#   SPECS[name]['presets'] = [{id, label, group, params}]
+# `group` is the section (Looks, Animations, Styles, Colours, Fonts, ...). A preset only sets the keys it lists
+# (a value of None removes the key, i.e. back to the effect's default), so presets from different groups combine:
+# pick an animation, then a palette. Looks set everything at once ("Pop / Sunset").
+# Colours are brand-safe palettes; the test checks the contrast of text on boxes and of text on the accent.
+# ---------------------------------------------------------------------------------------------------------------
+GROUPS = ['Looks', 'Animations', 'Styles', 'Colours', 'Fonts', 'Drawings', 'Shapes', 'Layout', 'Sizes', 'Labels', 'Directions']
+
+# name, text colour, accent, text on the accent, box colour (Paper and Ink are dark text on a light box; colours may
+# carry alpha as #RRGGBBAA)
+PALETTES = [
+    ('Classic', '#FFFFFF', '#FFD60A', '#121214', '#101012'),
+    ('Sunset', '#FFFFFF', '#FF7A3D', '#1A0D05', '#2B1408'),
+    ('Ocean', '#FFFFFF', '#38BDF8', '#04121C', '#0A2235'),
+    ('Mint', '#FFFFFF', '#34D399', '#04140D', '#0D2A1F'),
+    ('Rose', '#FFFFFF', '#FB7185', '#22070D', '#2A0E15'),
+    ('Violet', '#FFFFFF', '#A78BFA', '#140A2A', '#1C1235'),
+    ('Lime', '#FFFFFF', '#A3E635', '#0F1A04', '#141F0A'),
+    ('Gold', '#FFF4D6', '#F5B301', '#1A1300', '#17130A'),
+    ('Cobalt', '#FFFFFF', '#2563EB', '#FFFFFF', '#0B1530'),
+    ('Crimson', '#FFFFFF', '#E11D48', '#FFFFFF', '#1F0710'),
+    ('Paper', '#16161A', '#D62839', '#FFFFFF', '#F6F1E7'),
+    ('Ink', '#121214', '#FFD60A', '#121214', '#FFFFFF'),
+    ('Smoke', '#FFFFFF', '#FFD60A', '#121214', '#101012B3'),
+]
+LIGHT_BOX = {'Paper', 'Ink'}
+BOXED = LIGHT_BOX | {'Smoke'}                                   # palettes that switch the line boxes on (Smoke: 70 % box)
+# single accent colours (highlights, markers, strokes)
+ACCENTS = [('Yellow', '#FFD60A'), ('Orange', '#FF7A3D'), ('Sky', '#38BDF8'), ('Mint', '#34D399'), ('Rose', '#FB7185'),
+           ('Violet', '#A78BFA'), ('Lime', '#A3E635'), ('Gold', '#F5B301'), ('Red', '#FF4D4D'), ('White', '#FFFFFF')]
+HIGHLIGHTER = [('Soft yellow', '#FFD60A80'), ('Soft mint', '#34D39980'), ('Soft rose', '#FB718580')]      # translucent markers
+FONT_LABELS = {'montb': 'Geometric', 'anton': 'Condensed', 'inter': 'UI Sans', 'archivo': 'Grotesque', 'serif': 'Serif',
+               'didone': 'Fashion', 'hand': 'Handwritten', 'mono': 'Mono', 'bold': 'Grotesque', 'ui': 'UI Light', 'uib': 'UI Sans',
+               'mont': 'Geometric Light', 'didoneb': 'Fashion Bold'}
+
+
+def slug(s): return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+def P(group, label, params, pid=None):
+    return {'id': pid or f'{slug(group)}-{slug(label)}', 'label': label, 'group': group, 'params': params}
+
+
+def _palette(pal):
+    return dict(zip(('color', 'accent', 'hl_text', 'bg_color'), pal[1:]))
+
+
+# text: animation, label, exit; the style and font its looks use
+TEXT_ANIMS = [('pop', 'Pop', 'pop'), ('spring', 'Spring', 'fade'), ('typewriter', 'Typewriter', 'fade'), ('highlight', 'Highlight', 'fade'),
+              ('slide', 'Slide up', 'slide'), ('reveal', 'Reveal', 'fade'), ('bounce', 'Bounce', 'fade'), ('glitch', 'Glitch', 'glitch'),
+              ('fade', 'Fade', 'fade'), ('none', 'Static', 'none')]
+# label, line boxes, outline, uppercase, box opacity
+TEXT_STYLES = [('Shadow', 'none', 0.0, '0', 0.92), ('Outline', 'none', 0.08, '0', 0.92), ('Bold outline', 'none', 0.12, '1', 0.92),
+               ('Caps', 'none', 0.0, '1', 0.92), ('Box', 'box', 0.0, '0', 0.92), ('Soft box', 'box', 0.0, '0', 0.6),
+               ('Caps box', 'box', 0.0, '1', 0.92), ('Pill', 'pill', 0.0, '0', 0.92), ('Caps pill', 'pill', 0.0, '1', 0.92)]
+TEXT_LOOK = {'pop': ('Box', 'montb'), 'spring': ('Pill', 'archivo'), 'typewriter': ('Box', 'mono'), 'highlight': ('Shadow', 'inter'),
+             'slide': ('Caps box', 'anton'), 'reveal': ('Shadow', 'didone'), 'bounce': ('Pill', 'montb'), 'glitch': ('Caps', 'archivo'),
+             'fade': ('Shadow', 'serif')}
+
+
+def _text_style(st):
+    return dict(zip(('bg', 'stroke', 'upper', 'bg_opacity'), st[1:]))
+
+
+def text_presets():
+    out = []
+    styles = {s[0]: s for s in TEXT_STYLES}
+    for k, (anim, label, exit_) in enumerate(TEXT_ANIMS[:-1]):                      # looks: each animation in 3 palettes
+        style, font = TEXT_LOOK[anim]
+        for j in (0, 4, 8):
+            pal = PALETTES[(k + j) % len(PALETTES)]
+            st = styles['Box' if pal[0] in BOXED and styles[style][1] == 'none' else style]   # dark text needs its box
+            out.append(P('Looks', f'{label} / {pal[0]}', {'anim': anim, 'out': exit_, **_text_style(st), 'font': font, **_palette(pal)}))
+    out += [P('Animations', label, {'anim': anim, 'out': exit_}) for anim, label, exit_ in TEXT_ANIMS]
+    out += [P('Styles', st[0], _text_style(st)) for st in TEXT_STYLES]
+    for pal in PALETTES:
+        out.append(P('Colours', pal[0], {**_palette(pal), **({'bg': 'box'} if pal[0] in BOXED else {})}))
+    out += [P('Fonts', FONT_LABELS[f], {'font': f}) for f in FONTS]
+    return out
+
+
+def captions_presets():
+    return ([P('Styles', 'Punchy', {'max': 1, 'size': 0.1}), P('Styles', 'Duo', {'max': 2, 'size': 0.085}),
+             P('Styles', 'Classic', {'max': 3, 'size': 0.074}), P('Styles', 'Subtitle', {'max': 6, 'size': 0.056})]
+            + [P('Colours', n, {'accent': c}) for n, c in ACCENTS]
+            + [P('Layout', n, {'y': y}) for n, y in (('High', 0.32), ('Middle', 0.55), ('Low', 0.76), ('Bottom', 0.86))]
+            + [P('Sizes', n, {'size': s}) for n, s in (('Small', 0.058), ('Medium', 0.074), ('Large', 0.092), ('Extra large', 0.11))])
+
+
+KINETIC_FONTS = ['anton', 'bold', 'montb', 'mont', 'uib', 'ui', 'serif', 'didone', 'didoneb', 'hand', 'mono']
+
+
+def kinetic_presets():
+    out = []
+    for k, f in enumerate(['anton', 'montb', 'didoneb', 'bold', 'serif', 'hand']):
+        for j in (0, 6):
+            pal = PALETTES[(k + j) % 10]
+            out.append(P('Looks', f'{FONT_LABELS[f]} / {pal[0]}', {'font': f, 'color': pal[1], 'accent': pal[2]}))
+    out += [P('Styles', n, {'overlap': v}) for n, v in (('Above head', 0.0), ('Tucked', 0.45), ('Deep tuck', 0.9), ('Low tuck', 1.3))]
+    out += [P('Colours', pal[0], {'color': pal[1], 'accent': pal[2]}) for pal in PALETTES[:10]]
+    out += [P('Fonts', FONT_LABELS[f], {'font': f}) for f in KINETIC_FONTS]
+    return out
+
+
+LT_STYLES = [('clean', 'Clean'), ('bar', 'Bar'), ('glass', 'Glass'), ('bold', 'Bold')]
+
+
+def lower_third_presets():
+    out = []
+    for k, (st, label) in enumerate(LT_STYLES):
+        for j in (0, 3, 6):
+            n, c = ACCENTS[(k + j) % 9]
+            out.append(P('Looks', f'{label} / {n}', {'style': st, 'accent': c}))
+    out += [P('Styles', f'{label} {side}', {'style': st, 'side': side}) for st, label in LT_STYLES for side in ('left', 'right')]
+    out += [P('Colours', n, {'accent': c}) for n, c in ACCENTS]
+    return out
+
+
+STICKER_ICONS = [('check', 'Check'), ('cross', 'Cross'), ('arrow', 'Arrow'), ('circle', 'Circle'), ('underline', 'Underline'), ('scribble', 'Scribble'),
+                 ('pow', 'Pow'), ('star', 'Star'), ('sparkle', 'Sparkle'), ('heart', 'Heart'), ('bubble', 'Speech bubble'), ('hardhat', 'Hard hat'),
+                 ('calendar', 'Calendar'), ('clock', 'Clock'), ('coin', 'Coin'), ('cash', 'Cash'), ('warning', 'Warning'), ('tools', 'Tools'),
+                 ('bulb', 'Idea bulb'), ('question', 'Question')]
+STICKER_ANIMS = [('draw', 'Draw on', '0'), ('pop', 'Pop', '0'), ('bounce', 'Bounce', '0'), ('float', 'Float', '0'), ('wiggle', 'Wiggle', '0'),
+                 ('burst', 'Burst', '0'), ('draw', 'Hand-drawn boil', '1')]
+
+
+def sticker_presets():
+    out = []
+    for k, (icon, label) in enumerate(STICKER_ICONS):                               # looks: every drawing, animations and colours cycled
+        anim, alabel, boil = STICKER_ANIMS[k % 6]
+        out.append(P('Looks', f'{label} / {alabel}', {'icon': icon, 'anim': anim, 'boil': boil, 'color': ACCENTS[k % 9][1]}))
+    out += [P('Drawings', label, {'icon': icon}) for icon, label in STICKER_ICONS]
+    out += [P('Animations', label, {'anim': anim, 'boil': boil}) for anim, label, boil in STICKER_ANIMS]
+    out += [P('Colours', 'Original', {'color': None})] + [P('Colours', n, {'color': c}) for n, c in ACCENTS]
+    return out
+
+
+def callout_presets():
+    shapes = [('circle', 'Circle'), ('arrow', 'Arrow'), ('underline', 'Underline'), ('box', 'Box'), ('brackets', 'Brackets')]
+    return ([P('Shapes', f'{label} {sl}', {'shape': sh, 'style': st}) for sh, label in shapes for st, sl in (('clean', 'clean'), ('marker', 'marker'))]
+            + [P('Colours', n, {'color': c}) for n, c in ACCENTS]
+            + [P('Styles', n, {'width': w}) for n, w in (('Thin line', 5), ('Regular line', 9), ('Heavy line', 16))])
+
+
+def highlight_box_presets():
+    return ([P('Styles', 'Spotlight', {'style': 'spotlight', 'dim': 0.62, 'zoom': 1.0}), P('Styles', 'Soft spotlight', {'style': 'spotlight', 'dim': 0.4, 'zoom': 1.0}),
+             P('Styles', 'Spotlight zoom', {'style': 'spotlight', 'dim': 0.62, 'zoom': 1.25}), P('Styles', 'Outline', {'style': 'outline', 'radius': 22}),
+             P('Styles', 'Square outline', {'style': 'outline', 'radius': 0}), P('Styles', 'Round outline', {'style': 'outline', 'radius': 60}),
+             P('Styles', 'Marker', {'style': 'marker'})]
+            + [P('Colours', n, {'color': c}) for n, c in ACCENTS + HIGHLIGHTER])
+
+
+def messages_presets():
+    return ([P('Layout', n, {'y': y}) for n, y in (('High stack', 0.42), ('Middle stack', 0.61), ('Low stack', 0.8))]
+            + [P('Labels', n, {'title': n}) for n in ('Messages', 'Inbox', 'DMs', 'Replies', 'Chat')])
+
+
+def comment_box_presets():
+    return [P('Styles', 'Comments sheet', {'look': ''}), P('Styles', 'Comment bar', {'look': 'bar'})]
+
+
+def transition_presets():
+    def d4():
+        return [P('Directions', d.capitalize(), {'dir': d}) for d in DIRS]
+    return {
+        'whip': d4() + [P('Styles', n, {'strength': v}) for n, v in (('Soft', 0.6), ('Normal', 1.0), ('Hard', 1.6))],
+        'push-transition': d4(), 'slide': d4(),
+        'spin': [P('Directions', 'Clockwise', {'dir': 'cw'}), P('Directions', 'Counter-clockwise', {'dir': 'ccw'})]
+                + [P('Styles', n, {'angle': a}) for n, a in (('Quarter turn', 90), ('Half turn', 180), ('Full turn', 360))],
+        'light-leak': [P('Styles', s.capitalize(), {'style': s}) for s in ['warm', 'golden', 'pink', 'cool', 'rainbow']],
+        'film-burn': [P('Styles', s.capitalize(), {'style': s}) for s in ['warm', 'red', 'gold', 'cool', 'magenta']],
+        'dip': [P('Colours', n, {'color': c}) for n, c in (('Black', '#000000'), ('White', '#FFFFFF'), ('Yellow', '#FFD60A'), ('Midnight', '#0B1530'))],
+        'flash': [P('Styles', 'Bloom', {'amount': 0.85, 'glow': 0.6}), P('Styles', 'Flat', {'amount': 0.85, 'glow': 0.0}), P('Styles', 'Soft', {'amount': 0.5, 'glow': 0.4})],
+        'flare': [P('Colours', n, {'color': c}) for n, c in (('Blue', '#78BEFF'), ('Warm', '#FFB46B'), ('Violet', '#B38CFF'), ('White', '#F2F4FF'))],
+        'luma-fade': [P('Styles', 'Lights first', {'invert': '0'}), P('Styles', 'Darks first', {'invert': '1'})],
+    }
+
+
+PRESETS = {'text': text_presets(), 'captions': captions_presets(), 'kinetic': kinetic_presets(), 'lower-third': lower_third_presets(),
+           'sticker': sticker_presets(), 'callout': callout_presets(), 'highlight-box': highlight_box_presets(),
+           'messages': messages_presets(), 'comment-box': comment_box_presets(), **transition_presets()}
+for _name, _ps in PRESETS.items():
+    SPECS[_name]['presets'] = _ps

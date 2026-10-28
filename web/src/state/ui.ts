@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type LeftTab = 'effects' | 'templates' | 'transcript' | 'audio' | 'media' | 'history' | 'inspector';
+export type LeftTab = 'effects' | 'styles' | 'templates' | 'transcript' | 'audio' | 'media' | 'history' | 'inspector';
 
 interface UiState {
   leftW: number;
