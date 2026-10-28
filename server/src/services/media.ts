@@ -95,6 +95,7 @@ export class AssetMediaService {
   private progress = new Map<string, number>();
   /** files the engine could not prepare at all (no meta written), by file stamp: not retried until the file changes */
   private failed = new Map<string, string>();
+  private retries = new Map<string, number>();
 
   constructor(private studio: Studio) {}
 
@@ -116,7 +117,11 @@ export class AssetMediaService {
       this.prepare(ref, file);
       return { state: 'pending' };
     }
-    if (m.state !== 'ready' && m.state !== 'failed' && !this.running.has(file)) this.prepare(ref, file); // a run that died
+    // a run that died (server restart, a crash): again, twice at most per file version
+    if (m.state !== 'ready' && m.state !== 'failed' && !this.running.has(file) && (this.retries.get(`${file}|${m.sig}`) ?? 0) < 2) {
+      this.retries.set(`${file}|${m.sig}`, (this.retries.get(`${file}|${m.sig}`) ?? 0) + 1);
+      this.prepare(ref, file);
+    }
     const v = Math.floor(st.mtimeMs);
     const at = (rel: string) => `${this.url(ref, path.join(dir, rel))}?v=${v}`;
     const proxy = m.proxy?.file ? at(m.proxy.file) : null;
@@ -178,6 +183,8 @@ export class AssetMediaService {
     const st = await statOrNull(file);
     const cur = await readJson<MetaFile>(path.join(dir, 'meta.json')).catch(() => undefined);
     if (st && cur?.sig !== fileSig(st)) {
+      // another file under this name: what was made for the old one goes
+      for (const n of ['proxy.mp4', 'peaks.json', 'strip.jpg']) await fs.rm(path.join(dir, n), { force: true }).catch(() => undefined);
       const q = await quickProbe(file).catch(() => null);
       if (q) {
         await fs.mkdir(dir, { recursive: true });

@@ -37,7 +37,13 @@ def file_sig(path):
 
 
 def write_meta(out, meta):
-    tmp = out / 'meta.json.tmp'; tmp.write_text(json.dumps(meta, indent=1), encoding='utf-8'); os.replace(tmp, out / 'meta.json')
+    """atomic; on Windows the replace fails while the server reads the file: a few retries"""
+    tmp = out / 'meta.json.tmp'; tmp.write_text(json.dumps(meta, indent=1), encoding='utf-8')
+    for k in range(40):
+        try: os.replace(tmp, out / 'meta.json'); return
+        except PermissionError:
+            if k == 39: raise
+            time.sleep(0.05)
 
 
 def probe_media(path):
@@ -136,13 +142,18 @@ def prepare(path, out_dir, proxy='auto'):
     old = {}
     try: old = json.loads((out / 'meta.json').read_text(encoding='utf-8'))
     except (OSError, ValueError): pass
-    if old.get('sig') != sig: old = {}
+    if old.get('sig') != sig:                                     # another file under this name: its artefacts go
+        old = {}
+        for n in ('proxy.mp4', 'peaks.json', 'strip.jpg'): (out / n).unlink(missing_ok=True)
     try:
         meta = {**probe_media(path), 'sig': sig, 'state': 'probed'}
     except Exception as ex:
         meta = {'sig': sig, 'state': 'failed', 'error': str(ex)}; write_meta(out, meta); emit('result', ok=False, meta=meta); raise
-    for k in ('peaks', 'strip', 'proxy'):
-        if old.get(k) and (out / old[k]['file'] if isinstance(old[k], dict) else out / old[k]).exists(): meta[k] = old[k]
+    # what an earlier (interrupted) run of this same file finished is kept
+    if (out / 'proxy.mp4').exists(): meta['proxy'] = old.get('proxy') or {'file': 'proxy.mp4'}
+    if (out / 'peaks.json').exists(): meta['peaks'] = {'file': 'peaks.json', 'rate': PEAK_RATE}
+    if (out / 'strip.jpg').exists() and meta['kind'] == 'video':
+        n, fw, fh = strip_layout(meta['duration'], meta['w'], meta['h']); meta['strip'] = {'file': 'strip.jpg', 'n': n, 'fw': fw, 'fh': fh}
     write_meta(out, meta); emit('stage', stage='probe', meta=meta)
     log(f"media: {path.name}: {meta['kind']}, {meta.get('duration') or 0:.1f} s, {meta.get('w')}x{meta.get('h')}, plays in a browser: {meta.get('web')}")
     want_proxy = meta['kind'] == 'video' and (proxy == 'always' or (proxy == 'auto' and not meta.get('web')))
