@@ -124,4 +124,9 @@ describe('live ports: toggles and tiers', () => {
     const b = run('apple-toggles', { pos: 'below', ticks: '0.2|0.5', color: '#FF000080', text: 'a|b|c|d' }, 3);
     expect(b.calls.some((c) => c.op === 'faceCam')).toBe(false);
   });
+  it('tier-list: title, board and the flying pick', () => {
+    const a = run('tier-list', {}, 3);
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(3);
+    run('tier-list', { title: 'x', item: 'Mine', others: 'a|b' }, 3);
+  });
 });
