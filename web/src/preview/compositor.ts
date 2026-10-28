@@ -493,6 +493,12 @@ class Compositor implements Preview {
     if (slot.v.paused) this.mediaPool.syncTime(slot, t, false);
   };
 
+  private pieceAtSvc = (t: number): { i: number; next: number | null } => {
+    const segs = this.inputs.baseMap ? [] : (this.inputs.timeline?.segments ?? []);
+    for (let i = 0; i < segs.length; i++) if (t < segs[i].out_end) return { i, next: i + 1 < segs.length ? segs[i].out_end : null };
+    return { i: Math.max(0, segs.length - 1), next: null };
+  };
+
   /** source time at edit time t: through the edited pieces being played, else the cut's timeline */
   private sourceAtSvc = (t: number): number => {
     const map = this.inputs.baseMap;
@@ -810,6 +816,7 @@ class Compositor implements Preview {
       media: this.mediaSvc,
       mediaWarm: this.mediaWarmSvc,
       sourceAt: this.sourceAtSvc,
+      pieceAt: this.pieceAtSvc,
       cutUrl: this.inputs.cutUrl,
       matteMean: (fi, box) => this.matte?.mean(ci(fi), box, m.W, m.H) ?? null,
       matteLoading: (fi) => {

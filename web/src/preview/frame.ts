@@ -44,6 +44,8 @@ export interface Services {
   mediaWarm?(key: string, url: string, t: number): void;
   /** source time shown at edit time t (media clips that follow the edit) */
   sourceAt?(t: number): number;
+  /** the cut's piece holding edit time t and the next cut after it (synced media clips change decoders there) */
+  pieceAt?(t: number): { i: number; next: number | null };
   cutUrl: string | null;
   /** matte occupancy over an engine box at frame i (null: no matte) */
   matteMean(i: number, box: [number, number, number, number]): number | null;

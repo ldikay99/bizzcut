@@ -81,7 +81,16 @@ function draw(C: Frame, e: Fx, st: State) {
   const kind = known?.kind ?? mediaKind(src);
   const url = known ? known.url : S.mediaUrl(src);
   const ft = fileTime(o, C.lt, C.t, S.sourceAt ?? ((t) => t));
-  const key = `media:${e.id}`;
+  let key = `media:${e.id}`;
+  if (isSynced(o) && S.pieceAt && S.mediaWarm) {
+    // a synced clip jumps in its file at every cut: two decoders take turns, the next one is put on its first frame
+    // after the cut ahead of time, so playback never waits for a seek
+    const p = S.pieceAt(C.t);
+    key = `media:${e.id}:${p.i % 2}`;
+    if (url && p.next !== null && p.next - C.t < 1.2 && p.next < e.end) {
+      S.mediaWarm(`media:${e.id}:${(p.i + 1) % 2}`, url, Math.max(0, fileTime(o, p.next - e.start, p.next + 1e-4, S.sourceAt ?? ((t) => t))));
+    }
+  }
   if (kind === 'audio') {
     if (url && S.media) S.media(key, url, Math.max(0, ft), loudness(C, e));
     return;
@@ -141,6 +150,7 @@ register({
     const known = src ? mediaSource(src) : undefined;
     const url = known ? known.url : src ? C.S.mediaUrl(src) : null;
     if (!url || (known?.kind ?? mediaKind(src)) === 'image' || !C.S.mediaWarm) return;
-    C.S.mediaWarm(`media:${e.id}`, url, Math.max(0, fileTime(e.o, 0, e.start, C.S.sourceAt ?? ((t) => t))));
+    const key = isSynced(e.o) && C.S.pieceAt ? `media:${e.id}:${C.S.pieceAt(e.start).i % 2}` : `media:${e.id}`;
+    C.S.mediaWarm(key, url, Math.max(0, fileTime(e.o, 0, e.start, C.S.sourceAt ?? ((t) => t))));
   },
 });

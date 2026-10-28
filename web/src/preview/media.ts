@@ -358,7 +358,8 @@ export class VideoPool {
     }
     if (playing && rate > 0) {
       if (v.paused) {
-        v.currentTime = target;
+        // an element put there ahead of time (media clips) starts without a seek
+        if (Math.abs(v.currentTime - target) > 0.05) v.currentTime = target;
         v.playbackRate = rate;
         v.play().catch(() => {});
       }

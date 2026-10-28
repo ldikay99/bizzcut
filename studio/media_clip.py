@@ -255,7 +255,10 @@ class VideoReader:
         if self.cur is None: return None
         key = (self.cur.pts, 'rgb')
         if getattr(self, '_key', None) != key:
-            img = self.cur.to_ndarray(format='rgb24')
+            f = self.cur                                                  # the stream's own matrix; untagged = BT.709, as browsers do
+            cs = {1: 'ITU709', 4: 'FCC', 5: 'ITU601', 6: 'ITU601', 7: 'SMPTE240M'}.get(int(f.colorspace or 2), 'ITU709')
+            try: img = f.reformat(format='rgb24', src_colorspace=cs, src_color_range=f.color_range).to_ndarray()
+            except TypeError: img = f.reformat(format='rgb24', src_colorspace=cs).to_ndarray()
             if self.rot == 90: img = np.ascontiguousarray(np.rot90(img, 1))       # ffprobe rotation: counter-clockwise display
             elif self.rot == 180: img = np.ascontiguousarray(img[::-1, ::-1])
             elif self.rot == 270: img = np.ascontiguousarray(np.rot90(img, 3))
