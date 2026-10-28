@@ -135,4 +135,11 @@ describe('port_c', () => {
     run('backdrop-word', { text: 'HELLO', font: 'serif', color: '#ff0000' }, 2.5);
     expect(EFFECTS.get('backdrop-word')!.supports!({ font: 'nope' })).toBe(false);
   });
+
+  it('countdown-flip', () => {
+    const c = run('countdown-flip');
+    expect(c.filter((x) => x[0] === 'quad').length).toBeGreaterThan(10);
+    run('countdown-flip', { from: 9 }, 4);
+    run('countdown-flip', { from: 1 }, 1);
+  });
 });

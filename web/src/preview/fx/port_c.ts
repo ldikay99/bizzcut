@@ -208,5 +208,55 @@ register({
   },
 });
 
+// ---------- countdown-flip ----------
+// The engine pastes the halves and the falling flap into one tile per frame and shadows it; the tile's outline
+// never changes, so the shadow (with the tile body) is built once and the halves are drawn as cropped quads.
+register({
+  name: 'countdown-flip',
+  draw(C, e, st) {
+    const W = C.W;
+    const lt = C.lt;
+    const n0 = Math.max(1, Math.trunc(num(e, 'from', 3)));
+    const seg = e.d / n0;
+    const i = Math.min(n0 - 1, Math.trunc(lt / seg));
+    const cur = n0 - i;
+    const prev = n0 - i + 1;
+    const f = i > 0 ? clamp((lt - i * seg) / 0.3) : 1.0;
+    const tw = Math.trunc(W * 0.3);
+    const th = Math.trunc(W * 0.38);
+    const h2 = Math.trunc(th / 2);
+    const tile = (n: number) =>
+      cached(st, `n:${n}`, () => {
+        const im = rrect(tw, th, tw * 0.1, [30, 30, 34, 255]);
+        F('bold', th * 0.62).draw(im.g, tw / 2, th / 2, String(n), css([...CREAM, 255]), 'mm');
+        return im;
+      });
+    const base = cached(st, 'base', () => shadowed(rrect(tw, th, tw * 0.1, [30, 30, 34, 255]), 16, 10, 120));
+    const y = Math.max(th / 2 + C.H * 0.05, C.fy - C.fw * 2.3);
+    const cx = (W / 2) * 0.6 + C.fx * 0.4;
+    const sc = 0.7 + 0.3 * easeBack(lt / 0.3);
+    const al = clamp((e.d - lt) / 0.2);
+    if (al <= 0) return;
+    C.place(base, cx, y, sc, 0, al, true);
+    const x0 = cx - (tw / 2) * sc;
+    const y0 = y - (th / 2) * sc;
+    // part of a tile (source rows sy..sy+sh) into tile rows dy..dy+dh
+    const part = (im: Img, sy: number, sh: number, dy: number, dh: number) => {
+      const t = C.S.texOf(im);
+      C.quad(t, [tw * sc, 0, x0, 0, dh * sc, y0 + dy * sc], { alpha: al, mode: 1, UV: [1, 0, 0, 0, sh / t.h, sy / t.h] });
+    };
+    part(tile(cur), 0, h2, 0, h2);
+    part(tile(f < 1 ? prev : cur), h2, th - h2, h2, th - h2);
+    if (f < 0.5) {
+      const h = Math.max(1, Math.trunc((th / 2) * (1 - 2 * f)));
+      part(tile(prev), 0, h2, h2 - h, h);
+    } else if (f < 1) {
+      const h = Math.max(1, Math.trunc((th / 2) * (2 * f - 1)));
+      part(tile(cur), h2, th - h2, h2, h);
+    }
+    C.quad(null, [tw * sc, 0, x0, 0, 4 * sc, y0 + (h2 - 2) * sc], { alpha: al, mode: 1, color: [0, 0, 0, 1] });
+  },
+});
+
 export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
 export type { Img };
