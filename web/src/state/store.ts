@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Clip, EffectSpec, Job, Plan, Project, Template, Word } from '../api/types';
+import type { Asset, Clip, EffectSpec, Job, Plan, Project, Template, VersionList, Word } from '../api/types';
 import type { History } from '../model/history';
 import { createHistory } from '../model/history';
 import type { Clipboard } from '../model/ops';
@@ -45,6 +45,11 @@ export interface EditorState {
   previewSource: 'auto' | 'cut' | 'preview';
   toasts: Toast[];
   exportOpen: boolean;
+  /** versions of the project (null: the server has none / no support) */
+  versions: VersionList | null;
+  /** true while switching versions (the editor is reloading the other plan) */
+  switchingVersion: boolean;
+  assets: Asset[];
 }
 
 const emptyDoc: Doc = { plan: { version: 2, effects: [] }, words: [] };
@@ -73,7 +78,15 @@ export const useEditor = create<EditorState>(() => ({
   previewSource: 'auto',
   toasts: [],
   exportOpen: false,
+  versions: null,
+  switchingVersion: false,
+  assets: [],
 }));
+
+export function activeVersionName(s: EditorState): string | null {
+  const v = s.versions;
+  return v ? v.items.find((x) => x.id === v.active)?.name ?? null : null;
+}
 
 export const selectDoc = (s: EditorState): Doc => s.history.entries[s.history.index].doc;
 export const selectPlan = (s: EditorState): Plan => selectDoc(s).plan;

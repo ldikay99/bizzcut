@@ -148,9 +148,11 @@ export interface Edl {
 export interface ProjectSummary {
   id: string;
   name: string;
-  source: string;
+  source?: string;
   duration?: number;
   updated?: string | number;
+  hasCut?: boolean;
+  versions?: Omit<VersionList, 'writable'> | null;
 }
 
 export interface ProjectMedia {
@@ -171,8 +173,12 @@ export interface Project {
   words?: Word[] | null;
   analysis?: Record<string, unknown> | null;
   media: ProjectMedia;
-  /** optional absolute paths, e.g. words_out.json (used for the captions `words` param). */
+  /** optional absolute paths, e.g. words_out.json (used for the captions `words` param). Never shown in the UI. */
   paths?: Record<string, string>;
+  /** uploaded assets of the project (B-roll, images, music, LUTs) */
+  assets?: Asset[] | null;
+  /** versions summary when the server includes it */
+  versions?: Omit<VersionList, 'writable'> | null;
 }
 
 export type JobState = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
@@ -235,3 +241,55 @@ export type ServerEvent =
   | { type: 'job'; job: Job }
   | { type: 'project'; id: string; plan?: Plan; words?: Word[]; source?: 'file' | 'api' | string }
   | { type: string; [k: string]: unknown };
+
+// ---------- versions (CONTRACT section 1 "Versions") ----------
+export interface VersionItem {
+  id: string;
+  name: string;
+  created?: string | number;
+  updated?: string | number;
+  /** the server may send the final render as a path (never shown) and/or a URL */
+  final?: string | null;
+  finalUrl?: string | null;
+  /** thumbnail: URL or a project-relative file (versions/a.jpg) */
+  thumb?: string | null;
+}
+
+export interface VersionList {
+  active: string;
+  items: VersionItem[];
+  /** false when the server has no version endpoints yet (read-only, from versions.json) */
+  writable: boolean;
+}
+
+// ---------- uploads (CONTRACT section 1 "Uploads") ----------
+export type UploadPurpose = 'project' | 'asset';
+
+export interface UploadCreate {
+  name: string;
+  size: number;
+  type: string;
+  purpose: UploadPurpose;
+  project?: string;
+}
+
+/** server answer to create / chunk / status */
+export interface UploadStatus {
+  id: string;
+  offset: number;
+  complete?: boolean;
+  /** purpose project: the created project and its analyze + cut job */
+  project?: string | null;
+  job?: Job | null;
+  /** purpose asset: where it was stored (a path usable in params) */
+  asset?: Asset | null;
+}
+
+export interface Asset {
+  name: string;
+  /** value to put in params (images/source/file) */
+  path: string;
+  url?: string | null;
+  type?: string;
+  size?: number;
+}

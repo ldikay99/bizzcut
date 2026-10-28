@@ -82,7 +82,8 @@ SPECS = {s['name']: s for s in [
     S('refs', 'References', 'cards', 'overlay', 'example cards pop into the empty space, or the video slides down under a panel of them', 2.5,
       [media(), lines('labels', '', 'Labels'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
-       f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height')]),
+       f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
+       e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
     # ---------- base: camera ----------
     S('lean-in', 'Lean In', 'camera', 'camera', 'a fast punch-in on one word', 1.0, [f('zoom', 1.45, 1, 2, 'Zoom'), f('speed', 0.18, 0.05, 3, 'Ease time (s)')]),
     S('locked-on', 'Locked On', 'camera', 'camera', 'corner brackets snap onto your face and the camera follows you', 2.0, [t('text', 'LOCKED ON', 'Tag'), f('zoom', 1.35, 1, 2, 'Zoom')]),

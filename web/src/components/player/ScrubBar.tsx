@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { capturePointer } from '../../lib/pointer';
 import { formatTime } from '../../model/time';
 import { playback } from '../../state/playback';
 import { useEditor } from '../../state/store';
@@ -44,7 +45,7 @@ export function ScrubBar() {
       tabIndex={-1}
       onPointerDown={(e) => {
         dragging.current = true;
-        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        capturePointer(e.currentTarget as HTMLElement, e.pointerId);
         playback.pause();
         playback.seek(timeAt(e.clientX));
       }}

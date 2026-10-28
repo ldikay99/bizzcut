@@ -11,6 +11,11 @@ import { useEditor } from '../state/store';
 import { useUi } from '../state/ui';
 import { linkProps, pickerHref, projectHref } from '../lib/router';
 import { Boot } from '../brand/Boot';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { ReconnectingScreen } from '../components/Reconnecting';
+import { onReconnect, useConnection } from '../state/connection';
+import { DropLayer } from '../components/upload/DropLayer';
+import { addFiles } from '../lib/uploads';
 import { computeLayout, useViewportSize } from '../state/layout';
 
 const ExportDialog = lazy(() => import('../components/ExportDialog'));
@@ -25,7 +30,7 @@ export default function Editor({ id }: { id: string }) {
   const lay = computeLayout({ ...vp, leftW, rightW, timelineH });
 
   useEffect(() => {
-    void loadProject(id);
+    void loadProject(id, new URLSearchParams(location.search).get('version'));
     const stop = startJobPolling();
     return () => {
       stop();
@@ -52,6 +57,17 @@ export default function Editor({ id }: { id: string }) {
 
   useShortcuts(status === 'ready');
 
+  // the server came back: reopen a project that failed to load
+  const online = useConnection((s) => s.online);
+  useEffect(
+    () =>
+      onReconnect(() => {
+        if (useEditor.getState().status === 'error') void loadProject(id, new URLSearchParams(location.search).get('version'));
+      }),
+    [id],
+  );
+
+  if (status === 'error' && !online) return <ReconnectingScreen what="The project opens" />;
   if (status === 'error')
     return (
       <div className="boot">
@@ -83,23 +99,43 @@ export default function Editor({ id }: { id: string }) {
       }
       data-project={projectHref(id)}
     >
-      <TopBar />
+      <DropLayer
+        title="Drop to add to this project's media"
+        hint="Images, B-roll, music, LUTs. Drop on a field in the inspector to use a file there."
+        onFiles={(p) => {
+          addFiles(p.files, { purpose: 'asset', project: id, handles: p.handles });
+          set({ leftTab: 'media' });
+        }}
+      />
+      <ErrorBoundary name="Top bar">
+        <TopBar />
+      </ErrorBoundary>
       <div className="editor-main">
-        <LeftPanel withInspector={lay.compact} />
+        <ErrorBoundary name="Library">
+          <LeftPanel withInspector={lay.compact} />
+        </ErrorBoundary>
         <Resizer axis="x" value={lay.leftW} min={lay.compact ? 260 : 220} max={lay.leftMax} onChange={(v) => set({ leftW: v })} />
-        <Player />
+        <ErrorBoundary name="Player">
+          <Player />
+        </ErrorBoundary>
         {!lay.compact && (
           <>
             <Resizer axis="x" value={lay.rightW} min={260} max={lay.rightMax} invert onChange={(v) => set({ rightW: v })} />
-            <Inspector />
+            <ErrorBoundary name="Inspector">
+              <Inspector />
+            </ErrorBoundary>
           </>
         )}
       </div>
       <Resizer axis="y" value={lay.timelineH} min={160} max={lay.timelineMax} invert onChange={(v) => set({ timelineH: v })} />
-      <Timeline />
+      <ErrorBoundary name="Timeline">
+        <Timeline />
+      </ErrorBoundary>
       {exportOpen && (
         <Suspense fallback={null}>
-          <ExportDialog />
+          <ErrorBoundary name="Export">
+            <ExportDialog />
+          </ErrorBoundary>
         </Suspense>
       )}
     </div>

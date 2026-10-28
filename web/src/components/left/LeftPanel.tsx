@@ -36,7 +36,7 @@ export function LeftPanel({ withInspector = false }: { withInspector?: boolean }
   const tabs = withInspector ? [INSPECTOR_TAB, ...TABS] : TABS;
   return (
     <aside className="panel left-panel">
-      <nav className="tabs" role="tablist" aria-label="Library">
+      <nav className={`tabs ${tabs.length > 6 ? 'many' : ''}`} role="tablist" aria-label="Library">
         {tabs.map((t) => (
           <button
             key={t.id}

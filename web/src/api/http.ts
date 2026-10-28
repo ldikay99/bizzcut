@@ -1,6 +1,9 @@
 import type { Api, ConnectionState, EventChannel } from './api';
+import { NotSupportedError } from './api';
+import { isUnreachable, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
 import type {
-  Catalog, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
+  Asset, Catalog, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent, UploadStatus,
+  VersionItem, VersionList,
 } from './types';
 
 export class ApiError extends Error {
@@ -20,13 +23,24 @@ function headers(json: boolean): HeadersInit {
 }
 
 async function req<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    headers: headers(body !== undefined),
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      headers: headers(body !== undefined),
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
+    });
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') reportNetworkError();
+    throw e;
+  }
   const text = await res.text();
+  if (isUnreachable(res.status, res.headers.get('content-type'), text)) {
+    reportNetworkError();
+    throw new TypeError(`server unreachable (${res.status})`);
+  }
+  reportOk();
   let data: unknown = undefined;
   if (text) {
     try {
@@ -59,6 +73,61 @@ function asList<T>(x: unknown, key: string): T[] {
 
 const enc = encodeURIComponent;
 
+const missing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501);
+
+/** run a call against an endpoint that may not exist yet */
+async function maybe<T>(what: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (missing(e)) throw new NotSupportedError(what);
+    throw e;
+  }
+}
+
+/** {active, items|versions: [...]} with camelCase or snake_case fields (final_url, thumb_url) */
+export function asVersionList(x: unknown, writable: boolean): VersionList | null {
+  if (!x || typeof x !== 'object') return null;
+  let o = x as Record<string, unknown>;
+  if (!Array.isArray(o.items) && !Array.isArray(o.versions) && o.versions && typeof o.versions === 'object') o = o.versions as Record<string, unknown>;
+  const raw = (Array.isArray(o.items) ? o.items : Array.isArray(o.versions) ? o.versions : []) as Record<string, unknown>[];
+  if (!raw.length) return null;
+  const items: VersionItem[] = raw.map((v) => ({
+    id: String(v.id),
+    name: String(v.name ?? v.id),
+    created: v.created as string | number | undefined,
+    updated: v.updated as string | number | undefined,
+    final: (v.final as string | null) ?? null,
+    finalUrl: ((v.finalUrl ?? v.final_url) as string | null) ?? null,
+    thumb: ((v.thumbUrl ?? v.thumb_url ?? v.thumb) as string | null) ?? null,
+  }));
+  return { active: String(o.active ?? items[0].id), items, writable };
+}
+
+function asUploadStatus(x: unknown, fallbackId: string, headerOffset: number | null): UploadStatus {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  // completion: {complete, result: {path, url?, project?, job?}} (or the fields at the top level)
+  const res = (o.result && typeof o.result === 'object' ? o.result : {}) as Record<string, unknown>;
+  const purpose = o.purpose as string | undefined;
+  const asset =
+    (o.asset as Asset | null) ??
+    (purpose === 'asset' && typeof res.path === 'string'
+      ? { name: String(o.name ?? res.path), path: res.path, url: (res.url as string) ?? null, size: o.size as number | undefined }
+      : null);
+  const jobRaw = o.job ?? res.job;
+  const job = jobRaw ? asJob(jobRaw) : null;
+  const pr = purpose === 'asset' ? null : (o.project ?? res.project);
+  const project = (pr && typeof pr === 'object' ? (pr as { id?: string }).id : pr) as string | undefined;
+  return {
+    id: String(o.id ?? fallbackId),
+    offset: typeof o.offset === 'number' ? o.offset : headerOffset ?? 0,
+    complete: !!(o.complete ?? o.done),
+    project: project ?? job?.project ?? null,
+    job,
+    asset: asset ?? (purpose !== 'project' && typeof o.path === 'string' ? { name: String(o.name ?? o.path), path: o.path, url: (o.url as string) ?? null } : null),
+  };
+}
+
 /** <video src> and WebSocket cannot send headers: the server also accepts ?token= (REEL_TOKEN). */
 function withToken(url: string): string {
   const token = localStorage.getItem(TOKEN_KEY);
@@ -88,6 +157,7 @@ class SocketChannel implements EventChannel {
     this.ws = ws;
     ws.onopen = () => {
       this.retry = 0;
+      reportOk();
       this.setState('open');
     };
     ws.onmessage = (m) => {
@@ -132,6 +202,7 @@ class SocketChannel implements EventChannel {
 }
 
 export function createHttpApi(base = ''): Api {
+  setHealthUrl(`${base}/api/health`);
   const wsUrl = withToken(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${base}/api/events`);
   return {
     mock: false,
@@ -226,6 +297,87 @@ export function createHttpApi(base = ''): Api {
       if (/^(https?:|blob:|data:)/.test(file)) return withToken(file);
       if (file.startsWith('/')) return withToken(`${file.startsWith(base) ? '' : base}${file}`);
       return withToken(`${base}/media/${enc(id)}/${file.split('/').map(enc).join('/')}`);
+    },
+    versions: async (id) => {
+      try {
+        return asVersionList(await req('GET', `${base}/api/projects/${enc(id)}/versions`), true);
+      } catch (e) {
+        if (!missing(e)) throw e;
+      }
+      // server without version endpoints yet: read versions.json (read-only)
+      try {
+        const res = await fetch(withToken(`${base}/media/${enc(id)}/versions.json`));
+        if (!res.ok) return null;
+        return asVersionList(await res.json(), false);
+      } catch {
+        return null;
+      }
+    },
+    duplicateVersion: (id, from, name) =>
+      maybe('Versions', async () => {
+        const r = await req<Record<string, unknown>>('POST', `${base}/api/projects/${enc(id)}/versions`, { from, name });
+        return ((r && 'version' in r ? r.version : r) ?? {}) as VersionItem;
+      }),
+    renameVersion: (id, v, name) => maybe('Versions', async () => void (await req('PATCH', `${base}/api/projects/${enc(id)}/versions/${enc(v)}`, { name }))),
+    deleteVersion: (id, v) => maybe('Versions', async () => void (await req('DELETE', `${base}/api/projects/${enc(id)}/versions/${enc(v)}`))),
+    activateVersion: (id, v) => maybe('Versions', async () => void (await req('POST', `${base}/api/projects/${enc(id)}/versions/${enc(v)}/activate`, {}))),
+    uploadCreate: (meta) => maybe('Uploads', async () => asUploadStatus(await req('POST', `${base}/api/uploads`, meta), '', 0)),
+    uploadChunk: (id, chunk, start, total, onProgress, signal) =>
+      new Promise<UploadStatus>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PATCH', `${base}/api/uploads/${enc(id)}`);
+        xhr.setRequestHeader('Content-Type', 'application/offset+octet-stream');
+        // an empty request (everything already received) asks the server to finalise: `bytes */total`
+        xhr.setRequestHeader('Content-Range', chunk.size ? `bytes ${start}-${start + chunk.size - 1}/${total}` : `bytes */${total}`);
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.upload.onprogress = (e) => onProgress({ loaded: e.loaded });
+        xhr.onload = () => {
+          const h = xhr.getResponseHeader('Upload-Offset') ?? xhr.getResponseHeader('X-Upload-Offset');
+          let body: unknown = null;
+          try {
+            body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+          } catch {
+            body = null;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            reportOk();
+            resolve(asUploadStatus(body, id, h ? Number(h) : start + chunk.size));
+          }
+          else if (xhr.status === 404 || xhr.status === 405 || xhr.status === 501) reject(new NotSupportedError('Uploads'));
+          else reject(new ApiError(xhr.status, (body as { error?: string })?.error ?? `upload chunk failed (${xhr.status})`, body));
+        };
+        xhr.onerror = () => {
+          reportNetworkError();
+          reject(new TypeError('network error'));
+        };
+        xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'));
+        signal.addEventListener('abort', () => xhr.abort(), { once: true });
+        xhr.send(chunk);
+      }),
+    uploadOffset: async (id) => {
+      const res = await fetch(`${base}/api/uploads/${enc(id)}`, { method: 'HEAD', headers: headers(false) });
+      if (res.status === 404 || res.status === 410) return null;
+      if (!res.ok) throw new ApiError(res.status, `upload status failed (${res.status})`);
+      const h = res.headers.get('Upload-Offset') ?? res.headers.get('X-Upload-Offset');
+      if (h !== null) return Number(h);
+      const r = await req<{ offset?: number }>('GET', `${base}/api/uploads/${enc(id)}`);
+      return typeof r?.offset === 'number' ? r.offset : 0;
+    },
+    uploadAbort: async (id) => {
+      try {
+        await req('DELETE', `${base}/api/uploads/${enc(id)}`);
+      } catch (e) {
+        if (!missing(e)) throw e;
+      }
+    },
+    assets: async (id) => {
+      try {
+        return asList<Asset>(await req('GET', `${base}/api/projects/${enc(id)}/assets`), 'assets');
+      } catch (e) {
+        if (!missing(e)) throw e;
+        return [];
+      }
     },
     events: new SocketChannel(wsUrl),
   };

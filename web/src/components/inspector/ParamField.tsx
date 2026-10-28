@@ -10,6 +10,11 @@ import { playback } from '../../state/playback';
 import { ColorControl, Field, NumberControl, SelectControl, TimeControl, Toggle } from '../fields/Controls';
 import { useMediaUrl } from '../player/useMediaUrl';
 import { Select } from '../fields/Select';
+import { AssetDrop } from '../upload/AssetDrop';
+import { baseName } from '../../lib/uploads';
+
+/** text params that name a file: assets can be dropped on them */
+const ASSET_KEYS = new Set(['source', 'file', 'lut', 'image', 'video', 'music', 'bg', 'broll', 'logo', 'audio']);
 
 function isTruthy(v: unknown): boolean {
   if (v === undefined || v === null) return false;
@@ -186,7 +191,7 @@ function MediaEditor({ value, onChange }: { value: unknown; onChange(v: string |
                 <FrameThumb src={cutUrl} t={it.t} />
               </button>
             ) : (
-              <div className="media-thumb empty" title={it.kind === 'clip' ? it.src : it.path}>
+              <div className="media-thumb empty" title={baseName(it.kind === 'clip' ? it.src : it.path)}>
                 {it.kind === 'clip' ? 'clip' : 'file'}
               </div>
             )}
@@ -222,9 +227,7 @@ function MediaEditor({ value, onChange }: { value: unknown; onChange(v: string |
                   <span className="muted small">{formatTime(it.t)}</span>
                 </div>
               ) : (
-                <div className="small ellipsis" title={it.raw}>
-                  {it.raw}
-                </div>
+                <div className="small ellipsis">{it.kind === 'clip' ? `${baseName(it.src)} @${it.t}` : baseName(it.raw)}</div>
               )}
             </div>
             <button className="icon-btn" disabled={i === 0} title="Move up" onClick={() => {
@@ -373,7 +376,12 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
     case 'media':
       return (
         <Field label={label} help={spec.help}>
-          <MediaEditor value={v} onChange={(s) => set(s, false)} />
+          <AssetDrop
+            label="Drop to add"
+            onAssets={(as) => set(serializeMedia([...parseMedia(v), ...as.map((a): MediaItem => ({ kind: 'path', path: a.path, raw: a.path }))]), false)}
+          >
+            <MediaEditor value={v} onChange={(s) => set(s, false)} />
+          </AssetDrop>
         </Field>
       );
     case 'words':
@@ -390,8 +398,8 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
             <LinesEditor value={v} placeholder={def ? String(def) : ''} onChange={(s) => set(s)} />
           </Field>
         );
-      return (
-        <Field label={label} help={spec.help} htmlFor={id}>
+      {
+        const input = (
           <input
             id={id}
             className="input"
@@ -401,7 +409,18 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
             onBlur={sealHistory}
             onKeyDown={(e) => e.stopPropagation()}
           />
-        </Field>
-      );
+        );
+        return (
+          <Field label={label} help={spec.help} htmlFor={id}>
+            {ASSET_KEYS.has(spec.key) ? (
+              <AssetDrop onAssets={(as) => as[0] && set(as[0].path, false)} label="Drop a file to use it">
+                {input}
+              </AssetDrop>
+            ) : (
+              input
+            )}
+          </Field>
+        );
+      }
   }
 });

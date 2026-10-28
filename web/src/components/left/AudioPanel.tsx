@@ -10,6 +10,8 @@ import { playback } from '../../state/playback';
 import { usePlan } from '../../state/store';
 import { Field, NumberControl, SelectControl, TimeControl, Toggle } from '../fields/Controls';
 import { Select } from '../fields/Select';
+import { AssetDrop } from '../upload/AssetDrop';
+import { baseName } from '../../lib/uploads';
 
 const LOOKS = ['creator', 'cinematic', 'natural', 'none'];
 const LOUDNESS = ['loud', 'social', 'reference'];
@@ -168,8 +170,9 @@ export function AudioPanel() {
       </Field>
 
       <h3 className="form-title">Music</h3>
-      <Field label="Track" help={m.file && !known ? m.file : undefined}>
+      <Field label="Track" help={m.file && !known ? baseName(m.file) : undefined}>
         <div className="col">
+          <AssetDrop label="Drop a track to use it" onAssets={(as) => as[0] && setMusicKey('file', as[0].path)}>
           <Select
             ariaLabel="Music track"
             value={known ? m.file! : m.file ? '__custom' : ''}
@@ -188,10 +191,11 @@ export function AudioPanel() {
               else setMusicKey('file', v);
             }}
           />
+          </AssetDrop>
           <input
             className="input small"
-            placeholder="or a path to a track"
-            defaultValue={m.file && !known ? m.file : ''}
+            placeholder="or a track path on the server"
+            defaultValue=""
             key={m.file ?? ''}
             onBlur={(e) => {
               const v = e.target.value.trim();

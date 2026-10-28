@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { capturePointer } from '../../lib/pointer';
 import {
   Copy, Crosshair, Eye, Magnet, Maximize2, Scissors, Trash2, ZoomIn, ZoomOut,
 } from 'lucide-react';
@@ -255,7 +256,7 @@ export function Timeline() {
       const s = snapTime(g.targets, timeAt(e.clientX), SNAP_PX / pps);
       playback.seek(Math.max(0, s.t));
       showSnap(s.hit ? s.hit.t : null);
-      el.setPointerCapture(e.pointerId);
+      capturePointer(el, e.pointerId);
       return;
     }
     const clipEl = target.closest<HTMLElement>('[data-clip]');
@@ -283,7 +284,7 @@ export function Timeline() {
         const fromTrack = clips.every((c) => c.track === clips[0]?.track) ? clips[0]?.track ?? null : null;
         gesture.current = { kind: 'move', ids, origin, x0: e.clientX, y0: e.clientY, key, moved: false, dup: e.altKey, clicked: id, fromTrack, targets: null };
       }
-      el.setPointerCapture(e.pointerId);
+      capturePointer(el, e.pointerId);
       return;
     }
     if (target.closest('.lane, .lanes-bg')) {
@@ -295,7 +296,7 @@ export function Timeline() {
         additive: e.shiftKey || e.ctrlKey || e.metaKey ? sel : [],
         moved: false,
       };
-      el.setPointerCapture(e.pointerId);
+      capturePointer(el, e.pointerId);
     }
   };
 

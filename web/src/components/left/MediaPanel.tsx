@@ -9,6 +9,8 @@ import { updateClipParams } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { toast, useEditor, usePlan, useSingleSelection } from '../../state/store';
 import { useMediaUrl } from '../player/useMediaUrl';
+import { AssetsSection } from './AssetsSection';
+import { baseName } from '../../lib/uploads';
 
 function Thumb({ src, t }: { src: string | null; t: number }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -50,12 +52,11 @@ export function MediaPanel() {
 
   return (
     <div className="form">
+      <AssetsSection />
       <h3 className="form-title">Source</h3>
       <div className="kv">
         <span>Video</span>
-        <span className="ellipsis" title={project?.source}>
-          {project?.source ?? '-'}
-        </span>
+        <span className="ellipsis">{project?.source ? baseName(project.source) : '-'}</span>
         {probe.w ? (
           <>
             <span>Size</span>

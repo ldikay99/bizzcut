@@ -2,6 +2,8 @@
 // pushed by the server ({type:"project"}) - an external change becomes one history entry, local undo
 // history is kept.
 import { api } from '../api';
+import { asVersionList } from '../api/http';
+import { onReconnect } from './connection';
 import type { Job, Plan, Project, ServerEvent, Word } from '../api/types';
 import * as H from '../model/history';
 import { mergePlans } from '../model/merge';
@@ -42,13 +44,22 @@ export async function ensureCatalog() {
   });
 }
 
-export async function loadProject(id: string) {
+/** `version`: open that version (it becomes the active one on the server). */
+export async function loadProject(id: string, version?: string | null) {
   const seq = ++loadSeq;
   closeProject();
   knownRev = -1;
-  useEditor.setState({ status: 'loading', error: null, projectId: id });
+  stash.clear();
+  useEditor.setState({ status: 'loading', error: null, projectId: id, versions: null, assets: [] });
   try {
     await ensureCatalog();
+    let versions = await api().versions(id).catch(() => null);
+    if (version && versions && versions.active !== version && versions.items.some((v) => v.id === version)) {
+      if (versions.writable) {
+        await api().activateVersion(id, version);
+        versions = { ...versions, active: version };
+      } else toast('This server cannot switch versions yet: opening the active one', 'error');
+    }
     const p = await api().getProject(id);
     if (seq !== loadSeq) return;
     const { catalog } = useEditor.getState();
@@ -75,11 +86,115 @@ export async function loadProject(id: string) {
       save: { state: 'saved', error: null, at: Date.now() },
       previewPlan: null,
       pxPerSec: Math.max(8, Math.min(120, 1100 / Math.max(5, Math.min(duration, 60)))),
+      versions,
+      assets: p.assets ?? [],
     });
+    syncVersionInUrl();
     startSync(id);
+    void refreshAssets(id);
   } catch (e) {
     if (seq !== loadSeq) return;
     useEditor.setState({ status: 'error', error: (e as Error).message });
+  }
+}
+
+// ---------- versions ----------
+/** undo history per version (`project:version`), so switching back restores it */
+const stash = new Map<string, { history: H.History<Doc>; base: Doc }>();
+
+function syncVersionInUrl() {
+  const v = useEditor.getState().versions?.active;
+  const u = new URL(location.href);
+  if (v && u.searchParams.get('version') !== v) {
+    u.searchParams.set('version', v);
+    history.replaceState(null, '', u.toString());
+  }
+}
+
+async function reloadDoc(id: string, label: string, prevVersion: string | null) {
+  const s0 = useEditor.getState();
+  if (prevVersion) stash.set(`${id}:${prevVersion}`, { history: s0.history, base: s0.base });
+  const [p, versions] = await Promise.all([api().getProject(id), api().versions(id).catch(() => s0.versions)]);
+  const { catalog } = useEditor.getState();
+  const doc: Doc = { plan: normalizePlan(p.plan, catalog), words: normalizeWords(p.words ?? []) };
+  const { plan: _p, words: _w, ...meta } = p;
+  void _p;
+  void _w;
+  const target = versions?.active ?? null;
+  const saved = target ? stash.get(`${id}:${target}`) : undefined;
+  let history: H.History<Doc>;
+  if (saved && samePlan(H.current(saved.history).plan, doc.plan)) history = saved.history;
+  else {
+    history = H.createHistory(doc, label);
+    if (saved) toast('That version changed since you last had it open: its undo history starts here');
+  }
+  const cur = H.current(history);
+  knownRev = -1;
+  useEditor.setState({ project: meta, versions, history, base: cur, selection: [], previewPlan: null, assets: p.assets ?? useEditor.getState().assets });
+  syncVersionInUrl();
+}
+
+/** Switch the active version: save this one, activate the other, reload (undo history kept per version). */
+export async function switchVersion(version: string) {
+  const s = useEditor.getState();
+  const id = s.projectId;
+  if (!id || !s.versions || s.versions.active === version || s.switchingVersion) return;
+  if (!s.versions.writable) {
+    toast('Switching versions needs the server update for versions', 'error');
+    return;
+  }
+  useEditor.setState({ switchingVersion: true });
+  try {
+    await flushSave();
+    const prev = s.versions.active;
+    await api().activateVersion(id, version);
+    const name = s.versions.items.find((v) => v.id === version)?.name ?? version;
+    await reloadDoc(id, `Open ${name}`, prev);
+    toast(`Now editing ${name}`, 'success');
+  } catch (e) {
+    toast(`Could not switch version: ${(e as Error).message}`, 'error');
+  } finally {
+    useEditor.setState({ switchingVersion: false });
+  }
+}
+
+/** Copy the active version under a new id and switch to it. */
+export async function duplicateAsNewVersion(name?: string) {
+  const s = useEditor.getState();
+  const id = s.projectId;
+  if (!id || !s.versions) return;
+  try {
+    await flushSave();
+    const cur = s.versions.items.find((v) => v.id === s.versions!.active);
+    const item = await api().duplicateVersion(id, s.versions.active, name ?? `${cur?.name ?? 'Version'} (copy)`);
+    const versions = await api().versions(id);
+    useEditor.setState({ versions });
+    if (item?.id) await switchVersion(item.id);
+  } catch (e) {
+    toast(`Could not duplicate: ${(e as Error).message}`, 'error');
+  }
+}
+
+export async function renameActiveVersion(name: string) {
+  const s = useEditor.getState();
+  if (!s.projectId || !s.versions) return;
+  try {
+    await api().renameVersion(s.projectId, s.versions.active, name);
+    useEditor.setState({ versions: await api().versions(s.projectId) });
+  } catch (e) {
+    toast(`Could not rename: ${(e as Error).message}`, 'error');
+  }
+}
+
+export async function refreshAssets(id: string) {
+  try {
+    const list = await api().assets(id);
+    if (useEditor.getState().projectId !== id) return;
+    const known = useEditor.getState().project?.assets ?? [];
+    const merged = [...list, ...known.filter((a) => !list.some((b) => b.path === a.path))];
+    useEditor.setState({ assets: merged });
+  } catch {
+    /* keep */
   }
 }
 
@@ -103,6 +218,16 @@ function startSync(id: string) {
     scheduleSave(id);
   });
   unsubEvents = api().events.subscribe((e) => onEvent(id, e));
+  // back online: save what was edited meanwhile and pick up what changed on the server
+  const offReconnect = onReconnect(() => {
+    scheduleSave(id, 50);
+    void refreshMeta(id);
+  });
+  const prevUnsub = unsubStore;
+  unsubStore = () => {
+    prevUnsub?.();
+    offReconnect();
+  };
 }
 
 function scheduleSave(id: string, delay = SAVE_DELAY) {
@@ -222,7 +347,27 @@ async function onEvent(id: string, e: ServerEvent) {
     return;
   }
   if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
-  const ev = e as { plan?: unknown; words?: unknown; source?: string; changed?: string; rev?: number | null };
+  const ev = e as { plan?: unknown; words?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown };
+  const st = useEditor.getState();
+  if (st.switchingVersion) return; // our own switch: the editor reloads the new plan itself
+  // renamed / created / deleted / new final: refresh the list (an active change is handled below)
+  if (ev.versions && (!ev.version || ev.version === st.versions?.active)) {
+    const list = asVersionList(ev.versions, true);
+    if (list) useEditor.setState({ versions: list });
+    if (ev.changed === 'versions') return;
+  }
+  if (ev.version && st.versions && ev.version !== st.versions.active) {
+    // another editor / the AI switched versions: follow it
+    const prev = st.versions?.active ?? null;
+    useEditor.setState({ switchingVersion: true });
+    try {
+      await reloadDoc(id, 'Version switched elsewhere', prev);
+      toast(`Switched to ${useEditor.getState().versions?.items.find((v) => v.id === useEditor.getState().versions?.active)?.name ?? 'another version'} (changed elsewhere)`);
+    } finally {
+      useEditor.setState({ switchingVersion: false });
+    }
+    return;
+  }
   // media / cut changes (new preview, re-cut, new project files): refresh the project metadata
   if (ev.changed && ['media', 'timeline', 'edl', 'created'].includes(ev.changed)) void refreshMeta(id);
   const { catalog } = useEditor.getState();
@@ -266,6 +411,7 @@ async function refreshMeta(id: string) {
     const duration = projectDuration(p, getDoc().plan);
     useEditor.setState({ project: meta, duration });
     playback.setDuration(duration);
+    void refreshAssets(id);
   } catch {
     /* keep the old metadata */
   }

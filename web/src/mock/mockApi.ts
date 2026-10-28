@@ -3,8 +3,10 @@
 // served by the dev server from MOCK_MEDIA_DIR under /mock-media/ (see vite-mock-media.ts).
 import type { Api, ConnectionState, EventChannel } from '../api/api';
 import type {
-  Clip, CutTimeline, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent, Word,
+  Asset, Clip, CutTimeline, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
+  UploadCreate, VersionItem, Word,
 } from '../api/types';
+import { NotSupportedError } from '../api/api';
 import { catalog } from './fixtures/catalog';
 import planFixture from './fixtures/plan.json';
 import timelineFixture from './fixtures/timeline.json';
@@ -25,6 +27,28 @@ interface MockProject {
   timeline: CutTimeline;
   media: Project['media'];
   revisions: { rev: number; at: number; summary: string; plan: Plan }[];
+  versions?: { active: string; items: VersionItem[]; plans: Record<string, Plan> };
+  assets?: Asset[];
+}
+
+/** Versions as in a real project: A (the fixture edit, final rendered) and B (an editorial variant, active). */
+function ensureVersions(p: MockProject) {
+  if (p.versions) return p.versions;
+  const now = Date.now();
+  if (p.id === 'bruto-proxy') {
+    const a = clone(p.plan);
+    const b: Plan = { ...clone(p.plan), grade: 'cinematic', effects: clone(p.plan.effects).filter((c) => !['orbit', 'refs'].includes(c.fx)) };
+    p.versions = {
+      active: 'b',
+      items: [
+        { id: 'a', name: 'Version A - urban (orbit, refs, kinetic)', created: now - 86400e3, updated: now - 80000e3, final: 'bruto_a_FINAL.mp4', finalUrl: p.media.cut ?? null, thumb: null },
+        { id: 'b', name: 'Version B - editorial (film look)', created: now - 7200e3, updated: now - 3600e3, final: null, finalUrl: null, thumb: null },
+      ],
+      plans: { a, b },
+    };
+    p.plan = clone(b);
+  } else p.versions = { active: 'a', items: [{ id: 'a', name: 'Version A', created: now, updated: now, final: null, thumb: null }], plans: { a: clone(p.plan) } };
+  return p.versions;
 }
 
 /** revision numbers only grow (the list itself is capped) */
@@ -92,6 +116,7 @@ function load(): Map<string, MockProject> {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const arr = JSON.parse(raw) as MockProject[];
+      arr.forEach(ensureVersions);
       return new Map(arr.map((p) => [p.id, p]));
     }
   } catch {
@@ -99,6 +124,8 @@ function load(): Map<string, MockProject> {
   }
   const a = fixtureProject();
   const b = longDemo();
+  ensureVersions(a);
+  ensureVersions(b);
   return new Map([
     [a.id, a],
     [b.id, b],
@@ -147,6 +174,17 @@ export function createMockApi(): Api {
   const jobs = new Map<string, Job>();
   const timers = new Map<string, number>();
   const events = new MockChannel();
+  // uploads: offsets persist across reloads (to exercise resume); chunk data only lives in memory
+  const UP_KEY = 'reel.mock.uploads';
+  const uploads: Record<string, { meta: UploadCreate; offset: number }> = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(UP_KEY) ?? '{}');
+    } catch {
+      return {};
+    }
+  })();
+  const blobs: Record<string, Blob[]> = {};
+  const saveUploads = () => localStorage.setItem(UP_KEY, JSON.stringify(uploads));
   let jobSeq = 1;
 
   const persist = () => {
@@ -215,7 +253,10 @@ export function createMockApi(): Api {
     },
     async listProjects(): Promise<ProjectSummary[]> {
       await sleep(80);
-      return [...projects.values()].map((p) => ({ id: p.id, name: p.name, source: p.source, duration: p.duration, updated: p.updated }));
+      return [...projects.values()].map((p) => {
+        const vs = ensureVersions(p);
+        return { id: p.id, name: p.name, source: p.source, duration: p.duration, updated: p.updated, hasCut: true, versions: { active: vs.active, items: clone(vs.items) } };
+      });
     },
     async createProject(source) {
       const name = source.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, '') || 'video';
@@ -243,6 +284,7 @@ export function createMockApi(): Api {
         analysis: { duration: p.duration, language: 'en', video: p.source, probe: { w: 540, h: 960, fps: 30 } },
         media: { ...p.media },
         paths: { words_out: id === 'bruto-proxy' ? WORDS_PATH : 'words_out.json' },
+        assets: clone(p.assets ?? []),
       };
     },
     async putPlan(id, plan) {
@@ -251,6 +293,10 @@ export function createMockApi(): Api {
       const saved = ensureIds(clone(plan));
       p.plan = saved;
       p.updated = Date.now();
+      const vs = ensureVersions(p);
+      vs.plans[vs.active] = clone(saved);
+      const item = vs.items.find((v) => v.id === vs.active);
+      if (item) item.updated = Date.now();
       p.revisions.push({ rev: nextRev(p), at: Date.now(), summary: `${saved.effects.length} clips`, plan: saved });
       if (p.revisions.length > 50) p.revisions.shift();
       persist();
@@ -325,6 +371,127 @@ export function createMockApi(): Api {
       if (!file) return null;
       if (/^(https?:|blob:|data:)/.test(file) || file.startsWith('/')) return file;
       return `/mock-media/${file}`;
+    },
+    async versions(id) {
+      await sleep(60);
+      const vs = ensureVersions(need(id));
+      return { active: vs.active, items: clone(vs.items), writable: true };
+    },
+    async duplicateVersion(id, from, name) {
+      await sleep(120);
+      const p = need(id);
+      const vs = ensureVersions(p);
+      const src = from ?? vs.active;
+      const base = vs.items.find((v) => v.id === src);
+      let n = vs.items.length;
+      let vid = String.fromCharCode(97 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26)) : '');
+      while (vs.items.some((v) => v.id === vid)) vid = `${vid}${++n}`;
+      const now = Date.now();
+      const item: VersionItem = { id: vid, name: name ?? `${base?.name ?? 'Version'} (copy)`, created: now, updated: now, final: null, finalUrl: null, thumb: base?.thumb ?? null };
+      vs.items.push(item);
+      vs.plans[vid] = clone(src === vs.active ? p.plan : vs.plans[src]);
+      persist();
+      return clone(item);
+    },
+    async renameVersion(id, v, name) {
+      await sleep(80);
+      const item = ensureVersions(need(id)).items.find((x) => x.id === v);
+      if (!item) throw new Error('no such version');
+      item.name = name;
+      item.updated = Date.now();
+      persist();
+    },
+    async deleteVersion(id, v) {
+      await sleep(80);
+      const vs = ensureVersions(need(id));
+      if (vs.active === v) throw new Error('switch to another version before deleting this one');
+      if (vs.items.length <= 1) throw new Error('a project keeps at least one version');
+      vs.items = vs.items.filter((x) => x.id !== v);
+      delete vs.plans[v];
+      persist();
+    },
+    async activateVersion(id, v) {
+      await sleep(150);
+      const p = need(id);
+      const vs = ensureVersions(p);
+      if (!vs.plans[v]) throw new Error('no such version');
+      if (vs.active === v) return;
+      vs.plans[vs.active] = clone(p.plan);
+      vs.active = v;
+      p.plan = clone(vs.plans[v]);
+      const rev = nextRev(p);
+      p.revisions.push({ rev, at: Date.now(), summary: `switched to version ${v}`, plan: clone(p.plan) });
+      persist();
+      events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', rev, changed: 'version', version: v });
+    },
+    async uploadCreate(meta) {
+      await sleep(60);
+      if (meta.purpose === 'asset' && !meta.project) throw new Error('asset uploads need a project');
+      const id = `up_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+      uploads[id] = { meta, offset: 0 };
+      saveUploads();
+      return { id, offset: 0 };
+    },
+    async uploadChunk(id, chunk, start, total, onProgress, signal) {
+      const u = uploads[id];
+      if (!u) throw new NotSupportedError('Upload');
+      if (start !== u.offset) return { id, offset: u.offset };
+      // simulated link: ~30 MB/s, progress every 50 ms
+      const bps = 30 * 1024 * 1024;
+      await new Promise<void>((resolve, reject) => {
+        let sent = 0;
+        const timer = window.setInterval(() => {
+          if (!navigator.onLine) return; // stalls while offline, like a real request would
+          sent = Math.min(chunk.size, sent + bps / 20);
+          onProgress({ loaded: sent });
+          if (sent >= chunk.size) {
+            window.clearInterval(timer);
+            resolve();
+          }
+        }, 50);
+        signal.addEventListener('abort', () => {
+          window.clearInterval(timer);
+          reject(new DOMException('aborted', 'AbortError'));
+        }, { once: true });
+      });
+      u.offset = start + chunk.size;
+      if (u.meta.purpose === 'asset') (blobs[id] ??= []).push(chunk);
+      saveUploads();
+      if (u.offset < total) return { id, offset: u.offset };
+      delete uploads[id];
+      saveUploads();
+      if (u.meta.purpose === 'asset') {
+        const p = need(u.meta.project!);
+        const blob = new Blob(blobs[id] ?? [], { type: u.meta.type });
+        delete blobs[id];
+        const asset: Asset = { name: u.meta.name, path: `assets/${u.meta.name}`, url: URL.createObjectURL(blob), type: u.meta.type, size: u.meta.size };
+        p.assets = [...(p.assets ?? []).filter((a) => a.path !== asset.path), asset];
+        persist();
+        events.emit({ type: 'project', id: p.id, plan: clone(p.plan), source: 'api', changed: 'media' });
+        return { id, offset: u.offset, complete: true, asset };
+      }
+      const name = u.meta.name.replace(/\.[^.]+$/, '') || 'video';
+      const pid = `p-${Date.now().toString(36)}`;
+      const job = runJob('analyze', pid, 4, () => {
+        const np = fixtureProject(pid, name, u.meta.name);
+        ensureVersions(np);
+        projects.set(pid, np);
+        persist();
+        return { id: pid, project: pid };
+      });
+      return { id, offset: u.offset, complete: true, project: pid, job };
+    },
+    async uploadOffset(id) {
+      await sleep(40);
+      return uploads[id] ? uploads[id].offset : null;
+    },
+    async uploadAbort(id) {
+      delete uploads[id];
+      delete blobs[id];
+      saveUploads();
+    },
+    async assets(id) {
+      return clone(need(id).assets ?? []);
     },
     events,
   };

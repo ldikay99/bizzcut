@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Toasts } from './components/Toasts';
 import { Boot } from './brand/Boot';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ConnectionBanner } from './components/Reconnecting';
 import type { Route } from './lib/router';
 import { canonicalizeUrl, currentRoute, onNavigate } from './lib/router';
 
@@ -15,9 +17,12 @@ export function App() {
   useEffect(() => onNavigate(() => setRoute(currentRoute())), []);
   return (
     <>
-      <Suspense fallback={<Boot text="Loading…" />}>
-        {route.page === 'editor' ? <Editor key={route.id} id={route.id} /> : <ProjectPicker />}
-      </Suspense>
+      <ErrorBoundary name="Reel Studio" page key={route.page === 'editor' ? route.id : 'picker'}>
+        <Suspense fallback={<Boot text="Loading…" />}>
+          {route.page === 'editor' ? <Editor key={route.id} id={route.id} /> : <ProjectPicker />}
+        </Suspense>
+      </ErrorBoundary>
+      <ConnectionBanner />
       <Toasts />
     </>
   );

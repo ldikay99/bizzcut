@@ -8,8 +8,9 @@ import { SHORTCUTS } from '../hooks/useShortcuts';
 import { isActive, jobFraction, jobLabel, jobResultUrl } from '../lib/jobs';
 import * as A from '../state/actions';
 import { flushSave } from '../state/sync';
-import { useEditor } from '../state/store';
+import { activeVersionName, useEditor } from '../state/store';
 import { BrandMark } from '../brand/Brand';
+import { VersionSwitcher } from './VersionSwitcher';
 import { linkProps, pickerHref } from '../lib/router';
 
 function SaveBadge() {
@@ -123,6 +124,7 @@ export function TopBar() {
   const undoLabel = useEditor((s) => (s.history.index > 0 ? s.history.entries[s.history.index].label : ''));
   const redoLabel = useEditor((s) => s.history.entries[s.history.index + 1]?.label ?? '');
   const previewing = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'preview' && isActive(j)));
+  const versionName = useEditor(activeVersionName);
   return (
     <header className="topbar">
       <a className="brand-link" {...linkProps(pickerHref())} title="All projects">
@@ -132,6 +134,7 @@ export function TopBar() {
       <div className="project-title ellipsis" title={name}>
         {name}
       </div>
+      <VersionSwitcher />
       <SaveBadge />
       <Connection />
       <div className="sep" />
@@ -144,7 +147,7 @@ export function TopBar() {
       <div className="grow" />
       <Jobs />
       <Shortcuts />
-      <button className="btn" onClick={() => void A.startPreview()} disabled={previewing} title="Draft render of the whole edit">
+      <button className="btn" onClick={() => void A.startPreview()} disabled={previewing} title={`Draft render of ${versionName ?? 'the edit'}`}>
         {previewing ? <Loader2 size={15} className="spin" /> : <Eye size={15} />}
         <span className="btn-label">Preview</span>
       </button>

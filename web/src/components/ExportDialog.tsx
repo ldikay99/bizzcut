@@ -5,8 +5,9 @@ import type { ExportOptions, ExportPreset } from '../api/types';
 import { isActive, jobFraction, jobLabel, jobResultUrl } from '../lib/jobs';
 import { cancelJob, trackJob } from '../state/actions';
 import { flushSave } from '../state/sync';
-import { toast, useEditor } from '../state/store';
+import { activeVersionName, toast, useEditor } from '../state/store';
 import { Select } from './fields/Select';
+import { baseName } from '../lib/uploads';
 
 const CODECS: ExportOptions['codec'][] = ['h264', 'hevc', 'prores', 'vp9', 'av1'];
 const REFRAME: ExportOptions['reframe'][] = ['fit', 'fill-blur', 'face-crop'];
@@ -19,6 +20,7 @@ function presetSize(p: ExportPreset) {
 export default function ExportDialog() {
   const id = useEditor((s) => s.projectId)!;
   const jobs = useEditor((s) => s.jobs);
+  const versionName = useEditor(activeVersionName);
   const [presets, setPresets] = useState<ExportPreset[] | null>(null);
   const [mode, setMode] = useState<'preset' | 'custom'>('preset');
   const [preset, setPreset] = useState('reels-1080');
@@ -68,7 +70,9 @@ export default function ExportDialog() {
     <div className="modal-back" onPointerDown={(e) => e.target === e.currentTarget && close()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="Export">
         <header className="modal-head">
-          <h2>Export</h2>
+          <h2>
+            Export{versionName ? <span className="muted"> · {versionName}</span> : null}
+          </h2>
           <button className="icon-btn" onClick={close} title="Close (Esc)">
             <X size={16} />
           </button>
@@ -165,7 +169,7 @@ export default function ExportDialog() {
             {job.error && <div className="error small">{job.error}</div>}
             {job.state === 'done' && (
               <div className="row wrap">
-                {out && <span className="mono small ellipsis grow" title={out}>{out}</span>}
+                {out && <span className="mono small ellipsis grow">{baseName(out)}</span>}
                 {url && (
                   <>
                     <a className="btn btn-small" href={url} target="_blank" rel="noreferrer">

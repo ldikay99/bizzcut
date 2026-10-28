@@ -6,6 +6,7 @@ React + Vite + TypeScript (strict). Talks only to the server (`docs/CONTRACT.md`
 pnpm install
 pnpm dev:mock     # editor on http://localhost:5173 with the in-browser mock API (no server needed)
 pnpm dev          # editor against the real server; /api, /api/events (WS), /media, /mcp are proxied to :5178
+REEL_API=http://127.0.0.1:5278 pnpm dev --port 5273   # e.g. a second instance against another server
 pnpm build        # type-check (tsc) + production bundle in dist/
 pnpm test         # unit tests (vitest): timeline maths, history, merge, templates
 ```
@@ -22,6 +23,22 @@ Environment:
 An optional bearer token (`REEL_TOKEN` on the server) is read from `localStorage["reel.token"]`.
 
 Open a project directly with `/?project=<id>` (the link the server and `reel open` print; old `#/project/<id>` links still work).
+
+## Projects, versions, uploads
+- Dashboard (`/`): drop videos anywhere or use "Open file"; each file uploads in 8 MB chunks (`/api/uploads`,
+  resumable: pause / resume / cancel, automatic retry when the connection drops, resume after a reload - the
+  upload state is in localStorage and, where the browser allows, the file handle in IndexedDB; otherwise the card
+  asks to select the same file again). Then the analysis job runs and the project opens. Importing a path that is
+  already on the server is only an "Advanced" option.
+- Every project lists its versions (thumbnail, name, updated, active / final rendered, open, download final,
+  duplicate, rename, delete). `/?project=<id>&version=<vid>` opens a specific version.
+- Editor top bar: version switcher + "Duplicate as new version"; undo history is kept per version while the
+  editor is open (if the other version changed meanwhile, its history restarts and a notice says so).
+- Assets: drop images, B-roll, music or LUTs anywhere in the editor (they upload into the project and appear
+  under Media > Assets); drop a file - or drag an asset from Media - onto a field (images, source, file, music
+  track) to use it there. The UI shows file names only, never server paths.
+- Resilience: each panel has its own error boundary; when the API is unreachable a "Reconnecting…" banner (or
+  screen, if a page could not load) retries with backoff and the editor saves pending edits once it is back.
 
 ## Mock mode
 Fixtures in `src/mock/fixtures/` are copies of a real project (`plan.json`, `cut.timeline.json`,

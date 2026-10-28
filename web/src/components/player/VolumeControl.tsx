@@ -1,6 +1,7 @@
 // Volume: icon (muted / low / high) that toggles mute, plus a custom slider revealed on hover or focus.
 // Drag or click to set, mouse wheel over it, arrow keys when focused; M toggles mute globally.
 import { useRef } from 'react';
+import { capturePointer } from '../../lib/pointer';
 import { Volume1, Volume2, VolumeX } from 'lucide-react';
 import { setVolume, toggleMute, usePlayerUi } from './playerUi';
 
@@ -41,7 +42,7 @@ export function VolumeControl() {
         title={`Volume ${pct}%`}
         onPointerDown={(e) => {
           dragging.current = true;
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          capturePointer(e.currentTarget as HTMLElement, e.pointerId);
           fromPointer(e.clientX);
         }}
         onPointerMove={(e) => dragging.current && fromPointer(e.clientX)}

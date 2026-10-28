@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { capturePointer } from '../lib/pointer';
 
 interface Props {
   axis: 'x' | 'y';
@@ -32,7 +33,7 @@ export function Resizer({ axis, value, min, max, invert, onChange }: Props) {
         onChange(Math.max(min, Math.min(max, value + d)));
       }}
       onPointerDown={(e) => {
-        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+        capturePointer(e.target as HTMLElement, e.pointerId);
         start.current = { p: axis === 'x' ? e.clientX : e.clientY, v: value };
         document.body.classList.add(axis === 'x' ? 'resizing-x' : 'resizing-y');
       }}

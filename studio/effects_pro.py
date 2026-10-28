@@ -157,9 +157,14 @@ def fx_refs(c, e):
         bg_src = c.img.copy() if 'bg' not in e.state else None
         F.shift(c, dy)
         top = ph * k - ph
-        if 'bg' not in e.state:   # the panel is the shot itself, blurred and darkened: reads as part of the scene
-            small = cv2.resize(bg_src, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
-            e.state['bg'] = np.clip(cv2.resize(cv2.GaussianBlur(small, (0, 0), 6), (W, H)) * 0.42, 0, 1)
+        if 'bg' not in e.state:
+            if e.o.get('panel', 'blur') == 'solid':   # brand panel: deep charcoal with a soft accent glow at the bottom edge
+                yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+                base = np.float32([18, 18, 22]) / 255; glow = np.float32(accent) / 255
+                e.state['bg'] = np.broadcast_to(base * (1 - 0.25 * yy) + glow * 0.10 * yy ** 3, (H, W, 3)).copy()
+            else:                                     # the shot itself, blurred and darkened: reads as part of the scene
+                small = cv2.resize(bg_src, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+                e.state['bg'] = np.clip(cv2.resize(cv2.GaussianBlur(small, (0, 0), 6), (W, H)) * 0.42, 0, 1)
         bg = e.state['bg'][:int(ph)]
         y0, y1 = int(max(0, top)), int(max(0, top + ph))
         if y1 > y0:

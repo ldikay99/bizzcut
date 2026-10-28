@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { capturePointer } from '../../lib/pointer';
 import { EmptyMedia } from '../../brand/Illustrations';
 import {
   Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, SplitSquareHorizontal,
@@ -155,7 +156,7 @@ function SplitDivider({ width }: { width: number }) {
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          capturePointer(e.currentTarget as HTMLElement, e.pointerId);
           drag.current = { x: e.clientX, v: split };
         }}
         onPointerMove={(e) => {

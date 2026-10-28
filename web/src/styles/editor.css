@@ -1330,3 +1330,181 @@
     transition: none;
   }
 }
+
+/* version switcher */
+.version-switch {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.vs-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  min-width: 0;
+}
+.vs-trigger:hover,
+.vs-trigger.open {
+  border-color: var(--fg-3);
+}
+.vs-pop {
+  left: 0;
+  right: auto;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  max-height: 70vh;
+  overflow: auto;
+}
+.vs-head {
+  padding: 6px 8px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10.5px;
+}
+.vs-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vs-item:hover:not(:disabled) {
+  background: var(--bg-4);
+}
+.vs-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.vs-item.current {
+  color: var(--accent);
+}
+.vs-check {
+  width: 14px;
+  display: inline-flex;
+  flex: none;
+}
+.vs-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vs-time {
+  flex: none;
+}
+.vs-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+.vs-rename {
+  padding: 4px 8px;
+}
+.vs-rename .input {
+  width: 100%;
+}
+.vs-note {
+  padding: 4px 8px 6px;
+}
+@media (max-width: 1240px) {
+  .vs-trigger {
+    max-width: 180px;
+  }
+}
+
+/* assets */
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.asset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  cursor: grab;
+  min-width: 0;
+}
+.asset:hover {
+  border-color: var(--fg-3);
+}
+.asset-art {
+  height: 64px;
+  border-radius: 5px;
+  background: var(--bg-3);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.asset-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.asset-name {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.asset-empty {
+  padding: 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 8px;
+  text-align: center;
+}
+.asset-drop {
+  position: relative;
+  border-radius: 6px;
+}
+.asset-drop.over,
+.asset-drop.busy {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 3px;
+}
+.asset-drop.over::after,
+.asset-drop.busy::after {
+  content: attr(data-drop-label);
+  position: absolute;
+  right: 4px;
+  top: -9px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--accent-fg);
+  pointer-events: none;
+}
+
+/* seven tabs (compact layout, inspector included) need more room for labels */
+@container side (max-width: 430px) {
+  .tabs.many .tab span {
+    display: none;
+  }
+  .tabs.many .tab {
+    min-width: 36px;
+    padding: 9px 2px;
+  }
+}
