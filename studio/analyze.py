@@ -399,7 +399,8 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
     if info['has_audio'] and not cache.ok('audio', sig, wav):
         timed('audio', lambda: extract_audio(video, wav), times); cache.mark('audio', sig)
     if dur > LONG and transcript != 'only': log(f'{video.name}: {hms(dur)} long - analysing...')
-    def progress(pct, msg): emit('progress', stage='analyze', done=round(pct, 1), total=100, msg=msg)
+    def progress(pct, msg):                       # 'only': the seconds of audio decoded are the whole progress
+        if transcript != 'only': emit('progress', stage='analyze', done=round(pct, 1), total=100, msg=msg)
 
     tkey = f'{sig}:{model}:{lang}'
     have_words = not info['has_audio'] or cache.ok('transcript', tkey, wd / 'transcript.json', wd / 'words.json')

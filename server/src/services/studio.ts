@@ -417,7 +417,7 @@ export class Studio {
           throw new Error(await this.writeFail(ref, 'analyze', raw));
         }
         await this.projects.notifyMedia(ref, 'media');
-        const cut = (await this.followCutLines(ref)) ?? (!(await statOrNull(path.join(ref.dir, FILES.cut))) ? this.startFirstCut(ref) : null);
+        const cut = (await this.followCutLines(ref, 'scan')) ?? (!(await statOrNull(path.join(ref.dir, FILES.cut))) ? this.startFirstCut(ref) : null);
         return { id: ref.id, cut: cut?.id ?? null };
       },
     });
@@ -483,7 +483,7 @@ export class Studio {
     if (!r.ok) throw new Error(r.error ?? 'transcription failed');
     ctx.progress({ stage: 'transcribe', msg: 'words done', done: undefined, total: undefined, fraction: 1 });
     const words = await this.pushTranscript(ref, true);
-    const cut = await this.followCutLines(ref).catch((err) => (ctx.log(`cut lines: ${(err as Error).message}`), null));
+    const cut = await this.followCutLines(ref, 'transcribe').catch((err) => (ctx.log(`cut lines: ${(err as Error).message}`), null));
     return { id: ref.id, words, language: r.result.language ?? null, cut: cut?.id ?? null };
   }
 
@@ -514,14 +514,14 @@ export class Studio {
    * transcribed. The edl is replaced only while it is still the first cut nobody touched - and the whole video stays
    * either way: the new pieces are only marked `suggested: "remove"`.
    */
-  private async followCutLines(ref: ProjectRef): Promise<JobInfo | null> {
+  private async followCutLines(ref: ProjectRef, by: 'scan' | 'transcribe'): Promise<JobInfo | null> {
     const firstFile = path.join(ref.dir, FILES.firstEdl);
     const [first, cur, analysis] = await Promise.all([readJson<Edl>(firstFile).catch(() => undefined), this.projects.readEdl(ref), this.projects.readAnalysis(ref)]);
     if (!first || !cur || !sameSegments(first.segments, cur.segments) || wordsPending(analysis)) return null;
     const segments = cutLines(analysis);
     if (sameSegments(segments, cur.segments)) return null;
     const rev = await fileRev(path.join(ref.dir, FILES.edl));
-    const edl = await this.projects.writeEdl(ref, { ...cur, segments }, rev, { source: 'transcribe', summary: 'cut lines from the words' });
+    const edl = await this.projects.writeEdl(ref, { ...cur, segments }, rev, { source: by, summary: by === 'scan' ? 'cut lines from the silences' : 'cut lines from the words' });
     await writeJsonAtomic(firstFile, edl);
     return this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
   }
