@@ -132,6 +132,8 @@ async function main() {
       console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)}s  ${st.s}`);
     }
     if (st?.done) break;
+    // a navigation that never happened (the tab is still blank): try again
+    if (!st && Date.now() - t0 > 20000 && (await evalv('location.href')) === 'about:blank') await send(ws, 'Page.navigate', { url: pageUrl }, sessionId);
     if (Date.now() - t0 > (Number(args.timeout ?? 1800) * 1000)) throw new Error('timed out');
   }
   const res = await evalv(`(() => { const p = window.__parity; return { results: p.results, gpu: p.gpu, bench: p.bench, error: p.error, keys: Object.keys(p.images) } })()`);
