@@ -116,3 +116,12 @@ describe('live ports: widgets and lists', () => {
   });
 });
 
+describe('live ports: toggles and tiers', () => {
+  it('apple-toggles: above (zoom + behind), below, ticks, colours', () => {
+    const a = run('apple-toggles', {}, 3);
+    expect(a.calls.some((c) => c.op === 'faceCam')).toBe(true);
+    expect(a.calls.filter((c) => c.op === 'place').length).toBe(1);
+    const b = run('apple-toggles', { pos: 'below', ticks: '0.2|0.5', color: '#FF000080', text: 'a|b|c|d' }, 3);
+    expect(b.calls.some((c) => c.op === 'faceCam')).toBe(false);
+  });
+});
