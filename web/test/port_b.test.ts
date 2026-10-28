@@ -115,4 +115,8 @@ describe('group B ports draw without throwing', () => {
     run('reel-frame', {}, 2.5);
     run('reel-frame', { text: '@studio' }, 0.5);
   });
+  it('uninstall', () => {
+    run('uninstall', {}, 2);
+    run('uninstall', { text: 'Deleting CapCut...' }, 4);
+  });
 });

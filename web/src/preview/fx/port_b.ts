@@ -445,3 +445,74 @@ register({
     C.comp(hdl, x0 + W * 0.03, y0 + ih - hdl.h - W * 0.04, k);
   },
 });
+
+// ---------- uninstall ----------
+const GLITCH = `uniform sampler2D u_src; uniform vec3 u_bands[12]; uniform int i_n; uniform float u_sh, u_f, u_q;
+vec3 at(vec2 p) {
+  float off = 0.0;
+  for (int j = 0; j < 12; j++) {
+    if (j >= i_n) break;
+    if (p.y >= u_bands[j].x && p.y < u_bands[j].x + u_bands[j].y) off += u_bands[j].z;
+  }
+  float x = p.x - off;
+  float W = u_eng.x;
+  vec2 uy = vec2(0.0, p.y / u_eng.y);
+  float r = texture(u_src, vec2(mod(x - u_sh, W) / W, uy.y)).r;
+  float g = texture(u_src, vec2(mod(x, W) / W, uy.y)).g;
+  float b = texture(u_src, vec2(mod(x + u_sh, W) / W, uy.y)).b;
+  return vec3(r, g, b);
+}
+void main() {
+  vec2 p = v_px;
+  if (u_f > 1.0) {
+    // INTER_AREA shrink by f + nearest upscale: one sample at each block centre
+    vec2 n = max(floor(u_eng / u_f), 1.0);
+    p = (floor(p * n / u_eng) + 0.5) * u_eng / n;
+  }
+  o = vec4(at(floor(p) + 0.5) * (1.0 - 0.6 * u_q), 1.0);
+}`;
+
+register({
+  name: 'uninstall',
+  // the glitch bands come from numpy's generator in the engine: same look, different bands
+  approx: true,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const p = clamp(C.lt / e.d);
+    const g = p ** 1.6;
+    const rnd = new PyRandom(Math.trunc(C.t * 30));
+    const sh = Math.trunc(g * W * 0.025);
+    const nb = Math.min(12, Math.trunc(2 + g * 10));
+    const bands = new Float32Array(12 * 3);
+    for (let j = 0; j < nb; j++) bands.set([Math.trunc(rnd.uniform(0, H)), Math.trunc(rnd.uniform(8, 60)), Math.trunc(rnd.uniform(-1, 1) * g * W * 0.08)], j * 3);
+    const q = p > 0.82 ? (p - 0.82) / 0.18 : 0;
+    const f = p > 0.82 ? 1 + Math.trunc(q * 40) : 1;
+    const prog = C.gl.fx('uninstall', GLITCH);
+    C.materialize();
+    const gl = C.gl.gl;
+    gl.useProgram(prog);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'u_bands'), bands);
+    C.filter(prog, { i_n: nb, u_sh: sh, u_f: f, u_q: q });
+    // the card: shadowed base once, progress and text redrawn only when they change
+    const bw = Math.trunc(W * 0.7);
+    const bh = Math.trunc(W * 0.2);
+    const base = once(st, 'base', `${W}`, () => shadowed(rrect(bw, bh, 22, [245, 245, 247, 240]), 16, 8, 120));
+    const pad = Math.trunc(16 * 2 + 8);
+    const ep = easeInout(p);
+    const pw = Math.round(bw * 0.88 * Math.max(0.03, ep));
+    const pct = Math.trunc(ep * 100);
+    const label = txt(e, 'text', 'Uninstalling...');
+    const card = once(st, 'card', `${W}:${pw}:${pct}:${label}`, () => {
+      const im = new RImg(base.w, base.h);
+      const d = im.g;
+      d.drawImage(base.c, 0, 0);
+      d.translate(pad, pad);
+      F('ui', bh * 0.18).draw(d, bw * 0.06, bh * 0.28, label, css([...INK, 255]), 'lm');
+      roundedRect(d, [bw * 0.06, bh * 0.56, bw * 0.94, bh * 0.7], 8, [215, 215, 220, 255]);
+      roundedRect(d, [bw * 0.06, bh * 0.56, bw * 0.06 + pw, bh * 0.7], 8, [0, 122, 255, 255]);
+      F('ui', bh * 0.13).draw(d, bw * 0.94, bh * 0.85, `${pct}%`, 'rgb(110,110,110)', 'rm');
+      return im;
+    });
+    C.place(card, W / 2, H * 0.16, 0.8 + 0.2 * easeBack(C.lt / 0.3), 0, clamp(C.lt / 0.1), false, false, true);
+  },
+});
