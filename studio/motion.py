@@ -689,6 +689,12 @@ def fx_callout(c, e):
     side = txt(e, 'label_side', 'auto'); side = ('right' if tx < W / 2 else 'left') if side == 'auto' else side
     lx = tx + (rx + W * 0.2) * (1 if side == 'right' else -1 if side == 'left' else 0)
     ly = ty - ry * (1.25 if side in ('left', 'right') else 1.8)
+    if label and txt(e, 'label_side', 'auto') == 'auto':                 # read first: the label never sits behind the person
+        if 'spot' not in e.state:                                         # decided once (estimated label size), so it doesn't jump
+            uu = W / 1080; ew, eh = len(label) * 30 * uu + 70 * uu, 92 * uu; off = rx + W * 0.2
+            e.state['spot'] = F.best_spot(c, ew, eh, [(lx, ly), (tx - off, ty - ry * 1.25), (tx + off, ty - ry * 1.25),
+                                                      (tx, ty - ry * 1.8 - eh), (tx, ty + ry * 1.6 + eh)])
+        lx, ly = e.state['spot']; side = 'right' if lx > tx + rx * 0.5 else 'left' if lx < tx - rx * 0.5 else side
     lx, ly = min(W * 0.84, max(W * 0.16, lx)), max(H * 0.06, ly)
     x0, y0 = int(min(tx - rx, lx - W * 0.16) - 40 * u), int(min(ty - ry, ly - 60 * u) - 40 * u)
     x1, y1 = int(max(tx + rx, lx + W * 0.16) + 40 * u), int(max(ty + ry, ly + 60 * u) + 40 * u)

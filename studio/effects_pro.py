@@ -27,6 +27,28 @@ effect, clamp, ease_out, ease_back, ease_inout = F.effect, F.clamp, F.ease_out, 
 F.PRO_CARD_FX = ('refs',)
 
 
+def best_spot(c, w, h, cands, margin=0.03):
+    """Pick the candidate centre (x, y) where a w x h element is least covered by the person (matte), keeps clear of
+    the face and stays inside the frame. Used for labels/stickers so small text never ends up behind someone."""
+    W, H = c.W, c.H; best, score = cands[0], 1e9    # keeps clear of the person, the face, the edges, captions and app UI
+    for x, y in cands:
+        x0, y0, x1, y1 = int(x - w / 2), int(y - h / 2), int(x + w / 2), int(y + h / 2)
+        out = max(0, -x0) + max(0, -y0) + max(0, x1 - W) + max(0, y1 - H)
+        cx0, cy0, cx1, cy1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
+        cover = float(c.m[cy0:cy1, cx0:cx1].mean()) if cx1 > cx0 and cy1 > cy0 else 1.0
+        dx, dy = (x - c.fx) / (c.fw * 1.2 + w / 2), (y - c.fy) / (c.fw * 1.6 + h / 2)
+        face = 1.0 if dx * dx + dy * dy < 1 else 0.0
+        edge = 1.0 if min(x0, y0, W - x1, H - y1) < margin * W else 0.0
+        band = max(0, min(y1, H * 0.86) - max(y0, H * 0.68)) / max(h, 1)       # caption band: keep it for subtitles
+        ui = max(0, min(y1, H * 0.06) - max(y0, 0)) / max(h, 1)                 # top strip: app UI
+        s = cover * 3 + face * 2 + out / max(w, h) * 4 + edge * 0.3 + band * 2.5 + ui * 1.5
+        if s < score: best, score = (x, y), s
+    return best
+
+
+F.best_spot = best_spot
+
+
 def _at(e):
     return float(e.o['at']) - e.start if 'at' in e.o else e.d / 2
 
@@ -334,3 +356,73 @@ def fx_cutaway(c, e):
         out = rs[y0:y0 + H, x0:x0 + W].astype(np.float32) / 255
     c.img = c.img * (1 - a) + out * a
     c.m = c.m * (1 - a)                                          # no person on screen during the cutaway
+
+
+# ---------- zoom transitions (zoom in / out / through, crash zoom, spin zoom) ----------
+def _zoomed(c, s, rot=0.0, blur=0.0, center=None):
+    """The frame scaled by s and rotated by rot degrees around the face (or the centre), with radial motion blur
+    (blur = extra scale spread across the samples). Updates the matte and face position like a camera move."""
+    W, H = c.W, c.H
+    cx, cy = center or ((c.fx, c.fy) if c.fw > W * 0.06 else (W / 2, H / 2))
+    n = 1 if blur < 0.01 else int(min(9, 3 + blur * 30))
+    acc = np.zeros_like(c.img)
+    for k in range(n):
+        sk = s * (1 + blur * k / max(1, n - 1)); rk = rot * (1 - 0.15 * k / max(1, n - 1))
+        M = cv2.getRotationMatrix2D((cx, cy), rk, sk)
+        acc += cv2.warpAffine(c.img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101)
+    M = cv2.getRotationMatrix2D((cx, cy), rot, s)
+    if s < 1:   # shrinking: the mirrored surround (continuous at the edge, so no seam line) fades into a soft blur
+        acc /= n; n = 1
+        msk = cv2.warpAffine(np.ones((H, W), np.float32), M, (W, H), flags=cv2.INTER_LINEAR)
+        k = int(W * 0.06) | 1; msk = cv2.GaussianBlur(msk, (k, k), 0)[..., None]
+        sm = cv2.resize(acc, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
+        sm = cv2.resize(cv2.GaussianBlur(sm, (0, 0), 4), (W, H), interpolation=cv2.INTER_LINEAR)
+        acc = acc * msk + sm * (1 - msk)
+    c.img = acc / n; c.m = cv2.warpAffine(c.m, M, (W, H), flags=cv2.INTER_LINEAR)
+    c.fx, c.fy = M[0, 0] * c.fx + M[0, 1] * c.fy + M[0, 2], M[1, 0] * c.fx + M[1, 1] * c.fy + M[1, 2]; c.fw *= s
+
+
+def _zphase(c, e):
+    """(progress 0..1 into the cut on each side, side): eased in before the cut, eased out after it."""
+    at = _at(e)
+    if c.lt < at: return ease_in(c.lt / max(at, 1e-3)), -1
+    return 1 - ease_out((c.lt - at) / max(e.d - at, 1e-3)), 1
+
+
+def ease_in(x): x = clamp(x); return x * x * x
+
+
+@effect('zoom-in', 'zoom transition: the shot rushes in, the next one lands from close up and settles')
+def fx_zoom_in(c, e):
+    p, side = _zphase(c, e); a = float(e.o.get('amount', 0.7))
+    if p > 0.005: _zoomed(c, 1 + a * p, 0, blur=0.12 * p * float(e.o.get('blur', 1.0)))
+
+
+@effect('zoom-out', 'zoom transition: the shot pulls away into the frame, the next one grows back to full size')
+def fx_zoom_out(c, e):
+    p, side = _zphase(c, e); a = float(e.o.get('amount', 0.45))
+    if p > 0.005: _zoomed(c, 1 / (1 + a * p), 0, blur=-0.06 * p * float(e.o.get('blur', 1.0)))
+
+
+@effect('zoom-through', 'zoom in / zoom out transition: punches into the shot, the next one arrives pulling back out')
+def fx_zoom_through(c, e):
+    p, side = _zphase(c, e); a = float(e.o.get('amount', 0.8))
+    if p <= 0.005: return
+    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.14 * p)                       # in ...
+    else: _zoomed(c, 1 / (1 + 0.45 * a * p), 0, blur=-0.07 * p)               # ... and out on the other side
+
+
+@effect('crash-zoom', 'crash zoom: a violent punch into the face on the last frames before the cut, the next shot snaps in')
+def fx_crash_zoom(c, e):
+    p, side = _zphase(c, e); a = float(e.o.get('amount', 1.0))
+    if p <= 0.005: return
+    if side < 0: _zoomed(c, 1 + a * p, 0, blur=0.18 * p)
+    else:
+        ov = math.sin(p * math.pi) * 0.06 * a                                     # small overshoot as it lands
+        _zoomed(c, 1 + 0.12 * a * p + ov, 0, blur=0.05 * p)
+
+
+@effect('spin-zoom', 'spin zoom transition: rotates and zooms through the cut with motion blur')
+def fx_spin_zoom(c, e):
+    p, side = _zphase(c, e); a = float(e.o.get('amount', 0.6)); ang = float(e.o.get('angle', 35))
+    if p > 0.005: _zoomed(c, 1 + a * p, -side * ang * p if side < 0 else ang * p, blur=0.12 * p)

@@ -137,11 +137,16 @@ def comp(c, layer, x, y, alpha=1.0, behind=False, guard=False):
         dst[:] = dst * (1 - a) + Lf[..., :3] * a; return
     a = cv2.multiply(np.ascontiguousarray(L[..., 3]), (alpha / 255.0) if u8 else float(alpha), dtype=cv2.CV_32F)
     m = c.m[y0:y1, x0:x1]
+    if behind or guard: total = float(a.sum())
     if behind: cv2.subtract(a, cv2.multiply(a, m, dtype=cv2.CV_32F), dst=a)
     elif guard:
         yy, xx = np.ogrid[y0:y1, x0:x1]
         e = ((xx - c.fx) / (c.fw * 0.95)) ** 2 + ((yy - c.fy) / (c.fw * 1.35)) ** 2
         a *= (1 - np.clip((1.2 - e) / 0.3, 0, 1) * m)
+    if (behind or guard) and total > 0 and (x1 - x0) * (y1 - y0) < 0.2 * c.W * c.H:
+        hidden = 1 - float(a.sum()) / total                    # a small element mostly hidden by the person = unreadable
+        if hidden > 0.4 and hasattr(c, 'warnings'):
+            c.warnings.append({'fx': getattr(c, 'cur_fx', '?'), 't': round(c.t, 2), 'hidden': round(hidden, 2), 'box': [x0, y0, x1, y1]})
     rgb = cv2.multiply(np.ascontiguousarray(L[..., :3]), 1 / 255.0, dtype=cv2.CV_32F) if u8 else np.ascontiguousarray(L[..., :3], np.float32)
     dst[:] = cv2.blendLinear(rgb, np.ascontiguousarray(dst), a, cv2.subtract(1.0, a))
 

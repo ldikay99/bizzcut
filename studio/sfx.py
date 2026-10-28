@@ -295,6 +295,12 @@ def events(plan):
         if n == 'whip':
             pan = (-0.7, 0.7) if e.get('dir', 'left') in ('left', 'up') else (0.7, -0.7)
             ev.append((at(e) - 0.42 * 0.6, 'whoosh', {'pan': pan}, -3))
+        elif n in ('zoom-in', 'zoom-through', 'spin-zoom'):                 # rush in: a whoosh that peaks on the cut
+            ev.append((at(e) - 0.3, 'whoosh', {'dur': 0.42, 'f0': 250, 'f1': 3200, 'pan': (-0.3, 0.3) if n == 'spin-zoom' else (0, 0)}, -4))
+        elif n == 'zoom-out':                                                 # pull away: a falling sweep
+            ev.append((at(e) - 0.25, 'sweep', {}, -6))
+        elif n == 'crash-zoom':                                               # punch: whoosh into an impact on the cut
+            ev += [(at(e) - 0.2, 'whoosh', {'dur': 0.25, 'f0': 400, 'f1': 4000, 'pan': (0, 0)}, -5), (at(e), 'impact', {}, -6)]
         elif n == 'zoom-blur':
             ev += [(at(e) - 0.3 * 0.4, 'swish', {'dur': 0.3, 'f0': 400, 'f1': 3500}, -5), (at(e), 'thump', {'dur': 0.35, 'f0': 120, 'f1': 60}, -12)]
         elif n == 'flash':

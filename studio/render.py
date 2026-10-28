@@ -124,7 +124,7 @@ class Scene:
         self.gs = (W // 4, H // 4)                           # guided-filter coefficient size (they are smooth; s=4 as in the paper)
         self.up_interp = cv2.INTER_LANCZOS4                  # upscaling small sources: Lanczos keeps them sharper (drafts use cubic)
         self.rgb = np.empty((H, W, 3), np.uint8); self.img = np.empty((H, W, 3), np.float32); self.m = np.empty((H, W), np.float32)
-        self.u8 = np.empty((H, W, 3), np.uint8); self.buf = MaskBuffers(W, H)
+        self.u8 = np.empty((H, W, 3), np.uint8); self.buf = MaskBuffers(W, H); self.warnings = []
 
     def frame(self, i):
         """(output-size rgb uint8, native rgb uint8). The output-size array is a reused buffer."""
@@ -155,7 +155,7 @@ class Scene:
         if matte: c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
         else: self.m.fill(0); c.m = self.m                       # only colour filters active: no matte needed
         fxn, fyn, fwn = self.trk['face'][ci]; c.fx, c.fy, c.fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
-        c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at
+        c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at; c.warnings = self.warnings
         return c
 
     def to_u8(self, img):
@@ -232,7 +232,7 @@ def apply_fx(c, fxs, t):
                     if f.o.get(k) != v: f.o[k] = v; changed = True
             if changed:                                         # drop drawings cached with the old values (keep open media)
                 for key in [k for k in f.state if k not in KEEP_STATE]: del f.state[key]
-        a = clip_opacity(f, c.lt)
+        a = clip_opacity(f, c.lt); c.cur_fx = f.o.get('id') or f.name
         if a <= 0.001: continue
         if a >= 0.999:
             F.EFFECTS[f.name][0](c, f); continue
@@ -271,7 +271,7 @@ def _job(args):
             f, _ = sc.frame(i)
             if f is None: break
             enc.stdin.write(memoryview(np.ascontiguousarray(f)))
-        enc.stdin.close(); enc.wait(); return kind, a, b, time.perf_counter() - t0
+        enc.stdin.close(); enc.wait(); return kind, a, b, time.perf_counter() - t0, []
     fxs = make_fxs(plan, fps, lambda: _thumbs(src)); t_setup0 = time.perf_counter()
     # warm up effects that began before this chunk (cached assets, freeze frames) on their own first frame
     for f in fxs:
@@ -283,7 +283,7 @@ def _job(args):
         for i in range(a, b):
             c = sc.ctx(i, fps); apply_fx(c, fxs, i / fps)
             if not cv2.imwrite(stills[i], cv2.cvtColor(sc.to_u8(c.img), cv2.COLOR_RGB2BGR)): raise IOError(f'could not write {stills[i]}')
-        return kind, a, b, time.perf_counter() - t0
+        return kind, a, b, time.perf_counter() - t0, sc.warnings
     enc = subprocess.Popen(encoder_cmd(W, H, fps, dst, encoder), stdin=subprocess.PIPE)
     t_first = None
     for i in range(a, b):
@@ -297,7 +297,7 @@ def _job(args):
         enc.stdin.write(memoryview(np.ascontiguousarray(rgb)))
     enc.stdin.close(); enc.wait()
     if os.environ.get('RS_DEBUG'): print(f'job {a}-{b}: init {t_setup0 - t0:.2f}s warm+seek {t_first - t_setup0:.2f}s frames {time.perf_counter() - t_first:.2f}s', flush=True)
-    return kind, a, b, time.perf_counter() - t0
+    return kind, a, b, time.perf_counter() - t0, sc.warnings
 
 
 def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
@@ -318,7 +318,19 @@ def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
     run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{seek:.6f}', '-i', src, '-an', '-vf', ','.join(vf) + f',format={pix}',
          '-r', f'{fps:.6g}', '-frames:v', str(b - a), *ENC_ARGS[encoder], '-pix_fmt', pix, '-color_range', 'tv',
          '-video_track_timescale', '30000', str(dst)])
-    return 'pass', a, b, time.perf_counter() - t0
+    return 'pass', a, b, time.perf_counter() - t0, []
+
+
+def summarize_warnings(ws, log=_log):
+    """One line per effect whose small elements ended up mostly hidden behind the person (unreadable)."""
+    out = {}
+    for w in ws:
+        o = out.setdefault(w['fx'], {'fx': w['fx'], 'from': w['t'], 'to': w['t'], 'max_hidden': 0.0, 'frames': 0})
+        o['from'] = min(o['from'], w['t']); o['to'] = max(o['to'], w['t']); o['max_hidden'] = max(o['max_hidden'], w['hidden']); o['frames'] += 1
+    for o in out.values():
+        log(f"  WARNING legibility: '{o['fx']}' is up to {o['max_hidden']:.0%} hidden behind the person at {o['from']:.2f}-{o['to']:.2f}s")
+        emit('warning', kind='legibility', **o)
+    return list(out.values())
 
 
 def plan_jobs(n, fps, plan, workers, shot=None):
@@ -436,10 +448,11 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
         idx = sorted({min(n - 1, int(round(float(s) * fps))) for s in stills})
         paths = {i: (dst if len(idx) == 1 else str(Path(dst).with_name(f'{Path(dst).stem}_{i / fps:.2f}.png'))) for i in idx}
         args = [('fx', video, i, i + 1, W, H, fps, plan, trk_path, None, encoder, paths, grade) for i in idx]
-        with ProcessPoolExecutor(min(workers, len(args))) as ex: list(ex.map(_job, args))
+        with ProcessPoolExecutor(min(workers, len(args))) as ex: res = list(ex.map(_job, args))
+        warns = summarize_warnings([w for r in res for w in r[4]], log)
         for i in idx: log('saved', paths[i])
         log(f'stills: {len(idx)} in {time.perf_counter() - T0:.1f}s')
-        emit('result', ok=True, stills=[paths[i] for i in idx], seconds=round(time.perf_counter() - T0, 2)); return [paths[i] for i in idx]
+        emit('result', ok=True, stills=[paths[i] for i in idx], seconds=round(time.perf_counter() - T0, 2), warnings=warns); return [paths[i] for i in idx]
     jobs, fx_frames = plan_jobs(n, fps, plan, workers, trk['shot'])
     tmp = Path(tempfile.mkdtemp(prefix='rs_render_', dir=workdir(video)))
     import atexit; atexit.register(shutil.rmtree, tmp, True)      # no scratch left behind, even if the render fails
@@ -451,12 +464,12 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     args = [(jobs[j][0], video, jobs[j][1], jobs[j][2], W, H, fps, plan, trk_path, str(tmp / f'{j:05d}.mp4'), encoder, None, grade) for j in todo]
     log(f'render: {n} frames ({fx_frames} with effects), {len(jobs)} chunks: {len(jobs) - len(todo)} cached, {len(todo)} to render on {workers} workers, {W}x{H}, {encoder}')
     emit('stage', stage='render', msg=f'{len(todo)} of {len(jobs)} chunks to render')
-    done = 0; busy = {'fx': 0.0, 'pass': 0.0}; nfr = {'fx': 0, 'pass': 0}
+    done = 0; busy = {'fx': 0.0, 'pass': 0.0}; nfr = {'fx': 0, 'pass': 0}; all_warn = []
     if args:
         with ProcessPoolExecutor(min(workers, len(args))) as ex:
             futs = {ex.submit(_job, a_): a_ for a_ in sorted(args, key=lambda x: -(x[3] - x[2]) * (5 if x[0] == 'fx' else 1))}
             for fu in as_completed(futs):
-                k_, a_, b_, dt_ = fu.result(); done += 1; busy[k_] += dt_; nfr[k_] += b_ - a_
+                k_, a_, b_, dt_, w_ = fu.result(); done += 1; busy[k_] += dt_; nfr[k_] += b_ - a_; all_warn += w_
                 j = jobs.index((k_, a_, b_)); os.replace(futs[fu][9], files[j])   # into the cache
                 emit('progress', stage='render', done=done, total=len(args))
                 if done % max(1, len(args) // 8) == 0 or done == len(args): log(f'  {done}/{len(args)} chunks  {time.perf_counter() - t1:.1f}s')
@@ -477,7 +490,8 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     shutil.rmtree(tmp, ignore_errors=True)
     secs = time.perf_counter() - T0
     log(f'done: {dst}  ({secs:.1f}s total, {secs / (n / fps):.2f}s per second of video)')
-    if emit_result: emit('result', ok=True, out=str(dst), seconds=round(secs, 2), cached_chunks=len(jobs) - len(todo), rendered_chunks=len(todo))
+    warns = summarize_warnings(all_warn, log)
+    if emit_result: emit('result', ok=True, out=str(dst), seconds=round(secs, 2), cached_chunks=len(jobs) - len(todo), rendered_chunks=len(todo), warnings=warns)
     return dst
 
 
