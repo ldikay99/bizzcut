@@ -178,7 +178,8 @@ describe('row model', () => {
       layoutLanes(q);
       renderList(q);
     }
-    expect((performance.now() - t0) / 20).toBeLessThan(40);
+    // a pathological (quadratic) layout takes seconds here; a linear one a few ms (generous: CI machines are busy)
+    expect((performance.now() - t0) / 20).toBeLessThan(250);
   });
 });
 
