@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { TopBar } from '../components/TopBar';
 import { LeftPanel } from '../components/left/LeftPanel';
 import { Player } from '../components/player/Player';
@@ -28,6 +28,9 @@ export default function Editor({ id }: { id: string }) {
   const { leftW, rightW, timelineH, set } = useUi();
   const vp = useViewportSize();
   const lay = computeLayout({ ...vp, leftW, rightW, timelineH });
+  const root = useRef<HTMLDivElement>(null);
+  // dragging a splitter only moves the CSS grid (no React render per pixel); the size is stored on release
+  const preview = (name: string) => (v: number) => root.current?.style.setProperty(name, `${v}px`);
 
   useEffect(() => {
     void loadProject(id, new URLSearchParams(location.search).get('version'));
@@ -78,6 +81,7 @@ export default function Editor({ id }: { id: string }) {
 
   return (
     <div
+      ref={root}
       className={`editor ${lay.compact ? 'compact' : ''}`}
       style={
         {
@@ -103,21 +107,21 @@ export default function Editor({ id }: { id: string }) {
       <ErrorBoundary name="Library">
         <LeftPanel withInspector={lay.compact} />
       </ErrorBoundary>
-      <Resizer axis="x" value={lay.leftW} min={lay.compact ? 260 : 220} max={lay.leftMax} onChange={(v) => set({ leftW: v })} />
+      <Resizer axis="x" value={lay.leftW} min={lay.compact ? 260 : 220} max={lay.leftMax} onPreview={preview('--left-w')} onChange={(v) => set({ leftW: v })} />
       <div className="editor-main">
         <ErrorBoundary name="Player">
           <Player />
         </ErrorBoundary>
         {!lay.compact && (
           <>
-            <Resizer axis="x" value={lay.rightW} min={260} max={lay.rightMax} invert onChange={(v) => set({ rightW: v })} />
+            <Resizer axis="x" value={lay.rightW} min={260} max={lay.rightMax} invert onPreview={preview('--right-w')} onChange={(v) => set({ rightW: v })} />
             <ErrorBoundary name="Inspector">
               <Inspector />
             </ErrorBoundary>
           </>
         )}
       </div>
-      <Resizer axis="y" value={lay.timelineH} min={160} max={lay.timelineMax} invert onChange={(v) => set({ timelineH: v })} />
+      <Resizer axis="y" value={lay.timelineH} min={160} max={lay.timelineMax} invert onPreview={preview('--tl-h')} onChange={(v) => set({ timelineH: v })} />
       <ErrorBoundary name="Timeline">
         <Timeline />
       </ErrorBoundary>

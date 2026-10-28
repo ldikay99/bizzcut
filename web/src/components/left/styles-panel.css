@@ -112,11 +112,8 @@
   align-items: flex-start;
   gap: 6px;
 }
-.styles-row {
+.styles-cell {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  display: grid;
 }
 
 .style-card {
@@ -322,4 +319,19 @@
 }
 .tab {
   position: relative;
+}
+
+/* effects the live preview does not draw yet */
+.style-export-only {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(14, 14, 17, 0.85);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
 }

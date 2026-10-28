@@ -68,6 +68,20 @@ describe('JobQueue', () => {
     expect(log.indexOf('end cut')).toBeLessThan(log.indexOf('start p1'));
   });
 
+  it("a player still replaces the player's earlier unfinished one; other stills are left alone", async () => {
+    const q = new JobQueue(new EventBus());
+    const log: string[] = [];
+    const agent = q.submit({ kind: 'still', project: 'p', key: 'a', run: body(80, log, 'agent') });
+    const s1 = q.submit({ kind: 'still', project: 'p', key: 'f1', supersede: 'player', run: body(300, log, 's1') });
+    await sleep(10);
+    // same frame after an edit: a fresh job, not the stale running one
+    const s2 = q.submit({ kind: 'still', project: 'p', key: 'f1', supersede: 'player', run: body(10, log, 's2') });
+    expect(s2.id).not.toBe(s1.id);
+    await q.wait(s2.id);
+    expect(q.get(s1.id)!.state).toBe('cancelled');
+    expect((await q.wait(agent.id)).state).toBe('done');
+  });
+
   it('cancels queued jobs and reports progress from engine events', async () => {
     const bus = new EventBus();
     const q = new JobQueue(bus);

@@ -796,7 +796,7 @@ export class Studio {
   }
 
   /** Queue a still job (its result has the url). */
-  async stillJob(id: string, t: number, width?: number): Promise<{ job: JobInfo; ref: ProjectRef; name: string; t: number }> {
+  async stillJob(id: string, t: number, width?: number, player = false): Promise<{ job: JobInfo; ref: ProjectRef; name: string; t: number }> {
     const ref = await this.projects.resolve(id);
     const cut = await this.requireCut(ref);
     const tl = await this.projects.readTimeline(ref);
@@ -807,6 +807,9 @@ export class Studio {
       kind: 'still',
       project: ref.id,
       key: name,
+      // the player asks for the frame it is parked on: a newer request (another frame, or the same one after an
+      // edit) replaces the older one instead of queueing behind it with a stale plan
+      ...(player ? { supersede: 'player' } : {}),
       run: async (ctx) => {
         const planFile = await this.writeRenderPlan(ref, ctx.job.id);
         const out = path.join(ref.dir, name);
@@ -824,8 +827,8 @@ export class Studio {
   }
 
   /** One still frame at edit time `t` (waits for it; a few seconds with cached tracking). */
-  async still(id: string, t: number, width?: number): Promise<{ url: string; file: string; t: number }> {
-    const { job, ref, name, t: tt } = await this.stillJob(id, t, width);
+  async still(id: string, t: number, width?: number, player = false): Promise<{ url: string; file: string; t: number }> {
+    const { job, ref, name, t: tt } = await this.stillJob(id, t, width, player);
     const done = await this.jobs.wait(job.id);
     if (done.state !== 'done') throw new HttpError(done.state === 'cancelled' ? 409 : 500, `still ${done.state}: ${done.error ?? ''}`);
     const file = path.join(ref.dir, name);
