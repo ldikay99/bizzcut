@@ -1,12 +1,12 @@
 // vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, countdown-flip.
 // Rasters (text, boxes, stamps) are built once per clip params in `st` and only placed per frame.
 import type { Fx } from '../anim';
-import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
@@ -255,6 +255,370 @@ register({
       part(tile(cur), h2, th - h2, h2, h);
     }
     C.quad(null, [tw * sc, 0, x0, 0, 4 * sc, y0 + (h2 - 2) * sc], { alpha: al, mode: 1, color: [0, 0, 0, 1] });
+  },
+});
+
+// ---------- cover-star ----------
+const YELLOW = [255, 214, 10] as const;
+
+/** random.choice on the Python Mersenne Twister (_randbelow via getrandbits) */
+function choice<T>(r: PyRandom, seq: readonly T[]): T {
+  const n = seq.length;
+  const k = Math.max(1, Math.ceil(Math.log2(n + 1)));
+  const bits = () => (r as unknown as { genrand(): number }).genrand() >>> (32 - k);
+  let v = bits();
+  while (v >= n) v = bits();
+  return seq[v];
+}
+
+/** fx.tracked: letter-spaced text */
+function tracked(s: string, size: number, kind: Parameters<typeof F>[0], fill: readonly number[], spacing: number): Img {
+  const f = F(kind, size);
+  const chars = [...s];
+  const w = chars.reduce((a, ch) => a + f.getlength(ch), 0) + spacing * Math.max(0, chars.length - 1);
+  const bb = f.getbbox('Ag');
+  const im = new RImg(Math.trunc(w) + 8, Math.trunc(bb[3] - bb[1] + size * 0.4));
+  let x = 4;
+  const c = css([fill[0], fill[1], fill[2], fill[3] ?? 255]);
+  for (const ch of chars) {
+    f.draw(im.g, x, -bb[1] + size * 0.2, ch, c, 'la');
+    x += f.getlength(ch) + spacing;
+  }
+  return im;
+}
+
+const POP_MIX = `
+uniform sampler2D u_src;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 p = clamp((vec3(l) + (s.rgb - l) * 1.35 - 0.5) * 1.12 + 0.5, 0.0, 1.0);
+  o = vec4(s.rgb * (1.0 - 0.6 * u_k) + p * 0.6 * u_k, s.a);
+}`;
+
+const THRESH = `
+uniform sampler2D u_src;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  o = vec4(clamp(s.rgb - 0.62, 0.0, 1.0), 1.0);
+}`;
+
+const EDITORIAL = `
+uniform sampler2D u_src;
+uniform sampler2D u_bloom;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 soft = (s.rgb * 0.82 + l * 0.18) * 0.9 + vec3(252.0, 238.0, 228.0) / 255.0 * 0.1;
+  vec3 b = texture(u_bloom, v_uv).rgb;
+  o = vec4(s.rgb * (1.0 - u_k) + clamp(soft + b * 0.55, 0.0, 1.0) * u_k, s.a);
+}`;
+
+function coverEditorial(C: Frame, e: Fx, st: Map<string, unknown>) {
+  const k = easeOut(C.lt / 0.35);
+  const al = fade(C, e);
+  const { W, H } = C;
+  if (k > 0) {
+    const gl = C.gl;
+    const src = C.materialize();
+    const thr = gl.target(C.rw, C.rh);
+    gl.bindTarget(thr);
+    gl.draw(gl.fx('cs-thresh', THRESH), { u_src: src.tex });
+    const bl = C.blurred(W * 0.012, 4, thr);
+    gl.release(thr);
+    C.filter(gl.fx('cs-editorial', EDITORIAL), { u_bloom: bl.tex, u_k: k });
+    C.release(bl);
+  }
+  const inkc = rgb(e.o.color, [26, 20, 22]);
+  const rose = rgb(e.o.accent, [168, 70, 94]);
+  const cream = [252, 244, 236] as const;
+  const title = txt(e, 'text', 'EFFECTS').toUpperCase();
+  const m = cached(st, 'm', () => {
+    let size = Math.trunc(H * 0.16);
+    while (size > 20 && F('didoneb', size).getlength(title) + size * 0.04 * title.length > W * 0.92) size = Math.trunc(size * 0.95);
+    return tracked(title, size, 'didoneb', inkc, size * 0.04);
+  });
+  const s = 1.05 - 0.05 * easeOut(C.lt / 0.5);
+  C.place(m, W / 2, H * 0.085 + m.h / 2, s, 0, al * k, true);
+  const iss = cached(st, 'i', () => tracked(txt(e, 'issue', 'THE ONE-CLIP ISSUE  ·  NO. 42  ·  OCTOBER 2026'), Math.trunc(W * 0.022), 'ui', inkc, W * 0.006));
+  C.place(iss, W / 2, H * 0.075, 1, 0, al * k, true);
+  const rule = cached(st, 'r', () => rrect(W * 0.86, Math.max(3, Math.trunc(W / 600)), 1, [inkc[0], inkc[1], inkc[2], (inkc as readonly number[])[3] ?? 255]));
+  C.place(rule, W / 2, H * 0.087 + m.h, 1, 0, al * k * 0.8, true);
+  const lines = txt(e, 'lines', 'One clip,|42 looks.|NO EDITOR  ·  NO APPS').split('|');
+  const styles: [Parameters<typeof F>[0], number, readonly number[]][] = [
+    ['didonei', 0.085, inkc],
+    ['didoneb', 0.105, rose],
+    ['ui', 0.03, inkc],
+  ];
+  let y = H * num(e, 'lines_y', 0.575);
+  lines.forEach((ln, j) => {
+    const [kind, sz, colr] = styles[Math.min(j, 2)];
+    const im = cached(st, `l:${j}`, () =>
+      kind === 'ui' ? tracked(ln, Math.trunc(W * sz), kind, colr, W * 0.006) : textImg(ln, W * sz, kind, colr, 0, [22, 22, 24], 0, [cream, W * 0.012]),
+    );
+    const kj = easeOut((C.lt - 0.2 - 0.1 * j) / 0.35);
+    C.comp(im, W * 0.05 - (1 - kj) * W * 0.03, y, al * kj);
+    y += im.h * (kind !== 'ui' ? 0.82 : 1.6);
+  });
+  const right = txt(e, 'right', 'the art of the|effortless edit').split('|');
+  y = H * num(e, 'right_y', 0.715);
+  right.forEach((ln, j) => {
+    const im = cached(st, `r:${j}`, () => textImg(ln, W * 0.058, 'didonei', inkc, 0, [22, 22, 24], 0, [cream, W * 0.01]));
+    const kj = easeOut((C.lt - 0.45 - 0.1 * j) / 0.35);
+    C.comp(im, W * 0.95 - im.w + (1 - kj) * W * 0.03, y, al * kj);
+    y += im.h * 0.78;
+  });
+}
+
+register({
+  name: 'cover-star',
+  draw(C, e, st) {
+    if (e.o.look === 'editorial') return coverEditorial(C, e, st);
+    const { W, H } = C;
+    const lt = C.lt;
+    const k = easeOut(lt / 0.35);
+    const al = clamp((e.d - lt) / 0.2);
+    if (k > 0) C.filter(C.gl.fx('cs-pop', POP_MIX), { u_k: k });
+    const title = txt(e, 'text', 'VIBE').toUpperCase();
+    const colr = rgb(e.o.color, [232, 36, 52]);
+    const mast = cached(st, 'm', () => fitText(title, W * 0.92, 'bold', 600, { fill: colr }));
+    const mastH = Math.min(mast.h, H * 0.24);
+    C.place(mast, W / 2, H * 0.035 + mastH / 2 - (1 - k) * mastH, mastH / mast.h, 0, al * k, true);
+    const iss = cached(st, 'i', () => textImg(txt(e, 'issue', 'THE CREATOR ISSUE  ·  2026'), W * 0.025, 'mono', [255, 255, 255], 0, [22, 22, 24], 3));
+    C.place(iss, W / 2, H * 0.03, 1, 0, al * k, true);
+    const lines = txt(e, 'lines', '22 effects|you can steal|no editor|needed').split('|');
+    let y = H * 0.5;
+    lines.forEach((ln, j) => {
+      const big = j === 0;
+      const im = cached(st, `l:${j}`, () => textImg(ln, W * (big ? 0.085 : 0.045), big ? 'serif' : 'bold', big ? YELLOW : [255, 255, 255], 0, [22, 22, 24], 5));
+      const kj = easeOut((lt - 0.15 - 0.08 * j) / 0.3);
+      C.comp(im, W * 0.05 - (1 - kj) * 60, y, al * kj, false, true);
+      y += im.h * 0.86;
+    });
+    const bc = cached(st, 'b', () => {
+      const rnd = new PyRandom(1);
+      const bw = Math.trunc(W * 0.16);
+      const bh = Math.trunc(W * 0.09);
+      const im = new RImg(bw, bh);
+      im.g.fillStyle = '#fff';
+      im.g.fillRect(0, 0, bw, bh);
+      im.g.fillStyle = '#000';
+      let x = 8;
+      while (x < bw - 8) {
+        const w = choice(rnd, [2, 2, 3, 5]);
+        const top = Math.max(1, Math.round(bh * 0.06));
+        const bot = Math.max(top, bh - Math.max(2, Math.round(bh * 0.19)));
+        im.g.fillRect(x, top, w, bot - top + 1);
+        x += w + choice(rnd, [2, 3, 4]);
+      }
+      return im;
+    });
+    C.comp(bc, W * 0.95 - bc.w, H * 0.93 - bc.h, al * k, false, true);
+  },
+});
+
+// ---------- red-collage ----------
+const RED = [238, 34, 34] as const;
+
+// black and white you, the room 0.62 darker, then fx.vignette(0.45 k)
+const COLLAGE = `
+uniform sampler2D u_src;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  float g = clamp((l - 0.5) * 1.25 + 0.5, 0.0, 1.0);
+  float m = matteAt(v_px);
+  float bw = g * m + g * 0.62 * (1.0 - m);
+  vec3 c = s.rgb * (1.0 - u_k) + vec3(bw) * u_k;
+  vec2 q = (v_px - u_eng * 0.5) / (u_eng * vec2(0.75, 0.7));
+  float d = clamp(dot(q, q), 0.0, 1.0);
+  o = vec4(c * (1.0 - 0.45 * u_k * d), s.a);
+}`;
+
+register({
+  name: 'red-collage',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const lt = C.lt;
+    const k = clamp(lt / 0.15);
+    if (k > 0) C.filter(C.gl.fx('red-collage', COLLAGE), { u_k: k }, true);
+    const red = rgb(e.o.color, [...RED] as [number, number, number]);
+    const al = fade(C, e);
+    const w = cached(st, 'w', () => fitText(txt(e, 'text', 'EDIT').toUpperCase(), W * 0.98, 'uib', 700, { fill: red, glow: [red, 34] }));
+    const s = 1.12 - 0.12 * easeOut(lt / 0.4);
+    C.place(w, W / 2, Math.max(w.h * 0.42, C.fy - C.fw * 1.05), s, 0, clamp(lt / 0.12) * al, true);
+    const lines = txt(e, 'lines', 'ONE CLIP.|22 EFFECTS.|ZERO APPS.').split('|');
+    const size = cached(st, 'sz', () => linesFit(lines, W * 0.8, 'uib', Math.trunc(W * 0.14)));
+    let y = Math.max(H * 0.5, C.fy + C.fw * 1.55);
+    lines.forEach((ln, j) => {
+      const im = cached(st, `l:${j}`, () => textImg(ln, size, 'uib', j === 1 ? red : [255, 255, 255], 0, [22, 22, 24], 8));
+      const kk = clamp((lt - 0.18 - 0.13 * j) / 0.16);
+      if (kk > 0) C.place(im, W * 0.05 + im.w / 2, y + im.h / 2, 1.4 - 0.4 * easeOut(kk), 0, kk * al, false, true);
+      y += size;
+    });
+    const tag = cached(st, 'tag', () => textImg(txt(e, 'tag', 'REC  ·  RED COLLAGE'), W * 0.027, 'mono', red));
+    const dot = cached(st, 'dot', () => {
+      const n = Math.trunc(tag.h * 0.4);
+      const im = new RImg(n, n);
+      ellipse(im.g, [0, 0, n - 1, n - 1], [red[0], red[1], red[2], (red as readonly number[])[3] ?? 255]);
+      return im;
+    });
+    const blink = Math.trunc(lt * 2.5) % 2 === 0 ? 1.0 : 0.35;
+    C.place(dot, W * 0.07, H * 0.93, 1, 0, al * k * blink, false, true);
+    C.place(tag, W * 0.07 + dot.w + tag.w / 2, H * 0.93, 1, 0, al * k, false, true);
+  },
+});
+
+// ---------- led-sign ----------
+// A dot-matrix sign: the letter grid is built once (11 rows a line) and drawn by one shader that also dims the room
+// around you. The glow (a gaussian of the dots) is summed analytically over the neighbouring cells; the flicker
+// phases come from another generator than numpy's, so the frame is marked approximate.
+const LED = `
+uniform sampler2D u_src;
+uniform sampler2D u_L;
+uniform vec4 u_box;      // x0, y0, cell, dot area
+uniform vec2 u_grid;     // cols, rows
+uniform vec3 u_face;
+uniform vec3 u_col;
+uniform float u_k, u_kc, u_sweep, u_lt;
+float bAt(int cx, int cy) {
+  cx = clamp(cx, 0, int(u_grid.x) - 1);
+  cy = clamp(cy, 0, int(u_grid.y) - 1);
+  vec4 t = texelFetch(u_L, ivec2(cx, cy), 0);
+  float lit = t.r * clamp((u_sweep - float(cx)) / 3.0, 0.0, 1.0);
+  float flick = 0.82 + 0.18 * sin(t.g * 50.0 + u_lt * 30.0);
+  return max(lit * flick, 0.09);
+}
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float m = matteAt(v_px);
+  vec2 q = vec2((v_px.x - u_face.x) / (u_eng.x * 0.6), (v_px.y - (u_face.y + u_eng.y * 0.25)) / (u_eng.y * 0.55));
+  float d = dot(q, q);
+  float bright = 1.0 - u_k * (0.84 - 0.3 * clamp(1.0 - d, 0.0, 1.0));
+  vec3 c = s.rgb * (bright * (1.0 - m) + m * (1.0 - 0.18 * u_k));
+  float cell = u_box.z;
+  vec2 p = v_px - u_box.xy;
+  vec2 size = u_grid * cell;
+  if (p.x >= 0.0 && p.y >= 0.0 && p.x < size.x && p.y < size.y) {
+    ivec2 ci = ivec2(floor(p / cell));
+    vec2 lp = p - vec2(ci) * cell;
+    float dt = clamp(cell * 0.36 - length(lp - cell * 0.5) + 0.5, 0.0, 1.0);
+    float pan = dt * bAt(ci.x, ci.y);
+    float sg = cell * 0.9;
+    float glow = 0.0;
+    for (int dy = -3; dy <= 3; dy++)
+      for (int dx = -3; dx <= 3; dx++) {
+        vec2 ctr = (vec2(ci + ivec2(dx, dy)) + 0.5) * cell;
+        vec2 r = p - ctr;
+        glow += bAt(ci.x + dx, ci.y + dy) * exp(-dot(r, r) / (2.0 * sg * sg));
+      }
+    glow *= u_box.w / (6.2831853 * sg * sg);
+    vec3 v = clamp(u_col * (pan + glow * 1.6), 0.0, 1.0);
+    c = clamp(c + v * u_kc * (1.0 - m), 0.0, 1.0);
+  }
+  o = vec4(c, s.a);
+}`;
+
+interface LedGrid {
+  im: Img;
+  cols: number;
+  rows: number;
+  cell: number;
+  area: number;
+}
+
+/** the letter grid of fx_led_sign's setup(): text at 40 px, cropped to its ink, box-resized to 11 rows, > 0.42 */
+function ledGrid(C: Frame, lines: string[]): LedGrid {
+  const mats: { w: number; h: number; v: Uint8Array }[] = [];
+  for (const s of lines) {
+    const f = F('uib', 40);
+    const w = Math.trunc(f.getlength(s)) + 8;
+    const im = new RImg(w, 56);
+    f.draw(im.g, 4, 2, s, '#fff', 'la');
+    const a = im.g.getImageData(0, 0, im.w, im.h).data;
+    let x0 = im.w;
+    let y0 = im.h;
+    let x1 = 0;
+    let y1 = 0;
+    for (let y = 0; y < im.h; y++)
+      for (let x = 0; x < im.w; x++)
+        if (a[(y * im.w + x) * 4 + 3]) {
+          x0 = Math.min(x0, x);
+          y0 = Math.min(y0, y);
+          x1 = Math.max(x1, x + 1);
+          y1 = Math.max(y1, y + 1);
+        }
+    if (x1 <= x0) [x0, y0, x1, y1] = [0, 0, w, 56];
+    const cw = x1 - x0;
+    const chh = y1 - y0;
+    const rows = 11;
+    const cols = Math.max(1, Math.round((cw / chh) * rows));
+    const v = new Uint8Array(rows * cols);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const ya = y0 + Math.floor((r * chh) / rows);
+        const yb = Math.max(ya + 1, y0 + Math.floor(((r + 1) * chh) / rows));
+        const xa = x0 + Math.floor((c * cw) / cols);
+        const xb = Math.max(xa + 1, x0 + Math.floor(((c + 1) * cw) / cols));
+        let sum = 0;
+        for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) sum += a[(y * im.w + x) * 4 + 3];
+        v[r * cols + c] = sum / ((yb - ya) * (xb - xa) * 255) > 0.42 ? 1 : 0;
+      }
+    mats.push({ w: cols, h: rows, v });
+  }
+  const cols = Math.max(...mats.map((m) => m.w)) + 2;
+  const rows = mats.length * 12 - 1;
+  const cell = Math.trunc(Math.min((C.W * 0.96) / cols, (C.H * 0.3) / (mats.length * 12)));
+  const im = new RImg(cols, rows);
+  const d = im.g.createImageData(cols, rows);
+  const rnd = new PyRandom(3);
+  mats.forEach((m, i) => {
+    const o = Math.trunc((cols - m.w) / 2);
+    for (let r = 0; r < m.h; r++) for (let c = 0; c < m.w; c++) d.data[((i * 12 + r) * cols + o + c) * 4] = m.v[r * m.w + c] * 255;
+  });
+  for (let q = 0; q < rows * cols; q++) {
+    d.data[q * 4 + 1] = Math.trunc(rnd.random() * 255);
+    d.data[q * 4 + 3] = 255;
+  }
+  im.g.putImageData(d, 0, 0);
+  let area = 0;
+  for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) area += clamp(cell * 0.36 - Math.hypot(x - cell / 2 + 0.5, y - cell / 2 + 0.5) + 0.5);
+  return { im, cols, rows, cell, area };
+}
+
+register({
+  name: 'led-sign',
+  approx: true,
+  draw(C, e, st) {
+    const lt = C.lt;
+    const k = clamp(lt / 0.2) * clamp((e.d - lt) / 0.2);
+    C.faceCam(1 + (num(e, 'push', 1.08) - 1) * easeInout(lt / e.d), 0.42);
+    const lines = txt(e, 'text', 'STUDIO').toUpperCase().split('|');
+    const colr = rgb(e.o.color, [255, 146, 48]);
+    const g = cached(st, 'm', () => ledGrid(C, lines));
+    const sweep = clamp((lt - 0.15) / 0.75) * (g.cols + 4);
+    const pw = g.cols * g.cell;
+    const ph = g.rows * g.cell;
+    const x0 = Math.trunc(C.W / 2 - pw / 2);
+    const y0 = Math.trunc(Math.max(C.H * 0.03, C.fy - C.fw * 0.75 - ph));
+    const tex = C.S.texOf(g.im);
+    C.filter(
+      C.gl.fx('led-sign', LED),
+      {
+        u_L: tex.tex,
+        u_box: [x0, y0, g.cell, g.area],
+        u_grid: [g.cols, g.rows],
+        u_col: [colr[0] / 255, colr[1] / 255, colr[2] / 255],
+        u_k: k,
+        u_kc: k * (((colr as readonly number[])[3] ?? 255) / 255),
+        u_sweep: sweep,
+        u_lt: lt,
+      },
+      true,
+    );
   },
 });
 
