@@ -6,7 +6,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { Studio } from '../services/studio.js';
 import { listPieces, trimEdit, type TrimRequest } from '../services/trim.js';
-import type { HttpError, JobInfo } from '../types.js';
+import type { JobInfo } from '../types.js';
 
 export const TRIM_TOOL_NAMES = ['list_pieces', 'split_at', 'delete_range', 'ripple_delete_pieces', 'trim_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'];
 
@@ -14,19 +14,9 @@ type Extra = { signal: AbortSignal };
 
 const json = (value: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }] });
 
-const safe =
-  <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
-  async (args: A, extra: unknown): Promise<CallToolResult> => {
-    try {
-      return await fn(args, extra as Extra);
-    } catch (err) {
-      const e = err as HttpError;
-      const listed = Array.isArray((e?.details as { errors?: unknown } | undefined)?.errors);
-      const details = e?.details && !listed ? `\n${JSON.stringify(e.details, null, 1)}` : '';
-      const conflict = e?.body?.conflict ? `\n${JSON.stringify({ conflict: true, base_rev: e.body.base_rev, rev: e.body.rev })}` : '';
-      return { isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}${conflict}` }] };
-    }
-  };
+/** The project-scoped tool wrapper of createMcpServer: refuses a project outside the session's scope and turns
+ *  service errors into tool errors the model can read and fix. */
+export type ScopedSafe = <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
 
 const TIME = 'seconds in EDIT time (the cut video)';
 const projectId = z.string().describe('project id from list_projects / open_project');
@@ -51,7 +41,7 @@ async function finish(studio: Studio, r: Awaited<ReturnType<typeof trimEdit>>, d
   return json({ ...r, job: job ? { jobId: job.id, kind: job.kind, state: job.state, progress: job.progress, error: job.error } : null });
 }
 
-export function registerTrimTools(server: McpServer, studio: Studio): void {
+export function registerTrimTools(server: McpServer, studio: Studio, safe: ScopedSafe): void {
   const run = (op: TrimRequest['op']) =>
     safe(async (args: Record<string, unknown>, extra) => {
       const { id, wait: w, ...rest } = args as { id: string; wait?: boolean } & Record<string, unknown>;

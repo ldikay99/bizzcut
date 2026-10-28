@@ -9,6 +9,7 @@ import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, ti
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
+import { assertJobInScope, jobsInScope, OWNER_ACTOR } from '../services/scope.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
@@ -803,7 +804,8 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       query: obj({ project: { type: 'string' }, active: { type: 'string', description: '1 = only queued/running' } }),
       responses: { 200: { type: 'array', items: S.job } },
     },
-    (req) => studio.jobs.list({ project: Q(req).project, active: Q(req).active === '1' }),
+    // the REST API is the owner's (editor, CLI); a tenant-aware server swaps in the request's actor here
+    (req) => jobsInScope(OWNER_ACTOR, studio.jobs.list({ project: Q(req).project, active: Q(req).active === '1' })),
   );
   def(
     {
@@ -820,6 +822,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       const id = P(req).jobId!;
       const wait = Math.min(600, Number(Q(req).wait ?? 0));
       const j = studio.job(id);
+      assertJobInScope(OWNER_ACTOR, j);
       if (wait > 0 && j.state !== 'done' && j.state !== 'error') {
         await Promise.race([studio.jobs.wait(id), new Promise((r) => setTimeout(r, wait * 1000))]);
       }
@@ -835,7 +838,10 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       operationId: 'cancelJob',
       params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
     },
-    (req) => studio.cancelJob(P(req).jobId!),
+    (req) => {
+      assertJobInScope(OWNER_ACTOR, studio.job(P(req).jobId!));
+      return studio.cancelJob(P(req).jobId!);
+    },
   );
   def(
     {
@@ -846,7 +852,10 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       operationId: 'cancelJobPost',
       params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
     },
-    (req) => studio.cancelJob(P(req).jobId!),
+    (req) => {
+      assertJobInScope(OWNER_ACTOR, studio.job(P(req).jobId!));
+      return studio.cancelJob(P(req).jobId!);
+    },
   );
 
   // ---------- media ----------

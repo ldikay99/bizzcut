@@ -10,6 +10,10 @@ import { TOOL_NAMES } from '../src/mcp/server.js';
 import { TRIM_TOOL_NAMES } from '../src/mcp/trimTools.js';
 import { layoutEdl, removeRanges } from '../src/services/trim.js';
 import { session, type Call } from './ai-helpers.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { createMcpServer } from '../src/mcp/server.js';
+import { mcpActor } from '../src/services/scope.js';
 
 // four pieces, as TIMELINE in ai-helpers: edit 0-3.2 | 3.2-6.8 | 6.8-9.5 | 9.5-12 (source 12.9 s long)
 const EDL = { segments: [{ start: 0, end: 3.2 }, { start: 3.6, end: 7.2 }, { start: 7.5, end: 10.2 }, { start: 10.4, end: 12.9 }], fps: 30, audio: 'voice' };
@@ -48,6 +52,21 @@ afterEach(async () => {
 });
 
 describe('trim tools', () => {
+  it('only reach the projects of the session (project-scoped like every tool)', async () => {
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createMcpServer(s.studio, mcpActor({ projects: new Set(['other-00000000']) })).connect(a);
+    const client = new Client({ name: 'scoped', version: '1' });
+    await client.connect(b);
+    const before = await files();
+    for (const [name, args] of [['list_pieces', {}], ['ripple_delete_pieces', { pieces: [1] }], ['split_at', { t: 1 }], ['cut_silences', { mode: 'apply' }]] as const) {
+      const r = (await client.callTool({ name, arguments: { id, ...args } })) as { isError?: boolean; content: { text?: string }[] };
+      expect(r.isError, name).toBe(true);
+      expect(r.content[0]?.text, name).toMatch(/not found/);
+    }
+    expect(await files()).toEqual(before);
+    await client.close();
+  });
+
   it('are registered over MCP', async () => {
     const { tools } = await s.client.listTools();
     for (const n of TRIM_TOOL_NAMES) {
