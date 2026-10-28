@@ -355,6 +355,24 @@ Any AI or program must be able to do everything a person can do in the editor.
 - Server-side undo/redo for API/MCP clients: `POST /api/projects/:id/undo|redo` walk the revision history
   (the web editor keeps its own fast in-memory stack and saves revisions).
 
+### MCP security model
+MCP tools change only the edit of a project (clips and params, cut, audio and music, words, versions, its assets,
+its renders and exports), never an original video, another project, the app, accounts, settings outside the
+project or arbitrary server files (`server/src/services/scope.ts`, `netguard.ts`; details in docs/AI.md):
+- every session runs as an `Actor` {kind, owner, projects: "*" | ids, admin, strictMedia}: single owner today, a
+  tenant resolver plugs in later. Scope: `REEL_MCP_PROJECTS`, project-bound `REEL_MCP_TOKENS="<token>=ids;..."`
+  (MCP-only tokens), narrowed by `X-Reel-Project` / `reel mcp --project`. Out of scope = not found.
+- projects, resources, jobs (`job_status`, `cancel_job`) and trash entries outside the scope are invisible;
+- `open_project`: a project id or a video inside the media roots / uploads (real path, no `..` or link escapes);
+- `delete_project`: only the `.studio` folder to the trash (restorable); never the source, finals or exports;
+- `set_plan` validated like `edit_clips`; media values in plan / settings / edl only `@t`, project files, the
+  project's own source, the bundled `library/`; existing references of the plan stay valid;
+- `add_asset` copies into `assets/`: base64 <= 40 MB; server paths only inside the media roots / uploads /
+  project; urls only public http(s) (resolved addresses checked and pinned, redirects re-checked, 500 MB, media
+  content type, 60 s);
+- outputs only inside the project, next to it (finals) or in its `exports/`, never over a project's original video.
+The editor, REST and CLI are the owner (`OWNER_ACTOR`); the add_asset limits and the output guard apply to them too.
+
 ## 5. Export
 `POST /api/projects/:id/export {preset | options}` -> job -> file in `<source folder>/exports/`.
 Presets (`GET /api/export/presets`): `reels-1080` (9:16 1080x1920 H.264 high, AAC 256k, -10 LUFS),

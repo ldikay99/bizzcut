@@ -4,6 +4,7 @@ import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
 import { loadConfig } from '../config.js';
 import { Studio } from '../services/studio.js';
 import { createMcpServer } from './server.js';
+import { mcpActorFor } from '../services/scope.js';
 
 const log = (msg: string) => process.stderr.write(`[reel mcp] ${msg}\n`);
 
@@ -12,15 +13,16 @@ const log = (msg: string) => process.stderr.write(`[reel mcp] ${msg}\n`);
  * its job queue and edits reach open editors instantly. Without a server the service layer runs in this process
  * (file edits still reach editors that start later, and the server's file watcher when it starts).
  */
-export async function runStdio(opts: { url: string; token?: string; standalone?: boolean }): Promise<void> {
+export async function runStdio(opts: { url: string; token?: string; standalone?: boolean; project?: string }): Promise<void> {
   if (!opts.standalone && (await reachable(opts.url, opts.token))) {
     log(`bridging to ${opts.url}/mcp`);
-    return bridge(opts.url, opts.token);
+    return bridge(opts.url, opts.token, opts.project);
   }
   log(opts.standalone ? 'serving tools in this process' : 'no server running; serving tools in this process');
   const studio = new Studio(loadConfig());
   await studio.projects.scan();
-  const server = createMcpServer(studio);
+  // the same scope as over HTTP: REEL_MCP_PROJECTS, narrowed by --project
+  const server = createMcpServer(studio, mcpActorFor(studio.cfg, { header: opts.project ?? null }));
   const transport = new StdioServerTransport();
   transport.onclose = () => {
     void studio.close();
@@ -37,10 +39,11 @@ async function reachable(url: string, token?: string): Promise<boolean> {
   }
 }
 
-async function bridge(url: string, token?: string): Promise<void> {
+async function bridge(url: string, token?: string, project?: string): Promise<void> {
   const stdio = new StdioServerTransport();
+  const headers: Record<string, string> = { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(project ? { 'x-reel-project': project } : {}) };
   const http = new StreamableHTTPClientTransport(new URL(`${url}/mcp`), {
-    requestInit: token ? { headers: { authorization: `Bearer ${token}` } } : undefined,
+    requestInit: Object.keys(headers).length ? { headers } : undefined,
   });
   let closing = false;
   const shutdown = async () => {

@@ -8,6 +8,7 @@ import { VERSION } from '../services/studio.js';
 import { HttpError } from '../types.js';
 import { registerMcpHttp } from '../mcp/http.js';
 import { isInside, statOrNull } from '../util/fsx.js';
+import { bearerOf, matchToken } from '../services/scope.js';
 import { sendFile } from './media.js';
 import { buildOpenApi, collectRoutes } from './openapi.js';
 import { registerRoutes } from './routes.js';
@@ -53,11 +54,19 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
   });
 
   // optional bearer token for REST, media, WebSocket and MCP (the editor's static files stay public)
+  const mcpTokens = studio.cfg.mcpTokens ?? new Map<string, string>();
   app.addHook('onRequest', async (req, reply) => {
-    if (!token) return;
+    if (!token && !mcpTokens.size) return;
     const url = req.url.split('?')[0]!;
     const guarded = url.startsWith('/api') || url.startsWith('/mcp') || url.startsWith('/media');
     if (!guarded) return;
+    // a project-bound MCP token (REEL_MCP_TOKENS) opens /mcp and nothing else: no REST, no media, no events
+    if (mcpTokens.size && matchToken(bearerOf(req), mcpTokens.keys())) {
+      if (url === '/mcp') return;
+      if (url === '/api/health') return reply.send({ ok: true, version: VERSION, auth: 'mcp' });
+      return reply.code(403).send({ error: 'this token only opens the MCP endpoint (/mcp)' });
+    }
+    if (!token) return;
     if (url === '/api/health') {
       // liveness only without the token
       if (!tokenOk(req, token)) return reply.send({ ok: true, version: VERSION, auth: 'required' });

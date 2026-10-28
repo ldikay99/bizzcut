@@ -21,6 +21,7 @@ import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
 import { listAssets, Uploads } from './uploads.js';
+import { assertSafeOutput } from './scope.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -953,9 +954,12 @@ export class Studio {
   private async renderFinal(ref: ProjectRef, ctx: JobContext) {
     const cut = await this.requireCut(ref);
     const version = (await this.projects.versions(ref)).active;
-    const planFile = await this.writeRenderPlan(ref, ctx.job.id);
     const out = finalPathFor(ref, version);
     const tmp = out.replace(/\.mp4$/i, '.rendering.mp4');
+    // never over an original video (a source named like a final, a link to one)
+    assertSafeOutput(this, ref, out);
+    assertSafeOutput(this, ref, tmp);
+    const planFile = await this.writeRenderPlan(ref, ctx.job.id);
     try {
       ctx.progress({ stage: 'render', msg: `rendering the final video of version ${version}` });
       const r = await this.engine.run('render', [cut, planFile, tmp], { onEvent: ctx.engineEvent, signal: ctx.signal });
@@ -1029,7 +1033,9 @@ export class Studio {
         const dir = exportsDir(ref);
         await fs.mkdir(dir, { recursive: true });
         const version = (await this.projects.versions(ref)).active;
-        const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${version.toUpperCase()}_${tag}.${ext}`);
+        const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${version.toUpperCase()}_${tag}.${/^[a-z0-9]{1,5}$/i.test(ext) ? ext : 'mp4'}`);
+        assertSafeOutput(this, ref, out);
+        assertSafeOutput(this, ref, out.replace(/(\.\w+)$/, '.part$1'));
         const cut = await this.requireCut(ref);
         const planFile = await this.writeRenderPlan(ref, ctx.job.id);
         try {

@@ -23,7 +23,8 @@ applies to the active version.
 - Params are strings or numbers; booleans "1" / "0"; multi-line text and lists use "|" ("Line one|Line two").
 - Colours "#RRGGBB" or "#RRGGBBAA" (alpha: 80 = half, FF = opaque); rgba(r,g,b,0.5) also works.
 - Media params (images, source, file): items separated by "|": "@12.4" = this video's frame at 12.4 s (live cards
-  play from there), "C:/clips/b.mp4@3" = another clip from 3 s, an image path or a folder. Upload with add_asset first.
+  play from there), "<asset path>@3" = a clip of the project from 3 s, an image or a folder of the project's assets.
+  Media must be in the project: add_asset copies a file in first (paths outside the project, urls and ".." are refused).
 - Position: x / y are fractions of the frame (0,0 top-left, 1,1 bottom-right). text and counter: pos=custom + x/y;
   sticker: anchor=custom + x/y; callout: target=point + x/y; captions: y; face-anchored graphics: layer_x / layer_y
   (fractions, + = right/down) and layer_scale. plan.framing {zoom, x, y} (set_settings) reframes the base video.
