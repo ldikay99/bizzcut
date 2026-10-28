@@ -190,6 +190,9 @@ export interface ProjectSummary {
   name: string;
   source?: string;
   duration?: number;
+  /** frame size of the source (from the analysis) */
+  width?: number | null;
+  height?: number | null;
   updated?: string | number;
   hasCut?: boolean;
   versions?: Omit<VersionList, 'writable'> | null;
@@ -349,6 +352,8 @@ export interface VersionItem {
   finalUrl?: string | null;
   /** thumbnail: URL or a project-relative file (versions/a.jpg) */
   thumb?: string | null;
+  /** strip of frames side by side (hover preview on the dashboard), from the final render else the cut */
+  sheet?: string | null;
 }
 
 export interface VersionList {

@@ -142,6 +142,7 @@ export function asVersionList(x: unknown, writable: boolean): VersionList | null
     final: (v.final as string | null) ?? null,
     finalUrl: ((v.finalUrl ?? v.final_url) as string | null) ?? null,
     thumb: ((v.thumbUrl ?? v.thumb_url ?? v.thumb) as string | null) ?? null,
+    sheet: ((v.sheetUrl ?? v.sheet_url) as string | null) ?? null,
   }));
   return { active: String(o.active ?? items[0].id), items, writable };
 }
