@@ -1,7 +1,7 @@
 // group F of the live ports: place-in-grid (you shrink into the centre tile of a 3x3 reel grid on frosted glass),
 // liquid-glass-graph look=bento (a glass dashboard).
 import type { Fx } from '../anim';
-import { clamp, easeBack, easeInout, easeOut, rgb, txt } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { EFFECTS, register } from '../frame';
@@ -9,6 +9,7 @@ import type { Img, RGBA } from '../raster';
 import { Img as RImg, blurImg, ellipse, line, polygon, roundedRect, rrect, shadowed } from '../raster';
 import { KINDS, cardsDrawable, gradePixels, sources } from './port_d';
 import { cacheGet, liquidGlass, numParts } from './port_e';
+import { faceChip } from './social';
 
 // ---------- fx.views_icon: the Instagram 'views' eye (an arc above a teardrop), white on transparent ----------
 type Seg = [number, number, number, number, number, number];
@@ -342,3 +343,224 @@ if (lgg) {
   const base = lgg.draw.bind(lgg);
   register({ ...lgg, draw: (C, e, st) => (e.o.look === 'bento' ? bento(C, e, st) : base(C, e, st)) });
 }
+
+// ---------- glass-widgets (fx.glass_widgets_v2): liquid glass widgets float around your head, an Edited-by pill ----------
+const GRADE_KIND: Record<string, number> = { moody: 0, bw: 1, warm: 2, cool: 3, pop: 4 };
+const GRADE = `
+uniform sampler2D u_src;
+uniform float u_k;
+uniform int i_kind;
+vec3 grade(vec3 c) {
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  if (i_kind == 1) return vec3(clamp((l - 0.5) * 1.25 + 0.5, 0.0, 1.0));
+  if (i_kind == 2) return clamp(c * vec3(1.08, 1.0, 0.86) + 0.02, 0.0, 1.0);
+  if (i_kind == 3) return clamp(c * vec3(0.9, 1.0, 1.1), 0.0, 1.0);
+  if (i_kind == 4) { vec3 p = l + (c - l) * 1.35; return clamp((p - 0.5) * 1.12 + 0.5, 0.0, 1.0); }
+  vec3 m = l + (c - l) * 0.6;
+  m = pow(clamp(m, 0.0, 1.0), vec3(1.3)) * 0.88;
+  m = m + (1.0 - l) * vec3(-0.03, 0.035, 0.065) + l * vec3(0.05, 0.015, -0.04);
+  return clamp((m - 0.42) * 1.12 + 0.42, 0.0, 1.0);
+}
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  o = vec4(s.rgb * (1.0 - u_k) + grade(s.rgb) * u_k, s.a);
+}`;
+
+/** c.img = c.img * (1 - k) + grade(c.img, kind) * k */
+function gradeMix(C: Frame, kind: string, k: number) {
+  if (kind === 'none' || k <= 0.002) return;
+  C.filter(C.gl.fx('pf-grade', GRADE), { u_k: k, i_kind: GRADE_KIND[kind] ?? 2 });
+}
+
+const W255 = (a: number) => `rgba(255,255,255,${(a / 255).toFixed(4)})`;
+type Draw = (d: OffscreenCanvasRenderingContext2D, w: number, h: number) => void;
+
+function widgetsV2(C: Frame, e: Fx, st: State) {
+  const W = C.W;
+  const H = C.H;
+  const u = W / 1080;
+  const lt = C.lt;
+  gradeMix(C, txt(e, 'grade', 'warm'), 0.6 * clamp(lt / 0.3));
+  const al = clamp((e.d - lt) / 0.2);
+  const gd = num(e, 'dark', 0.22);
+  const bob = (i: number) => 6 * u * Math.sin(2 * Math.PI * (lt * 0.55 + i * 0.17));
+  // glass panel + its contents (cached per sig), popped in at 0.07 i, behind you unless front
+  const show = (i: number, w: number, h: number, x: number, y: number, r: number, sig: string, draw: Draw, o: { front?: boolean; amt?: number; tint?: readonly number[]; dark?: number } = {}) => {
+    const t0 = 0.07 * i;
+    if (lt < t0) return;
+    const sc = 0.6 + 0.4 * pop(lt, t0, 0.32);
+    const fa = al * clamp((lt - t0) / 0.08);
+    if (fa <= 0) return;
+    const iw = Math.trunc(w);
+    const ih = Math.trunc(h);
+    const yy = y + bob(i);
+    if (o.front) {
+      const sh = cacheGet(st, `ws${i}`, `${iw}|${ih}`, () => tileShadow(iw, ih, Math.trunc(r), 14, 6));
+      C.place(sh, x, yy + 3 * sc, sc, 0, fa, false, true);
+    }
+    liquidGlass(C, iw * sc, ih * sc, r * sc, x, yy, { amt: o.amt ?? 0.14, dark: o.dark ?? gd, tint: o.tint, fade: fa, behind: !o.front });
+    const im = cacheGet(st, `wt${i}`, `${iw}|${ih}|${sig}`, () => {
+      const t = new RImg(iw, ih);
+      draw(t.g, iw, ih);
+      return t;
+    });
+    C.place(im, x, yy, sc, 0, fa, !o.front, !!o.front);
+  };
+  // 1 - stat tile
+  const S = 300 * u;
+  const ax = 50 * u + S / 2;
+  const ay = 118 * u + S / 2;
+  const title = txt(e, 'title', 'Studio');
+  const big = txt(e, 'text', '38');
+  const sub = txt(e, 'sub', 'effects|one clip');
+  show(0, S, S, ax, ay, S * 0.2, `${title}|${big}|${sub}`, (d) => {
+    ellipse(d, [S * 0.1, S * 0.115, S * 0.16, S * 0.175], [217, 119, 87, 255]);
+    F('uim', S * 0.085).draw(d, S * 0.2, S * 0.145, title, W255(235), 'lm');
+    F('uib', S * 0.44).draw(d, S * 0.08, S * 0.2, big, '#fff');
+    sub.split('|').forEach((ln, j) => F('uim', S * 0.085).draw(d, S * 0.1, S * (0.7 + 0.11 * j), ln, W255(235)));
+  });
+  // 2 - render bar
+  const bw = 400 * u;
+  const bh = 150 * u;
+  const bx = W - 50 * u - bw / 2;
+  const by = 118 * u + bh / 2;
+  const p = Math.round(easeInout(lt / Math.max(0.3, e.d * 0.85)) * 200) / 200;
+  show(1, bw, bh, bx, by, bh * 0.28, `${p}`, (d) => {
+    ellipse(d, [bh * 0.17, bh * 0.2, bh * 0.28, bh * 0.31], [255, 69, 58, 255]);
+    F('uim', bh * 0.19).draw(d, bh * 0.36, bh * 0.255, 'Rendering', W255(240), 'lm');
+    roundedRect(d, [bh * 0.17, bh * 0.5, bw - bh * 0.17, bh * 0.6], bh * 0.05, [255, 255, 255, 70]);
+    roundedRect(d, [bh * 0.17, bh * 0.5, bh * 0.17 + (bw - bh * 0.34) * Math.max(0.04, p), bh * 0.6], bh * 0.05, [255, 255, 255, 245]);
+    F('uim', bh * 0.14).draw(d, bh * 0.17, bh * 0.78, `4K render  ·  ${Math.trunc(p * 100)}%`, W255(210), 'lm');
+  });
+  // 3 - profile
+  const cy3 = by + bh / 2 + 22 * u + bh / 2;
+  const av = faceChip(C, e, st, bh * 0.62);
+  const name = txt(e, 'name', 'Your Name');
+  const handle = txt(e, 'handle', '@yourhandle');
+  show(2, bw, bh, bx, cy3, bh * 0.28, `${av ? av.id : 0}|${name}|${handle}`, (d) => {
+    if (av) d.drawImage(av.c, Math.trunc(bw - bh * 0.19 - av.w), Math.trunc((bh - av.h) / 2));
+    F('uib', bh * 0.22).draw(d, bh * 0.2, bh * 0.36, name, '#fff', 'lm');
+    F('uim', bh * 0.14).draw(d, bh * 0.2, bh * 0.66, handle, W255(215), 'lm');
+  });
+  // 4 - views dashboard (a mini page inside the glass)
+  const aw = 330 * u;
+  const ah = 330 * u;
+  const dx = 50 * u + aw / 2;
+  const dy = ay + S / 2 + 26 * u + ah / 2;
+  const vals = [197, 140, 124, 83, 50, 40, 38];
+  const qs = vals.map((_, j) => easeOut((lt - 0.35 - 0.05 * j) / 0.4));
+  show(3, aw, ah, dx, dy, 44 * u, qs.map((x) => x.toFixed(3)).join(','), (d) => {
+    F('mono', 15 * u).draw(d, 24 * u, 30 * u, 'dashboard · this week', W255(220), 'lm');
+    const inn = rrect(aw - 36 * u, ah - 74 * u, 20 * u, [250, 248, 244, 255]);
+    const di = inn.g;
+    const dots: RGBA[] = [[255, 95, 87, 255], [255, 189, 46, 255], [40, 200, 64, 255]];
+    for (let j = 0; j < 3; j++) ellipse(di, [14 * u + j * 16 * u, 14 * u, 24 * u + j * 16 * u, 24 * u], dots[j]);
+    F('uib', 26 * u).draw(di, 16 * u, 40 * u, 'Top reels', 'rgba(24,22,26,1)');
+    F('anton', 44 * u).draw(di, 16 * u, 72 * u, '197K', 'rgba(200,85,61,1)');
+    const gx0 = 16 * u;
+    const gx1 = inn.w - 16 * u;
+    const gy1 = inn.h - 18 * u;
+    const bwid = ((gx1 - gx0) / 7) * 0.66;
+    vals.forEach((v, j) => {
+      const hh = ((inn.h * 0.42 * v) / 197) * qs[j];
+      const x0 = gx0 + ((gx1 - gx0) * j) / 7;
+      if (hh > 1) roundedRect(di, [x0, gy1 - hh, x0 + bwid, gy1], 5 * u, j === 0 ? [242, 196, 109, 255] : [200, 85, 61, 255]);
+    });
+    d.drawImage(inn.c, Math.trunc(18 * u), Math.trunc(56 * u));
+  });
+  // 5 - now playing
+  const mw = 360 * u;
+  const mh = 220 * u;
+  const mx = W - 50 * u - mw / 2;
+  const my = cy3 + bh / 2 + 22 * u + mh / 2;
+  const song = txt(e, 'song', 'soft UI pops');
+  const pp = Math.round(clamp(lt / Math.max(0.5, e.d)) * (mw - 44 * u)) / (mw - 44 * u);
+  show(4, mw, mh, mx, my, 40 * u, `${pp}|${song}`, (d) => {
+    const A = Math.trunc(96 * u);
+    const art = new RImg(A, A);
+    const ag = art.g;
+    const gr = ag.createLinearGradient(0, 0, 0, A);
+    gr.addColorStop(0, 'rgb(255,150,110)');
+    gr.addColorStop(1, 'rgb(217,90,70)');
+    ag.fillStyle = gr;
+    ag.beginPath();
+    ag.roundRect(0, 0, A, A, 16 * u);
+    ag.fill();
+    for (let k = 0; k < 6; k++) {
+      const ang = (k * Math.PI) / 3;
+      const [c0, s0] = [26 * u * Math.cos(ang), 26 * u * Math.sin(ang)];
+      line(ag, [[A / 2 - c0, A / 2 - s0], [A / 2 + c0, A / 2 + s0]], [255, 255, 255, 255], Math.trunc(7 * u), null);
+    }
+    d.drawImage(art.c, Math.trunc(22 * u), Math.trunc(22 * u));
+    F('mono', 15 * u).draw(d, 134 * u, 44 * u, 'NOW EDITING', W255(200), 'lm');
+    F('uib', 28 * u).draw(d, 134 * u, 78 * u, song, '#fff', 'lm');
+    F('uim', 20 * u).draw(d, 134 * u, 108 * u, 'sfx · 25.7s', W255(200), 'lm');
+    roundedRect(d, [22 * u, 140 * u, mw - 22 * u, 146 * u], 3 * u, [255, 255, 255, 70]);
+    roundedRect(d, [22 * u, 140 * u, 22 * u + (mw - 44 * u) * pp, 146 * u], 3 * u, [255, 255, 255, 240]);
+    const cxm = mw / 2;
+    const cym = 184 * u;
+    polygon(d, [[cxm - 12 * u, cym - 16 * u], [cxm - 12 * u, cym + 16 * u], [cxm + 16 * u, cym]], [255, 255, 255, 255]);
+    for (const sg of [-1, 1]) {
+      const x = cxm + sg * 80 * u;
+      polygon(d, [[x - sg * 10 * u, cym - 11 * u], [x - sg * 10 * u, cym + 11 * u], [x + sg * 6 * u, cym]], [255, 255, 255, 220]);
+      polygon(d, [[x + sg * 4 * u, cym - 11 * u], [x + sg * 4 * u, cym + 11 * u], [x + sg * 20 * u, cym]], [255, 255, 255, 220]);
+    }
+  });
+  // 6 - calendar
+  const kw = 330 * u;
+  const kh = 190 * u;
+  const kx = 50 * u + kw / 2;
+  const ky = dy + ah / 2 + 26 * u + kh / 2;
+  const day = txt(e, 'day', 'WED');
+  const date = txt(e, 'date', '21');
+  const ev = txt(e, 'event', 'Post 2 reels · tonight');
+  show(5, kw, kh, kx, ky, 40 * u, `${day}|${date}|${ev}`, (d) => {
+    F('uib', 22 * u).draw(d, 26 * u, 36 * u, day, 'rgba(255,92,82,1)', 'lm');
+    F('uib', 56 * u).draw(d, 26 * u, 82 * u, date, '#fff', 'lm');
+    roundedRect(d, [22 * u, 120 * u, kw - 22 * u, 168 * u], 12 * u, [255, 92, 82, 210]);
+    F('uib', 22 * u).draw(d, 36 * u, 144 * u, ev, '#fff', 'lm');
+  });
+  // 7 - 4K ring
+  const R = 250 * u;
+  const rx = W - 50 * u - R / 2;
+  const ry = my + mh / 2 + 26 * u + R / 2;
+  const rp = Math.round(easeInout((lt - 0.4) / 1.0) * 240) / 240;
+  show(6, R, R, rx, ry, 56 * u, `${rp}`, (d) => {
+    const rr = R * 0.34;
+    const lw = Math.trunc(16 * u);
+    d.lineWidth = lw;
+    d.strokeStyle = W255(60);
+    d.beginPath();
+    d.arc(R / 2, R / 2 - 8 * u, rr - lw / 2, 0, Math.PI * 2);
+    d.stroke();
+    if (rp > 0) {
+      d.strokeStyle = 'rgb(52,199,89)';
+      d.beginPath();
+      d.arc(R / 2, R / 2 - 8 * u, rr - lw / 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * rp);
+      d.stroke();
+    }
+    F('uib', 52 * u).draw(d, R / 2, R / 2 - 8 * u, '4K', '#fff', 'mm');
+    F('uim', 20 * u).draw(d, R / 2, R - 26 * u, 'render', W255(210), 'mm');
+  });
+  // 8 - Edited-by pill (in front)
+  const f1 = F('uim', W * 0.045);
+  const f2 = F('uib', W * 0.045);
+  const pre = 'Edited with ';
+  const hi = 'Studio';
+  const tw = f1.getlength(pre) + f2.getlength(hi);
+  const ph = W * 0.105;
+  const pw = tw + ph * 0.9;
+  show(7, pw, ph, W / 2, H * 0.875, ph / 2, '', (d, w, h) => {
+    f1.draw(d, (w - tw) / 2, h / 2, pre, '#fff', 'lm');
+    f2.draw(d, (w - tw) / 2 + f1.getlength(pre), h / 2, hi, 'rgba(255,176,146,1)', 'lm');
+  }, { front: true, amt: 0.16, tint: [70, 70, 76], dark: 0 });
+}
+
+register({
+  name: 'glass-widgets',
+  supports: (o) => o.look !== 'simple',
+  approx: true,
+  draw(C, e, st) {
+    widgetsV2(C, e, st);
+  },
+});
