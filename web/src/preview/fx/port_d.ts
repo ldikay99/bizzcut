@@ -2,12 +2,15 @@
 // lineup (numbered tiles in an arc). Cards are the clip's images, or 10 frames of the cut each with its own look
 // (fx.card / fx.vary) when it has none.
 import type { Fx } from '../anim';
-import { clamp, easeBack, easeOut, num } from '../anim';
+import type { RGB } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, ellipse, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
+import type { RGBA } from '../raster';
+import { Img as RImg, alphaComposite, ellipse, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
 import { items } from './cards';
 
@@ -394,5 +397,61 @@ register({
     let tag = st.get('tag') as Img | undefined;
     if (!tag) st.set('tag', (tag = priceTag(e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '4 hrs  →  4 min', W)));
     C.place(tag, W * 0.66, H * 0.39 * k, 0.5 + 0.5 * pop(C, 0.3), 8, al * clamp((C.lt - 0.3) / 0.08));
+  },
+});
+
+// ---------- scribble ----------
+type P = [number, number];
+const YELLOW: RGB = [255, 214, 10];
+
+/** fx.hand_path: the first frac of a polyline */
+function handPath(g: OffscreenCanvasRenderingContext2D, pts: P[], color: RGBA, width: number, frac: number) {
+  const n = Math.max(2, Math.trunc(pts.length * clamp(frac)));
+  if (frac > 0) line(g, pts.slice(0, n), color, width, 'curve');
+}
+
+function arrowHead(g: OffscreenCanvasRenderingContext2D, pts: P[], color: RGBA, width: number, size: number) {
+  const [xa, ya] = pts[pts.length - 4];
+  const [xb, yb] = pts[pts.length - 1];
+  const a = Math.atan2(yb - ya, xb - xa);
+  for (const s of [2.6, -2.6]) line(g, [[xb, yb], [xb + size * Math.cos(a + s), yb + size * Math.sin(a + s)]], color, width, null);
+}
+
+register({
+  name: 'scribble',
+  draw(C, e, st) {
+    const { W, H, fx, fy, fw } = C;
+    const c = rgb(e.o.color, YELLOW);
+    const col: RGBA = [c[0], c[1], c[2], 255];
+    const wd = Math.max(6, Math.trunc(W / 130));
+    // one full-frame layer reused every frame (the doodles follow the face)
+    let lay = st.get('lay') as Img | undefined;
+    if (!lay || lay.w !== W || lay.h !== H) st.set('lay', (lay = new RImg(W, H)));
+    const g = lay.g;
+    g.clearRect(0, 0, W, H);
+    lay.version++;
+    const rx = fw * 1.0;
+    const ry = fw * 1.3;
+    const ring: P[] = [];
+    for (let j = 0; j < 70; j++) {
+      const a = -1.9 + (2 * Math.PI * 1.08 * j) / 69;
+      ring.push([fx + rx * (1 + 0.04 * Math.sin(3 * a)) * Math.cos(a), fy + ry * (1 + 0.04 * Math.cos(2 * a)) * Math.sin(a)]);
+    }
+    handPath(g, ring, col, wd, easeInout(C.lt / 0.5));
+    const lx = clamp(fx + fw * 2.3, W * 0.2, W * 0.8);
+    const ly = Math.max(H * 0.08, fy - fw * 2.4);
+    const pts = arrowPts(lx - fw * 0.3, ly + fw * 0.5, fx + rx * 0.85, fy - ry * 0.75, -0.3);
+    const k2 = easeOut((C.lt - 0.45) / 0.35);
+    if (k2 > 0) handPath(g, pts, col, wd, k2);
+    if (k2 >= 0.99) arrowHead(g, pts, col, wd, W * 0.035);
+    const spots: P[] = [[fx - fw * 1.9, fy - fw * 1.2], [fx - fw * 1.5, fy + fw * 0.6], [fx + fw * 1.6, fy + fw * 0.3]];
+    spots.forEach(([sx, sy], j) => {
+      const ks = easeBack((C.lt - 0.8 - 0.1 * j) / 0.25) * fw * 0.28;
+      if (ks > 0) {
+        line(g, [[sx - ks, sy], [sx + ks, sy]], col, wd, null);
+        line(g, [[sx, sy - ks], [sx, sy + ks]], col, wd, null);
+      }
+    });
+    C.comp(lay, 0, 0, clamp((e.d - C.lt) / 0.2));
   },
 });
