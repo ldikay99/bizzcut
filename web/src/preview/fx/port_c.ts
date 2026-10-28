@@ -1,4 +1,5 @@
-// vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, countdown-flip.
+// vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, backdrop-word, countdown-flip,
+// cover-star (+ look=editorial), red-collage, led-sign, pastel-word, headline-wall.
 // Rasters (text, boxes, stamps) are built once per clip params in `st` and only placed per frame.
 import type { Fx } from '../anim';
 import { clamp, easeBack, easeInout, easeOut, num, rgb, txt } from '../anim';
@@ -6,7 +7,7 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
 import { faceChip } from './social';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
@@ -773,6 +774,3 @@ register({
     }
   },
 });
-
-export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
-export type { Img };
