@@ -1,14 +1,19 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import type { Studio } from '../services/studio.js';
 import { createMcpServer } from './server.js';
+import { bearerOf, mcpActorFor } from '../services/scope.js';
 
 interface Session {
   transport: StreamableHTTPServerTransport;
   close: () => Promise<void>;
+  /** hash of the bearer token that opened it: a session id never carries one token's scope to another */
+  auth: string;
 }
+
+const authKey = (req: FastifyRequest) => createHash('sha256').update(bearerOf(req)).digest('hex');
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
@@ -25,7 +30,8 @@ export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAl
 
   const sessionOf = (req: FastifyRequest) => {
     const h = req.headers['mcp-session-id'];
-    return typeof h === 'string' ? sessions.get(h) : undefined;
+    const s = typeof h === 'string' ? sessions.get(h) : undefined;
+    return s && s.auth === authKey(req) ? s : undefined;
   };
 
   const post = async (req: FastifyRequest, reply: FastifyReply) => {
@@ -35,18 +41,22 @@ export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAl
       if (req.headers['mcp-session-id'] || !isInitializeRequest(req.body)) {
         return reply.code(req.headers['mcp-session-id'] ? 404 : 400).send({ jsonrpc: '2.0', error: { code: -32000, message: 'no valid MCP session; send initialize first' }, id: null });
       }
-      const server = createMcpServer(studio);
+      // the session's actor: the scope of its token (REEL_MCP_TOKENS) or REEL_MCP_PROJECTS, narrowed by X-Reel-Project
+      const header = req.headers['x-reel-project'];
+      const actor = mcpActorFor(studio.cfg, { token: bearerOf(req), header: typeof header === 'string' ? header : null });
+      const server = createMcpServer(studio, actor);
+      const auth = authKey(req);
       const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (id) => {
-          sessions.set(id, { transport, close: () => server.close() });
+          sessions.set(id, { transport, close: () => server.close(), auth });
         },
       });
       transport.onclose = () => {
         if (transport.sessionId) sessions.delete(transport.sessionId);
       };
       await server.connect(transport);
-      s = { transport, close: () => server.close() };
+      s = { transport, close: () => server.close(), auth };
     }
     reply.hijack();
     await s.transport.handleRequest(req.raw, reply.raw, req.body);

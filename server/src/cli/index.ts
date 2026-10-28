@@ -10,7 +10,8 @@ usage: reel <command> [args] [--url URL] [--token TOKEN] [--json]
 server
   serve [--port N] [--host H] [--roots DIR;DIR]   start the server in the foreground
   health                                          server + engine status
-  mcp [--standalone]                              MCP over stdio (bridges to the running server if there is one)
+  mcp [--standalone] [--project ID[,ID]]          MCP over stdio (bridges to the running server if there is one);
+                                                  --project: the session reaches only these projects
 
 projects
   ls                                              list projects
@@ -81,7 +82,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -232,7 +233,8 @@ async function main(argv: string[]) {
     }
     case 'mcp': {
       const { runStdio } = await import('../mcp/stdio.js');
-      return runStdio({ url: o.url, token: o.token, standalone: o.flags.has('standalone') });
+      const project = typeof o.flags.get('project') === 'string' ? (o.flags.get('project') as string) : undefined;
+      return runStdio({ url: o.url, token: o.token, standalone: o.flags.has('standalone'), project });
     }
     case 'health':
       return print(o, await api(o, 'GET', '/api/health?doctor=1'));
