@@ -359,7 +359,7 @@ export function createHttpApi(base = ''): Api {
     preview: async (id) => asJob(await req('POST', `${base}/api/projects/${enc(id)}/preview`, {})),
     render: async (id) => asJob(await req('POST', `${base}/api/projects/${enc(id)}/render`, {})),
     still: async (id, t) => {
-      const r = await req<{ url?: string } | null>('POST', `${base}/api/projects/${enc(id)}/still`, { t });
+      const r = await req<{ url?: string } | null>('POST', `${base}/api/projects/${enc(id)}/still`, { t, player: true });
       return r?.url ? { url: r.url } : null;
     },
     job: async (jobId) => asJob(await req('GET', `${base}/api/jobs/${enc(jobId)}`)),

@@ -63,7 +63,8 @@ function Jobs() {
   const jobs = useEditor((s) => s.jobs);
   const id = useEditor((s) => s.projectId);
   const [open, setOpen] = useState(false);
-  const list = Object.values(jobs).sort((a, b) => String(b.created ?? b.id).localeCompare(String(a.created ?? a.id)));
+  // the player's exact frames are not work the user started: they show as a badge on the player, not here
+  const list = Object.values(jobs).filter((j) => j.kind !== 'still').sort((a, b) => String(b.created ?? b.id).localeCompare(String(a.created ?? a.id)));
   const active = list.filter(isActive);
   if (!list.length) return null;
   return (

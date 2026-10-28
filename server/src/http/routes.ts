@@ -607,15 +607,16 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
           t: { type: 'number', description: 'seconds, edit time' },
           width: { type: 'integer', description: 'image width in pixels (default: the render width)' },
           async: { type: 'boolean', description: 'return a job instead of waiting' },
+          player: { type: 'boolean', description: "the editor's player frame: replaces its earlier unfinished request" },
         },
         ['t'],
       ),
       responses: { 200: obj({ url: { type: 'string' }, file: { type: 'string' }, t: { type: 'number' } }), 202: S.job },
     },
     async (req, reply) => {
-      const b = B<{ t: number; width?: number; async?: boolean }>(req);
-      if (b.async) return reply.code(202).send((await studio.stillJob(P(req).id!, Number(b.t), b.width)).job);
-      return studio.still(P(req).id!, Number(b.t), b.width);
+      const b = B<{ t: number; width?: number; async?: boolean; player?: boolean }>(req);
+      if (b.async) return reply.code(202).send((await studio.stillJob(P(req).id!, Number(b.t), b.width, !!b.player)).job);
+      return studio.still(P(req).id!, Number(b.t), b.width, !!b.player);
     },
   );
   def(

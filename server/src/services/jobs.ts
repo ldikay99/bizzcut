@@ -18,6 +18,8 @@ export interface JobSpec {
   project: string | null;
   /** extra identity for coalescing (e.g. the still time) */
   key?: string;
+  /** a newer job of the same project and group cancels this one (the editor's player only wants its latest frame) */
+  supersede?: string;
   run: (ctx: JobContext) => Promise<unknown>;
 }
 
@@ -85,6 +87,11 @@ export class JobQueue {
         (e) => e.info.kind === k && e.info.project === spec.project && states.includes(e.info.state) && (spec.key === undefined || e.spec.key === spec.key),
       );
     if (spec.project) {
+      if (spec.supersede) {
+        for (const e of this.jobs.values()) {
+          if (e.info.project === spec.project && e.spec.supersede === spec.supersede && !isFinished(e.info)) this.cancel(e.info.id);
+        }
+      }
       if (spec.kind === 'preview') same('preview', ['queued', 'running']).forEach((e) => this.cancel(e.info.id));
       if (spec.kind === 'cut') {
         same('cut', ['queued', 'running']).forEach((e) => this.cancel(e.info.id));
@@ -96,7 +103,7 @@ export class JobQueue {
         const q = same('render', ['queued'])[0];
         if (q) return publicJob(q.info);
       }
-      if (spec.kind === 'analyze' || spec.kind === 'still') {
+      if (spec.kind === 'analyze' || (spec.kind === 'still' && !spec.supersede)) {
         const q = same(spec.kind, ['queued', 'running'])[0];
         if (q) return publicJob(q.info);
       }
