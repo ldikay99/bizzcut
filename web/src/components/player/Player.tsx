@@ -122,7 +122,7 @@ function useStill(autoNeeded: boolean, request: number) {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, asked ? 0 : 450);
+    }, asked ? 0 : 700);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);

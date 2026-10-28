@@ -88,8 +88,7 @@ export const useEditor = create<EditorState>(() => ({
   save: { state: 'saved', error: null, at: null },
   jobs: {},
   previewPlan: null,
-  // off: editing never queues engine renders; a frame the live preview can't draw is rendered on request
-  showStill: false,
+  showStill: true,
   previewSource: 'cut',
   stillRequest: 0,
   toasts: [],
