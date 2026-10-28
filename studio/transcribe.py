@@ -27,7 +27,8 @@ OV_CACHE = Path.home() / '.reel-studio' / 'ov-cache'   # compiled GPU/NPU kernel
 OV_REPO = 'OpenVINO/whisper-{}-int8-ov'
 MLX_REPO = 'mlx-community/whisper-{}-mlx'
 BATCH = {'cuda': 16, 'cpu': 8}
-BEAM = 1                   # decoding beam of every backend (studio.transcribe --beam; MLX decodes greedily)
+BEAM = 1                   # decoding beam of faster-whisper (--beam); OpenVINO GenAI and MLX decode greedily (GenAI 2026.4 fails
+                           # on beams with word timestamps)
 
 
 def read_audio(path):
@@ -113,7 +114,6 @@ class OpenVINO:
         if not ts: return [], lang, 0.0
         chunks, meta = collect_chunks(audio, ts, max_duration=30); tmap = SpeechTimestampsMap(ts, SR)
         self.cfg.language = f'<|{lang}|>' if lang else None              # None: the model picks per window
-        self.cfg.num_beams = BEAM
         out = []
         for chunk, m in zip(chunks, meta):
             r = self.pipe.generate(chunk, self.cfg); off = m['offset']; words = []
