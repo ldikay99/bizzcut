@@ -54,11 +54,12 @@ class PiecesTest(unittest.TestCase):
 
 class TranscribeTest(unittest.TestCase):
     def setUp(self):
-        self._make = T.make; self.backends = {}
+        self._make, self._detect = T.make, T.detect_language; self.backends = {}
         T.make = lambda name, model, threads=0: self.backends[name]
+        T.detect_language = lambda audio, model, workers: ('es', 0.97)
 
     def tearDown(self):
-        T.make = self._make
+        T.make, T.detect_language = self._make, self._detect
 
     def test_pieces_arrive_in_order_with_offsets_from_parallel_workers(self):
         self.backends = {'slow': Fake('slow', delay=0.05), 'fast': Fake('fast')}
@@ -70,8 +71,14 @@ class TranscribeTest(unittest.TestCase):
         starts = [w['s'] for w in words]
         self.assertEqual(starts, sorted(starts)); self.assertGreater(starts[-1], 290)
         self.assertTrue(self.backends['slow'].calls and self.backends['fast'].calls)    # both did work
-        self.assertEqual(self.backends['slow'].calls[0], None)                          # the first piece decided the language
-        self.assertTrue(all(c == 'es' for c in self.backends['slow'].calls[1:] + self.backends['fast'].calls))
+        self.assertTrue(all(c == 'es' for c in self.backends['slow'].calls + self.backends['fast'].calls))   # decided once
+
+    def test_without_an_up_front_language_each_backend_decides(self):
+        def nope(audio, model, workers): raise ValueError('no speech')
+        T.detect_language = nope
+        self.backends = {'cpu': Fake('cpu', lang='en')}
+        tr, words = T.transcribe(talk(30), None, 'small', [{'backend': 'cpu'}], log=lambda *a: None)
+        self.assertEqual(tr['language'], 'en'); self.assertEqual(self.backends['cpu'].calls, [None])
 
     def test_a_failing_backend_is_dropped_and_the_cpu_finishes(self):
         self.backends = {'ov-gpu': Fake('ov-gpu', fail_after=1), 'cpu': Fake('cpu')}

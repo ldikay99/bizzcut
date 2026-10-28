@@ -1,6 +1,6 @@
 """Speech to word-timed text on the fastest engine this machine really runs - measured once, never assumed.
 
-usage: python -m studio.transcribe <audio|video> [--out words.json] [--lang es] [--model small] [--backend auto|cpu|cuda|ov-gpu|ov-npu|ov-cpu|mlx]
+usage: python -m studio.transcribe <audio|video> [--out words.json] [--lang es] [--model small] [--backend auto|cpu|cuda|ov-gpu|ov-npu|ov-cpu|mlx|a+b]
 
 Every backend gets the same input and gives the same output: the audio is split into pieces of about a minute at
 quiet moments; inside a piece silero VAD drops the silences and merges speech into windows of up to 30 s, decoded
@@ -16,7 +16,7 @@ Backends (studio.hw measures them on real speech and keeps the order per machine
   cpu      faster-whisper int8 on the CPU
 Several backends can work at once (an iGPU next to the CPU cores): each takes the next piece when it is free.
 """
-import argparse, json, os, platform, queue, subprocess, sys, threading, time, wave
+import argparse, json, os, platform, queue, re, subprocess, sys, threading, time, wave
 from pathlib import Path
 
 import numpy as np
@@ -100,8 +100,10 @@ class OpenVINO:
         import openvino_genai as g
         OV_CACHE.mkdir(parents=True, exist_ok=True)
         self.pipe = g.WhisperPipeline(_hf_model(OV_REPO.format(self.model)), self.device, word_timestamps=True, CACHE_DIR=str(OV_CACHE))
+        # text tokens only, words timed on the cross-attention (as faster-whisper's batched mode): decoding with
+        # timestamp tokens dropped the end of some windows and repeated words at their edges
         self.cfg = self.pipe.get_generation_config()
-        self.cfg.task = 'transcribe'; self.cfg.return_timestamps = True; self.cfg.word_timestamps = True
+        self.cfg.task = 'transcribe'; self.cfg.return_timestamps = False; self.cfg.word_timestamps = True
         return self
 
     def run(self, audio, lang):
@@ -109,30 +111,15 @@ class OpenVINO:
         ts = get_speech_timestamps(audio, VadOptions(max_speech_duration_s=30, min_silence_duration_ms=160))
         if not ts: return [], lang, 0.0
         chunks, meta = collect_chunks(audio, ts, max_duration=30); tmap = SpeechTimestampsMap(ts, SR)
-        out, prob = [], 1.0
+        self.cfg.language = f'<|{lang}|>' if lang else None              # None: the model picks per window
+        out = []
         for chunk, m in zip(chunks, meta):
-            if lang: self.cfg.language = f'<|{lang}|>'
-            r = self.pipe.generate(chunk, self.cfg)
-            if not lang:
-                lang = self._language(r); prob = 0.0 if not lang else 1.0
-            off = m['offset']
-            def orig(t, i): return tmap.get_original_time(off + t, i)
-            words = []
+            r = self.pipe.generate(chunk, self.cfg); off = m['offset']; words = []
             for w in r.words or []:
                 i = tmap.get_chunk_index(off + (w.start_ts + w.end_ts) / 2)
-                words.append((w.word, orig(w.start_ts, i), orig(w.end_ts, i)))
-            for c in r.chunks or []:                                       # segments carry the words inside them
-                i = tmap.get_chunk_index(off + (c.start_ts + c.end_ts) / 2)
-                s, e = orig(c.start_ts, i), orig(c.end_ts if c.end_ts > 0 else c.start_ts, i)
-                out.append(_seg(s, e, c.text, [w for w in words if s - 0.01 <= (w[1] + w[2]) / 2 <= e + 0.01]))
-        return out, lang, prob
-
-    def _language(self, r):
-        """the decoded language token (<|es|>) of a result"""
-        for x in (getattr(r, 'languages', None) or []):
-            x = str(x).strip('<|>')
-            if x: return x
-        return None
+                words.append((w.word, tmap.get_original_time(off + w.start_ts, i), tmap.get_original_time(off + w.end_ts, i)))
+            if words: out.append(_seg(words[0][1], words[-1][2], r.texts[0] if r.texts else '', words))   # one segment per window
+        return out, lang, 1.0 if lang else 0.0
 
 
 class MLX:
@@ -149,6 +136,20 @@ class MLX:
                                 temperature=0.0)
         out = [_seg(s['start'], s['end'], s['text'], [(w['word'], w['start'], w['end']) for w in s.get('words', [])]) for s in r['segments']]
         return out, r.get('language') or lang, 1.0
+
+
+def detect_language(audio, model, workers):
+    """(language, probability) of the first speech (up to two 30 s windows of it, silences skipped), decided once so
+    every piece is decoded in it. Whisper's own language head on the CPU (the model a CPU worker already holds, else a
+    4-thread copy): OpenVINO GenAI does not report the language it picked."""
+    fw = next((b for b in workers if isinstance(b, Faster)), None)
+    if fw: m = fw.pipe.model
+    else:
+        from faster_whisper import WhisperModel
+        try: m = WhisperModel(model, device='cpu', compute_type='int8', cpu_threads=min(4, os.cpu_count() or 4), local_files_only=True)
+        except Exception: m = WhisperModel(model, device='cpu', compute_type='int8', cpu_threads=min(4, os.cpu_count() or 4))
+    lang, prob, _ = m.detect_language(audio[:int(180 * SR)], vad_filter=True, language_detection_segments=2)
+    return lang, float(prob)
 
 
 def make(name, model, threads=0):
@@ -193,7 +194,7 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
         while state['emitted'] in results:
             k = state['emitted']; state['emitted'] += 1
             if on_piece: on_piece(results[k], parts[k][1] / SR, dur)
-    def work(b, first_only=False):
+    def work(b):
         while True:
             try: k = todo.get_nowait()
             except queue.Empty: return True
@@ -210,7 +211,6 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
             with lock:
                 if not state['lang'] and lg: state['lang'], state['prob'] = lg, float(pr or 0)
                 results[k] = segs; emit_ready()
-            if first_only: return True
     def load(spec):
         b = make(spec['backend'], model, spec.get('threads', 0)); t = time.perf_counter(); b.load()
         log(f"  transcriber {b.name}{' x' + str(spec['threads']) + ' threads' if spec.get('threads') else ''} ready ({time.perf_counter() - t:.1f}s)")
@@ -220,10 +220,13 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
         try: workers.append(load(spec)); used.append(spec)
         except Exception as ex: log(f"  transcriber {spec['backend']} unusable ({str(ex).splitlines()[0][:100] if str(ex) else type(ex).__name__})")
     for k in range(len(parts)): todo.put(k)
-    # the first piece alone decides the language when none was given, so every piece is decoded in that language
-    while workers and not state['lang'] and not todo.empty() and state['emitted'] == 0:
-        if not work(workers[0], first_only=True): workers.pop(0)
-        elif not state['lang']: break                                       # no speech in it: let the others start too
+    if not state['lang']:
+        t = time.perf_counter()
+        try:
+            state['lang'], state['prob'] = detect_language(audio, model, workers)
+            log(f"  language {state['lang']} ({state['prob']:.2f}, {time.perf_counter() - t:.1f}s)")
+        except Exception as ex:                                             # no speech at all, or no CPU model: per window
+            log(f'  language not detected up front ({(str(ex).splitlines() or [type(ex).__name__])[0][:80]})')
     while not todo.empty():
         if not workers:                                                     # every planned backend failed: the CPU
             spec = {'backend': 'cpu'}; workers = [load(spec)]; used.append(spec)
@@ -244,14 +247,16 @@ def main():
     json_cli()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('input'); ap.add_argument('--out'); ap.add_argument('--lang'); ap.add_argument('--model', default='small')
-    ap.add_argument('--backend', default='auto', help='auto (measured plan of studio.hw), or one backend name')
-    ap.add_argument('--threads', type=int, default=0, help='CPU threads of the cpu backend (0: CTranslate2 default)')
+    ap.add_argument('--backend', default='auto',
+                    help='auto (the plan studio.hw measured), a backend, or several at once: ov-npu+ov-gpu, ov-gpu+cpux6 (x = CPU threads)')
     a = ap.parse_args(); t0 = time.perf_counter()
     audio = read_audio(a.input); dur = len(audio) / SR
     if a.backend == 'auto':
         from . import hw
         plan = hw.transcriber(audio, model=a.model, log=print)
-    else: plan = [{'backend': a.backend, **({'threads': a.threads} if a.threads else {})}]
+    else:
+        plan = [re.match(r'^(.*?)(?:x(\d+))?$', b).groups() for b in a.backend.split('+')]
+        plan = [{'backend': n, **({'threads': int(t)} if t else {})} for n, t in plan]
     def piece(segs, done, total):
         emit('progress', stage='transcribe', done=round(done, 1), total=round(total, 1), msg=f'transcribing {done:.0f}s / {total:.0f}s')
         print(f'  {done:6.1f}s / {total:.1f}s  ({time.perf_counter() - t0:.1f}s)', flush=True)
