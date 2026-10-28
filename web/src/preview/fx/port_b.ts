@@ -1,10 +1,10 @@
-// Camera / frame-motion effects of vendor/fx.py: slow-push, locked-on, rabbit-hole, swipe, reel-frame, pause-point,
-// uninstall (ported line by line; rasters are cached per clip, per-frame work stays on the GPU).
+// Camera / frame-motion effects of vendor/fx.py: slow-push, locked-on, swipe, pause-point, match-cut, rabbit-hole,
+// reel-frame, uninstall, over-the-shoulder-zoom (ported line by line; rasters cached per clip, per-frame work on the GPU).
 import { clamp, col, easeBack, easeInout, easeOut, num, txt } from '../anim';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import { F } from '../fonts';
-import { Img as RImg, alphaComposite, css, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { Img as RImg, alphaComposite, blurImg, css, ellipse, line, polygon, rect, roundedRect, rrect, shadowed, textImg } from '../raster';
 import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
 import { inv } from '../gl';
@@ -514,5 +514,166 @@ register({
       return im;
     });
     C.place(card, W / 2, H * 0.16, 0.8 + 0.2 * easeBack(C.lt / 0.3), 0, clamp(C.lt / 0.1), false, false, true);
+  },
+});
+
+// ---------- over-the-shoulder-zoom ----------
+/** fx.liquid_glass as a quad over the box: SDF edge refraction of the lightly blurred frame, tint, rim, fringe */
+const LGLASS = `uniform sampler2D u_blur; uniform vec2 u_qsize; uniform float u_r, u_u;
+void main() {
+  vec2 xy = v_q * u_qsize;
+  vec2 q = abs(xy - u_qsize * 0.5) - (u_qsize * 0.5 - u_r);
+  float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_r;
+  float d = max(-sdf, 0.0) / u_u;
+  vec2 n = xy - u_qsize * 0.5;
+  n /= length(n) + 1e-3;
+  float k = (70.0 * exp(-d / 14.0) + 34.0 * exp(-d / 70.0) + 10.0 * exp(-d / 260.0)) * u_u;
+  vec3 c;
+  c.r = texture(u_blur, reflectPx(v_px + n * k * 1.10) / u_eng).r;
+  c.g = texture(u_blur, reflectPx(v_px + n * k) / u_eng).g;
+  c.b = texture(u_blur, reflectPx(v_px + n * k * 0.90) / u_eng).b;
+  c = c * 0.86 + 0.06 * (1.0 - 0.30 * v_q.y) - 0.05;
+  float spec = exp(-d / 5.0) * clamp(0.55 - 0.45 * (n.x * 0.6 + n.y * 0.8), 0.0, 1.0);
+  c = clamp(c + spec * 0.85 + exp(-d / 30.0) * 0.10, 0.0, 1.0);
+  float a = clamp(0.5 - sdf, 0.0, 1.0);
+  o = vec4(c * a, a);
+}`;
+
+const KEEP = `uniform sampler2D u_src; uniform sampler2D u_me;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  o = vec4(mix(s.rgb, texture(u_me, v_uv).rgb, clamp(matteAt(v_px), 0.0, 1.0)), s.a);
+}`;
+
+const GREEN = [34, 197, 94] as const;
+
+function splitNum(s: string): [number, string, number] {
+  const m = /^\s*([\d.,]+)\s*([\s\S]*)$/.exec(s);
+  const n = m ? m[1].replace(/,/g, '') : '0';
+  return [parseFloat(n) || 0, m ? m[2] : '', n.includes('.') ? n.split('.')[1].length : 0];
+}
+
+/** the graph layer of fx.glass_graph (text, grid, chart, soft halo) for a w x h card */
+function graphLayer(w: number, h: number, prog: number, label: string, value: string, kind: string): RImg {
+  const v = w / 1500;
+  const o = 20;
+  const W2 = Math.trunc(w) + 40;
+  const H2 = Math.trunc(h) + 40;
+  const lay = new RImg(W2, H2);
+  const lab = F('uim', 44 * v);
+  const big = F('uib', 170 * v);
+  const [nm, suf, dec] = splitNum(value);
+  const tx = `${(nm * easeOut(prog)).toFixed(dec)}${suf}`;
+  const texts = (g: OffscreenCanvasRenderingContext2D, fl: string, fb: string) => {
+    let xx = o + 64 * v;
+    for (const ch of label.toUpperCase()) {
+      lab.draw(g, xx, o + 64 * v, ch, fl);
+      xx += lab.getlength(ch) + 9 * v;
+    }
+    big.draw(g, o + w - 70 * v - big.getlength(tx), o + 40 * v, tx, fb);
+  };
+  texts(lay.g, css([255, 255, 255, 235]), 'rgb(255,255,255)');
+  const [gx0, gx1, gy0, gy1] = [o + 64 * v, o + w - 64 * v, o + 290 * v, o + h - 80 * v];
+  for (let j = 0; j < 3; j++) line(lay.g, [[gx0, gy0 + ((gy1 - gy0) * j) / 2], [gx1, gy0 + ((gy1 - gy0) * j) / 2]], [255, 255, 255, 70], Math.max(1, Math.trunc(3 * v)), null);
+  const halo = new RImg(W2, H2);
+  texts(halo.g, css([0, 0, 0, 150]), css([0, 0, 0, 150]));
+  const base = blurImg(halo, 10 * v, false);
+  const chart = new RImg(W2, H2);
+  const G = (a: number): [number, number, number, number] => [GREEN[0], GREEN[1], GREEN[2], a];
+  if (kind === 'line') {
+    const ys = [0.04, 0.07, 0.1, 0.16, 0.22, 0.35, 0.52, 0.74, 1.0];
+    const n = Math.max(0.02, (ys.length - 1) * easeOut(prog));
+    const pts: [number, number][] = [];
+    for (let i = 0; i < Math.trunc(n) + 1; i++) {
+      const t = Math.min(i, n);
+      const i0 = Math.min(Math.trunc(t), ys.length - 2);
+      const f = t - i0;
+      const yv = ys[i0] + (ys[i0 + 1] - ys[i0]) * f;
+      pts.push([gx0 + ((gx1 - gx0) * t) / (ys.length - 1), gy1 - (gy1 - gy0) * yv]);
+    }
+    if (pts.length > 1) {
+      polygon(chart.g, [...pts, [pts[pts.length - 1][0], gy1], [pts[0][0], gy1]], G(70));
+      const gl = new RImg(W2, H2);
+      line(gl.g, pts, G(255), Math.trunc(60 * v), 'curve');
+      chart.g.drawImage(blurImg(gl, 26 * v, false).c, 0, 0);
+      line(chart.g, pts, G(255), Math.max(2, Math.trunc(20 * v)), 'curve');
+      const [ex, ey] = pts[pts.length - 1];
+      ellipse(chart.g, [ex - 30 * v, ey - 30 * v, ex + 30 * v, ey + 30 * v], G(90));
+      ellipse(chart.g, [ex - 15 * v, ey - 15 * v, ex + 15 * v, ey + 15 * v], [235, 255, 240, 255]);
+    }
+  } else {
+    const vals = [1.0, 0.71, 0.63, 0.42, 0.25, 0.2, 0.19];
+    const bw = (gx1 - gx0) / vals.length;
+    vals.forEach((val, i) => {
+      const g = easeOut(clamp(prog * 1.6 - i * 0.1));
+      const top = gy1 - (gy1 - gy0) * val * g;
+      const bx = gx0 + i * bw + bw * 0.16;
+      if (i === 0) {
+        const gl = new RImg(W2, H2);
+        roundedRect(gl.g, [bx, top, bx + bw * 0.68, gy1], Math.trunc(18 * v), G(230));
+        chart.g.drawImage(blurImg(gl, 22 * v, false).c, 0, 0);
+      }
+      roundedRect(chart.g, [bx, top, bx + bw * 0.68, gy1], Math.trunc(18 * v), G(i === 0 ? 230 : 120));
+    });
+  }
+  const out = new RImg(W2, H2);
+  out.g.drawImage(base.c, 0, 0);
+  out.g.drawImage(chart.c, 0, 0);
+  out.g.drawImage(lay.c, 0, 0);
+  return out;
+}
+
+function glassGraph(C: Frame, st: Map<string, unknown>, slot: string, cx: number, cy: number, k: number, prog: number, label: string, value: string, kind: string) {
+  if (k <= 0) return;
+  const u = C.W / 2160;
+  const sc = 0.82 + 0.18 * easeBack(k);
+  const w = 1760 * u * sc;
+  const h = 1056 * u * sc;
+  const lift = 40 * u * (1 - k);
+  const x0 = cx - w / 2;
+  const y0 = cy - h / 2 + lift;
+  const [bx0, by0, bx1, by1] = [x0, y0, x0 + w, y0 + h].map(Math.round);
+  if (bx1 - bx0 >= 8 && by1 - by0 >= 8) {
+    const bl = C.blurred(7 * u, 2);
+    const cur = C.materialize();
+    C.gl.bindTarget(cur);
+    C.gl.draw(C.gl.fx('lglass', LGLASS), { u_blur: bl.tex, u_qsize: [bx1 - bx0, by1 - by0], u_r: 72 * u, u_u: u, u_mGain: 0 }, [bx1 - bx0, 0, bx0, 0, by1 - by0, by0], undefined, 'over');
+    C.release(bl);
+  }
+  const lay = once(st, slot, `${Math.trunc(w)}:${Math.trunc(h)}:${Math.round(prog * 400)}:${label}:${value}`, () => graphLayer(w, h, prog, label, value, kind));
+  C.comp(lay, x0 - 20, y0 - 20, 1, false, false, undefined, true);
+}
+
+register({
+  name: 'over-the-shoulder-zoom',
+  // the graph cards are redrawn with canvas text and blur: close, not pixel-exact
+  approx: true,
+  draw(C, e, st) {
+    const p = clamp(C.lt / e.d);
+    const z0 = num(e, 'zoom', 2.0);
+    const lx = C.fx - C.W * 0.17;
+    const rx = C.fx + C.W * 0.19;
+    const keys: [number, number, number, number][] = [[0, 1.0, C.fx, C.fy], [0.3, 1.04, C.fx, C.fy], [0.46, z0, lx, C.fy], [0.66, z0 + 0.04, lx, C.fy], [0.76, 1.05, C.fx, C.fy], [0.87, z0, rx, C.fy], [1.0, z0 + 0.04, rx, C.fy]];
+    let [z, x, y] = [1, C.fx, C.fy];
+    for (let j = 0; j < keys.length - 1; j++) {
+      const [pa, za, xa, ya] = keys[j];
+      const [pb, zb, xb, yb] = keys[j + 1];
+      if (pa <= p && p <= pb) {
+        const q = easeInout((p - pa) / (pb - pa));
+        [z, x, y] = [za + (zb - za) * q, xa + (xb - xa) * q, ya + (yb - ya) * q];
+        break;
+      }
+    }
+    C.camera(z, x, y);
+    const k1 = clamp((p - 0.42) / 0.065) * (1 - clamp((p - 0.66) / 0.055));
+    const k2 = clamp((p - 0.84) / 0.065);
+    if (k1 <= 0 && k2 <= 0) return;
+    const me = C.snapshot();
+    const [a, b] = [...(txt(e, 'text', '') || 'Views · this reel|Top reels · total').split('|'), ''].slice(0, 2);
+    const [va, vb] = [...(txt(e, 'to', '') || '197K|672K').split('|'), ''].slice(0, 2);
+    glassGraph(C, st, 'g1', C.W * 0.43, C.H * 0.255, k1, clamp((p - 0.45) / 0.17), a, va, 'line');
+    glassGraph(C, st, 'g2', C.W * 0.57, C.H * 0.255, k2, clamp((p - 0.86) / 0.14), b, vb, 'bars');
+    C.filter(C.gl.fx('keepme', KEEP), { u_me: me.tex }, true);
+    C.release(me);
   },
 });
