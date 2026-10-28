@@ -665,7 +665,7 @@ async function refreshMeta(id: string) {
 }
 
 async function onJobDone(id: string, job: Job) {
-  if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut') {
+  if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut' || job.kind === 'scan' || job.kind === 'transcribe') {
     await refreshMeta(id);
     if (job.kind === 'preview') {
       // the user asked for it: show it (the player menu switches back to the live edit)

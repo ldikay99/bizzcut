@@ -1,10 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyTranscript } from '../../brand/Illustrations';
-import { Captions, Type, Wand2 } from 'lucide-react';
+import { AudioLines, Captions, Type, Wand2 } from 'lucide-react';
 import type { Word } from '../../api/types';
 import { isActive, jobFraction } from '../../lib/jobs';
 import { formatTime, lowerBound } from '../../model/time';
-import { editWord, sealHistory, wordsToClip } from '../../state/actions';
+import { editWord, sealHistory, transcribe, wordsToClip } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { useEditor, useWords } from '../../state/store';
 import { Select } from '../fields/Select';
@@ -92,6 +92,33 @@ function Transcribing() {
   );
 }
 
+/** No words yet: transcription is asked for, never started on import. */
+function NoTranscript() {
+  const busy = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'transcribe' && j.project === s.projectId && isActive(j)));
+  const a = useEditor((s) => (s.project?.analysis ?? null) as Record<string, unknown> | null);
+  const silent = (a?.probe as { has_audio?: boolean } | undefined)?.has_audio === false;
+  const tried = a?.transcript_state === 'done';
+  if (busy) return null;
+  return (
+    <div className="empty-state">
+      <EmptyTranscript />
+      {silent ? (
+        <div>This video has no sound to transcribe.</div>
+      ) : tried ? (
+        <div>No speech was found in this video.</div>
+      ) : (
+        <>
+          <div>No transcript for this project yet.</div>
+          <button className="btn btn-primary" onClick={() => void transcribe()} title="Transcribe the voice: words with their times, for captions and pause cuts">
+            <AudioLines size={14} /> Transcribe
+          </button>
+          <div className="muted small">The words fill in as they are transcribed; you can keep editing meanwhile.</div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function TranscriptPanel() {
   const words = useWords();
   const effects = useEditor((s) => s.effects);
@@ -128,11 +155,7 @@ export function TranscriptPanel() {
     return (
       <div className="transcript">
         <Transcribing />
-        <div className="empty-state">
-          <EmptyTranscript />
-          <div>No transcript for this project yet.</div>
-          <div className="muted small">The words appear here as the voice is transcribed.</div>
-        </div>
+        <NoTranscript />
       </div>
     );
 

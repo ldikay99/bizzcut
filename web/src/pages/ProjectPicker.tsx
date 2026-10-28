@@ -309,9 +309,12 @@ function ProjectBlock({ p, job, words, onDelete, onChanged }: { p: ProjectSummar
             {state === 'failed' && <span className="badge badge-err">failed</span>}
             {state === 'incomplete' && <span className="badge badge-warn">not finished</span>}
             {state === 'processing' && <span className="badge badge-accent">analysing</span>}
-            {ready && job?.kind === 'cut' && (job.state === 'running' || job.state === 'queued') && (
-              <span className="badge" title="The project can be edited; the cut video is being encoded in the background">
-                cutting {Math.round(jobFraction(job) * 100)}%
+            {ready && (job?.kind === 'cut' || job?.kind === 'scan') && (job.state === 'running' || job.state === 'queued') && (
+              <span
+                className="badge"
+                title={job.kind === 'scan' ? 'The project can be edited; silences and shots (the cut lines) are being read in the background' : 'The project can be edited; the cut video is being encoded in the background'}
+              >
+                {job.kind === 'scan' ? 'reading' : 'cutting'} {Math.round(jobFraction(job) * 100)}%
               </span>
             )}
             {state !== 'processing' && words && (
@@ -598,9 +601,9 @@ export default function ProjectPicker() {
         if (e.type === 'trash') return refresh();
         if (e.type !== 'job') return;
         const job = (e as { job: Job }).job;
-        if (job.kind !== 'analyze' && job.kind !== 'cut' && job.kind !== 'transcribe') return;
+        if (job.kind !== 'analyze' && job.kind !== 'scan' && job.kind !== 'cut' && job.kind !== 'transcribe') return;
         setJobs((m) => ({ ...m, [job.id]: job }));
-        if ((job.state === 'done' || job.state === 'error' || job.state === 'cancelled') && job.kind !== 'transcribe') refresh();
+        if ((job.state === 'done' || job.state === 'error' || job.state === 'cancelled') && (job.kind === 'analyze' || job.state !== 'done')) refresh();
       }),
     [refresh],
   );

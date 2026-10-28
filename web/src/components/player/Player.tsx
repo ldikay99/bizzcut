@@ -285,6 +285,11 @@ export function Player() {
     else if (!edlMap) playback.setMap(null);
   }, [edlMap]);
   // the re-cut this editor asked for, else one the server runs (the first cut of a new project, cut lines following the words)
+  // a new project whose source the browser cannot play: the scan makes the playable copy first
+  const reading = useEditor((s) => Object.values(s.jobs).find((j) => (j.kind === 'scan' || j.kind === 'analyze') && j.project === s.projectId && isActive(j)) ?? null);
+  const readingText = reading && typeof reading.progress === 'object' && reading.progress?.stage === 'proxy'
+    ? `Making a playable copy ${Math.round(jobFraction(reading) * 100)}%`
+    : 'Preparing the video…';
   const recut = useEditor((s) => (s.recutJob ? s.jobs[s.recutJob] ?? null : Object.values(s.jobs).find((j) => j.kind === 'cut' && j.project === s.projectId && isActive(j)) ?? null));
 
   const attachMain = useCallback((el: HTMLVideoElement | null) => {
@@ -397,6 +402,13 @@ export function Player() {
           </div>
           {splitOn && <SplitDivider width={size.w} />}
           {error && <div className="player-error">{error}</div>}
+          {!url && !cutUrl && reading && (
+            <div className="cut-updating" role="status">
+              <Loader2 size={13} className="spin" />
+              <span>{readingText}</span>
+              <span className="muted">this browser cannot play the original; you can edit meanwhile</span>
+            </div>
+          )}
           {updatingCut && !showOriginal && (
             <div className="cut-updating" role="status">
               <Loader2 size={13} className="spin" />

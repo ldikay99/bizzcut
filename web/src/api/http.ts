@@ -293,6 +293,11 @@ export function createHttpApi(base = ''): Api {
     deletePreview: (id) => maybe('Deleting projects', () => req<DeletePreview>('GET', `${base}/api/projects/${enc(id)}/delete-preview`)),
     deleteProject: (id, opts) =>
       maybe('Deleting projects', () => req<{ trashId: string; name: string }>('DELETE', `${base}/api/projects/${enc(id)}`, { deleteSource: !!opts.deleteSource, deleteFinals: !!opts.deleteFinals })),
+    transcribe: (id) =>
+      maybe('Transcription', async () => {
+        const r = await req<{ job?: unknown; state?: string }>('POST', `${base}/api/projects/${enc(id)}/transcribe`, {});
+        return { job: r?.job ? asJob(r.job) : null, state: r?.state ?? 'running' };
+      }),
     retryProject: (id) =>
       maybe('Retry', async () => {
         const r = await req<{ job?: unknown }>('POST', `${base}/api/projects/${enc(id)}/retry`, {});

@@ -12,7 +12,7 @@ const STATE_TEXT: Record<UploadItem['state'], string> = {
   paused: 'Paused',
   offline: 'Connection lost - retrying',
   'needs-file': 'Interrupted - select the file again to resume',
-  processing: 'Analyzing…',
+  processing: 'Opening…',
   done: 'Ready',
   error: 'Failed',
   cancelled: 'Cancelled',
