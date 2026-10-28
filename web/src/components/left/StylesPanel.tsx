@@ -107,7 +107,7 @@ export function StylesPanel() {
         sections={sections}
         words={words}
         opts={opts}
-        minCard={SCENE_LANES.has(clip.track) ? 88 : 118}
+        minCard={SCENE_LANES.has(clip.track) ? 60 : 88}
         resetKey={`${clip.id}:${clip.track}`}
         empty={
           <div className="empty-state">

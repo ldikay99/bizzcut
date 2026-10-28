@@ -8,6 +8,7 @@ import type { ThumbOptions } from '../../preview/thumbs';
 import { thumbLive, thumbSpec, thumbs } from '../../preview/thumbs';
 import { playback } from '../../state/playback';
 import { useLoop } from './fxLoops';
+import { RESIZE_END } from '../Resizer';
 
 export interface GridItem {
   key: string;
@@ -43,10 +44,13 @@ const OVERSCAN = 300;
 
 type Row = { kind: 'head'; y: number; h: number; s: GridSection } | { kind: 'items'; y: number; h: number; s: GridSection; items: GridItem[]; thumbH: number };
 
+/** columns of at least `minCard` px filling the width (re-laid out only when the panel settles: see ThumbGrid) */
 function layout(sections: GridSection[], width: number, minCard: number) {
   const inner = Math.max(minCard * 2 + GAP, width - 2 * PAD);
   const cols = Math.max(2, Math.floor((inner + GAP) / (minCard + GAP)));
   const cardW = Math.floor((inner - GAP * (cols - 1)) / cols);
+  const gap = GAP;
+  const left = PAD;
   const rows: Row[] = [];
   const tops = new Map<string, number>();
   let y = 0;
@@ -61,14 +65,14 @@ function layout(sections: GridSection[], width: number, minCard: number) {
       y += rowH;
     }
   }
-  return { rows, total: y + PAD, cols, cardW, tops };
+  return { rows, total: y + PAD, cols, cardW, gap, left, tops };
 }
 
 export function ThumbGrid({
   sections,
   words,
   opts,
-  minCard = 88,
+  minCard = 60,
   resetKey,
   chips = true,
   empty,
@@ -92,10 +96,19 @@ export function ThumbGrid({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setView((v) => ({ ...v, w: el.clientWidth, h: el.clientHeight })));
+    const measure = () => setView((v) => (v.w === el.clientWidth && v.h === el.clientHeight ? v : { ...v, w: el.clientWidth, h: el.clientHeight }));
+    // while a splitter is dragged the cards hold their columns (the panel just clips or leaves room); they reflow
+    // once on release instead of re-creating thumbnails as columns come and go
+    const ro = new ResizeObserver(() => {
+      if (!document.body.classList.contains('resizing-x')) measure();
+    });
     ro.observe(el);
-    setView((v) => ({ ...v, w: el.clientWidth, h: el.clientHeight }));
-    return () => ro.disconnect();
+    window.addEventListener(RESIZE_END, measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener(RESIZE_END, measure);
+    };
   }, []);
 
   useEffect(() => {
@@ -139,18 +152,20 @@ export function ThumbGrid({
       )}
       <div className="styles-scroll" ref={scroller} onScroll={onScroll}>
         {count === 0 && empty}
-        <div className="styles-canvas" style={{ height: count ? lay.total : 0 }}>
+        <div className="styles-canvas" style={{ height: count ? lay.total : 0 }} role="list">
           {visible.map((r) =>
             r.kind === 'head' ? (
               <h3 key={`h:${r.s.id}`} className="styles-sec" style={{ top: r.y, height: r.h }}>
                 {r.s.title} <span className="muted">{r.s.items.length}</span>
               </h3>
             ) : (
-              <div key={`r:${r.s.id}:${r.y}`} className="styles-row" style={{ top: r.y, gridTemplateColumns: `repeat(${lay.cols}, ${lay.cardW}px)`, columnGap: GAP }} role="list">
-                {r.items.map((it) => (
-                  <ThumbCard key={it.key} item={it} words={words} opts={opts} w={lay.cardW} h={r.thumbH} pw={pw} ph={Math.round((pw * r.thumbH) / lay.cardW)} />
-                ))}
-              </div>
+              // cards are positioned one by one (keyed by item, not by row) so a change in the column count
+              // moves them instead of re-creating their canvases and videos
+              r.items.map((it, j) => (
+                <div key={`c:${r.s.id}:${it.key}`} className="styles-cell" style={{ top: r.y, left: lay.left + j * (lay.cardW + lay.gap) }}>
+                  <ThumbCard item={it} words={words} opts={opts} w={lay.cardW} h={r.thumbH} pw={pw} ph={Math.round((pw * r.thumbH) / lay.cardW)} />
+                </div>
+              ))
             ),
           )}
         </div>

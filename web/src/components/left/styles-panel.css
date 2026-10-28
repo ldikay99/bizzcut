@@ -112,11 +112,8 @@
   align-items: flex-start;
   gap: 6px;
 }
-.styles-row {
+.styles-cell {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  display: grid;
 }
 
 .style-card {
