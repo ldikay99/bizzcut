@@ -652,7 +652,8 @@ class Compositor implements Preview {
     const clips = renderList(this.inputs.plan).filter((c) => c.start <= te + 1e-9 && te < (n > 0 ? Math.min(c.end, n / fps) : c.end) - 1e-9);
     const live: string[] = [];
     const fallback: string[] = [];
-    for (const c of clips) (this.canDraw(c) && m ? live : fallback).push(c.id);
+    // approximate effects count as live: the player never swaps a playing-capable picture for a paused engine still
+    for (const c of clips) (this.drawable(c) && m ? live : fallback).push(c.id);
     const v = this.baseVideo();
     if (!this.gl || !m || !v) {
       this.draw2d(v);
