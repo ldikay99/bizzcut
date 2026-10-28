@@ -6,7 +6,8 @@ import { F } from '../fonts';
 import type { Frame } from '../frame';
 import { register } from '../frame';
 import type { Img } from '../raster';
-import { Img as RImg, alphaComposite, css, ellipse, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { faceChip } from './social';
 import { PyRandom } from '../pyrandom';
 import { INK } from './util';
 
@@ -619,6 +620,80 @@ register({
       },
       true,
     );
+  },
+});
+
+// ---------- pastel-word ----------
+const PURPLE = [124, 92, 255] as const;
+
+const PASTEL = `
+uniform sampler2D u_src;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  float m = matteAt(v_px);
+  float t = clamp(v_px.y / u_eng.y * 0.8 + v_px.x / u_eng.x * 0.2, 0.0, 1.0);
+  vec3 g = vec3(0.70, 0.67, 0.97) * (1.0 - t) + vec3(0.93, 0.90, 1.0) * t;
+  float l = dot(s.rgb, vec3(0.299, 0.587, 0.114));
+  vec3 bg = g * (0.86 + 0.22 * l);
+  vec3 you = clamp(s.rgb * 0.93 + 0.05, 0.0, 1.0);
+  o = vec4(s.rgb * (1.0 - u_k) + (you * m + bg * (1.0 - m)) * u_k, s.a);
+}`;
+
+/** fx.cursor: a white arrow pointer with a dark rim, shadowed */
+function cursorImg(size: number): Img {
+  const s = size;
+  const im = new RImg(s * 0.95, s * 1.45);
+  const pts: [number, number][] = [[3, 3], [3, s * 1.12], [s * 0.3, s * 0.87], [s * 0.5, s * 1.33], [s * 0.66, s * 1.26], [s * 0.46, s * 0.8], [s * 0.82, s * 0.8]];
+  polygon(im.g, pts, [255, 255, 255, 255]);
+  line(im.g, [...pts, pts[0]], [0, 0, 0, 255], Math.max(2, Math.trunc(s / 14)), 'curve');
+  return shadowed(im, 6, 3, 110);
+}
+
+register({
+  name: 'pastel-word',
+  draw(C, e, st) {
+    const { W, H } = C;
+    const lt = C.lt;
+    const k = clamp(lt / 0.2);
+    const al = fade(C, e);
+    if (k > 0) C.filter(C.gl.fx('pastel-word', PASTEL), { u_k: k }, true);
+    const word = cached(st, 'w', () => {
+      const w = fitText(txt(e, 'text', 'REELS').toUpperCase(), W * 0.96, 'uib', 700, { fill: [255, 255, 255] });
+      return [w.h, shadowed(w, 24, 12, 60)] as const;
+    });
+    const dk = easeOut(lt / 0.45);
+    C.place(word[1], W / 2, Math.max(word[0] * 0.45, C.fy - C.fw * 1.2) - (1 - dk) * H * 0.06, 1, 0, al * clamp(lt / 0.15), true);
+    const cw = W * 0.86;
+    const chh = W * 0.15;
+    const cy = H * 0.865 + (1 - easeOut((lt - 0.15) / 0.35)) * H * 0.2;
+    const at = e.d * 0.6;
+    const on = lt >= at;
+    const key = `card:${on}`;
+    let card = st.get(key) as Img | undefined;
+    if (!card) {
+      const c = rrect(cw, chh, chh * 0.3, [255, 255, 255, 248]);
+      const av = faceChip(C, e, st, chh * 0.64);
+      if (av) alphaComposite(c, av, Math.trunc(chh * 0.18), Math.trunc((chh - av.h) / 2));
+      F('uib', chh * 0.22).draw(c.g, chh * 0.98, chh * 0.38, txt(e, 'name', 'Your Name'), 'rgb(20,20,22)', 'lm');
+      const h1 = txt(e, 'handle', '@yourhandle  ·  ');
+      const f = F('uim', chh * 0.15);
+      f.draw(c.g, chh * 0.98, chh * 0.66, h1, 'rgb(140,140,150)', 'lm');
+      f.draw(c.g, chh * 0.98 + f.getlength(h1), chh * 0.66, txt(e, 'role', 'creator'), css([...PURPLE, 255]), 'lm');
+      F('uib', chh * 0.2).draw(c.g, cw - chh * 0.22, chh / 2, on ? 'Following' : 'Follow', on ? 'rgb(140,140,150)' : css([...PURPLE, 255]), 'rm');
+      card = shadowed(c, 18, 8, 90);
+      if (av) st.set(key, card);
+      else C.S.pending('face chip');
+    }
+    const sq = on ? 1 - 0.06 * Math.sin(Math.PI * clamp((lt - at) / 0.25)) : 1;
+    C.place(card, W / 2, cy, sq, 0, al * clamp((lt - 0.15) / 0.12), false, true);
+    const cu = cached(st, 'cur', () => cursorImg(W * 0.06));
+    const ck = easeInout((lt - 0.25) / Math.max(0.2, at - 0.3));
+    const tx = W / 2 + cw / 2 - chh * 0.55;
+    const ty = cy + chh * 0.12;
+    const sx = W * 1.02;
+    const sy = H * 1.02;
+    C.place(cu, sx + (tx - sx) * ck + cu.w / 2, sy + (ty - sy) * ck + cu.h / 2, on && lt - at < 0.15 ? 0.85 : 1, 0, al * clamp((lt - 0.25) / 0.1));
   },
 });
 
