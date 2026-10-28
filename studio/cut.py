@@ -70,8 +70,14 @@ def video_graph(tl, fps, pre=''):
     frames = [s['frames'] for s in tl['segments']]
     head = f"[0:v]{pre + ',' if pre else ''}fps={fps:g}:start_time=0"
     if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
-        keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in frames)
-        return f"{head},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+        runs = []                                  # pieces that touch are one range (a first cut keeps the whole video)
+        for a, b in frames:
+            if runs and runs[-1][1] == a: runs[-1][1] = b
+            else: runs.append([a, b])
+        # a balanced sum: ffmpeg cannot parse a flat chain of ~150 terms ("Cannot allocate memory"), a tree is fine
+        terms = [f"between(n,{a},{b - 1})" for a, b in runs]
+        while len(terms) > 1: terms = [f'({terms[i]}+{terms[i + 1]})' if i + 1 < len(terms) else terms[i] for i in range(0, len(terms), 2)]
+        return f"{head},select='{terms[0]}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
     n = len(frames); split = f"{head},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
     parts = [f"[s{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[v{i}]" for i, (a, b) in enumerate(frames)]
     return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0[vout]'
