@@ -426,7 +426,7 @@ export function Player() {
             )}
             {loading && (
               <span className="badge">
-                <Loader2 size={11} className="spin" /> frame
+                <Loader2 size={11} className="spin" /> {fallbackNames || 'effect'}: not live yet, the engine is drawing this frame
               </span>
             )}
           </div>
