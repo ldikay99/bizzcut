@@ -1,0 +1,262 @@
+// vendor/fx.py text / title graphics: headline-box, split-headline, reject-stamp, countdown-flip.
+// Rasters (text, boxes, stamps) are built once per clip params in `st` and only placed per frame.
+import type { Fx } from '../anim';
+import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
+import { F } from '../fonts';
+import type { Frame } from '../frame';
+import { register } from '../frame';
+import type { Img } from '../raster';
+import { Img as RImg, alphaComposite, css, fitText, resize, roundedRect, rrect, shadowed, textImg, wordImg } from '../raster';
+import { PyRandom } from '../pyrandom';
+import { INK } from './util';
+
+const GREEN = [34, 197, 94] as const;
+const CREAM = [244, 233, 216] as const;
+
+/** fx.fade */
+const fade = (C: Frame, e: Fx, t = 0.2) => clamp((e.d - C.lt) / t);
+/** fx.pop */
+const pop = (C: Frame, t0: number, dur = 0.3) => (C.lt > t0 ? easeBack((C.lt - t0) / dur) : 0);
+
+/** fx.lines_fit */
+function linesFit(lines: string[], maxW: number, kind: Parameters<typeof F>[0], start: number): number {
+  let size = start;
+  while (size > 10 && Math.max(...lines.map((l) => F(kind, size).getlength(l))) > maxW) size = Math.trunc(size * 0.94);
+  return size;
+}
+
+function cached<T>(st: Map<string, unknown>, key: string, fn: () => T): T {
+  let v = st.get(key) as T | undefined;
+  if (v === undefined) st.set(key, (v = fn()));
+  return v;
+}
+
+// ---------- headline-box ----------
+register({
+  name: 'headline-box',
+  draw(C, e, st) {
+    C.faceCam(1 + (num(e, 'zoom', 1.2) - 1) * easeOut(C.lt / 0.22), 0.45);
+    const W = C.W;
+    const al = fade(C, e);
+    const lines = txt(e, 'text', 'How I edit|my reels in minutes.').split('|');
+    const S = cached(st, 'sz', () => linesFit(lines, W * 0.84, 'uib', Math.trunc(W * 0.085)));
+    let y = Math.max(C.H * 0.06, C.fy - C.fw * 1.3 - S * 1.3 * lines.length);
+    lines.forEach((ln, j) => {
+      const kj = clamp((C.lt - 0.1 - 0.12 * j) / 0.18);
+      if (kj <= 0) {
+        y += S * 1.3;
+        return;
+      }
+      const boxed = j === lines.length - 1;
+      const t = cached(st, `t:${j}`, () => textImg(ln, S, 'uib', boxed ? [16, 16, 18] : [255, 255, 255], 0, INK, boxed ? 0 : 9));
+      if (boxed) {
+        const bx = cached(st, `bx:${j}`, () => rrect(t.w - S * 0.15, S * 1.22, S * 0.08, [255, 255, 255, 255]));
+        const wk = easeOut(kj);
+        C.comp(bx, W / 2 - (t.w - S * 0.15) / 2, y, al, false, true, [0, 0, Math.max(1, Math.trunc(bx.w * wk)), bx.h]);
+      }
+      C.place(t, W / 2, y + S * 0.6, 0.92 + 0.08 * easeOut(kj), 0, al * kj, false, true);
+      y += S * 1.3;
+    });
+  },
+});
+
+// ---------- split-headline ----------
+interface SplitItem {
+  x: number;
+  s: string;
+  /** 0 ink, 1 the highlighted word, 2 accent (a sentence's full stop) */
+  kind: 0 | 1 | 2;
+  wl: number;
+}
+
+register({
+  name: 'split-headline',
+  draw(C, e, st) {
+    const lt = C.lt;
+    const k = easeOut(lt / 0.38) * clamp((e.d - lt) / 0.25);
+    const ch = C.H * num(e, 'height', 0.36);
+    C.shift(ch * num(e, 'push', 0.72) * k);
+    const top = ch * k;
+    const W = C.W;
+    const colr = rgb(e.o.color, [...GREEN] as [number, number, number]);
+    const ca = ((colr as readonly number[])[3] ?? 255) / 255;
+    const lines = txt(e, 'text', 'Studio|edits my|reels.').split('|');
+    const hl = txt(e, 'hl', 'edits');
+    const S = cached(st, 'sz', () => linesFit(lines, W * 0.84, 'uib', Math.trunc(W * 0.135)));
+    const f = F('uib', S);
+    const items = cached(st, 'items', () =>
+      lines.map((ln) => {
+        const out: SplitItem[] = [];
+        let x = W * 0.07;
+        for (const word of ln.split(' ')) {
+          const tail = word.endsWith('.') ? '.' : '';
+          const core = tail ? word.slice(0, -1) : word;
+          const wl = f.getlength(core);
+          if (core) out.push({ x, s: core, kind: core === hl ? 1 : 0, wl });
+          x += wl;
+          if (tail) {
+            out.push({ x, s: tail, kind: 2, wl: f.getlength(tail) });
+            x += f.getlength(tail);
+          }
+          x += f.getlength(' ') + (core === hl ? S * 0.12 : 0);
+        }
+        return out;
+      }),
+    );
+    const chi = Math.trunc(ch);
+    const Yo = Math.round(top - ch);
+    // the card: an opaque panel the size of the engine's layer, words on it, an accent bar at its bottom edge
+    C.fill(0, Yo, W, Yo + chi, [244, 242, 236]);
+    const y0 = ch * 0.13;
+    lines.forEach((_, j) => {
+      const kj = clamp((lt - 0.12 - 0.08 * j) / 0.18);
+      if (kj <= 0) return;
+      const y = y0 + j * S * 1.04 + (1 - easeOut(kj)) * S * 0.35;
+      const a = Math.trunc(255 * kj) / 255;
+      for (const it of items[j]) {
+        let fill: readonly number[] = [20, 20, 22];
+        let al = a;
+        if (it.kind === 1) {
+          const hk = easeOut((lt - 0.42) / 0.22);
+          const pad = S * 0.12;
+          if (hk > 0) {
+            const bw = Math.max(1, Math.trunc((it.wl + 2 * pad) * hk) + 1);
+            const bh = Math.trunc(S * 1.08) + 1;
+            const key = `hlb:${bw}`;
+            let bx = st.get(key) as Img | undefined;
+            if (!bx) st.set(key, (bx = rrect(bw, bh, S * 0.16, [colr[0], colr[1], colr[2], 255])));
+            C.comp(bx, it.x - pad, Yo + y + S * 0.02, a * ca);
+          }
+          if (hk > 0.55) fill = [255, 255, 255];
+        } else if (it.kind === 2) {
+          fill = colr;
+          al = a * ca;
+        }
+        const w = wordImg(it.s, S, 'uib', fill);
+        C.comp(w.im, it.x - w.ox, Yo + y - w.oy, al);
+      }
+    });
+    const bar = Math.max(5, Math.trunc(W / 180));
+    C.fill(0, Yo + Math.trunc(ch - bar), W, Yo + chi, colr, ca);
+    const pill = cached(st, 'pill', () => {
+      const pt = textImg(txt(e, 'pill', 'in seconds →'), W * 0.034, 'uib', [255, 255, 255]);
+      const p = rrect(pt.w + W * 0.02, pt.h * 0.95, pt.h * 0.47, [colr[0], colr[1], colr[2], Math.trunc(255 * ca)]);
+      alphaComposite(p, pt, Math.trunc(W * 0.01), Math.trunc(-pt.h * 0.025));
+      return [p.w, p.h, shadowed(p, 10, 4, 80)] as const;
+    });
+    C.place(pill[2], W * 0.93 - pill[0] / 2, top + pill[1] * 0.95, 0.6 + 0.4 * pop(C, 0.62), 0, clamp((lt - 0.62) / 0.1) * k, false, true);
+  },
+});
+
+// ---------- reject-stamp ----------
+// The engine roughens the stamp's alpha with numpy noise (default_rng(3)) and shakes the frame with
+// default_rng(t * 30): same amounts here from another generator, so it is drawn live but marked approximate.
+register({
+  name: 'reject-stamp',
+  approx: true,
+  draw(C, e, st) {
+    const W = C.W;
+    const H = C.H;
+    const lt = C.lt;
+    const stamp = cached(st, 's', () => {
+      const word = txt(e, 'text', 'REJECTED').toUpperCase();
+      const colr = rgb(e.o.color, [214, 40, 40]);
+      const t = fitText(word, W * 0.62, 'bold', 200, { fill: colr });
+      const pad = Math.trunc(t.h * 0.12);
+      const im = new RImg(t.w + 4 * pad, t.h + 2 * pad);
+      roundedRect(im.g, [3, 3, im.w - 4, im.h - 4], 18, null, [colr[0], colr[1], colr[2], (colr as readonly number[])[3] ?? 255], Math.max(6, Math.trunc(pad / 2)));
+      alphaComposite(im, t, 2 * pad, pad);
+      // ink texture: alpha * clip(uniform(0.55, 1.6), 0, 1), once per stamp (not per frame)
+      const d = im.g.getImageData(0, 0, im.w, im.h);
+      const px = d.data;
+      const rng = new PyRandom(3);
+      for (let q = 3; q < px.length; q += 4) {
+        if (px[q] === 0) continue;
+        const n = 0.55 + 1.05 * rng.random();
+        if (n < 1) px[q] = Math.trunc(px[q] * n);
+      }
+      im.g.putImageData(d, 0, 0);
+      im.version++;
+      return im;
+    });
+    const k = clamp(lt / 0.16);
+    const sc = 2.3 - 1.3 * k * k;
+    if (lt > 0.16 && lt < 0.45) {
+      const a = ((0.45 - lt) / 0.29) * W * 0.012;
+      const rnd = new PyRandom(Math.trunc(C.t * 30));
+      C.warp([1, 0, rnd.uniform(-a, a), 0, 1, rnd.uniform(-a, a)], 0);
+    }
+    const y = clamp(e.o.y !== undefined && e.o.y !== null && e.o.y !== '' ? num(e, 'y', 0.5) * H : C.fy + C.fw * 2.7, 0, H * 0.85);
+    C.place(stamp, W / 2, y, sc, num(e, 'angle', 12), k * clamp((e.d - lt) / 0.2), false, true);
+  },
+});
+
+// ---------- backdrop-word ----------
+const KINDS = new Set(['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei']);
+
+register({
+  name: 'backdrop-word',
+  supports: (o) => o.font === undefined || o.font === null || KINDS.has(String(o.font)),
+  draw(C, e, st) {
+    const im = cached(st, 'w', () =>
+      fitText(txt(e, 'text', 'STUDIO'), C.W * 0.94, txt(e, 'font', 'bold') as Parameters<typeof F>[0], 400, { fill: rgb(e.o.color, [...CREAM] as [number, number, number]), shadow: 10 }),
+    );
+    const k = easeBack(C.lt / 0.42);
+    const yEnd = C.fy - C.fw * 1.05;
+    const y = -im.h + (yEnd + im.h) * k;
+    C.place(im, (C.W / 2) * 0.6 + C.fx * 0.4, y, 1, 0, clamp((e.d - C.lt) / 0.2), true);
+  },
+});
+
+// ---------- countdown-flip ----------
+// The engine pastes the halves and the falling flap into one tile per frame and shadows it; the tile's outline
+// never changes, so the shadow (with the tile body) is built once and the halves are drawn as cropped quads.
+register({
+  name: 'countdown-flip',
+  draw(C, e, st) {
+    const W = C.W;
+    const lt = C.lt;
+    const n0 = Math.max(1, Math.trunc(num(e, 'from', 3)));
+    const seg = e.d / n0;
+    const i = Math.min(n0 - 1, Math.trunc(lt / seg));
+    const cur = n0 - i;
+    const prev = n0 - i + 1;
+    const f = i > 0 ? clamp((lt - i * seg) / 0.3) : 1.0;
+    const tw = Math.trunc(W * 0.3);
+    const th = Math.trunc(W * 0.38);
+    const h2 = Math.trunc(th / 2);
+    const tile = (n: number) =>
+      cached(st, `n:${n}`, () => {
+        const im = rrect(tw, th, tw * 0.1, [30, 30, 34, 255]);
+        F('bold', th * 0.62).draw(im.g, tw / 2, th / 2, String(n), css([...CREAM, 255]), 'mm');
+        return im;
+      });
+    const base = cached(st, 'base', () => shadowed(rrect(tw, th, tw * 0.1, [30, 30, 34, 255]), 16, 10, 120));
+    const y = Math.max(th / 2 + C.H * 0.05, C.fy - C.fw * 2.3);
+    const cx = (W / 2) * 0.6 + C.fx * 0.4;
+    const sc = 0.7 + 0.3 * easeBack(lt / 0.3);
+    const al = clamp((e.d - lt) / 0.2);
+    if (al <= 0) return;
+    C.place(base, cx, y, sc, 0, al, true);
+    const x0 = cx - (tw / 2) * sc;
+    const y0 = y - (th / 2) * sc;
+    // part of a tile (source rows sy..sy+sh) into tile rows dy..dy+dh
+    const part = (im: Img, sy: number, sh: number, dy: number, dh: number) => {
+      const t = C.S.texOf(im);
+      C.quad(t, [tw * sc, 0, x0, 0, dh * sc, y0 + dy * sc], { alpha: al, mode: 1, UV: [1, 0, 0, 0, sh / t.h, sy / t.h] });
+    };
+    part(tile(cur), 0, h2, 0, h2);
+    part(tile(f < 1 ? prev : cur), h2, th - h2, h2, th - h2);
+    if (f < 0.5) {
+      const h = Math.max(1, Math.trunc((th / 2) * (1 - 2 * f)));
+      part(tile(prev), 0, h2, h2 - h, h);
+    } else if (f < 1) {
+      const h = Math.max(1, Math.trunc((th / 2) * (2 * f - 1)));
+      part(tile(cur), h2, th - h2, h2, h);
+    }
+    C.quad(null, [tw * sc, 0, x0, 0, 4 * sc, y0 + (h2 - 2) * sc], { alpha: al, mode: 1, color: [0, 0, 0, 1] });
+  },
+});
+
+export { GREEN, CREAM, pop, RImg, alphaComposite, css, fitText, resize, roundedRect, shadowed, PyRandom, rgb };
+export type { Img };
