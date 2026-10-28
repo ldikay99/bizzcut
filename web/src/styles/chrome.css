@@ -180,3 +180,26 @@ textarea::selection,
   flex-wrap: wrap;
   gap: 4px;
 }
+
+/* shortcuts popover: grouped, scrolls inside the window */
+.shortcuts-pop {
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+.shortcuts-pop th {
+  text-align: left;
+  padding: 10px 4px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+.shortcuts-pop table:first-child th {
+  padding-top: 2px;
+}
+.shortcuts-pop td:first-child {
+  width: 1%;
+  white-space: nowrap;
+}
