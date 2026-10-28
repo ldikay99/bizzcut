@@ -106,7 +106,7 @@ function heart(size: number, color: readonly number[] = [255, 48, 64]): Img {
 }
 
 /** a round avatar cut from your face on the clip's first frame (fx.face_chip) */
-function faceChip(C: Frame, e: Fx, st: State, size: number): Img | null {
+export function faceChip(C: Frame, e: Fx, st: State, size: number): Img | null {
   let src = st.get('face') as OffscreenCanvas | null | undefined;
   if (src === undefined) {
     const k0 = Math.round(e.start * C.fps);

@@ -3,7 +3,7 @@ import '../src/preview/fx';
 import { EFFECTS } from '../src/preview/frame';
 
 // group D of the live ports: card effects drawn by the compositor instead of engine stills
-const GROUP_D = ['orbit', 'carousel-spin', 'lineup', 'phone-fan', 'shortcut-rain', 'broll-split', 'scribble', 'check-pills'];
+const GROUP_D = ['orbit', 'carousel-spin', 'lineup', 'phone-fan', 'shortcut-rain', 'broll-split', 'scribble', 'check-pills', 'profile-wall'];
 
 describe('live ports: card effects', () => {
   it('registers every ported card effect', () => {
