@@ -55,7 +55,7 @@ class PiecesTest(unittest.TestCase):
 class TranscribeTest(unittest.TestCase):
     def setUp(self):
         self._make, self._detect = T.make, T.detect_language; self.backends = {}
-        T.make = lambda name, model, threads=0: self.backends[name]
+        T.make = lambda name, model, threads=0, process=False: self.backends[name]
         T.detect_language = lambda audio, model, workers: ('es', 0.97)
 
     def tearDown(self):
@@ -94,6 +94,13 @@ class TranscribeTest(unittest.TestCase):
         self.backends = {'cuda': Broken('cuda'), 'cpu': Fake('cpu')}
         tr, words = T.transcribe(talk(30), None, 'small', [{'backend': 'cuda'}, {'backend': 'cpu'}], log=lambda *a: None)
         self.assertEqual(tr['backends'], ['cpu']); self.assertEqual(len(words), 30)
+
+
+class RemoteTest(unittest.TestCase):
+    def test_a_backend_in_its_own_process_reports_why_it_cannot_load(self):
+        with self.assertRaises(RuntimeError) as cm:
+            T.make('no-such-backend', 'small', process=True).load()
+        self.assertIn('unknown transcription backend', str(cm.exception))
 
 
 class ProxyTest(unittest.TestCase):

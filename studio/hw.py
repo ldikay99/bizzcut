@@ -124,7 +124,7 @@ def measure_transcribe(audio, model='small', log=print):
         for th in ths: th.join()
         return time.perf_counter() - t
     cands = [{'backend': 'cpu'}, {'backend': 'cpu', 'threads': half}] + [{'backend': b} for b in T.available() if b != 'cpu']
-    res, ref, ready = [], None, {}
+    res, ref = [], None
     for spec in cands:                                                 # the CPU first: its words are the reference
         try:
             t = time.perf_counter(); b = T.make(spec['backend'], model, spec.get('threads', 0)).load(); tl = time.perf_counter() - t
@@ -137,33 +137,51 @@ def measure_transcribe(audio, model='small', log=print):
         ref = words if ref is None else ref
         wer = round(_wer(ref, words), 3); ok = bool(words) and wer <= 0.35
         res.append({**spec, 'load_s': round(tl, 1), 'rtf': round(tr / secs, 3), 'wer_vs_cpu': wer, 'language': lang, 'ok': ok})
-        if ok: ready[label(spec)] = (spec, b)
         log(f'  transcribe {label(spec)}: {tr:.1f}s for {secs:.0f}s of speech (x{secs / tr:.1f} real time), load {tl:.1f}s, '
             f'words {wer:.0%} apart from the cpu')
     good = sorted((r for r in res if r['ok']), key=lambda r: r['rtf'])
     if not good: return [{'backend': 'cpu'}], res
     spec = lambda r: {k: r[k] for k in ('backend', 'threads') if k in r}
-    def together(specs, workers, rate):
-        """speech per second with these workers at once; logged and kept with the measurements"""
-        r = len(workers) * secs / wall(workers)
+    remotes = {}                                   # workers at once run as they will: each in a process of its own
+    def remote(sp, n=0):
+        key = (label(sp), n)
+        if key not in remotes:
+            remotes[key] = T.make(sp['backend'], model, sp.get('threads', 0), process=True).load(); remotes[key].run(sample[:T.SR * 5], None)
+        return remotes[key]
+    def together(specs, rate):
+        """speech per second with these workers at once (0 when one of them cannot run so); logged and kept"""
+        try:
+            ws = [None] * len(specs); errs = []
+            def up(i, sp):
+                try: ws[i] = remote(sp, specs[:i].count(sp))
+                except Exception as ex: errs.append(ex)
+            ths = [threading.Thread(target=up, args=(i, sp)) for i, sp in enumerate(specs)]
+            for th in ths: th.start()
+            for th in ths: th.join()
+            if errs: raise errs[0]
+            r = len(ws) * secs / wall(ws)
+        except Exception as ex:
+            log(f"  transcribe {' + '.join(map(label, specs))} at once: unusable ({(str(ex).splitlines() or [type(ex).__name__])[0][:90]})"); return 0
         log(f"  transcribe {' + '.join(map(label, specs))} at once: x{r:.1f} real time (before x{rate:.1f})")
         res.append({'together': [label(s) for s in specs], 'rtf': round(1 / r, 3)}); return r
     rate = 1 / good[0]['rtf']
     dev = lambda r: 'cpu' if r['backend'] in ('cpu', 'ov-cpu') else r['backend']
-    if dev(good[0]) == 'cpu':
-        # no other device beats the CPU: one worker with every thread, or two with half each (hybrid chips scale so)
-        two = [{'backend': 'cpu', 'threads': half}] * 2
-        if good[0]['backend'] != 'cpu' or label(two[0]) not in ready: return [spec(good[0])], res
-        r = together(two, [ready[label(two[0])][1], T.make('cpu', model, half).load()], rate)
-        return (two if r >= rate * 1.12 else [spec(good[0])]), res
-    # the best device, then each other device while it really adds speech per second (an NPU next to the iGPU, the
-    # CPU next to both). The CPU joins as faster-whisper with half its threads: the device workers need some of it
-    plan, workers, devices = [spec(good[0])], [ready[label(good[0])][1]], {dev(good[0])}
-    for r in good[1:]:
-        if dev(r) in devices or (dev(r) == 'cpu' and not (r['backend'] == 'cpu' and r.get('threads'))): continue
-        r2 = together(plan + [spec(r)], workers + [ready[label(r)][1]], rate)
-        if r2 >= rate * 1.12: plan.append(spec(r)); workers.append(ready[label(r)][1]); devices.add(dev(r)); rate = r2
-    return plan, res
+    try:
+        if dev(good[0]) == 'cpu':
+            # no other device beats the CPU: one worker with every thread, or two with half each (hybrid chips scale so)
+            two = [{'backend': 'cpu', 'threads': half}] * 2
+            if good[0]['backend'] != 'cpu': return [spec(good[0])], res
+            return (two if together(two, rate) >= rate * 1.12 else [spec(good[0])]), res
+        # the best device, then each other device while it really adds speech per second (an NPU next to the iGPU,
+        # the CPU next to both). The CPU joins as faster-whisper with half its threads: the device workers need some of it
+        plan, devices = [spec(good[0])], {dev(good[0])}
+        for r in good[1:]:
+            if dev(r) in devices or (dev(r) == 'cpu' and not (r['backend'] == 'cpu' and r.get('threads'))): continue
+            r2 = together(plan + [spec(r)], rate)
+            if r2 >= rate * 1.12: plan.append(spec(r)); devices.add(dev(r)); rate = r2
+        return plan, res
+    finally:
+        for b in remotes.values(): b.close()
 
 
 def transcriber(audio=None, model='small', force=False, log=print):

@@ -5,9 +5,11 @@ Built for long talking videos (minutes to half an hour) as well as short clips.
 usage: python -m studio.analyze <video> [--model small] [--lang en] [--device auto|cpu|cuda|ov-gpu|...] [--force]
                                 [--transcript now|later|only]
   --device:     auto = the transcription plan this machine measured (studio.hw): iGPU / GPU / NPU / CPU
-  --transcript: now (default) everything in one go; later = everything but the words, in seconds (analysis.json
-                says transcript_state "pending" and proposes cuts from the silences); only = the words for a
-                `later` analysis, analysis.json rewritten as pieces of the transcript arrive ("words" events)
+  --transcript: now (default) everything in one go; later = everything but the words (analysis.json says
+                transcript_state "none" and proposes cuts from the silences); only = the words for a `later`
+                analysis, analysis.json rewritten as pieces of the transcript arrive ("words" events)
+  --probe-only: the import, in about a second: probe, write a placeholder analysis.json (scan_state "pending")
+  A source the browser cannot play gets its playable copy (source_web.mp4) first, with the encoder studio.hw measured.
 Everything is cached in <video folder>/<stem>.studio/, keyed by the video's signature, so a second run is instant.
 
 Review material in <stem>.studio/sheets/:
@@ -97,7 +99,7 @@ PROXY = 'source_web.mp4'     # browser-playable copy of a source the browser can
 PROXY_SHORT = 540           # short side: sharp enough for the player while a cut is rebuilt, light to decode
 
 
-def video_pass(video, info, frames_dir, proxy=None):
+def video_pass(video, info, frames_dir, proxy=None, on_progress=None):
     """Decodes the video once: 90-px grey frames at full rate (motion + hard cuts) are piped back, and
     2 fps 240-px JPEGs (review sheets) are written to frames_dir. With `proxy`, the same decode also writes a small
     browser-playable H.264 + AAC copy with the source's own timestamps (the editor's filmstrip, and the player while a
@@ -126,6 +128,7 @@ def video_pass(video, info, frames_dir, proxy=None):
     errs = []
     threading.Thread(target=lambda: errs.append(p.stderr.read()), daemon=True).start()
     n = gw * gh; buf = bytearray(n); mv = memoryview(buf); prev = None; diffs = []
+    expect = max(1, int(info['dur'] * (info.get('fps') or 30))); step = max(1, expect // 50)
     while True:
         got = 0
         while got < n:
@@ -135,6 +138,7 @@ def video_pass(video, info, frames_dir, proxy=None):
         if got < n: break
         cur = np.frombuffer(buf, np.uint8).astype(np.int16)
         diffs.append(0.0 if prev is None else float(np.abs(cur - prev).mean())); prev = cur
+        if on_progress and len(diffs) % step == 0: on_progress(min(1.0, len(diffs) / expect))
     code = p.wait()
     if code != 0 and not diffs:
         err = (errs[0] if errs else b'').decode(errors='replace').strip().splitlines()[-1:] or ['']
@@ -143,6 +147,38 @@ def video_pass(video, info, frames_dir, proxy=None):
         if code == 0 and tmp.exists() and tmp.stat().st_size > 0: tmp.replace(proxy)
         else: tmp.unlink(missing_ok=True)
     return diffs
+
+
+def fast_proxy(video, info, out, on_progress=None, log=print):
+    """The browser-playable copy first, on its own (the editor plays it while the rest of the video is read): low
+    resolution, the H.264 encoder studio.hw measured on this machine (QuickSync / NVENC / AMF / VideoToolbox, or
+    libx264 ultrafast), AAC audio, faststart. Falls back to libx264 when the hardware encoder refuses."""
+    from . import hw
+    try: enc = hw.profile(log=lambda *a: None).get('encoder') or 'libx264'
+    except Exception: enc = 'libx264'
+    portrait = info['w'] <= info['h']
+    s = f"'trunc(min({PROXY_SHORT},i{'w' if portrait else 'h'})/2)*2'"
+    size = f'w={s}:h=-2' if portrait else f'w=-2:h={s}'
+    tm = (',' + tonemap_chain(info)) if info.get('hdr') else ''
+    tmp = Path(out).with_name('.' + Path(out).name + '.tmp.mp4'); total = max(info['dur'], 1e-3)
+    def go(e):
+        venc = ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '28'] if e == 'libx264' else hw.ENC_ARGS[e]
+        cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-map', '0:v:0', '-map', '0:a:0?',
+               '-vf', f"{source_filters(info, tonemap=False)},scale={size}{tm},format={'yuv420p' if e == 'libx264' else 'nv12'}",
+               *venc, '-g', str(max(1, int(round(info['fps'])))), '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+               '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', str(tmp)]
+        pr = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        err = []; threading.Thread(target=lambda: err.append(pr.stderr.read()), daemon=True).start()
+        for line in pr.stdout:
+            if line.startswith('out_time_us=') and on_progress:
+                try: on_progress(min(1.0, int(line.split('=')[1]) / 1e6 / total))
+                except ValueError: pass
+        if pr.wait() or not tmp.exists() or tmp.stat().st_size == 0: raise RuntimeError((err[0] if err else '').strip()[-300:])
+    try: go(enc)
+    except Exception as ex:
+        if enc == 'libx264': raise MediaError(f'No browser-playable copy of {Path(video).name} could be made ({str(ex)[:160]}).')
+        log(f'  proxy: {enc} failed ({str(ex)[:80]}) - libx264'); go('libx264')
+    tmp.replace(out)
 
 
 def find_cuts(diffs, fps, dur):
@@ -335,12 +371,30 @@ def save_atomic(path, obj):
 
 
 # ---------- main ----------
-def analyze(video, model='small', lang=None, force=False, device='auto', transcript='now', log=print):
-    """transcript: 'now' everything in one go; 'later' everything but the words (fast: the editor can open the video);
-    'only' the words of a 'later' analysis, analysis.json rewritten as they arrive."""
+def placeholder(video, sig, info, model):
+    """analysis.json of a video that was only probed (the import): the whole video as one shot, nothing read yet"""
+    dur = info['dur']
+    return {'video': str(video), 'signature': sig, 'probe': info, 'language': None, 'language_prob': 0, 'model': model,
+            'transcriber': {}, 'transcript_state': 'none', 'transcript_done': 0, 'scan_state': 'pending',
+            'duration': round(dur, 3), 'long': dur > LONG, 'shots': [{'s': 0.0, 'e': round(dur, 3), 'text': '', 'motion': 0}], 'cuts': [],
+            'silences': [], 'words': [], 'transcript': [], 'motion': {'bin': MOTION_BIN, 'values': [], 'rest': 0, 'visual_threshold': 0},
+            'suggested_keep': [{'s': 0.0, 'e': round(dur, 3), 'reason': 'not read yet'}], 'dead_air': [], 'kept_visual_silences': [],
+            'removed': {'total': 0}, 'duration_after': round(dur, 3), 'sheets': [], 'shot_sheets': [], 'sheet_step': None, 'web_proxy': None,
+            'files': {}}
+
+
+def analyze(video, model='small', lang=None, force=False, device='auto', transcript='now', log=print, probe_only=False):
+    """transcript: 'now' everything in one go; 'later' everything but the words (the words only when asked for:
+    analysis.json says transcript_state "none"); 'only' the words of a 'later' analysis, rewritten as they arrive.
+    probe_only: the import - probe the file, write a placeholder analysis.json (an existing one stays) and return."""
     video = Path(video).resolve(); wd = workdir(video); cache = Cache(wd, force); sig = signature(video)
     times = {}; t0 = time.perf_counter()
     info = probe(video); dur = info['dur']
+    if probe_only:
+        old = load_json(wd / 'analysis.json', None) if not force else None
+        if not (old and old.get('signature') == sig): old = placeholder(video, sig, info, model); save_atomic(wd / 'analysis.json', old)
+        times['total'] = time.perf_counter() - t0
+        return old, times
     wav = wd / 'audio16k.wav'; frames_dir = wd / '_frames2fps'
     if info['has_audio'] and not cache.ok('audio', sig, wav):
         timed('audio', lambda: extract_audio(video, wav), times); cache.mark('audio', sig)
@@ -372,6 +426,13 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
 
     proxy = None if info.get('web') or info.get('audio_only') else wd / PROXY
     if proxy is None: (wd / PROXY).unlink(missing_ok=True)
+    elif transcript != 'only' and not (cache.ok('proxy', sig, proxy) or cache.ok('video', sig, proxy)):
+        # a source the browser cannot play: its playable copy before anything else, so the editor shows the video
+        t = time.perf_counter()
+        fast_proxy(video, info, proxy, lambda f: emit('progress', stage='proxy', done=round(100 * f, 1), total=100,
+                                                      msg=f'making a browser-playable copy {hms(f * dur)} / {hms(dur)}'), log)
+        cache.mark('proxy', sig); times['proxy'] = time.perf_counter() - t
+        emit('proxy', path=str(proxy))
     frames_kept = lambda: frames_dir.exists() and any(frames_dir.glob('f_*.jpg'))
 
     def t_video():
@@ -381,7 +442,8 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
         have = [wd / 'motion_raw.json', wd / 'scenes.json'] + ([proxy] if proxy else [])
         if cache.ok('video', sig, *have) and (cache.ok('sheets', f'{sig}:{tkey}', wd / 'sheets.json') or frames_kept()):
             return load_json(wd / 'motion_raw.json'), load_json(wd / 'scenes.json')
-        diffs = video_pass(video, info, frames_dir, proxy)
+        diffs = video_pass(video, info, frames_dir, None if proxy and proxy.exists() else proxy,
+                           lambda f: progress(5 + 80 * f, f'reading the video {hms(f * dur)} / {hms(dur)}') if later else None)
         if not diffs: raise MediaError(f'The video track of {video.name} has no frames that could be decoded.')
         fps_eff = len(diffs) / dur if dur else info['fps']
         cuts = find_cuts(diffs, fps_eff, dur)
@@ -413,7 +475,7 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
         sheets = ctx.get('sheets') or {'sheets': [], 'shot_sheets': [], 'sheet_step': None}
         return {'video': str(video), 'signature': sig, 'probe': info, 'language': tr['language'], 'language_prob': tr['prob'],
                 'model': tr.get('model', model), 'transcriber': {'backends': tr.get('backends')},
-                'transcript_state': state, 'transcript_done': round(upto, 2),
+                'transcript_state': state, 'transcript_done': round(upto, 2), 'scan_state': 'done',
                 'duration': round(dur, 3), 'long': dur > LONG, 'shots': shots, 'cuts': scenes['cuts'],
                 'silences': silences, 'words': words, 'transcript': tr['segments'],
                 'motion': {'bin': MOTION_BIN, 'values': motion, 'rest': round(rest, 2), 'visual_threshold': visual_thr},
@@ -437,8 +499,8 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
         tr, words_raw = jt.result()
 
     if tr is None:                                   # 'later': the words come from a second run (--transcript only)
-        a = build({'language': None, 'prob': 0, 'model': model, 'segments': []}, [], 'pending')
-        save_atomic(wd / 'analysis.json', a); progress(100, 'analysis done (the words follow)')
+        a = build({'language': None, 'prob': 0, 'model': model, 'segments': []}, [], 'none')
+        save_atomic(wd / 'analysis.json', a); progress(100, 'video read (the words when asked for)')
         times['total'] = time.perf_counter() - t0
         return a, times
 
@@ -462,7 +524,7 @@ def summary(a, times, show=12):
     tr = a.get('transcriber') or {}
     print(f"\n{Path(a['video']).name}  {p['w']}x{p['h']} @ {p['fps']:.2f}fps  {hms(a['duration'])}  language={a['language']} ({a['language_prob']})"
           + (f"  [whisper {a['model']} on {', '.join(tr['backends'])}]" if tr.get('backends') else '')
-          + ('  (words still to come: --transcript only)' if a.get('transcript_state') == 'pending' else ''))
+          + ('  (no words: transcribe with --transcript only)' if a.get('transcript_state') == 'none' and a['probe'].get('has_audio') else ''))
     print(f"motion: rest {a['motion']['rest']}  visual threshold {a['motion']['visual_threshold']}")
     shots = a['shots']; n = len(shots)
     print(f"\nSHOTS ({n})" + (f" - first {show}; all in analysis.json and sheets/shots_*.png" if long and n > show else ''))
@@ -502,14 +564,15 @@ def main():
                     help='transcription backend (auto: the plan this machine measured, see studio.hw)')
     ap.add_argument('--transcript', default='now', choices=['now', 'later', 'only'],
                     help='later: everything but the words (seconds); only: the words of a "later" analysis')
+    ap.add_argument('--probe-only', action='store_true', help='the import: probe and write a placeholder analysis.json (seconds)')
     ap.add_argument('--fast', action='store_true', help=argparse.SUPPRESS)          # older callers: decoding is greedy now
     ap.add_argument('--batched', default='auto', help=argparse.SUPPRESS)
     a = ap.parse_args()
     if not as_json:
         try: sys.stdout.reconfigure(encoding='utf-8')
         except Exception: pass
-    res, times = analyze(a.video, a.model, a.lang, a.force, a.device, a.transcript, log=lambda *x: print(*x, flush=True))
-    summary(res, times)                                          # human summary (stderr in --json mode)
+    res, times = analyze(a.video, a.model, a.lang, a.force, a.device, a.transcript, log=lambda *x: print(*x, flush=True), probe_only=a.probe_only)
+    if not a.probe_only: summary(res, times)                                          # human summary (stderr in --json mode)
     emit('result', ok=True, analysis=str(workdir(a.video) / 'analysis.json'), duration=res.get('duration'),
          language=res.get('language'), shots=len(res.get('shots', [])), duration_after=res.get('duration_after'),
          transcript=res.get('transcript_state'))

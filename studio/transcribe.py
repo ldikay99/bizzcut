@@ -154,7 +154,54 @@ def detect_language(audio, model, workers):
     return lang, float(prob)
 
 
-def make(name, model, threads=0):
+def _why(ex):
+    return (str(ex).splitlines() or [type(ex).__name__])[0][:200]
+
+
+class Remote:
+    """A backend in a process of its own. OpenVINO GenAI keeps the GIL while it decodes, so two devices driven from
+    threads of one process took turns (measured: iGPU + NPU at once x3.3 real time, the iGPU alone x5.8)."""
+    def __init__(self, name, model, threads=0):
+        self.name, self.model, self.threads = name, model, threads
+
+    def load(self):
+        import multiprocessing as mp
+        ctx = mp.get_context('spawn'); self.conn, child = ctx.Pipe()
+        self.proc = ctx.Process(target=_serve, args=(child, self.name, self.model, self.threads), daemon=True)
+        self.proc.start(); child.close()
+        r = self.conn.recv()
+        if r[0] == 'error': self.close(); raise RuntimeError(r[1])
+        return self
+
+    def run(self, audio, lang):
+        self.conn.send((audio, lang, BEAM)); r = self.conn.recv()          # EOFError when the process died
+        if r[0] == 'error': raise RuntimeError(r[1])
+        return r[1]
+
+    def close(self):
+        try: self.conn.send(None); self.proc.join(5)
+        except Exception: pass
+        if self.proc.is_alive(): self.proc.kill()
+
+
+def _serve(conn, name, model, threads):
+    """the worker process of a Remote backend: load it, then decode pieces until told to stop"""
+    global BEAM
+    os.dup2(2, 1)                                  # stdout carries the parent's JSON events: library chatter goes to stderr
+    try: b = make(name, model, threads).load()
+    except Exception as ex: conn.send(('error', _why(ex))); return
+    conn.send(('ready',))
+    while True:
+        m = conn.recv()
+        if m is None: return
+        audio, lang, BEAM = m
+        try: conn.send(('ok', b.run(audio, lang)))
+        except Exception as ex: conn.send(('error', _why(ex)))
+
+
+def make(name, model, threads=0, process=False):
+    """process: run it in a process of its own (several workers at once)"""
+    if process: return Remote(name, model, threads)
     if name in ('cpu', 'cuda'): return Faster(name, model, threads)
     if name.startswith('ov-'): return OpenVINO(name, model)
     if name == 'mlx': return MLX(name, model)
@@ -213,8 +260,10 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
             with lock:
                 if not state['lang'] and lg: state['lang'], state['prob'] = lg, float(pr or 0)
                 results[k] = segs; emit_ready()
-    def load(spec):
-        b = make(spec['backend'], model, spec.get('threads', 0)); t = time.perf_counter(); b.load()
+    remote = len(plan) > 1                         # several workers: each in a process of its own (see Remote)
+    loaded = []
+    def load(spec, remote=False):
+        b = make(spec['backend'], model, spec.get('threads', 0), process=remote); t = time.perf_counter(); b.load(); loaded.append(b)
         log(f"  transcriber {b.name}{' x' + str(spec['threads']) + ' threads' if spec.get('threads') else ''} ready ({time.perf_counter() - t:.1f}s)")
         return b
     def detect(ws):
@@ -228,10 +277,10 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
     # can tell the language, the language is found meanwhile
     slots = [None] * len(plan)
     def load_at(i, spec):
-        try: slots[i] = load(spec)
+        try: slots[i] = load(spec, remote)
         except Exception as ex: log(f"  transcriber {spec['backend']} unusable ({str(ex).splitlines()[0][:100] if str(ex) else type(ex).__name__})")
     ths = [threading.Thread(target=load_at, args=(i, s), daemon=True) for i, s in enumerate(plan)]
-    own = not state['lang'] and not any(s['backend'] == 'cpu' for s in plan)
+    own = not state['lang'] and (remote or not any(s['backend'] == 'cpu' for s in plan))
     if own: ths.append(threading.Thread(target=detect, args=([],), daemon=True))
     for t in ths: t.start()
     for t in ths: t.join()
@@ -246,6 +295,8 @@ def transcribe(audio, lang=None, model='small', plan=None, log=print, on_piece=N
         for t in ths: t.start()
         for t in ths: t.join()
         workers = [b for b, good in zip(workers, ok) if good]
+    for b in loaded:
+        if isinstance(b, Remote): b.close()
     segments = [s for k in sorted(results) for s in results[k]]
     words = sorted((w for s in segments for w in s['words']), key=lambda w: w['s'])
     return {'language': state['lang'], 'prob': round(state['prob'], 3), 'model': model,
