@@ -10,6 +10,7 @@ import { playback } from '../../state/playback';
 import { useEditor, usePlan, useSingleSelection } from '../../state/store';
 import { Field, TimeControl, Toggle } from '../fields/Controls';
 import { ParamField } from './ParamField';
+import { AnimationSection, PieceInspector } from './Animation';
 import { Select } from '../fields/Select';
 
 function ExtraParams({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined }) {
@@ -113,6 +114,7 @@ function SingleClip({ clip }: { clip: Clip }) {
           />
         </Field>
       </div>
+      <AnimationSection c={clip} spec={spec} />
       {spec && spec.params.length > 0 && <h4 className="form-sub">Effect</h4>}
       {spec?.params.map((p) => (
         <ParamField key={p.key} clip={clip} spec={p} />
@@ -174,8 +176,11 @@ function MultiClips({ ids }: { ids: string[] }) {
 
 export function Inspector({ embedded = false }: { embedded?: boolean }) {
   const clip = useSingleSelection();
+  const piece = useEditor((s) => (s.selection.length === 1 && s.selection[0].startsWith('piece:') ? Number(s.selection[0].slice(6)) : null));
   const ids = useEditor((s) => s.selection);
-  const body = clip ? (
+  const body = piece !== null ? (
+    <PieceInspector index={piece} />
+  ) : clip ? (
     <SingleClip clip={clip} />
   ) : ids.length > 1 ? (
     <MultiClips ids={ids} />

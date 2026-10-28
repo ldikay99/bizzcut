@@ -1,5 +1,5 @@
 // Horizontal viewport of the timeline, shared by the canvases and the playhead without React renders.
-export const HEADER_W = 128;
+export const HEADER_W = 176;
 export const RULER_H = 30;
 export const ROW_H = 26;
 export const LANE_PAD = 4;

@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import type { Clip, EffectSpec, Word } from '../../api/types';
 import { clipName } from '../../model/plan';
 import { buildRangeIndex, queryRange } from '../../model/layout';
+import { trackStates } from '../../model/trackState';
 import { lowerBound } from '../../model/time';
 import { TRACK_BY_ID } from '../../model/tracks';
 import { select } from '../../state/actions';
@@ -105,7 +106,11 @@ export function Overlay({ width, height }: { width: number; height: number }) {
   const words = useWords();
   const selection = useEditor((s) => s.selection);
   const catalog = useEditor((s) => s.catalog);
-  const index = useMemo(() => buildRangeIndex(plan.effects.filter((c) => c.enabled)), [plan]);
+  // only what renders: enabled clips on lanes that are not muted / hidden / outside the solo set
+  const index = useMemo(() => {
+    const st = trackStates(plan);
+    return buildRangeIndex(plan.effects.filter((c) => c.enabled && st[c.track]?.visible !== false));
+  }, [plan]);
   const starts = useMemo(() => Float64Array.from(words, (w) => w.s), [words]);
   const [state, setState] = useState<{ clips: Clip[]; t: number; key: string }>({ clips: [], t: 0, key: '' });
 

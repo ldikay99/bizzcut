@@ -42,18 +42,7 @@ export default function Editor({ id }: { id: string }) {
     document.title = `${name ?? 'Project'} - Reel Studio`;
   }, [name]);
 
-  // never lose edits on close
-  useEffect(() => {
-    const on = (e: BeforeUnloadEvent) => {
-      const st = useEditor.getState().save.state;
-      if (st === 'dirty' || st === 'saving' || st === 'error') {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', on);
-    return () => window.removeEventListener('beforeunload', on);
-  }, []);
+  // no "leave page?" dialog: pending saves flush on pagehide and unsaved edits live in IndexedDB (sync.ts)
 
   useShortcuts(status === 'ready');
 

@@ -40,6 +40,24 @@ Open a project directly with `/?project=<id>` (the link the server and `reel ope
 - Resilience: each panel has its own error boundary; when the API is unreachable a "Reconnecting…" banner (or
   screen, if a page could not load) retries with backoff and the editor saves pending edits once it is back.
 
+## Timeline (NLE)
+- Lane headers: eye (hide), lock, M (mute), S (solo, picture lanes; solo is global like the engine) on effect
+  lanes, saved in `plan.tracks`; audio lanes (Voice, Music, SFX) have M and a gain slider.
+- Video / Voice lanes are the pieces of `edl.json`: trim, split, delete, reorder; effects, time params and
+  words ripple with the footage (locked lanes stay put). Alt+click a voice piece unlinks it so it can slide
+  against its picture (`audio_offset`); per-piece gain and mute are in the inspector. Every change re-cuts.
+- Clips: opacity, fade in / fade out (draggable handles on the clip), keyframes on opacity and numeric params
+  (diamond in the inspector or on the keyframe rows; eases linear / in / out / in-out / hold, copy / paste).
+- "+ Add" (or A) adds any effect at the playhead. Export menu: exact frame render, draft render, export.
+  The player draws the live preview (`src/preview/`) and only asks the server for an exact still when paused on
+  a frame the live preview cannot draw.
+
+## History
+Every save sends `X-Reel-Source: editor` and `X-Reel-Summary` (what changed), so the server's revision list
+reads like an edit log. The History panel shows this session's steps and the saved history (who, when, what,
+restore). Undo past the session undoes on the server (across reloads, including edl / transcript changes).
+Unsaved edits are kept in IndexedDB and restored after a crash or reload.
+
 ## Mock mode
 Fixtures in `src/mock/fixtures/` are copies of a real project (`plan.json`, `cut.timeline.json`,
 `words_out.json`, `edl.json`); the effect catalog fixture is derived from the engine's effect registry
@@ -83,4 +101,5 @@ Design notes:
 ## Shortcuts
 Space play/pause · F fullscreen (Esc exits) · M mute (volume slider on the speaker icon) · hold \ original · J/K/L shuttle · ←/→ frame · Shift+←/→ 1 s · Home/End · I/O loop in/out · R loop ·
 S or Ctrl+B split · E enable/disable · Del delete · Ctrl+C/X/V/D · Ctrl+A · Ctrl+Z, Ctrl+Y / Ctrl+Shift+Z ·
-N snapping · +/- zoom (also Ctrl+wheel) · Alt+drag duplicates · Ctrl while dragging bypasses snapping.
+N snapping · +/- zoom (also Ctrl+wheel) · Alt+drag duplicates · Ctrl while dragging bypasses snapping ·
+A add effect · Del / Ctrl+C / Ctrl+V act on the selected keyframe first.

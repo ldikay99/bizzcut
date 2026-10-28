@@ -13,7 +13,13 @@ export interface RevisionInfo {
   hash: string;
   /** version the revision belongs to (projects with versions) */
   version?: string;
+  /** other project files snapshotted with this revision (edl.json, words_out.json edits) */
+  files?: SnapshotKind[];
 }
+
+/** edl.json / words_out.json snapshots stored next to a revision: NNNNNN.edl.json, NNNNNN.words.json */
+export type SnapshotKind = 'edl' | 'words';
+export const snapFile = (rev: number, kind: SnapshotKind) => `${String(rev).padStart(6, '0')}.${kind}.json`;
 
 interface IndexFile {
   revs: RevisionInfo[];
@@ -96,7 +102,19 @@ export class History {
    * Store `plan` as a new revision and move the cursor to it. Returns null when it equals the current revision.
    * `initial` (the plan as it was before the server first touched it) becomes revision 1 of an empty history.
    */
-  async record(plan: Plan, meta: { summary: string; source: string; initial?: Plan | null; version?: string }): Promise<RevisionInfo | null> {
+  async record(
+    plan: Plan,
+    meta: {
+      summary: string;
+      source: string;
+      initial?: Plan | null;
+      version?: string;
+      /** snapshots to keep with this revision (an edl / words edit) */
+      files?: Partial<Record<SnapshotKind, unknown>>;
+      /** the same files before the edit: kept with the previous revision the first time a kind is snapshotted */
+      before?: Partial<Record<SnapshotKind, unknown>>;
+    },
+  ): Promise<RevisionInfo | null> {
     const idx = await this.load();
     const hash = sha1(planKey(plan));
     if (idx.revs.length === 0 && meta.initial) {
@@ -105,13 +123,40 @@ export class History {
         await this.append(idx, meta.initial, { summary: 'initial', source: 'file', hash: ih, version: meta.version });
       }
     }
-    if (idx.revs.find((r) => r.rev === idx.cursor)?.hash === hash) return null;
+    const kinds = Object.keys(meta.files ?? {}) as SnapshotKind[];
+    const atCursor = idx.revs.find((r) => r.rev === idx.cursor);
+    if (!kinds.length && atCursor?.hash === hash) return null;
+    // the same edit saved in parts (plan, then edl, then words with one summary): one revision, not three
+    if (kinds.length && atCursor && atCursor.hash === hash && atCursor.summary === meta.summary && atCursor.source === meta.source && atCursor.rev === idx.revs.at(-1)?.rev) {
+      for (const k of kinds) await writeJsonAtomic(path.join(this.dir, snapFile(atCursor.rev, k)), meta.files![k]);
+      atCursor.files = [...new Set([...(atCursor.files ?? []), ...kinds])];
+      await this.save();
+      return atCursor;
+    }
+    // first snapshot of a kind: keep what it was before, so undoing past this edit can restore it
+    for (const k of kinds) {
+      const cur = idx.revs.find((r) => r.rev === idx.cursor);
+      if (cur && meta.before?.[k] != null && !idx.revs.some((r) => r.files?.includes(k))) {
+        await writeJsonAtomic(path.join(this.dir, snapFile(cur.rev, k)), meta.before[k]);
+        cur.files = [...(cur.files ?? []), k];
+      }
+    }
     if (idx.cursor !== null) idx.undo.push(idx.cursor);
     if (idx.undo.length > STACK_LIMIT) idx.undo.splice(0, idx.undo.length - STACK_LIMIT);
     idx.redo = [];
     const info = await this.append(idx, plan, { summary: meta.summary, source: meta.source, hash, version: meta.version });
+    for (const k of kinds) await writeJsonAtomic(path.join(this.dir, snapFile(info.rev, k)), meta.files![k]);
+    if (kinds.length) info.files = kinds;
     await this.save();
     return info;
+  }
+
+  /** The edl / words that were current at revision `rev` (the latest snapshot at or before it), if any. */
+  async fileAt(rev: number, kind: SnapshotKind): Promise<unknown | undefined> {
+    const idx = await this.load();
+    const at = idx.revs.filter((r) => r.rev <= rev && r.files?.includes(kind)).at(-1);
+    if (!at) return undefined;
+    return readJson<unknown>(path.join(this.dir, snapFile(at.rev, kind))).catch(() => undefined);
   }
 
   private async append(idx: IndexFile, plan: Plan, m: { summary: string; source: string; hash: string; version?: string }): Promise<RevisionInfo> {

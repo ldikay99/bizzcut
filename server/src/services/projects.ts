@@ -3,12 +3,19 @@ import path from 'node:path';
 import type { Config } from '../config.js';
 import type { CatalogService } from '../engine/catalog.js';
 import { HttpError } from '../types.js';
-import type { Edl, Plan, ProjectRef, ProjectSummary, Revs, Timeline, Word } from '../types.js';
+import type { Edl, Plan, ProjectRef, ProjectSummary, Revs, Segment, Timeline, Word } from '../types.js';
 import { isInside, readJson, sha1, slashPath, statOrNull, stripBom, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { History, type RevisionInfo } from './history.js';
 import { checkPlan, diffSummary, planKey, type Issue } from './plan.js';
+import type { SnapshotKind } from './history.js';
+
+/** who made an edit and a short human summary of it (sent by the editor with each save) */
+export interface EditMeta {
+  summary?: string;
+  source?: string;
+}
 import type { SelfWrites } from './selfwrites.js';
 import {
   defaultVersionName,
@@ -118,17 +125,32 @@ export function checkEdl(input: unknown): { edl: Edl | null; errors: Issue[] } {
     return { edl: null, errors: [{ path: 'segments', msg: 'edl must be {"segments":[{"start","end"}], "fps"?, "audio"?}' }] };
   }
   const e = src as Edl;
+  // the order is the edit (pieces can be reordered); optional per piece: audio_offset (s, +later), gain_db, mute_audio
   const segments = e.segments.map((s, i) => {
-    const start = Number((s as unknown as Record<string, unknown>)?.start);
-    const end = Number((s as unknown as Record<string, unknown>)?.end);
+    const o = (s ?? {}) as unknown as Record<string, unknown>;
+    const start = Number(o.start);
+    const end = Number(o.end);
     if (!Number.isFinite(start) || !Number.isFinite(end)) errors.push({ path: `segments[${i}]`, msg: 'start and end must be numbers (seconds, source time)' });
     else if (start < 0 || end <= start) errors.push({ path: `segments[${i}]`, msg: `invalid range ${start}-${end}` });
-    return { start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000 };
+    const seg: Segment = { start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000 };
+    if (o.audio_offset !== undefined && o.audio_offset !== null && Number(o.audio_offset) !== 0) {
+      const v = Number(o.audio_offset);
+      if (!Number.isFinite(v) || Math.abs(v) > 10) errors.push({ path: `segments[${i}].audio_offset`, msg: 'audio_offset must be seconds within +-10' });
+      else seg.audio_offset = Math.round(v * 1000) / 1000;
+    }
+    if (o.gain_db !== undefined && o.gain_db !== null && Number(o.gain_db) !== 0) {
+      const v = Number(o.gain_db);
+      if (!Number.isFinite(v) || v < -60 || v > 24) errors.push({ path: `segments[${i}].gain_db`, msg: 'gain_db must be within -60..24' });
+      else seg.gain_db = Math.round(v * 10) / 10;
+    }
+    if (o.mute_audio === true || o.mute_audio === 1 || o.mute_audio === '1' || o.mute_audio === 'true') seg.mute_audio = true;
+    return seg;
   });
   if (!segments.length) errors.push({ path: 'segments', msg: 'keep at least one segment' });
-  segments.sort((a, b) => a.start - b.start);
-  for (let i = 1; i < segments.length; i++) {
-    if (segments[i]!.start < segments[i - 1]!.end - 1e-6) errors.push({ path: `segments[${i}]`, msg: 'segments overlap' });
+  // the same moment of the source cannot be used twice (checked in source order; the edit order is kept)
+  const bySource = segments.map((s, i) => ({ ...s, i })).sort((a, b) => a.start - b.start);
+  for (let k = 1; k < bySource.length; k++) {
+    if (bySource[k]!.start < bySource[k - 1]!.end - 1e-6) errors.push({ path: `segments[${bySource[k]!.i}]`, msg: 'segments overlap' });
   }
   if (e.fps !== undefined && !(Number(e.fps) > 0)) errors.push({ path: 'fps', msg: 'fps must be a positive number' });
   if (e.audio !== undefined && typeof e.audio !== 'string') errors.push({ path: 'audio', msg: 'audio must be a string ("voice" or "none")' });
@@ -771,18 +793,54 @@ export class ProjectStore {
       await this.writeVersionPlan(ref, v, text);
       await this.emit(ref, 'plan', 'api', { plan: r.plan });
       if (switched) await this.emit(ref, 'versions', 'api', { plan: r.plan });
-      return { ok: true as const, plan: r.plan, rev: r.rev, version: v.active, history: await h.state() };
+      const restored = await this.restoreFiles(ref, r.rev);
+      return { ok: true as const, plan: r.plan, rev: r.rev, version: v.active, history: await h.state(), ...restored };
     });
   }
 
-  /** Restore an old revision as a new revision (so it can itself be undone). */
+  /** Restore an old revision as a new revision (so it can itself be undone); edl / words come back too. */
   async revert(ref: ProjectRef, rev: number) {
     const plan = await this.history(ref).get(rev);
     if (!plan) throw new HttpError(404, `revision ${rev} not found`);
-    return this.savePlan(ref, plan, { summary: `revert to ${rev}`, source: 'revert' });
+    const restored = await this.restoreFiles(ref, rev);
+    const res = await this.savePlan(ref, plan, { summary: `revert to ${rev}`, source: 'revert' });
+    return { ...res, ...restored };
   }
 
-  async writeEdl(ref: ProjectRef, input: unknown, baseRev?: string | null): Promise<Edl> {
+  /** An edl / words edit becomes a revision (same plan + a snapshot of the file), with the editor's summary. */
+  private async recordFile(ref: ProjectRef, kind: SnapshotKind, data: unknown, before: unknown, meta: EditMeta) {
+    const plan = await this.readPlan(ref).catch(() => null);
+    if (!plan) return;
+    const versions = await this.ensureVersions(ref);
+    await this.history(ref).record(plan, {
+      summary: meta.summary ?? (kind === 'edl' ? 'edited the cut' : 'edited the transcript'),
+      source: meta.source ?? 'api',
+      version: versions.active,
+      files: { [kind]: data },
+      before: { [kind]: before },
+    });
+  }
+
+  /** Write back the edl / words that were current at revision `rev` when they differ from the files now. */
+  async restoreFiles(ref: ProjectRef, rev: number): Promise<{ edlChanged: boolean; wordsChanged: boolean }> {
+    const h = this.history(ref);
+    const out = { edlChanged: false, wordsChanged: false };
+    const edl = await h.fileAt(rev, 'edl');
+    if (edl && toJsonText(edl) !== toJsonText(await this.readEdl(ref))) {
+      await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(edl));
+      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: edl as Edl });
+      out.edlChanged = true;
+    }
+    const words = await h.fileAt(rev, 'words');
+    if (Array.isArray(words) && toJsonText(words) !== toJsonText((await this.readWords(ref)).words)) {
+      await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(words));
+      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words: words as Word[] });
+      out.wordsChanged = true;
+    }
+    return out;
+  }
+
+  async writeEdl(ref: ProjectRef, input: unknown, baseRev?: string | null, meta: EditMeta = {}): Promise<Edl> {
     const { edl, errors } = checkEdl(input);
     if (!edl) throw new HttpError(400, 'invalid edl', { errors });
     return this.withLock(ref, async () => {
@@ -791,18 +849,21 @@ export class ProjectStore {
       const merged: Edl = { fps: prev?.fps ?? 30, audio: prev?.audio ?? 'voice', ...edl };
       await fs.mkdir(ref.dir, { recursive: true });
       await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(merged));
+      await this.recordFile(ref, 'edl', merged, prev, meta);
       await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: merged });
       return merged;
     });
   }
 
-  async writeWords(ref: ProjectRef, input: unknown, baseRev?: string | null): Promise<Word[]> {
+  async writeWords(ref: ProjectRef, input: unknown, baseRev?: string | null, meta: EditMeta = {}): Promise<Word[]> {
     const { words, errors } = checkWords(input);
     if (!words) throw new HttpError(400, 'invalid words', { errors });
     return this.withLock(ref, async () => {
       await this.checkFileBase(ref, 'words', baseRev);
       await fs.mkdir(ref.dir, { recursive: true });
+      const prevWords = (await this.readWords(ref)).words;
       await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(words));
+      await this.recordFile(ref, 'words', words, prevWords, meta);
       await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words });
       return words;
     });

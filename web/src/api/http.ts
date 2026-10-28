@@ -2,7 +2,7 @@ import type { Api, ConnectionState, EventChannel } from './api';
 import { NotSupportedError } from './api';
 import { isUnreachable, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
 import type {
-  Asset, Catalog, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent, UploadStatus,
+  Asset, Catalog, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult, UploadStatus,
   VersionItem, VersionList,
 } from './types';
 
@@ -22,14 +22,22 @@ function headers(json: boolean): HeadersInit {
   return h;
 }
 
-async function req<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+/** set while the page is being hidden / closed: small saves use keepalive so they still reach the server */
+let unloading = false;
+export function setUnloading(v: boolean) {
+  unloading = v;
+}
+
+async function req<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, extra?: Record<string, string>): Promise<T> {
   let res: Response;
   try {
+    const json = body !== undefined ? JSON.stringify(body) : undefined;
     res = await fetch(path, {
       method,
-      headers: headers(body !== undefined),
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      headers: { ...(headers(body !== undefined) as Record<string, string>), ...(extra ?? {}) },
+      body: json,
       signal,
+      keepalive: unloading && (json?.length ?? 0) < 60000,
     });
   } catch (e) {
     if ((e as Error).name !== 'AbortError') reportNetworkError();
@@ -72,6 +80,36 @@ function asList<T>(x: unknown, key: string): T[] {
 }
 
 const enc = encodeURIComponent;
+
+/** the editor's save headers: summary (URI-encoded), source, base revision */
+function saveHeaders(meta?: SaveMeta): Record<string, string> {
+  const h: Record<string, string> = { 'X-Reel-Source': 'editor' };
+  if (meta?.summary) h['X-Reel-Summary'] = enc(meta.summary.slice(0, 280));
+  if (meta?.baseRev !== undefined) h['If-Match'] = `"${meta.baseRev ?? 'none'}"`;
+  return h;
+}
+
+/** server history state from a project detail (null when the server does not report it) */
+export function historyOf(p: unknown): { cursor: number | null; canUndo: boolean; canRedo: boolean } | null {
+  const o = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>;
+  const h = (o.history && typeof o.history === 'object' && !Array.isArray(o.history) ? o.history : null) as Record<string, unknown> | null;
+  const revs = (o.revs && typeof o.revs === 'object' ? o.revs : null) as Record<string, unknown> | null;
+  if (!h && !revs) return null;
+  const cursor = typeof h?.cursor === 'number' ? h.cursor : typeof revs?.plan === 'number' ? revs.plan : null;
+  return { cursor, canUndo: !!h?.canUndo, canRedo: !!h?.canRedo };
+}
+
+function asStep(r: unknown): StepResult {
+  const o = (r && typeof r === 'object' ? r : {}) as Record<string, unknown>;
+  return {
+    ok: o.ok !== false,
+    rev: typeof o.rev === 'number' ? o.rev : null,
+    plan: (o.plan as Plan) ?? null,
+    edlChanged: !!o.edlChanged,
+    wordsChanged: !!o.wordsChanged,
+    job: o.job ? asJob(o.job) : null,
+  };
+}
 
 const missing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405 || e.status === 501);
 
@@ -224,8 +262,8 @@ export function createHttpApi(base = ''): Api {
       const p = await req<Project>('GET', `${base}/api/projects/${enc(id)}`);
       return { ...p, id: p.id ?? id, media: p.media ?? {} };
     },
-    putPlan: async (id, plan) => {
-      const r = await req<unknown>('PUT', `${base}/api/projects/${enc(id)}/plan`, plan);
+    putPlan: async (id, plan, meta) => {
+      const r = await req<unknown>('PUT', `${base}/api/projects/${enc(id)}/plan`, plan, undefined, saveHeaders(meta));
       if (r && typeof r === 'object') {
         const o = r as Record<string, unknown>;
         const rev = typeof o.rev === 'number' ? o.rev : null;
@@ -244,10 +282,30 @@ export function createHttpApi(base = ''): Api {
       }
       return (await req<Project>('GET', `${base}/api/projects/${enc(id)}`)).plan;
     },
-    putWords: async (id, words) => {
-      await req('PUT', `${base}/api/projects/${enc(id)}/words`, words);
+    putWords: async (id, words, meta) => {
+      await req('PUT', `${base}/api/projects/${enc(id)}/words`, words, undefined, saveHeaders({ summary: meta?.summary }));
     },
-    history: async (id) => asList<RevisionInfo>(await req('GET', `${base}/api/projects/${enc(id)}/history`), 'history'),
+    putEdl: async (id, edl, meta) => {
+      const r = await req<Record<string, unknown>>('PUT', `${base}/api/projects/${enc(id)}/edl`, edl, undefined, saveHeaders({ summary: meta?.summary }));
+      return { job: r?.job ? asJob(r.job) : null };
+    },
+    history: async (id) => {
+      const r = await req<unknown>('GET', `${base}/api/projects/${enc(id)}/history`);
+      const list = asList<RevisionInfo>(r, 'revisions');
+      return list.length ? list : asList<RevisionInfo>(r, 'history');
+    },
+    historyState: async (id) => {
+      // the cursor is part of the project detail: {history: {cursor, canUndo, canRedo}, revs: {plan, ...}}
+      try {
+        const r = await req<Record<string, unknown>>('GET', `${base}/api/projects/${enc(id)}`);
+        return historyOf(r);
+      } catch {
+        return null;
+      }
+    },
+    serverUndo: async (id) => asStep(await req('POST', `${base}/api/projects/${enc(id)}/undo`, {}, undefined, saveHeaders())),
+    serverRedo: async (id) => asStep(await req('POST', `${base}/api/projects/${enc(id)}/redo`, {}, undefined, saveHeaders())),
+    revert: async (id, rev) => asStep(await req('POST', `${base}/api/projects/${enc(id)}/revert`, { rev: Number(rev) }, undefined, saveHeaders())),
     revision: async (id, rev) => {
       const r = await req<unknown>('GET', `${base}/api/projects/${enc(id)}/history/${enc(String(rev))}`);
       return (r && typeof r === 'object' && 'plan' in r ? (r as { plan: Plan }).plan : r) as Plan;

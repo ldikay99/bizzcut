@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle, Check, ChevronLeft, CircleDot, Download, Eye, Keyboard, Loader2, Redo2, Undo2, Wifi, WifiOff, X,
+  AlertTriangle, Check, ChevronDown, ChevronLeft, CircleDot, Download, Keyboard, Loader2, Redo2, Undo2, Wifi, WifiOff, X,
 } from 'lucide-react';
 import { api, MOCK } from '../api';
 import type { ConnectionState } from '../api/api';
@@ -10,6 +10,7 @@ import * as A from '../state/actions';
 import { flushSave } from '../state/sync';
 import { activeVersionName, useEditor } from '../state/store';
 import { BrandMark } from '../brand/Brand';
+import { playback } from '../state/playback';
 import { VersionSwitcher } from './VersionSwitcher';
 import { linkProps, pickerHref } from '../lib/router';
 
@@ -117,12 +118,65 @@ function Shortcuts() {
   );
 }
 
+/** One primary action (Export) plus, in its menu, the checks that ask the engine for exact pixels. */
+function ExportButton({ previewing, versionName }: { previewing: boolean; versionName: string | null }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const t = window.setTimeout(() => window.addEventListener('pointerdown', close, { once: true }), 0);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('pointerdown', close);
+    };
+  }, [open]);
+  const item = (label: string, hint: string, fn: () => void, disabled = false) => (
+    <button
+      className="menu-item"
+      disabled={disabled}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        setOpen(false);
+        fn();
+      }}
+    >
+      <span className="col menu-text">
+        <span>{label}</span>
+        <span className="muted small">{hint}</span>
+      </span>
+    </button>
+  );
+  return (
+    <div className="popover-wrap split-btn">
+      <button className="btn btn-primary split-main" onClick={() => useEditor.setState({ exportOpen: true })} title={`Export ${versionName ?? 'the edit'} (final quality)`}>
+        <Download size={15} />
+        <span className="btn-label">Export</span>
+      </button>
+      <button className="btn btn-primary split-more" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title="Check exact output">
+        {previewing ? <Loader2 size={14} className="spin" /> : <ChevronDown size={14} />}
+      </button>
+      {open && (
+        <div className="popover export-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+          {item('Render exact frame', 'the engine draws the frame at the playhead, pixel-exact', () => {
+            playback.pause();
+            useEditor.setState((s) => ({ stillRequest: s.stillRequest + 1 }));
+          })}
+          {item('Draft render of the whole edit', 'a fast, lower-resolution video of everything - takes a while', () => void A.startPreview(), previewing)}
+          <div className="menu-sep" />
+          {item('Export…', 'final video, formats and sizes', () => useEditor.setState({ exportOpen: true }))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function TopBar() {
   const name = useEditor((s) => s.project?.name ?? s.projectId ?? '');
-  const canUndo = useEditor((s) => s.history.index > 0);
-  const canRedo = useEditor((s) => s.history.index < s.history.entries.length - 1);
-  const undoLabel = useEditor((s) => (s.history.index > 0 ? s.history.entries[s.history.index].label : ''));
-  const redoLabel = useEditor((s) => s.history.entries[s.history.index + 1]?.label ?? '');
+  // past the session's first entry, undo walks the saved (server) history
+  const canUndo = true;
+  const canRedo = useEditor((s) => s.history.index < s.history.entries.length - 1 || s.serverUndoDepth > 0);
+  const undoLabel = useEditor((s) => (s.history.index > 0 ? s.history.entries[s.history.index].label : 'from the saved history'));
+  const redoLabel = useEditor((s) => s.history.entries[s.history.index + 1]?.label ?? (s.serverUndoDepth > 0 ? 'from the saved history' : ''));
   const previewing = useEditor((s) => Object.values(s.jobs).some((j) => j.kind === 'preview' && isActive(j)));
   const versionName = useEditor(activeVersionName);
   return (
@@ -147,14 +201,7 @@ export function TopBar() {
       <div className="grow" />
       <Jobs />
       <Shortcuts />
-      <button className="btn" onClick={() => void A.startPreview()} disabled={previewing} title={`Draft render of ${versionName ?? 'the edit'}`}>
-        {previewing ? <Loader2 size={15} className="spin" /> : <Eye size={15} />}
-        <span className="btn-label">Preview</span>
-      </button>
-      <button className="btn btn-primary" onClick={() => useEditor.setState({ exportOpen: true })}>
-        <Download size={15} />
-        <span className="btn-label">Export</span>
-      </button>
+      <ExportButton previewing={previewing} versionName={versionName} />
     </header>
   );
 }

@@ -1,0 +1,722 @@
+// The live preview compositor (see api.ts). One instance per player canvas.
+import type { Clip } from '../api/types';
+import type { Preview, PreviewBackend, PreviewCoverage, PreviewEvents, PreviewInputs, PreviewStats } from './api';
+import { clipOpacity, frameOf, fxAt, renderList, effectName } from './anim';
+import { FONT_KINDS, ensureFont, onFontsChanged, fontEpoch, NotReady, setFontBase } from './fonts';
+import type { Target } from './gl';
+import { GL, I3 } from './gl';
+import type { Meta } from './media';
+import { MatteStore, VideoPool, faceAt, loadMeta, shotAt } from './media';
+import type { Img } from './raster';
+import type { Services, State, Tex } from './frame';
+import { EFFECTS, Frame } from './frame';
+import './fx';
+
+type Listener<K extends keyof PreviewEvents> = (e: PreviewEvents[K]) => void;
+
+interface TexEntry extends Tex {
+  version: number;
+  bytes: number;
+  used: number;
+  ephemeral: boolean;
+}
+
+const TEX_BUDGET = 192 * 1024 * 1024;
+const BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? '';
+
+function stableSig(c: Clip): string {
+  const o: Record<string, unknown> = {};
+  for (const k of Object.keys(c).sort()) if (!k.startsWith('_') && k !== 'start' && k !== 'end' && k !== 'id' && k !== 'enabled' && k !== 'track') o[k] = c[k];
+  return JSON.stringify(o);
+}
+
+export function webgl2Supported(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return !!c.getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
+
+class Compositor implements Preview {
+  backend: PreviewBackend = 'none';
+  private gl: GL | null = null;
+  private ctx2d: CanvasRenderingContext2D | null = null;
+  private inputs: PreviewInputs = {
+    projectId: null, plan: { version: 2, effects: [] }, catalog: new Map(), words: [], fps: 30, duration: 0, cutUrl: null,
+    baseVideo: null, playing: false, rate: 1,
+  };
+  private meta: Meta | null = null;
+  private metaKey = '';
+  private metaAbort: AbortController | null = null;
+  private matte: MatteStore | null = null;
+  private matteTex = new Map<number, WebGLTexture>();
+  private lutTex: WebGLTexture | null = null;
+  private videoTex: WebGLTexture | null = null;
+  private native: Target | null = null;
+  private ownVideo: HTMLVideoElement | null = null;
+  private pool: VideoPool;
+  private grabPool: VideoPool;
+  private texes = new Map<number, TexEntry>();
+  private texBytes = 0;
+  private states = new Map<string, { sig: string; st: State }>();
+  private cutFrames = new Map<string, Target>();
+  private grabQueue: { key: string; url: string; t: number; shot: number | null; engine: boolean }[] = [];
+  private images = new Map<string, (Tex & { bmp: ImageBitmap }) | 'loading' | 'error'>();
+  private listeners = new Map<string, Set<(e: unknown) => void>>();
+  private cssW = 0;
+  private dpr = 1;
+  private quality = 1;
+  private autoQ = 1;
+  private lastT = 0;
+  private pendingWhat: string[] = [];
+  private redrawRaf = 0;
+  private lastCov = '';
+  private frameCount = 0;
+  private fpsWin: number[] = [];
+  private stale = 0;
+  private drawMs: number[] = [];
+  private disposed = false;
+  private offFonts: () => void;
+  private wordsCache = new Map<string, { w: string; s: number; e: number }[] | 'loading'>();
+  size: { W: number; H: number } | null = null;
+
+  constructor(private canvas: HTMLCanvasElement) {
+    setFontBase(BASE);
+    try {
+      this.gl = new GL(canvas);
+      this.backend = 'webgl2';
+    } catch {
+      this.ctx2d = canvas.getContext('2d');
+      this.backend = this.ctx2d ? 'canvas2d' : 'none';
+    }
+    this.pool = new VideoPool(6, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
+    this.grabPool = new VideoPool(3, () => this.pumpGrabs(), (t) => this.gl?.deleteTex(t));
+    // the engine's fonts are small and needed by most plans: fetch them up front (cached by the browser)
+    if (this.backend === 'webgl2') for (const k of FONT_KINDS) void ensureFont(k).catch(() => {});
+    this.offFonts = onFontsChanged(() => {
+      for (const s of this.states.values()) this.disposeState(s.st);
+      this.states.clear();
+      this.emit('ready', { meta: !!this.meta, fonts: true, matte: !!this.matte });
+      this.requestRedraw();
+    });
+  }
+
+  on<K extends keyof PreviewEvents>(k: K, fn: Listener<K>): () => void {
+    let s = this.listeners.get(k);
+    if (!s) this.listeners.set(k, (s = new Set()));
+    s.add(fn as (e: unknown) => void);
+    return () => void s!.delete(fn as (e: unknown) => void);
+  }
+
+  private emit<K extends keyof PreviewEvents>(k: K, e: PreviewEvents[K]) {
+    this.listeners.get(k)?.forEach((f) => f(e));
+  }
+
+  setInputs(p: Partial<PreviewInputs>) {
+    const prev = this.inputs;
+    this.inputs = { ...prev, ...p };
+    const look = String(this.inputs.plan.grade ?? 'creator');
+    const key = `${this.inputs.projectId}|${look}|${this.inputs.cutUrl}`;
+    if (key !== this.metaKey) {
+      this.metaKey = key;
+      void this.reloadMeta(look);
+    }
+    if (p.cutUrl !== undefined && p.cutUrl !== prev.cutUrl) {
+      for (const t of this.cutFrames.values()) this.gl?.release(t);
+      this.cutFrames.clear();
+    }
+    if (p.plan && p.plan !== prev.plan) this.requestRedraw();
+    if (p.words && p.words !== prev.words) this.requestRedraw();
+  }
+
+  /** refetch the meta (e.g. after the cut or the tracking changed) */
+  private async reloadMeta(look: string) {
+    this.metaAbort?.abort();
+    const id = this.inputs.projectId;
+    if (!id || !this.inputs.cutUrl) {
+      this.meta = null;
+      return;
+    }
+    const ac = new AbortController();
+    this.metaAbort = ac;
+    try {
+      const m = await loadMeta(BASE, id, look, ac.signal);
+      if (ac.signal.aborted || this.disposed) return;
+      this.meta = m;
+      this.size = { W: m.W, H: m.H };
+      if (this.gl) {
+        this.gl.W = m.W;
+        this.gl.H = m.H;
+        this.gl.deleteTex(this.lutTex);
+        this.lutTex = null;
+        if (m.grade) {
+          this.lutTex = this.gl.texFromPixels(256, m.grade.shots * 3, m.grade.luts, 'r8');
+          const g = this.gl.gl;
+          g.bindTexture(g.TEXTURE_2D, this.lutTex);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
+          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+        }
+      }
+      this.matte?.dispose();
+      for (const t of this.matteTex.values()) this.gl?.deleteTex(t);
+      this.matteTex.clear();
+      this.matte = new MatteStore(BASE, id, m, () => this.requestRedraw());
+      this.states.clear();
+      for (const t of this.cutFrames.values()) this.gl?.release(t);
+      this.cutFrames.clear();
+      this.applySize();
+      this.emit('ready', { meta: true, fonts: fontEpoch() > 0, matte: m.matte.chunks.length > 0 });
+      this.requestRedraw();
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') this.emit('error', { message: (e as Error).message });
+    }
+  }
+
+  // ---------- coverage ----------
+  canDraw(c: Clip): boolean {
+    if (this.backend !== 'webgl2') return false;
+    const { name } = effectName(c.fx);
+    const impl = EFFECTS.get(name);
+    if (!impl) return false;
+    if (impl.supports) {
+      const o: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(c)) if (!k.startsWith('_')) o[k] = v;
+      try {
+        return impl.supports(o);
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // ---------- sizing ----------
+  resize(cssW: number, cssH: number, dpr: number) {
+    this.cssW = cssW;
+    void cssH;
+    this.dpr = dpr;
+    this.applySize();
+    this.requestRedraw();
+  }
+
+  setQuality(q: number) {
+    this.quality = Math.max(0.25, Math.min(1, q));
+    this.requestRedraw();
+  }
+
+  private renderSize(): [number, number] {
+    const W = this.meta?.W ?? 1080;
+    const H = this.meta?.H ?? 1920;
+    let w = Math.max(16, Math.round(this.cssW * this.dpr));
+    w = Math.min(w, W);
+    const h = Math.round((w * H) / W);
+    return [w, h];
+  }
+
+  private applySize() {
+    const [w, h] = this.renderSize();
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
+  }
+
+  // ---------- textures ----------
+  private texOf = (im: Img, ephemeral = false): Tex => {
+    const gl = this.gl!;
+    let e = this.texes.get(im.id);
+    if (!e || e.version !== im.version) {
+      const mips = !ephemeral && im.w * im.h > 64 * 64;
+      const tex = gl.upload(e?.tex ?? null, im.c, { premultiply: true, mips });
+      if (!e) {
+        e = { tex, w: im.w, h: im.h, version: im.version, bytes: im.w * im.h * (mips ? 5.4 : 4), used: this.frameCount, ephemeral };
+        this.texes.set(im.id, e);
+        this.texBytes += e.bytes;
+      } else e.version = im.version;
+    }
+    e.used = this.frameCount;
+    return e;
+  };
+
+  private evictTextures() {
+    for (const [id, e] of this.texes) {
+      if (e.ephemeral && e.used < this.frameCount) {
+        this.gl!.deleteTex(e.tex);
+        this.texBytes -= e.bytes;
+        this.texes.delete(id);
+      }
+    }
+    if (this.texBytes <= TEX_BUDGET) return;
+    const old = [...this.texes.entries()].sort((a, b) => a[1].used - b[1].used);
+    for (const [id, e] of old) {
+      if (this.texBytes <= TEX_BUDGET * 0.8 || e.used >= this.frameCount) break;
+      this.gl!.deleteTex(e.tex);
+      this.texBytes -= e.bytes;
+      this.texes.delete(id);
+    }
+  }
+
+  // ---------- media services ----------
+  private mediaUrl = (p: string): string | null => {
+    if (!p) return null;
+    if (/^(https?:|blob:|data:)/.test(p) || p.startsWith('/')) {
+      if (!/^[a-zA-Z]:[\\/]/.test(p) && !p.startsWith('//')) return p;
+    }
+    const id = this.inputs.projectId;
+    if (!id) return null;
+    return `${BASE}/api/projects/${encodeURIComponent(id)}/preview/file?path=${encodeURIComponent(p)}`;
+  };
+
+  /** graded cut frame idx, resized to the render target (side frames, backgrounds, face chips) */
+  private cutFrame = (idx: number): Target | null => {
+    const m = this.meta;
+    if (!m || !this.inputs.cutUrl) return null;
+    idx = Math.max(0, Math.min(m.n - 1, idx));
+    const rw = this.curRender[0];
+    const key = `cut:${idx}:${rw}`;
+    const t = this.cutFrames.get(key);
+    if (t) return t;
+    if (!this.grabQueue.some((q) => q.key === key)) this.grabQueue.push({ key, url: this.inputs.cutUrl, t: (idx + 0.25) / m.fps, shot: shotAt(m, idx), engine: true });
+    this.pumpGrabs();
+    this.pendingWhat.push(`cut frame ${idx}`);
+    return null;
+  };
+
+  private pumpGrabs = () => {
+    const gl = this.gl;
+    const m = this.meta;
+    if (!gl || !m || this.disposed) return;
+    const q = this.grabQueue[0];
+    if (!q) return;
+    const slot = this.grabPool.get(`grab:${q.url}`, q.url);
+    const ok = this.grabPool.sync(slot, q.t, false, 1, m.fps);
+    if (!ok) return;
+    this.grabQueue.shift();
+    const v = slot.v;
+    const tex = gl.upload(slot.tex, v);
+    slot.tex = tex;
+    const src: Tex = { tex, w: v.videoWidth, h: v.videoHeight };
+    const [rw, rh] = q.key.startsWith('cut:') ? this.curRender : [src.w, src.h];
+    const graded = q.shot !== null ? this.gradeTex(src, q.shot) : null;
+    const out = gl.target(rw, rh);
+    gl.bindTarget(out);
+    const s = graded ?? null;
+    if (q.engine) gl.draw(gl.p.base, { u_src: (s ?? { tex }).tex, u_srcSize: [src.w, src.h], u_inv: I3, u_cubic: 1 });
+    else gl.draw(gl.p.warp, { u_src: (s ?? { tex }).tex, u_inv: I3, u_border: 1 });
+    if (graded) gl.release(graded);
+    // keep a bounded number of grabbed frames
+    if (this.cutFrames.size > 24) {
+      const k0 = this.cutFrames.keys().next().value as string;
+      gl.release(this.cutFrames.get(k0)!);
+      this.cutFrames.delete(k0);
+    }
+    this.cutFrames.set(q.key, out);
+    this.requestRedraw();
+    if (this.grabQueue.length) queueMicrotask(this.pumpGrabs);
+  };
+
+  /** base grade of shot `shot` applied to a texture (native size); caller releases */
+  private gradeTex = (src: Tex, shot: number): Target => {
+    const gl = this.gl!;
+    const m = this.meta!;
+    const out = gl.target(src.w, src.h);
+    gl.bindTarget(out);
+    const on = m.grade && this.lutTex ? 1 : 0;
+    gl.draw(gl.p.grade, { u_src: src.tex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: on });
+    return out;
+  };
+
+  private videoSvc = (key: string, url: string, t: number, fps = 30): (Tex & { fresh: boolean }) | null => {
+    const gl = this.gl!;
+    const slot = this.pool.get(key, url);
+    const fresh = this.pool.sync(slot, t, this.inputs.playing, this.inputs.rate ?? 1, fps);
+    const v = slot.v;
+    if (v.readyState >= 2 && (fresh || !slot.tex)) {
+      slot.tex = gl.upload(slot.tex, v);
+      slot.texTime = v.currentTime;
+    } else if (v.readyState >= 2 && this.inputs.playing) {
+      slot.tex = gl.upload(slot.tex, v);
+    }
+    if (!fresh) this.pendingWhat.push(`video ${key}`);
+    if (!slot.tex || !v.videoWidth) return null;
+    return { tex: slot.tex, w: v.videoWidth, h: v.videoHeight, fresh };
+  };
+
+  private imageSvc = (key: string, url: string, t?: number): Tex | null => {
+    const e = this.images.get(key);
+    if (e && e !== 'loading' && e !== 'error') return e;
+    if (e === 'error') return null;
+    this.pendingWhat.push(`image ${key}`);
+    if (e === 'loading') return null;
+    this.images.set(key, 'loading');
+    void (async () => {
+      try {
+        let bmp: ImageBitmap;
+        if (t !== undefined) {
+          // a frame of a video (cards from clips): a one-off muted element
+          const v = document.createElement('video');
+          v.muted = true;
+          v.preload = 'auto';
+          v.crossOrigin = 'anonymous';
+          v.src = url;
+          await new Promise<void>((res, rej) => {
+            v.onloadedmetadata = () => {
+              v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.05));
+            };
+            v.onseeked = () => res();
+            v.onerror = () => rej(new Error('video'));
+          });
+          bmp = await createImageBitmap(v);
+          v.removeAttribute('src');
+          v.load();
+        } else {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(String(r.status));
+          bmp = await createImageBitmap(await r.blob());
+        }
+        const tex = this.gl!.upload(null, bmp, { mips: true });
+        this.images.set(key, { tex, w: bmp.width, h: bmp.height, bmp });
+      } catch {
+        this.images.set(key, 'error');
+      }
+      this.requestRedraw();
+    })();
+    return null;
+  };
+
+  /** words of a captions clip: the editor's edit-time words unless the clip points at another file */
+  private wordsFor(path: unknown): { w: string; s: number; e: number }[] {
+    const p = typeof path === 'string' ? path : '';
+    const own = this.inputs.wordsPath;
+    if (!p || !own || p.replace(/\\/g, '/').toLowerCase() === own.replace(/\\/g, '/').toLowerCase() || /words_out\.json$/i.test(p)) return this.inputs.words;
+    const c = this.wordsCache.get(p);
+    if (Array.isArray(c)) return c;
+    if (!c) {
+      this.wordsCache.set(p, 'loading');
+      const url = this.mediaUrl(p);
+      if (url)
+        void fetch(url)
+          .then((r) => r.json())
+          .then((d) => {
+            this.wordsCache.set(p, Array.isArray(d) ? d : []);
+            this.requestRedraw();
+          })
+          .catch(() => this.wordsCache.set(p, []));
+    }
+    this.pendingWhat.push('words');
+    return this.inputs.words;
+  }
+
+  // ---------- frame ----------
+  private curRender: [number, number] = [540, 960];
+
+  private baseVideo(): HTMLVideoElement | null {
+    if (this.inputs.baseVideo) return this.inputs.baseVideo;
+    if (!this.inputs.cutUrl) return null;
+    if (!this.ownVideo || this.ownVideo.dataset.src !== this.inputs.cutUrl) {
+      const v = this.ownVideo ?? document.createElement('video');
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.crossOrigin = 'anonymous';
+      v.src = this.inputs.cutUrl;
+      v.dataset.src = this.inputs.cutUrl;
+      v.addEventListener('seeked', () => this.requestRedraw());
+      v.addEventListener('loadeddata', () => this.requestRedraw());
+      this.ownVideo = v;
+    }
+    return this.ownVideo;
+  }
+
+  /** is the base video showing frame i? (when we own it, seek it there) */
+  private baseAt(v: HTMLVideoElement, i: number, fps: number): boolean {
+    if (v.readyState < 2) return false;
+    const target = (i + 0.25) / fps;
+    if (v === this.ownVideo && !this.inputs.playing) {
+      if (Math.abs(v.currentTime - target) > 0.4 / fps && !v.seeking) v.currentTime = target;
+    }
+    if (this.inputs.playing) return true;
+    return !v.seeking && Math.floor(v.currentTime * fps + 1e-3) === i;
+  }
+
+  private buildMatte(i: number): WebGLTexture | null {
+    const gl = this.gl!;
+    const m = this.matte;
+    if (!m || !this.native) return null;
+    const g = m.get(i);
+    if (!g) {
+      if (m.has(i)) this.pendingWhat.push('matte');
+      return null;
+    }
+    let atlas = this.matteTex.get(g.chunk.a);
+    if (!atlas) {
+      atlas = gl.upload(null, g.chunk.bmp, { r8: true });
+      this.matteTex.set(g.chunk.a, atlas);
+    }
+    for (const a of m.dropped.splice(0)) {
+      const t = this.matteTex.get(a);
+      if (t) gl.deleteTex(t);
+      this.matteTex.delete(a);
+    }
+    const cols = this.meta!.matte.cols || 10;
+    const bw = g.chunk.bmp.width;
+    const bh = g.chunk.bmp.height;
+    const cell = [((g.k % cols) * g.chunk.w) / bw, (Math.floor(g.k / cols) * g.chunk.h) / bh, g.chunk.w / bw, g.chunk.h / bh];
+    const [rw, rh] = this.curRender;
+    const out = gl.target(Math.round(rw / 2), Math.round(rh / 2), 'r8');
+    gl.bindTarget(out);
+    gl.draw(gl.p.matte, { u_atlas: atlas, u_cell: cell, u_lowSize: [g.chunk.w, g.chunk.h], u_guide: this.native.tex, u_gain: 2.6 });
+    this.frameTargets.push(out);
+    return out.tex;
+  }
+  private frameTargets: Target[] = [];
+
+  private stateFor(c: Clip): State {
+    const sig = stableSig(c) + `|${fontEpoch()}|${this.curRender[0]}`;
+    let s = this.states.get(c.id);
+    if (!s || s.sig !== sig) {
+      if (s) this.disposeState(s.st);
+      s = { sig, st: new Map() };
+      this.states.set(c.id, s);
+    }
+    return s.st;
+  }
+
+  /** free GL objects an effect kept in its state (3-D LUTs, targets) */
+  private disposeState(st: State) {
+    for (const v of st.values()) {
+      if (v && typeof v === 'object') {
+        if ('tex3' in v) this.gl?.deleteTex((v as { tex3: WebGLTexture }).tex3);
+        if ('fbo' in v && 'tex' in v) this.gl?.release(v as Target);
+      }
+    }
+  }
+
+  requestRedraw() {
+    if (this.redrawRaf || this.disposed) return;
+    this.redrawRaf = requestAnimationFrame(() => {
+      this.redrawRaf = 0;
+      if (!this.inputs.playing) this.drawFrame(this.lastT);
+    });
+  }
+
+  drawFrame(t: number) {
+    if (this.disposed) return;
+    this.lastT = t;
+    const t0 = performance.now();
+    this.frameCount++;
+    this.pendingWhat = [];
+    const m = this.meta;
+    const fps = m?.fps ?? this.inputs.fps ?? 30;
+    const i = Math.max(0, Math.min((m?.n ?? 1e9) - 1, frameOf(t, fps)));
+    const te = i / fps;
+    const n = m?.n ?? Math.round((this.inputs.duration || 0) * fps);
+    const clips = renderList(this.inputs.plan).filter((c) => c.start <= te + 1e-9 && te < (n > 0 ? Math.min(c.end, n / fps) : c.end) - 1e-9);
+    const live: string[] = [];
+    const fallback: string[] = [];
+    for (const c of clips) (this.canDraw(c) && m ? live : fallback).push(c.id);
+    const v = this.baseVideo();
+    if (!this.gl || !m || !v) {
+      this.draw2d(v);
+      this.coverage(t, i, live.length && !m ? [] : live, m ? fallback : clips.map((c) => c.id));
+      return;
+    }
+    if (this.gl.lost) return;
+    const gl = this.gl;
+    const atFrame = this.baseAt(v, i, fps);
+    if (!atFrame) this.stale++;
+    if (v.readyState < 2) {
+      this.pendingWhat.push('base video');
+      this.coverage(t, i, live, fallback);
+      return;
+    }
+    const [rw0, rh0] = this.renderSize();
+    const q = this.quality * this.autoQ;
+    const rw = Math.max(64, Math.round(rw0 * q));
+    const rh = Math.max(64, Math.round(rh0 * q));
+    this.curRender = [rw, rh];
+    // base: video -> graded native frame
+    this.videoTex = gl.upload(this.videoTex, v);
+    const sw = v.videoWidth;
+    const sh = v.videoHeight;
+    const native = gl.target(sw, sh);
+    gl.bindTarget(native);
+    const shot = shotAt(m, i);
+    gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
+    this.native = native;
+    const svc: Services = {
+      meta: m,
+      texOf: this.texOf,
+      cutFrame: this.cutFrame,
+      video: this.videoSvc,
+      graded: this.gradeTex,
+      image: this.imageSvc,
+      bitmap: (key, url, t) => {
+        this.imageSvc(key, url, t);
+        const e = this.images.get(key);
+        return e && typeof e === 'object' ? e.bmp : null;
+      },
+      mediaUrl: this.mediaUrl,
+      cutUrl: this.inputs.cutUrl,
+      matteMean: (fi, box) => this.matte?.mean(fi, box, m.W, m.H) ?? null,
+      pending: (w) => this.pendingWhat.push(w),
+      words: this.inputs.words,
+    };
+    const C = new Frame(gl, svc, rw, rh, i, faceAt(m, i), native, () => this.buildMatte(i));
+    let layers = 0;
+    for (const c of clips) {
+      if (!live.includes(c.id)) continue;
+      const lt = te - c.start;
+      const a = clipOpacity(c, lt);
+      if (a <= 0.001) continue;
+      const e = fxAt(c, lt, n, fps);
+      const impl = EFFECTS.get(e.name)!;
+      if (e.name === 'captions') svc.words = this.wordsFor(e.o.words);
+      C.lt = lt;
+      const before = a < 0.999 ? C.snapshot() : null;
+      try {
+        impl.draw(C, e, this.stateFor(c));
+        layers++;
+      } catch (err) {
+        if (err instanceof NotReady) this.pendingWhat.push(err.message);
+        else {
+          console.error(`preview: ${c.fx} failed`, err);
+          const k = live.indexOf(c.id);
+          if (k >= 0) live.splice(k, 1);
+          fallback.push(c.id);
+        }
+      }
+      if (before) {
+        C.mixFrom(before, a);
+        gl.release(before);
+      }
+    }
+    const cur = C.materialize();
+    // blit to the canvas (flip: targets are top-row-first)
+    gl.bindTarget(null, true);
+    gl.draw(gl.p.warp, { u_src: cur.tex, u_inv: I3, u_border: 1 });
+    gl.release(cur);
+    gl.release(native);
+    this.native = null;
+    for (const x of this.frameTargets.splice(0)) gl.release(x);
+    this.evictTextures();
+    this.pool.idle(performance.now() - 1500);
+    const ms = performance.now() - t0;
+    this.stats(ms, layers, rw, rh);
+    this.coverage(t, i, live, fallback);
+    if (this.pendingWhat.length && !this.inputs.playing) {
+      // assets on their way: their load callbacks redraw; poll a little as a safety net
+      window.setTimeout(() => this.requestRedraw(), 120);
+    }
+  }
+
+  private draw2d(v: HTMLVideoElement | null) {
+    const g = this.ctx2d;
+    if (!g) return;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    if (v && v.readyState >= 2) g.drawImage(v, 0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  private coverage(t: number, frame: number, live: string[], fallback: string[]) {
+    const key = `${frame}|${live.join(',')}|${fallback.join(',')}`;
+    if (key === this.lastCov) return;
+    this.lastCov = key;
+    const e: PreviewCoverage = { t, frame, live, fallback };
+    this.emit('coverage', e);
+  }
+
+  private stats(ms: number, layers: number, w: number, h: number) {
+    const now = performance.now();
+    this.fpsWin.push(now);
+    while (this.fpsWin.length && this.fpsWin[0] < now - 1000) this.fpsWin.shift();
+    this.drawMs.push(ms);
+    if (this.drawMs.length > 30) this.drawMs.shift();
+    // automatic quality while playing: keep the CPU side of a frame under ~22 ms
+    if (this.inputs.playing && this.drawMs.length >= 10) {
+      const avg = this.drawMs.reduce((a, b) => a + b, 0) / this.drawMs.length;
+      if (avg > 22 && this.autoQ > 0.5) {
+        this.autoQ = Math.max(0.5, this.autoQ - 0.15);
+        this.drawMs = [];
+      } else if (avg < 9 && this.autoQ < 1) {
+        this.autoQ = Math.min(1, this.autoQ + 0.1);
+        this.drawMs = [];
+      }
+    } else if (!this.inputs.playing) this.autoQ = 1;
+    const s: PreviewStats = { fps: this.fpsWin.length, ms, layers, w, h, stale: this.stale };
+    this.emit('stats', s);
+  }
+
+  /** frame t at full engine size once everything it needs has loaded (parity tests) */
+  async capture(t: number, opts: { only?: (c: Clip) => boolean; timeoutMs?: number } = {}): Promise<HTMLCanvasElement> {
+    const end = performance.now() + (opts.timeoutMs ?? 20000);
+    while (!this.meta && performance.now() < end) await new Promise((r) => setTimeout(r, 50));
+    const m = this.meta;
+    if (!m || !this.gl) throw new Error('preview not ready');
+    const saved = { cssW: this.cssW, dpr: this.dpr, q: this.quality, plan: this.inputs.plan };
+    this.cssW = m.W;
+    this.dpr = 1;
+    this.quality = 1;
+    this.applySize();
+    if (opts.only) this.inputs = { ...this.inputs, plan: { ...this.inputs.plan, effects: this.inputs.plan.effects.filter(opts.only) } };
+    let tries = 0;
+    for (;;) {
+      this.drawFrame(t);
+      const v = this.baseVideo();
+      const ok = !!v && this.baseAt(v, frameOf(t, m.fps), m.fps) && this.pendingWhat.length === 0;
+      if (ok && tries > 0) break;
+      if (performance.now() > end) {
+        console.warn('capture: timed out waiting for', this.pendingWhat);
+        break;
+      }
+      tries++;
+      await new Promise((r) => setTimeout(r, ok ? 30 : 80));
+    }
+    const out = document.createElement('canvas');
+    out.width = this.canvas.width;
+    out.height = this.canvas.height;
+    this.drawFrame(t);
+    out.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    this.inputs = { ...this.inputs, plan: saved.plan };
+    this.cssW = saved.cssW;
+    this.dpr = saved.dpr;
+    this.quality = saved.q;
+    this.applySize();
+    return out;
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.redrawRaf);
+    this.offFonts();
+    this.metaAbort?.abort();
+    this.pool.dispose();
+    this.grabPool.dispose();
+    this.matte?.dispose();
+    if (this.ownVideo) {
+      this.ownVideo.removeAttribute('src');
+      this.ownVideo.load();
+    }
+    const gl = this.gl;
+    if (gl) {
+      for (const e of this.texes.values()) gl.deleteTex(e.tex);
+      for (const t of this.matteTex.values()) gl.deleteTex(t);
+      for (const t of this.cutFrames.values()) gl.release(t);
+      for (const t of this.images.values())
+        if (t && typeof t === 'object') {
+          gl.deleteTex(t.tex);
+          t.bmp.close();
+        }
+      gl.deleteTex(this.videoTex);
+      gl.deleteTex(this.lutTex);
+      gl.freeAll();
+      gl.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  }
+}
+
+export function createPreview(canvas: HTMLCanvasElement): Preview {
+  return new Compositor(canvas);
+}

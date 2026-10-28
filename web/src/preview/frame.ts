@@ -1,0 +1,366 @@
+// The GPU counterpart of the engine's per-frame context (render.py Scene.ctx + vendor/fx.py comp/place/camera):
+// c.img is `cur` (a render target in engine space), c.m is the person matte (a texture in frame-start space plus
+// the transform/clip/gain the effects applied since), c.fx / c.fy / c.fw the face. Effects call these methods the
+// way the Python calls F.place / F.comp / F.camera / F.shift, so the ports read like the originals.
+import type { Mat3, Target, U } from './gl';
+import { GL, I3, apply, inv, mul } from './gl';
+import type { Img } from './raster';
+import type { Fx } from './anim';
+import type { Meta } from './media';
+
+export interface Tex {
+  tex: WebGLTexture;
+  w: number;
+  h: number;
+}
+
+/** per-clip cache that lives as long as the clip's params do (the engine's e.state) */
+export type State = Map<string, unknown>;
+
+export interface Services {
+  meta: Meta;
+  /** GL texture for a raster (cached per Img; ephemeral rasters are freed after the frame) */
+  texOf(im: Img, ephemeral?: boolean): Tex;
+  /** graded cut frame `idx` at engine size (transition sides, refs backgrounds, face chips); null until loaded */
+  cutFrame(idx: number): Target | null;
+  /** a helper video at media time t (live cards, B-roll): its texture, or the last one while it seeks */
+  video(key: string, url: string, t: number, fps?: number): (Tex & { fresh: boolean }) | null;
+  /** grade a texture with the base grade of shot `shot` (frames of this video used as cards) */
+  graded(src: Tex, shot: number): Target;
+  /** a still image (frame grab of a video at t, or an image file) as a texture; null until loaded */
+  image(key: string, url: string, t?: number): Tex | null;
+  /** the same still as a bitmap (rasters that embed it, e.g. reference cards); null until loaded */
+  bitmap(key: string, url: string, t?: number): ImageBitmap | null;
+  /** URL for a media path of the plan (absolute path or project file) */
+  mediaUrl(path: string): string | null;
+  cutUrl: string | null;
+  /** matte occupancy over an engine box at frame i (null: no matte) */
+  matteMean(i: number, box: [number, number, number, number]): number | null;
+  /** mark the frame as incomplete (an asset is still loading): it is redrawn when the asset arrives */
+  pending(what: string): void;
+  words: { w: string; s: number; e: number }[];
+}
+
+export interface MatteState {
+  /** current engine px -> frame-start engine px */
+  M: Mat3;
+  /** current-space clip rect (outside = no person) */
+  rect: [number, number, number, number];
+  gain: number;
+  wrap: [number, number];
+}
+
+export class Frame {
+  readonly W: number;
+  readonly H: number;
+  /** frame index, frame time (i / fps), clip-local time (set per clip) */
+  readonly i: number;
+  readonly t: number;
+  readonly fps: number;
+  lt = 0;
+  fx: number;
+  fy: number;
+  fw: number;
+  /** current composite; null while only camera moves happened (the base is drawn lazily through baseInv) */
+  cur: Target | null = null;
+  baseInv: Mat3 = I3;
+  matte: MatteState;
+  /** matte texture (frame-start space) or null when this frame has none */
+  matteTex: WebGLTexture | null = null;
+  private matteBuilt = false;
+
+  constructor(
+    readonly gl: GL,
+    readonly S: Services,
+    readonly rw: number,
+    readonly rh: number,
+    i: number,
+    face: [number, number, number],
+    private native: Target,
+    private buildMatte: () => WebGLTexture | null,
+  ) {
+    this.W = gl.W;
+    this.H = gl.H;
+    this.i = i;
+    this.fps = S.meta.fps;
+    this.t = i / this.fps;
+    [this.fx, this.fy, this.fw] = face;
+    this.matte = { M: I3, rect: [0, 0, this.W, this.H], gain: 1, wrap: [0, 0] };
+  }
+
+  /** draw the pending base (camera transform) into a target */
+  materialize(): Target {
+    if (this.cur) return this.cur;
+    const gl = this.gl;
+    const t = gl.target(this.rw, this.rh);
+    gl.bindTarget(t);
+    gl.draw(gl.p.base, { u_src: this.native.tex, u_srcSize: [this.native.w, this.native.h], u_inv: this.baseInv, u_cubic: 1 });
+    this.cur = t;
+    return t;
+  }
+
+  /** replace cur with a new target (the old one goes back to the pool) */
+  swap(next: Target) {
+    if (this.cur && this.cur !== next) this.gl.release(this.cur);
+    this.cur = next;
+  }
+
+  // ---------- matte ----------
+  private matteU(): Record<string, U> {
+    if (!this.matteBuilt) {
+      this.matteBuilt = true;
+      this.matteTex = this.buildMatte();
+    }
+    const m = this.matte;
+    return { u_matte: this.matteTex, u_mM: m.M, u_mRect: m.rect, u_mGain: this.matteTex ? m.gain : 0, u_mWrap: m.wrap };
+  }
+
+  get hasMatte(): boolean {
+    this.matteU();
+    return !!this.matteTex;
+  }
+
+  // ---------- compositing (fx.comp / fx.place) ----------
+  /** generic textured (or solid) quad, M = unit quad -> engine px */
+  quad(src: Tex | null, M: Mat3, o: { alpha?: number; mode?: 0 | 1 | 2; UV?: Mat3; color?: readonly number[]; rr?: [number, number, number, number]; clipUV?: [number, number, number, number] } = {}) {
+    const gl = this.gl;
+    const cur = this.materialize();
+    const a = o.alpha ?? 1;
+    const c = o.color ?? [1, 1, 1, 1];
+    const mode = o.mode ?? 0;
+    // the matte is built lazily into its own target: before binding ours
+    const mu = mode ? this.matteU() : { u_mGain: 0 };
+    gl.bindTarget(cur);
+    gl.draw(
+      gl.p.quad,
+      {
+        u_tex: src ? src.tex : null,
+        u_useTex: src ? 1 : 0,
+        u_color: [c[0] * a * (c[3] ?? 1), c[1] * a * (c[3] ?? 1), c[2] * a * (c[3] ?? 1), a * (c[3] ?? 1)],
+        u_rr: o.rr ?? [0, 0, -1, 1],
+        u_mode: mode,
+        u_face: [this.fx, this.fy, this.fw],
+        u_clipUV: o.clipUV ?? [-1, -1, 2, 2],
+        ...mu,
+      },
+      M,
+      o.UV ?? I3,
+      'over',
+    );
+  }
+
+  /** fx.comp: RGBA layer with its top-left at (round(x), round(y)); crop = [sx, sy, sw, sh] of the layer */
+  comp(im: Img | Tex, x: number, y: number, alpha = 1, behind = false, guard = false, crop?: [number, number, number, number], ephemeral = false) {
+    if (alpha <= 0) return;
+    const t = 'c' in im ? this.S.texOf(im as Img, ephemeral) : (im as Tex);
+    const [sx, sy, sw, sh] = crop ?? [0, 0, t.w, t.h];
+    if (sw <= 0 || sh <= 0) return;
+    const X = Math.round(x);
+    const Y = Math.round(y);
+    this.quad(t, [sw, 0, X, 0, sh, Y], { alpha, mode: behind ? 1 : guard ? 2 : 0, UV: [sw / t.w, 0, sx / t.w, 0, sh / t.h, sy / t.h] });
+  }
+
+  /** fx.place: centred on (cx, cy), scaled, rotated (degrees, counter-clockwise) */
+  place(im: Img | Tex, cx: number, cy: number, scale = 1, rot = 0, alpha = 1, behind = false, guard = false, ephemeral = false) {
+    if (scale <= 0.01 || alpha <= 0) return;
+    const t = 'c' in im ? this.S.texOf(im as Img, ephemeral) : (im as Tex);
+    const mode = behind ? 1 : guard ? 2 : 0;
+    if (Math.abs(rot) > 0.05) {
+      const r = (rot * Math.PI) / 180;
+      const w = t.w * scale;
+      const h = t.h * scale;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      this.quad(t, [w * c, h * s, cx - (w / 2) * c - (h / 2) * s, -w * s, h * c, cy + (w / 2) * s - (h / 2) * c], { alpha, mode });
+      return;
+    }
+    let w = t.w;
+    let h = t.h;
+    if (Math.abs(scale - 1) > 0.005) {
+      w = Math.max(1, Math.trunc(t.w * scale));
+      h = Math.max(1, Math.trunc(t.h * scale));
+    }
+    const X = Math.round(cx - w / 2);
+    const Y = Math.round(cy - h / 2);
+    this.quad(t, [w, 0, X, 0, h, Y], { alpha, mode });
+  }
+
+  /** the unit-quad -> engine matrix fx.place would use for a w x h layer (rotated: exact centre; else rounded) */
+  placeMatrix(w0: number, h0: number, cx: number, cy: number, scale = 1, rot = 0): Mat3 {
+    if (Math.abs(rot) > 0.05) {
+      const r = (rot * Math.PI) / 180;
+      const w = w0 * scale;
+      const h = h0 * scale;
+      const c = Math.cos(r);
+      const s = Math.sin(r);
+      return [w * c, h * s, cx - (w / 2) * c - (h / 2) * s, -w * s, h * c, cy + (w / 2) * s - (h / 2) * c];
+    }
+    let w = w0;
+    let h = h0;
+    if (Math.abs(scale - 1) > 0.005) {
+      w = Math.max(1, Math.trunc(w0 * scale));
+      h = Math.max(1, Math.trunc(h0 * scale));
+    }
+    return [w, 0, Math.round(cx - w / 2), 0, h, Math.round(cy - h / 2)];
+  }
+
+  /** c.img[y0:y1, x0:x1] = colour (0-255) blended by alpha */
+  fill(x0: number, y0: number, x1: number, y1: number, rgb: readonly number[], alpha = 1) {
+    x0 = Math.max(0, Math.trunc(x0));
+    y0 = Math.max(0, Math.trunc(y0));
+    x1 = Math.min(this.W, Math.trunc(x1));
+    y1 = Math.min(this.H, Math.trunc(y1));
+    if (x1 <= x0 || y1 <= y0) return;
+    this.quad(null, [x1 - x0, 0, x0, 0, y1 - y0, y0], { alpha, color: [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, 1] });
+  }
+
+  // ---------- whole-frame operations ----------
+  /** affine move of the picture, the matte and the face: new = F(old); border 0 reflect, 1 replicate, 3 wrap */
+  warp(Fwd: Mat3, border: 0 | 1 | 3 = 0) {
+    const Inv = inv(Fwd);
+    if (!this.cur) this.baseInv = mul(this.baseInv, Inv);
+    else {
+      const gl = this.gl;
+      const next = gl.target(this.rw, this.rh);
+      gl.bindTarget(next);
+      gl.draw(gl.p.warp, { u_src: this.cur.tex, u_inv: Inv, u_border: border });
+      this.swap(next);
+    }
+    this.moveMatte(Fwd);
+    if (border === 3) this.matte.wrap = [Fwd[2] !== 0 ? 1 : this.matte.wrap[0], Fwd[5] !== 0 ? 1 : this.matte.wrap[1]];
+    const [nx, ny] = apply(Fwd, this.fx, this.fy);
+    const sc = Math.hypot(Fwd[0], Fwd[3]);
+    this.fx = nx;
+    this.fy = ny;
+    this.fw *= sc;
+  }
+
+  /** the matte follows an affine move (cv2.warpAffine of c.m: outside the source = 0) */
+  moveMatte(Fwd: Mat3) {
+    const Inv = inv(Fwd);
+    const m = this.matte;
+    m.M = mul(m.M, Inv);
+    const [a, b, c, d] = m.rect;
+    const p = [apply(Fwd, a, b), apply(Fwd, c, b), apply(Fwd, a, d), apply(Fwd, c, d)];
+    m.rect = [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))];
+  }
+
+  /** fx.camera (2x cap) */
+  camera(zoom: number, cx: number, cy: number) {
+    this.zoomAt(Math.min(zoom, 2.0), cx, cy);
+  }
+
+  /** motion.zoom_at / fx.camera without the cap: zoom toward (cx, cy), crop window kept inside the frame */
+  zoomAt(z: number, cx: number, cy: number) {
+    if (z <= 1.002) return;
+    const cw = this.W / z;
+    const ch = this.H / z;
+    const x0 = Math.max(0, Math.min(cx - cw / 2, this.W - cw));
+    const y0 = Math.max(0, Math.min(cy - ch / 2, this.H - ch));
+    this.warp([z, 0, -x0 * z, 0, z, -y0 * z]);
+  }
+
+  /** fx.face_cam */
+  faceCam(zoom: number, headAt = 0.4) {
+    const z = Math.min(zoom, 2.0);
+    this.camera(z, this.fx, this.fy + (this.H / z) * (0.5 - headAt));
+  }
+
+  /** fx.shift: slide everything down by dy (replicate border) */
+  shift(dy: number) {
+    if (Math.abs(dy) < 0.5) return;
+    this.warp([1, 0, 0, 0, 1, dy], 1);
+  }
+
+  /** run a full-frame program reading cur (u_src) into a new cur */
+  filter(prog: WebGLProgram, u: Record<string, U>, withMatte = false) {
+    const gl = this.gl;
+    const src = this.materialize();
+    const mu = withMatte ? this.matteU() : { u_mGain: 0 };
+    const next = gl.target(this.rw, this.rh);
+    gl.bindTarget(next);
+    gl.draw(prog, { u_src: src.tex, u_face: [this.fx, this.fy, this.fw], u_px: [this.W / this.rw, this.H / this.rh], ...mu, ...u });
+    this.swap(next);
+  }
+
+  /** a copy of cur (the caller releases it) */
+  snapshot(): Target {
+    const gl = this.gl;
+    const src = this.materialize();
+    const t = gl.target(this.rw, this.rh);
+    gl.bindTarget(t);
+    gl.draw(gl.p.warp, { u_src: src.tex, u_inv: I3, u_border: 1 });
+    return t;
+  }
+
+  /** mix two frames: cur = mix(a, cur, k) */
+  mixFrom(before: Target, k: number) {
+    const gl = this.gl;
+    const src = this.materialize();
+    const next = gl.target(this.rw, this.rh);
+    gl.bindTarget(next);
+    gl.draw(gl.p.mix, { u_a: before.tex, u_b: src.tex, u_k: k });
+    this.swap(next);
+  }
+
+  /**
+   * A blurred copy of `src` (default cur) at `1/q` of the render size with gaussian sigma in ENGINE pixels.
+   * The caller releases the target.
+   */
+  blurred(sigma: number, q = 4, src?: Target): Target {
+    const gl = this.gl;
+    const s = src ?? this.materialize();
+    const w = Math.max(4, Math.round(this.rw / q));
+    const h = Math.max(4, Math.round(this.rh / q));
+    const a = gl.target(w, h);
+    gl.bindTarget(a);
+    gl.draw(gl.p.warp, { u_src: s.tex, u_inv: I3, u_border: 1 });
+    // area-ish downsample: a second tap pass would be nicer; linear + blur hides it
+    const sig = (sigma * w) / this.W;
+    const b = gl.target(w, h);
+    gl.bindTarget(b);
+    gl.draw(gl.p.blur, { u_src: a.tex, u_dir: [1 / w, 0], u_sigma: sig });
+    gl.bindTarget(a);
+    gl.draw(gl.p.blur, { u_src: b.tex, u_dir: [0, 1 / h], u_sigma: sig });
+    gl.release(b);
+    return a;
+  }
+
+  /** cv2.blur along one axis by k ENGINE pixels on cur */
+  motionBlur(k: number, horiz: boolean) {
+    if (k < 3) return;
+    const gl = this.gl;
+    const src = this.materialize();
+    const next = gl.target(this.rw, this.rh);
+    gl.bindTarget(next);
+    const kk = horiz ? (k * this.rw) / this.W : (k * this.rh) / this.H;
+    gl.draw(gl.p.box, { u_src: src.tex, u_dir: horiz ? [1 / this.rw, 0] : [0, 1 / this.rh], u_k: kk });
+    this.swap(next);
+  }
+
+  /** draw a full-frame texture (another frame) as the new picture */
+  setPicture(src: Target | Tex) {
+    const gl = this.gl;
+    const next = gl.target(this.rw, this.rh);
+    gl.bindTarget(next);
+    gl.draw(gl.p.warp, { u_src: src.tex, u_inv: I3, u_border: 1 });
+    this.swap(next);
+  }
+
+  release(t: Target | null) {
+    this.gl.release(t);
+  }
+}
+
+// ---------- effect registry ----------
+export interface EffectImpl {
+  name: string;
+  /** false when these params use an option the preview does not draw */
+  supports?(o: Record<string, unknown>): boolean;
+  draw(C: Frame, e: Fx, st: State): void;
+}
+
+export const EFFECTS = new Map<string, EffectImpl>();
+export function register(...impls: EffectImpl[]) {
+  for (const x of impls) EFFECTS.set(x.name, x);
+}

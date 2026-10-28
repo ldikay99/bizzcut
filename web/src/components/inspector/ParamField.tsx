@@ -10,6 +10,9 @@ import { playback } from '../../state/playback';
 import { ColorControl, Field, NumberControl, SelectControl, TimeControl, Toggle } from '../fields/Controls';
 import { useMediaUrl } from '../player/useMediaUrl';
 import { Select } from '../fields/Select';
+import { clipName } from '../../model/plan';
+import { KeyDiamond, useAnimated } from './Animation';
+import { useEditor } from '../../state/store';
 import { AssetDrop } from '../upload/AssetDrop';
 import { baseName } from '../../lib/uploads';
 
@@ -309,32 +312,50 @@ function WordsEditor({ value, onChange }: { value: unknown; onChange(v: string |
   );
 }
 
+/** a numeric param, animatable: the diamond adds keys; with keys the field edits the value at the playhead */
+function AnimatedNumberField({ clip, spec, id, label, onPlain }: { clip: Clip; spec: ParamSpec; id: string; label: string; onPlain(n: number | null): void }) {
+  const def = spec.default;
+  const raw = clip[spec.key];
+  const baseNum = Number(raw ?? def ?? 0);
+  const base = Number.isFinite(baseNum) ? baseNum : 0;
+  const anim = useAnimated(clip, spec.key, base, label);
+  return (
+    <Field label={label} help={anim.keyed ? 'animated: editing sets the key at the playhead' : spec.help} htmlFor={id}>
+      <div className="row">
+        <div className="grow">
+          <NumberControl
+            id={id}
+            value={anim.keyed ? Math.round(anim.value * 1000) / 1000 : raw}
+            placeholder={typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null}
+            min={spec.min}
+            max={spec.max}
+            step={spec.step}
+            int={spec.type === 'int'}
+            onChange={(n) => {
+              if (!anim.set(n, `param:${clip.id}:${spec.key}`)) onPlain(n);
+            }}
+          />
+        </div>
+        <KeyDiamond c={clip} prop={spec.key} label={label} base={base} />
+      </div>
+    </Field>
+  );
+}
+
 export const ParamField = memo(function ParamField({ clip, spec }: Props) {
   const v = clip[spec.key];
   const label = spec.label ?? spec.key;
   const key = `param:${clip.id}:${spec.key}`;
+  const clipLabel = clipName(clip, useEditor.getState().catalog.get(clip.fx));
   const set = (val: ParamValue | null, coalesce = true) =>
-    updateClipParams(clip.id, { [spec.key]: val === null || val === '' ? undefined : val }, `${label}`, coalesce ? key : undefined);
+    updateClipParams(clip.id, { [spec.key]: val === null || val === '' ? undefined : val }, `Changed ${label} on ${clipLabel}`, coalesce ? key : undefined);
   const def = spec.default;
   const id = `p-${clip.id}-${spec.key}`;
 
   switch (spec.type) {
     case 'int':
     case 'float':
-      return (
-        <Field label={label} help={spec.help} htmlFor={id}>
-          <NumberControl
-            id={id}
-            value={v}
-            placeholder={typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null}
-            min={spec.min}
-            max={spec.max}
-            step={spec.step}
-            int={spec.type === 'int'}
-            onChange={(n) => set(n)}
-          />
-        </Field>
-      );
+      return <AnimatedNumberField clip={clip} spec={spec} id={id} label={label} onPlain={(n) => set(n)} />;
     case 'color':
       return (
         <Field label={label} help={spec.help}>

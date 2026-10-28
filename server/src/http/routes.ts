@@ -28,6 +28,22 @@ const IF_MATCH = 'Optimistic save: send the revision you read as `If-Match: "<re
 /** Plan base revision of a request (If-Match or body base_rev), and the body without base_rev. */
 const planBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'plan') as number | null | undefined;
 const fileBase = (req: FastifyRequest) => baseRevOf(req.headers['if-match'], req.body, 'file') as string | null | undefined;
+/** optional `X-Reel-Summary` (URI-encoded, e.g. "Moved Hook title to 1.20 s") and `X-Reel-Source` (editor) */
+const editMeta = (req: FastifyRequest): { summary?: string; source?: string } => {
+  const h = (k: string) => {
+    const v = req.headers[k];
+    return typeof v === 'string' ? v : undefined;
+  };
+  let summary: string | undefined;
+  try {
+    summary = h('x-reel-summary') ? decodeURIComponent(h('x-reel-summary')!).slice(0, 300) : undefined;
+  } catch {
+    summary = h('x-reel-summary')?.slice(0, 300);
+  }
+  const src = h('x-reel-source');
+  const source = src && /^[a-z][a-z0-9_-]{0,20}$/i.test(src) ? src.toLowerCase() : undefined;
+  return { summary: summary || undefined, source };
+};
 const withoutBase = (body: unknown) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   const { base_rev: _b, ...rest } = body as Record<string, unknown>;
@@ -178,7 +194,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       body: S.plan,
       responses: { 200: obj({ plan: S.plan, rev: { type: ['number', 'null'] }, warnings: { type: 'array' } }), ...conflictRes },
     },
-    (req) => studio.setPlan(P(req).id!, withoutBase(req.body), undefined, planBase(req)),
+    (req) => studio.setPlan(P(req).id!, withoutBase(req.body), editMeta(req).summary, planBase(req), editMeta(req).source),
   );
   def(
     {
@@ -279,7 +295,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       body: S.edl,
       responses: { 202: obj({ edl: S.edl, job: S.job }), ...conflictRes },
     },
-    async (req, reply) => reply.code(202).send(await studio.setEdl(P(req).id!, withoutBase(req.body), fileBase(req))),
+    async (req, reply) => reply.code(202).send(await studio.setEdl(P(req).id!, withoutBase(req.body), fileBase(req), editMeta(req))),
   );
   def(
     {
@@ -293,7 +309,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       body: { anyOf: [{ type: 'array', items: S.word }, obj({ words: { type: 'array', items: S.word }, base_rev: { type: ['string', 'null'] } }, ['words'])] },
       responses: { 200: obj({ words: { type: 'number' }, file: { type: 'string' }, rev: { type: ['string', 'null'] } }), ...conflictRes },
     },
-    (req) => studio.setWords(P(req).id!, req.body, fileBase(req)),
+    (req) => studio.setWords(P(req).id!, req.body, fileBase(req), editMeta(req)),
   );
 
   // ---------- history ----------

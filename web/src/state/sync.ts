@@ -1,28 +1,33 @@
-// Loading a project, autosave (PUT /plan, PUT /words, debounced) and live merging of external changes
-// pushed by the server ({type:"project"}) - an external change becomes one history entry, local undo
-// history is kept.
+// Loading a project, saving (plan / words / edl, debounced, with a human summary and the revision it is based on),
+// live merging of external changes ({type:"project"} events: one history entry, local undo kept), server-side
+// undo / redo beyond the session stack, and unsaved edits mirrored to IndexedDB so nothing is lost on reload.
 import { api } from '../api';
-import { asVersionList } from '../api/http';
-import { onReconnect } from './connection';
-import type { Job, Plan, Project, ServerEvent, Word } from '../api/types';
+import { ApiError, asVersionList, historyOf, setUnloading } from '../api/http';
+import type { Edl, Job, Plan, Project, ServerEvent, Word } from '../api/types';
 import * as H from '../model/history';
 import { mergePlans } from '../model/merge';
 import { canonical, normalizePlan, normalizeWords, planEnd, samePlan, sameWords, serializePlan } from '../model/plan';
 import { DEFAULT_FPS } from '../model/time';
+import { noteEdit, restoreSummary, takeSummary } from './changeLog';
+import { onReconnect } from './connection';
+import { clearPending, loadPending, savePending } from './pendingEdits';
 import { playback } from './playback';
 import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
 
 const SAVE_DELAY = 800;
 let saveTimer: number | undefined;
+let pendingTimer: number | undefined;
 let saving: Promise<void> | null = null;
 /** canonical forms of plans we sent recently: their echoes are not external changes */
 const sentPlans: string[] = [];
 let unsubEvents: (() => void) | null = null;
 let unsubStore: (() => void) | null = null;
 let loadSeq = 0;
-/** highest server revision we know the plan has reached (from saves and events); older plan events are stale */
-let knownRev = -1;
+/** plan revision the server is at as far as we know (null: never saved, undefined: unknown -> no check) */
+let knownRev: number | null | undefined;
+/** true while a server undo / redo / revert runs: its events are handled by the caller */
+let stepping = false;
 
 function projectDuration(p: Project, plan: Plan): number {
   const a = p.analysis as Record<string, unknown> | null | undefined;
@@ -32,6 +37,23 @@ function projectDuration(p: Project, plan: Plan): number {
     (typeof a?.duration === 'number' ? a.duration : undefined);
   return Math.max(d ?? 0, planEnd(plan), 1);
 }
+
+export function normalizeEdl(raw: unknown): Edl | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o.segments)) return null;
+  const segments = (o.segments as Record<string, unknown>[])
+    .map((s) => ({ ...s, start: Number(s.start), end: Number(s.end) }))
+    .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end) && s.end > s.start);
+  return { ...(o as object), segments } as Edl;
+}
+
+/** pieces only: the server adds defaults (fps, audio) that do not change the edit */
+const edlKey = (e: Edl | null) => canonical(e ? e.segments : null);
+const sameEdl = (a: Edl | null, b: Edl | null) => a === b || edlKey(a) === edlKey(b);
+/** edls we saved recently: their echoes are not external changes */
+const sentEdls: string[] = [];
+const sameDoc = (a: Doc, b: Doc) => samePlan(a.plan, b.plan) && sameWords(a.words, b.words) && sameEdl(a.edl, b.edl);
 
 export async function ensureCatalog() {
   const s = useEditor.getState();
@@ -44,11 +66,23 @@ export async function ensureCatalog() {
   });
 }
 
+function docOf(p: Project): Doc {
+  const { catalog } = useEditor.getState();
+  return { plan: normalizePlan(p.plan, catalog), words: normalizeWords(p.words ?? []), edl: normalizeEdl(p.edl) };
+}
+
+function metaOf(p: Project) {
+  const { plan: _p, words: _w, ...meta } = p;
+  void _p;
+  void _w;
+  return meta;
+}
+
 /** `version`: open that version (it becomes the active one on the server). */
 export async function loadProject(id: string, version?: string | null) {
   const seq = ++loadSeq;
   closeProject();
-  knownRev = -1;
+  knownRev = undefined;
   stash.clear();
   useEditor.setState({ status: 'loading', error: null, projectId: id, versions: null, assets: [] });
   try {
@@ -62,25 +96,20 @@ export async function loadProject(id: string, version?: string | null) {
     }
     const p = await api().getProject(id);
     if (seq !== loadSeq) return;
-    const { catalog } = useEditor.getState();
-    const plan = normalizePlan(p.plan, catalog);
-    const words = normalizeWords(p.words ?? []);
-    const doc: Doc = { plan, words };
-    const { plan: _p, words: _w, ...meta } = p;
-    void _p;
-    void _w;
+    const hist = historyOf(p);
+    knownRev = hist ? hist.cursor : undefined;
+    const doc = docOf(p);
     const fps = p.timeline?.fps ?? DEFAULT_FPS;
-    const duration = projectDuration(p, plan);
+    const duration = projectDuration(p, doc.plan);
     playback.reset();
     playback.fps = fps;
     playback.setDuration(duration);
-    // ids/lanes assigned by normalisation are deterministic and get written with the next edit
     useEditor.setState({
       status: 'ready',
-      project: meta,
+      project: metaOf(p),
       fps,
       duration,
-      history: H.createHistory(doc),
+      history: H.createHistory(doc, 'Opened'),
       base: doc,
       selection: [],
       save: { state: 'saved', error: null, at: Date.now() },
@@ -88,14 +117,42 @@ export async function loadProject(id: string, version?: string | null) {
       pxPerSec: Math.max(8, Math.min(120, 1100 / Math.max(5, Math.min(duration, 60)))),
       versions,
       assets: p.assets ?? [],
+      serverUndoDepth: 0,
     });
     syncVersionInUrl();
     startSync(id);
     void refreshAssets(id);
+    await restorePending(id, doc);
   } catch (e) {
     if (seq !== loadSeq) return;
     useEditor.setState({ status: 'error', error: (e as Error).message });
   }
+}
+
+/** Edits kept in IndexedDB that never reached the server: put them back (merged if the server moved on). */
+async function restorePending(id: string, server: Doc) {
+  const version = useEditor.getState().versions?.active;
+  const p = await loadPending(id, version);
+  if (!p) return;
+  const { catalog } = useEditor.getState();
+  const local: Doc = { plan: normalizePlan(p.doc.plan, catalog), words: p.doc.words, edl: normalizeEdl(p.doc.edl) };
+  const base: Doc = { plan: normalizePlan(p.base.plan, catalog), words: p.base.words, edl: normalizeEdl(p.base.edl) };
+  if (sameDoc(local, server)) {
+    void clearPending(id, version);
+    return;
+  }
+  const plan = samePlan(base.plan, server.plan) ? local.plan : mergePlans(base.plan, local.plan, server.plan).plan;
+  const words = sameWords(local.words, base.words) ? server.words : local.words;
+  const edl = sameEdl(local.edl, base.edl) ? server.edl : local.edl;
+  const doc: Doc = { plan, words, edl };
+  if (sameDoc(doc, server)) {
+    void clearPending(id, version);
+    return;
+  }
+  const s = useEditor.getState();
+  useEditor.setState({ history: H.push(s.history, doc, 'Restored unsaved edits', { source: 'user' }) });
+  restoreSummary(p.summary || 'Restored edits that were not saved');
+  toast('Restored edits that had not reached the server yet', 'success');
 }
 
 // ---------- versions ----------
@@ -115,23 +172,29 @@ async function reloadDoc(id: string, label: string, prevVersion: string | null) 
   const s0 = useEditor.getState();
   if (prevVersion) stash.set(`${id}:${prevVersion}`, { history: s0.history, base: s0.base });
   const [p, versions] = await Promise.all([api().getProject(id), api().versions(id).catch(() => s0.versions)]);
-  const { catalog } = useEditor.getState();
-  const doc: Doc = { plan: normalizePlan(p.plan, catalog), words: normalizeWords(p.words ?? []) };
-  const { plan: _p, words: _w, ...meta } = p;
-  void _p;
-  void _w;
+  const hist = historyOf(p);
+  const doc = docOf(p);
   const target = versions?.active ?? null;
   const saved = target ? stash.get(`${id}:${target}`) : undefined;
   let history: H.History<Doc>;
-  if (saved && samePlan(H.current(saved.history).plan, doc.plan)) history = saved.history;
+  if (saved && sameDoc(H.current(saved.history), doc)) history = saved.history;
   else {
     history = H.createHistory(doc, label);
     if (saved) toast('That version changed since you last had it open: its undo history starts here');
   }
-  const cur = H.current(history);
-  knownRev = -1;
-  useEditor.setState({ project: meta, versions, history, base: cur, selection: [], previewPlan: null, assets: p.assets ?? useEditor.getState().assets });
+  knownRev = hist ? hist.cursor : undefined;
+  useEditor.setState({
+    project: metaOf(p),
+    versions,
+    history,
+    base: H.current(history),
+    selection: [],
+    previewPlan: null,
+    assets: p.assets ?? useEditor.getState().assets,
+    serverUndoDepth: 0,
+  });
   syncVersionInUrl();
+  await restorePending(id, doc);
 }
 
 /** Switch the active version: save this one, activate the other, reload (undo history kept per version). */
@@ -149,7 +212,7 @@ export async function switchVersion(version: string) {
     const prev = s.versions.active;
     await api().activateVersion(id, version);
     const name = s.versions.items.find((v) => v.id === version)?.name ?? version;
-    await reloadDoc(id, `Open ${name}`, prev);
+    await reloadDoc(id, `Opened ${name}`, prev);
     toast(`Now editing ${name}`, 'success');
   } catch (e) {
     toast(`Could not switch version: ${(e as Error).message}`, 'error');
@@ -198,41 +261,82 @@ export async function refreshAssets(id: string) {
   }
 }
 
+// ---------- saving ----------
 export function closeProject() {
   window.clearTimeout(saveTimer);
+  window.clearTimeout(pendingTimer);
   unsubEvents?.();
   unsubStore?.();
   unsubEvents = unsubStore = null;
 }
 
+function isDirty(s: { history: H.History<Doc>; base: Doc }) {
+  const d = H.current(s.history);
+  return d.plan !== s.base.plan || d.words !== s.base.words || d.edl !== s.base.edl;
+}
+
 function startSync(id: string) {
-  unsubStore = useEditor.subscribe((s, prev) => {
+  const offStore = useEditor.subscribe((s, prev) => {
     if (s.history === prev.history && s.base === prev.base) return;
-    const doc = s.history.entries[s.history.index].doc;
-    const dirty = doc.plan !== s.base.plan || doc.words !== s.base.words;
-    if (!dirty) {
+    if (s.history !== prev.history && s.history.index >= prev.history.index) {
+      const e = s.history.entries[s.history.index];
+      const before = prev.history.entries[prev.history.index];
+      // same index = a coalesced gesture updated its entry: replace its label instead of adding one
+      if (e && e !== before && e.source !== 'external' && e.source !== 'init') noteEdit(e.label, s.history.index === prev.history.index);
+    }
+    if (!isDirty(s)) {
       if (s.save.state === 'dirty') useEditor.setState({ save: { ...s.save, state: 'saved' } });
       return;
     }
     if (s.save.state !== 'saving' && s.save.state !== 'dirty') useEditor.setState({ save: { ...s.save, state: 'dirty' } });
     scheduleSave(id);
+    schedulePending(id);
   });
-  unsubEvents = api().events.subscribe((e) => onEvent(id, e));
+  unsubEvents = api().events.subscribe((e) => void onEvent(id, e));
   // back online: save what was edited meanwhile and pick up what changed on the server
   const offReconnect = onReconnect(() => {
     scheduleSave(id, 50);
     void refreshMeta(id);
   });
-  const prevUnsub = unsubStore;
+  // leaving / hiding the page: write the pending copy and push the save out now
+  const flushNow = () => {
+    if (!isDirty(useEditor.getState())) return;
+    writePending(id);
+    setUnloading(true);
+    window.clearTimeout(saveTimer);
+    void runSave(id).finally(() => setUnloading(false));
+  };
+  const onVis = () => document.visibilityState === 'hidden' && flushNow();
+  window.addEventListener('pagehide', flushNow);
+  document.addEventListener('visibilitychange', onVis);
   unsubStore = () => {
-    prevUnsub?.();
+    offStore();
     offReconnect();
+    window.removeEventListener('pagehide', flushNow);
+    document.removeEventListener('visibilitychange', onVis);
   };
 }
 
 function scheduleSave(id: string, delay = SAVE_DELAY) {
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => void runSave(id), delay);
+}
+
+function schedulePending(id: string) {
+  window.clearTimeout(pendingTimer);
+  pendingTimer = window.setTimeout(() => writePending(id), 300);
+}
+
+function writePending(id: string) {
+  const s = useEditor.getState();
+  if (s.projectId !== id) return;
+  const version = s.versions?.active;
+  if (!isDirty(s)) {
+    void clearPending(id, version);
+    return;
+  }
+  const d = getDoc();
+  void savePending(id, version, { doc: { plan: serializePlan(d.plan), words: d.words, edl: d.edl }, base: { plan: serializePlan(s.base.plan), words: s.base.words, edl: s.base.edl }, summary: '', at: Date.now() });
 }
 
 async function runSave(id: string): Promise<void> {
@@ -243,33 +347,38 @@ async function runSave(id: string): Promise<void> {
   const s = useEditor.getState();
   if (s.projectId !== id) return;
   let doc = getDoc();
-  let base = s.base;
+  const base = s.base;
   const planChanged = doc.plan !== base.plan && !samePlan(doc.plan, base.plan);
   const wordsChanged = doc.words !== base.words && !sameWords(doc.words, base.words);
-  if (!planChanged && !wordsChanged) {
+  const edlChanged = doc.edl !== base.edl && !sameEdl(doc.edl, base.edl);
+  if (!planChanged && !wordsChanged && !edlChanged) {
     useEditor.setState({ base: doc, save: { state: 'saved', error: null, at: s.save.at } });
+    void clearPending(id, s.versions?.active);
     return;
   }
   useEditor.setState({ save: { ...s.save, state: 'saving' } });
+  const summary = takeSummary();
   saving = (async () => {
     try {
-      if (planChanged) {
-        // the server has no base-revision check: if plan.json changed since our base (an AI edit whose event
-        // has not arrived yet), merge it in first so the save does not overwrite it
-        const merged = await mergeBeforeSave(id, base);
-        if (merged) ({ doc, base } = merged);
-        const body = serializePlan(doc.plan);
-        sentPlans.push(canonical(body));
-        if (sentPlans.length > 8) sentPlans.shift();
-        const res = await api().putPlan(id, body);
-        if (res.rev !== null) knownRev = Math.max(knownRev, res.rev);
+      if (planChanged) doc = await savePlanWithRetry(id, doc, base, summary);
+      if (edlChanged && doc.edl) {
+        sentEdls.push(edlKey(doc.edl));
+        if (sentEdls.length > 8) sentEdls.shift();
+        const r = await api().putEdl(id, doc.edl, { summary });
+        if (r.job) {
+          trackJob(r.job);
+          useEditor.setState({ recutJob: r.job.id });
+        }
       }
-      if (wordsChanged) await api().putWords(id, doc.words);
+      if (wordsChanged) await api().putWords(id, doc.words, { summary });
       const now = getDoc();
-      const still = now.plan !== doc.plan || now.words !== doc.words;
+      const still = now.plan !== doc.plan || now.words !== doc.words || now.edl !== doc.edl;
       useEditor.setState({ base: doc, save: { state: still ? 'dirty' : 'saved', error: null, at: Date.now() } });
       if (still) scheduleSave(id, 200);
+      else void clearPending(id, useEditor.getState().versions?.active);
     } catch (e) {
+      restoreSummary(summary);
+      writePending(id);
       useEditor.setState((st) => ({ save: { ...st.save, state: 'error', error: (e as Error).message } }));
       scheduleSave(id, 5000); // retry
     }
@@ -281,25 +390,41 @@ async function runSave(id: string): Promise<void> {
   }
 }
 
-async function mergeBeforeSave(id: string, base: Doc): Promise<{ doc: Doc; base: Doc } | null> {
-  let server: Plan;
-  try {
-    server = normalizePlan(await api().getPlan(id), useEditor.getState().catalog);
-  } catch {
-    return null; // cannot check: save as before
+/**
+ * PUT the plan based on the revision we know. 409 = someone (the AI, another editor, a file edit) saved since:
+ * merge their plan with ours (one "External change" entry) and try again.
+ */
+async function savePlanWithRetry(id: string, doc: Doc, base: Doc, summary: string): Promise<Doc> {
+  let cur = doc;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const body = serializePlan(cur.plan);
+    sentPlans.push(canonical(body));
+    if (sentPlans.length > 8) sentPlans.shift();
+    try {
+      const res = await api().putPlan(id, body, { summary: summary || undefined, baseRev: knownRev });
+      if (res.rev !== null) knownRev = res.rev;
+      return cur;
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 409) throw e;
+      const b = (e.body ?? {}) as { plan?: unknown; rev?: number | null };
+      const server = b.plan ? normalizePlan(b.plan, useEditor.getState().catalog) : normalizePlan(await api().getPlan(id), useEditor.getState().catalog);
+      knownRev = typeof b.rev === 'number' ? b.rev : null;
+      const s = useEditor.getState();
+      const live = getDoc();
+      const m = mergePlans(base.plan, live.plan, server);
+      cur = { ...live, plan: m.plan };
+      base = { ...base, plan: server };
+      if (!samePlan(m.plan, live.plan)) {
+        useEditor.setState({ history: H.push(H.seal(s.history), cur, 'External change (merged before saving)', { source: 'external' }) });
+        toast(m.conflicts ? `Someone else changed this project: merged (${m.conflicts} conflict(s), theirs kept)` : 'Someone else changed this project: their edit was merged with yours');
+      }
+      useEditor.setState({ base: { ...useEditor.getState().base, plan: server } });
+    }
   }
-  if (samePlan(server, base.plan) || sentPlans.includes(canonical(serializePlan(server)))) return null;
-  const s = useEditor.getState();
-  const cur = getDoc(); // the user may have kept editing while we fetched
-  const m = mergePlans(base.plan, cur.plan, server);
-  const doc: Doc = { ...cur, plan: m.plan };
-  const history = H.push(H.seal(s.history), doc, 'External change (file)', { source: 'external' });
-  useEditor.setState({ history, base: { ...base, plan: server } });
-  toast(m.conflicts ? `External change merged before saving (${m.conflicts} conflict(s), theirs kept)` : 'External change merged before saving');
-  return { doc, base: { ...base, plan: server } };
+  throw new Error('the plan kept changing on the server; will retry');
 }
 
-/** Save now (before preview/export). */
+/** Save now (before export, switching versions, server undo). */
 export async function flushSave() {
   const id = useEditor.getState().projectId;
   if (!id) return;
@@ -307,35 +432,117 @@ export async function flushSave() {
   await runSave(id);
 }
 
-function applyExternal(remotePlan: Plan | null, remoteWords: Word[] | null, source: string) {
+// ---------- server-side undo / redo / restore ----------
+/** Beyond the session's undo stack: walk the server's revision history (persists across reloads). */
+export async function serverStep(dir: 'undo' | 'redo'): Promise<boolean> {
+  const id = useEditor.getState().projectId;
+  if (!id || stepping) return false;
+  stepping = true;
+  try {
+    await flushSave();
+    const r = dir === 'undo' ? await api().serverUndo(id) : await api().serverRedo(id);
+    if (!r.ok) {
+      toast(dir === 'undo' ? 'Nothing earlier to undo' : 'Nothing to redo');
+      return false;
+    }
+    await adoptServerState(id, r.rev);
+    if (r.job) trackJob(r.job);
+    useEditor.setState((s) => ({ serverUndoDepth: Math.max(0, s.serverUndoDepth + (dir === 'undo' ? 1 : -1)) }));
+    toast(dir === 'undo' ? 'Undone (saved history)' : 'Redone (saved history)');
+    return true;
+  } catch (e) {
+    toast(`${dir === 'undo' ? 'Undo' : 'Redo'} failed: ${(e as Error).message}`, 'error');
+    return false;
+  } finally {
+    stepping = false;
+  }
+}
+
+/** Restore a saved revision as a new revision (nothing is lost; it can be undone). */
+export async function restoreRevision(rev: number | string) {
+  const id = useEditor.getState().projectId;
+  if (!id || stepping) return;
+  stepping = true;
+  try {
+    await flushSave();
+    const r = await api().revert(id, rev);
+    if (r.job) trackJob(r.job);
+    const doc = await fetchDoc(id);
+    knownRev = r.rev ?? knownRev;
+    const s = useEditor.getState();
+    useEditor.setState({ history: H.push(H.seal(s.history), doc, `Restored revision ${rev}`, { source: 'external' }), base: doc });
+    toast(`Restored revision ${rev}`, 'success');
+  } catch (e) {
+    toast(`Could not restore: ${(e as Error).message}`, 'error');
+  } finally {
+    stepping = false;
+  }
+}
+
+async function fetchDoc(id: string): Promise<Doc> {
+  const p = await api().getProject(id);
+  useEditor.setState({ project: metaOf(p) });
+  const h = historyOf(p);
+  if (h) knownRev = h.cursor;
+  return docOf(p);
+}
+
+/** The server moved its cursor: the editor's base entry becomes that state (no new local entry). */
+async function adoptServerState(id: string, rev: number | null) {
+  const doc = await fetchDoc(id);
+  knownRev = rev ?? knownRev;
+  useEditor.setState((s) => {
+    const entries = s.history.entries.slice();
+    entries[s.history.index] = { ...entries[s.history.index], doc };
+    return { history: { entries, index: s.history.index }, base: doc };
+  });
+}
+
+// ---------- external changes ----------
+function applyExternal(remote: { plan: Plan | null; words: Word[] | null; edl: Edl | null | undefined }, source: string, changed?: string) {
   const s = useEditor.getState();
   const cur = getDoc();
-  let plan = cur.plan;
-  let words = cur.words;
+  let { plan, words, edl } = cur;
   let keptLocal = false;
   let conflicts = 0;
-  if (remotePlan && !samePlan(remotePlan, s.base.plan)) {
-    const m = mergePlans(s.base.plan, cur.plan, remotePlan);
+  if (remote.plan && !samePlan(remote.plan, s.base.plan)) {
+    const m = mergePlans(s.base.plan, cur.plan, remote.plan);
     plan = m.plan;
     keptLocal = m.keptLocal;
     conflicts = m.conflicts;
   }
-  if (remoteWords && !sameWords(remoteWords, s.base.words)) {
-    const localWordsEdited = !sameWords(cur.words, s.base.words);
-    words = localWordsEdited ? cur.words : remoteWords;
-    keptLocal ||= localWordsEdited;
+  if (remote.words && !sameWords(remote.words, s.base.words)) {
+    const localEdited = !sameWords(cur.words, s.base.words);
+    words = localEdited ? cur.words : remote.words;
+    keptLocal ||= localEdited;
   }
-  const base: Doc = { plan: remotePlan ?? s.base.plan, words: remoteWords ?? s.base.words };
-  if ((plan === cur.plan || samePlan(plan, cur.plan)) && (words === cur.words || sameWords(words, cur.words))) {
+  if (remote.edl !== undefined && !sameEdl(remote.edl, s.base.edl)) {
+    const localEdited = !sameEdl(cur.edl, s.base.edl);
+    edl = localEdited ? cur.edl : remote.edl;
+    keptLocal ||= localEdited;
+  }
+  const base: Doc = { plan: remote.plan ?? s.base.plan, words: remote.words ?? s.base.words, edl: remote.edl !== undefined ? remote.edl : s.base.edl };
+  if (samePlan(plan, cur.plan) && sameWords(words, cur.words) && sameEdl(edl, cur.edl)) {
     useEditor.setState({ base });
     return;
   }
-  const doc: Doc = { plan, words };
-  const history = H.push(H.seal(s.history), doc, `External change (${source})`, { source: 'external' });
+  const doc: Doc = { plan, words, edl };
+  const planChanged = !samePlan(plan, cur.plan);
+  const label =
+    !planChanged && changed === 'words'
+      ? 'Transcript timing updated by the server'
+      : !planChanged && (changed === 'edl' || changed === 'timeline')
+        ? 'Cut updated by the server'
+        : source === 'file'
+          ? 'Change from a file edit (AI or another app)'
+          : source === 'api'
+            ? 'Change from the AI / API'
+            : `External change (${source})`;
+  const history = H.push(H.seal(s.history), doc, label, { source: 'external' });
   const ids = new Set(plan.effects.map((c) => c.id));
-  useEditor.setState({ history, base: keptLocal ? base : doc, selection: s.selection.filter((x) => ids.has(x)) });
+  useEditor.setState({ history, base: keptLocal ? base : doc, selection: s.selection.filter((x) => ids.has(x) || x.includes(':')) });
   if (keptLocal) toast(conflicts ? `External change merged (${conflicts} conflict(s), theirs kept)` : 'External change merged with your edits');
-  else toast(`Project updated (${source})`);
+  else toast(label);
 }
 
 async function onEvent(id: string, e: ServerEvent) {
@@ -343,13 +550,13 @@ async function onEvent(id: string, e: ServerEvent) {
     const job = (e as { job: Job }).job;
     if (!job?.id) return;
     trackJob(job);
-    if (job.state === 'done' && (job.project === id || !job.project)) onJobDone(id, job);
+    if (job.state === 'done' && (job.project === id || !job.project)) void onJobDone(id, job);
     return;
   }
   if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
-  const ev = e as { plan?: unknown; words?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown };
+  const ev = e as { plan?: unknown; words?: unknown; edl?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown };
   const st = useEditor.getState();
-  if (st.switchingVersion) return; // our own switch: the editor reloads the new plan itself
+  if (st.switchingVersion || stepping) return; // our own switch / undo: the caller reloads the state itself
   // renamed / created / deleted / new final: refresh the list (an active change is handled below)
   if (ev.versions && (!ev.version || ev.version === st.versions?.active)) {
     const list = asVersionList(ev.versions, true);
@@ -372,44 +579,27 @@ async function onEvent(id: string, e: ServerEvent) {
   if (ev.changed && ['media', 'timeline', 'edl', 'created'].includes(ev.changed)) void refreshMeta(id);
   const { catalog } = useEditor.getState();
   let remotePlan: Plan | null = null;
-  let remoteWords: Word[] | null = null;
   // an event older than a revision we already saved on top of would roll our save back in the editor
-  const stale = typeof ev.rev === 'number' && ev.rev <= knownRev;
-  if (typeof ev.rev === 'number') knownRev = Math.max(knownRev, ev.rev);
+  const stale = typeof ev.rev === 'number' && typeof knownRev === 'number' && ev.rev <= knownRev;
+  if (typeof ev.rev === 'number' && !stale) knownRev = ev.rev;
   if (ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
-    // echo of our own save (words may still have changed)
-    if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog);
+    if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog); // not an echo of our save
   }
-  if (ev.words) remoteWords = normalizeWords(ev.words);
-  if (!remotePlan && !remoteWords && ev.plan) return;
-  if (!remotePlan && !remoteWords) {
-    // the event carries no document (e.g. edl/words changed): refetch
-    try {
-      const p = await api().getProject(id);
-      remotePlan = normalizePlan(p.plan, catalog);
-      remoteWords = normalizeWords(p.words ?? []);
-      const { plan: _p, words: _w, ...meta } = p;
-      void _p;
-      void _w;
-      useEditor.setState({ project: meta, duration: Math.max(useEditor.getState().duration, projectDuration(p, remotePlan)) });
-    } catch {
-      return;
-    }
-  }
-  applyExternal(remotePlan, remoteWords, ev.source ?? 'file');
+  const remoteWords = ev.words ? normalizeWords(ev.words) : null;
+  const evEdl = ev.edl !== undefined ? normalizeEdl(ev.edl) : undefined;
+  const remoteEdl = evEdl !== undefined && evEdl !== null && sentEdls.includes(edlKey(evEdl)) ? undefined : evEdl; // our own save
+  if (!remotePlan && !remoteWords && remoteEdl === undefined) return;
+  applyExternal({ plan: remotePlan, words: remoteWords, edl: remoteEdl }, ev.source ?? 'file', ev.changed);
 }
 
 async function refreshMeta(id: string) {
   try {
     const p = await api().getProject(id);
     if (useEditor.getState().projectId !== id) return;
-    const { plan: _p, words: _w, ...meta } = p;
-    void _p;
-    void _w;
     // a re-cut can change the length: take the project's own duration
     const duration = projectDuration(p, getDoc().plan);
-    useEditor.setState({ project: meta, duration });
+    useEditor.setState({ project: metaOf(p), duration });
     playback.setDuration(duration);
     void refreshAssets(id);
   } catch {
@@ -419,15 +609,15 @@ async function refreshMeta(id: string) {
 
 async function onJobDone(id: string, job: Job) {
   if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut') {
-    try {
-      const p = await api().getProject(id);
-      const { plan: _p, words: _w, ...meta } = p;
-      void _p;
-      void _w;
-      useEditor.setState({ project: meta });
-      if (job.kind === 'preview') toast('Preview ready', 'success');
-    } catch {
-      /* keep the old media */
+    await refreshMeta(id);
+    if (job.kind === 'preview') {
+      // the user asked for it: show it (the player menu switches back to the live edit)
+      useEditor.setState({ previewSource: 'preview' });
+      toast('Draft render ready: the player shows it now', 'success');
+    }
+    if (job.kind === 'cut' && useEditor.getState().recutJob === job.id) {
+      useEditor.setState({ recutJob: null });
+      toast('The cut is up to date', 'success');
     }
   }
 }
@@ -442,7 +632,7 @@ export function startJobPolling(): () => void {
         const nj = await api().job(j.id);
         trackJob(nj);
         const pid = useEditor.getState().projectId;
-        if (nj.state === 'done' && pid) onJobDone(pid, nj);
+        if (nj.state === 'done' && pid) void onJobDone(pid, nj);
       } catch {
         /* ignore */
       }

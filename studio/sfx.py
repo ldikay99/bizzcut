@@ -18,7 +18,7 @@ impact (cinematic boom with hall tail).
 uses real samples named `<sound>*.wav` from a folder when present (pick seeded per event, aligned on the onset or,
 for swells, on the peak), synthesis otherwise. `mix_filter` builds the ffmpeg graph: voice + SFX (+ ducked music).
 """
-import argparse, functools, math, os, wave
+import argparse, functools, math, os, wave, zlib
 from pathlib import Path
 
 import numpy as np
@@ -272,10 +272,394 @@ def impact(dur=1.4, peak=0.85, seed=0):
     return _finish(_trim_tail(_verb(st, 0.32, 1.8, 1.5, 3500, seed), -66), peak, 0.5, 40)
 
 
+# ---------- more building blocks: modal synthesis, causal resonators, stereo helpers ----------
+def _nz(x):
+    """Normalise a layer to peak 1 (layers are balanced by their mix weights, not by accident)."""
+    m = np.abs(x).max(); return x / m if m > 0 else x
+
+
+def _curve(points, n=64):
+    """Cutoff curve over the sound from (normalised time, Hz) breakpoints, interpolated in log-frequency."""
+    xs, ys = zip(*points)
+    return np.exp(np.interp(np.linspace(0, 1, n), xs, np.log(ys)))
+
+
+def _causal(x, fc, q, kind='bp', gains=None, tail=0.25):
+    """Causal resonant 2-pole filter (bank) applied in the frequency domain with the analog prototype's complex
+    response: it rings AFTER a transient like a real resonator (no pre-echo) and is fast at any length.
+    fc / q / gains: scalars or equal-length sequences (the bank is summed). Returns len(x) + tail samples."""
+    fc = np.atleast_1d(np.asarray(fc, np.float64)); q = np.broadcast_to(np.asarray(q, np.float64), fc.shape)
+    gains = np.ones_like(fc) if gains is None else np.broadcast_to(np.asarray(gains, np.float64), fc.shape)
+    n = len(x) + int(tail * SR); nf = 1 << max(10, (n + 2048 - 1).bit_length())
+    f = np.fft.rfftfreq(nf, 1 / SR); X = np.fft.rfft(x, nf); H = np.zeros(len(f), np.complex128)
+    for c, qq, g in zip(fc, q, gains):
+        s = 1j * f / c; den = s * s + s / qq + 1
+        H += g * ((s / qq) / den if kind == 'bp' else 1 / den if kind == 'lp' else s * s / den)
+    return np.fft.irfft(X * H, nf)[:n].astype(np.float32)
+
+
+def _modes(n, freqs, taus, amps):
+    """Impulse response of damped resonant modes (modal synthesis: keycaps, plastic, metal, glass)."""
+    t = (np.arange(n, dtype=np.float32) / SR)[:, None]
+    f = np.asarray(freqs, np.float32)[None]; ok = (f < SR * 0.45).astype(np.float32)
+    return (np.asarray(amps, np.float32)[None] * ok * np.sin(2 * np.pi * f * t) * np.exp(-t / np.asarray(taus, np.float32)[None])).sum(1).astype(np.float32)
+
+
+def _strike(rng, n, freqs, taus, amps, exc_ms=0.6, color=0.2):
+    """A short noise excitation through a set of modes: one physical 'hit' of a small object."""
+    m = int(0.004 * SR); exc = _colored(m, rng, color) * np.exp(-np.arange(m) / (exc_ms * SR / 1000))
+    return np.convolve(exc, _modes(n, freqs, taus, amps))[:n].astype(np.float32)
+
+
+def _add(dst, src, i, gain=1.0, pan=0.0):
+    """Mix mono (equal-power panned) or stereo `src` into stereo `dst` from sample i."""
+    if src.ndim == 1: src = _pan(src.astype(np.float32), pan)
+    i = int(i); m = min(len(src), len(dst) - i)
+    if m > 0 and i >= 0: dst[i:i + m] += src[:m] * gain
+
+
+def _panc(x, p, x2=None, width=0.0):
+    """Mono -> stereo with a pan CURVE p[n] (equal power); `x2` (decorrelated twin) adds width."""
+    l = np.cos((p + 1) * math.pi / 4); r = np.sin((p + 1) * math.pi / 4)
+    if x2 is not None and width > 0:
+        a = x * (1 - width * 0.5); s = x2 * width * 0.5
+        return (np.stack([(a + s) * l, (a - s) * r], 1) * math.sqrt(2)).astype(np.float32)
+    return (np.stack([x * l, x * r], 1) * math.sqrt(2)).astype(np.float32)
+
+
+def _air(n, rng, curve, q=1.2, slope=1.0, kind='bp'):
+    """Two decorrelated swept-filtered noises -> (mid, side): the airy layer of every whoosh, wide on headphones,
+    still whole on a mono phone speaker."""
+    a = _sweep_filter(_colored(n, rng, slope), curve, q, kind); b = _sweep_filter(_colored(n, rng, slope), curve, q, kind)
+    return (a + b) * 0.5, (a - b) * 0.5
+
+
+def _saw(freq, t, nh=30):
+    """Band-limited sawtooth (a few dozen harmonics) at a fixed frequency."""
+    ph = 2 * np.pi * freq * t; out = np.zeros(len(t), np.float32)
+    for k in range(1, nh + 1):
+        if k * freq > SR * 0.42: break
+        out += (np.sin(k * ph) / k).astype(np.float32)
+    return out
+
+
+# ---------- transition sounds (zoom family) ----------
+def zoom_in(dur=0.6, peak_at=0.78, f0=280, f1=5200, peak=0.6, seed=0):
+    """Rush INTO the cut: air accelerating up the spectrum with flutter and a rising suction tone, landing on a soft
+    low thump + click exactly at the cut (peak_at of the sound); short room."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; p = peak_at * dur
+    u = np.clip(t / p, 0, 1); a = np.maximum(t - p, 0); on = (t >= p).astype(np.float32)
+    env = np.where(t < p, u ** 2.6, np.exp(-a / 0.05))
+    r = f1 / f0
+    mid, side = _air(n, rng, _curve([(0, f0), (peak_at * 0.5, f0 * r ** 0.25), (peak_at * 0.85, f0 * r ** 0.7), (peak_at, f1), (1, f1 * 0.55)]), 1.25)
+    k = 1 / (np.abs(mid * env).max() + 1e-9)
+    flut = 1 - 0.25 * u * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(8 + 22 * u ** 2) / SR))   # air tearing past, faster and faster
+    tone = np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(85 * 4.5 ** (u ** 1.7)) / SR)) * u ** 3 * np.where(t < p, 1, np.exp(-a / 0.02))
+    thump = np.sin(2 * np.pi * np.cumsum((46 + 64 * np.exp(-a / 0.03)) * on) / SR) * np.exp(-a / 0.1) * on
+    click = _causal(_colored(n, rng, 0.0) * np.exp(-a / 0.0007) * on, 4500, 0.8, 'hp', tail=0)[:n]
+    body = _nz(tone) * 0.2 + _nz(thump) * 0.55 + _nz(click) * 0.22
+    st = _pan((mid * env * flut * k * 0.85 + body).astype(np.float32), 0.0, None, 0.65, rng, (side * env * flut * k).astype(np.float32))
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.15), 0.16, 0.5, 0.4, 8000, seed)), peak, 3)
+
+
+def zoom_out(dur=0.75, f0=4800, f1=260, peak=0.55, seed=0):
+    """Pull AWAY from the cut: a soft puff on the cut, then air sliding down the spectrum and a falling tone that
+    recede into a growing room (the dry sound fades faster than its reverb: distance)."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; u = t / dur
+    att = np.clip(t / 0.02, 0, 1) ** 2
+    env = att * (1 - u) ** 1.4 * np.exp(-u * 1.2)
+    r = f1 / f0
+    mid, side = _air(n, rng, _curve([(0, f0), (0.15, f0 * r ** 0.35), (0.5, f0 * r ** 0.8), (1, f1)]), 1.1)
+    k = 1 / (np.abs(mid * env).max() + 1e-9)
+    tone = np.sin(2 * np.pi * np.cumsum(620 * (110 / 620) ** (u ** 0.7)) / SR) * env ** 1.3
+    puff = _sweep_filter(_colored(n, rng, 2.0), np.array([1400, 300]), 0.8, 'lp') * np.exp(-t / 0.03) * att
+    mono = mid * env * k * 0.8 + _nz(tone) * 0.16 + _nz(puff) * 0.35
+    st = _pan(mono.astype(np.float32), 0.0, None, 0.8, rng, (side * env * k * 0.8).astype(np.float32))
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.05), 0.3, 0.9, 0.75, 6500, seed)), peak, 2, 30)
+
+
+def zoom_through(dur=0.85, pass_at=0.62, peak=0.62, seed=0):
+    """Fly THROUGH the frame: an approaching rush whose pitch and brightness drop as it passes (Doppler), swung
+    across the stereo field, with a sub boom and an air rip on the pass (the cut)."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; p = pass_at * dur; d = t - p
+    a = np.maximum(d, 0); on = (d >= 0).astype(np.float32)
+    env = np.where(d < 0, np.clip(t / p, 0, 1) ** 2.2, np.exp(-a / 0.11))
+    dop = 2 ** (-0.75 * np.tanh(d / 0.045))                         # ~1.7x pitch before the pass, ~0.6x after
+    mid, side = _air(n, rng, _curve([(0, 350), (pass_at * 0.6, 1400), (pass_at, 4800), (min(1.0, pass_at + 0.08), 2000), (1, 900)]), 1.15)
+    k = 1 / (np.abs(mid * env).max() + 1e-9)
+    ph = 2 * np.pi * np.cumsum(240 * dop) / SR
+    tone = (np.sin(ph) + 0.3 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)) * env
+    boom = np.tanh(2.0 * np.sin(2 * np.pi * np.cumsum((36 + 26 * np.exp(-a / 0.06)) * on) / SR)) * np.exp(-a / 0.2) * (1 - np.exp(-a / 0.004)) * on
+    rip = _causal(_colored(n, rng, 0.3) * np.exp(-a / 0.012) * on, 3500, 0.7, 'hp', tail=0)[:n]
+    moving = (mid * env * k * 0.8 + _nz(tone) * 0.14 + _nz(rip) * 0.22).astype(np.float32)
+    st = _panc(moving, 0.75 * np.tanh(d / 0.07), (side * env * k).astype(np.float32), 0.6) + _pan((_nz(boom) * 0.6).astype(np.float32), 0.0)
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.1), 0.2, 0.7, 0.55, 7000, seed)), peak, 3)
+
+
+def crash_zoom(dur=1.2, rush=0.16, peak=0.85, seed=0):
+    """Crash zoom: a fast rising rush slamming into a punchy hit on the cut - saturated pitched kick, snare-like
+    crack, dark noise boom and a short hall."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; d = t - rush; a = np.maximum(d, 0); on = (d >= 0).astype(np.float32)
+    pre = np.where(d < 0, np.clip(t / rush, 0, 1) ** 2.2, np.exp(-a / 0.015)); r = rush / dur
+    mid, side = _air(n, rng, _curve([(0, 700), (r, 7500), (1, 3000)]), 1.3); k = 1 / (np.abs(mid * pre).max() + 1e-9)
+    kick = np.tanh(2.6 * np.sin(2 * np.pi * np.cumsum((44 + 140 * np.exp(-a / 0.022)) * on) / SR)) * np.exp(-a / 0.24) * on
+    crack = _causal(_colored(n, rng, 0.4) * np.exp(-a / 0.05) * on, [1900, 3400], [1.2, 1.6], 'bp', gains=[1, 0.7], tail=0)[:n]
+    snare = np.sin(2 * np.pi * 190 * a) * np.exp(-a / 0.045) * on
+    bc = _curve([(0, 2000), (r, 2000), (1, 110)])
+    boom = np.stack([_sweep_filter(_colored(n, rng, 1.7), bc, 0.8, 'lp'), _sweep_filter(_colored(n, rng, 1.7), bc, 0.8, 'lp')], 1)
+    benv = np.exp(-a / 0.38) * (1 - np.exp(-a / 0.003)) * on
+    boom = boom * benv[:, None]; boom *= 0.35 / (np.abs(boom).max() + 1e-9)
+    hit = (_nz(kick) * 0.75 + _nz(crack) * 0.4 + _nz(snare) * 0.18).astype(np.float32)
+    st = _pan((mid * pre * k * 0.55).astype(np.float32), 0.0, None, 0.7, rng, (side * pre * k * 0.55).astype(np.float32)) + _pan(hit, 0.0) + boom
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.15), 0.28, 1.4, 1.0, 4500, seed), -66), peak, 2, 40)
+
+
+def spin_zoom(dur=0.7, peak_at=0.75, peak=0.55, seed=0):
+    """Spin zoom: a rising whoosh circling the listener faster and faster (auto-pan + jet flanger), landing on the
+    cut with a small thump."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; p = peak_at * dur
+    u = np.clip(t / p, 0, 1); a = np.maximum(t - p, 0); on = (t >= p).astype(np.float32)
+    env = np.where(t < p, u ** 2.2, np.exp(-a / 0.06))
+    mid, side = _air(n, rng, _curve([(0, 300), (peak_at, 4200), (1, 2000)]), 1.2); k = 1 / (np.abs(mid * env).max() + 1e-9)
+    air = mid * env * k
+    dl = (0.0006 + 0.0028 * (0.5 + 0.5 * np.sin(2 * np.pi * 1.3 * t))) * SR             # 0.6-3.4 ms sweeping delay
+    jet = air + 0.7 * np.interp(np.arange(n) - dl, np.arange(n), air, left=0.0)
+    rot = np.cumsum(2.5 + 10 * u ** 1.5) / SR
+    pan = 0.85 * np.sin(2 * np.pi * rot) * np.where(t < p, 1, np.exp(-a / 0.08))
+    tone = np.sin(2 * np.pi * np.cumsum(180 * 4 ** (u ** 1.6) * (1 + 0.03 * np.sin(2 * np.pi * rot))) / SR) * u ** 2.5 * np.where(t < p, 1, np.exp(-a / 0.03))
+    thump = np.sin(2 * np.pi * np.cumsum((50 + 60 * np.exp(-a / 0.03)) * on) / SR) * np.exp(-a / 0.09) * on
+    st = _panc((_nz(jet) * 0.8 + _nz(tone) * 0.15).astype(np.float32), pan, (side * env * k).astype(np.float32), 0.5) + _pan((_nz(thump) * 0.45).astype(np.float32), 0.0)
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.1), 0.18, 0.6, 0.45, 7500, seed)), peak, 3)
+
+
+def _swoosh(dur, f0, f1, peak_at, peak, seed):
+    """Tonal UI swoosh: a gliding two-voice tone (chorused left/right) inside an airy noise band that follows it."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; u = t / dur
+    env = np.sin(np.pi * u ** (math.log(0.5) / math.log(peak_at))) ** 2              # bell that peaks at peak_at
+    ft = f0 * (f1 / f0) ** (u ** 0.85)
+    tone = np.zeros((n, 2), np.float32)
+    for ch, cents in ((0, -7), (1, 7)):
+        ph = 2 * np.pi * np.cumsum(ft * 2 ** (cents / 1200)) / SR
+        tone[:, ch] = (np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)) * env
+    mid, side = _air(n, rng, np.clip(ft[::max(1, n // 64)] * 3, 200, 16000), 1.4)
+    air = _pan((mid * env).astype(np.float32), 0.0, None, 0.7, rng, (side * env).astype(np.float32))
+    st = _nz(tone) * 0.35 + _nz(air) * 0.65
+    return _finish(_trim_tail(_verb(np.tanh(st * 1.1), 0.2, 0.5, 0.4, 8500, seed)), peak, 2)
+
+
+def swoosh_up(dur=0.38, f0=260, f1=1500, peak=0.45, seed=0):
+    """Rising tonal swoosh (something flies up / appears)."""
+    return _swoosh(dur, f0, f1, 0.62, peak, seed)
+
+
+def swoosh_down(dur=0.38, f0=1500, f1=220, peak=0.45, seed=0):
+    """Falling tonal swoosh (something drops / leaves)."""
+    return _swoosh(dur, f0, f1, 0.3, peak, seed)
+
+
+def sub_drop(dur=1.5, f0=78, f1=29, peak=0.8, seed=0):
+    """Sub drop (808-style boom): a sine falling from f0 to f1 with a long decay, 2nd/3rd-harmonic layer and soft
+    saturation so it still reads on phone speakers, a tight knock on the attack. Mono: the sub stays centred."""
+    t = np.arange(int(dur * SR)) / SR
+    ph = 2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-t / 0.3)) / SR
+    amp = (1 - np.exp(-t / 0.003)) * np.exp(-t / (dur * 0.42))
+    harm = (0.28 * np.sin(2 * ph) + 0.1 * np.sin(3 * ph)) * np.exp(-t / 0.5)
+    knock = np.sin(2 * np.pi * np.cumsum(120 + 200 * np.exp(-t / 0.008)) / SR) * np.exp(-t / 0.02) * 0.35
+    mono = np.tanh(1.6 * ((np.sin(ph) + harm) * amp + knock)) / np.tanh(1.6)
+    return _finish(_pan(mono.astype(np.float32), 0.0), peak, 1, 80)
+
+
+def reverse_cymbal(dur=1.6, peak=0.5, seed=0):
+    """Reverse cymbal riser: a synthesized crash (noise bands with their own decays + dozens of inharmonic metallic
+    partials, stereo) played backwards - it swells and ends on the crash's attack exactly at the cut (dur)."""
+    rng = _rng(seed); n = int((dur + 0.25) * SR); t = np.arange(n) / SR
+    nf = 1 << (n - 1).bit_length(); f = np.fft.rfftfreq(nf, 1 / SR); common = _colored(n, rng, 0.3)
+    st = np.zeros((n, 2), np.float32)
+    for ch in range(2):
+        S = np.fft.rfft(0.6 * common + 0.8 * _colored(n, rng, 0.3), nf)
+        for lo, hi, tau, g in ((350, 1500, 0.4, 0.25), (1500, 4000, 0.75, 0.55), (4000, 8500, 1.0, 0.85), (8500, 16000, 0.8, 0.6)):
+            mask = np.clip(np.minimum((f - lo * 0.8) / (lo * 0.2), (hi * 1.2 - f) / (hi * 0.2)), 0, 1)
+            b = np.fft.irfft(S * mask, nf)[:n]; st[:, ch] += (g * b / (np.sqrt((b * b).mean()) + 1e-9) * np.exp(-t / tau)).astype(np.float32)
+        fp = np.exp(rng.uniform(np.log(2500), np.log(12000), 60)); amps = rng.uniform(0.2, 1, 60); taus = rng.uniform(0.4, 1.3, 60); phs = rng.uniform(0, 6.28, 60)
+        ring = np.zeros(n, np.float32)
+        for j in range(0, 60, 10):
+            ring += (amps[None, j:j + 10] * np.sin(2 * np.pi * fp[None, j:j + 10] * t[:, None] + phs[None, j:j + 10]) * np.exp(-t[:, None] / taus[None, j:j + 10])).sum(1).astype(np.float32)
+        st[:, ch] += 0.5 * ring / (np.abs(ring).max() + 1e-9) * np.abs(st[:, ch]).max()
+    st *= (1 - np.exp(-t / 0.001))[:, None]
+    st[:int(0.015 * SR)] *= (1 + 1.5 * np.exp(-t[:int(0.015 * SR)] / 0.004))[:, None]        # the stick's attack
+    rev = st[::-1][-int(dur * SR):].copy()
+    rev *= (np.linspace(0, 1, len(rev)) ** 1.2)[:, None]
+    return _finish(rev, peak, 40, 3)
+
+
+# ---------- foley / UI sounds ----------
+def _key(rng, pitch=1.0, space=False, up=False):
+    """One mechanical key stroke: plastic keycap modes over a short 'thock' body (key-up: higher, lighter)."""
+    n = int(0.07 * SR); j = 1 + rng.normal(0, 0.03, 5)
+    if up: fr, ta, am = np.array([2300, 3700, 5200, 7400, 9800]) * pitch * j, [.006, .004, .003, .002, .0015], [.5, .7, .5, .35, .2]
+    else: fr, ta, am = np.array([1500, 2700, 4100, 5900, 8300]) * pitch * j, [.012, .008, .005, .0035, .0025], [1, .7, .45, .3, .18]
+    fr = list(fr) + [260 * pitch * (0.8 if space else 1), 610 * pitch]
+    ta = list(ta) + [0.035 if space else 0.02, 0.008]; am = list(am) + [(0.15 if up else 0.9) * (1.4 if space else 1), 0.35]
+    y = _strike(rng, n, fr, ta, am)
+    if space:                                                       # stabiliser rattle: a second, weaker strike
+        d = int(0.009 * SR); y[d:] += 0.35 * _strike(rng, n - d, fr, ta, am)
+    return y
+
+
+def typing(dur=1.0, rate=11.0, peak=0.45, seed=0):
+    """Mechanical keyboard typing: an irregular human rhythm, every key slightly different in pitch and force,
+    key-down and key-up strokes, the odd space bar, spread a little across the stereo field, desk-sized room."""
+    rng = _rng(seed); out = np.zeros((int((dur + 0.15) * SR), 2), np.float32); t = 0.003
+    while t < dur - 0.05:
+        space = rng.random() < 0.09; g = 10 ** (rng.normal(0, 1.8) / 20) * (1.15 if space else 1)
+        pitch = 2 ** rng.normal(0, 0.07) * (0.85 if space else 1); pan = float(np.clip(rng.normal(0, 0.2), -0.5, 0.5))
+        _add(out, _key(rng, pitch, space), t * SR, g, pan)
+        _add(out, _key(rng, pitch, up=True), (t + rng.uniform(0.05, 0.095)) * SR, g * 0.4, pan)
+        t += rng.gamma(5.0, 1 / (rate * 5.0)) + (rng.uniform(0.1, 0.22) if rng.random() < 0.07 else 0)
+    return _finish(_trim_tail(_verb(out, 0.1, 0.25, 0.18, 9000, seed)), peak, 0.2)
+
+
+def click(peak=0.5, seed=0):
+    """Mouse click: a crisp press and a softer release ~80 ms later - small plastic modes over a tiny body."""
+    rng = _rng(seed); n = int(0.2 * SR); y = np.zeros(n, np.float32)
+    for t0, g, sh in ((0.002, 1.0, 1.0), (0.002 + rng.uniform(0.07, 0.095), 0.55, 1.07)):
+        j = 1 + rng.normal(0, 0.02, 5); m = int(0.05 * SR)
+        s = _strike(rng, m, list(np.array([2400, 3900, 5600, 8200, 11000]) * sh * j) + [950 * sh, 190],
+                    [.006, .0045, .003, .002, .0012, .009, .006], [.8, 1, .6, .4, .2, .45, .3], 0.4, 0.1)
+        i = int(t0 * SR); y[i:i + m] += s[:n - i] * g
+    return _finish(_trim_tail(_verb(_pan(y, 0.0), 0.08, 0.2, 0.15, 10000, seed)), peak, 0.2)
+
+
+NOTIFY_MOTIFS = ((0, 7), (0, 4, 7), (7, 12), (0, 5))
+
+
+def notify(f=1046.5, motif=-1, gap=0.11, peak=0.32, seed=0):
+    """Modern notification chime: two or three soft mallet notes (fundamental + octave + a bright 4x partial that
+    dies fast), alternating slightly left/right, in a small glossy hall. motif: NOTIFY_MOTIFS index (-1 = by seed)."""
+    rng = _rng(seed); notes = NOTIFY_MOTIFS[int(seed if motif < 0 else motif) % len(NOTIFY_MOTIFS)]
+    n = int((gap * (len(notes) - 1) + 0.9) * SR); st = np.zeros((n, 2), np.float32)
+    for k, semi in enumerate(notes):
+        fk = f * 2 ** (semi / 12); i = int(k * gap * SR); t = np.arange(n - i) / SR; att = 1 - np.exp(-t / 0.0015)
+        side = 0.12 * (-1) ** k
+        for ch, det, w in ((0, -0.0004, 1 + side), (1, 0.0004, 1 - side)):
+            ff = fk * (1 + det)
+            st[i:, ch] += (w * att * (np.sin(2 * np.pi * ff * t) * np.exp(-t / 0.42) + 0.22 * np.sin(2 * np.pi * 2 * ff * t) * np.exp(-t / 0.18)
+                                      + 0.12 * np.sin(2 * np.pi * 3.99 * ff * t) * np.exp(-t / 0.04))).astype(np.float32)
+        m = int(0.003 * SR); mallet = _causal(_colored(m, rng, 0.0) * np.exp(-np.arange(m) / 30), 5000, 0.7, 'hp', tail=0.002)
+        _add(st, mallet * 0.05, i)
+    return _finish(_trim_tail(_verb(st, 0.26, 1.0, 0.8, 8000, seed)), peak, 1.5)
+
+
+def shutter(peak=0.6, seed=0):
+    """Camera shutter: mirror-up click and curtain/mirror-down clack ~60 ms apart - metallic modes over a short
+    mechanical body, a whisper of movement between, tight room."""
+    rng = _rng(seed); n = int(0.32 * SR); y = np.zeros(n, np.float32); gap = rng.uniform(0.055, 0.075); m = int(0.08 * SR)
+    for t0, g, sh, body in ((0.002, 0.8, 1.0, 0.6), (0.002 + gap, 1.0, 0.93, 1.0)):
+        j = 1 + rng.normal(0, 0.015, 5)
+        s = _strike(rng, m, list(np.array([3100, 4700, 6900, 9400, 12100]) * sh * j) + [210 * sh, 520 * sh],
+                    [.02, .014, .01, .007, .005, .025, .012], [.6, .8, .5, .35, .2, .7 * body, .4 * body], 0.8, 0.0)
+        i = int(t0 * SR); y[i:i + m] += s * g
+    k = int(gap * SR); mv = _causal(_colored(k, rng, 0.5), 3800, 1.0, 'bp', tail=0)[:k] * np.sin(np.linspace(0, np.pi, k))
+    y[int(0.004 * SR):int(0.004 * SR) + k] += _nz(mv) * 0.08 * np.abs(y).max()
+    return _finish(_trim_tail(_verb(_pan(y, 0.0), 0.1, 0.3, 0.2, 9000, seed)), peak, 0.2)
+
+
+def paper(dur=0.5, peak=0.45, seed=0):
+    """Paper / page: a soft sliding swish with crinkle (sparse random crackles through paper resonances) and a low
+    flap where the page lands, slightly wide."""
+    rng = _rng(seed); n = int(dur * SR); t = np.arange(n) / SR; env = _env_asr(n, 0.35, 1.5, 1.8)
+    mid, side = _air(n, rng, _curve([(0, 1500), (0.4, 4500), (1, 2500)]), 0.9); k = 1 / (np.abs(mid * env).max() + 1e-9)
+    crk = np.zeros((n, 2), np.float32)
+    for ch in range(2):
+        hits = rng.random(n) < 140 * env / SR; imp = np.zeros(n, np.float32)
+        imp[hits] = rng.exponential(1.0, int(hits.sum())) * rng.choice([-1.0, 1.0], int(hits.sum()))
+        crk[:, ch] = _causal(imp, [2600, 4300, 6800], [2.5, 3.0, 3.5], 'bp', gains=[1, .8, .6], tail=0)[:n]
+    crk = _nz(crk) * np.sqrt(env)[:, None]
+    land = 0.82 * dur; a = np.maximum(t - land, 0); on = (t >= land).astype(np.float32)
+    flap = _sweep_filter(_colored(n, rng, 2.0), np.array([700, 300]), 0.8, 'lp') * np.exp(-a / 0.03) * on
+    st = _pan((mid * env * k * 0.5).astype(np.float32), 0.0, None, 0.7, rng, (side * env * k * 0.5).astype(np.float32)) + crk * 0.55 + _pan((_nz(flap) * 0.3).astype(np.float32), 0.0)
+    return _finish(_trim_tail(_verb(st, 0.12, 0.3, 0.22, 9000, seed)), peak, 2)
+
+
+def glitch(dur=0.45, peak=0.5, seed=0):
+    """Digital glitch / stutter: a short FM-tone + noise source chopped into slices that retrigger, jump in pitch,
+    drop out or get sample-rate-crushed; every slice cleanly windowed and thrown somewhere in the stereo field."""
+    rng = _rng(seed); m = int(0.16 * SR); tt = np.arange(m) / SR; fc = float(rng.choice([330, 440, 587, 784]))
+    src = 0.6 * np.sin(2 * np.pi * fc * tt + 2.5 * np.exp(-tt / 0.05) * np.sin(2 * np.pi * fc * 1.41 * tt))
+    src = (_nz(src + 0.8 * _nz(_sweep_filter(_colored(m, rng, 0.6), np.array([2500, 900]), 1.5)))).astype(np.float32)
+    n = int(dur * SR); out = np.zeros((n + SR // 10, 2), np.float32); t = 0.0
+    while t < dur - 0.015:
+        L = int(float(rng.choice([0.015, 0.025, 0.035, 0.05])) * SR); mode = int(rng.choice(4, p=[.42, .25, .13, .2]))
+        o = int(rng.integers(0, m - L)); s = src[o:o + L].copy(); reps = 1
+        if mode == 0: reps = int(rng.integers(2, 5))                                         # stutter
+        elif mode == 1:                                                                      # pitch jump
+            r = 2 ** (float(rng.choice([-12, -7, 5, 7, 12])) / 12); s = np.interp(np.arange(0, L - 1, r), np.arange(L), s).astype(np.float32)
+        elif mode == 2: t += L * 0.6 / SR; continue                                          # dropout
+        else: c = int(rng.integers(2, 5)); s = np.repeat(s[::c], c)[:L]                      # sample-rate crush
+        e = max(1, min(int(0.0015 * SR), len(s) // 4)); w = np.ones(len(s), np.float32)
+        w[:e] = np.sin(np.linspace(0, np.pi / 2, e)) ** 2; w[-e:] = w[:e][::-1]; s = s * w
+        pan, g = float(rng.uniform(-0.6, 0.6)), float(rng.uniform(0.6, 1.0))
+        for _ in range(reps):
+            _add(out, s, t * SR, g, pan); t += len(s) / SR
+        t += float(rng.choice([0, 0, 0.008]))
+    return _finish(out, peak, 0.5, 5)
+
+
+def tape_stop(dur=0.8, f=110, peak=0.55, seed=0):
+    """Tape stop: a short music-like loop (minor chord over a sub, 8th-note pulse) slowing to a halt - pitch and
+    brightness fall together, like a deck losing power."""
+    rng = _rng(seed); m = int((dur + 0.2) * SR); tt = np.arange(m) / SR
+    chord = sum(_saw(f * 2 ** (s / 12) * (1 + d), tt + rng.uniform(0, 0.01)) for s, d in ((0, -0.003), (7, 0.002), (12, 0.004), (15, -0.002)))
+    chord = _sweep_filter(chord.astype(np.float32), np.array([2600, 2600]), 0.7, 'lp')
+    pulse = 0.6 + 0.4 * (0.5 + 0.5 * np.cos(2 * np.pi * 4 * tt)) ** 2
+    src = _nz(chord) * pulse * 0.7 + np.sin(2 * np.pi * f / 2 * tt) * 0.45
+    n = int(dur * SR); v = (1 - np.arange(n) / n) ** 1.6
+    y = np.interp(np.cumsum(v) - v[0], np.arange(m), src).astype(np.float32)
+    y = _sweep_filter(y, 9000 * v[::max(1, n // 48)] ** 1.5 + 150, 0.7, 'lp') * v ** 0.35
+    return _finish(_haas(_pan(y.astype(np.float32), 0.0), 0.5), peak, 10, 20)
+
+
 SOUNDS = {'whoosh': whoosh, 'swish': swish, 'sweep': sweep, 'riser': riser, 'pop': pop, 'bubble': bubble,
-          'tick': tick, 'ding': ding, 'thump': thump, 'impact': impact}
-SWELLS = {'whoosh': lambda kw: kw.get('dur', 0.42) * kw.get('rise', 0.6), 'swish': lambda kw: kw.get('dur', 0.26) * 0.4,
-          'sweep': lambda kw: kw.get('dur', 0.34) * 0.4, 'riser': lambda kw: kw.get('dur', 0.8)}   # where the synth peaks
+          'tick': tick, 'ding': ding, 'thump': thump, 'impact': impact,
+          'zoom_in': zoom_in, 'zoom_out': zoom_out, 'zoom_through': zoom_through, 'crash_zoom': crash_zoom, 'spin_zoom': spin_zoom,
+          'swoosh_up': swoosh_up, 'swoosh_down': swoosh_down, 'sub_drop': sub_drop, 'reverse_cymbal': reverse_cymbal,
+          'typing': typing, 'click': click, 'notify': notify, 'shutter': shutter, 'paper': paper, 'glitch': glitch, 'tape_stop': tape_stop}
+
+
+@functools.lru_cache(maxsize=None)
+def _defaults(name):
+    import inspect
+    return {k: p.default for k, p in inspect.signature(SOUNDS[name]).parameters.items() if p.default is not inspect.Parameter.empty}
+
+
+# where each sound's key moment is (the cut, the hit, the pass), seconds from its start; hits not listed = their onset
+MOMENT = {'whoosh': lambda d: d['dur'] * d['rise'], 'swish': lambda d: d['dur'] * 0.4, 'sweep': lambda d: d['dur'] * 0.4,
+          'riser': lambda d: d['dur'], 'zoom_in': lambda d: d['dur'] * d['peak_at'], 'zoom_out': lambda d: 0.012,
+          'zoom_through': lambda d: d['dur'] * d['pass_at'], 'crash_zoom': lambda d: d['rush'], 'spin_zoom': lambda d: d['dur'] * d['peak_at'],
+          'swoosh_up': lambda d: d['dur'] * 0.62, 'swoosh_down': lambda d: d['dur'] * 0.3, 'reverse_cymbal': lambda d: d['dur']}
+SWELLS = {k: (lambda kw, k=k: moment(k, kw)) for k in MOMENT}      # sample packs align these on their loudest point
+
+
+def moment(name, kw=None):
+    """Seconds from the start of sound `name` (with params kw) to its key moment (0 for plain hits)."""
+    return float(MOMENT[name]({**_defaults(name), **(kw or {})})) if name in MOMENT else 0.0
+
+
+def _on(t, name, kw=None, g=0.0):
+    """An event whose key moment (peak of a swell, the pass, the hit) lands exactly at time t."""
+    kw = kw or {}; return (t - moment(name, kw), name, kw, g)
+
+
+def _vary(name, kw, seed):
+    """A seeded variation so repeats never sound identical: pitch within +-0.6 semitone, length within +-6 %.
+    Seed 0 is the canonical sound."""
+    if not seed or name not in SOUNDS: return dict(kw)
+    d = _defaults(name); r = np.random.default_rng(zlib.crc32(name.encode()) + 97 * int(seed)); out = dict(kw)
+    p = 2 ** (r.uniform(-0.6, 0.6) / 12)
+    for k in ('f', 'f0', 'f1'):
+        if k in d: out[k] = round(float(out.get(k, d[k])) * p, 2)
+    if 'dur' in d: out['dur'] = round(float(out.get('dur', d['dur'])) * (1 + r.uniform(-0.06, 0.06)), 4)
+    return out
 
 
 @functools.lru_cache(maxsize=256)

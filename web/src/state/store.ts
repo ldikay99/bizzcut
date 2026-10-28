@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Asset, Clip, EffectSpec, Job, Plan, Project, Template, VersionList, Word } from '../api/types';
+import type { Asset, Clip, EffectSpec, Edl, Job, Plan, Project, Template, VersionList, Word } from '../api/types';
 import type { History } from '../model/history';
 import { createHistory } from '../model/history';
 import type { Clipboard } from '../model/ops';
@@ -9,6 +9,8 @@ import type { SnapKind } from '../model/snapping';
 export interface Doc {
   plan: Plan;
   words: Word[];
+  /** kept pieces of the source (Video / Voice lanes); null when the project has none */
+  edl: Edl | null;
 }
 
 export type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
@@ -43,6 +45,8 @@ export interface EditorState {
   previewPlan: Plan | null;
   showStill: boolean;
   previewSource: 'auto' | 'cut' | 'preview';
+  /** bumped by "Render exact frame": the player asks the engine for the frame at the playhead */
+  stillRequest: number;
   toasts: Toast[];
   exportOpen: boolean;
   /** versions of the project (null: the server has none / no support) */
@@ -50,9 +54,17 @@ export interface EditorState {
   /** true while switching versions (the editor is reloading the other plan) */
   switchingVersion: boolean;
   assets: Asset[];
+  /** how many server-side undos were applied beyond the session stack (redo walks them back) */
+  serverUndoDepth: number;
+  /** the re-cut job started by the last edl save (shown discreetly until done) */
+  recutJob: string | null;
+  /** pieces whose voice was unlinked from the picture (UI; a non-zero audio_offset also counts) */
+  unlinkedPieces: number[];
+  /** the keyframe section is open for the selected clip */
+  keysOpen: boolean;
 }
 
-const emptyDoc: Doc = { plan: { version: 2, effects: [] }, words: [] };
+const emptyDoc: Doc = { plan: { version: 2, effects: [] }, words: [], edl: null };
 
 export const useEditor = create<EditorState>(() => ({
   status: 'idle',
@@ -75,12 +87,17 @@ export const useEditor = create<EditorState>(() => ({
   jobs: {},
   previewPlan: null,
   showStill: true,
-  previewSource: 'auto',
+  previewSource: 'cut',
+  stillRequest: 0,
   toasts: [],
   exportOpen: false,
   versions: null,
   switchingVersion: false,
   assets: [],
+  serverUndoDepth: 0,
+  recutJob: null,
+  unlinkedPieces: [],
+  keysOpen: true,
 }));
 
 export function activeVersionName(s: EditorState): string | null {

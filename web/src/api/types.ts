@@ -14,11 +14,21 @@ export interface Clip {
   enabled: boolean;
   /** the clip's name in the timeline (UI only). `label` is an ordinary effect param. */
   _label?: string;
+  /** generic animation keys, applied to any effect (CONTRACT "Clip animation, opacity, fades") */
+  opacity?: number;
+  fade_in?: number;
+  fade_out?: number;
+  keyframes?: ClipKeyframes;
   /** effect params, plus UI-only keys starting with "_" (never reach effects) */
-  [param: string]: ParamValue | undefined;
+  [param: string]: ParamValue | ClipKeyframes | undefined;
 }
 
+/** {"<param>|opacity": [[t (relative to the clip start), value, ease], ...]} */
+export type ClipKeyframes = Record<string, [number, number | string, ('linear' | 'in' | 'out' | 'inout' | 'hold')?][]>;
+
 export const CLIP_KEYS = ['id', 'track', 'fx', 'start', 'end', 'enabled'] as const;
+/** keys every effect understands; edited in the "Animation" section, not as effect params */
+export const GENERIC_KEYS = ['opacity', 'fade_in', 'fade_out', 'keyframes'] as const;
 
 /** Keys starting with "_" are UI-only (`_label`, `_color`, `_locked`...). */
 export function isUiKey(k: string): boolean {
@@ -65,6 +75,8 @@ export interface Plan {
   ceiling?: number;
   music?: MusicSettings | null;
   audio?: AudioSettings;
+  /** lane switches: {<lane>: {mute, solo, lock, hidden, gain_db}} */
+  tracks?: Record<string, { mute?: boolean; solo?: boolean; lock?: boolean; hidden?: boolean; gain_db?: number }>;
   effects: Clip[];
   [k: string]: unknown;
 }
@@ -139,8 +151,18 @@ export interface CutTimeline {
   cuts: number[];
 }
 
+/** a kept piece of the source (source seconds); optional voice offset (+later), gain and mute */
+export interface EdlSegment {
+  start: number;
+  end: number;
+  audio_offset?: number;
+  gain_db?: number;
+  mute_audio?: boolean;
+  [k: string]: unknown;
+}
+
 export interface Edl {
-  segments: { start: number; end: number }[];
+  segments: EdlSegment[];
   fps?: number;
   audio?: string;
 }
@@ -200,6 +222,28 @@ export interface RevisionInfo {
   rev: number | string;
   at?: string | number;
   summary?: string;
+  /** who made it: editor | api (MCP / CLI / AI) | file (plan.json edited on disk) | revert | version | undo... */
+  source?: string;
+  version?: string;
+  /** edl / words snapshotted with this revision */
+  files?: string[];
+}
+
+/** what goes with a save: a short human summary and the revision it was based on */
+export interface SaveMeta {
+  summary?: string;
+  /** plan revision the edit was based on (optimistic concurrency); undefined = no check */
+  baseRev?: number | null;
+}
+
+/** result of a server-side undo / redo / revert */
+export interface StepResult {
+  ok: boolean;
+  rev: number | null;
+  plan: Plan | null;
+  edlChanged?: boolean;
+  wordsChanged?: boolean;
+  job?: Job | null;
 }
 
 export interface ExportPreset {

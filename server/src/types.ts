@@ -29,6 +29,10 @@ export interface Plan {
 export interface Segment {
   start: number;
   end: number;
+  /** voice unlinked from the picture: seconds, + = later (CONTRACT "Base video and audio as editable pieces") */
+  audio_offset?: number;
+  gain_db?: number;
+  mute_audio?: boolean;
 }
 
 export interface Edl {

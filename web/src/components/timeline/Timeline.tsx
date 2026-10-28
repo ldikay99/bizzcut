@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { capturePointer } from '../../lib/pointer';
 import {
-  Copy, Crosshair, Eye, Magnet, Maximize2, Scissors, Trash2, ZoomIn, ZoomOut,
+  Copy, Crosshair, Diamond, Eye, Magnet, Maximize2, Scissors, Trash2, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import type { Plan, TrackId } from '../../api/types';
 import { layoutLanes } from '../../model/layout';
@@ -14,12 +14,15 @@ import * as A from '../../state/actions';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor, usePlan, useWords } from '../../state/store';
 import { DND_FX, DND_TEMPLATE } from '../left/EffectsLibrary';
-import { useMediaUrl } from '../player/useMediaUrl';
 import { Lane, laneHeight } from './Lane';
 import { Ruler } from './Ruler';
-import { WaveLane } from './WaveLane';
 import { ContextMenu } from './ContextMenu';
-import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport, WAVE_H } from './viewport';
+import { BED_H, BedLane, VIDEO_H, VOICE_H, VideoLane, VoiceLane } from './BaseLanes';
+import { KeyframeLanes, keysHeight } from './KeyframeLanes';
+import { AddMenu } from './AddMenu';
+import { trackStates } from '../../model/trackState';
+import { isPieceId } from '../../state/pieces';
+import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport } from './viewport';
 
 const EMPTY: number[] = [];
 const SNAP_PX = 8;
@@ -40,6 +43,7 @@ type Gesture =
     }
   | { kind: 'trim'; id: string; edge: ops.Edge; origin: Plan; key: string; targets: SnapTargets | null; moved: boolean }
   | { kind: 'marquee'; x0: number; y0: number; cx: number; additive: string[]; moved: boolean }
+  | { kind: 'fade'; id: string; which: 'in' | 'out'; x0: number; f0: number; dur: number; key: string }
   | { kind: 'scrub'; targets: SnapTargets | null };
 
 let gestureSeq = 0;
@@ -53,12 +57,12 @@ export function Timeline() {
   const duration = useEditor((s) => s.duration);
   const catalog = useEditor((s) => s.catalog);
   const fps = useEditor((s) => s.fps);
-  const projectId = useEditor((s) => s.projectId) ?? '';
   const cuts = useEditor((s) => s.project?.timeline?.cuts) ?? EMPTY;
-  const { cutUrl } = useMediaUrl();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
+  /** the playhead's handle lives in the ruler (under the ruler's header corner, never over lane headers) */
+  const knobRef = useRef<HTMLDivElement>(null);
   const snapLineRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
   const loopRef = useRef<HTMLDivElement>(null);
@@ -67,24 +71,40 @@ export function Timeline() {
   const zoomAnchor = useRef<{ t: number; px: number } | null>(null);
   const [win, setWin] = useState<[number, number]>([0, 120]);
   const [drop, setDrop] = useState<TrackId | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; piece?: number } | null>(null);
   const [follow, setFollow] = useState(true);
 
   const selection = useMemo(() => new Set(selectionArr), [selectionArr]);
   const lanes = useMemo(() => layoutLanes(plan.effects), [plan.effects]);
+  const tstates = useMemo(() => trackStates(plan), [plan]);
+  const hasEdl = useEditor((s) => !!s.history.entries[s.history.index].doc.edl?.segments.length);
+  const keysOpen = useEditor((s) => s.keysOpen);
+  // the keyframe section shows the single selected clip
+  const kfClip = selectionArr.length === 1 && !isPieceId(selectionArr[0]) ? plan.effects.find((c) => c.id === selectionArr[0]) ?? null : null;
+  const kfH = keysHeight(kfClip, kfClip ? catalog.get(kfClip.fx) : undefined, keysOpen);
+  const pictureLanes = lanes.filter((l) => l.track !== 'audio');
+  const audioLane = lanes.find((l) => l.track === 'audio');
   const total = Math.max(duration, planEnd(plan));
   const contentW = HEADER_W + total * pps + 240;
+  // vertical layout, top to bottom: picture lanes, keyframes, Video, Voice, audio clips, Music, SFX
   const laneTops = useMemo(() => {
-    // the voice waveform sits right under the ruler, then one lane per track
     const tops: { track: TrackId; top: number; h: number }[] = [];
-    let y = RULER_H + WAVE_H;
-    for (const l of lanes) {
+    let y = RULER_H;
+    for (const l of pictureLanes) {
       const h = laneHeight(l.rowCount);
       tops.push({ track: l.track, top: y, h });
       y += h;
     }
+    y += kfH;
+    if (hasEdl) y += VIDEO_H + VOICE_H;
+    if (audioLane) {
+      const h = laneHeight(audioLane.rowCount);
+      tops.push({ track: 'audio', top: y, h });
+      y += h;
+    }
+    y += BED_H * 2;
     return { tops, height: y };
-  }, [lanes]);
+  }, [pictureLanes, audioLane, kfH, hasEdl]);
 
   // ---------- viewport ----------
   const updateWin = useCallback(() => {
@@ -171,11 +191,13 @@ export function Timeline() {
   // ---------- playhead (rAF, transform only) ----------
   useEffect(() => {
     const ph = playheadRef.current;
+    const knob = knobRef.current;
     const el = scrollRef.current;
     if (!ph || !el) return;
     return playback.onTime((t) => {
       const x = t * pps;
       ph.style.transform = `translate3d(${x}px,0,0)`;
+      if (knob) knob.style.transform = `translate3d(${HEADER_W + x}px,0,0)`;
       if (follow && playback.playing) {
         const { scrollLeft, width } = vp.st;
         const w = width - HEADER_W;
@@ -276,8 +298,16 @@ export function Timeline() {
         ids = [id];
       }
       const origin = getDoc().plan;
+      const clip = origin.effects.find((c) => c.id === id);
+      if (clip && tstates[clip.track]?.locked) return; // locked lane: select only
       const edge = target.dataset.edge as ops.Edge | undefined;
+      const fade = target.dataset.fade as 'in' | 'out' | undefined;
       const key = `g${++gestureSeq}`;
+      if (fade && clip) {
+        gesture.current = { kind: 'fade', id, which: fade, x0: e.clientX, f0: Number(fade === 'in' ? clip.fade_in ?? 0 : clip.fade_out ?? 0) || 0, dur: clip.end - clip.start, key };
+        capturePointer(el, e.pointerId);
+        return;
+      }
       if (edge) gesture.current = { kind: 'trim', id, edge, origin, key, targets: null, moved: false };
       else {
         const clips = origin.effects.filter((c) => ids.includes(c.id));
@@ -335,7 +365,15 @@ export function Timeline() {
       setDrop(targetTrack);
       const r = ops.moveClips(g.origin, g.ids, snap.delta, ctx, { targetTrack, quantize: !snap.hit });
       if (!r.ok) return;
-      const label = g.dup ? 'Duplicate (alt-drag)' : r.track ? `Move to ${TRACK_BY_ID[r.track].label}` : g.ids.length > 1 ? `Move ${g.ids.length} clips` : 'Move clip';
+      const who = A.clipsLabel(g.ids);
+      const first = r.plan.effects.find((c) => c.id === g.ids[0]);
+      const label = g.dup
+        ? `Duplicated ${who} to ${A.describe.secs(first?.start ?? 0)}`
+        : r.track
+          ? `Moved ${who} to the ${TRACK_BY_ID[r.track].label} lane`
+          : g.ids.length > 1
+            ? `Moved ${who} by ${A.describe.secs(r.delta)}`
+            : `Moved ${who} to ${A.describe.secs(first?.start ?? 0)}`;
       // apply only the moved clips onto the current plan: an external change during the drag is kept
       A.commitPlan((cur) => ops.applyClips(cur, r.plan, g.ids, g.dup ? g.ids : []), label, { coalesce: g.key, select: g.ids });
       showSnap(snap.hit && Math.abs(r.delta - snap.delta) < 1e-4 ? snap.hit.t : null);
@@ -349,9 +387,18 @@ export function Timeline() {
       }
       const s = snapTime(noSnap ? null : g.targets, timeAt(e.clientX), thr);
       const p = ops.trimClip(g.origin, g.id, g.edge, s.t, ctx);
-      A.commitPlan((cur) => ops.applyClips(cur, p, [g.id]), g.edge === 'start' ? 'Trim start' : 'Trim end', { coalesce: g.key });
+      const tc = p.effects.find((x) => x.id === g.id);
+      const tl = `Trimmed ${A.clipsLabel([g.id])} ${g.edge === 'start' ? 'start' : 'end'} to ${A.describe.secs(g.edge === 'start' ? tc?.start ?? 0 : tc?.end ?? 0)}`;
+      A.commitPlan((cur) => ops.applyClips(cur, p, [g.id]), tl, { coalesce: g.key });
       const c = p.effects.find((x) => x.id === g.id);
       showSnap(s.hit && c && Math.abs((g.edge === 'start' ? c.start : c.end) - s.hit.t) < 1e-3 ? s.hit.t : null);
+      return;
+    }
+    if (g.kind === 'fade') {
+      const d = (e.clientX - g.x0) / vp.st.pps;
+      const v = Math.round(Math.max(0, Math.min(g.dur, g.f0 + (g.which === 'in' ? d : -d))) * 100) / 100;
+      const k = g.which === 'in' ? 'fade_in' : 'fade_out';
+      A.commitPlan((p) => ops.updateClip(p, g.id, { [k]: v || undefined }), `Set the fade ${g.which} of ${A.clipsLabel([g.id])} to ${v.toFixed(2)} s`, { coalesce: g.key });
       return;
     }
     if (g.kind === 'marquee') {
@@ -373,8 +420,10 @@ export function Timeline() {
       const t0 = (x0 - HEADER_W) / vp.st.pps;
       const t1 = (x1 - HEADER_W) / vp.st.pps;
       const hits: string[] = [];
-      lanes.forEach((l, i) => {
-        const top = laneTops.tops[i].top + LANE_PAD;
+      lanes.forEach((l) => {
+        const lt = laneTops.tops.find((t) => t.track === l.track);
+        if (!lt) return;
+        const top = lt.top + LANE_PAD;
         for (const c of l.clips) {
           if (c.end < t0 || c.start > t1) continue;
           const cy0 = top + (l.rows.get(c.id) ?? 0) * ROW_H;
@@ -464,6 +513,14 @@ export function Timeline() {
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
+    const pieceEl = (e.target as HTMLElement).closest<HTMLElement>('[data-piece]');
+    if (pieceEl) {
+      e.preventDefault();
+      const i = Number(pieceEl.dataset.piece);
+      if (!useEditor.getState().selection.includes(`piece:${i}`)) A.select([`piece:${i}`]);
+      setMenu({ x: e.clientX, y: e.clientY, piece: i });
+      return;
+    }
     const clipEl = (e.target as HTMLElement).closest<HTMLElement>('[data-clip]');
     if (!clipEl) return;
     e.preventDefault();
@@ -479,6 +536,8 @@ export function Timeline() {
   return (
     <section className="timeline panel">
       <div className="tl-toolbar">
+        <AddMenu />
+        <div className="sep" />
         <button className="icon-btn" title="Split at playhead (S / Ctrl+B)" onClick={A.splitAtPlayhead}>
           <Scissors size={15} />
         </button>
@@ -500,6 +559,13 @@ export function Timeline() {
           <Magnet size={15} />
         </button>
         <SnapKinds />
+        <button
+          className={`icon-btn ${keysOpen ? 'on' : ''}`}
+          title="Show the keyframes of the selected clip (opacity and every numeric setting)"
+          onClick={() => useEditor.setState({ keysOpen: !keysOpen })}
+        >
+          <Diamond size={14} />
+        </button>
         <button className={`icon-btn ${follow ? 'on' : ''}`} title="Follow playhead while playing" onClick={() => setFollow(!follow)}>
           <Crosshair size={15} />
         </button>
@@ -544,9 +610,9 @@ export function Timeline() {
               <span className="muted small">{Math.round(pps)} px/s</span>
             </div>
             <Ruler vp={vp} cuts={cuts} fps={fps} />
+            <div ref={knobRef} className="playhead-knob" aria-hidden />
           </div>
-          <WaveLane vp={vp} projectId={projectId} mediaUrl={cutUrl} words={words} width={contentW} />
-          {lanes.map((l) => (
+          {pictureLanes.map((l) => (
             <Lane
               key={l.track}
               lane={l}
@@ -556,8 +622,28 @@ export function Timeline() {
               catalog={catalog}
               width={contentW}
               dropTarget={drop === l.track}
+              st={tstates[l.track]}
             />
           ))}
+          {kfClip && <KeyframeLanes clip={kfClip} spec={catalog.get(kfClip.fx)} pps={pps} width={contentW} />}
+          {hasEdl && <VideoLane pps={pps} width={contentW} win={win} />}
+          {hasEdl && <VoiceLane vp={vp} pps={pps} width={contentW} win={win} words={words} st={tstates.voice} />}
+          {audioLane && (
+            <Lane
+              key="audio"
+              lane={audioLane}
+              pps={pps}
+              win={win}
+              selection={selection}
+              catalog={catalog}
+              width={contentW}
+              dropTarget={drop === 'audio'}
+              st={tstates.audio}
+            />
+          )}
+          <BedLane lane="music" pps={pps} width={contentW} duration={total} st={tstates.music} />
+          <BedLane lane="sfx" pps={pps} width={contentW} duration={total} st={tstates.sfx} />
+          {plan.effects.length === 0 && <EmptyGuide />}
           <div className="lanes-bg" style={{ left: HEADER_W, top: RULER_H, height: laneTops.height - RULER_H }} />
           {visibleCuts.map((c) => (
             <div key={c} className="cut-line" style={{ transform: `translate3d(${HEADER_W + c * pps}px,0,0)`, top: RULER_H, height: laneTops.height - RULER_H }} />
@@ -566,14 +652,31 @@ export function Timeline() {
           <div ref={snapLineRef} className="snap-line" style={{ height: laneTops.height }} />
           <div ref={marqueeRef} className="marquee" />
           <div className="playhead-track" style={{ left: HEADER_W, height: laneTops.height }}>
-            <div ref={playheadRef} className="playhead">
-              <div className="playhead-knob" />
-            </div>
+            <div ref={playheadRef} className="playhead" />
           </div>
         </div>
       </div>
-      {menu && <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} piece={menu.piece} onClose={() => setMenu(null)} />}
     </section>
+  );
+}
+
+/** First-run guide over the empty lanes. */
+function EmptyGuide() {
+  return (
+    <div className="tl-guide" role="note">
+      <div className="tl-guide-title">Your edit starts here</div>
+      <ol>
+        <li>
+          <b>Add</b> text, a sticker, B-roll or a transition at the playhead (button above, or <kbd>A</kbd>) - or drag one from Effects.
+        </li>
+        <li>Drag clips to move them, their edges to trim, the corners of a selected clip to fade.</li>
+        <li>The Video and Voice lanes are your footage: trim, reorder or split them; everything after follows.</li>
+        <li>
+          When it looks right, <b>Export</b>. Ctrl+Z works across reloads.
+        </li>
+      </ol>
+    </div>
   );
 }
 

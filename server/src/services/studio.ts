@@ -10,7 +10,7 @@ import { EventBus } from './events.js';
 import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEnginePreset, probeSize, resolveExport, runFfmpeg, type ExportOptions, type ExportPreset } from './export.js';
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
-import { emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore } from './projects.js';
+import { emptyPlan, exportsDir, FILES, finalPathFor, ProjectStore, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
 import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
@@ -222,8 +222,8 @@ export class Studio {
   }
 
   /** Replace the plan. With `baseRev` the save is refused (409) when the plan changed since that revision. */
-  async setPlan(id: string, plan: unknown, summary?: string, baseRev?: number | null) {
-    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary, baseRev });
+  async setPlan(id: string, plan: unknown, summary?: string, baseRev?: number | null, source?: string) {
+    return this.projects.savePlan(await this.projects.resolve(id), plan, { summary, baseRev, source });
   }
 
   async addClip(id: string, input: ClipInput, baseRev?: number | null) {
@@ -367,16 +367,16 @@ export class Studio {
     return { source, words, sentences: sentences(words), duration: (await this.projects.readTimeline(ref))?.duration ?? null };
   }
 
-  async setWords(id: string, words: unknown, baseRev?: string | null) {
+  async setWords(id: string, words: unknown, baseRev?: string | null, meta: EditMeta = {}) {
     const ref = await this.projects.resolve(id);
-    const w = await this.projects.writeWords(ref, words, baseRev);
+    const w = await this.projects.writeWords(ref, words, baseRev, meta);
     return { words: w.length, file: slashPath(path.join(ref.dir, FILES.words)), rev: (await this.projects.revs(ref)).words };
   }
 
   /** Write edl.json and re-cut (job). */
-  async setEdl(id: string, edl: unknown, baseRev?: string | null) {
+  async setEdl(id: string, edl: unknown, baseRev?: string | null, meta: EditMeta = {}) {
     const ref = await this.projects.resolve(id);
-    const saved = await this.projects.writeEdl(ref, edl, baseRev);
+    const saved = await this.projects.writeEdl(ref, edl, baseRev, meta);
     const job = this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
     return { edl: saved, job };
   }
@@ -522,15 +522,25 @@ export class Studio {
   }
 
   async revert(id: string, rev: number) {
-    return this.projects.revert(await this.projects.resolve(id), rev);
+    const ref = await this.projects.resolve(id);
+    return this.recutIfNeeded(ref, await this.projects.revert(ref, rev));
   }
 
   async undo(id: string) {
-    return this.projects.undo(await this.projects.resolve(id));
+    const ref = await this.projects.resolve(id);
+    return this.recutIfNeeded(ref, await this.projects.undo(ref));
   }
 
   async redo(id: string) {
-    return this.projects.redo(await this.projects.resolve(id));
+    const ref = await this.projects.resolve(id);
+    return this.recutIfNeeded(ref, await this.projects.redo(ref));
+  }
+
+  /** an undo / redo / revert that brought an older edl.json back needs a new cut */
+  private recutIfNeeded<T extends object>(ref: ProjectRef, r: T & { edlChanged?: boolean }) {
+    if (!r.edlChanged) return r;
+    const job = this.jobs.submit({ kind: 'cut', project: ref.id, run: (ctx) => this.cutStep(ref, ctx) });
+    return { ...r, job };
   }
 
   // ---------- renders ----------

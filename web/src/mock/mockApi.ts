@@ -3,10 +3,11 @@
 // served by the dev server from MOCK_MEDIA_DIR under /mock-media/ (see vite-mock-media.ts).
 import type { Api, ConnectionState, EventChannel } from '../api/api';
 import type {
-  Asset, Clip, CutTimeline, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
+  Asset, Clip, CutTimeline, Edl, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
   UploadCreate, VersionItem, Word,
 } from '../api/types';
 import { NotSupportedError } from '../api/api';
+import { layoutEdl } from '../model/edl';
 import { catalog } from './fixtures/catalog';
 import planFixture from './fixtures/plan.json';
 import timelineFixture from './fixtures/timeline.json';
@@ -26,7 +27,10 @@ interface MockProject {
   words: Word[];
   timeline: CutTimeline;
   media: Project['media'];
-  revisions: { rev: number; at: number; summary: string; plan: Plan }[];
+  revisions: { rev: number; at: number; summary: string; plan: Plan; source?: string; edl?: Edl | null; words?: Word[] }[];
+  /** index into revisions of what plan.json is at (server-side undo / redo) */
+  cursor?: number;
+  edl?: Edl | null;
   versions?: { active: string; items: VersionItem[]; plans: Record<string, Plan> };
   assets?: Asset[];
 }
@@ -200,6 +204,31 @@ export function createMockApi(): Api {
     return p;
   };
 
+  /** append a revision (snapshot of plan + edl + words), like the server's history */
+  const record = (p: MockProject, summary: string, source: string): number => {
+    if (p.cursor !== undefined && p.cursor < p.revisions.length - 1) p.revisions = p.revisions.slice(0, p.cursor + 1);
+    const rev = nextRev(p);
+    p.revisions.push({ rev, at: Date.now(), summary, source, plan: clone(p.plan), edl: p.edl ? clone(p.edl) : null, words: clone(p.words) });
+    if (p.revisions.length > 80) p.revisions.shift();
+    p.cursor = p.revisions.length - 1;
+    persist();
+    return rev;
+  };
+  const step = async (id: string, dir: -1 | 1) => {
+    await sleep(80);
+    const p = need(id);
+    const at = (p.cursor ?? p.revisions.length - 1) + dir;
+    const r = p.revisions[at];
+    if (!r) return { ok: false, rev: null, plan: clone(p.plan) };
+    const edlChanged = JSON.stringify(r.edl ?? null) !== JSON.stringify(p.edl ?? null) && !!r.edl;
+    p.cursor = at;
+    p.plan = clone(r.plan);
+    if (r.edl) p.edl = clone(r.edl);
+    if (r.words) p.words = clone(r.words);
+    persist();
+    events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', rev: r.rev });
+    return { ok: true, rev: r.rev, plan: clone(p.plan), edlChanged };
+  };
   const ensureIds = (plan: Plan): Plan => {
     let n = 0;
     return {
@@ -280,14 +309,14 @@ export function createMockApi(): Api {
         plan: clone(p.plan),
         words: clone(p.words),
         timeline: p.timeline,
-        edl: id === 'long-demo' ? null : clone(edlFixture),
+        edl: id === 'long-demo' ? null : clone(p.edl ?? (edlFixture as Edl)),
         analysis: { duration: p.duration, language: 'en', video: p.source, probe: { w: 540, h: 960, fps: 30 } },
         media: { ...p.media },
         paths: { words_out: id === 'bruto-proxy' ? WORDS_PATH : 'words_out.json' },
         assets: clone(p.assets ?? []),
       };
     },
-    async putPlan(id, plan) {
+    async putPlan(id, plan, meta) {
       await sleep(120);
       const p = need(id);
       const saved = ensureIds(clone(plan));
@@ -297,24 +326,65 @@ export function createMockApi(): Api {
       vs.plans[vs.active] = clone(saved);
       const item = vs.items.find((v) => v.id === vs.active);
       if (item) item.updated = Date.now();
-      p.revisions.push({ rev: nextRev(p), at: Date.now(), summary: `${saved.effects.length} clips`, plan: saved });
-      if (p.revisions.length > 50) p.revisions.shift();
-      persist();
-      const rev = p.revisions[p.revisions.length - 1].rev;
+      const rev = record(p, meta?.summary ?? `${saved.effects.length} clips`, 'editor');
       events.emit({ type: 'project', id, plan: clone(saved), source: 'api', rev });
       return { plan: clone(saved), rev };
+    },
+    async putEdl(id, edl, meta) {
+      await sleep(100);
+      const p = need(id);
+      p.edl = clone(edl);
+      record(p, meta?.summary ?? 'edited the cut', 'editor');
+      const job = runJob('cut', id, 2.5, () => {
+        const pieces = layoutEdl(p.edl!);
+        const duration = pieces.length ? pieces[pieces.length - 1].outEnd : 0;
+        p.timeline = {
+          fps: 30,
+          duration,
+          segments: pieces.map((x) => ({ src_start: x.srcStart, src_end: x.srcEnd, out_start: x.outStart, out_end: x.outEnd })),
+          cuts: pieces.slice(1).map((x) => x.outStart),
+        };
+        p.duration = duration;
+        persist();
+        events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', changed: 'timeline' });
+        return { out: 'cut.mp4', duration };
+      });
+      return { job };
+    },
+    async historyState(id) {
+      const p = need(id);
+      const at = p.cursor ?? p.revisions.length - 1;
+      return { cursor: p.revisions[at]?.rev ?? null, canUndo: at > 0, canRedo: at < p.revisions.length - 1 };
+    },
+    async serverUndo(id) {
+      return step(id, -1);
+    },
+    async serverRedo(id) {
+      return step(id, 1);
+    },
+    async revert(id, rev) {
+      const p = need(id);
+      const r = p.revisions.find((x) => String(x.rev) === String(rev));
+      if (!r) throw new Error('no such revision');
+      p.plan = clone(r.plan);
+      if (r.edl) p.edl = clone(r.edl);
+      if (r.words) p.words = clone(r.words);
+      const nr = record(p, `revert to ${rev}`, 'revert');
+      events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', rev: nr });
+      return { ok: true, rev: nr, plan: clone(p.plan) };
     },
     async getPlan(id) {
       await sleep(30);
       return clone(need(id).plan);
     },
-    async putWords(id, words) {
+    async putWords(id, words, meta) {
       await sleep(80);
-      need(id).words = clone(words);
-      persist();
+      const p = need(id);
+      p.words = clone(words);
+      record(p, meta?.summary ?? 'edited the transcript', 'editor');
     },
     async history(id): Promise<RevisionInfo[]> {
-      return need(id).revisions.map(({ rev, at, summary }) => ({ rev, at, summary })).reverse();
+      return need(id).revisions.map(({ rev, at, summary, source }) => ({ rev, at, summary, source: source ?? 'editor' }));
     },
     async revision(id, rev) {
       const r = need(id).revisions.find((x) => String(x.rev) === String(rev));

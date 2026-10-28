@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
+import { editorHost } from '../../state/editorHost';
+
+// The live preview compositor (web/src/preview, another engineer) takes over the drawing surface once its
+// PreviewCanvas exists; until then the built-in overlay shows clip hints. Found at build time, never required.
+const previewModules = import.meta.glob('../../preview/PreviewCanvas.tsx');
+const loadPreview = previewModules['../../preview/PreviewCanvas.tsx'];
+const PreviewCanvas = loadPreview ? lazy(loadPreview as () => Promise<{ default: ComponentType<Record<string, unknown>> }>) : null;
 import { capturePointer } from '../../lib/pointer';
 import { EmptyMedia } from '../../brand/Illustrations';
 import {
@@ -39,8 +47,12 @@ function useFit(ar: number) {
   return { ref, size };
 }
 
-/** When paused, ask the engine for the exact rendered frame (debounced) and lay it over the video. */
-function useStill(enabled: boolean) {
+/**
+ * Exact frames from the engine, only when they are needed: (a) paused on a frame where the live preview reports
+ * clips it cannot draw (`autoNeeded`, only if the user allows it), or (b) explicitly requested ("Render exact
+ * frame", `request` changes). Otherwise the player never calls the server.
+ */
+function useStill(autoNeeded: boolean, request: number) {
   const id = useEditor((s) => s.projectId);
   const plan = usePlan();
   const fps = useEditor((s) => s.fps);
@@ -68,9 +80,12 @@ function useStill(enabled: boolean) {
       }
     });
   }, [fps]);
+  const lastRequest = useRef(request);
   useEffect(() => {
     setStill((cur) => (cur === null ? cur : null));
-    if (!enabled || playing || !id || frame < 0) return;
+    const asked = request !== lastRequest.current;
+    lastRequest.current = request;
+    if (!(asked || autoNeeded) || playing || !id || frame < 0) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setLoading(true);
@@ -87,13 +102,13 @@ function useStill(enabled: boolean) {
       } finally {
         if (!cancelled) setLoading(false);
       }
-    }, 350);
+    }, asked ? 0 : 450);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       setLoading(false);
     };
-  }, [enabled, playing, id, frame, fps, plan]);
+  }, [autoNeeded, request, playing, id, frame, fps, plan]);
   return { still: still && still.frame === frame && !playing ? still : null, loading };
 }
 
@@ -192,10 +207,13 @@ export function Player() {
   const origRef = useRef<HTMLVideoElement>(null);
   const [ar, setAr] = useState(9 / 16);
   const [error, setError] = useState<string | null>(null);
-  const [overlayOn, setOverlayOn] = useState(true);
+  // with the live preview the picture is the edit itself: the labelled boxes become an opt-in guide layer
+  const [overlayOn, setOverlayOn] = useState(!PreviewCanvas);
   const [fullscreen, setFullscreen] = useState(false);
   const { ref, size } = useFit(ar);
-  const { still, loading } = useStill(showStill);
+  const stillRequest = useEditor((s) => s.stillRequest);
+  const [coverageFallback, setCoverageFallback] = useState(false);
+  const { still, loading } = useStill(showStill && coverageFallback, stillRequest);
 
   const showOriginal = hold || mode === 'original';
   const splitOn = mode === 'split' && !hold;
@@ -287,6 +305,18 @@ export function Player() {
           {/* edited layer: rendered preview and/or exact still + live overlay; clipped in split mode */}
           <div className="edited-layer" style={editedStyle}>
             {isPreview && mainVideo}
+            {/* live preview: stays mounted under an exact still (re-creating its GL context per still is slow) */}
+            {PreviewCanvas && (
+              <Suspense fallback={null}>
+                <PreviewCanvas
+                  host={editorHost}
+                  baseVideo={videoRef.current}
+                  width={size.w}
+                  height={size.h}
+                  onCoverage={(c: { fallback: string[] }) => setCoverageFallback(c.fallback.length > 0)}
+                />
+              </Suspense>
+            )}
             {still && <img className="layer still" src={still.url} alt="rendered frame" draggable={false} />}
             {overlayOn && !still && <Overlay width={size.w} height={size.h} />}
           </div>
@@ -312,7 +342,11 @@ export function Player() {
         <button
           className={`icon-btn opt-still ${showStill ? 'on' : ''}`}
           onClick={() => useEditor.setState({ showStill: !showStill })}
-          title="When paused, show the exact rendered frame from the engine"
+          title={
+            PreviewCanvas
+              ? 'Exact frames: when paused on an effect the live preview cannot draw, show the engine frame'
+              : 'Exact frames: use Export > Render exact frame to check pixels (the live preview is not installed)'
+          }
         >
           <ImageIcon size={15} />
         </button>
@@ -338,13 +372,13 @@ export function Player() {
           <span className="opt-source">
             <Select
               small
-              value={previewSource === 'cut' ? 'cut' : 'auto'}
+              value={previewSource === 'preview' ? 'preview' : 'cut'}
               options={[
-                { value: 'auto', label: 'Preview render' },
-                { value: 'cut', label: 'Cut + live overlay' },
+                { value: 'cut', label: 'Live edit' },
+                { value: 'preview', label: 'Last draft render' },
               ]}
-              onChange={(v) => useEditor.setState({ previewSource: v as 'auto' | 'cut' })}
-              title="What the player shows as the edit"
+              onChange={(v) => useEditor.setState({ previewSource: v as 'cut' | 'preview' })}
+              title="What the player shows: the live edit, or the last draft render you made"
             />
           </span>
         )}

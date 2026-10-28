@@ -50,7 +50,8 @@ export function push<D>(h: History<D>, doc: D, label: string, opts: PushOptions 
     now - cur.at <= (opts.window ?? COALESCE_WINDOW_MS)
   ) {
     const entries = h.entries.slice();
-    entries[h.index] = { ...cur, doc, at: now };
+    // the label follows the gesture ("Moved Title to 1.20 s" says where it ended)
+    entries[h.index] = { ...cur, doc, at: now, label };
     return { entries, index: h.index };
   }
   const entries = h.entries.slice(0, h.index + 1);

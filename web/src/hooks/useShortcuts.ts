@@ -3,6 +3,8 @@ import * as A from '../state/actions';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
 import { flushSave } from '../state/sync';
+import { copySelectedKeyRow, deleteSelectedKey, keySel, pasteKeysAtPlayhead } from '../components/timeline/KeyframeLanes';
+import { OPEN_ADD_MENU } from '../components/timeline/AddMenu';
 import { toggleFullscreen, toggleMute, usePlayerUi } from '../components/player/playerUi';
 
 const BACKSLASH = String.fromCharCode(92);
@@ -21,7 +23,9 @@ export const SHORTCUTS: [string, string][] = [
   ['R', 'Loop on / off'],
   ['S or Ctrl + B', 'Split at playhead'],
   ['E', 'Enable / disable selected'],
-  ['Delete', 'Delete selected'],
+  ['Delete', 'Delete selected (a clip, a Video piece with ripple, or a keyframe)'],
+  ['A', 'Add menu: text, sticker, B-roll, transition, filter, template'],
+  ['Alt + click a Voice piece', 'Unlink the voice from the picture, then drag to fix sync'],
   ['Ctrl + C / X / V', 'Copy / cut / paste at playhead'],
   ['Ctrl + D', 'Duplicate'],
   ['Ctrl + A', 'Select all'],
@@ -58,9 +62,14 @@ export function useShortcuts(enabled = true) {
       if (ctrl) {
         if (lower === 'z' && !e.shiftKey) A.undo();
         else if (lower === 'y' || (lower === 'z' && e.shiftKey)) A.redo();
-        else if (lower === 'c') A.copySelected();
+        else if (lower === 'c') {
+          if (!copySelectedKeyRow()) A.copySelected();
+        }
         else if (lower === 'x') A.copySelected(true);
-        else if (lower === 'v') void A.paste();
+        else if (lower === 'v') {
+          const one = useEditor.getState().selection;
+          if (!(keySel.cur && one.length === 1 && pasteKeysAtPlayhead(one[0]))) void A.paste();
+        }
         else if (lower === 'd') A.duplicateSelected();
         else if (lower === 'a') A.selectAll();
         else if (lower === 'b') A.splitAtPlayhead();
@@ -93,7 +102,9 @@ export function useShortcuts(enabled = true) {
       }
       else if (lower === 's') A.splitAtPlayhead();
       else if (lower === 'e') A.toggleEnabledSelected();
-      else if (k === 'Delete' || k === 'Backspace') A.deleteSelected();
+      else if (k === 'Delete' || k === 'Backspace') {
+        if (!deleteSelectedKey()) A.deleteSelected();
+      } else if (lower === 'a') window.dispatchEvent(new Event(OPEN_ADD_MENU));
       else if (lower === 'n') useEditor.setState((s) => ({ snapping: !s.snapping }));
       else if (k === '+' || k === '=') A.setZoom(useEditor.getState().pxPerSec * 1.25);
       else if (k === '-' || k === '_') A.setZoom(useEditor.getState().pxPerSec / 1.25);

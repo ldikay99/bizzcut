@@ -3,6 +3,7 @@
 import type { Clip, EffectSpec, ParamValue, Plan, Template, TrackId } from '../api/types';
 import { TRACK_BY_ID, canMoveToTrack, trackForFx } from './tracks';
 import { newClipId, shiftClip } from './plan';
+import { rebaseKeys } from './keyframes';
 import { DEFAULT_FPS, clamp, quantize, r4 } from './time';
 
 export interface OpsContext {
@@ -179,7 +180,8 @@ export function trimClip(plan: Plan, id: string, edge: Edge, t: number, ctx: Ops
   start = r4(start);
   end = r4(end);
   if (start === c.start && end === c.end) return plan;
-  return replaceClip(plan, { ...c, start, end });
+  // keyframes are clip-relative: keep them where they were in absolute time
+  return replaceClip(plan, rebaseKeys({ ...c, start, end }, start - c.start));
 }
 
 /** Set start/end directly (inspector); same constraints as trimming. */
@@ -231,7 +233,7 @@ export function splitClips(plan: Plan, ids: string[], t: number, ctx: OpsContext
   for (const c of plan.effects) {
     if (sel.has(c.id) && at > c.start + minD - EPS && at < c.end - minD + EPS) {
       const id = newClipId(taken);
-      effects.push({ ...c, end: at }, { ...c, id, start: at });
+      effects.push({ ...c, end: at }, rebaseKeys({ ...c, id, start: at }, at - c.start));
       created.push(id);
     } else effects.push(c);
   }

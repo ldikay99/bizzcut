@@ -1,0 +1,8 @@
+// Every ported effect registers itself into frame.EFFECTS on import.
+import './grade';
+import './motion';
+import './text';
+import './captions';
+import './draw';
+import './social';
+import './cards';

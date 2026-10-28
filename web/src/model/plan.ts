@@ -1,5 +1,5 @@
 import type { Clip, EffectSpec, ParamSpec, ParamValue, Plan, TrackId, Word } from '../api/types';
-import { CLIP_KEYS, isUiKey } from '../api/types';
+import { CLIP_KEYS, GENERIC_KEYS, isUiKey } from '../api/types';
 import { isTrackId, trackForFx } from './tracks';
 import { r4 } from './time';
 
@@ -152,11 +152,22 @@ export function normalizeWords(raw: unknown): Word[] {
   return out;
 }
 
-/** Effect params of a clip (everything except the reserved keys and UI-only "_" keys). */
+const GENERIC = new Set<string>(GENERIC_KEYS);
+
+/** Effect params of a clip (everything except reserved, generic animation and UI-only "_" keys). */
 export function clipParams(c: Clip): Record<string, ParamValue> {
   const o: Record<string, ParamValue> = {};
-  for (const [k, v] of Object.entries(c)) if (!KNOWN.has(k) && !isUiKey(k) && v !== undefined) o[k] = v;
+  for (const [k, v] of Object.entries(c)) {
+    if (KNOWN.has(k) || GENERIC.has(k) || isUiKey(k) || v === undefined) continue;
+    if (v !== null && typeof v === 'object') continue;
+    o[k] = v;
+  }
   return o;
+}
+
+/** A clip value as a plain param value (objects such as keyframes are not params). */
+export function paramValue(v: Clip[string]): ParamValue | undefined {
+  return v !== null && typeof v === 'object' ? undefined : v;
 }
 
 /** Name shown for a clip: its `_label`, else the effect's label, else the effect name. */
@@ -191,7 +202,7 @@ export function shiftClip(c: Clip, delta: number, spec: EffectSpec | undefined):
   if (delta === 0) return c;
   const out: Clip = { ...c, start: r4(c.start + delta), end: r4(c.end + delta) };
   for (const k of timeParamKeys(spec)) {
-    if (k in out) out[k] = shiftTimeValue(out[k], delta);
+    if (k in out) out[k] = shiftTimeValue(paramValue(out[k]), delta);
   }
   return out;
 }

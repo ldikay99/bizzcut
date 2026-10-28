@@ -4,13 +4,15 @@ import { api } from '../api';
 import type { Clip, EffectSpec, ParamValue, Plan, Template, TrackId, Word } from '../api/types';
 import * as H from '../model/history';
 import * as ops from '../model/ops';
-import { normalizePlan, normalizeWords } from '../model/plan';
+import { clipName, normalizePlan, normalizeWords } from '../model/plan';
 import { TRACK_BY_ID } from '../model/tracks';
 import { quantize, r4 } from '../model/time';
 import { playback } from './playback';
 import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
-import { flushSave } from './sync';
+import { flushSave, serverStep } from './sync';
+import { noteEdit } from './changeLog';
+import { deleteSelectedPieces, splitPieceAtPlayhead } from './pieces';
 
 export { trackJob };
 
@@ -30,10 +32,9 @@ export function commit(next: Doc | ((d: Doc) => Doc), label: string, opts: Commi
   const s = useEditor.getState();
   const cur = getDoc();
   const doc = typeof next === 'function' ? next(cur) : next;
-  if (doc === cur || (doc.plan === cur.plan && doc.words === cur.words)) return;
+  if (doc === cur || (doc.plan === cur.plan && doc.words === cur.words && doc.edl === cur.edl)) return;
   const history = H.push(s.history, doc, label, { coalesce: opts.coalesce, source: opts.source });
-  const ids = new Set(doc.plan.effects.map((c) => c.id));
-  const selection = (opts.select ?? s.selection).filter((id) => ids.has(id));
+  const selection = (opts.select ?? s.selection).filter((id) => stillThere(doc, id));
   useEditor.setState({ history, selection });
 }
 
@@ -51,23 +52,38 @@ export function sealHistory() {
   if (h !== s.history) useEditor.setState({ history: h });
 }
 
+/** a selected clip id, or a Video piece ("piece:3") that still exists */
+function stillThere(doc: Doc, id: string): boolean {
+  if (id.startsWith('piece:')) return Number(id.slice(6)) < (doc.edl?.segments.length ?? 0);
+  return doc.plan.effects.some((c) => c.id === id);
+}
+
 function afterJump() {
   const s = useEditor.getState();
-  const ids = new Set(getDoc().plan.effects.map((c) => c.id));
-  const selection = s.selection.filter((id) => ids.has(id));
+  const doc = getDoc();
+  const selection = s.selection.filter((id) => stillThere(doc, id));
   if (selection.length !== s.selection.length) useEditor.setState({ selection });
 }
 
+/** Undo in the session; past its first entry, the server's saved history takes over (survives reloads). */
 export function undo() {
   const s = useEditor.getState();
-  if (!H.canUndo(s.history)) return;
+  if (!H.canUndo(s.history)) {
+    void serverStep('undo');
+    return;
+  }
+  noteEdit(`Undo: ${s.history.entries[s.history.index].label}`);
   useEditor.setState({ history: H.undo(s.history) });
   afterJump();
 }
 
 export function redo() {
   const s = useEditor.getState();
-  if (!H.canRedo(s.history)) return;
+  if (!H.canRedo(s.history)) {
+    if (s.serverUndoDepth > 0) void serverStep('redo');
+    return;
+  }
+  noteEdit(`Redo: ${s.history.entries[s.history.index + 1].label}`);
   useEditor.setState({ history: H.redo(s.history) });
   afterJump();
 }
@@ -76,6 +92,19 @@ export function jumpToHistory(i: number) {
   useEditor.setState((s) => ({ history: H.jumpTo(s.history, i) }));
   afterJump();
 }
+
+// ---------- labels (they become the saved history's summaries) ----------
+const secs = (t: number) => `${t.toFixed(2)} s`;
+
+/** "Hook orbit" for one clip, "3 clips" for several */
+export function clipsLabel(ids: string[]): string {
+  const s = useEditor.getState();
+  if (ids.length !== 1) return `${ids.length} clips`;
+  const c = getDoc().plan.effects.find((x) => x.id === ids[0]);
+  return c ? clipName(c, s.catalog.get(c.fx)) : 'clip';
+}
+
+export const describe = { secs };
 
 // ---------- selection ----------
 export function select(ids: string[], mode: 'set' | 'add' | 'toggle' = 'set') {
@@ -104,9 +133,10 @@ function sel(): string[] {
 }
 
 export function deleteSelected() {
-  const ids = sel();
+  if (deleteSelectedPieces()) return;
+  const ids = sel().filter((id) => !id.startsWith('piece:'));
   if (!ids.length) return;
-  commitPlan((p) => ops.deleteClips(p, ids), ids.length > 1 ? `Delete ${ids.length} clips` : 'Delete clip', { select: [] });
+  commitPlan((p) => ops.deleteClips(p, ids), `Deleted ${clipsLabel(ids)}`, { select: [] });
 }
 
 export function toggleEnabledSelected() {
@@ -114,14 +144,19 @@ export function toggleEnabledSelected() {
   if (!ids.length) return;
   const plan = getDoc().plan;
   const allOn = plan.effects.filter((c) => ids.includes(c.id)).every((c) => c.enabled);
-  commitPlan((p) => ops.setEnabled(p, ids, !allOn), allOn ? 'Disable' : 'Enable');
+  commitPlan((p) => ops.setEnabled(p, ids, !allOn), `${allOn ? 'Disabled' : 'Enabled'} ${clipsLabel(ids)}`);
 }
 
 export function setEnabled(ids: string[], enabled: boolean) {
-  commitPlan((p) => ops.setEnabled(p, ids, enabled), enabled ? 'Enable' : 'Disable');
+  commitPlan((p) => ops.setEnabled(p, ids, enabled), `${enabled ? 'Enabled' : 'Disabled'} ${clipsLabel(ids)}`);
 }
 
 export function splitAtPlayhead() {
+  // a selected Video piece is split; otherwise the clips under the playhead
+  if (sel().some((id) => id.startsWith('piece:'))) {
+    splitPieceAtPlayhead();
+    return;
+  }
   const t = playback.time;
   const plan = getDoc().plan;
   let ids = sel().filter((id) => {
@@ -132,7 +167,7 @@ export function splitAtPlayhead() {
   if (!ids.length) return;
   const r = ops.splitClips(plan, ids, t, opsCtx());
   if (!r.ids.length) return;
-  commitPlan(() => r.plan, ids.length > 1 ? `Split ${ids.length} clips` : 'Split clip', { select: r.ids });
+  commitPlan(() => r.plan, `Split ${clipsLabel(ids)} at ${secs(t)}`, { select: r.ids });
 }
 
 export function duplicateSelected() {
@@ -143,7 +178,7 @@ export function duplicateSelected() {
   if (!cb) return;
   const end = Math.max(...cb.clips.map((c) => c.end));
   const r = ops.pasteClips(plan, cb, end, opsCtx());
-  if (r.ids.length) commitPlan(() => r.plan, 'Duplicate', { select: r.ids });
+  if (r.ids.length) commitPlan(() => r.plan, `Duplicated ${clipsLabel(ids)}`, { select: r.ids });
 }
 
 export function copySelected(cut = false) {
@@ -156,7 +191,7 @@ export function copySelected(cut = false) {
   } catch {
     /* clipboard permission is optional */
   }
-  if (cut) commitPlan((p) => ops.deleteClips(p, ids), 'Cut', { select: [] });
+  if (cut) commitPlan((p) => ops.deleteClips(p, ids), `Cut ${clipsLabel(ids)}`, { select: [] });
 }
 
 export async function paste() {
@@ -173,14 +208,14 @@ export async function paste() {
   const clips = normalizePlan({ effects: cb.clips }, s.catalog).effects;
   const r = ops.pasteClips(getDoc().plan, { clips, origin: cb.origin }, playback.time, opsCtx());
   if (r.skipped) toast(`${r.skipped} clip(s) did not fit and were skipped`);
-  if (r.ids.length) commitPlan(() => r.plan, r.ids.length > 1 ? `Paste ${r.ids.length} clips` : 'Paste', { select: r.ids });
+  if (r.ids.length) commitPlan(() => r.plan, `Pasted ${r.ids.length > 1 ? `${r.ids.length} clips` : 'a clip'} at ${secs(playback.time)}`, { select: r.ids });
 }
 
 export function nudgeSelected(delta: number) {
   const ids = sel();
   if (!ids.length) return;
   const r = ops.moveClips(getDoc().plan, ids, delta, opsCtx());
-  if (r.ok && r.delta !== 0) commitPlan(() => r.plan, 'Nudge', { coalesce: `nudge:${ids.join(',')}` });
+  if (r.ok && r.delta !== 0) commitPlan(() => r.plan, `Nudged ${clipsLabel(ids)}`, { coalesce: `nudge:${ids.join(',')}` });
 }
 
 /** Defaults a new clip needs to render (captions read the project's words file). */
@@ -216,7 +251,7 @@ export function addEffect(fx: string, at = playback.time, extra: Parameters<type
     return null;
   }
   const plan = ops.replaceClip(r.plan, fillRequired(r.plan.effects.find((c) => c.id === r.id)!));
-  commitPlan(() => plan, `Add ${spec?.label ?? fx}`, { select: [r.id] });
+  commitPlan(() => plan, `Added ${extra.label ?? spec?.label ?? fx} at ${secs(start)}`, { select: [r.id] });
   return r.id;
 }
 
@@ -229,7 +264,7 @@ export function insertTemplate(tpl: Template, at = playback.time) {
   let plan = r.plan;
   for (const id of r.ids) plan = ops.replaceClip(plan, fillRequired(plan.effects.find((c) => c.id === id)!));
   if (r.skipped) toast(`${r.skipped} clip(s) of the template did not fit`);
-  commitPlan(() => plan, `Template: ${tpl.label}`, { select: r.ids });
+  commitPlan(() => plan, `Inserted template ${tpl.label} at ${secs(at)}`, { select: r.ids });
 }
 
 export function updateClipParams(id: string, patch: Record<string, ParamValue | undefined>, label: string, coalesce?: string) {
@@ -237,12 +272,12 @@ export function updateClipParams(id: string, patch: Record<string, ParamValue | 
 }
 
 export function setClipTimes(id: string, start: number, end: number, coalesce?: string) {
-  commitPlan((p) => ops.setClipTimes(p, id, start, end, opsCtx()), 'Change time', { coalesce });
+  commitPlan((p) => ops.setClipTimes(p, id, start, end, opsCtx()), `Set ${clipsLabel([id])} to ${secs(start)} - ${secs(end)}`, { coalesce });
 }
 
 export function setClipTrack(id: string, track: TrackId) {
   const r = ops.moveClips(getDoc().plan, [id], 0, opsCtx(), { targetTrack: track });
-  if (r.track) commitPlan(() => r.plan, `Move to ${TRACK_BY_ID[track].label}`);
+  if (r.track) commitPlan(() => r.plan, `Moved ${clipsLabel([id])} to the ${TRACK_BY_ID[track].label} lane`);
   else toast('That lane is not compatible or has no room', 'error');
 }
 

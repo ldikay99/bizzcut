@@ -1,0 +1,126 @@
+"""Assets for the editor's live preview (the browser compositor mirrors the renderer, it never re-computes these).
+
+    python -m studio.preview_assets meta  <cut.mp4> <out.json> [--look creator] [--json]
+    python -m studio.preview_assets matte <cut.mp4> <out_dir> --chunk 0 [--chunk 90 ...] [--width 288] [--json]
+    python -m studio.preview_assets fonts <out_dir> [--json]
+
+meta   output size, fps, frame count, the smoothed face track and shot index of every frame (studio.track, no new
+       tracking), which 90-frame matte chunks exist, and the plan grade's per-shot 1-D LUTs + saturation
+       (studio.grade.plan_grade) - exactly what the renderer's Scene uses.
+matte  the coarse person matte (ConfStore[i]: hi matte area-resized to the tracker's 288 px width) of each requested
+       chunk as one grayscale PNG atlas: 10 columns x 9 rows of frames, row-major, frame k of the chunk at
+       (k % 10, k // 10). Untracked chunks are skipped (the result lists what was written).
+fonts  static TrueType instances of the variable fonts at the exact axes vendor/fx.py sets (Inter opsz/wght,
+       Montserrat / Playfair wght), named <kind>.ttf, plus the static fonts copied as-is. Browsers cannot set
+       variation axes on canvas text, so the editor loads these to match the engine's typography.
+"""
+import argparse, base64, json, os, shutil
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .common import emit, json_cli, out_size, probe, run_cli, workdir
+
+COLS = 10            # matte atlas columns (a 90-frame chunk is 10 x 9)
+
+
+def _track_folder(video):
+    """(folder, meta) of the existing track of this video (default backend first), or (None, None)."""
+    from .track import BACKENDS, default_backend
+    wd = workdir(video); be = default_backend()
+    for b in [be] + [x for x in BACKENDS if x != be]:
+        m = wd / f'track_{b}' / 'meta.json'
+        if m.exists(): return m.parent, json.loads(m.read_text())
+    return None, None
+
+
+def meta(video, out, look='creator'):
+    info = probe(video); fps = float(info['fps']); W, H = out_size(info['w'], info['h'], 1080)
+    from .track import CHUNK, track
+    folder, tm = _track_folder(video)
+    backend = folder.name[len('track_'):] if folder else None
+    trk = track(video, backend=backend, need=[], log=lambda *a, **k: None)   # need=[]: read what exists, never track
+    n = len(trk['shot'])
+    face = np.round(np.asarray(trk['face'], np.float64), 5)
+    shot = np.asarray(trk['shot'])
+    cuts = [int(i) for i in np.where(np.diff(shot) != 0)[0] + 1]
+    chunks = sorted(int(p.stem[1:]) for p in Path(trk['folder']).glob('c*.npz'))
+    grade = None
+    if look not in (None, '', 'none'):
+        from .grade import plan_grade
+        g = plan_grade(video, trk, look)
+        if g is not None:
+            luts = np.ascontiguousarray(g['luts'].astype(np.uint8))              # (shots, 3, 256)
+            grade = {'look': look, 'sat': float(g['sat']), 'shots': int(luts.shape[0]), 'luts': base64.b64encode(luts.tobytes()).decode()}
+    tm = tm or {}
+    doc = {'version': 1, 'W': W, 'H': H, 'fps': fps, 'n': n, 'src': [int(info['w']), int(info['h'])],
+           'face': face.reshape(-1).tolist(), 'has_face': np.asarray(trk['has_face'], np.uint8).tolist(), 'cuts': cuts,
+           'matte': {'backend': trk['backend'], 'chunk': CHUNK, 'chunks': chunks, 'shape': tm.get('shape'), 'hi': tm.get('hi'), 'cols': COLS},
+           'grade': grade}
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(str(out) + '.tmp'); tmp.write_text(json.dumps(doc, separators=(',', ':'))); os.replace(tmp, out)
+    emit('result', ok=True, out=str(out), frames=n, chunks=len(chunks), shots=int(shot.max()) + 1 if n else 0)
+
+
+def matte(video, out_dir, chunks, width=288):
+    folder, tm = _track_folder(video)
+    if folder is None:
+        emit('result', ok=True, written=[], missing=list(chunks)); return
+    from .track import CHUNK
+    th, tw = tm['shape']; w = int(width) if width else tw; h = int(round(w * th / tw))
+    out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); written, missing = [], []
+    for a in chunks:
+        a = (int(a) // CHUNK) * CHUNK; f = folder / f'c{a:07d}.npz'
+        if not f.exists(): missing.append(a); continue
+        z = np.load(f)
+        src = z['hi'] if 'hi' in z.files else z['conf']
+        rows = (len(src) + COLS - 1) // COLS; atlas = np.zeros((rows * h, COLS * w), np.uint8)
+        for k, m in enumerate(src):
+            if m.shape != (th, tw): m = cv2.resize(m, (tw, th), interpolation=cv2.INTER_AREA)   # = ConfStore[i]
+            if (w, h) != (tw, th): m = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA)
+            r, c_ = divmod(k, COLS); atlas[r * h:(r + 1) * h, c_ * w:(c_ + 1) * w] = m
+        dst = out_dir / f'c{a:07d}_w{w}.png'; tmp = out_dir / f'.c{a:07d}_w{w}.tmp.png'
+        cv2.imwrite(str(tmp), atlas, [cv2.IMWRITE_PNG_COMPRESSION, 3]); os.replace(tmp, dst)
+        written.append({'chunk': a, 'file': str(dst), 'frames': int(len(src)), 'w': w, 'h': h})
+    emit('result', ok=True, written=written, missing=missing)
+
+
+def fonts(out_dir):
+    from .common import fx
+    F = fx(); out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True); done = {}
+    for kind, path in F.FONT.items():
+        dst = out_dir / f'{kind}.ttf'
+        if kind in F.WGHT:
+            from fontTools.ttLib import TTFont
+            from fontTools.varLib import instancer
+            f = TTFont(path); axes = [a.axisTag for a in f['fvar'].axes]
+            vals = dict(zip(axes, F.WGHT[kind]))                 # same order as PIL's set_variation_by_axes
+            inst = instancer.instantiateVariableFont(f, {a: vals.get(a, None) for a in axes if a in vals}, inplace=False)
+            # a unique family per kind, so one page can load every instance side by side
+            for rec in inst['name'].names:
+                if rec.nameID in (1, 4, 16): rec.string = f'RS {kind}'
+            inst.save(str(dst))
+        else:
+            shutil.copyfile(path, dst)
+        done[kind] = dst.name
+    emit('result', ok=True, out=str(out_dir), fonts=done)
+
+
+def main():
+    json_cli()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    a = sub.add_parser('meta'); a.add_argument('video'); a.add_argument('out'); a.add_argument('--look', default='creator')
+    b = sub.add_parser('matte'); b.add_argument('video'); b.add_argument('out_dir'); b.add_argument('--chunk', action='append', type=int, default=[])
+    b.add_argument('--width', type=int, default=288)
+    c = sub.add_parser('fonts'); c.add_argument('out_dir')
+    for p in (a, b, c): p.add_argument('--json', action='store_true')
+    o = ap.parse_args()
+    if o.cmd == 'meta': meta(o.video, o.out, o.look)
+    elif o.cmd == 'matte': matte(o.video, o.out_dir, o.chunk, o.width)
+    else: fonts(o.out_dir)
+
+
+if __name__ == '__main__':
+    run_cli(main)

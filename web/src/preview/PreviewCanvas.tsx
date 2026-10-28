@@ -1,0 +1,217 @@
+// The player's live program monitor: a canvas over the base <video> driven imperatively (no React render per
+// frame). Paused: draws on every playback time change and when the video finished seeking. Playing: draws on
+// requestVideoFrameCallback with the presented frame's media time, so graphics never drift from the picture.
+//
+// Mounted by components/player/Player.tsx (lazy, default export) with the editor's read-only host
+// (state/editorHost.ts). It reports per-frame coverage through `onCoverage`: frames with clips it cannot draw make
+// the player fetch the engine's exact still while paused; while playing it shows a small "approximate" marker.
+import { useEffect, useRef } from 'react';
+import { create } from 'zustand';
+import type { Preview, PreviewBackend, PreviewCoverage } from './api';
+import { createPreview } from './api';
+import { effectName } from './anim';
+import { webgl2Supported } from './compositor';
+import { EFFECTS } from './frame';
+import type { EditorHost } from '../state/editorHost';
+import { playback } from '../state/playback';
+import { useEditor } from '../state/store';
+import './preview.css';
+
+/** what the player may want to know about the live preview (changes rarely: no per-frame renders) */
+export interface PreviewStatus {
+  backend: PreviewBackend | null;
+  /** the current frame has clips the preview cannot draw (show the engine's still when paused) */
+  needsStill: boolean;
+  /** the main video is not the cut (a draft render is showing): the live preview is idle */
+  idle: boolean;
+}
+export const usePreviewStatus = create<PreviewStatus>(() => ({ backend: null, needsStill: false, idle: false }));
+
+let supported: boolean | null = null;
+/** WebGL2 available (the live preview can run) */
+export function livePreviewSupported(): boolean {
+  if (supported === null) supported = typeof document !== 'undefined' && webgl2Supported();
+  return supported;
+}
+
+function sameMedia(a: string, b: string | null): boolean {
+  if (!b || !a) return false;
+  try {
+    return new URL(a, location.href).pathname === new URL(b, location.href).pathname;
+  } catch {
+    return a === b;
+  }
+}
+
+export interface PreviewCanvasProps {
+  host: EditorHost;
+  /** the player's main video at mount time (re-checked on every play state change) */
+  baseVideo?: HTMLVideoElement | null;
+  width?: number;
+  height?: number;
+  onCoverage?: (c: PreviewCoverage) => void;
+}
+
+export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const badge = useRef<HTMLSpanElement>(null);
+  const stats = useRef<HTMLSpanElement>(null);
+  const coverageCb = useRef(onCoverage);
+  coverageCb.current = onCoverage;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const pv: Preview = createPreview(canvas);
+    usePreviewStatus.setState({ backend: pv.backend });
+    host.registerPreview(pv.backend === 'webgl2' ? { canDraw: (fx) => EFFECTS.has(effectName(fx).name) } : null);
+    const showStats = new URLSearchParams(location.search).has('fps');
+
+    let lastPlan: unknown = null;
+    let lastWords: unknown = null;
+    let cutUrl: string | null = null;
+    const push = () => {
+      const s = useEditor.getState();
+      const proj = host.getProject();
+      cutUrl = proj?.cutUrl ?? null;
+      const plan = host.getPlan();
+      const words = host.getWords();
+      pv.setInputs({
+        projectId: proj?.id ?? null,
+        plan,
+        catalog: s.catalog,
+        words,
+        fps: proj?.fps ?? s.fps,
+        duration: proj?.duration ?? s.duration,
+        cutUrl,
+        timeline: s.project?.timeline ?? null,
+        wordsPath: s.project?.paths?.words_out ?? null,
+      });
+      if (plan !== lastPlan || words !== lastWords) {
+        lastPlan = plan;
+        lastWords = words;
+        if (!playback.playing && !idle) pv.drawFrame(playback.time);
+      }
+    };
+
+    // the player's main video is the base lane when it shows the cut (shared decoder, carries the audio);
+    // when it shows a draft render instead, the live preview steps aside
+    let base: HTMLVideoElement | null = null;
+    let idle = false;
+    const onSeeked = () => {
+      if (!playback.playing && !idle) pv.drawFrame(playback.time);
+    };
+    const pickBase = () => {
+      const v = playback.video;
+      const src = v ? v.currentSrc || v.getAttribute('src') || '' : '';
+      const isCut = !!v && sameMedia(src, cutUrl);
+      const nowIdle = !!v && !!src && !isCut;
+      if (nowIdle !== idle) {
+        idle = nowIdle;
+        canvas.style.visibility = idle ? 'hidden' : '';
+        usePreviewStatus.setState({ idle });
+      }
+      const next = isCut ? v : null;
+      if (next === base) return;
+      base?.removeEventListener('seeked', onSeeked);
+      base?.removeEventListener('loadeddata', onSeeked);
+      base = next;
+      base?.addEventListener('seeked', onSeeked);
+      base?.addEventListener('loadeddata', onSeeked);
+      pv.setInputs({ baseVideo: base });
+    };
+    push();
+    pickBase();
+    const unsubStore = useEditor.subscribe(() => {
+      push();
+      pickBase();
+    });
+
+    // playing: one draw per presented video frame
+    let vfc = 0;
+    let vfcVideo: HTMLVideoElement | null = null;
+    const hasVfc = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+    const onVideoFrame = (_now: number, md: VideoFrameCallbackMetadata) => {
+      if (!playback.playing || !vfcVideo) return;
+      if (!idle) pv.drawFrame(md.mediaTime);
+      vfc = vfcVideo.requestVideoFrameCallback(onVideoFrame);
+    };
+    const startVfc = () => {
+      if (!hasVfc || !base || vfcVideo) return;
+      vfcVideo = base;
+      vfc = base.requestVideoFrameCallback(onVideoFrame);
+    };
+    const stopVfc = () => {
+      if (vfcVideo) vfcVideo.cancelVideoFrameCallback(vfc);
+      vfcVideo = null;
+    };
+
+    let needsStill = false;
+    const showBadge = () => {
+      if (badge.current) badge.current.hidden = !(playback.playing && needsStill && !idle);
+    };
+    const offTime = host.onTime((t) => {
+      if (idle || (playback.playing && vfcVideo)) return;
+      pv.drawFrame(t);
+    });
+    const offState = playback.onState((s) => {
+      pickBase();
+      pv.setInputs({ playing: s.playing, rate: s.rate });
+      if (s.playing && s.rate > 0) startVfc();
+      else {
+        stopVfc();
+        if (!idle) pv.drawFrame(playback.time);
+      }
+      showBadge();
+    });
+
+    const offCov = pv.on('coverage', (c) => {
+      const next = c.fallback.length > 0;
+      if (next !== needsStill) {
+        needsStill = next;
+        usePreviewStatus.setState({ needsStill });
+      }
+      coverageCb.current?.(c);
+      showBadge();
+    });
+    // stay transparent until a real frame was drawn (no blank / placeholder paint before the first texture, and
+    // nothing at all when WebGL2 is unavailable: the video underneath shows)
+    canvas.style.opacity = '0';
+    const offStats = pv.on('stats', (s) => {
+      if (canvas.style.opacity === '0' && pv.backend === 'webgl2') canvas.style.opacity = '';
+      if (showStats && stats.current) stats.current.textContent = `${s.fps} fps  ${s.ms.toFixed(1)} ms  ${s.w}x${s.h}  ${s.layers} layers`;
+    });
+
+    const ro = new ResizeObserver(([e]) => {
+      pv.resize(e.contentRect.width, e.contentRect.height, Math.min(2, window.devicePixelRatio || 1));
+      if (!playback.playing && !idle) pv.drawFrame(playback.time);
+    });
+    ro.observe(canvas);
+    (window as unknown as { __preview?: Preview }).__preview = pv;
+
+    return () => {
+      ro.disconnect();
+      stopVfc();
+      offTime();
+      offState();
+      offCov();
+      offStats();
+      unsubStore();
+      base?.removeEventListener('seeked', onSeeked);
+      base?.removeEventListener('loadeddata', onSeeked);
+      host.registerPreview(null);
+      pv.dispose();
+      usePreviewStatus.setState({ backend: null, needsStill: false, idle: false });
+    };
+  }, [host]);
+
+  return (
+    <>
+      <canvas ref={ref} className="layer preview-canvas" aria-label="Live preview" />
+      <span ref={badge} className="preview-approx" hidden title="Some effects here are drawn by the engine only: pause to see the exact frame">
+        approximate
+      </span>
+      <span ref={stats} className="preview-stats" />
+    </>
+  );
+}

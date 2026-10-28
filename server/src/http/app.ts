@@ -11,6 +11,7 @@ import { isInside, statOrNull } from '../util/fsx.js';
 import { sendFile } from './media.js';
 import { buildOpenApi, collectRoutes } from './openapi.js';
 import { registerRoutes } from './routes.js';
+import { registerPreview } from './preview.js';
 
 export interface AppOptions {
   logger?: boolean;
@@ -88,6 +89,7 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
   });
 
   registerRoutes(app, studio);
+  registerPreview(app, studio); // live preview assets (web/src/preview)
   const mcp = registerMcpHttp(app, studio);
 
   app.get('/api/openapi.json', { config: { openapi: { hidden: true } } }, async (req) => {

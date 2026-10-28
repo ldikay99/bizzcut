@@ -8,8 +8,8 @@ import './styles/editor.css';
 void initApi().then(async () => {
   if (import.meta.env.DEV) {
     // dev-only handles for debugging in the console
-    const [{ useEditor }, { useUploads }] = await Promise.all([import('./state/store'), import('./lib/uploads')]);
-    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads };
+    const [{ useEditor }, { useUploads }, { playback }] = await Promise.all([import('./state/store'), import('./lib/uploads'), import('./state/playback')]);
+    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads, playback };
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

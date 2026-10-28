@@ -1,5 +1,5 @@
 import type {
-  Asset, Catalog, ExportOptions, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
+  Asset, Catalog, Edl, ExportOptions, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
   UploadCreate, UploadStatus, VersionItem, VersionList, Word,
 } from './types';
 
@@ -26,11 +26,19 @@ export interface Api {
   createProject(source: string): Promise<{ id: string | null; job: Job | null }>;
   getProject(id: string): Promise<Project>;
   /** saves the plan; `rev` = the server revision it became (when the server reports it) */
-  putPlan(id: string, plan: Plan): Promise<{ plan: Plan | null; rev: number | null }>;
+  /** 409 (ApiError, body {plan, rev}) when meta.baseRev is not the server's current revision */
+  putPlan(id: string, plan: Plan, meta?: SaveMeta): Promise<{ plan: Plan | null; rev: number | null }>;
   /** the plan as currently on disk (used to merge an external edit just before saving) */
   getPlan(id: string): Promise<Plan>;
-  putWords(id: string, words: Word[]): Promise<void>;
+  putWords(id: string, words: Word[], meta?: SaveMeta): Promise<void>;
+  /** writes edl.json; the server re-cuts (job) */
+  putEdl(id: string, edl: Edl, meta?: SaveMeta): Promise<{ job: Job | null }>;
+  /** persisted revisions, oldest first, and the revision plan.json is at */
   history(id: string): Promise<RevisionInfo[]>;
+  historyState(id: string): Promise<{ cursor: number | null; canUndo: boolean; canRedo: boolean } | null>;
+  serverUndo(id: string): Promise<StepResult>;
+  serverRedo(id: string): Promise<StepResult>;
+  revert(id: string, rev: number | string): Promise<StepResult>;
   revision(id: string, rev: string | number): Promise<Plan>;
   preview(id: string): Promise<Job>;
   render(id: string): Promise<Job>;
