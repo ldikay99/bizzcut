@@ -1159,7 +1159,7 @@ def fx_split_screen(c, e):
             items = e.o['_spec'].split('|'); it = items[pick % len(items)]; src, _, t = it.rpartition('@'); src = src or c.src
             cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS) or 30; cap.release()
             e.state['clip'] = (Frames(src, None), float(t or 0), fps, it.startswith('@'))
-        rd, ts, fps, own = e.state['clip']; fi = int(round((ts + lt) * fps)); fr = rd.get(fi)
+        rd, ts, fps, own = e.state['clip']; fi = int(round((ts + lt * float(e.o.get('speed', 1.0))) * fps)); fr = rd.get(fi)
         if fr is not None and own and getattr(c, 'grade_at', None): fr = c.grade_at(fi, fr)
         media = fr
     elif cards:

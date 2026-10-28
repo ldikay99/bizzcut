@@ -84,6 +84,9 @@ SPECS = {s['name']: s for s in [
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
        e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
+    S('broll', 'B-roll Cutaway', 'cards', 'overlay', 'full-frame B-roll: a clip or image covers the shot while the voice keeps going', 2.0,
+      [media(), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
+       e('fit', 'cover', ['cover', 'contain'], 'Fit')]),
     # ---------- base: camera ----------
     S('lean-in', 'Lean In', 'camera', 'camera', 'a fast punch-in on one word', 1.0, [f('zoom', 1.45, 1, 2, 'Zoom'), f('speed', 0.18, 0.05, 3, 'Ease time (s)')]),
     S('locked-on', 'Locked On', 'camera', 'camera', 'corner brackets snap onto your face and the camera follows you', 2.0, [t('text', 'LOCKED ON', 'Tag'), f('zoom', 1.35, 1, 2, 'Zoom')]),
@@ -254,7 +257,7 @@ SPECS = {s['name']: s for s in [
     S('split-screen', 'Split Screen', 'cards', 'overlay', 'split screen: a reference (photo, frame or live clip) and you, top/bottom or side by side', 3.0,
       [media(), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
        f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #'),
-       f('zoom', 1.15, 1, 2, 'Zoom on me', step=0.05), lines('labels', '', 'Labels', 'reference|me'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
+       f('zoom', 1.15, 1, 2, 'Zoom on me', step=0.05), lines('labels', '', 'Labels', 'reference|me'), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
        col('bg', '#0C0C0E', 'Background')]),
     S('zoom-point', 'Zoom to Point', 'camera', 'camera', 'push in on a point (or your face), hold, and ease back out', 2.0,
       [f('zoom', 1.6, 1, 4, 'Zoom', step=0.05), e('target', 'point', ['point', 'face'], 'Target'), f('x', 0.5, 0, 1, 'X', step=0.01), f('y', 0.5, 0, 1, 'Y', step=0.01),

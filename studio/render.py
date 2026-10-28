@@ -48,13 +48,20 @@ def plan_meta(path_or_obj):
 
 
 def load_plan(path_or_obj):
-    plan = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
-    plan = plan.get('effects', plan) if isinstance(plan, dict) else plan
+    doc = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
+    plan = doc.get('effects', doc) if isinstance(doc, dict) else doc
+    tracks = (doc.get('tracks') or {}) if isinstance(doc, dict) else {}
     F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)
     plan = [{k: v for k, v in d.items() if not k.startswith('_')}                 # '_' keys are UI-only (e.g. _label)
             for d in plan if str(d.get('enabled', True)).lower() not in ('false', '0', 'no')]
     from .catalog import _category
     for d in plan:                                              # lane: explicit, else from the catalog category
+        d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
+    on = lambda v: str(v).lower() in ('1', 'true', 'yes')
+    solo = {k for k, v in tracks.items() if isinstance(v, dict) and on(v.get('solo'))}
+    plan = [d for d in plan if not on((tracks.get(d['track']) or {}).get('mute')) and not on((tracks.get(d['track']) or {}).get('hidden'))
+            and (not solo or d['track'] in solo)]                 # muted / hidden lanes, and solo, like an NLE
+    for d in plan:
         d.setdefault('track', _category(F.ALIASES.get(d['fx'], d['fx']))[1])
     plan.sort(key=lambda d: LANE_ORDER.get(d['track'], 5))      # stable: keeps the user's layering inside a lane
     for d in plan:
@@ -181,10 +188,57 @@ def _needs_matte(act):
     return any(f.name not in MATTE_FREE or needs_matte(f.name, f.o) for f in act)
 
 
+EASE = {'linear': lambda x: x, 'in': lambda x: x * x, 'out': lambda x: 1 - (1 - x) ** 2,
+        'inout': lambda x: x * x * (3 - 2 * x), 'hold': lambda x: 0.0}
+
+
+def key_value(keys, lt):
+    """Value of a keyframed param at clip-local time lt. keys: [[t, value, ease], ...]; ease shapes the segment that
+    starts at that key (contract: Clip animation). Non-numeric values switch at keys (hold)."""
+    keys = sorted(keys, key=lambda k: float(k[0]))
+    if lt <= float(keys[0][0]): return keys[0][1]
+    for (t0, v0, *e0), (t1, v1, *_) in zip(keys, keys[1:]):
+        if float(t0) <= lt < float(t1):
+            try: a, b = float(v0), float(v1)
+            except (TypeError, ValueError): return v0
+            x = (lt - float(t0)) / max(float(t1) - float(t0), 1e-6)
+            return a + (b - a) * EASE.get((e0[0] if e0 else 'linear') or 'linear', EASE['linear'])(x)
+    return keys[-1][1]
+
+
+def clip_opacity(f, lt):
+    """opacity x keyframed opacity x fade in/out (contract: Clip animation)."""
+    kf = f.o.get('keyframes') if isinstance(f.o.get('keyframes'), dict) else {}
+    a = float(key_value(kf['opacity'], lt)) if kf.get('opacity') else float(f.o.get('opacity', 1) or 1)
+    fi, fo = float(f.o.get('fade_in', 0) or 0), float(f.o.get('fade_out', 0) or 0)
+    if fi > 0: a *= min(1.0, lt / fi)
+    if fo > 0: a *= min(1.0, (f.d - lt) / fo)
+    return max(0.0, min(1.0, a))
+
+
+KEEP_STATE = {'clips', 'clip', 'src', 'zone', 'dy', 'bg'}   # per-clip state that does not depend on animated params
+
+
 def apply_fx(c, fxs, t):
     F = fx(); act = [f for f in fxs if f.start <= t < f.end]
     for f in act:
-        c.lt = t - f.start; F.EFFECTS[f.name][0](c, f)
+        c.lt = t - f.start
+        kf = f.o.get('keyframes')
+        if isinstance(kf, dict):                                # animate params: set this frame's values before drawing
+            changed = False
+            for k, keys in kf.items():
+                if k != 'opacity' and keys:
+                    v = key_value(keys, c.lt)
+                    if f.o.get(k) != v: f.o[k] = v; changed = True
+            if changed:                                         # drop drawings cached with the old values (keep open media)
+                for key in [k for k in f.state if k not in KEEP_STATE]: del f.state[key]
+        a = clip_opacity(f, c.lt)
+        if a <= 0.001: continue
+        if a >= 0.999:
+            F.EFFECTS[f.name][0](c, f); continue
+        before = c.img.copy()                                   # partial opacity: mix the effect's result over the frame before it
+        F.EFFECTS[f.name][0](c, f)
+        c.img = cv2.addWeighted(c.img.astype(np.float32), a, before, 1 - a, 0)
     return len(act) > 0
 
 
@@ -310,10 +364,13 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     vsig = signature(video)
     from . import sfx as SFX
     from .master import PRESETS, master
-    ev = SFX.events(plan) if meta.get('sfx') else []
-    mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else (mcfg or {})
+    tracks = meta.get('tracks') or {}; on = lambda v: str(v).lower() in ('1', 'true', 'yes')
+    lane = lambda k: tracks.get(k) if isinstance(tracks.get(k), dict) else {}
+    ev = SFX.events(plan) if meta.get('sfx') and not on(lane('sfx').get('mute')) else []
+    mcfg = meta.get('music'); mcfg = {'file': mcfg} if isinstance(mcfg, str) else dict(mcfg or {})
+    if on(lane('music').get('mute')): mcfg = {}
     msig = signature(mcfg['file']) if mcfg.get('file') and os.path.exists(str(mcfg['file'])) else ''
-    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db')}],
+    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks')}],
                                    sort_keys=True, default=str).encode()).hexdigest()[:20]
     acache = workdir(video) / 'audio_cache'; acache.mkdir(exist_ok=True); amix = acache / f'{akey}.m4a'
     if amix.exists():
@@ -328,8 +385,10 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
         music = Path(tmp) / 'music.wav'; arrange(mcfg['file'], music, duration, hits, drops, ending=mcfg.get('ending', 'fade'), log=log)
         voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
         music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
+        music_db += float(lane('music').get('gain_db', 0) or 0)              # Music lane volume
     import inspect
     kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
+    if lane('sfx').get('gain_db'): kw['bus_db'] = float(lane('sfx')['gain_db'])   # SFX lane volume
     sfx_wav = SFX.render_track(ev, duration, Path(tmp) / 'sfx.wav', **kw) if ev else None
     loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
     log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))

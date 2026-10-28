@@ -289,3 +289,48 @@ def fx_kinetic(c, e):
 
 # image filters (grade lane) and motion graphics register themselves into the same library
 from . import filters, motion  # noqa: E402,F401
+
+
+# ---------- B-roll cutaway ----------
+@effect('broll', 'full-frame B-roll cutaway: a clip or image covers the shot while the voice keeps going')
+def fx_broll(c, e):
+    """images: one '@t' / 'clip.mp4@t' (plays from t) or an image folder/file. speed (clip playback rate), zoom (slow push
+    across the clip, e.g. 1.08), fade (s, in and out), fit=cover|contain (contain = letterboxed on a blurred fill)."""
+    spec = e.o.get('_spec') or e.o.get('images') or ''
+    if not spec: return
+    speed = float(e.o.get('speed', 1.0)); fade = float(e.o.get('fade', 0.15))
+    a = clamp(c.lt / max(fade, 1e-3)) * clamp((e.d - c.lt) / max(fade, 1e-3))
+    if a <= 0: return
+    if 'src' not in e.state:
+        item = spec.split('|')[0]; src, _, t = item.rpartition('@')
+        if '@' in item:
+            from .common import Frames
+            src = src or c.src; cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS) or 30; cap.release()
+            e.state['src'] = ('clip', Frames(src, None), float(t or 0), fps)
+        else:
+            import glob, os
+            path = item if os.path.isfile(item) else (sorted(glob.glob(os.path.join(item, '*.*'))) or [None])[0]
+            img = cv2.cvtColor(cv2.imread(path), cv2.COLOR_BGR2RGB) if path else None
+            e.state['src'] = ('still', img)
+    s = e.state['src']
+    if s[0] == 'clip':
+        _, rd, ts, fps = s; fr = rd.get(int(round((ts + c.lt * speed) * fps)))
+        if fr is None: return
+        if getattr(c, 'grade_at', None) and spec.startswith('@'): fr = c.grade_at(int(round((ts + c.lt * speed) * fps)), fr)
+    else:
+        fr = s[1]
+        if fr is None: return
+    W, H = c.W, c.H; z = 1 + (float(e.o.get('zoom', 1.06)) - 1) * clamp(c.lt / max(e.d, 1e-3))
+    h, w = fr.shape[:2]
+    if e.o.get('fit', 'cover') == 'contain':
+        sc = min(W / w, H / h) * z; fg = cv2.resize(fr, (int(w * sc), int(h * sc)), interpolation=cv2.INTER_AREA)
+        bg = cv2.GaussianBlur(cv2.resize(fr, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 4)
+        out = (cv2.resize(bg, (W, H)).astype(np.float32) / 255) * 0.55
+        y0, x0 = max(0, (H - fg.shape[0]) // 2), max(0, (W - fg.shape[1]) // 2); fg = fg[:H, :W]
+        out[y0:y0 + fg.shape[0], x0:x0 + fg.shape[1]] = fg.astype(np.float32) / 255
+    else:
+        sc = max(W / w, H / h) * z; rs = cv2.resize(fr, (int(np.ceil(w * sc)), int(np.ceil(h * sc))), interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_CUBIC)
+        y0, x0 = (rs.shape[0] - H) // 2, (rs.shape[1] - W) // 2
+        out = rs[y0:y0 + H, x0:x0 + W].astype(np.float32) / 255
+    c.img = c.img * (1 - a) + out * a
+    c.m = c.m * (1 - a)                                          # no person on screen during the cutaway

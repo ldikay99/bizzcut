@@ -26,7 +26,10 @@ def build_timeline(segs, fps):
     for s in segs:
         k = round(s['start'] * fps); n = max(1, round(s['end'] * fps) - k)
         out.append({'src_start': round(k / fps, 4), 'src_end': round((k + n) / fps, 4),
-                    'out_start': round(t / fps, 4), 'out_end': round((t + n) / fps, 4), 'frames': [k, k + n]})
+                    'out_start': round(t / fps, 4), 'out_end': round((t + n) / fps, 4), 'frames': [k, k + n],
+                    # voice unlinked from the picture: +offset = the voice plays later; per-piece gain / mute
+                    'audio_offset': float(s.get('audio_offset', 0) or 0), 'gain_db': float(s.get('gain_db', 0) or 0),
+                    'mute_audio': bool(s.get('mute_audio', False))})
         t += n
     t /= fps
     return {'fps': fps, 'duration': round(t, 4), 'segments': out, 'cuts': [s['out_start'] for s in out[1:]]}
@@ -42,17 +45,27 @@ def src_to_out(timeline, t):
 def audio_graph(tl, src_has_audio=True):
     parts, labels = [], []
     for i, s in enumerate(tl['segments']):
-        d = s['src_end'] - s['src_start']
-        parts.append(f"[0:a]atrim={s['src_start']}:{s['src_end']},asetpts=PTS-STARTPTS,"
+        d = s['src_end'] - s['src_start']; off = s.get('audio_offset', 0) or 0
+        a0, a1 = s['src_start'] - off, s['src_end'] - off               # source audio heard under this piece of picture
+        lead = max(0.0, -a0)                                               # offset reaching before the file start: silence
+        gain = '' if not s.get('gain_db') and not s.get('mute_audio') else f",volume={0 if s.get('mute_audio') else 10 ** (s['gain_db'] / 20):.5f}"
+        parts.append(f"[0:a]atrim={max(0.0, a0):.4f}:{max(0.0, a1):.4f},asetpts=PTS-STARTPTS"
+                     + (f",adelay={int(lead * 1000)}:all=1" if lead > 0 else '') + f",apad,atrim=0:{d:.4f}{gain},"
                      f"afade=t=in:d={FADE},afade=t=out:st={max(0, d - FADE):.4f}:d={FADE}[a{i}]")
         labels.append(f'[a{i}]')
     return ';'.join(parts) + ';' + ''.join(labels) + f'concat=n={len(labels)}:v=0:a=1[acat]'
 
 
 def video_graph(tl, fps):
-    """One pass, no buffering: make the stream CFR, keep frame ranges with select, renumber timestamps."""
-    keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in (s['frames'] for s in tl['segments']))
-    return f"[0:v]fps={fps:g},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+    """Make the stream CFR and keep the pieces. In source order: one select pass, no buffering. Reordered or repeated
+    pieces (moved in the editor): trim each piece and concatenate."""
+    frames = [s['frames'] for s in tl['segments']]
+    if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
+        keep = '+'.join(f"between(n,{a},{b - 1})" for a, b in frames)
+        return f"[0:v]fps={fps:g},select='{keep}',setpts=N/({fps:g}*TB),format=yuv420p[vout]"
+    n = len(frames); split = f"[0:v]fps={fps:g},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
+    parts = [f"[s{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[v{i}]" for i, (a, b) in enumerate(frames)]
+    return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0[vout]'
 
 
 def cut_audio(video, tl, mono=True):

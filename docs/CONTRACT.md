@@ -53,6 +53,24 @@ Keys starting with `_` are **UI-only** and never reach effects (`_label` = the c
 `_locked`...). Every other key is an effect param. Params are strings or numbers; booleans are written `"1"`/`"0"`.
 `enabled: false` (or "0") clips stay in the project but are not rendered.
 
+### Clip animation, opacity, fades (every effect)
+Generic clip keys, applied by the engine to ANY effect and mirrored by the editor's live preview:
+- `opacity` 0-1 (default 1): the effect's result is mixed with the frame before it (`out = before + (after-before)*opacity`).
+- `fade_in`, `fade_out` (seconds, default 0): opacity ramps at the clip's edges.
+- `keyframes`: `{"<param or opacity>": [[t, value, ease], ...]}` - t in seconds RELATIVE to the clip start, ease =
+  `linear|in|out|inout|hold` (how the curve leaves that key). Numeric params are interpolated every frame; text
+  params switch at keys (hold). Example: `{"opacity": [[0,0,"out"],[0.4,1,"linear"]], "zoom": [[0,1,"inout"],[2,1.3,"hold"]]}`.
+### Tracks: mute / solo / lock / hide
+`plan.tracks = {"overlay": {"mute": false, "solo": false, "lock": false, "hidden": false}, "text": {...}, ...,
+"voice": {"mute": false, "gain_db": 0}, "music": {"mute": false, "gain_db": 0}, "sfx": {"mute": false, "gain_db": 0}}`.
+Engine: clips on a muted (or not-soloed while another lane is soloed) or hidden lane are not rendered; audio lanes
+mute/gain apply in the mix. `lock` is UI-only.
+### Base video and audio as editable pieces
+EDL segments are the "Video" and "Voice" clips of the timeline: trimming/moving/splitting/deleting them edits
+`edl.json` (source in/out, order) and re-cuts. Optional per segment: `audio_offset` (s, +later), `gain_db`,
+`mute_audio` - the voice can be unlinked from the picture to fix sync. Effect times are in EDIT time; when a segment
+before them changes length the editor shifts later clips (ripple) unless they are locked.
+
 ### plan.audio (voice processing, applied when it differs from the cut's settings)
 `{"denoise": 0.8, "dereverb": 0, "voice_preset": "broadcast"|"natural"|"warm"|"bright"|"flat", "deess": 0.5,
   "deplosive": 0.5, "mud": 0.5, "compress": 0.5, "pauses": 12, "hpf": 80, "declick": false, "voice_lufs": -14,
