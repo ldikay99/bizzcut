@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "parity:all": "node src/preview/parity/allfx.mjs",
-    "parity:sweep": "node src/preview/parity/sweep.mjs"
+    "parity:sweep": "node src/preview/parity/sweep.mjs",
+    "parity:stack": "node src/preview/parity/stack.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.62.0",

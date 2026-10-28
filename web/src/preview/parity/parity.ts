@@ -4,11 +4,13 @@
 //
 //   /src/preview/parity/index.html?project=<id>[&t=1.2,3.4][&n=24]      parity run
 //   /src/preview/parity/index.html?project=<id>&bench=9,17[&sync=1]      playback benchmark over 9 s .. 17 s
+//   ...&probe=0.5,0.32;0.3,0.3                                            colours of engine and live at those points
+//                                                                          (fractions of the frame, 5x5 px mean)
 // Results: window.__parity = { done, results, images, gpu, bench } (read by run.mjs).
 import type { Clip, Plan, Word } from '../../api/types';
 import type { Preview } from '../api';
 import { createPreview } from '../api';
-import { renderList } from '../anim';
+import { renderList, rowKind } from '../anim';
 import { runBench } from './bench';
 
 interface SampleResult {
@@ -24,6 +26,8 @@ interface SampleResult {
   bgMad: number;
   liveMs: number;
   stillMs: number;
+  /** probe=x,y;...: the mean colour around each point in the engine still and the live frame */
+  probes?: { x: number; y: number; engine: number[]; live: number[] }[];
 }
 
 const qs = new URLSearchParams(location.search);
@@ -70,12 +74,13 @@ function pixels(src: CanvasImageSource, w: number, h: number): Uint8ClampedArray
 function autoTimes(plan: Plan, fps: number, dur: number, n: number): number[] {
   const ts: number[] = [];
   for (const c of renderList(plan)) {
-    if (c.track === 'grade') continue;
+    const kind = rowKind(c.track);
+    if (kind === 'grade') continue;
     const d = c.end - c.start;
-    if (c.track === 'transitions') {
+    if (kind === 'transitions') {
       const at = c.at !== undefined && c.at !== '' ? Number(c.at) : (c.start + c.end) / 2;
       ts.push(at - 1.5 / fps);
-    } else if (c.track === 'camera') ts.push(c.start + d * 0.5);
+    } else if (kind === 'camera') ts.push(c.start + d * 0.5);
     else ts.push(c.start + Math.min(1.1, Math.max(0.45, d * 0.45)));
   }
   ts.push(Math.min(dur - 0.5, 0.5));
@@ -134,10 +139,10 @@ async function main() {
     // only=none: base video + plan grade only; only=grade: + the grade lane (isolating colour differences)
     const onlyQ = qs.get('only');
     // a busy machine can take a while to seek and load: a frame captured before it is ready is not a parity result
-    const live = await pv.capture(t, { timeoutMs: 60000, ...(onlyQ ? { only: (c: Clip) => onlyQ === 'grade' && c.track === 'grade' } : {}) });
+    const live = await pv.capture(t, { timeoutMs: 60000, ...(onlyQ ? { only: (c: Clip) => onlyQ === 'grade' && rowKind(c.track) === 'grade' } : {}) });
     if (qs.has('png')) state.images[`live_f${String(frame).padStart(5, '0')}`] = live.toDataURL('image/png');
     const liveMs = performance.now() - t0;
-    const base = await pv.capture(t, { timeoutMs: 60000, only: (c: Clip) => c.track === 'grade' || c.track === 'camera' });
+    const base = await pv.capture(t, { timeoutMs: 60000, only: (c: Clip) => rowKind(c.track) === 'grade' || rowKind(c.track) === 'camera' });
     log(`${k + 1}/${times.length}  t=${t.toFixed(2)}  engine still`);
     const t1 = performance.now();
     // nostill=1: compare against the last still the server rendered for this time (debugging the live side);
@@ -204,6 +209,26 @@ async function main() {
       liveMs,
       stillMs,
     };
+    const probe = qs.get('probe');
+    if (probe) {
+      const mean = (px: Uint8ClampedArray, x: number, y: number) => {
+        const cx = Math.round(x * (W - 1));
+        const cy = Math.round(y * (H - 1));
+        const acc = [0, 0, 0];
+        let n = 0;
+        for (let yy = Math.max(0, cy - 2); yy <= Math.min(H - 1, cy + 2); yy++)
+          for (let xx = Math.max(0, cx - 2); xx <= Math.min(W - 1, cx + 2); xx++) {
+            const i = (yy * W + xx) * 4;
+            for (let k = 0; k < 3; k++) acc[k] += px[i + k];
+            n++;
+          }
+        return acc.map((v) => Math.round(v / n));
+      };
+      res.probes = probe.split(';').map((pt) => {
+        const [x, y] = pt.split(',').map(Number);
+        return { x, y, engine: mean(a, x, y), live: mean(b, x, y) };
+      });
+    }
     state.results.push(res);
     // engine | live | difference, side by side at 1/2 size
     const sb = document.createElement('canvas');

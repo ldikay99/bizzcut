@@ -463,8 +463,10 @@ export function Timeline() {
       const snap = snapMoveDelta(noSnap ? null : g.targets, s0, e0, dx / vp.st.pps, thr);
       const hit = hitAt(e.clientY);
       const fromKind = g.fromTrack ? kindOf(g.fromTrack) : null;
-      // over the top band of its own group: onto a new row of the clips' kind, on top of the group
-      const toNew = !!fromKind && !!hit && 'track' in hit && hit.edge && hit.group === TRACK_BY_ID[fromKind].group && TRACK_BY_ID[fromKind].multi;
+      // dragged up onto the top band of its own group: onto a new row of the clips' kind, on top of the group (a clip
+      // grabbed near its top edge and moved sideways stays on its row)
+      const toNew =
+        !!fromKind && dy < -3 && !!hit && 'track' in hit && hit.edge && hit.group === TRACK_BY_ID[fromKind].group && TRACK_BY_ID[fromKind].multi;
       const lane = hit && 'track' in hit ? hit.track : null;
       if (toNew && !g.newRow) g.newRow = nextRowId(g.origin, fromKind!);
       const targetTrack = toNew ? g.newRow : g.fromTrack && lane && lane !== g.fromTrack && canMoveToTrack(g.fromTrack, lane) ? lane : null;

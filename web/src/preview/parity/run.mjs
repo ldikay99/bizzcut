@@ -52,6 +52,7 @@ if (args.fxurl) q.set('fxurl', args.fxurl);
 if (args.stills) q.set('stills', args.stills);
 if (args.w) q.set('w', args.w);
 if (args.sync) q.set('sync', '1');
+if (args.probe) q.set('probe', args.probe);
 // --shot /?project=<id>: screenshot of any editor page after --wait seconds (headless rendering checks)
 const pageUrl = args.shot ? `${base}${args.shot}` : `${base}/src/preview/parity/index.html?${q}`;
 const flags = [
