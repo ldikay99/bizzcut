@@ -31,6 +31,8 @@ export interface Services {
   image(key: string, url: string, t?: number): Tex | null;
   /** the same still as a bitmap (rasters that embed it, e.g. reference cards); null until loaded */
   bitmap(key: string, url: string, t?: number): ImageBitmap | null;
+  /** the still `key` could not be read (missing file, bad time): it stays null, nothing to wait for */
+  imageFailed?(key: string): boolean;
   /** URL for a media path of the plan (absolute path or project file) */
   mediaUrl(path: string): string | null;
   cutUrl: string | null;

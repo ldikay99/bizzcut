@@ -51,7 +51,7 @@ def infer_params(fn):
 def _typed(key, d):
     p = {'key': key, 'label': key.replace('_', ' ').capitalize(), 'default': d}
     if key in COLOR_KEYS: p.update(type='color', alpha=True)
-    elif key == 'images': p.update(type='media', help='"@t" frames of this video, clip.mp4@t, or a folder (items separated by |)')
+    elif key == 'images': p.update(type='media', help='"@t" frames of this video, clip.mp4@t, image / video files or a folder (items separated by |)')
     elif key == 'words': p.update(type='words', help='JSON file of words in edit time')
     elif key in TIME_KEYS: p['type'] = 'time'
     elif key in MULTI_TIME: p.update(type='text', help='edit-time seconds separated by |')

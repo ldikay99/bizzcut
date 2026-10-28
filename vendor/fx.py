@@ -6,7 +6,7 @@ Many effects:  python fx.py --plan plan.json in.mp4 out.mp4
 Quick check:   python fx.py --plan plan.json in.mp4 check.png --still 4.5
 List them:     python fx.py --list
 """
-import argparse, json, math, os, random, subprocess, sys
+import argparse, json, math, os, random, re, subprocess, sys
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -1653,8 +1653,190 @@ def comment_sheet(c, e):
     place(c, sheet, W / 2 * 0.5 + c.fx * 0.5, cy, s * (0.85 + 0.15 * ease_back(c.lt / 0.3)), 1.2, al * clamp(c.lt / 0.1), behind=True)
 
 
+# ---------- people's comments: the `comments` param of comment-box and messages ----------
+AVATAR_COLOURS = [(233, 90, 140), (88, 101, 242), (16, 163, 127), (245, 158, 11), (14, 165, 233), (168, 85, 247), (239, 68, 68), (34, 197, 94)]
+COMMENT_KEYS = {'name': ('name', 'author', 'user', 'from'), 'handle': ('handle', 'username'), 'avatar': ('avatar', 'photo', 'pic'),
+                'text': ('text', 'comment', 'body', 'message'), 'image': ('image', 'screenshot', 'img')}
+
+
+def parse_comments(v):
+    """The `comments` param -> [{name, handle, avatar, text, image}] (every field a string, '' when missing).
+    Read: a JSON list of objects (what the editor writes; also accepts author/username/photo/comment/screenshot), or
+    plain lines separated by '|' or new lines, each 'text', 'Name::text' or 'Name::text::avatar'. avatar and image are
+    media items: an image file, a video file, '@t' (a frame of this video) or 'clip.mp4@t'. An item with an image is
+    shown as that picture (a screenshot of a real comment) inside the effect's card. Items with neither text nor
+    image are dropped."""
+    if v is None: return []
+    raw = list(v) if isinstance(v, (list, tuple)) else None
+    if raw is None:
+        s = str(v).strip()
+        if not s: return []
+        if s[0] in '[{':
+            try:
+                raw = json.loads(s); raw = raw if isinstance(raw, list) else [raw]
+            except ValueError: raw = None
+        if raw is None:
+            raw = []
+            for line in re.split(r'\r?\n|\|', s):
+                f = [x.strip() for x in line.split('::')]
+                if len(f) == 1: raw.append({'text': f[0]})
+                else: raw.append({'name': f[0], 'text': f[1], 'avatar': f[2] if len(f) > 2 else ''})
+    out = []
+    for r in raw:
+        if isinstance(r, str): r = {'text': r}
+        if not isinstance(r, dict): continue
+        low = {str(k).lower(): x for k, x in r.items()}
+        it = {}
+        for k, names in COMMENT_KEYS.items():
+            x = next((low[n] for n in names if low.get(n) not in (None, '')), '')
+            it[k] = str(x).strip()
+        if it['text'] or it['image']: out.append(it)
+    return out
+
+
+def initials(name):
+    """'Ana Ruiz' -> 'AR', '@juan' -> 'J' (avatar of someone without a photo)."""
+    parts = [p for p in re.split(r'\s+', str(name).strip().lstrip('@')) if p]
+    return ''.join(p[0] for p in parts[:2]).upper() or '?'
+
+
+def avatar_colour(it):
+    s = it['name'] or it['handle']; return AVATAR_COLOURS[sum(ord(ch) for ch in s) % len(AVATAR_COLOURS)]
+
+
+def comment_still(c, e, spec):
+    """A comment's picture (avatar or screenshot), read once per clip: PIL RGB, or None when it can't be read."""
+    k = ('still', spec)
+    if k not in e.state:
+        items = media_items(spec); e.state[k] = read_still(items[0][0], items[0][1], c.src) if items else None
+    return e.state[k]
+
+
+def avatar_img(c, e, it, size):
+    """Round avatar: the person's photo (centre square), else their initials on a colour picked from their name."""
+    size = max(1, int(size)); ph = comment_still(c, e, it['avatar']) if it['avatar'] else None
+    if ph is None:
+        im = Image.new('RGBA', (size, size), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        d.ellipse([0, 0, size - 1, size - 1], fill=avatar_colour(it) + (255,))
+        d.text((size / 2, size / 2), initials(it['name'] or it['handle']), font=font('uib', size * 0.42), fill=(255, 255, 255, 255), anchor='mm')
+        return im
+    w, h = ph.size; s = min(w, h); x0, y0 = (w - s) // 2, (h - s) // 2
+    im = ph.crop((x0, y0, x0 + s, y0 + s)).resize((size, size), Image.LANCZOS).convert('RGBA')
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).ellipse([0, 0, size - 1, size - 1], fill=255); im.putalpha(m)
+    return im
+
+
+def rounded_pic(ph, w, h, r):
+    """A picture resized to w x h with rounded corners (screenshots of comments)."""
+    w, h = max(1, int(w)), max(1, int(h))
+    im = ph.resize((w, h), Image.LANCZOS).convert('RGBA')
+    m = Image.new('L', im.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], int(r), fill=255); im.putalpha(m)
+    return im
+
+
+def fit_box(pw, ph, max_w, max_h):
+    """Size of a picture pw x ph fitted inside max_w x max_h (keeps its aspect)."""
+    s = min(max_w / max(1, pw), max_h / max(1, ph)); return pw * s, ph * s
+
+
+def wrap_text(f, s, max_w, max_lines=3):
+    """Greedy word wrap by the font's advance widths; when the text needs more lines, the last one ends in '...'."""
+    lines, cur = [], ''
+    for w in str(s).split():
+        t = f'{cur} {w}' if cur else w
+        if cur and f.getlength(t) > max_w: lines.append(cur); cur = w
+        else: cur = t
+    if cur: lines.append(cur)
+    if len(lines) > max_lines:
+        last = lines[max_lines - 1]
+        while last and f.getlength(last + '...') > max_w: last = last[:-1]
+        lines = lines[:max_lines - 1] + [last.rstrip() + '...']
+    return lines or ['']
+
+
+def fade_img(im, a):
+    """im with its alpha scaled by a (0-1), the way the comment sheet fades its rows."""
+    a8 = int(255 * clamp(a))
+    if a8 >= 255: return im
+    im = im.copy(); im.putalpha(im.split()[3].point(lambda v: v * a8 // 255)); return im
+
+
+def comp_at(dst, im, x, y):
+    """alpha_composite at (int(x), int(y)), also above / left of the edge (the part outside is cut off)."""
+    x, y = int(x), int(y)
+    if x >= dst.width or y >= dst.height or x + im.width <= 0 or y + im.height <= 0: return
+    if x < 0 or y < 0: im = im.crop((max(0, -x), max(0, -y), im.width, im.height)); x, y = max(0, x), max(0, y)
+    dst.alpha_composite(im, (x, y))
+
+
+def comment_row(c, e, it, u):
+    """One comment of the list sheet, drawn once: (image, height). Avatar, name (+ handle), the text on up to 4 lines;
+    a screenshot is the picture itself."""
+    sw = 740 * u
+    ph = comment_still(c, e, it['image']) if it['image'] else None
+    if ph is not None:
+        fw, fh = fit_box(ph.width, ph.height, sw - 52 * u, 300 * u)
+        row = Image.new('RGBA', (int(sw), int(fh + 22 * u)), (0, 0, 0, 0))
+        row.alpha_composite(rounded_pic(ph, fw, fh, 16 * u), (int(26 * u + (sw - 52 * u - fw) / 2), int(4 * u)))
+        return row, fh + 22 * u
+    f = font('uim', 22 * u); lines = wrap_text(f, it['text'], sw - 88 * u - 74 * u, 4)
+    rh = 74 * u + (len(lines) - 1) * 28 * u
+    row = Image.new('RGBA', (int(sw), int(rh)), (0, 0, 0, 0)); d = ImageDraw.Draw(row)
+    row.alpha_composite(avatar_img(c, e, it, 46 * u), (int(26 * u), 0))
+    name = it['name'] or it['handle']; fb = font('uib', 19 * u)
+    d.text((88 * u, 12 * u), name, font=fb, fill=(245, 245, 245, 255), anchor='lm')
+    if it['name'] and it['handle']:
+        d.text((88 * u + fb.getlength(name) + 8 * u, 12 * u), it['handle'], font=font('uim', 18 * u), fill=(160, 160, 166, 255), anchor='lm')
+    for i, ln in enumerate(lines):
+        d.text((88 * u, 40 * u + i * 28 * u), ln, font=f, fill=(245, 245, 245, 255), anchor='lm')
+    return row, rh
+
+
+def comment_list(c, e, items):
+    """comment-box with `comments`: a comments sheet above your head where people's comments pop in one after
+    another (avatar, name, text, then a heart); when the list is full it scrolls up. Screenshots of real comments
+    sit in the list as pictures."""
+    W, H = c.W, c.H; u = W / 1080; al = fade(c, e); lt = c.lt
+    handle = e.o.get('handle', 'yourhandle'); sw = 740 * u
+    rows = cached(e, 'rows', lambda: [comment_row(c, e, it, u) for it in items])
+    n = len(rows); gap = min(0.55, max(0.12, (e.d - 0.9) / max(1, n))); pops = [0.3 + k * gap for k in range(n)]
+    A = min(sum(h for _, h in rows), 520 * u, max(160 * u, H * 0.28 - 204 * u)); sh = 92 * u + A + 112 * u   # longer lists scroll
+    sheet = rrect(sw, sh, 30 * u, (38, 38, 40, 248)); d = ImageDraw.Draw(sheet)
+    white, grey = (245, 245, 245, 255), (160, 160, 166, 255)
+    d.rounded_rectangle([sw / 2 - 32 * u, 14 * u, sw / 2 + 32 * u, 20 * u], 3 * u, fill=(110, 110, 116, 255))
+    d.text((sw / 2, 50 * u), 'Comments', font=font('uib', 26 * u), fill=white, anchor='mm')
+    d.line([(0, 80 * u), (sw, 80 * u)], fill=(60, 60, 64, 255), width=max(1, int(2 * u)))
+    q = [ease_out((lt - p) / 0.3) if lt >= p else 0.0 for p in pops]
+    scroll = max(0.0, sum(qk * h for qk, (_, h) in zip(q, rows)) - A)
+    lay = Image.new('RGBA', (int(sw), max(1, int(A))), (0, 0, 0, 0)); y = -scroll
+    for k, (row, h) in enumerate(rows):
+        if q[k] > 0 and y + h > 0 and y < A:
+            ry = y + (1 - q[k]) * 16 * u; a = q[k] * 1.5
+            comp_at(lay, fade_img(row, a), 0, ry)
+            if not items[k]['image'] or comment_still(c, e, items[k]['image']) is None:   # text comments get a like
+                lk = ease_back((lt - pops[k] - 0.35) / 0.3)
+                hh = heart(22 * u * (1 + 0.15 * lk), (255, 48, 64)) if lk > 0 else heart(22 * u, (110, 110, 116))
+                comp_at(lay, fade_img(hh, a), sw - 40 * u - hh.width / 2, ry + 26 * u - hh.height / 2)
+        y += h
+    sheet.alpha_composite(lay, (0, int(92 * u)))
+    d.line([(26 * u, sh - 100 * u), (sw - 26 * u, sh - 100 * u)], fill=(60, 60, 64, 255), width=max(1, int(2 * u)))
+    iy = sh - 78 * u
+    sheet.alpha_composite(avatar_img(c, e, {'name': handle, 'handle': handle, 'avatar': ''}, 48 * u), (int(22 * u), int(iy)))
+    d.rounded_rectangle([82 * u, iy, sw - 22 * u, iy + 48 * u], 24 * u, fill=(54, 54, 58, 255))
+    d.text((104 * u, iy + 24 * u), f'Add a comment for {handle}', font=font('uim', 20 * u), fill=grey, anchor='lm')
+    d.text((sw - 44 * u, iy + 24 * u), 'Post', font=font('uib', 23 * u), fill=(70, 110, 160, 255), anchor='rm')
+    sheet = shadowed(sheet, 22, 10, 120)
+    bottom = c.fy - c.fw * 0.5; top = bottom - sheet.height
+    s = 1.0
+    if top < H * 0.02: s = max(0.5, (bottom - H * 0.02) / sheet.height)
+    cy = bottom - sheet.height * s / 2 + 3 * u * math.sin(lt * 3.2)
+    place(c, sheet, W / 2 * 0.5 + c.fx * 0.5, cy, s * (0.85 + 0.15 * ease_back(lt / 0.3)), 1.2, al * clamp(lt / 0.1), behind=True)
+
+
 @effect('comment-box', 'an Instagram comments sheet above your head types your word, posts it, gets a heart and your reply')
 def fx_comment_box(c, e):
+    items = parse_comments(e.o.get('comments'))
+    if items: return comment_list(c, e, items)
     (comment_bar if e.o.get('look') == 'bar' else comment_sheet)(c, e)
 
 
@@ -2149,8 +2331,30 @@ def fx_over_the_shoulder_zoom(c, e):
 
 def msg_bubble(c, y, title, body, a):
     """One creamy glass iMessage notification with a soft white halo, centred at height y."""
-    u = c.W / 2160; w, h = int(1880 * u), int(330 * u); x0 = (c.W - w) // 2; y0 = int(y - h / 2)
-    if a <= 0 or y0 + h < 0 or y0 > c.H: return
+    u = c.W / 2160; g = msg_glass(c, y, int(1880 * u), int(330 * u), a)
+    if not g: return
+    xs, ys, ww, hh, s = g
+    lay = Image.new('RGBA', (ww, hh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); v = s * u; al = int(255 * clamp(a * 2.5))
+    d.rounded_rectangle([1, 1, ww - 2, hh - 2], int(70 * v), outline=(255, 255, 255, int(170 * clamp(a * 2.5))), width=max(1, int(3 * v)))
+    lay.alpha_composite(msg_icon(v, al), (int(56 * v), int(70 * v)))
+    d.text((262 * v, 76 * v), title, font=font('uib', 72 * v), fill=(28, 28, 30, al)); d.text((262 * v, 170 * v), body, font=font('uim', 76 * v), fill=(44, 44, 46, al))
+    comp(c, lay, xs, ys)
+
+
+def msg_icon(v, al):
+    """The green Messages app icon of a notification."""
+    ic = np.linspace(0, 1, int(160 * v), dtype=np.float32)[:, None]
+    icon = np.dstack([110 - ic * 64, 232 - ic * 51, 120 - ic * 51, np.full_like(ic, 255)]).repeat(int(160 * v), 1).astype(np.uint8)
+    icon = Image.fromarray(icon, 'RGBA'); im_ = Image.new('L', icon.size, 0); ImageDraw.Draw(im_).rounded_rectangle([0, 0, icon.width - 1, icon.height - 1], int(40 * v), fill=al); icon.putalpha(im_)
+    ImageDraw.Draw(icon).ellipse([30 * v, 34 * v, 130 * v, 114 * v], fill=(255, 255, 255, al)); ImageDraw.Draw(icon).polygon([(44 * v, 102 * v), (36 * v, 130 * v), (72 * v, 110 * v)], fill=(255, 255, 255, al))
+    return icon
+
+
+def msg_glass(c, y, w, h, a):
+    """The creamy glass card of a notification (soft white halo + frosted frame from the picture behind), w x h at
+    full size, centred at height y and popping in with a (0-1). Returns the drawn rect (x, y, w, h, scale) or None."""
+    u = c.W / 2160; y0 = int(y - h / 2)
+    if a <= 0 or y0 + h < 0 or y0 > c.H: return None
     s = 0.82 + 0.18 * ease_back(a); ww, hh = int(w * s), int(h * s); xs, ys = (c.W - ww) // 2, int(y - hh / 2)
     halo = Image.new('RGBA', (ww + int(240 * u), hh + int(240 * u)), (0, 0, 0, 0)); p = int(120 * u)
     ImageDraw.Draw(halo).rounded_rectangle([p - 30 * u, p - 30 * u, p + ww + 30 * u, p + hh + 30 * u], int(100 * u), fill=(255, 250, 240, int(215 * clamp(a * 2))))
@@ -2158,7 +2362,7 @@ def msg_bubble(c, y, title, body, a):
     # the glass is written straight into the frame: where the clip's layer transform puts the bubble
     gx, gy, gw, gh = [int(round(v)) for v in xf_rect(c, xs, ys, ww, hh)]; gw, gh = max(1, gw), max(1, gh)
     gx0, gy0, gx1, gy1 = max(0, gx), max(0, gy), min(c.W, gx + gw), min(c.H, gy + gh)
-    if gx1 <= gx0 or gy1 <= gy0: return
+    if gx1 <= gx0 or gy1 <= gy0: return None
     reg = cv2.GaussianBlur(c.img[gy0:gy1, gx0:gx1], (0, 0), 20 * u)
     yy = np.linspace(0, 1, gy1 - gy0, dtype=np.float32)[:, None, None]
     reg = reg * (1 - 0.78) + np.float32([252, 246, 238]) / 255 * 0.78 + (1 - yy) * 0.08
@@ -2166,19 +2370,47 @@ def msg_bubble(c, y, title, body, a):
     if (gw, gh) != (ww, hh): mk = mk.resize((gw, gh), Image.BILINEAR)
     mk = np.asarray(mk, np.float32)[gy0 - gy:gy1 - gy, gx0 - gx:gx1 - gx, None] / 255 * clamp(a * 2.5)
     dst = c.img[gy0:gy1, gx0:gx1]; dst[:] = dst * (1 - mk) + np.clip(reg, 0, 1) * mk
-    lay = Image.new('RGBA', (ww, hh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); v = s * u; al = int(255 * clamp(a * 2.5))
+    return xs, ys, ww, hh, s
+
+
+def msg_layout(c, e, it, u):
+    """Size of one person's message at full scale: ('image', picture, (w, h)) for a screenshot, else
+    ('text', lines); and its card height."""
+    ph = comment_still(c, e, it['image']) if it['image'] else None
+    if ph is not None:
+        fw, fh = fit_box(ph.width, ph.height, 1800 * u, 1500 * u)
+        return ('image', ph, (fw, fh)), fh + 80 * u
+    lines = wrap_text(font('uim', 76 * u), it['text'], 1880 * u - 262 * u - 70 * u, 3)
+    return ('text', lines), (330 + 92 * (len(lines) - 1)) * u
+
+
+def msg_comment(c, e, y, it, lay, h, app, a):
+    """A person's message as a notification: their avatar (photo or initials), their name (and handle) as the title,
+    their words on up to 3 lines - or their screenshot inside the glass card."""
+    u = c.W / 2160; g = msg_glass(c, y, int(1880 * u), int(h), a)
+    if not g: return
+    xs, ys, ww, hh, s = g
+    im = Image.new('RGBA', (ww, hh), (0, 0, 0, 0)); d = ImageDraw.Draw(im); v = s * u; al = int(255 * clamp(a * 2.5))
+    if lay[0] == 'image':
+        fw, fh = lay[2]; pic = rounded_pic(lay[1], fw * s, fh * s, 40 * v)
+        im.alpha_composite(fade_img(pic, al / 255), (int((ww - pic.width) / 2), int((hh - pic.height) / 2)))
+    else:
+        if it['name'] or it['handle'] or it['avatar']: im.alpha_composite(fade_img(avatar_img(c, e, it, 160 * v), al / 255), (int(56 * v), int(70 * v)))
+        else: im.alpha_composite(msg_icon(v, al), (int(56 * v), int(70 * v)))
+        title = it['name'] or it['handle'] or app; ft = font('uib', 72 * v)
+        d.text((262 * v, 76 * v), title, font=ft, fill=(28, 28, 30, al))
+        if it['name'] and it['handle']:
+            d.text((262 * v + ft.getlength(title) + 24 * v, 76 * v + ft.getmetrics()[0]), it['handle'], font=font('uim', 60 * v), fill=(110, 110, 116, al), anchor='ls')
+        for i, ln in enumerate(lay[1]):
+            d.text((262 * v, (170 + 92 * i) * v), ln, font=font('uim', 76 * v), fill=(44, 44, 46, al))
     d.rounded_rectangle([1, 1, ww - 2, hh - 2], int(70 * v), outline=(255, 255, 255, int(170 * clamp(a * 2.5))), width=max(1, int(3 * v)))
-    ic = np.linspace(0, 1, int(160 * v), dtype=np.float32)[:, None]
-    icon = np.dstack([110 - ic * 64, 232 - ic * 51, 120 - ic * 51, np.full_like(ic, 255)]).repeat(int(160 * v), 1).astype(np.uint8)
-    icon = Image.fromarray(icon, 'RGBA'); im_ = Image.new('L', icon.size, 0); ImageDraw.Draw(im_).rounded_rectangle([0, 0, icon.width - 1, icon.height - 1], int(40 * v), fill=al); icon.putalpha(im_)
-    ImageDraw.Draw(icon).ellipse([30 * v, 34 * v, 130 * v, 114 * v], fill=(255, 255, 255, al)); ImageDraw.Draw(icon).polygon([(44 * v, 102 * v), (36 * v, 130 * v), (72 * v, 110 * v)], fill=(255, 255, 255, al))
-    lay.alpha_composite(icon, (int(56 * v), int(70 * v)))
-    d.text((262 * v, 76 * v), title, font=font('uib', 72 * v), fill=(28, 28, 30, al)); d.text((262 * v, 170 * v), body, font=font('uim', 76 * v), fill=(44, 44, 46, al))
-    comp(c, lay, xs, ys)
+    comp(c, im, xs, ys)
 
 
 @effect('messages', 'iMessage notifications pop in one after another, creamy glass with a soft glow, stacking up above the bottom of the frame')
 def fx_messages(c, e):
+    items = parse_comments(e.o.get('comments'))
+    if items: return messages_comments(c, e, items)
     msgs = (e.o.get('text') or 'how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS').split('|')
     title = e.o.get('title', 'Messages'); n = len(msgs); u = c.W / 2160
     gap = min(0.4, e.d * 0.75 / max(1, n)); pops = [0.13 + i * gap for i in range(n)]
@@ -2187,6 +2419,19 @@ def fx_messages(c, e):
         if c.lt < pops[k]: continue
         newer = sum(ease_out(clamp((c.lt - pops[j]) / 0.17)) for j in range(k + 1, n) if c.lt >= pops[j])
         msg_bubble(c, bottom - 165 * u - newer * 365 * u, title, msgs[k], clamp((c.lt - pops[k]) / 0.17) * out)
+
+
+def messages_comments(c, e, items):
+    """messages with `comments`: each person's message (or screenshot) pops in as its own notification and pushes the
+    older ones up, like the plain lines do."""
+    title = e.o.get('title', 'Messages'); n = len(items); u = c.W / 2160
+    lays = cached(e, 'msg_lays', lambda: [msg_layout(c, e, it, u) for it in items])
+    gap = min(0.4, e.d * 0.75 / max(1, n)); pops = [0.13 + i * gap for i in range(n)]
+    bottom = c.H * float(e.o.get('y', 0.61)); out = fade(c, e, 0.2)
+    for k in range(n):
+        if c.lt < pops[k]: continue
+        newer = sum(ease_out(clamp((c.lt - pops[j]) / 0.17)) * (lays[j][1] + 35 * u) for j in range(k + 1, n) if c.lt >= pops[j])
+        msg_comment(c, e, bottom - lays[k][1] / 2 - newer, items[k], lays[k][0], lays[k][1], title, clamp((c.lt - pops[k]) / 0.17) * out)
 
 
 def views_icon(px):
@@ -2328,6 +2573,37 @@ class Fx:
     def __init__(self, d, fps):
         self.name = d['fx']; self.start = float(d['start']); self.end = float(d['end']); self.d = max(0.05, self.end - self.start)
         self.o = {k: v for k, v in d.items() if k not in ('fx', 'start', 'end')}; self.state = {}; self.cards = []
+
+
+# ---------- media lists (`images` params, comment photos) ----------
+IMAGE_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
+VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.webm', '.mkv')
+
+
+def media_items(spec):
+    """A media list ('@3.2|clip.mp4@5|photo.png|folder') -> [(src, t)]: '@t' = ('', t) a frame of this video at edit
+    time t, 'clip.mp4@t' = (clip, t), anything else = (path, None) - an image, a video (its frame at 1 s) or a folder."""
+    out = []
+    for raw in str(spec or '').split('|'):
+        raw = raw.strip()
+        if not raw: continue
+        m = re.fullmatch(r'(.*)@(-?\d+(?:\.\d+)?)', raw)
+        out.append((m.group(1), float(m.group(2))) if m else (raw, None))
+    return out
+
+
+def read_still(src, t=None, own=None):
+    """One still (PIL RGB) of a media item: frame t of a video (src '' = `own`, this video), an image file, or the
+    frame at 1 s of a video file. None when it can't be read (missing file, bad time)."""
+    try:
+        if t is None and src.lower().endswith(IMAGE_EXT):
+            return Image.open(src).convert('RGB') if os.path.isfile(src) else None
+        path = src or own
+        if not path or not os.path.isfile(path): return None
+        cap = cv2.VideoCapture(path); cap.set(cv2.CAP_PROP_POS_MSEC, (1.0 if t is None else float(t)) * 1000); ok, fr = cap.read(); cap.release()
+        return Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)) if ok else None
+    except Exception:
+        return None
 
 
 def load_cards(folder, thumbs):

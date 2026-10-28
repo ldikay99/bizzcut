@@ -764,6 +764,7 @@ class Compositor implements Preview {
         const e = this.images.get(key);
         return e && typeof e === 'object' ? e.bmp : null;
       },
+      imageFailed: (key) => this.images.get(key) === 'error',
       mediaUrl: this.mediaUrl,
       cutUrl: this.inputs.cutUrl,
       matteMean: (fi, box) => this.matte?.mean(ci(fi), box, m.W, m.H) ?? null,

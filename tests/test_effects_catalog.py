@@ -19,7 +19,7 @@ from studio.templates import instantiate, list_templates  # noqa: E402
 F = fx()
 CATEGORIES = {'motion', 'text', 'cards', 'camera', 'grade', 'transition', 'social', 'data', 'captions', 'background'}
 LANES = {'camera', 'overlay', 'text', 'captions', 'transitions', 'grade', 'audio'}
-TYPES = {'int', 'float', 'text', 'color', 'enum', 'bool', 'time', 'media', 'words'}
+TYPES = {'int', 'float', 'text', 'color', 'enum', 'bool', 'time', 'media', 'words', 'comments'}
 RESERVED = {'id', 'fx', 'start', 'end', 'enabled', 'track'}      # plan keys that must never be effect params
 W, H = 432, 768                                                   # small 9:16 frame: fast, same code paths
 
@@ -37,7 +37,7 @@ def frame_ctx(seed=0):
 def default_clip(name, d):
     spec = SPECS[name]; clip = {'fx': name, 'start': 0.0, 'end': d}
     for p in spec['params']:
-        if p['default'] not in (None, '') and p['type'] not in ('media', 'words'): clip[p['key']] = p['default']
+        if p['default'] not in (None, '') and p['type'] not in ('media', 'words', 'comments'): clip[p['key']] = p['default']
     return clip
 
 
@@ -133,7 +133,7 @@ class PresetTest(unittest.TestCase):
                         self.assertIn(k, spec, f'unknown param {k}')
                         p = spec[k]
                         self.assertNotIn(k, RESERVED)
-                        if p['type'] in ('text', 'words', 'media', 'time'): self.assertIn((name, k), self.CONTENT_OK, f'{k}: presets never touch content')
+                        if p['type'] in ('text', 'words', 'media', 'time', 'comments'): self.assertIn((name, k), self.CONTENT_OK, f'{k}: presets never touch content')
                         if v is None: continue
                         if p['type'] == 'enum': self.assertIn(v, p['options'])
                         if p['type'] in ('int', 'float'):

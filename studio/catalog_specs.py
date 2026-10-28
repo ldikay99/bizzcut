@@ -3,7 +3,9 @@
 SPECS[name] = {name, label, category, track, desc, default_duration, params:[{key, type, default, min, max, step,
 options, label, help, multiline}]}. Ranges and enums are hand-set from how each effect reads its params; `default`
 is what the effect uses when the key is missing, so a clip with no params renders exactly the defaults listed here.
-param types: int | float | text | color | enum | bool | time | media | words.
+param types: int | float | text | color | enum | bool | time | media | words | comments.
+`media` params may also carry `slots` (how many pictures the effect shows: a number, or the key of its count param)
+and `slot_labels` (the key of a "|" lines param whose line i captions picture i), so editors can fill and label them.
 Every `color` param also carries `alpha: True`: it accepts alpha (#RRGGBBAA, #RGBA, rgba(), ...) and the engine draws it
 semi-transparent (formats in docs/CONTRACT.md, parser: vendor/fx.py parse_colour).
 """
@@ -46,7 +48,25 @@ def t(key, default='', label=None, help=None, multiline=None):
 
 def col(key, default, label=None, help=None): return p(key, 'color', default, label, help)
 def b(key, default, label=None, help=None): return p(key, 'bool', default, label, help)
-def media(key='images', help='"@t" frames of this video, clip.mp4@t, or a folder; items separated by |'): return p(key, 'media', '', 'Images', help)
+MEDIA_HELP = ('pictures, in order, separated by |: "@12.5" = the frame of this video at edit time 12.5 s, "clip.mp4@3" = the '
+              'frame of another clip at 3 s, an image file (photo / screenshot, absolute path, e.g. an uploaded project asset), '
+              'a video file (its frame at 1 s), or a folder (every image in it). Empty = frames picked from this video')
+
+
+def media(key='images', help=MEDIA_HELP, slots=None, slot_labels=None):
+    d = p(key, 'media', '', 'Images', help)
+    if slots is not None: d['slots'] = slots
+    if slot_labels: d['slot_labels'] = slot_labels
+    return d
+
+
+COMMENTS_HELP = ("people's comments / messages exactly as they were written, shown in order. A JSON list of objects "
+                 '{"name", "handle", "avatar", "text", "image"} (all optional; avatar = photo of the person: an image file or "@t" '
+                 'frame, else their initials; image = a screenshot of the real comment, shown as the card instead of drawn text), '
+                 'or simply lines separated by | : "text" or "Name::text" or "Name::text::avatar". Set = replaces the default animation')
+
+
+def comments(): return p('comments', 'comments', '', "People's comments", COMMENTS_HELP)
 def at(): return p('at', 'time', None, 'Cut at', 'edit time of the cut (default: the middle of the clip)')
 def lines(key='text', default='', label='Text', help='lines separated by |'): return p(key, 'text', default, label, help, multiline=True)
 def times(key, help): return p(key, 'text', '', key.capitalize(), help + ' (edit-time seconds separated by |)')
@@ -77,24 +97,24 @@ SLOW = e('ease', 'smooth', ['smooth', 'linear', 'inout'], 'Easing', 'smooth = st
 
 SPECS = {s['name']: s for s in [
     # ---------- base: cards & motion ----------
-    S('noise', 'The Noise', 'cards', 'overlay', 'reels pile up behind your head, one every quarter second', 3.0, [media(), f('size', 0.34, 0.15, 0.6, 'Card size', 'fraction of the frame width')]),
+    S('noise', 'The Noise', 'cards', 'overlay', 'reels pile up behind your head, one every quarter second', 3.0, [media(slots=10), f('size', 0.34, 0.15, 0.6, 'Card size', 'fraction of the frame width')]),
     S('lineup', 'The Lineup', 'cards', 'overlay', 'numbered tiles fan out in an arc above your head', 3.0, [lines('text', '|'.join(F.NAMES), 'Tiles')]),
     S('orbit', 'Orbit', 'cards', 'overlay', 'your reels circle your head: in front at the bottom, behind you at the top', 3.0,
-      [media(), i('count', 6, 1, 12, 'Cards'), f('size', 0.2, 0.1, 0.35, 'Card size'), f('speed', 1.9, 0, 5, 'Speed', 'radians per second')]),
+      [media(slots='count'), i('count', 6, 1, 12, 'Cards'), f('size', 0.2, 0.1, 0.35, 'Card size'), f('speed', 1.9, 0, 5, 'Speed', 'radians per second')]),
     S('carousel-spin', 'Carousel Spin', 'cards', 'overlay', 'your reels spin around you in a 3D carousel, then slow to a stop', 3.0,
-      [media(), i('count', 8, 3, 12, 'Cards'), f('size', 0.3, 0.15, 0.45, 'Card size'), f('turns', 1.1, 0.2, 4, 'Turns')]),
+      [media(slots='count'), i('count', 8, 3, 12, 'Cards'), f('size', 0.3, 0.15, 0.45, 'Card size'), f('turns', 1.1, 0.2, 4, 'Turns')]),
     S('phone-fan', 'Phone Fan', 'cards', 'overlay', 'your reels fan out like a hand of phones in front of you, under a two-line headline', 3.0,
-      [media(), lines('text', '22 effects.|zero editing apps.', 'Headline')]),
+      [media(slots=4), lines('text', '22 effects.|zero editing apps.', 'Headline')]),
     S('profile-wall', 'Profile Wall', 'cards', 'overlay', 'your profile grid fills the wall behind you while a counter ticks up', 3.0,
-      [media(), i('count', 197000, 0, 100000000, 'Count'), t('label', 'views', 'Swaps to'), t('name', 'yourhandle', 'Name'), t('sub', 'top reel', 'Subtitle')]),
+      [media(slots=8), i('count', 197000, 0, 100000000, 'Count'), t('label', 'views', 'Swaps to'), t('name', 'yourhandle', 'Name'), t('sub', 'top reel', 'Subtitle')]),
     S('place-in-grid', 'Place in Grid', 'cards', 'overlay', 'you shrink into the centre tile of your 3x3 profile grid while 8 reels pop in around you', 2.5,
-      [media(), lines('views', '2.4M|847K|1.2M|312K|3.4M|596K|268K|1.8M|3.1M', 'View counts')]),
+      [media(slots=8, slot_labels='views'), lines('views', '2.4M|847K|1.2M|312K|3.4M|596K|268K|1.8M|3.1M', 'View counts', 'one per tile (picture i), the 9th is yours')]),
     S('broll-split', 'B-roll Split', 'cards', 'overlay', 'split screen: b-roll on top with a price-tag sticker, you on the bottom', 3.0,
-      [media(), t('text', '4 hrs  →  4 min', 'Sticker'), i('pick', 0, 0, 20, 'Image #')]),
+      [media(slots=1), t('text', '4 hrs  →  4 min', 'Sticker'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)')]),
     S('check-pills', 'Check Pills', 'social', 'overlay', 'grid-paper room, your reels pinned behind you and blue pills that get clicked', 3.0,
-      [media(), lines('text', 'Hook|Captions|Cuts|B-roll', 'Pills'), t('handle', '@yourhandle', 'Board 1'), t('board', 'Reels  ·  22 effects', 'Board 2')]),
+      [media(slots=9), lines('text', 'Hook|Captions|Cuts|B-roll', 'Pills'), t('handle', '@yourhandle', 'Board 1'), t('board', 'Reels  ·  22 effects', 'Board 2')]),
     S('refs', 'References', 'cards', 'overlay', 'example cards pop into the empty space, or the video slides down under a panel of them', 2.5,
-      [media(), lines('labels', '', 'Labels'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
+      [media(slots=3, slot_labels='labels'), lines('labels', '', 'Labels', 'caption pill under each card: line i = picture i'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
        e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
@@ -104,7 +124,7 @@ SPECS = {s['name']: s for s in [
     S('crash-zoom', 'Crash Zoom', 'transition', 'transitions', 'a violent punch into the face before the cut, the next shot snaps in', 0.3, [at(), f('amount', 1.0, 0.3, 1.6, 'Zoom'), *AIM]),
     S('spin-zoom', 'Spin Zoom', 'transition', 'transitions', 'rotates and zooms through the cut with motion blur', 0.45, [at(), f('amount', 0.6, 0.2, 1.2, 'Zoom'), f('angle', 35, 5, 90, 'Rotation'), *AIM]),
     S('cutaway', 'B-roll Cutaway', 'cards', 'overlay', 'full-frame B-roll: a clip or image covers the shot while the voice keeps going', 2.0,
-      [media(), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
+      [media(slots=1), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('zoom', 1.06, 1, 1.4, 'Slow push'), f('fade', 0.15, 0, 1, 'Fade (s)'),
        e('fit', 'cover', ['cover', 'contain'], 'Fit'),
        e('move', 'push', ['push', 'pull', 'pan-left', 'pan-right', 'pan-up', 'pan-down', 'none'], 'Move', 'cover only: pans travel across the spare room of the zoom')]),
     # ---------- base: camera ----------
@@ -142,8 +162,9 @@ SPECS = {s['name']: s for s in [
              'Same shot, two edits::61K views|The tool that halved my editing time::40K views|Automate your inbox in 10 minutes::38K views|'
              'Protect your personal data on the internet::140K views', 'Headlines', 'title::views, separated by |'),
        i('count', 13, 1, 30, 'Cards'), f('gap', 0.09, 0.02, 0.4, 'Gap (s)'), t('total', '672K', 'Total'), t('label', 'views from 7 reels', 'Total label')]),
-    S('comment-box', 'Comment Box', 'social', 'overlay', 'a comments sheet above your head types your word, posts it, gets a heart and your reply', 3.5,
-      [t('text', 'EFFECTS', 'Comment'), e('look', '', ['', 'bar'], 'Look'), t('handle', 'yourhandle', 'Handle'), t('reply', 'Sent you the pack', 'Reply'), t('chip', '22 effects', 'Chip')]),
+    S('comment-box', 'Comment Box', 'social', 'overlay', 'a comments sheet above your head types your word, posts it, gets a heart and your reply; '
+      "with `comments` it shows people's real comments instead (avatar, name, text, or screenshots), popping in one after another and scrolling", 3.5,
+      [comments(), t('text', 'EFFECTS', 'Comment'), e('look', '', ['', 'bar'], 'Look'), t('handle', 'yourhandle', 'Handle', 'your account (reply author; "Add a comment for ..." in the comments list)'), t('reply', 'Sent you the pack', 'Reply'), t('chip', '22 effects', 'Chip')]),
     # ---------- base: social / data ----------
     S('the-bill', 'The Bill', 'social', 'overlay', 'prints every instruction like a ticket, into the wall above your head', 3.0,
       [lines('text', 'ORDER #0042|1x orbit|1x spotlight|1x lean-in|cut the dead air|TOTAL: 1 take', 'Lines')]),
@@ -169,8 +190,9 @@ SPECS = {s['name']: s for s in [
        col('color', '#34C759', 'On colour'), f('overlap', 0.08, -0.5, 1, 'Tuck behind head'), f('zoom', 1.12, 1, 1.5, 'Push-in')]),
     S('tier-list', 'Tier List', 'social', 'overlay', 'a tier list drops in front of you and your pick flies into S tier', 3.0,
       [t('title', 'best way to edit a reel?', 'Question'), t('item', 'Studio', 'Your pick'), lines('others', 'templates|timelines|apps|doing it by hand', 'Other tiers (B, C, D, F)')]),
-    S('messages', 'Messages', 'social', 'overlay', 'message notifications pop in one after another, creamy glass with a soft glow, stacking up', 3.0,
-      [lines('text', 'how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS', 'Messages'), t('title', 'Messages', 'App name'), f('y', 0.61, 0.2, 0.98, 'Bottom of stack')]),
+    S('messages', 'Messages', 'social', 'overlay', 'message notifications pop in one after another, creamy glass with a soft glow, stacking up; '
+      "with `comments` each notification is a real person's message (their avatar, name and words, or a screenshot of it)", 3.0,
+      [comments(), lines('text', 'how did you edit this??|wait, which app is this|send me the effects pls|EFFECTS', 'Messages', 'one notification per line (used when `comments` is empty)'), t('title', 'Messages', 'App name'), f('y', 0.61, 0.2, 0.98, 'Bottom of stack')]),
     S('liquid-glass-graph', 'Glass Graph', 'data', 'overlay', 'a liquid glass card floats under your chin while a graph climbs and the number counts up (look=bento: a dashboard)', 3.0,
       [e('look', '', ['', 'bento'], 'Look'), t('text', 'RETENTION', 'Label'), t('from', '0', 'From'), t('to', '59%', 'To'), col('color', '#34D36E', 'Colour'),
        t('donut', '29%::hook rate', 'Donut (bento)', 'value::label'), t('kpi', '672K::views · top 7 reels', 'KPI (bento)', 'value::label'), t('bars', '197|140|124|83|50::top reels · K views', 'Bars (bento)', 'values|...::label')]),
@@ -275,8 +297,8 @@ SPECS = {s['name']: s for s in [
        f('h', 0.14, 0.01, 1, 'Height', step=0.005), col('color', '#FFD60A', 'Colour'), f('dim', 0.62, 0, 1, 'Dim outside', step=0.05), f('zoom', 1.0, 1, 3, 'Zoom in', step=0.05),
        f('pad', 12, 0, 80, 'Padding (px at 1080)'), f('radius', 22, 0, 120, 'Corner radius (px at 1080)'), f('width', 6, 2, 24, 'Line width (px at 1080)'), t('text', '', 'Label')]),
     S('split-screen', 'Split Screen', 'cards', 'overlay', 'split screen: a reference (photo, frame or live clip) and you, top/bottom or side by side', 3.0,
-      [media(), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
-       f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #'),
+      [media(slots=1), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
+       f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)'),
        f('zoom', 1.15, 1, 2, 'Zoom on me', step=0.05), lines('labels', '', 'Labels', 'reference|me'), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
        col('bg', '#0C0C0E', 'Background')]),
     S('zoom-point', 'Zoom to Point', 'camera', 'camera', 'push in on a point (or your face), hold, and ease back out', 2.0,

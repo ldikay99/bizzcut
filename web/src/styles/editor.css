@@ -529,6 +529,326 @@
 .media-thumb.empty {
   background: var(--bg-4);
 }
+/* ---------- picture list of card effects (inspector/MediaList.tsx) ---------- */
+.ml {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: var(--radius);
+  outline: none;
+}
+.ml:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.ml-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+.ml-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  padding: 3px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: grab;
+  transition: box-shadow 0.12s, transform 0.12s;
+}
+.ml-slot.sel {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.ml-slot.drop {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  transform: scale(1.03);
+}
+.ml-pic {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 4px;
+  overflow: hidden;
+  aspect-ratio: 9 / 13;
+}
+.ml-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: var(--fg-3);
+}
+.ml-img-empty {
+  background: var(--bg-4);
+}
+.ml-n,
+.ml-kind {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  line-height: 13px;
+  background: rgba(10, 10, 12, 0.72);
+  color: var(--fg);
+  pointer-events: none;
+}
+.ml-n {
+  top: 3px;
+  left: 3px;
+  font-weight: 600;
+}
+.ml-kind {
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.ml-x {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(10, 10, 12, 0.72);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.ml-slot:hover .ml-x,
+.ml-slot.sel .ml-x,
+.ml-x:focus-visible {
+  opacity: 1;
+}
+.ml-label.input-small {
+  width: 100%;
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+.ml-add {
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 92px;
+  border: 1px dashed var(--line-2);
+  background: transparent;
+  box-shadow: none;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 10.5px;
+  text-align: center;
+  cursor: pointer;
+}
+.ml-add:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: var(--fg-3);
+  background: var(--bg-2);
+}
+.ml-add:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.ml-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+}
+.ml-scrub {
+  position: relative;
+  height: 40px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--bg-4);
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+.ml-scrub:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.ml-scrub-strip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.ml-scrub-strip img,
+.ml-scrub-strip span {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-right: 1px solid rgba(0, 0, 0, 0.35);
+}
+.ml-scrub-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.ml-actions {
+  align-items: center;
+}
+.ml-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+/* ---------- people's comments (inspector/CommentsEditor.tsx) ---------- */
+.cm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: var(--radius);
+  outline: none;
+}
+.cm:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.cm-item {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 6px 26px 6px 4px;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cm-item.drop {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.cm-grip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 14px;
+  flex: none;
+  padding-top: 3px;
+  color: var(--fg-3);
+  cursor: grab;
+}
+.cm-n {
+  font-size: 10px;
+}
+.cm-body {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.cm-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.cm-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.cm-who .input-small {
+  width: 100%;
+  min-width: 0;
+}
+.cm-text {
+  width: 100%;
+  resize: vertical;
+  min-height: 30px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.cm-av-wrap {
+  position: relative;
+  flex: none;
+}
+.cm-av {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  color: #fff;
+  font: 600 12px/1 var(--font);
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.cm-av:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cm-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cm-av-menu {
+  position: absolute;
+  z-index: 20;
+  top: 38px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 150px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--bg-3);
+  box-shadow: 0 0 0 1px var(--line-2), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.cm-av-menu .btn {
+  justify-content: flex-start;
+}
+.cm-shot {
+  align-items: center;
+}
+.cm-shot-img {
+  width: 96px;
+  max-height: 72px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: var(--bg-4);
+  flex: none;
+}
+.cm-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.cm-bulk textarea {
+  width: 100%;
+  resize: vertical;
+  font-size: 11.5px;
+}
+.cm-actions {
+  align-items: center;
+}
 .add-param summary {
   cursor: pointer;
   padding: 4px 0;
