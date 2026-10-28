@@ -1,0 +1,457 @@
+// vendor/fx.py card effects: orbit (reels circling your head), carousel-spin (a 3D carousel that slows to a stop),
+// lineup (numbered tiles in an arc). Cards are the clip's images, or 10 frames of the cut each with its own look
+// (fx.card / fx.vary) when it has none.
+import type { Fx } from '../anim';
+import type { RGB } from '../anim';
+import { clamp, easeBack, easeInout, easeOut, num, rgb } from '../anim';
+import { F } from '../fonts';
+import type { Frame, State } from '../frame';
+import { register } from '../frame';
+import type { Img } from '../raster';
+import type { RGBA } from '../raster';
+import { Img as RImg, alphaComposite, ellipse, line, polygon, roundedRect, rrect, shadowed, textImg } from '../raster';
+import { arrowPts } from './draw';
+import { PyRandom } from '../pyrandom';
+import { items } from './cards';
+
+const CREAM = [244, 233, 216] as const;
+const NAMES = ['The Noise', 'The Lineup', 'Locked On', 'Orbit', 'Lean-In', 'Backdrop Word', 'Spotlight', 'The Bill',
+  'Moody', 'Swipe', 'The To-Do', 'Comment Box', 'The Tap', 'Pause & Point', 'Uninstall', 'Reel Frame',
+  'Shortcut Rain', 'Reject Stamp', 'Countdown Flip', 'Rabbit Hole', 'Cover Star', 'Scribble'];
+
+const isImage = (p: string) => /\.(png|jpe?g|webp)$/i.test(p);
+const isVideo = (p: string) => /\.(mp4|mov|m4v|webm)$/i.test(p);
+const noImages = (v: unknown) => v === undefined || v === null || String(v).trim() === '';
+/** images the preview can fetch: none (frames of the cut), '@t' grabs, clips and image files (folders: engine only) */
+export const cardsDrawable = (o: Record<string, unknown>) => noImages(o.images) || items(o.images).every((it) => it.kind !== 'path' || isImage(it.path) || isVideo(it.path));
+
+/**
+ * The card sources of fx.load_cards / render._thumbs: the images param (resolve_refs grabs '@t' frames of the cut,
+ * ungraded; videos give their frame at 1 s), else 10 frames of the cut at (j + 0.5) / 10. Null until all loaded.
+ */
+function sources(C: Frame, e: Fx): ImageBitmap[] | null {
+  const out: ImageBitmap[] = [];
+  let missing = false;
+  if (noImages(e.o.images)) {
+    const url = C.S.cutUrl;
+    if (!url) return null;
+    const n = C.S.meta.n;
+    for (let j = 0; j < 10; j++) {
+      const idx = Math.trunc((n * (j + 0.5)) / 10);
+      const b = C.S.bitmap(`thumb:${idx}`, url, (idx + 0.5) / C.fps);
+      if (b) out.push(b);
+      else missing = true;
+    }
+  } else {
+    for (const it of items(e.o.images)) {
+      const url = it.kind === 'own' ? C.S.cutUrl : C.S.mediaUrl(it.kind === 'clip' ? it.src : it.path);
+      if (!url) continue;
+      const b = it.kind === 'path' ? C.S.bitmap(`still:${it.raw}`, url, isVideo(it.path) ? 1.0 : undefined) : C.S.bitmap(`still:${it.raw}`, url, it.t);
+      if (b) out.push(b);
+      else missing = true;
+    }
+  }
+  if (missing) {
+    C.S.pending('card images');
+    return null;
+  }
+  return out;
+}
+
+const KINDS = ['pop', 'bw', 'warm', 'cool', 'moody'] as const;
+
+/** fx.grade on a straight-alpha RGBA buffer (fx.vary gives each card one of these looks) */
+function gradePixels(p: Uint8ClampedArray, kind: (typeof KINDS)[number]) {
+  const cl = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+  for (let i = 0; i < p.length; i += 4) {
+    let r = p[i] / 255;
+    let g = p[i + 1] / 255;
+    let b = p[i + 2] / 255;
+    const l = r * 0.299 + g * 0.587 + b * 0.114;
+    if (kind === 'bw') r = g = b = cl((l - 0.5) * 1.25 + 0.5);
+    else if (kind === 'warm') [r, g, b] = [cl(r * 1.08 + 0.02), cl(g + 0.02), cl(b * 0.86 + 0.02)];
+    else if (kind === 'cool') [r, g, b] = [cl(r * 0.9), cl(g), cl(b * 1.1)];
+    else if (kind === 'pop') {
+      const f = (v: number) => cl((l + (v - l) * 1.35 - 0.5) * 1.12 + 0.5);
+      [r, g, b] = [f(r), f(g), f(b)];
+    } else {
+      const f = (v: number, sh: number, hi: number) => cl((cl(l + (v - l) * 0.6) ** 1.3 * 0.88 + (1 - l) * sh + l * hi - 0.42) * 1.12 + 0.42);
+      [r, g, b] = [f(r, -0.03, 0.05), f(g, 0.035, 0.015), f(b, 0.065, -0.04)];
+    }
+    p[i] = Math.trunc(r * 255);
+    p[i + 1] = Math.trunc(g * 255);
+    p[i + 2] = Math.trunc(b * 255);
+  }
+}
+
+/** fx.card: a 9:16 rounded card (cover-cropped), thin dark rim, soft shadow; look = fx.vary's grade */
+export function reelCard(src: ImageBitmap, w: number, look: number | null, radius = 0.07): Img {
+  w = Math.max(2, Math.trunc(w));
+  const h = Math.trunc((w * 16) / 9);
+  const sw = src.width;
+  const sh = src.height;
+  const s = Math.max(w / sw, h / sh);
+  const rw = Math.max(w, Math.trunc(sw * s));
+  const rh = Math.max(h, Math.trunc(sh * s));
+  const l = Math.trunc((rw - w) / 2);
+  const t = Math.trunc((rh - h) / 2);
+  const im = new RImg(w, h);
+  im.g.drawImage(src, (l * sw) / rw, (t * sh) / rh, (w * sw) / rw, (h * sh) / rh, 0, 0, w, h);
+  if (look !== null) {
+    const d = im.g.getImageData(0, 0, w, h);
+    gradePixels(d.data, KINDS[look % 5]);
+    im.g.putImageData(d, 0, 0);
+  }
+  const r = Math.trunc(w * radius);
+  im.g.globalCompositeOperation = 'destination-in';
+  roundedRect(im.g, [0, 0, w - 1, h - 1], r, [0, 0, 0, 255]);
+  im.g.globalCompositeOperation = 'source-over';
+  roundedRect(im.g, [0, 0, w - 1, h - 1], r, null, [0, 0, 0, 70], 2);
+  return shadowed(im, Math.max(6, Math.trunc(w / 16)), Math.trunc(w / 22), 150);
+}
+
+/** the clip's cards at width cw (cached per clip; built once every source has loaded) */
+function cardsOf(C: Frame, e: Fx, st: State, cw: number): Img[] | null {
+  const key = `cards:${cw}`;
+  const hit = st.get(key) as Img[] | undefined;
+  if (hit) return hit;
+  const src = sources(C, e);
+  if (!src || !src.length) return null;
+  const look = noImages(e.o.images);
+  const cards = src.map((b, i) => reelCard(b, cw, look ? i : null));
+  st.set(key, cards);
+  return cards;
+}
+
+// ---------- orbit ----------
+register({
+  name: 'orbit',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const K = Math.trunc(num(e, 'count', 6));
+    const cw = Math.trunc(C.W * num(e, 'size', 0.2));
+    const cards = cardsOf(C, e, st, cw);
+    if (!cards || K <= 0) return;
+    const intro = easeOut(C.lt / 0.4);
+    const out = clamp((e.d - C.lt) / 0.25);
+    const rx = C.W * 0.38 * intro;
+    const ry = Math.max(C.fw * 1.5, C.H * 0.1);
+    const oy = C.fy + C.fw * 0.9;
+    const speed = num(e, 'speed', 1.9);
+    const its: [number, number, number][] = [];
+    for (let i = 0; i < K; i++) {
+      const th = (i * 2 * Math.PI) / K + C.lt * speed;
+      its.push([Math.sin(th), th, i]);
+    }
+    its.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    for (const [depth, th, i] of its) {
+      C.place(cards[i % cards.length], C.fx + rx * Math.cos(th), oy + ry * Math.sin(th), (0.78 + (0.24 * (depth + 1)) / 2) * (0.5 + 0.5 * intro), -6 * Math.cos(th), out * clamp(C.lt / 0.15), depth < 0, depth >= 0);
+    }
+  },
+});
+
+// ---------- carousel-spin ----------
+const DIM = `
+uniform sampler2D u_src;
+uniform vec3 u_face;
+uniform float u_k;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  vec2 p = v_px - 0.5;
+  float d = pow((p.x - u_face.x) / (u_eng.x * 0.55), 2.0) + pow((p.y - (u_face.y + u_eng.y * 0.15)) / (u_eng.y * 0.5), 2.0);
+  float dim = 1.0 - u_k * 0.5 * clamp(d, 0.0, 1.0) - u_k * 0.12;
+  float m = matteAt(v_px);
+  o = vec4(s.rgb * (dim * (1.0 - m) + m), s.a);
+}`;
+
+register({
+  name: 'carousel-spin',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const cw = Math.trunc(C.W * num(e, 'size', 0.3));
+    const k = clamp(C.lt / 0.3) * clamp((e.d - C.lt) / 0.25);
+    if (k > 0) C.filter(C.gl.fx('carousel-dim', DIM), { u_face: [C.fx, C.fy, C.fw], u_k: k }, true);
+    const cards = cardsOf(C, e, st, cw);
+    if (!cards) return;
+    const n = cards.length;
+    const K = Math.trunc(num(e, 'count', Math.max(6, Math.min(12, n))));
+    if (K <= 0) return;
+    const p = clamp(C.lt / e.d);
+    const spin = num(e, 'turns', 1.1) * 2 * Math.PI * (1 - (1 - p) ** 2.4);
+    const intro = easeOut(C.lt / 0.45);
+    const out = clamp((e.d - C.lt) / 0.25);
+    const R = C.W * 0.56 * intro;
+    const ry = C.H * 0.07;
+    const cy = C.fy + C.fw * 1.8;
+    const its: [number, number, number][] = [];
+    for (let i = 0; i < K; i++) its.push([Math.cos((i * 2 * Math.PI) / K + spin), (i * 2 * Math.PI) / K + spin, i]);
+    its.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    for (const [depth, th, i] of its) {
+      const src = cards[(i * (n % 3 ? 3 : 2)) % n]; // spread similar covers apart
+      const sx = Math.max(0.06, Math.abs(Math.cos(th)) ** 0.6);
+      const s = (0.72 + (0.34 * (depth + 1)) / 2) * (0.5 + 0.5 * intro);
+      const w2 = Math.max(2, Math.trunc(src.w * s * sx));
+      const h2 = Math.max(2, Math.trunc(src.h * s));
+      const a = out * clamp(C.lt / 0.12) * (0.85 + 0.15 * depth);
+      if (a <= 0) continue;
+      const X = Math.round(C.fx + R * Math.sin(th) - w2 / 2);
+      const Y = Math.round(cy + ry * depth - h2 / 2);
+      // the far side is the darkened copy (rgb * 0.55)
+      const dk = depth < 0 ? 0.55 : 1;
+      C.quad(C.S.texOf(src), [w2, 0, X, 0, h2, Y], { alpha: a, mode: depth < 0 ? 1 : 2, color: [dk, dk, dk, 1] });
+    }
+  },
+});
+
+// ---------- lineup ----------
+function lineupTile(i: number, name: string, tw: number): Img {
+  const im = rrect(tw, Math.trunc(tw * 1.25), tw * 0.16, [24, 24, 28, 225], [255, 255, 255, 60], 2);
+  const nm = textImg(String(i + 1).padStart(2, '0'), tw * 0.42, 'serif', CREAM);
+  alphaComposite(im, nm, Math.trunc((tw - nm.w) / 2), Math.trunc(tw * 0.04));
+  const words = name.split(' ');
+  const half = Math.trunc(words.length / 2) || 1;
+  const lines = name.length > 10 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [name];
+  const f = F('ui', tw * 0.15);
+  lines.filter((l) => l).forEach((ln, j) => f.draw(im.g, tw / 2, tw * (0.78 + 0.19 * j), ln, 'rgba(255,255,255,0.9216)', 'mm'));
+  return shadowed(im, 8, 5, 90);
+}
+
+register({
+  name: 'lineup',
+  draw(C, e, st) {
+    const names = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : NAMES.join('|')).split('|');
+    const tw = Math.trunc(C.W * 0.105);
+    let tiles = st.get('tiles') as Img[] | undefined;
+    if (!tiles) st.set('tiles', (tiles = names.map((n, i) => lineupTile(i, n, tw))));
+    const n = tiles.length;
+    const outer = Math.ceil(n / 2 + 0.5);
+    const inner = n - outer;
+    const cx = (C.W / 2) * 0.6 + C.fx * 0.4;
+    const cy = C.fy + C.fw * 0.3;
+    const slots: [number, number, number][] = [];
+    for (const [cnt, R] of [[outer, C.W * 0.47], [inner, C.W * 0.33]] as [number, number][]) {
+      for (let k = 0; k < cnt; k++) {
+        const a = Math.PI * (0.94 - (0.88 * k) / Math.max(1, cnt - 1));
+        slots.push([cx + R * Math.cos(a), cy - R * Math.sin(a) * 1.05, ((a - Math.PI / 2) * 180 * 0.3) / Math.PI]);
+      }
+    }
+    const out = clamp((e.d - C.lt) / 0.2);
+    slots.slice(0, n).forEach(([x, y, r], i) => {
+      const t0 = 0.035 * i;
+      if (C.lt < t0) return;
+      const k = easeBack((C.lt - t0) / 0.3);
+      C.place(tiles![i], x, y + (1 - k) * 40, 0.5 + 0.5 * k, r, clamp((C.lt - t0) / 0.1) * out, true);
+    });
+  },
+});
+
+// ---------- phone-fan ----------
+/** fx.lines_fit: shrink by 6% steps until the widest line fits */
+function linesFit(lines: string[], maxW: number, kind: 'uib', start: number): number {
+  let size = start;
+  while (size > 10 && Math.max(...lines.map((l) => F(kind, size).getlength(l))) > maxW) size = Math.trunc(size * 0.94);
+  return size;
+}
+
+function phoneImg(card: Img, pw: number, ph: number): Img {
+  const im = rrect(pw, ph, pw * 0.16, [14, 14, 16, 255]);
+  // scr.crop of the centred (pw - 10) x (ph - 10) window, 6 px above centre
+  const x0 = Math.trunc((card.w - (pw - 10)) / 2);
+  const y0 = Math.trunc((card.h - (ph - 10)) / 2) - 6;
+  im.g.save();
+  im.g.beginPath();
+  im.g.rect(5, 5, pw - 10, ph - 10);
+  im.g.clip();
+  im.g.drawImage(card.c, 5 - x0, 5 - y0);
+  im.g.restore();
+  roundedRect(im.g, [pw * 0.36, ph * 0.025, pw * 0.64, ph * 0.045], pw * 0.03, [0, 0, 0, 255]);
+  return shadowed(im, 14, 8, 120);
+}
+
+register({
+  name: 'phone-fan',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const al = clamp((e.d - C.lt) / 0.2);
+    const lines = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '22 effects.|zero editing apps.').split('|');
+    let S = st.get('sz') as number | undefined;
+    if (S === undefined) st.set('sz', (S = linesFit(lines, W * 0.84, 'uib', Math.trunc(W * 0.08))));
+    let y = Math.max(H * 0.06, C.fy - C.fw * 1.3 - S * 1.3 * lines.length);
+    lines.forEach((ln, j) => {
+      const kj = clamp((C.lt - 0.05 - 0.1 * j) / 0.18);
+      const last = j === lines.length - 1;
+      let t = st.get(`t${j}`) as Img | undefined;
+      if (!t) st.set(`t${j}`, (t = textImg(ln, S!, 'uib', last ? [16, 16, 18] : [255, 255, 255], 0, [22, 22, 24], last ? 0 : 9)));
+      if (last) {
+        let box = st.get('box') as Img | undefined;
+        if (!box) st.set('box', (box = rrect(t.w - S! * 0.15, S! * 1.22, S! * 0.08, [255, 255, 255, 255])));
+        C.comp(box, W / 2 - (t.w - S! * 0.15) / 2, y, al * kj, false, true);
+      }
+      C.place(t, W / 2, y + S! * 0.6, 1, 0, al * kj, false, true);
+      y += S! * 1.3;
+    });
+    const pw = Math.trunc(W * 0.23);
+    const ph = Math.trunc(pw * 2.0);
+    let phones = st.get('ph') as Img[] | undefined;
+    if (!phones) {
+      const cards = cardsOf(C, e, st, pw - 10);
+      if (!cards) return;
+      st.set('ph', (phones = [0, 1, 2, 3].map((i) => phoneImg(cards[i % cards.length], pw, ph))));
+    }
+    const cx = (W / 2) * 0.5 + C.fx * 0.5;
+    const cy = Math.min(Math.max(C.fy + C.fw * 1.1 + ph / 2, H * 0.62), H - ph * 0.42);
+    [-1.5, -0.5, 0.5, 1.5].forEach((o, i) => {
+      const q = easeBack((C.lt - 0.2 - 0.06 * i) / 0.4);
+      C.place(phones![i], cx + o * W * 0.19 * q, cy + o * o * W * 0.025 * q, 0.9, -o * 11 * q, al * clamp((C.lt - 0.2) / 0.1), false, true);
+    });
+  },
+});
+
+// ---------- shortcut-rain ----------
+function keyCap(k: string, ks: number): Img {
+  const f = F('mono', ks * 0.36);
+  const w = Math.max(ks, Math.trunc(f.getlength(k) + ks * 0.5));
+  const im = rrect(w, ks, ks * 0.18, [190, 190, 198, 255]);
+  alphaComposite(im, rrect(w - 8, ks - 14, ks * 0.16, [246, 246, 248, 255]), 4, 3);
+  f.draw(im.g, w / 2, ks * 0.44, k, 'rgb(22,22,24)', 'mm');
+  return shadowed(im, 8, 6, 100);
+}
+
+register({
+  name: 'shortcut-rain',
+  draw(C, e, st) {
+    const keys = (e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : 'cmd|/|C|V|Z|esc|tab|shift|enter|opt').split('|');
+    const ks = Math.trunc(C.W * 0.1);
+    let caps = st.get('caps') as Img[] | undefined;
+    if (!caps) st.set('caps', (caps = keys.map((k) => keyCap(k, ks))));
+    let parts = st.get('p') as [number, number, number, number, number][] | undefined;
+    if (!parts) {
+      parts = [];
+      const n = Math.trunc(num(e, 'count', 26));
+      for (let i = 0; i < n; i++)
+        parts.push([new PyRandom(i).random(), new PyRandom(i + 99).random() * Math.max(0.1, e.d - 0.8), 0.45 + 0.4 * new PyRandom(i + 7).random(), new PyRandom(i + 3).uniform(-25, 25), new PyRandom(i + 5).uniform(-60, 60)]);
+      st.set('p', parts);
+    }
+    const a = clamp((e.d - C.lt) / 0.2);
+    parts.forEach(([x, t0, v, r0, w], i) => {
+      if (C.lt < t0) return;
+      const y = -ks + (C.lt - t0) * v * C.H;
+      C.place(caps![i % caps!.length], C.W * (0.04 + 0.92 * x), y, 0.75 + 0.35 * v, r0 + w * (C.lt - t0), a, true);
+    });
+  },
+});
+
+// ---------- broll-split ----------
+const pop = (C: Frame, t0: number, dur = 0.3) => (C.lt > t0 ? easeBack((C.lt - t0) / dur) : 0);
+
+function priceTag(s: string, W: number): Img {
+  const tag = textImg(s, W * 0.06, 'uib', [16, 16, 18]);
+  const tw = Math.trunc(tag.w + W * 0.11);
+  const th = Math.trunc(tag.h * 1.25);
+  const im = new RImg(tw, th);
+  const n = th * 0.5;
+  polygon(im.g, [[0, th / 2], [n, 0], [tw, 0], [tw, th], [n, th]], [255, 255, 255, 255]);
+  ellipse(im.g, [n * 0.55, th / 2 - n * 0.16, n * 0.87, th / 2 + n * 0.16], [200, 200, 205, 255]);
+  alphaComposite(im, tag, Math.trunc(n * 1.05), Math.trunc((th - tag.h) / 2));
+  return shadowed(im, 12, 6, 110);
+}
+
+register({
+  name: 'broll-split',
+  supports: cardsDrawable,
+  draw(C, e, st) {
+    const { W, H } = C;
+    const k = easeOut(C.lt / 0.3) * clamp((e.d - C.lt) / 0.2);
+    const al = clamp((e.d - C.lt) / 0.2);
+    C.shift((H * 0.72 - C.fy) * k);
+    const sh = Math.trunc(H * 0.5 * k);
+    if (sh > 2) {
+      let pic = st.get('pic') as Img | undefined;
+      if (!pic) {
+        const src = sources(C, e);
+        if (src && src.length) {
+          const b = src[Math.trunc(num(e, 'pick', 0)) % src.length];
+          pic = new RImg(b.width, b.height);
+          pic.g.drawImage(b, 0, 0);
+          st.set('pic', pic);
+        }
+      }
+      if (pic) {
+        const z = 1.0 + 0.06 * clamp(C.lt / e.d);
+        const tw = Math.trunc(W * z);
+        const th = Math.trunc(H * 0.5 * z);
+        const s = Math.max(tw / pic.w, th / pic.h);
+        const iw = Math.trunc(pic.w * s) + 1;
+        const ih = Math.trunc(pic.h * s) + 1;
+        const l = Math.trunc((iw - W) / 2);
+        const t = Math.trunc((ih - H * 0.5) * 0.35);
+        const half = Math.trunc(H * 0.5);
+        // the bottom `sh` rows of the half-frame crop slide in from the top
+        C.quad(C.S.texOf(pic), [W, 0, 0, 0, sh, 0], { UV: [W / iw, 0, l / iw, 0, sh / ih, (t + half - sh) / ih] });
+      }
+      const m = C.matte;
+      m.rect = [m.rect[0], Math.max(m.rect[1], sh), m.rect[2], m.rect[3]];
+      C.fill(0, Math.max(0, sh - 3), W, sh + 3, [255, 255, 255]);
+    }
+    let tag = st.get('tag') as Img | undefined;
+    if (!tag) st.set('tag', (tag = priceTag(e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '4 hrs  →  4 min', W)));
+    C.place(tag, W * 0.66, H * 0.39 * k, 0.5 + 0.5 * pop(C, 0.3), 8, al * clamp((C.lt - 0.3) / 0.08));
+  },
+});
+
+// ---------- scribble ----------
+type P = [number, number];
+const YELLOW: RGB = [255, 214, 10];
+
+/** fx.hand_path: the first frac of a polyline */
+function handPath(g: OffscreenCanvasRenderingContext2D, pts: P[], color: RGBA, width: number, frac: number) {
+  const n = Math.max(2, Math.trunc(pts.length * clamp(frac)));
+  if (frac > 0) line(g, pts.slice(0, n), color, width, 'curve');
+}
+
+function arrowHead(g: OffscreenCanvasRenderingContext2D, pts: P[], color: RGBA, width: number, size: number) {
+  const [xa, ya] = pts[pts.length - 4];
+  const [xb, yb] = pts[pts.length - 1];
+  const a = Math.atan2(yb - ya, xb - xa);
+  for (const s of [2.6, -2.6]) line(g, [[xb, yb], [xb + size * Math.cos(a + s), yb + size * Math.sin(a + s)]], color, width, null);
+}
+
+register({
+  name: 'scribble',
+  draw(C, e, st) {
+    const { W, H, fx, fy, fw } = C;
+    const c = rgb(e.o.color, YELLOW);
+    const col: RGBA = [c[0], c[1], c[2], 255];
+    const wd = Math.max(6, Math.trunc(W / 130));
+    // one full-frame layer reused every frame (the doodles follow the face)
+    let lay = st.get('lay') as Img | undefined;
+    if (!lay || lay.w !== W || lay.h !== H) st.set('lay', (lay = new RImg(W, H)));
+    const g = lay.g;
+    g.clearRect(0, 0, W, H);
+    lay.version++;
+    const rx = fw * 1.0;
+    const ry = fw * 1.3;
+    const ring: P[] = [];
+    for (let j = 0; j < 70; j++) {
+      const a = -1.9 + (2 * Math.PI * 1.08 * j) / 69;
+      ring.push([fx + rx * (1 + 0.04 * Math.sin(3 * a)) * Math.cos(a), fy + ry * (1 + 0.04 * Math.cos(2 * a)) * Math.sin(a)]);
+    }
+    handPath(g, ring, col, wd, easeInout(C.lt / 0.5));
+    const lx = clamp(fx + fw * 2.3, W * 0.2, W * 0.8);
+    const ly = Math.max(H * 0.08, fy - fw * 2.4);
+    const pts = arrowPts(lx - fw * 0.3, ly + fw * 0.5, fx + rx * 0.85, fy - ry * 0.75, -0.3);
+    const k2 = easeOut((C.lt - 0.45) / 0.35);
+    if (k2 > 0) handPath(g, pts, col, wd, k2);
+    if (k2 >= 0.99) arrowHead(g, pts, col, wd, W * 0.035);
+    const spots: P[] = [[fx - fw * 1.9, fy - fw * 1.2], [fx - fw * 1.5, fy + fw * 0.6], [fx + fw * 1.6, fy + fw * 0.3]];
+    spots.forEach(([sx, sy], j) => {
+      const ks = easeBack((C.lt - 0.8 - 0.1 * j) / 0.25) * fw * 0.28;
+      if (ks > 0) {
+        line(g, [[sx - ks, sy], [sx + ks, sy]], col, wd, null);
+        line(g, [[sx, sy - ks], [sx, sy + ks]], col, wd, null);
+      }
+    });
+    C.comp(lay, 0, 0, clamp((e.d - C.lt) / 0.2));
+  },
+});
