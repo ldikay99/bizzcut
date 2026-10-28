@@ -3,6 +3,7 @@ import type { Fx } from '../src/preview/anim';
 import type { Frame } from '../src/preview/frame';
 import { EFFECTS } from '../src/preview/frame';
 import { npRandom } from '../src/preview/fx/port_a';
+import { NpRandom } from '../src/preview/pyrandom';
 
 interface Call {
   prog: string;
@@ -97,5 +98,11 @@ describe('group A ports', () => {
 describe('numpy default_rng port', () => {
   it('matches np.random.default_rng(5).random(4)', () => {
     expect(Array.from(npRandom(5, 4))).toEqual([0.8050029237453802, 0.8079407897364937, 0.515325561042142, 0.2858013800881416]);
+  });
+  it('matches random() then uniform() draws of one generator', () => {
+    const r = new NpRandom(3117);
+    expect([r.random(), r.uniform(0, 1920), r.uniform(6, 70), r.uniform(6, 70), r.uniform(6, 70)]).toEqual([0.10570639314847408, 716.1863821800338, 52.32664400452018, 39.15010181664226, 33.17691798564155]);
+    const s = new NpRandom(3);
+    expect(Array.from({ length: 6 }, () => s.uniform(0.55, 1.6))).toEqual([0.6399316255008056, 0.7986510319259048, 1.3913381884667169, 1.1612701378675863, 0.6488350743524192, 1.0047832872482976]);
   });
 });

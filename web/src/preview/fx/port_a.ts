@@ -4,51 +4,16 @@ import type { Fx } from '../anim';
 import { clamp, easeInout, flag, num, rgb } from '../anim';
 import type { Frame, State } from '../frame';
 import { register } from '../frame';
-import { PyRandom } from '../pyrandom';
+import { NpRandom } from '../pyrandom';
 
 const ramp = (C: Frame, e: Fx, tIn: number, tOut: number) => clamp(C.lt / tIn) * (tOut ? clamp((e.d - C.lt) / tOut) : 1);
 const alphaOf = (c: readonly number[]) => (c.length === 4 ? c[3] : 255);
 
-// numpy.random.default_rng(seed).random(n): SeedSequence -> PCG64 (XSL-RR) -> 53-bit doubles, bit-exact
-const mul32 = (a: number, b: number) => Math.imul(a, b) >>> 0;
+// numpy.random.default_rng(seed).random(n), bit-exact (pyrandom.NpRandom)
 export function npRandom(seed: number, n: number): Float64Array {
-  let hc = 0x43b0d7e5;
-  const hashmix = (v: number) => {
-    v = (v ^ hc) >>> 0;
-    hc = mul32(hc, 0x931e8875);
-    v = mul32(v, hc);
-    return (v ^ (v >>> 16)) >>> 0;
-  };
-  const mix = (x: number, y: number) => {
-    const r = (mul32(0xca01f9dd, x) - mul32(0x4973f715, y)) >>> 0;
-    return (r ^ (r >>> 16)) >>> 0;
-  };
-  const pool = [0, 1, 2, 3].map((i) => hashmix(i === 0 ? seed >>> 0 : 0));
-  for (let s = 0; s < 4; s++) for (let d = 0; d < 4; d++) if (s !== d) pool[d] = mix(pool[d], hashmix(pool[s]));
-  let hb = 0x8b51f9dd;
-  const w: number[] = [];
-  for (let i = 0; i < 8; i++) {
-    let v = (pool[i % 4] ^ hb) >>> 0;
-    hb = mul32(hb, 0x58f38ded);
-    v = mul32(v, hb);
-    w.push((v ^ (v >>> 16)) >>> 0);
-  }
-  const u64 = (k: number) => (BigInt(w[2 * k + 1]) << 32n) | BigInt(w[2 * k]);
-  const M64 = (1n << 64n) - 1n;
-  const M128 = (1n << 128n) - 1n;
-  const MULT = 0x2360ed051fc65da44385df649fccf645n;
-  const inc = (((u64(2) << 64n) | u64(3)) << 1n | 1n) & M128;
-  let s = inc;
-  s = (s + ((u64(0) << 64n) | u64(1))) & M128;
-  s = (s * MULT + inc) & M128;
+  const r = new NpRandom(seed);
   const out = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    s = (s * MULT + inc) & M128;
-    const rot = BigInt(Number(s >> 122n));
-    const x = ((s >> 64n) ^ s) & M64;
-    const r = ((x >> rot) | (x << ((64n - rot) & 63n))) & M64;
-    out[i] = Number(r >> 11n) / 9007199254740992;
-  }
+  for (let i = 0; i < n; i++) out[i] = r.random();
   return out;
 }
 
@@ -125,13 +90,11 @@ void main() {
 
 register({
   name: 'glitch',
-  // numpy's generator is not reproduced: same slice counts, sizes and burst rate from a seeded Mersenne Twister
-  approx: true,
   draw(C, e) {
     const { W, H } = C;
     const u = W / 1080;
     const fi = C.i;
-    const rng = new PyRandom(fi * 31 + Math.trunc(num(e, 'seed', 0)));
+    const rng = new NpRandom(fi * 31 + Math.trunc(num(e, 'seed', 0)));
     let amt = num(e, 'amount', 0.7) * ramp(C, e, 0.04, 0.06);
     if (e.o.at !== undefined && e.o.at !== null && e.o.at !== '') {
       amt *= Math.exp(-(((C.lt - (num(e, 'at', 0) - e.start)) / Math.max(0.04, e.d * 0.22)) ** 2));
