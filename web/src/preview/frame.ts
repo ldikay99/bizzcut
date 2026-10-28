@@ -112,6 +112,8 @@ export class Frame {
   /** current composite; null while only camera moves happened (the base is drawn lazily through baseInv) */
   cur: Target | null = null;
   baseInv: Mat3 = I3;
+  /** border of the moves folded into baseInv (0 reflect, 1 replicate, 3 wrap) */
+  baseBorder: 0 | 1 | 3 = 0;
   matte: MatteState;
   /**
    * the current clip's layer transform (engine px -> engine px), applied to everything it composites: render.layer_xf
@@ -150,7 +152,7 @@ export class Frame {
     const gl = this.gl;
     const t = gl.target(this.rw, this.rh);
     gl.bindTarget(t);
-    gl.draw(gl.p.base, { u_src: this.native.tex, u_srcSize: [this.native.w, this.native.h], u_inv: this.baseInv, u_cubic: 1 });
+    gl.draw(gl.p.base, { u_src: this.native.tex, u_srcSize: [this.native.w, this.native.h], u_inv: this.baseInv, u_cubic: 1, u_bmode: this.baseBorder });
     this.cur = t;
     return t;
   }
@@ -304,12 +306,17 @@ export class Frame {
   /** affine move of the picture, the matte and the face: new = F(old); border 0 reflect, 1 replicate, 3 wrap */
   warp(Fwd: Mat3, border: 0 | 1 | 3 = 0) {
     const Inv = inv(Fwd);
-    if (!this.cur) this.baseInv = mul(this.baseInv, Inv);
-    else {
+    // moves fold into the base pass while they share its border (a wrapped whip after a reflected zoom cannot)
+    const plain = this.baseInv.every((v, k) => v === I3[k]);
+    if (!this.cur && (plain || border === this.baseBorder)) {
+      this.baseInv = mul(this.baseInv, Inv);
+      this.baseBorder = border;
+    } else {
+      const src = this.materialize();
       const gl = this.gl;
       const next = gl.target(this.rw, this.rh);
       gl.bindTarget(next);
-      gl.draw(gl.p.warp, { u_src: this.cur.tex, u_inv: Inv, u_border: border });
+      gl.draw(gl.p.warp, { u_src: src.tex, u_inv: Inv, u_border: border });
       this.swap(next);
     }
     this.moveMatte(Fwd);
