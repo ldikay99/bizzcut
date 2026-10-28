@@ -49,8 +49,9 @@ def txt(e, k, d=''):
 
 
 def col(e, k, d):
-    v = e.o.get(k)
-    return tuple(F.rgb(v, d)) if v not in (None, '') else tuple(d)
+    """Colour param -> an (r, g, b) F.Colour whose `.a` is its alpha (any format F.parse_colour accepts); else `d`."""
+    v = F.rgb(e.o.get(k), None)
+    return v if v is not None else tuple(d)
 
 
 def ease_bounce(x):
@@ -79,9 +80,10 @@ def word_img(s, size, kind, fill, stroke=0, stroke_fill=INK, shadow=0):
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     if shadow:
         sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).text((ox, oy + shadow * 0.45), s, font=f, fill=(0, 0, 0, 150), stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
+        sa = F.ink((0, 0, 0, max(F.alpha_of(fill), F.alpha_of(stroke_fill) if stroke else 0)), 150)   # see-through text: lighter shadow
+        ImageDraw.Draw(sh).text((ox, oy + shadow * 0.45), s, font=f, fill=sa, stroke_width=stroke, stroke_fill=sa)
         im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(shadow)))
-    ImageDraw.Draw(im).text((ox, oy), s, font=f, fill=tuple(fill) + (255,), stroke_width=stroke, stroke_fill=tuple(stroke_fill) + (255,))
+    F.draw_text(im, (ox, oy), s, f, fill, stroke, stroke_fill)
     return im, ox, oy
 
 
@@ -182,7 +184,7 @@ def fx_text(c, e):
             key = ('bg', li, int(pw), int(ph))
             if key not in e.state:
                 if len(e.state) > 300: [e.state.pop(k_) for k_ in [k_ for k_ in e.state if isinstance(k_, tuple) and k_[0] == 'bg']]
-                e.state[key] = F.rrect(pw, ph, r, bgc + (int(255 * bga),))
+                e.state[key] = F.rrect(pw, ph, r, F.ink(bgc, int(255 * bga)))        # box colour alpha x box opacity
             im = e.state[key]
             x = bx + lx - S * 0.275 + pw / 2 if anim in ('typewriter', 'reveal') else bx + lx + lw / 2
             if sx < 1: im = im.resize((max(1, int(im.width * sx)), im.height), Image.BILINEAR)
@@ -196,7 +198,7 @@ def fx_text(c, e):
         q = ease_out((lt - starts[j]) / 0.12) if j else 1.0
         x0, y0, x1, y1 = [p + (cc - p) * q for p, cc in zip(boxes[prev], boxes[j])]
         key = ('hb', int(x1 - x0), int(y1 - y0))
-        if key not in e.state: e.state[key] = F.rrect(x1 - x0, y1 - y0, S * 0.16, acc + (255,))
+        if key not in e.state: e.state[key] = F.rrect(x1 - x0, y1 - y0, S * 0.16, F.ink(acc))
         if lt >= starts[0] - 0.05:
             F.place(c, e.state[key], bx + (x0 + x1) / 2, by + (y0 + y1) / 2, 1, 0, ease_out((lt - starts[0] + 0.05) / 0.1) * q_out, behind, guard)
     for w in b.words:
@@ -263,7 +265,7 @@ def _text_block(c, e, b, anim, out, bx, by, q_out, behind, guard, acc):
             F.place(c, im, bx + lx - ox + im.width / 2, by + ly - oy + im.height / 2, 1, 0, al, behind, guard)
             caret = (bx + lx + f.getlength(line[:k]) + S * 0.06, by + ly)
         if caret and (int(lt * 2.4) % 2 == 0 or n < sum(len(l[3]) for l in b.lines)):
-            cw = max(3, int(S * 0.07)); im = F.rrect(cw, b.asc * 1.05, cw / 2, acc + (255,))
+            cw = max(3, int(S * 0.07)); im = F.rrect(cw, b.asc * 1.05, cw / 2, F.ink(acc))
             F.place(c, im, caret[0] + cw / 2, caret[1] + b.asc * 0.55, 1, 0, al, behind, guard)
         return
     if anim == 'slide':                                                 # each line rises out of its own mask
@@ -284,7 +286,7 @@ def _text_block(c, e, b, anim, out, bx, by, q_out, behind, guard, acc):
         if xr > 0: comp_np(c, arr[:, :xr], bx + x, by + y, 1.0, behind, guard)
         grow = clamp(lt / 0.12) * (1 if p < 0.999 else clamp(1 - (lt - 0.55) / 0.15))
         if grow > 0:
-            bh = int(b.h * 1.15 * grow) + 1; bar = np.zeros((bh, bar_w, 4), np.uint8); bar[..., :3] = acc; bar[..., 3] = 255
+            bh = int(b.h * 1.15 * grow) + 1; bar = np.zeros((bh, bar_w, 4), np.uint8); bar[..., :3] = acc; bar[..., 3] = F.alpha_of(acc)
             comp_np(c, bar, bx + x + xr - bar_w / 2, by + b.h / 2 - bh / 2, 1.0, behind, guard)
         return
     if anim == 'glitch':
@@ -359,7 +361,7 @@ def fx_lower_third(c, e):
         gap = rh * 0.55; bar_h = nh + gap + rh + 0.3 * nh; bw = max(4, int(9 * u)); x0 = mx if not right else W - mx - bw
         top = yc - bar_h / 2; gk = ease_out(lt / 0.28) * k_out
         if gk > 0:
-            bar = np.zeros((max(1, int(bar_h * gk)), bw, 4), np.uint8); bar[..., :3] = acc; bar[..., 3] = 255
+            bar = np.zeros((max(1, int(bar_h * gk)), bw, 4), np.uint8); bar[..., :3] = acc; bar[..., 3] = F.alpha_of(acc)
             comp_np(c, bar, x0, top + bar_h * (1 - gk) / 2, 1, False, True)
         tx = x0 + bw + 24 * u if not right else x0 - 24 * u
         for im, ox, oy, tw, y, t0, bb in ((ni, nox, noy, tw_n, top + 0.12 * nh, 0.16, bn), (ri, rox, roy, tw_r, top + 0.12 * nh + nh + gap, 0.28, br)):
@@ -375,7 +377,7 @@ def fx_lower_third(c, e):
             k = min(ease_out((lt - t0) / 0.38), k_out)
             if k <= 0: continue
             key = ('barbox', int(pw), int(ph), fill)
-            if key not in e.state: e.state[key] = np.asarray(F.rrect(pw, ph, 6 * u, fill + (255,)))
+            if key not in e.state: e.state[key] = np.asarray(F.rrect(pw, ph, 6 * u, F.ink(fill)))
             box = e.state[key]; wk = max(1, int(box.shape[1] * k)); x0 = mx if not right else W - mx - pw
             comp_np(c, box[:, :wk] if not right else box[:, box.shape[1] - wk:], x0 if not right else x0 + pw - wk, y, 1, False, True)
             if k > 0.55: put(im, ox, oy, x0 + (pw - tw) / 2, y + (ph - (bb[3] - bb[1])) / 2 - bb[1], clamp((k - 0.55) / 0.3))
@@ -385,7 +387,7 @@ def fx_lower_third(c, e):
         x0 = mx if not right else W - mx - pw; k = min(ease_out(lt / 0.4), k_out)
         if k <= 0: return
         g, gs, sp = frosted(c, e, x0, yc - ph / 2, pw, ph, 28 * u)
-        d = ImageDraw.Draw(g); d.rounded_rectangle([pad * 0.55, pad, pad * 0.55 + 6 * u, ph - pad], 3 * u, fill=acc + (255,))
+        with F.over(g, acc) as d: d.rounded_rectangle([pad * 0.55, pad, pad * 0.55 + 6 * u, ph - pad], 3 * u, fill=F.ink(acc))
         g.alpha_composite(ni, (int(pad + 16 * u - nox), int(pad - bn[1] - noy))); g.alpha_composite(ri, (int(pad + 16 * u - rox), int(pad + nh + gap - br[1] - roy)))
         sc_ = 0.94 + 0.06 * k; yy_ = yc + (1 - k) * 40 * u
         F.place(c, gs, x0 + pw / 2, yy_, sc_, 0, k, guard=True); F.place(c, g, x0 + pw / 2, yy_, sc_, 0, k, guard=True)
@@ -398,7 +400,7 @@ def fx_lower_third(c, e):
     if k2 > 0:
         pw, ph = tw_r + rh * 1.6, rh * 2.0; key = ('pill', int(pw), int(ph))
         if key not in e.state:
-            pl = F.rrect(pw, ph, ph / 2, acc + (255,)); pl.alpha_composite(ri, (int(rh * 0.8 - rox), int((ph - rh) / 2 - br[1] - roy))); e.state[key] = pl
+            pl = F.rrect(pw, ph, ph / 2, F.ink(acc)); pl.alpha_composite(ri, (int(rh * 0.8 - rox), int((ph - rh) / 2 - br[1] - roy))); e.state[key] = pl
         F.place(c, e.state[key], (mx if not right else W - mx - pw) + pw / 2, yc + ph * 0.85, 0.6 + 0.4 * k2, 0, clamp(k2 * 2), guard=True)
 
 
@@ -416,7 +418,7 @@ def fx_progress_bar(c, e):
     gap = int(8 * u) if segs > 1 else 0; x0, x1 = m, W - m; sw = (x1 - x0 - gap * (segs - 1)) / segs
     r = h / 2 if flag(e, 'rounded', True) else 0
     if 'trk' not in e.state:
-        e.state['trk'] = [np.asarray(F.rrect(sw, h, r, trk + (int(255 * ta),))) for _ in range(1)]
+        e.state['trk'] = [np.asarray(F.rrect(sw, h, r, F.ink(trk, int(255 * ta)))) for _ in range(1)]   # track colour alpha x track opacity
     tr = e.state['trk'][0]
     for s in range(segs):
         sx = x0 + s * (sw + gap); comp_np(c, tr, sx, y, al)
@@ -425,7 +427,7 @@ def fx_progress_bar(c, e):
             key = ('fill', fw)
             if key not in e.state:
                 if len(e.state) > 400: [e.state.pop(k_) for k_ in [k for k in e.state if isinstance(k, tuple) and k[0] == 'fill']]
-                e.state[key] = np.asarray(F.rrect(max(fw, int(min(fw, h))), h, min(r, fw / 2), acc + (255,)))
+                e.state[key] = np.asarray(F.rrect(max(fw, int(min(fw, h))), h, min(r, fw / 2), F.ink(acc)))
             comp_np(c, e.state[key], sx, y, al)
     if flag(e, 'knob', False) and p > 0:
         kr = int(h * 1.1); key = ('knob', kr)
@@ -508,16 +510,16 @@ class Doodle:
         for j, o in enumerate(self.ops):
             if o[0] == 'fill' and fa > 0:
                 pts = wobble(X(o[1]), S * 0.006 * jitter, seed + j)
-                df.polygon([(x + mis[0], y + mis[1]) for x, y in pts], fill=tuple(o[2]) + (255,))
+                with F.over(fills, o[2]) as dd: dd.polygon([(x + mis[0], y + mis[1]) for x, y in pts], fill=F.ink(o[2]))
             elif o[0] == 'stroke':
                 L = lens[si]; f = clamp((frac * tot - done) / L) if frac < 1 else 1.0; done += L; si += 1
                 if f <= 0: continue
                 amp = S * 0.008 * jitter * min(1.0, L / 0.35)                # short strokes wobble less (no zigzag dots)
                 pts = wobble(X(o[1]), amp, seed + 31 * j); w = o[2] * S
                 if o[4]: marker(dl, pts, w + o[4] * S, INKC + (255,), f, seed + j)
-                marker(dl, pts, w, tuple(o[3]) + (255,), f, seed + j + 1)
+                marker(dl, pts, w, F.ink(o[3]), f, seed + j + 1)          # see-through colour replaces the ink under it: the outline stays a rim
             elif o[0] == 'text' and fa > 0:
-                f = F.font(o[6], o[4] * S); df.text((pad + o[2] * k, pad + o[3] * k), o[1], font=f, fill=tuple(o[5]) + (255,), anchor='mm')
+                f = F.font(o[6], o[4] * S); df.text((pad + o[2] * k, pad + o[3] * k), o[1], font=f, fill=F.ink(o[5]), anchor='mm')
         if 0 < fa < 1:                                                    # colour fills in like a marker: an opaque wipe from the bottom up
             a = np.asarray(fills).copy(); top = C * (1 - fa) * 1.1 - C * 0.05
             a[..., 3] = (a[..., 3] * np.clip((np.arange(C, dtype=np.float32)[:, None] - top) / (C * 0.06), 0, 1)).astype(np.uint8)
@@ -542,7 +544,7 @@ def _sparkle_pts(cx, cy, r, t=0.16):
 
 def doodle(name, color=None, text=''):
     """The hand-drawn set. `color` tints the line doodles (arrow, circle, check...); illustrations keep their palette."""
-    P = PALETTE; acc = tuple(color) if color else None; D = Doodle()
+    P = PALETTE; acc = color if color else None; D = Doodle()          # an F.Colour keeps its alpha
     if name == 'check': D.stroke([(0.14, 0.55), (0.38, 0.8), (0.88, 0.18)], 0.11, acc or P['green'])
     elif name == 'cross': D.stroke([(0.18, 0.18), (0.82, 0.82)], 0.11, acc or P['red']).stroke([(0.82, 0.2), (0.2, 0.8)], 0.11, acc or P['red'])
     elif name == 'arrow':
@@ -622,12 +624,16 @@ _DOODLE_CACHE = {}
 
 def doodle_img(name, size, frac=1.0, color=None, text='', rim=None, seed=0):
     """A finished doodle (cached) or a frame of its draw-on; illustrations get a white die-cut rim, line doodles a soft shadow."""
-    rim = name not in LINE_DOODLES if rim is None else rim; key = (name, int(size), tuple(color or ()), text, rim, seed)
+    rim = name not in LINE_DOODLES if rim is None else rim; key = (name, int(size), F.ink(color) if color else (), text, rim, seed)
     if frac >= 1 and key in _DOODLE_CACHE: return _DOODLE_CACHE[key]
     im = doodle(name, color, text).render(size, frac, seed)
     if rim:
         a = np.asarray(im.split()[3]); rk = max(2, int(size * 0.035))
         dil = cv2.GaussianBlur(cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rk + 1, 2 * rk + 1))), (0, 0), 1.0)
+        if color and not F.opaque(color):                          # see-through colour: the white rim only goes around the outside
+            full = np.asarray(doodle(name, tuple(color[:3]), text).render(size, frac, seed).split()[3])
+            dil = cv2.GaussianBlur(cv2.dilate(full, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rk + 1, 2 * rk + 1))), (0, 0), 1.0)
+            dil = np.clip(dil.astype(np.int16) - full, 0, 255).astype(np.uint8)
         base = Image.new('RGBA', im.size, (255, 255, 255, 0)); base.putalpha(Image.fromarray(dil)); base.alpha_composite(im); im = base
     im = F.shadowed(im, max(2, int(size * 0.035)), max(1, int(size * 0.025)), 120 if rim else 150)
     if frac >= 1:
@@ -736,19 +742,19 @@ def fx_callout(c, e):
             strokes.append(('head', head))
     if style == 'clean':                                                # dark under-stroke (no per-frame blur) so the line reads anywhere
         for s in strokes:
-            if s and s[0] == 'head': d.polygon([(o(p)[0] + 2 * u, o(p)[1] + 3 * u) for p in s[1]], fill=(0, 0, 0, 90))
-            elif len(s) > 1: d.line([(o(p)[0] + 2 * u, o(p)[1] + 3 * u) for p in s], fill=(0, 0, 0, 90), width=lw + int(5 * u), joint='curve')
+            if s and s[0] == 'head': d.polygon([(o(p)[0] + 2 * u, o(p)[1] + 3 * u) for p in s[1]], fill=F.ink((0, 0, 0, F.alpha_of(acc)), 90))
+            elif len(s) > 1: d.line([(o(p)[0] + 2 * u, o(p)[1] + 3 * u) for p in s], fill=F.ink((0, 0, 0, F.alpha_of(acc)), 90), width=lw + int(5 * u), joint='curve')
     for j, s in enumerate(strokes):
         if style == 'marker':                                           # variable-width, wobbly marker line with round caps
             if s and s[0] == 'head':
                 tip, b1, b2 = s[1]
-                for bb in (b1, b2): marker(d, [o(bb), o(tip)], lw * 1.2, acc + (255,), seed=11 + j)
-            elif len(s) > 1: marker(d, wobble([o(p) for p in s], lw * 0.5, seed=3 + j), lw * 1.3, acc + (255,), seed=7 + j)
+                for bb in (b1, b2): marker(d, [o(bb), o(tip)], lw * 1.2, F.ink(acc), seed=11 + j)
+            elif len(s) > 1: marker(d, wobble([o(p) for p in s], lw * 0.5, seed=3 + j), lw * 1.3, F.ink(acc), seed=7 + j)
             continue
-        if s and s[0] == 'head': d.polygon([o(p) for p in s[1]], fill=acc + (255,))
+        if s and s[0] == 'head': d.polygon([o(p) for p in s[1]], fill=F.ink(acc))
         elif len(s) > 1:
-            d.line([o(p) for p in s], fill=acc + (255,), width=lw, joint='curve')
-            for p in (s[0], s[-1]): r_ = lw / 2; d.ellipse([o(p)[0] - r_, o(p)[1] - r_, o(p)[0] + r_, o(p)[1] + r_], fill=acc + (255,))
+            d.line([o(p) for p in s], fill=F.ink(acc), width=lw, joint='curve')
+            for p in (s[0], s[-1]): r_ = lw / 2; d.ellipse([o(p)[0] - r_, o(p)[1] - r_, o(p)[0] + r_, o(p)[1] + r_], fill=F.ink(acc))
     F.comp(c, lay, x0, y0, k_out)
     kl = ease_back((lt - 0.35) / 0.3)
     if label and kl > 0:
@@ -757,7 +763,7 @@ def fx_callout(c, e):
             if style == 'marker': e.state[key] = F.text_img(label, 84 * u, 'hand', acc, shadow=6)
             else:
                 t = word_img(label, 52 * u, 'uib', INK if sum(acc) > 450 else WHITE); ph = 88 * u
-                p = F.rrect(t[0].width + 28 * u, ph, ph / 2, acc + (255,)); p.alpha_composite(t[0], (int(14 * u), int((ph - t[0].height) / 2 + 2 * u)))
+                p = F.rrect(t[0].width + 28 * u, ph, ph / 2, F.ink(acc)); p.alpha_composite(t[0], (int(14 * u), int((ph - t[0].height) / 2 + 2 * u)))
                 e.state[key] = F.shadowed(p, int(10 * u), int(4 * u), 100)
         F.place(c, e.state[key], lx, ly, 0.6 + 0.4 * kl, -4 if style == 'marker' else 0, clamp(kl * 2) * k_out, guard=True)
 
@@ -801,7 +807,7 @@ def fx_highlight_box(c, e):
         p = ease_inout((lt - 0.05) / 0.45) * (1 if lt < e.d - 0.3 else clamp((e.d - lt) / 0.3)); xe = int(x0 + (x1 - x0) * p)
         ya, yb, xa = int(max(0, y0)), int(min(H, y1)), int(max(0, x0)); xe = min(W, xe)
         if xe > xa and yb > ya:
-            reg = img[ya:yb, xa:xe]; m_ = 1 - (1 - np.float32(acc) / 255) * 0.85; reg *= m_
+            reg = img[ya:yb, xa:xe]; m_ = 1 - (1 - np.float32(acc) / 255) * (0.85 if F.opaque(acc) else 0.85 * F.alpha_of(acc) / 255); reg *= m_   # alpha = ink strength
     if style in ('outline', 'spotlight') and k > 0:
         p = ease_inout((lt - (0.1 if style == 'spotlight' else 0)) / 0.5)
         if p > 0:
@@ -811,13 +817,13 @@ def fx_highlight_box(c, e):
                 m = int(20 * u); w_, h_ = int(x1 - x0) + 2 * m, int(y1 - y0) + 2 * m; lay = Image.new('RGBA', (w_, h_), (0, 0, 0, 0))
                 lw = max(3, int(num(e, 'width', 6) * u)); dd = ImageDraw.Draw(lay)
                 per = [(m + r, m), (w_ - m - r, m), (w_ - m, m + r), (w_ - m, h_ - m - r), (w_ - m - r, h_ - m), (m + r, h_ - m), (m, h_ - m - r), (m, m + r), (m + r, m)]
-                if p >= 1: dd.rounded_rectangle([m, m, w_ - m, h_ - m], r, outline=acc + (255,), width=lw)
+                if p >= 1: dd.rounded_rectangle([m, m, w_ - m, h_ - m], r, outline=F.ink(acc), width=lw)
                 else:
                     L = [math.dist(a_, b_) for a_, b_ in zip(per, per[1:])]; tot = sum(L) * p; pts = [per[0]]
                     for (a_, b_), l_ in zip(zip(per, per[1:]), L):
                         if tot <= 0: break
                         f = min(1, tot / max(l_, 1e-3)); pts.append((a_[0] + (b_[0] - a_[0]) * f, a_[1] + (b_[1] - a_[1]) * f)); tot -= l_
-                    dd.line(pts, fill=acc + (255,), width=lw, joint='curve')
+                    dd.line(pts, fill=F.ink(acc), width=lw, joint='curve')
                 glow = lay.filter(ImageFilter.GaussianBlur(8 * u)); glow.alpha_composite(lay); e.state[key] = (glow, m)
             ol, m = e.state[key]; F.comp(c, ol, x0 - m, y0 - m, k)
     lab = txt(e, 'text', '')
@@ -826,7 +832,7 @@ def fx_highlight_box(c, e):
         if kl > 0:
             if 'lab' not in e.state:
                 t = word_img(lab, 46 * u, 'uib', INK if sum(acc) > 450 else WHITE); ph = 78 * u
-                pl = F.rrect(t[0].width + 20 * u, ph, ph / 2, acc + (255,)); pl.alpha_composite(t[0], (int(10 * u), int((ph - t[0].height) / 2 + 2 * u)))
+                pl = F.rrect(t[0].width + 20 * u, ph, ph / 2, F.ink(acc)); pl.alpha_composite(t[0], (int(10 * u), int((ph - t[0].height) / 2 + 2 * u)))
                 e.state['lab'] = F.shadowed(pl, int(8 * u), int(3 * u), 100)
             lb = e.state['lab']; ly = y0 - lb.height * 0.45 if y0 > lb.height else y1 + lb.height * 0.45
             F.place(c, lb, min(W - lb.width / 2, max(lb.width / 2, x0 + lb.width / 2)), ly, 0.6 + 0.4 * kl, 0, clamp(kl * 2) * k)
@@ -886,7 +892,7 @@ def fx_counter(c, e):
         pad = size * 0.38; gap = size * 0.28 if label else 0; ph = (bN[3] - bN[1]) + 2 * pad * 0.8; pw = wN + gap + wL + 2 * pad
         base = ph / 2 + (bN[3] - bN[1]) / 2                             # shared baseline
         if 'pill' not in e.state:
-            pl = F.rrect(pw, ph, ph * 0.32, acc + (255,))
+            pl = F.rrect(pw, ph, ph * 0.32, F.ink(acc))
             if label:
                 lab_ = word_img(label, size * 0.42, 'uib', on); pl.alpha_composite(lab_[0], (int(pad + wN + gap - lab_[1]), int(base - fL.getbbox('H')[3] - lab_[2])))
             sp = int(14 * u); e.state['pill'] = (F.shadowed(pl, sp, int(6 * u), 110), sp * 2 + int(6 * u))
@@ -909,7 +915,7 @@ def _roll(c, e, final, a, b, p, kind, size, fill, acc, cx, cy, al, behind, label
     if key not in e.state:
         cw = int(max(f.getlength(str(d_)) for d_ in range(10)) + 2)
         strip = Image.new('RGBA', (cw, cellh * 11), (0, 0, 0, 0)); sd = ImageDraw.Draw(strip)
-        for j in range(11): sd.text((cw / 2, j * cellh + base), str(j % 10), font=f, fill=fill + (255,), anchor='ms')
+        for j in range(11): sd.text((cw / 2, j * cellh + base), str(j % 10), font=f, fill=F.ink(fill), anchor='ms')
         e.state[key] = (np.asarray(strip), cw)
     strip, cw = e.state[key]
     widths = [cw if ch.isdigit() else int(f.getlength(ch) + 2) for ch in final]; tw = sum(widths)
@@ -926,7 +932,7 @@ def _roll(c, e, final, a, b, p, kind, size, fill, acc, cx, cy, al, behind, label
         else:
             k2 = ('ch', ch, int(size))
             if k2 not in e.state:
-                im = Image.new('RGBA', (widths[i], cellh), (0, 0, 0, 0)); ImageDraw.Draw(im).text((widths[i] / 2, base), ch, font=f, fill=fill + (255,), anchor='ms')
+                im = Image.new('RGBA', (widths[i], cellh), (0, 0, 0, 0)); ImageDraw.Draw(im).text((widths[i] / 2, base), ch, font=f, fill=F.ink(fill), anchor='ms')
                 e.state[k2] = np.asarray(im)
             comp_np(c, e.state[k2], x, y, al, behind, not behind)
         x += widths[i]
@@ -1130,9 +1136,10 @@ def fx_light_leak(c, e):
 @effect('flare', 'an anamorphic lens flare streaks across the frame on the cut')
 def fx_flare(c, e):
     at = _at(e); W, H = c.W, c.H; amt = num(e, 'amount', 1.0)
-    k = math.exp(-((c.lt - at) / max(0.08, min(at, e.d - at) * 0.6)) ** 2) * amt
+    ccol = col(e, 'color', (120, 190, 255))
+    k = math.exp(-((c.lt - at) / max(0.08, min(at, e.d - at) * 0.6)) ** 2) * amt * (F.alpha_of(ccol) / 255)   # alpha = flare strength
     if k < 0.01: return
-    cc = np.float32(col(e, 'color', (120, 190, 255))) / 255; q = 6; w, h = W // q, H // q
+    cc = np.float32(ccol) / 255; q = 6; w, h = W // q, H // q
     prog = clamp(c.lt / max(e.d, 1e-3)); fx_ = (-0.15 + 1.3 * prog) * w; fy_ = num(e, 'y', 0.38) * h
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); dx, dy = xx - fx_, yy - fy_
     core = np.exp(-(dx * dx + dy * dy) / (2 * (w * 0.05) ** 2)) * 1.2
@@ -1191,8 +1198,10 @@ def fx_split_screen(c, e):
     dx0, dy0 = s_rect[0] * k, s_rect[1] * k; dw, dh = int(round(W + (sw_ - W) * k)), int(round(H + (sh_ - H) * k))
     crop = src[int(sy0):int(sy1), int(sx0):int(sx1)]
     if crop.size == 0: return
-    bgc = np.float32(col(e, 'bg', (12, 12, 14))) / 255
-    if k < 0.999 or media is None: img[:] = bgc                                      # panes cover the whole frame once they are in
+    bgcol = col(e, 'bg', (12, 12, 14)); bgc = np.float32(bgcol) / 255; ba = F.alpha_of(bgcol) / 255
+    if k < 0.999 or media is None:                                                   # panes cover the whole frame once they are in
+        if ba >= 1: img[:] = bgc
+        else: img *= np.float32(1 - ba); img += bgc * np.float32(ba)              # see-through background: the shot shows through
     pane = cv2.resize(crop, (dw, dh), interpolation=cv2.INTER_LINEAR); ix, iy = int(dx0), int(dy0)
     img[iy:iy + dh, ix:ix + dw] = pane[:H - iy, :W - ix]
     if msrc is not None:
@@ -1215,9 +1224,11 @@ def fx_split_screen(c, e):
             else: img[:, 0:mw - off] = mp[:, off:]
     dv = int(num(e, 'divider', 6) * u)
     if dv > 0:
-        dcol = np.float32(col(e, 'divider_color', (255, 255, 255))) / 255; edge = (mh if not me_first else sh_) if vert else (mw if not me_first else sw_)
-        if vert: img[max(0, edge - dv // 2):edge + dv // 2] = dcol
-        else: img[:, max(0, edge - dv // 2):edge + dv // 2] = dcol
+        dc_ = col(e, 'divider_color', (255, 255, 255)); dcol = np.float32(dc_) / 255; da = F.alpha_of(dc_) / 255
+        edge = (mh if not me_first else sh_) if vert else (mw if not me_first else sw_)
+        band = img[max(0, edge - dv // 2):edge + dv // 2] if vert else img[:, max(0, edge - dv // 2):edge + dv // 2]
+        if da >= 1: band[:] = dcol
+        else: band *= np.float32(1 - da); band += dcol * np.float32(da)
     labels = [s.strip() for s in txt(e, 'labels', '').split('|')] if e.o.get('labels') else []
     for j, lab in enumerate(labels[:2]):
         if not lab: continue

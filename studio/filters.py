@@ -67,6 +67,7 @@ def strength(c, e):
 
 
 def colour(v, default):
+    """Colour param -> RGB float32 0-1 (any format F.parse_colour accepts; its alpha is read with F.alpha)."""
     return np.float32(F.rgb(v, default) if v not in (None, '') else default) / 255
 
 
@@ -154,7 +155,10 @@ def saturate(x, sat=1.0, vibrance=0.0):
 def split_tone(x, shadows=(31, 111, 120), highlights=(240, 163, 94), balance=0.0, amount=0.35):
     l = np.clip(luma(x) + balance * 0.25, 0, 1)[..., None]
     ws, wh = (1 - l) ** 2, l ** 2
-    return np.clip(x + amount * 0.6 * (ws * chroma(np.float32(shadows) / 255) + wh * chroma(np.float32(highlights) / 255)), 0, 1)
+    cs, ch = chroma(np.float32(shadows) / 255), chroma(np.float32(highlights) / 255)
+    if not F.opaque(shadows): cs = cs * np.float32(F.alpha_of(shadows) / 255)          # a colour's alpha = how much it tints
+    if not F.opaque(highlights): ch = ch * np.float32(F.alpha_of(highlights) / 255)
+    return np.clip(x + amount * 0.6 * (ws * cs + wh * ch), 0, 1)
 
 
 def chrome(x, amount=0.3):
@@ -431,7 +435,7 @@ def fx_black_white(c, e):
     tc = e.o.get('tone', ''); ta = num(e, 'tone_amount', 0.35)
     def build():
         if not con and not tc: return Table.build(None, matrix=np.tile(np.float32(mix), (3, 1)))
-        return Table.build(lambda x: bw(x, mix, con, colour(tc, (0, 0, 0)) if tc else None, ta))
+        return Table.build(lambda x: bw(x, mix, con, colour(tc, (0, 0, 0)) if tc else None, ta * F.alpha(tc, 1.0) if tc else ta))   # alpha = toning strength
     run_colour(c, e, build)
 
 
@@ -503,6 +507,7 @@ def fx_vignette(c, e):
     k = strength(c, e); amt = num(e, 'amount', 0.35)
     col = F.rgb(e.o.get('color'), (0, 0, 0)) if e.o.get('color') else (0, 0, 0)
     if amt < 0: amt, col = -amt, (255, 255, 255)
+    if not F.opaque(col): amt *= F.alpha_of(col) / 255                          # see-through colour = a lighter vignette
     center = (0.5, 0.5)
     if str(e.o.get('center', 'frame')) == 'face' and getattr(c, 'fx', None) is not None:
         center = (round(c.fx / c.W * 40) / 40, round((c.fy + c.fw * 0.6) / c.H * 40) / 40)   # quantised: masks stay cached

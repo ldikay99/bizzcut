@@ -51,10 +51,153 @@ def ease_out(x): x = clamp(x); return 1 - (1 - x) ** 3
 def ease_inout(x): x = clamp(x); return 3 * x * x - 2 * x * x * x
 def ease_back(x): x = clamp(x); s = 1.7; x -= 1; return x * x * ((s + 1) * x + s) + 1
 def ramp(c, e, t_in=0.25, t_out=0.2): return clamp(c.lt / t_in) * clamp((e.d - c.lt) / t_out) if t_out else clamp(c.lt / t_in)
+# ---------- colours (every colour param may carry alpha) ----------
+# Accepted: '#RGB', '#RGBA', '#RRGGBB', '#RRGGBBAA' (the '#' is optional), 'rgb(r, g, b)', 'rgba(r, g, b, a)'
+# (also space separated, 'rgb(r g b / a)', channels may be 0-100%), lists/tuples of 3 or 4 numbers, and the names
+# 'white', 'black', 'transparent'. Channels are 0-255. Alpha: a number <= 1 is a fraction (0.5 = half), above 1 it
+# is 0-255 (128 = half), 'N%' is a percentage; hex alpha is always 00-FF. Missing alpha = opaque.
+# Anything that doesn't parse falls back to the caller's default, so a bad value never stops a render.
+NAMED_COLOURS = {'white': (255, 255, 255, 255), 'black': (0, 0, 0, 255), 'transparent': (0, 0, 0, 0)}
+
+
+class Colour(tuple):
+    """An (r, g, b) tuple that also carries its alpha 0-255 as `.a`. It behaves exactly like the plain 3-tuple (maths,
+    numpy, comparisons, `+ (255,)`), so old code keeps working; drawing helpers read `.a` through ink()/alpha_of()."""
+    def __new__(cls, r, g, b, a=255):
+        t = tuple.__new__(cls, (int(r), int(g), int(b))); t.a = int(a); return t
+
+    @property
+    def rgba(self): return (self[0], self[1], self[2], self.a)
+
+    def __reduce__(self): return (Colour, self.rgba)
+    def __repr__(self): return f'Colour{self.rgba}'
+
+
+def _chan(s, scale=255.0):
+    s = str(s).strip()
+    if s.endswith('%'): return float(s[:-1]) / 100 * scale
+    return float(s)
+
+
+def _alpha255(x):
+    """Alpha in any accepted form -> 0-255: <= 1 is a fraction, above 1 is 0-255, 'N%' is a percentage."""
+    if isinstance(x, str) and x.strip().endswith('%'): a = float(x.strip()[:-1]) / 100 * 255
+    else:
+        a = float(x); a = a * 255 if a <= 1 else a
+    return int(round(min(255.0, max(0.0, a))))
+
+
+def _c8(x): return int(min(255, max(0, x)))
+
+
+def parse_colour(v):
+    """Any accepted colour -> (r, g, b, a) ints 0-255, or None if it doesn't parse."""
+    try:
+        if isinstance(v, Colour): return v.rgba
+        if isinstance(v, (list, tuple)):
+            if len(v) not in (3, 4): return None
+            r, g, b = (_c8(int(float(x))) for x in v[:3])
+            return (r, g, b, _alpha255(v[3]) if len(v) == 4 else 255)
+        if v is None or isinstance(v, bool): return None
+        s = str(v).strip().lower()
+        if not s: return None
+        if s in NAMED_COLOURS: return NAMED_COLOURS[s]
+        if s.startswith(('rgb(', 'rgba(')) and s.endswith(')'):
+            body = s[s.index('(') + 1:-1].replace('/', ' / ').replace(',', ' ').split()
+            a = None
+            if '/' in body:
+                i = body.index('/'); a = body[i + 1:]; body = body[:i]
+                if len(a) != 1: return None
+                a = a[0]
+            elif len(body) == 4: a = body.pop()
+            if len(body) != 3: return None
+            r, g, b = (_c8(round(_chan(x))) for x in body)
+            return (r, g, b, 255 if a is None else _alpha255(a))
+        h = s[1:] if s.startswith('#') else s
+        if len(h) not in (3, 4, 6, 8) or any(ch not in '0123456789abcdef' for ch in h): return None
+        if len(h) in (3, 4): h = ''.join(ch * 2 for ch in h)
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+        return (r, g, b, int(h[6:8], 16) if len(h) == 8 else 255)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def rgba(v, default=None):
+    """Colour param -> (r, g, b, a) with a 0-255. Invalid or empty -> `default` (a 3-tuple default gets a = 255)."""
+    p = parse_colour(v)
+    if p is not None: return p
+    if isinstance(default, (list, tuple)) and len(default) in (3, 4): return parse_colour(default) or tuple(default)
+    return default
+
+
 def rgb(v, default):
-    if v is None: return default
-    if isinstance(v, (list, tuple)): return tuple(int(x) for x in v[:3])
-    v = str(v).lstrip('#'); return tuple(int(v[i:i + 2], 16) for i in (0, 2, 4))
+    """Colour param -> an (r, g, b) Colour (a 3-tuple whose `.a` keeps the alpha). Invalid or empty -> `default`."""
+    p = parse_colour(v)
+    return Colour(*p) if p is not None else default
+
+
+def alpha(v, default=1.0):
+    """The alpha of a colour param as 0..1 (1 = opaque; `default` when it doesn't parse)."""
+    p = parse_colour(v)
+    return p[3] / 255 if p is not None else default
+
+
+def alpha_of(col):
+    """Alpha 0-255 of a colour value already in the engine: Colour (.a), (r, g, b, a) or (r, g, b) = 255."""
+    if isinstance(col, Colour): return col.a
+    if isinstance(col, (list, tuple)) and len(col) == 4: return int(col[3])
+    return 255
+
+
+def opaque(*cols): return all(alpha_of(x) >= 255 for x in cols if x is not None)
+
+
+def ink(col, a=255):
+    """PIL fill for a colour: (r, g, b, alpha), the colour's own alpha times `a` (0-255). Opaque colours give exactly
+    tuple(col[:3]) + (a,), so drawing code that used `col + (a,)` renders the same as before."""
+    A = alpha_of(col)
+    return (int(col[0]), int(col[1]), int(col[2]), a if A >= 255 else (A * int(a) + 127) // 255)
+
+
+def with_alpha(im, a):
+    """Scale the alpha of an RGBA PIL image by a (0-255). a = 255 returns the image itself."""
+    if a >= 255: return im
+    im = im if im.mode == 'RGBA' else im.convert('RGBA'); out = im.copy()
+    out.putalpha(im.getchannel('A').point(lambda v: (v * int(a) + 127) // 255)); return out
+
+
+class over:
+    """Draw semi-transparent colours over what is already on `im` (PIL's ImageDraw replaces RGBA pixels instead of
+    blending them). Opaque inks draw straight onto `im`, exactly as before:
+        with over(card, col) as d: d.rounded_rectangle(box, r, fill=ink(col))"""
+    def __init__(self, im, *cols):
+        self.im = im; self.lay = None if opaque(*cols) else Image.new('RGBA', im.size, (0, 0, 0, 0))
+
+    def __enter__(self): return ImageDraw.Draw(self.lay if self.lay is not None else self.im)
+
+    def __exit__(self, *exc):
+        if self.lay is not None and exc[0] is None: self.im.alpha_composite(self.lay)
+        return False
+
+
+def draw_text(im, pos, s, f, fill, stroke=0, stroke_fill=None, **kw):
+    """Text onto an RGBA image. Opaque fill and stroke draw exactly as ImageDraw.text always did. Semi-transparent ones
+    are built from coverage masks (the fill over the outline ring only, so a see-through fill never shows the
+    outline colour inside the letters) and alpha-composited over what is already on `im`."""
+    sf = stroke_fill if stroke_fill is not None else INK
+    if opaque(fill, sf if stroke else None):
+        ImageDraw.Draw(im).text(pos, s, font=f, fill=ink(fill), stroke_width=stroke, stroke_fill=ink(sf), **kw); return im
+    fm = Image.new('L', im.size, 0); ImageDraw.Draw(fm).text(pos, s, font=f, fill=255, **kw)
+    F_ = np.asarray(fm, np.float32) / 255; af = F_ * (alpha_of(fill) / 255)
+    out = np.zeros(im.size[::-1] + (4,), np.float32); out[..., :3] = np.float32(fill[:3]); out[..., 3] = af
+    if stroke:
+        sm = Image.new('L', im.size, 0); ImageDraw.Draw(sm).text(pos, s, font=f, fill=255, stroke_width=stroke, stroke_fill=255, **kw)
+        ring = np.clip(np.asarray(sm, np.float32) / 255 - F_, 0, 1) * (alpha_of(sf) / 255)
+        a = af + ring * (1 - af)
+        rgb_ = (np.float32(fill[:3]) * af[..., None] + np.float32(sf[:3]) * (ring * (1 - af))[..., None]) / np.maximum(a, 1e-6)[..., None]
+        out[..., :3] = rgb_; out[..., 3] = a
+    lay = Image.fromarray(np.dstack([np.clip(out[..., :3] + 0.5, 0, 255), np.clip(out[..., 3:] * 255 + 0.5, 0, 255)]).astype(np.uint8), 'RGBA')
+    im.alpha_composite(lay); return im
 
 
 _fc = {}
@@ -76,16 +219,17 @@ def text_img(s, size, kind='bold', fill=(255, 255, 255), stroke=0, stroke_fill=I
     w, h = bb[2] - bb[0] + 2 * pad, bb[3] - bb[1] + 2 * pad
     pos = (pad - bb[0], pad - bb[1])
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    A = max(alpha_of(fill), alpha_of(stroke_fill) if stroke else 0)        # a see-through text casts a lighter shadow
     if shadow:
         sh = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).text((pos[0], pos[1] + shadow * 0.5), s, font=f, fill=(0, 0, 0, 160), stroke_width=stroke)
+        ImageDraw.Draw(sh).text((pos[0], pos[1] + shadow * 0.5), s, font=f, fill=ink((0, 0, 0, A), 160), stroke_width=stroke)
         im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(shadow)))
     if glow:
         g = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-        ImageDraw.Draw(g).text(pos, s, font=f, fill=tuple(glow[0]) + (255,), stroke_width=int(size * 0.04))
+        ImageDraw.Draw(g).text(pos, s, font=f, fill=ink(glow[0]), stroke_width=int(size * 0.04))
         g = g.filter(ImageFilter.GaussianBlur(glow[1]))
         im = Image.alpha_composite(Image.alpha_composite(im, g), g)
-    ImageDraw.Draw(im).text(pos, s, font=f, fill=tuple(fill) + (255,), stroke_width=stroke, stroke_fill=tuple(stroke_fill) + (255,))
+    draw_text(im, pos, s, f, fill, stroke, stroke_fill)
     return im
 
 
@@ -484,7 +628,7 @@ def fx_tap(c, e):
     y = clamp(float(e.o['y']) * c.H if 'y' in e.o else c.fy + c.fw * 1.6, bh + 30, c.H - bh - 30)
     on = c.lt >= at
     col = rgb(e.o.get('color'), (124, 92, 255)) if on else (0, 149, 246)
-    im = rrect(bw, bh, bh * 0.28, col + (255,)); d = ImageDraw.Draw(im)
+    im = rrect(bw, bh, bh * 0.28, ink(col)); d = ImageDraw.Draw(im)
     d.text((bw / 2, bh / 2), 'Following' if on else '+ Follow', font=font('ui', bh * 0.4), fill=(255, 255, 255, 255), anchor='mm')
     pop = ease_back(c.lt / 0.3)
     sq = 1.0
@@ -519,7 +663,7 @@ def fx_pause_point(c, e):
     img, m, c.fx, c.fy, c.fw = e.state['f']; c.img, c.m = img.copy(), m
     face_cam(c, 1 + 0.06 * ease_out(c.lt / e.d), 0.4)
     c.img = c.img * 0.92 + grade(c.img, 'bw') * 0.08
-    col = rgb(e.o.get('color'), YELLOW) + (255,)
+    colr = rgb(e.o.get('color'), YELLOW); col = ink(colr)                 # semi-transparent ink: the arrow is one even see-through line
     lay = Image.new('RGBA', (c.W, c.H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     d.rounded_rectangle([c.W * 0.05, c.H * 0.06, c.W * 0.05 + c.W * 0.1, c.H * 0.06 + c.W * 0.1], 16, fill=(0, 0, 0, 150))
     for bx in (0.075, 0.11): d.rectangle([c.W * bx, c.H * 0.06 + c.W * 0.025, c.W * (bx + 0.017), c.H * 0.06 + c.W * 0.075], fill=(255, 255, 255, 230))
@@ -529,7 +673,7 @@ def fx_pause_point(c, e):
     hand_path(d, pts, col, max(6, c.W // 140), k)
     if k >= 0.99: arrow_head(d, pts, col, max(6, c.W // 140), c.W * 0.04)
     comp(c, to_np(lay), 0, 0)
-    lab = text_img(e.o.get('text', 'look here'), c.W * 0.07, 'hand', col[:3], shadow=6)
+    lab = text_img(e.o.get('text', 'look here'), c.W * 0.07, 'hand', colr, shadow=6)
     place(c, lab, tx, ty - lab.height * 0.2, 0.7 + 0.3 * ease_back(c.lt / 0.3), -6, clamp(c.lt / 0.1), guard=True)
 
 
@@ -611,7 +755,7 @@ def fx_reject_stamp(c, e):
     def build():
         t = fit_text(word, c.W * 0.62, 'bold', 200, fill=col); pad = int(t.height * 0.12)
         im = Image.new('RGBA', (t.width + 4 * pad, t.height + 2 * pad), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-        d.rounded_rectangle([3, 3, im.width - 4, im.height - 4], 18, outline=col + (255,), width=max(6, pad // 2))
+        d.rounded_rectangle([3, 3, im.width - 4, im.height - 4], 18, outline=ink(col), width=max(6, pad // 2))
         im.alpha_composite(t, (2 * pad, pad))
         a = np.asarray(im.split()[3], np.float32) * np.clip(np.random.default_rng(3).uniform(0.55, 1.6, (im.height, im.width)), 0, 1)
         im.putalpha(Image.fromarray(a.astype(np.uint8)))
@@ -706,7 +850,7 @@ def fx_cover_star(c, e):
 
 @effect('scribble', 'marker doodles draw themselves around you')
 def fx_scribble(c, e):
-    col = rgb(e.o.get('color'), YELLOW) + (255,); wd = max(6, c.W // 130)
+    colr = rgb(e.o.get('color'), YELLOW); col = ink(colr); wd = max(6, c.W // 130)
     lay = Image.new('RGBA', (c.W, c.H), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     rx, ry = c.fw * 1.0, c.fw * 1.3
     angs = np.linspace(-1.9, -1.9 + 2 * math.pi * 1.08, 70)
@@ -724,7 +868,7 @@ def fx_scribble(c, e):
     al = clamp((e.d - c.lt) / 0.2)
     comp(c, to_np(lay), 0, 0, al)
     if c.lt > 0.7:
-        lab = text_img(e.o.get('text', 'me!'), c.W * 0.075, 'hand', col[:3], shadow=6)
+        lab = text_img(e.o.get('text', 'me!'), c.W * 0.075, 'hand', colr, shadow=6)
         place(c, lab, lx, ly - lab.height * 0.15, 0.7 + 0.3 * ease_back((c.lt - 0.7) / 0.3), 8, al)
 
 
@@ -873,7 +1017,7 @@ def fx_red_collage(c, e):
         if kk > 0: place(c, im, c.W * 0.05 + im.width / 2, y + im.height / 2, 1.4 - 0.4 * ease_out(kk), 0, kk * al, guard=True)
         y += size * 1.0
     tag = cached(e, 'tag', lambda: text_img(e.o.get('tag', 'REC  ·  RED COLLAGE'), c.W * 0.027, 'mono', red))
-    dot = Image.new('RGBA', (int(tag.height * 0.4),) * 2, (0, 0, 0, 0)); ImageDraw.Draw(dot).ellipse([0, 0, dot.width - 1, dot.width - 1], fill=red + (255,))
+    dot = Image.new('RGBA', (int(tag.height * 0.4),) * 2, (0, 0, 0, 0)); ImageDraw.Draw(dot).ellipse([0, 0, dot.width - 1, dot.width - 1], fill=ink(red))
     blink = 1.0 if int(c.lt * 2.5) % 2 == 0 else 0.35
     place(c, dot, c.W * 0.07, c.H * 0.93, alpha=al * k * blink, guard=True)
     place(c, tag, c.W * 0.07 + dot.width + tag.width / 2, c.H * 0.93, alpha=al * k, guard=True)
@@ -899,16 +1043,20 @@ def fx_split_headline(c, e):
             wl = f.getlength(core)
             if core == hl:
                 hk = ease_out((c.lt - 0.42) / 0.22); pad = S * 0.12
-                if hk > 0: d.rounded_rectangle([x - pad, y + S * 0.02, x - pad + (wl + 2 * pad) * hk, y + S * 1.1], S * 0.16, fill=col + (a,))
+                if hk > 0:
+                    with over(lay, col) as dd: dd.rounded_rectangle([x - pad, y + S * 0.02, x - pad + (wl + 2 * pad) * hk, y + S * 1.1], S * 0.16, fill=ink(col, a))
                 d.text((x, y), core, font=f, fill=((255, 255, 255, a) if hk > 0.55 else (20, 20, 22, a)))
             else: d.text((x, y), core, font=f, fill=(20, 20, 22, a))
             x += wl
-            if tail: d.text((x, y), tail, font=f, fill=col + (a,)); x += f.getlength(tail)
+            if tail:
+                if opaque(col): d.text((x, y), tail, font=f, fill=ink(col, a))
+                else: draw_text(lay, (x, y), tail, f, ink(col, a))
+                x += f.getlength(tail)
             x += f.getlength(' ') + (S * 0.12 if core == hl else 0)
-    d.rectangle([0, ch - max(5, W // 180), W, ch], fill=col + (255,))
+    with over(lay, col) as dd: dd.rectangle([0, ch - max(5, W // 180), W, ch], fill=ink(col))
     comp(c, lay, 0, top - ch)
     pt = text_img(e.o.get('pill', 'in seconds →'), W * 0.034, 'uib', (255, 255, 255))
-    pill = rrect(pt.width + W * 0.02, pt.height * 0.95, pt.height * 0.47, col + (255,)); pill.alpha_composite(pt, (int(W * 0.01), int(-pt.height * 0.025)))
+    pill = rrect(pt.width + W * 0.02, pt.height * 0.95, pt.height * 0.47, ink(col)); pill.alpha_composite(pt, (int(W * 0.01), int(-pt.height * 0.025)))
     place(c, shadowed(pill, 10, 4, 80), W * 0.93 - pill.width / 2, top + pill.height * 0.95, 0.6 + 0.4 * pop(c, 0.62), 0, clamp((c.lt - 0.62) / 0.1) * k, guard=True)
 
 
@@ -998,7 +1146,7 @@ def red_timeline(c, e):
     sl = (1 - ease_out(c.lt / 0.35)) * W * 0.08; tb = clamp(c.lt / 0.15) * al
     secs = 21 + int(c.lt * 3)
     rec = text_img(f"{e.o.get('tc', 'REC')} 00:{secs:02d}", W * 0.032, 'mono', red)
-    dot = Image.new('RGBA', (int(rec.height * 0.36),) * 2, (0, 0, 0, 0)); ImageDraw.Draw(dot).ellipse([0, 0, dot.width - 1, dot.width - 1], fill=red + (255,))
+    dot = Image.new('RGBA', (int(rec.height * 0.36),) * 2, (0, 0, 0, 0)); ImageDraw.Draw(dot).ellipse([0, 0, dot.width - 1, dot.width - 1], fill=ink(red))
     comp(c, dot, W * 0.065 - sl, H * 0.075 + (rec.height - dot.height) / 2, tb * (1.0 if int(c.lt * 2.5) % 2 == 0 else 0.35), guard=True)
     comp(c, rec, W * 0.065 + dot.width * 1.4 - sl, H * 0.075, tb, guard=True)
     ti = cached(e, 'ti', lambda: text_img(e.o.get('text', 'AUTO-EDIT'), W * 0.13, 'uib', (255, 255, 255), shadow=10))
@@ -1014,9 +1162,9 @@ def red_timeline(c, e):
     glow = Image.new('RGBA', (pw, phh), (0, 0, 0, 0)); gd = ImageDraw.Draw(glow)
     for r, a, b in clips:
         y0 = phh * (0.27 + 0.235 * r); x0, x1 = pw * a, pw * b; on = pw * a < ph_x
-        fill = red + (255,) if on else (120, 30, 28, 255)
-        d.rounded_rectangle([x0, y0, x1, y0 + phh * 0.17], phh * 0.04, fill=fill)
-        if on: gd.rounded_rectangle([x0, y0, x1, y0 + phh * 0.17], phh * 0.04, fill=red + (200,))
+        fill = ink(red) if on else (120, 30, 28, 255)
+        with over(lay, fill) as dd: dd.rounded_rectangle([x0, y0, x1, y0 + phh * 0.17], phh * 0.04, fill=fill)
+        if on: gd.rounded_rectangle([x0, y0, x1, y0 + phh * 0.17], phh * 0.04, fill=ink(red, 200))
     d.line([(ph_x, phh * 0.2), (ph_x, phh * 0.97)], fill=(255, 255, 255, 255), width=max(3, W // 300))
     gd.line([(ph_x, phh * 0.2), (ph_x, phh * 0.97)], fill=(255, 255, 255, 255), width=max(8, W // 100))
     lay = Image.alpha_composite(glow.filter(ImageFilter.GaussianBlur(W // 90)), lay)
@@ -1173,7 +1321,10 @@ def fx_dot_reveal(c, e):
     R = np.repeat(np.repeat(r, cell, 0), cell, 1)[:H, :W]
     DC = np.repeat(np.repeat(dc, cell, 0), cell, 1)[:H, :W]
     dm = np.clip(R - dist + 0.5, 0, 1)[..., None]
-    bgc = np.float32(rgb(e.o.get('bg'), (20, 20, 22))) / 255
+    bgr = rgb(e.o.get('bg'), (20, 20, 22)); bgc = np.float32(bgr) / 255
+    if not opaque(col, bgr):                                     # see-through dots / background: the shot shows through them
+        bgc = bgc * (alpha_of(bgr) / 255) + c.img * (1 - alpha_of(bgr) / 255)
+        dm = dm * (alpha_of(col) / 255 * (1 - q2) + q2)
     dots = bgc * (1 - dm) + DC * dm
     q = ease_inout((p - 0.6) / 0.4)
     c.img = dots * (1 - q) + c.img * q
@@ -1184,7 +1335,7 @@ def tracked(s, size, kind, fill, spacing, colors=None):
     f = font(kind, size); w = sum(f.getlength(ch) for ch in s) + spacing * max(0, len(s) - 1)
     bb = f.getbbox('Ag'); im = Image.new('RGBA', (int(w) + 8, int(bb[3] - bb[1] + size * 0.4)), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = 4
     for i, ch in enumerate(s):
-        d.text((x, -bb[1] + size * 0.2), ch, font=f, fill=(colors[i] if colors else fill) + (255,)); x += f.getlength(ch) + spacing
+        d.text((x, -bb[1] + size * 0.2), ch, font=f, fill=ink(colors[i] if colors else fill)); x += f.getlength(ch) + spacing
     return im
 
 
@@ -1519,13 +1670,13 @@ def fx_liquid_glass_graph(c, e):
     green = rgb(e.o.get('color'), (52, 211, 110))
     if len(pts) > 1:
         area = Image.new('RGBA', (gw, gh), (0, 0, 0, 0))
-        ImageDraw.Draw(area).polygon(pts + [(pts[-1][0], y0), (x0, y0)], fill=green + (55,)); lay.alpha_composite(area)
+        ImageDraw.Draw(area).polygon(pts + [(pts[-1][0], y0), (x0, y0)], fill=ink(green, 55)); lay.alpha_composite(area)
         glow = Image.new('RGBA', (gw, gh), (0, 0, 0, 0)); lw = max(4, int(gw * 0.011))
-        ImageDraw.Draw(glow).line(pts, fill=green + (255,), width=lw * 3, joint='curve')
+        ImageDraw.Draw(glow).line(pts, fill=ink(green), width=lw * 3, joint='curve')
         lay.alpha_composite(glow.filter(ImageFilter.GaussianBlur(lw * 2)))
-        ImageDraw.Draw(lay).line(pts, fill=green + (255,), width=lw, joint='curve')
+        with over(lay, green) as dd: dd.line(pts, fill=ink(green), width=lw, joint='curve')
         hx, hy = pts[-1]; r = lw * 1.9
-        ImageDraw.Draw(lay).ellipse([hx - r, hy - r, hx + r, hy + r], fill=(255, 255, 255, 255), outline=green + (255,), width=max(2, lw // 2))
+        with over(lay, green) as dd: dd.ellipse([hx - r, hy - r, hx + r, hy + r], fill=(255, 255, 255, 255), outline=ink(green), width=max(2, lw // 2))
     for j in range(1, 4):
         yy = y0 - (y0 - y1) * j / 3.4
         d.line([(x0, yy), (x1, yy)], fill=(255, 255, 255, 40), width=max(1, int(gw * 0.002)))
@@ -1573,14 +1724,14 @@ def match_page(c, e, j, wx, wy):
     kind = ['serif', 'mont', 'ui', 'serif', 'anton', 'monts'][j % 6]
     size = W * [0.085, 0.07, 0.072, 0.095, 0.08, 0.068][j % 6]; f = font(kind, size); lh = size * 1.22
     word = e.o.get('text', 'Studio'); red = rgb(e.o.get('color'), (214, 40, 40))
-    im = Image.new('RGB', (W, H), paper); d = ImageDraw.Draw(im); ink = (40, 38, 36)
+    im = Image.new('RGB', (W, H), paper); d = ImageDraw.Draw(im); inkc = (40, 38, 36)
     base = f.getbbox('Ag'); asc = -base[1]
     ww = f.getlength(word); bx0 = wx - ww / 2
     def run(x, y, direction):
         while (x < W + size if direction > 0 else x > -size * 6):
             w_ = rnd.choice(MATCH_TXT) + ' '
             if direction < 0: x -= f.getlength(w_)
-            d.text((x, y), w_, font=f, fill=ink)
+            d.text((x, y), w_, font=f, fill=inkc)
             if direction > 0: x += f.getlength(w_)
     off = rnd.uniform(0, size * 3)
     ys = wy - asc - lh * math.ceil((wy - asc) / lh + 1)
@@ -1600,7 +1751,7 @@ def match_page(c, e, j, wx, wy):
     a *= (1 - 0.18 * np.clip(dd * 1.4, 0, 1))
     pg = Image.fromarray((a * 255).astype(np.uint8)).convert('RGBA')
     bf = font(kind, size); bb = bf.getbbox(word); padx, pady = size * 0.22, size * 0.12
-    box = rrect(ww + 2 * padx, (bb[3] - bb[1]) + 2 * pady + size * 0.08, size * 0.08, red + (255,))
+    box = rrect(ww + 2 * padx, (bb[3] - bb[1]) + 2 * pady + size * 0.08, size * 0.08, ink(red))
     ImageDraw.Draw(box).text((padx, pady - bb[1]), word, font=bf, fill=(255, 255, 255, 255))
     pg.alpha_composite(box, (int(bx0 - padx), int(wy - asc + bb[1] - pady)))
     return np.asarray(pg.convert('RGB'), np.uint8)
@@ -1635,12 +1786,12 @@ def fx_apple_toggles(c, e):
     sh, pad = cached(e, 'base', base)
     ts = [float(x) for x in e.o['ticks'].split('|')] if e.o.get('ticks') else [0.45 + 0.34 * i for i in range(len(rows))]
     im = sh.copy(); d = ImageDraw.Draw(im)
-    off, on = np.float32((233, 233, 235)), np.float32(rgb(e.o.get('color'), (52, 199, 89)))
+    onc = rgb(e.o.get('color'), (52, 199, 89)); off, on, on_a = np.float32((233, 233, 235)), np.float32(onc), alpha_of(onc)
     for i in range(len(rows)):
         u = ease_out((c.lt - ts[i]) / 0.2) if i < len(ts) else 0.0
-        col = tuple(int(v) for v in off * (1 - u) + on * u) + (255,)
+        col = tuple(int(v) for v in off * (1 - u) + on * u) + (255 if on_a >= 255 else int(round(255 + (on_a - 255) * u)),)   # a see-through 'on' shows the card
         x0, y0 = pad + tx, pad + i * rh + (rh - th) / 2
-        d.rounded_rectangle([x0, y0, x0 + tw, y0 + th], th // 2, fill=col)
+        with over(im, col) as dd: dd.rounded_rectangle([x0, y0, x0 + tw, y0 + th], th // 2, fill=col)
         kr = th / 2 - W * 0.006; kx = x0 + th / 2 + (tw - th) * u; ky = y0 + th / 2
         d.ellipse([kx - kr, ky - kr + W * 0.002, kx + kr, ky + kr + W * 0.004], fill=(0, 0, 0, 40))
         d.ellipse([kx - kr, ky - kr, kx + kr, ky + kr], fill=(255, 255, 255, 255))
@@ -1656,7 +1807,7 @@ def fx_apple_toggles(c, e):
 def fx_led_sign(c, e):
     k = ramp(c, e, 0.2, 0.2)
     face_cam(c, 1 + (float(e.o.get('push', 1.08)) - 1) * ease_inout(c.lt / e.d), 0.42)
-    lines = e.o.get('text', 'STUDIO').upper().split('|'); col = np.float32(rgb(e.o.get('color'), (255, 146, 48))) / 255
+    lines = e.o.get('text', 'STUDIO').upper().split('|'); colr = rgb(e.o.get('color'), (255, 146, 48)); col = np.float32(colr) / 255
     def setup():
         mats = []
         for s in lines:
@@ -1689,7 +1840,7 @@ def fx_led_sign(c, e):
     c.img *= (bright * (1 - c.m) + c.m * (1 - 0.18 * k))[..., None]
     xa, xb = max(0, x0), min(c.W, x0 + pw); ya, yb = max(0, y0), min(c.H, y0 + ph)
     if xb > xa and yb > ya:
-        sub = pan[ya - y0:yb - y0, xa - x0:xb - x0] * k * (1 - c.m[ya:yb, xa:xb, None])
+        sub = pan[ya - y0:yb - y0, xa - x0:xb - x0] * (k * (alpha_of(colr) / 255)) * (1 - c.m[ya:yb, xa:xb, None])   # alpha = how bright the sign lights up
         c.img[ya:yb, xa:xb] = np.clip(c.img[ya:yb, xa:xb] + sub, 0, 1)
 
 
@@ -1723,7 +1874,8 @@ def gradient_text(s, size, kind, top, bot, glow=None):
     g = np.linspace(0, 1, h)[:, None, None]; col = np.float32(top) * (1 - g) + np.float32(bot) * g
     im = Image.fromarray(np.dstack([np.broadcast_to(col, (h, w, 3)).astype(np.uint8), np.asarray(m)]), 'RGBA')
     if glow:
-        gl = Image.new('RGBA', (w, h), tuple(glow[0]) + (0,)); gl.putalpha(m.filter(ImageFilter.GaussianBlur(glow[1])))
+        gl = Image.new('RGBA', (w, h), tuple(glow[0][:3]) + (0,)); gl.putalpha(m.filter(ImageFilter.GaussianBlur(glow[1])))
+        gl = with_alpha(gl, alpha_of(glow[0]))
         im = Image.alpha_composite(Image.alpha_composite(gl, gl), im)
     return im
 
@@ -1731,7 +1883,7 @@ def gradient_text(s, size, kind, top, bot, glow=None):
 def spotlight_sparkle(c, e):
     k = ramp(c, e, 0.25, 0.2); W, H = c.W, c.H
     face_cam(c, 1 + (float(e.o.get('push', 1.12)) - 1) * ease_inout(c.lt / e.d), 0.46)
-    gold = np.float32(rgb(e.o.get('color'), (255, 190, 128))) / 255
+    goldc = rgb(e.o.get('color'), (255, 190, 128)); gold = np.float32(goldc) / 255; ga = alpha_of(goldc) / 255   # alpha = strength of the gold light
     xx, yy = grid(c)
     d = ((xx - c.fx) / (W * 0.55)) ** 2 + ((yy - (c.fy + H * 0.15)) / (H * 0.5)) ** 2
     pool = np.clip(1 - d, 0, 1) ** 1.5
@@ -1742,12 +1894,12 @@ def spotlight_sparkle(c, e):
     rays = (0.5 + 0.5 * np.cos(16 * ang + c.lt * 0.9)) ** 5 * np.exp(-rad / (H * 0.42)) + 0.9 * np.exp(-(rad / (H * 0.2)) ** 2)
     rays = cv2.resize(rays.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
     halo = np.clip(cv2.GaussianBlur(c.m, (0, 0), W * 0.012) * 1.6 - c.m, 0, 1)
-    c.img += (rays * 0.32 + halo * 0.7)[..., None] * gold * k * (1 - c.m[..., None])
+    c.img += (rays * 0.32 + halo * 0.7)[..., None] * gold * (k * ga) * (1 - c.m[..., None])
     word = e.o.get('text', 'STUDIO')
     def wimg():
         size = int(H * 0.2)
         while size > 20 and font('didonei', size).getlength(word) > W * 0.86: size = int(size * 0.94)
-        im = gradient_text(word, size, 'didonei', (255, 255, 250), (255, 200, 130), glow=(tuple(int(v * 255) for v in gold), size * 0.06))
+        im = gradient_text(word, size, 'didonei', (255, 255, 250), (255, 200, 130), glow=(tuple(int(v * 255) for v in gold) + (alpha_of(goldc),), size * 0.06))
         im = shadowed(im, int(size * 0.05), 0, 200)
         return np.asarray(im, np.float32) / 255
     wa = cached(e, 'w', wimg); wh, ww = wa.shape[:2]
@@ -1774,22 +1926,22 @@ def cover_editorial(c, e):
     q = 4; bl = cv2.resize(np.clip(c.img[::q, ::q] - 0.62, 0, 1), (W, H), interpolation=cv2.INTER_LINEAR)
     bloom = cv2.GaussianBlur(bl, (0, 0), W * 0.012)
     c.img = c.img * (1 - k) + np.clip(soft + bloom * 0.55, 0, 1) * k
-    ink, rose = rgb(e.o.get('color'), (26, 20, 22)), rgb(e.o.get('accent'), (168, 70, 94))
+    inkc, rose = rgb(e.o.get('color'), (26, 20, 22)), rgb(e.o.get('accent'), (168, 70, 94))
     cream = (252, 244, 236)
     title = e.o.get('text', 'EFFECTS').upper()
     def mast():
         size = int(H * 0.16)
         while size > 20 and font('didoneb', size).getlength(title) + size * 0.04 * len(title) > W * 0.92: size = int(size * 0.95)
-        return tracked(title, size, 'didoneb', ink, size * 0.04)
+        return tracked(title, size, 'didoneb', inkc, size * 0.04)
     m = cached(e, 'm', mast)
     s = 1.05 - 0.05 * ease_out(c.lt / 0.5)
     place(c, m, W / 2, H * 0.085 + m.height / 2, s, 0, al * k, behind=True)
-    iss = cached(e, 'i', lambda: tracked(e.o.get('issue', 'THE ONE-CLIP ISSUE  ·  NO. 42  ·  OCTOBER 2026'), int(W * 0.022), 'ui', ink, W * 0.006))
+    iss = cached(e, 'i', lambda: tracked(e.o.get('issue', 'THE ONE-CLIP ISSUE  ·  NO. 42  ·  OCTOBER 2026'), int(W * 0.022), 'ui', inkc, W * 0.006))
     place(c, iss, W / 2, H * 0.075, alpha=al * k, behind=True)
-    rule = cached(e, 'r', lambda: rrect(W * 0.86, max(3, W // 600), 1, ink + (255,)))
+    rule = cached(e, 'r', lambda: rrect(W * 0.86, max(3, W // 600), 1, ink(inkc)))
     place(c, rule, W / 2, H * 0.087 + m.height, alpha=al * k * 0.8, behind=True)
     lines = e.o.get('lines', 'One clip,|42 looks.|NO EDITOR  ·  NO APPS').split('|')
-    styles = [('didonei', 0.085, ink), ('didoneb', 0.105, rose), ('ui', 0.03, ink)]
+    styles = [('didonei', 0.085, inkc), ('didoneb', 0.105, rose), ('ui', 0.03, inkc)]
     y = H * float(e.o.get('lines_y', 0.575))
     for j, ln in enumerate(lines):
         kind, sz, col = styles[min(j, 2)]
@@ -1799,7 +1951,7 @@ def cover_editorial(c, e):
     right = e.o.get('right', 'the art of the|effortless edit').split('|')
     y = H * float(e.o.get('right_y', 0.715))
     for j, ln in enumerate(right):
-        im = cached(e, ('r', j), lambda: text_img(ln, W * 0.058, 'didonei', ink, glow=(cream, W * 0.01)))
+        im = cached(e, ('r', j), lambda: text_img(ln, W * 0.058, 'didonei', inkc, glow=(cream, W * 0.01)))
         kj = ease_out((c.lt - 0.45 - 0.1 * j) / 0.35)
         comp(c, im, W * 0.95 - im.width + (1 - kj) * W * 0.03, y, al * kj); y += im.height * 0.78
 
@@ -1829,10 +1981,12 @@ def glass_bento(c, e):
     for j in range(1, 4): yy = y0 - (y0 - y1) * j / 3.3; d.line([(x0, yy), (x1, yy)], fill=(255, 255, 255, 34), width=max(1, W // 1000))
     n = 80; pts = [(x0 + (x1 - x0) * j / n, y0 - (y0 - y1) * ((j / n) ** 1.7) + math.sin(j / n * 17) * ph * 0.02 * (1 - j / n)) for j in range(int(n * g) + 1)]
     if len(pts) > 1:
-        area = Image.new('RGBA', (pw, ph), (0, 0, 0, 0)); ImageDraw.Draw(area).polygon(pts + [(pts[-1][0], y0), (x0, y0)], fill=green + (60,)); lay.alpha_composite(area)
-        lw = max(4, int(pw * 0.006)); gl = Image.new('RGBA', (pw, ph), (0, 0, 0, 0)); ImageDraw.Draw(gl).line(pts, fill=green + (255,), width=lw * 3, joint='curve')
-        lay.alpha_composite(gl.filter(ImageFilter.GaussianBlur(lw * 2))); ImageDraw.Draw(lay).line(pts, fill=green + (255,), width=lw, joint='curve')
-        hx, hy = pts[-1]; r = lw * 2; ImageDraw.Draw(lay).ellipse([hx - r, hy - r, hx + r, hy + r], fill=(255, 255, 255, 255), outline=green + (255,), width=lw // 2)
+        area = Image.new('RGBA', (pw, ph), (0, 0, 0, 0)); ImageDraw.Draw(area).polygon(pts + [(pts[-1][0], y0), (x0, y0)], fill=ink(green, 60)); lay.alpha_composite(area)
+        lw = max(4, int(pw * 0.006)); gl = Image.new('RGBA', (pw, ph), (0, 0, 0, 0)); ImageDraw.Draw(gl).line(pts, fill=ink(green), width=lw * 3, joint='curve')
+        lay.alpha_composite(gl.filter(ImageFilter.GaussianBlur(lw * 2)))
+        with over(lay, green) as dd: dd.line(pts, fill=ink(green), width=lw, joint='curve')
+        hx, hy = pts[-1]; r = lw * 2
+        with over(lay, green) as dd: dd.ellipse([hx - r, hy - r, hx + r, hy + r], fill=(255, 255, 255, 255), outline=ink(green), width=lw // 2)
     pan.alpha_composite(lay)
     place(c, pan, pcx, pcy, alpha=al * q, behind=True)
     # 2. the bento tiles in front of you
@@ -1856,7 +2010,10 @@ def glass_bento(c, e):
         n = len(vals); bw = tw * 0.8 / n; top, base = th * 0.2, th * 0.88; mx = max(vals)
         for j, v in enumerate(vals):
             kk = ease_out((c.lt - 0.4 - 0.08 * j) / 0.5); hgt = (base - top) * v / mx * kk; x = tw * 0.1 + j * bw
-            d.rounded_rectangle([x + bw * 0.14, base - hgt, x + bw * 0.86, base], int(bw * 0.18), fill=(green if j == 0 else (255, 255, 255)) + (255 if j == 0 else 150,))
+            bc = ink(green) if j == 0 else (255, 255, 255, 150)
+            if j == 0 and not opaque(green):
+                with over(t, green) as dd: dd.rounded_rectangle([x + bw * 0.14, base - hgt, x + bw * 0.86, base], int(bw * 0.18), fill=bc)
+            else: d.rounded_rectangle([x + bw * 0.14, base - hgt, x + bw * 0.86, base], int(bw * 0.18), fill=bc)
             if kk > 0.6: d.text((x + bw / 2, base - hgt - tw * 0.02), f'{v:g}', font=font('uib', tw * 0.06), fill=(255, 255, 255, 230), anchor='md')
     tw = W * 0.25; gap = W * 0.02; ty = max(H * 0.5, c.fy + c.fw * 1.1)
     tile(0, W * 0.15, ty + tw * 0.5, tw, tw, dr_donut)

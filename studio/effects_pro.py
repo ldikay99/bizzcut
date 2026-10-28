@@ -126,7 +126,7 @@ def _card(img, w, h, label, accent, u, info=False):
         f = F.font('uib', 34 * u); tw = f.getlength(label); ph = int(58 * u); pw = int(tw + 40 * u)
         out = Image.new('RGBA', (max(card.width, pw), card.height + ph // 2 + int(8 * u)), (0, 0, 0, 0))
         out.alpha_composite(card, ((out.width - card.width) // 2, 0)); px += (out.width - card.width) // 2
-        pill = F.rrect(pw, ph, ph // 2, accent + (255,)); ImageDraw.Draw(pill).text((pw / 2, ph / 2), label, font=f, fill=(255, 255, 255, 255), anchor='mm')
+        pill = F.rrect(pw, ph, ph // 2, F.ink(accent)); ImageDraw.Draw(pill).text((pw / 2, ph / 2), label, font=f, fill=(255, 255, 255, 255), anchor='mm')
         out.alpha_composite(pill, ((out.width - pw) // 2, card.height - ph // 2))
         card = out
     blur, dy = max(6, int(22 * u)), int(10 * u); pad = blur * 2 + abs(dy)
@@ -189,7 +189,7 @@ def fx_refs(c, e):
         if 'bg' not in e.state:
             if e.o.get('panel', 'blur') == 'solid':   # brand panel: deep charcoal with a soft accent glow at the bottom edge
                 yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
-                base = np.float32([18, 18, 22]) / 255; glow = np.float32(accent) / 255
+                base = np.float32([18, 18, 22]) / 255; glow = np.float32(accent) / 255 * np.float32(F.alpha_of(accent) / 255)
                 e.state['bg'] = np.broadcast_to(base * (1 - 0.25 * yy) + glow * 0.10 * yy ** 3, (H, W, 3)).copy()
             else:                                     # the shot itself, blurred and darkened: reads as part of the scene
                 small = cv2.resize(bg_src, (W // 8, H // 8), interpolation=cv2.INTER_AREA)
@@ -198,7 +198,9 @@ def fx_refs(c, e):
         y0, y1 = int(max(0, top)), int(max(0, top + ph))
         if y1 > y0:
             c.img[y0:y1] = bg[int(ph) - (y1 - y0):]
-            edge = max(2, int(4 * u)); c.img[max(0, y1 - edge):y1] = np.float32(accent) / 255
+            edge = max(2, int(4 * u)); ea = F.alpha_of(accent) / 255; band = c.img[max(0, y1 - edge):y1]
+            if ea >= 1: band[:] = np.float32(accent) / 255
+            else: band *= np.float32(1 - ea); band += np.float32(accent) / 255 * np.float32(ea)       # see-through accent line
         box = (W * 0.05, top + ph * (0.24 if title else 0.08), W * 0.95, top + ph * 0.97)
         if title:
             f = F.font('uib', 62 * u); ti = Image.new('RGBA', (W, int(100 * u)), (0, 0, 0, 0))
@@ -280,8 +282,7 @@ def fx_captions(c, e):
         sh = Image.new('RGBA', lay.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(sh); x = pad
         for j, wd in enumerate(txt):
             ds.text((x, pad + S * 0.06), wd, font=f, fill=(0, 0, 0, 170))
-            d.text((x, pad), wd, font=f, fill=(accent if j == act else (255, 255, 255)) + (255,),
-                   stroke_width=max(2, int(S * 0.045)), stroke_fill=(20, 20, 22, 255))
+            F.draw_text(lay, (x, pad), wd, f, accent if j == act else (255, 255, 255), max(2, int(S * 0.045)), (20, 20, 22, 255))
             x += f.getlength(wd) + sp
         out = sh.filter(ImageFilter.GaussianBlur(S * 0.09)); out.alpha_composite(lay); e.state[key] = out
     im = e.state[key]; pk = ease_back(clamp((t - a) / 0.14))

@@ -77,7 +77,7 @@ def _source(c, e):
             a, b = _rgb01(e.o.get('color'), (255, 214, 10)), _rgb01(e.o.get('color2'), (255, 94, 58))
             ang = math.radians(_num(e, 'angle', 90)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
             p = ((xx / W - 0.5) * math.cos(ang) * W / H + (yy / H - 0.5) * math.sin(ang)) + 0.5
-            p = np.clip(p, 0, 1)[..., None]; st['grad'] = (a * (1 - p) + b * p).astype(np.float32)
+            p = np.clip(p, 0, 1)[..., None]; st['grad'] = (a * (1 - p) + b * p).astype(np.float32); st['grad_p'] = p
         return st['grad']
     if mode == 'image' or (mode == 'video' and '@' in src and not os.path.exists(src)):
         if mode == 'video':                                     # '@t' / 'clip.mp4@t': play from t
@@ -172,6 +172,11 @@ def fx_bg_replace(c, e):
     mode = str(e.o.get('mode', 'blur')).lower()
     bg = _blur_behind(c.img, m, max(0.5, _num(e, 'blur', 1.0))) if mode == 'blur' else _source(c, e)
     if bg is None: bg = _blur_behind(c.img, m, 1.0)
+    if mode in ('color', 'gradient'):                          # see-through colour / gradient: a wash over the original background
+        a1, a2 = F.alpha(e.o.get('color'), 1.0), F.alpha(e.o.get('color2'), 1.0) if mode == 'gradient' else 1.0
+        if a1 < 1 or a2 < 1:
+            a = a1 if mode == 'color' else (a1 * (1 - e.state['grad_p']) + a2 * e.state['grad_p']).astype(np.float32)
+            bg = bg * a + c.img * (1 - a)
     if mode == 'blur' and _num(e, 'bright', 0): bg = np.clip(bg * (1 + _num(e, 'bright', 0)), 0, 1)
     # 3. person colour without the old background
     img = np.ascontiguousarray(c.img, np.float32)
@@ -203,8 +208,8 @@ fx_bg_replace.spec = {
         {'key': 'source', 'type': 'media', 'default': '', 'label': 'Source',
          'help': 'image or video file; @12.5 = a frame of this video (in video mode it plays from 12.5 s); clip.mp4@3'},
         {'key': 'fit', 'type': 'enum', 'options': ['cover', 'contain'], 'default': 'cover', 'label': 'Fit'},
-        {'key': 'color', 'type': 'color', 'default': '#121216', 'label': 'Colour', 'help': 'colour mode / first gradient colour'},
-        {'key': 'color2', 'type': 'color', 'default': '#FF5E3A', 'label': 'Colour 2', 'help': 'gradient end colour'},
+        {'key': 'color', 'type': 'color', 'default': '#121216', 'alpha': True, 'label': 'Colour', 'help': 'colour mode / first gradient colour'},
+        {'key': 'color2', 'type': 'color', 'default': '#FF5E3A', 'alpha': True, 'label': 'Colour 2', 'help': 'gradient end colour'},
         {'key': 'angle', 'type': 'float', 'default': 90, 'min': 0, 'max': 360, 'label': 'Gradient angle'},
         {'key': 'blur', 'type': 'float', 'default': 1.0, 'min': 0.5, 'max': 4, 'label': 'Blur', 'help': 'blur mode: how much the original background is blurred'},
         {'key': 'dof', 'type': 'float', 'default': 0, 'min': 0, 'max': 4, 'label': 'Depth blur', 'help': 'image/video mode: blur the new background (depth of field)'},

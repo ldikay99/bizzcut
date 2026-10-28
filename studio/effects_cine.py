@@ -177,8 +177,9 @@ def fx_dip(c, e):
     if c.lt < at - hh: k = ease_inout(c.lt / a0)
     elif c.lt <= at + hh: k = 1.0
     else: k = 1 - ease_inout((c.lt - at - hh) / a1)
+    dc = col(e, 'color', (0, 0, 0)); k *= F.alpha_of(dc) / 255                      # alpha = how deep the dip goes
     if k <= 0.002: return
-    img = frame(c); cc = np.float32(col(e, 'color', (0, 0, 0))) / 255; H, W = img.shape[:2]
+    img = frame(c); cc = np.float32(dc) / 255; H, W = img.shape[:2]
     lum = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     if float(cc.mean()) > 0.5:                                         # to white: over-exposes, highlights clip first
         w = cv2.addWeighted(lum, 0.45 * k, lum, 0, 0.95 * k)
