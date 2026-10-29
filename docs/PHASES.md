@@ -177,6 +177,20 @@ packs, workflows on GitHub, X, Instagram, Facebook, YouTube): any AI, any plan p
 `docs/RESEARCH.md` (English) with what we already have, what we lack, and the next items to build; the useful ones
 become roadmap entries right away.
 
+## Phase 12 - Media sources with the user's own keys
+From the market research (docs/RESEARCH.md, P1-P2): stock B-roll and photo search / import (the licence of each asset
+stored with it), text-to-speech with word timings (local model first), generated clips through the user's own provider
+key with a cost estimate shown before running. Never our keys, never a third party's terms broken.
+
+## Next from the research (P1, build next)
+1. Brand kit (`set_brand_kit` / `get_brand_kit`: palette, fonts, logo, banned defaults) read by every scene tool.
+2. Scene lint (`lint_scene`: overflow, safe zones, caption clash, contrast, with fix hints).
+3. One shared beat timeline (named beats from `scene_brief` used by scenes, sound and review).
+4. Skills distribution for every AI client (AGENTS.md, MCP prompts, one-command install for Claude Code, Codex,
+   Gemini CLI, Cursor).
+5. One-call shorts (`find_highlights`, `make_short`).
+6. Stock B-roll and TTS (Phase 12).
+
 ## Order
 Phases 1, 3 and the catalogue are done; 2 and 8 are in progress. Then 9 (any script), 5 (it grows from the scene
 vault), 7, 6, 4 step 2. Phase 4 step 1 can start after 2.
