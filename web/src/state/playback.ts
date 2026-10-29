@@ -37,7 +37,19 @@ class Playback {
   get time() {
     return this.t;
   }
-  get duration() {
+  /**
+   * The edit time the picture is at right now, read from the video (the rAF-sampled `time` can be a frame old):
+   * the live soundtrack places its sound on this.
+   */
+  get preciseTime(): number {
+    const v = this.video;
+    if (!v || !this.st.playing || this.st.rate <= 0 || v.seeking) return this.t;
+    const m = this.map;
+    if (!m) return v.currentTime;
+    const p = m.pieces[this.piece];
+    return p && v.currentTime >= p.srcStart - 0.25 && v.currentTime < p.srcEnd ? m.toEdit(v.currentTime, this.piece) : this.t;
+  }
+    get duration() {
     return this.dur;
   }
   get playing() {

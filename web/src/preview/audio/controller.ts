@@ -7,6 +7,7 @@ import type { Plan } from '../../api/types';
 import { trackForFx } from '../../model/tracks';
 import { usePlayerUi } from '../../components/player/playerUi';
 import { playback } from '../../state/playback';
+import { commitPlan, undo } from '../../state/actions';
 import { selectPlan, useEditor } from '../../state/store';
 import type { SoundEvent } from './events';
 import { sameEvents, soundEvents } from './events';
@@ -193,6 +194,10 @@ export function startSoundtrack(): () => void {
     ui: () => useSoundtrackUi.getState(),
     request: () => request(),
     events: () => events,
+    playback,
+    /** an edit like the editor makes (one undo step): the parity / latency tool moves clips with it */
+    edit: (fn: (p: Plan) => Plan, label = 'soundtrack check') => commitPlan(fn, label),
+    undo: () => undo(),
   };
   return () => {
     window.clearTimeout(timer);

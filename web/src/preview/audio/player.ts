@@ -11,19 +11,22 @@
 // Decoding happens in the AudioContext (off the main thread); decoded chunks are kept in a byte-bounded LRU around the
 // playhead, so a long video never holds its whole soundtrack in memory.
 import type { SoundEvent } from './events';
+import { createLimiter } from './limiter';
 import { soundKey } from './events';
 import type { Anchor, StemManifest } from './sync';
-import { ByteLru, chunkAt, chunkStarts, ctxTimeOf, curveAt, curvePoints, driftOf, effectStarts } from './sync';
+import { ByteLru, chunkAt, chunkStarts, ctxTimeOf, curveAt, curvePoints, driftOf, editTimeOf, effectStarts } from './sync';
 
 /** how far ahead sources and ramps are scheduled (s of context time) */
 const HORIZON = 2.5;
 /** the sound may be this far off the picture before it is re-placed (s); hysteresis over a few frames */
-const MAX_DRIFT = 0.045;
+const MAX_DRIFT = 0.028;
 const FADE = 0.012;
 const SCRUB_LEN = 0.08;
 
 export interface Clock {
   readonly time: number;
+  /** the picture's edit time read from the video now (not a frame old) */
+  readonly preciseTime: number;
   readonly playing: boolean;
   readonly st: { rate: number };
   readonly video: HTMLVideoElement | null;
@@ -55,12 +58,19 @@ export interface SoundtrackStats {
   resyncs: number;
   live: boolean;
   lastDrift: number;
+  /** median over the last quarter second (what corrections act on) */
+  medianDrift: number;
   scheduledChunks: number;
+  outputLatency: number;
+  baseLatency: number;
+  limiter: string;
+  mode: VoiceMode;
 }
 
 export class SoundtrackPlayer {
   ctx: AudioContext | null = null;
-  private limiter!: DynamicsCompressorNode;
+  private limiter!: AudioNode;
+  /** output of the limiter (the tap listens here) */
   private trim!: GainNode;
   private master!: GainNode;
   private sum!: GainNode;
@@ -79,7 +89,8 @@ export class SoundtrackPlayer {
   private bankInflight = new Map<string, Promise<AudioBuffer | null>>();
   private bankIndex: Record<string, { file: string; moment: number; frames: number }> | null = null;
   private raf = 0;
-  private overDrift = 0;
+  private drifts: number[] = [];
+  private medianDrift = 0;
   private resyncs = 0;
   private lastDrift = 0;
   private lastScrub = 0;
@@ -116,17 +127,22 @@ export class SoundtrackPlayer {
     const ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 });
     this.ctx = ctx;
     this.sum = ctx.createGain();
-    // a brick wall at -1 dBFS for the live mix (the export's master limits too): never above 0 dB
-    this.limiter = ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -1.5;
-    this.limiter.knee.value = 0;
-    this.limiter.ratio.value = 20;
-    this.limiter.attack.value = 0.001;
-    this.limiter.release.value = 0.08;
-    // the compressor adds makeup gain (Web Audio spec: (1 / full-range gain)^0.6): take it back out
-    const fullRange = -1.5 + 1.5 / 20;
+    // the live mix's ceiling (limiter.ts): a fast compressor at once, the look-ahead brick wall as soon as it loads
     this.trim = ctx.createGain();
-    this.trim.gain.value = 10 ** ((0.6 * fullRange) / 20);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -1.7;
+    comp.knee.value = 0;
+    comp.ratio.value = 20;
+    comp.attack.value = 0.001;
+    comp.release.value = 0.08;
+    this.limiter = comp;
+    void createLimiter(ctx).then((node) => {
+      if (this.ctx !== ctx || node instanceof DynamicsCompressorNode) return;
+      this.sum.disconnect();
+      this.limiter.disconnect();
+      this.sum.connect(node).connect(this.trim);
+      this.limiter = node;
+    });
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;
     this.voiceCurve = ctx.createGain();
@@ -386,7 +402,7 @@ export class SoundtrackPlayer {
   }
 
   /** Start (again) from the playhead: everything re-placed on a fresh generation, crossfaded. */
-  resync() {
+  resync(correct = 0) {
     const ctx = this.ctx;
     const old = this.gen;
     this.gen = null;
@@ -396,9 +412,12 @@ export class SoundtrackPlayer {
     const rate = this.clock.st.rate;
     // a little ahead so every source can start exactly on time
     const lead = 0.03;
-    const anchor: Anchor = { ctx: ctx.currentTime + lead, t: this.clock.time + lead * rate, rate };
+    // a drift correction keeps the old placement and only takes the measured (median) drift out: a single clock
+    // sample jitters by a frame, re-anchoring on it would move the sound off the voice
+    const t = correct && old && old.anchor.rate === rate ? editTimeOf(ctx.currentTime + lead, old.anchor) - correct : this.clock.preciseTime + lead * rate;
+    const anchor: Anchor = { ctx: ctx.currentTime + lead, t, rate };
     this.gen = this.newGen(anchor);
-    this.overDrift = 0;
+    this.drifts = [];
     this.applyGains();
     this.schedule(true);
   }
@@ -499,27 +518,38 @@ export class SoundtrackPlayer {
     if (!g) {
       // just started: wait for the picture to move (the video takes a moment to start) so both start together
       const now = performance.now();
-      if (!this.waitFrom) this.waitFrom = { t: this.clock.time, at: now };
-      if (this.clock.time > this.waitFrom.t + 1e-4 || now - this.waitFrom.at > 400 || !this.clock.video) {
+      if (!this.waitFrom) this.waitFrom = { t: this.clock.preciseTime, at: now };
+      if (this.clock.preciseTime > this.waitFrom.t + 1e-4 || now - this.waitFrom.at > 400 || !this.clock.video) {
         this.waitFrom = null;
         this.resync();
       }
       return;
     }
     if (g.anchor.rate !== this.clock.st.rate) return this.resync();
-    const d = driftOf(g.anchor, ctx.currentTime, this.clock.time);
+    const d = driftOf(g.anchor, ctx.currentTime, this.clock.preciseTime);
     this.lastDrift = d;
-    // a jump (seek, loop, a piece boundary) or a slow slide away from the picture
-    if (Math.abs(d) > 0.25) return this.countResync();
-    if (Math.abs(d) > MAX_DRIFT) {
-      if (++this.overDrift >= 3) return this.countResync();
-    } else this.overDrift = 0;
+    // a jump (seek, loop, a piece boundary): stop, and start again once the picture moves from its new place
+    if (Math.abs(d) > 0.25) {
+      this.resyncs++;
+      this.dropGen(this.gen);
+      this.gen = null;
+      this.waitFrom = null;
+      this.applyVoice();
+      return;
+    }
+    // a slow slide away from the picture: judged on the median of the last ~quarter second (one rAF sample of the
+    // clocks jitters by a frame, more at high rates), corrected by exactly that median
+    this.drifts.push(d);
+    if (this.drifts.length > 15) this.drifts.shift();
+    if (this.drifts.length === 15) {
+      const m = [...this.drifts].sort((x, y) => x - y)[7]!;
+      this.medianDrift = m;
+      if (Math.abs(m) > MAX_DRIFT) {
+        this.resyncs++;
+        return this.resync(m);
+      }
+    }
     this.schedule();
-  }
-
-  private countResync() {
-    this.resyncs++;
-    this.resync();
   }
 
   /** A short bit of the stem at the playhead while scrubbing / stepping (paused). */
@@ -570,7 +600,12 @@ export class SoundtrackPlayer {
       resyncs: this.resyncs,
       live: this.liveFx,
       lastDrift: this.lastDrift,
+      medianDrift: this.medianDrift,
       scheduledChunks: this.gen?.started.size ?? 0,
+      outputLatency: this.ctx?.outputLatency ?? 0,
+      baseLatency: this.ctx?.baseLatency ?? 0,
+      limiter: this.limiter ? this.limiter.constructor.name : '',
+      mode: this.mode,
     };
   }
 
@@ -580,8 +615,9 @@ export class SoundtrackPlayer {
   }
 
   /** a tap on the output (after the limiter, before the volume), for the parity check: interleaved stereo PCM */
-  tapOutput(seconds: number): Promise<{ pcm: Float32Array; sr: number; t0: number }> | null {
+  tapOutput(seconds: number, where: 'out' | 'in' = 'out'): Promise<{ pcm: Float32Array; sr: number; t0: number }> | null {
     const ctx = this.ctx;
+    const point = where === 'in' ? this.sum : this.trim;
     if (!ctx || !ctx.audioWorklet) return null;
     const code = `class Tap extends AudioWorkletProcessor{constructor(){super();this.n=0}process(i){const c=i[0];if(c&&c.length){const l=c[0],r=c[1]||c[0];const b=new Float32Array(l.length*2);for(let k=0;k<l.length;k++){b[2*k]=l[k];b[2*k+1]=r[k]}this.port.postMessage(b,[b.buffer])}return true}}registerProcessor('rs-tap',Tap)`;
     const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
@@ -594,17 +630,17 @@ export class SoundtrackPlayer {
           let at = 0;
           let t0 = -1;
           node.port.onmessage = (ev: MessageEvent<Float32Array>) => {
-            if (t0 < 0) t0 = this.clock.time;
+            if (t0 < 0) t0 = this.clock.preciseTime;
             const b = ev.data;
             pcm.set(b.subarray(0, Math.min(b.length, total - at)), at);
             at += b.length;
             if (at >= total) {
-              this.trim.disconnect(node);
+              point.disconnect(node);
               node.port.onmessage = null;
               resolve({ pcm, sr: ctx.sampleRate, t0 });
             }
           };
-          this.trim.connect(node);
+          point.connect(node);
         }),
     );
   }

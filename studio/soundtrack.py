@@ -493,6 +493,56 @@ def _lag(a, b, max_lag):
     c = np.concatenate([c[-max_lag:], c[:max_lag + 1]]); return int(np.argmax(c)) - max_lag
 
 
+def capture_parity(cut, stem_dir, export_file, capture_wav, t0, fps=30.0):
+    """A recording of the editor's live output (the player's output tap, started at edit time ~t0) vs the export:
+    where the voice and the stem sit in it (cross-correlation against the cut's sound and the stem), their offset from
+    each other (must be within one frame), and the loudness of the recording vs the same stretch of the export."""
+    from . import voice as V, voice_dsp as D
+    cap = _load_f32(capture_wav); ex = V.load_audio(export_file, mono=False)
+    d = Path(stem_dir); man = json.loads((d / 'manifest.json').read_text(encoding='utf-8'))
+    stem = np.concatenate([_ffmpeg_pcm(d / c['file'], 4) for c in man['chunks']], 0)
+    ca = cut_audio(cut)
+    i0 = int(round(t0 * SR)); W = int(0.5 * SR); n = min(len(cap), 20 * SR)
+    def find(ref):                                          # lag of `ref` inside the capture around t0 (samples)
+        a = max(0, i0 - W); seg = ref[a:a + n + 2 * W]
+        if len(seg) < n or np.abs(seg).max() < 1e-5: return None
+        m = 1 << int(math.ceil(math.log2(len(seg) + n)))
+        c = np.fft.irfft(np.fft.rfft(seg.mean(1) if seg.ndim > 1 else seg, m) * np.conj(np.fft.rfft(cap[:n].mean(1), m)), m)
+        k = int(np.argmax(c[:2 * W + (i0 - a) + 1])); return a + k - i0
+    lag_v = find(ca); lag_s = find(stem[:, 0:2] + stem[:, 2:4])
+    lag = lag_v if lag_v is not None else (lag_s or 0)
+    s0 = max(0, i0 + lag); m_ = min(len(cap), len(ex) - s0)
+    out = {'t0': round(t0, 3), 'seconds': round(m_ / SR, 2), 'voice_lag_ms': None if lag_v is None else round(lag_v / SR * 1000, 2),
+           'stem_lag_ms': None if lag_s is None else round(lag_s / SR * 1000, 2), 'frame_ms': round(1000 / fps, 2),
+           'live_lufs': round(float(D.loudness(cap[:m_])), 2), 'export_lufs': round(float(D.loudness(ex[s0:s0 + m_])), 2),
+           'live_true_peak': round(float(D.true_peak_db(cap[:m_])), 2), 'live_sample_peak_db': round(float(20 * np.log10(np.abs(cap[:m_]).max() + 1e-12)), 2)}
+    out['voice_vs_stem_ms'] = None if (lag_v is None or lag_s is None) else round((lag_s - lag_v) / SR * 1000, 2)
+    # the same, window by window (0.5 s every 2 s): the stem must stay on the voice for the whole recording
+    cur = np.asarray(man.get('voice_curve') or [], np.float64)
+    vl = ca.mean(1)
+    if len(cur): vl = vl * np.interp(np.arange(len(vl)) / SR, (np.arange(len(cur)) + 0.5) / man['curve_rate'], 10 ** (cur / 20)).astype(np.float32)
+    st = (stem[:, 0:2] + stem[:, 2:4]).mean(1); cm = cap.mean(1); R = int(0.1 * SR); m = SR // 2
+    def best(ref, c, base):
+        seg = ref[max(0, base - R): base + R + m]
+        if len(seg) < m + 2 * R or np.abs(c).max() < 1e-5: return None, 0.0
+        k_ = 1 << int(math.ceil(math.log2(len(seg) + m)))
+        x = np.fft.irfft(np.fft.rfft(seg, k_) * np.conj(np.fft.rfft(c, k_)), k_)[:2 * R + 1]
+        e = np.sqrt(np.maximum(np.convolve(seg.astype(np.float64) ** 2, np.ones(m), 'valid')[:2 * R + 1], 1e-20)) * np.linalg.norm(c) + 1e-12
+        k = int(np.argmax(x / e)); return base - R + k, float((x / e)[k])
+    wins = []
+    for w in range(0, max(0, len(cap) - m), 2 * SR):
+        c = cm[w:w + m]; bv, cv = best(vl, c, i0 + w); bs, cs = best(st, c, i0 + w)
+        if bv is None or bs is None: continue
+        wins.append({'at': round(t0 + w / SR, 2), 'voice_ms': round((bv - i0 - w) / SR * 1000, 2), 'stem_ms': round((bs - i0 - w) / SR * 1000, 2),
+                     'stem_corr': round(cs, 3), 'offset_ms': round((bs - bv) / SR * 1000, 2)})
+    good = [w_ for w_ in wins if w_['stem_corr'] >= 0.3]                # the stem is clearly audible in that window
+    out['windows'] = wins
+    out['max_offset_ms'] = max((abs(w_['offset_ms']) for w_ in good), default=None)
+    out['lufs_diff'] = round(out['live_lufs'] - out['export_lufs'], 2)
+    out['aligned'] = out['voice_vs_stem_ms'] is not None and abs(out['voice_vs_stem_ms']) <= 1000 / fps and (out['max_offset_ms'] is None or out['max_offset_ms'] <= 1000 / fps)
+    return out
+
+
 def parity(cut, stem_dir, export_file, fps=30.0):
     """Live soundtrack vs the export's audio: loudness (BS.1770) of both, true peak of the live mix before the player's
     limiter, alignment of the stem inside the export (cross-correlation, must be within one frame) and the residual."""
@@ -523,10 +573,11 @@ def main():
     ap.add_argument('--chunk', type=float, default=10.0); ap.add_argument('--serve', action='store_true')
     ap.add_argument('--bank'); ap.add_argument('--sounds', default='[]')
     ap.add_argument('--parity', metavar='EXPORT', help='compare the stem in <out> (with <cut>) to an exported file')
+    ap.add_argument('--capture', help='with --parity: a recording of the editor output (WAV) to compare instead'); ap.add_argument('--t0', type=float, default=0.0)
     a = ap.parse_args()
     if a.serve: return serve()
     if a.parity:
-        r = parity(a.cut, a.out or a.plan, a.parity); _log(json.dumps(r)); emit('result', ok=bool(r['aligned']), **r); return
+        r = capture_parity(a.cut, a.out or a.plan, a.parity, a.capture, a.t0) if a.capture else parity(a.cut, a.out or a.plan, a.parity); _log(json.dumps(r)); emit('result', ok=bool(r['aligned']), **r); return
     if a.bank:
         r = bank(a.bank, json.loads(a.sounds)); emit('result', ok=True, made=r['made'], sounds=len(r['index'])); return
     if not (a.cut and a.plan and a.out): ap.error('cut, plan and out are required')
