@@ -84,6 +84,8 @@ const attr = (k) => { const m = new RegExp(`\\bdata-${k}\\s*=\\s*["']?([\\d.]+)`
 const VW = attr('width') ?? 1920, VH = attr('height') ?? 1080;
 const FPS = Number(opt('fps', attr('fps') ?? 30));
 const blocked = new Set(), missing = new Set(), errors = new Set();
+/** a failure with its exit code: thrown, so the Chrome profiles and chunks are always removed */
+class Exit extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 
 function inside(dir, rel) {
   if (!rel || rel.includes('\0') || rel.includes('\\') || rel.split('/').some((p) => !p || p === '.' || p === '..')) return null;
@@ -170,7 +172,7 @@ function verify(file, frames) {
   if (v.width !== VW || v.height !== VH) bad.push(`size ${v.width}x${v.height} (must be ${VW}x${VH})`);
   for (const k of ['color_primaries', 'color_transfer', 'color_space']) if (v[k] !== 'bt709') bad.push(`${k}=${v[k] || 'unknown'}`);
   if (Number(v.nb_read_packets) !== frames) bad.push(`${v.nb_read_packets} frames (must be ${frames})`);
-  if (bad.length) { console.error(`\nFAILED check of ${file}: ${bad.join(', ')}`); process.exit(3); }
+  if (bad.length) throw new Exit(3, `FAILED check of ${file}: ${bad.join(', ')}`);
   console.log(`  checked: H.264 High ${level()[0]}, yuv420p, BT.709, ${v.nb_read_packets} frames`);
 }
 
@@ -214,9 +216,13 @@ async function video() {
     const pages = [first, ...(await Promise.all(Array.from({ length: workers - 1 }, () => openPage(ALFA))))];
     const per = Math.ceil((fb - fa) / pages.length), threads = Math.max(1, Math.round(CORES / pages.length));
     console.log(`${path.basename(ENTRY)}: ${VW}x${VH}, ${fb - fa} frames at ${FPS} fps, ${pages.length} Chrome, ${GPU}, ${ALFA ? 'PNG + alpha' : 'JPEG 95'}`);
-    let n = 0, last = -1, lastT = Date.now();
+    let n = 0, last = -1, lastT = Date.now(), stalled = false;
     const tick = setInterval(() => {
-      if (n !== last) { last = n; lastT = Date.now(); } else if (Date.now() - lastT > 90000) { console.error('\nno progress for 90 s: try --workers 2 or --gpu swiftshader'); process.exit(2); }
+      if (n !== last) { last = n; lastT = Date.now(); } else if (Date.now() - lastT > 90000 && !stalled) {
+        // stuck: close the browsers, the waiting calls fail and the error below carries exit code 2
+        stalled = true;
+        browsers.forEach((b) => b.process()?.kill('SIGKILL'));
+      }
       process.stdout.write(`\r  ${n}/${fb - fa}  ${(n / ((Date.now() - T) / 1000)).toFixed(1)} fps   `);
     }, 500);
     const chunks = [];
@@ -243,10 +249,12 @@ async function video() {
         ff.p.stdin.end();
         await ff.done;
       }));
+    } catch (e) {
+      if (stalled) throw new Exit(2, 'no progress for 90 s: try --workers 2 or --gpu swiftshader');
+      throw e;
     } finally { clearInterval(tick); }
     if (blocked.size || missing.size) {
-      console.error(`\nthe scene asked for files it does not have${blocked.size ? ` - refused: ${[...blocked].slice(0, 5).join(', ')}` : ''}${missing.size ? ` - missing: ${[...missing].slice(0, 5).join(', ')}` : ''}`);
-      process.exit(4);
+      throw new Exit(4, `the scene asked for files it does not have${blocked.size ? ` - refused: ${[...blocked].slice(0, 5).join(', ')}` : ''}${missing.size ? ` - missing: ${[...missing].slice(0, 5).join(', ')}` : ''}`);
     }
     const join = (files, out, extra) => {
       const list = path.join(tmp, path.basename(out) + '.txt');
@@ -269,8 +277,8 @@ async function video() {
 try {
   await (FOTOS ? stills() : video());
 } catch (e) {
-  console.error('\n' + (e.stack || e));
-  process.exitCode = 1;
+  console.error('\n' + (e instanceof Exit ? e.message : e.stack || e));
+  process.exitCode = e instanceof Exit ? e.code : 1;
 } finally {
   await Promise.all(browsers.map((b) => b.close().catch(() => {})));
   for (const p of profiles) await fs.rm(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});

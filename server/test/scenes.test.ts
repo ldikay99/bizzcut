@@ -271,6 +271,8 @@ describe('scenes', () => {
       expect(r.stderr).toMatch(/refused: .*example\.com/);
       expect(r.stderr).toMatch(/127\.0\.0\.1:5178/);
       expect(existsSync(path.join(work, 'o.mp4'))).toBe(false);
+      // a refused render still removes its Chrome profiles and chunks
+      expect(readdirSync(os.tmpdir()).filter((f) => /^scene-(render|chunks)-/.test(f))).toEqual([]);
     } finally {
       await fs.rm(work, { recursive: true, force: true });
     }
