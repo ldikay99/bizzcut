@@ -221,6 +221,11 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
     Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
   - **Tiempo de aparición de efectos** en el reproductor.
+  - **Textos, labels y subtítulos tardan en aparecer cada vez que se vuelve a entrar** al proyecto, aunque la
+    transcripción ya esté hecha: no se reutiliza lo ya cargado (palabras, rasters de texto, fuentes). Guardarlo y
+    mostrarlo al instante.
+  - **Transcripción más rápida y mejor:** investigar opciones (servicios en la nube rápidos, modelos más nuevos,
+    GPU en el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
 - **Pestaña Media difícil de encontrar (2026-10-29):** con el panel angosto los nombres de las pestañas se ocultan
   y el usuario no encontró dónde están los assets / videos del proyecto. Mostrar nombres o un acceso visible
   ("Media" / "Agregar video") y que la fila V2 se vea sin bajar el scroll.
