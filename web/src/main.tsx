@@ -7,10 +7,16 @@ import './styles/editor.css';
 import './styles/chrome.css';
 
 void initApi().then(async () => {
-  if (import.meta.env.DEV) {
-    // dev-only handles for debugging in the console
-    const [{ useEditor }, { useUploads }, { playback }] = await Promise.all([import('./state/store'), import('./lib/uploads'), import('./state/playback')]);
-    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads, playback };
+  // handles for debugging in the console (dev), and for the scripted browser checks (?rscheck: scripts/cuts-check.mjs)
+  if (import.meta.env.DEV || new URLSearchParams(location.search).has('rscheck')) {
+    const [{ useEditor, getDoc }, { useUploads }, { playback }, { layoutEdl }, { useTool }] = await Promise.all([
+      import('./state/store'),
+      import('./lib/uploads'),
+      import('./state/playback'),
+      import('./model/edl'),
+      import('./state/tools'),
+    ]);
+    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads, playback, getDoc, layoutEdl, useTool };
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
