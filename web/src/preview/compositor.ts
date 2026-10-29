@@ -743,7 +743,9 @@ class Compositor implements Preview {
     }
     if (this.gl.lost) return;
     const gl = this.gl;
-    const atFrame = this.baseAt(v, i, fps);
+    // a gap of the edited footage: black picture (the video waits on the next piece's first frame)
+    const gap = !!map?.gapAt?.(te);
+    const atFrame = gap || this.baseAt(v, i, fps);
     if (!atFrame) this.stale++;
     if (v.readyState < 2) {
       this.pendingWhat.push('base video');
@@ -772,7 +774,7 @@ class Compositor implements Preview {
     const Fm = fr ? framingMatrix(fr, m.W, m.H) : null;
     // paused on one frame, the graded base (and its reframed copy) is kept between redraws: only the layers are
     // redrawn (dragging a clip), or only the framing pass (dragging the video)
-    const bkey = this.videoKey && !this.inputs.playing ? `${this.videoKey}|${shot}|${this.metaKey}|${!!this.lutTex}` : '';
+    const bkey = this.videoKey && !this.inputs.playing ? `${gap ? 'gap|' : ''}${this.videoKey}|${shot}|${this.metaKey}|${!!this.lutTex}` : '';
     const fkey = fr ? `${fr.zoom},${fr.x},${fr.y}` : '';
     let native: Target;
     if (bkey && this.baseCache?.key === bkey) native = this.baseCache.native;
@@ -780,7 +782,8 @@ class Compositor implements Preview {
       this.dropBase();
       native = gl.target(sw, sh);
       gl.bindTarget(native);
-      gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
+      if (gap) gl.clear(0, 0, 0, 1);
+      else gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
       if (bkey) this.baseCache = { key: bkey, native, pic: native, fkey: '' };
     }
     let pic = native;

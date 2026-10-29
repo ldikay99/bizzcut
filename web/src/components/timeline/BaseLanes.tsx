@@ -1,13 +1,14 @@
 // The base media as clips (CONTRACT "Base video and audio as editable pieces"): the Video lane (picture pieces
-// with a filmstrip) and the linked Voice lane (waveform). Drag a piece to reorder, drag its edges to trim (ripple),
-// Delete removes it, S splits it. Alt+click (or the context menu) unlinks the voice of a piece: dragging the voice
+// with a filmstrip) and the linked Voice lane (waveform). Drag a piece to reorder, drag its edges to trim (the V tool:
+// only the trimmed footage goes and a gap stays, nothing else moves; the B tool: ripple), Delete lifts it (gap),
+// Shift+Delete ripple-deletes it, S splits it. A gap is selectable: Delete closes it (ripple). Alt+click (or the context menu) unlinks the voice of a piece: dragging the voice
 // then slides it against the picture (audio_offset) to fix sync. Music and SFX lanes summarise the audio beds.
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Link2Off, VolumeX } from 'lucide-react';
 import { api } from '../../api';
 import type { CutTimeline, Word } from '../../api/types';
 import type { Piece } from '../../model/edl';
-import { layoutEdl } from '../../model/edl';
+import { gapsOf, layoutEdl } from '../../model/edl';
 import type { TrackState } from '../../model/trackState';
 import { thumbnail } from '../../lib/thumbnails';
 import { loadPeaks, type Peaks } from '../../lib/waveform';
@@ -15,7 +16,7 @@ import { capturePointer } from '../../lib/pointer';
 import { baseName } from '../../lib/uploads';
 import { lowerBound } from '../../model/time';
 import { select, sealHistory } from '../../state/actions';
-import { isPieceId, movePieceTo, pieceId, pieceIndex, removeSuggestedPieces, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
+import { gapId, gapIndex, isGapId, isPieceId, movePieceTo, pieceId, pieceIndex, removeSuggestedPieces, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
 import { getDoc, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { TrackHeader } from './TrackHeader';
@@ -49,7 +50,7 @@ function usePieces(): Piece[] {
 
 type PieceGesture =
   | { kind: 'move'; i: number; x0: number; moved: boolean; dx: number }
-  | { kind: 'trim'; i: number; edge: 'start' | 'end'; x0: number; key: string }
+  | { kind: 'trim'; i: number; edge: 'start' | 'end'; x0: number; key: string; ripple: boolean }
   | { kind: 'slide'; i: number; x0: number; key: string; off0: number }
   | { kind: 'roll'; i: number; edge: 'start' | 'end'; x0: number; key: string }
   | { kind: 'slip'; i: number; x0: number; key: string };
@@ -72,11 +73,18 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-piece]');
-    if (!el) return;
     // razor, track select, hand and zoom work the same on every lane: the timeline handles them
     const tool = useTool.getState().tool;
     if (tool === 'razor' || tool === 'forward' || tool === 'hand' || tool === 'zoom') return;
+    const gapEl = (e.target as HTMLElement).closest<HTMLElement>('[data-gap]');
+    if (gapEl) {
+      // a gap of the footage: select it (Delete closes it)
+      e.stopPropagation();
+      clickSelect(gapId(Number(gapEl.dataset.gap)), { ctrl: e.ctrlKey || e.metaKey });
+      return;
+    }
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-piece]');
+    if (!el) return;
     e.stopPropagation();
     const i = Number(el.dataset.piece);
     const id = pieceId(i);
@@ -96,7 +104,7 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
     const isUnlinked = unlinked.includes(i) || !!pieces[i]?.audioOffset;
     if (edge && tool === 'roll' && (edge === 'end' ? i < pieces.length - 1 : i > 0)) g.current = { kind: 'roll', i, edge, x0: e.clientX, key: `piece-roll-${++seq}` };
     else if (!edge && tool === 'slip') g.current = { kind: 'slip', i, x0: e.clientX, key: `piece-slip-${++seq}` };
-    else if (edge) g.current = { kind: 'trim', i, edge, x0: e.clientX, key: `piece-trim-${++seq}` };
+    else if (edge) g.current = { kind: 'trim', i, edge, x0: e.clientX, key: `piece-trim-${++seq}`, ripple: tool === 'ripple' };
     else if (voice && isUnlinked) g.current = { kind: 'slide', i, x0: e.clientX, key: `piece-slide-${++seq}`, off0: pieces[i]?.audioOffset ?? 0 };
     else g.current = { kind: 'move', i, x0: e.clientX, moved: false, dx: 0 };
     capturePointer(e.currentTarget as HTMLElement, e.pointerId);
@@ -106,7 +114,7 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
     const gg = g.current;
     if (!gg) return;
     const dx = e.clientX - gg.x0;
-    if (gg.kind === 'trim') trimPieceFrom(origin.current, gg.i, gg.edge, dx / pps, gg.key);
+    if (gg.kind === 'trim') trimPieceFrom(origin.current, gg.i, gg.edge, dx / pps, gg.key, gg.ripple);
     else if (gg.kind === 'roll') rollPieceFrom(origin.current, gg.i, gg.edge, dx / pps, gg.key);
     // drag the picture: moving right shows an earlier part of the source in the same slot
     else if (gg.kind === 'slip') slipPieceFrom(origin.current, gg.i, -dx / pps, gg.key);
@@ -157,6 +165,25 @@ const Filmstrip = memo(function Filmstrip({ piece, width, src, tl }: { piece: Pi
   );
 });
 
+/** The empty spaces of the footage (black picture, silence in the export): selectable, Delete closes them. */
+function GapRegions({ pieces, pps, win, sel }: { pieces: Piece[]; pps: number; win: [number, number]; sel: Set<number> }) {
+  return (
+    <>
+      {gapsOf(pieces)
+        .filter((g) => g.end > win[0] && g.start < win[1])
+        .map((g) => (
+          <div
+            key={`gap-${g.index}`}
+            data-gap={g.index}
+            className={`piece-gap ${sel.has(g.index) ? 'selected' : ''}`}
+            style={{ transform: `translate3d(${g.start * pps}px,0,0)`, width: Math.max(2, (g.end - g.start) * pps) }}
+            title={`Gap of ${(g.end - g.start).toFixed(2)} s (black picture, silence). Click it and press Delete to close it: the pieces after move left`}
+          />
+        ))}
+    </>
+  );
+}
+
 export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: number; width: number; win: [number, number] }) {
   const pieces = usePieces();
   const sel = useEditor((s) => s.selection);
@@ -170,6 +197,7 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
     return source ? { url: source, isSource: true } : { url: id ? api().mediaUrl(id, media?.cut) : null, isSource: false };
   }, [id, media?.source, media?.cut]);
   const selSet = new Set(sel.filter(isPieceId).map(pieceIndex));
+  const gapSel = new Set(sel.filter(isGapId).map(gapIndex));
   const suggested = pieces.filter((p) => p.suggested);
   if (!pieces.length) return null;
   const suggestedBtn = suggested.length ? (
@@ -193,10 +221,11 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
         color={VIDEO_COLOR}
         kind="base"
         count={pieces.length}
-        title="V1, the footage: drag a piece to reorder, its edges to trim (later clips follow), Delete to remove, S to split. Video rows (V2, V3...) above it draw on top of it"
+        title="V1, the footage: drag a piece to reorder, its edges to trim (a gap stays; the ripple tool B closes up), Delete to lift (gap), Shift+Delete to ripple delete, S to split. Click a gap and press Delete to close it. Video rows (V2, V3...) above it draw on top of it"
         extra={recut ? <span className="badge recut-badge" title="The server is re-cutting the video to match">updating</span> : suggestedBtn}
       />
       <div className="lane-body" style={{ left: HEADER_W, width: width - HEADER_W }} {...gest}>
+        <GapRegions pieces={pieces} pps={pps} win={win} sel={gapSel} />
         {pieces
           .filter((p) => p.outEnd > win[0] && p.outStart < win[1])
           .map((p) => {
@@ -298,6 +327,7 @@ export const VoiceLane = memo(function VoiceLane({ vp, pps, width, win, words, s
   }, [vp, peaks, pieces, pps, tl, words, st]);
 
   const selSet = new Set(sel.filter(isPieceId).map(pieceIndex));
+  const gapSel = new Set(sel.filter(isGapId).map(gapIndex));
   if (!pieces.length) return null;
   return (
     <div className={`lane base-lane voice ${st && st.muted ? 'lane-off' : ''}`} data-lane="voice" style={{ height: VOICE_H, width }}>
@@ -312,6 +342,7 @@ export const VoiceLane = memo(function VoiceLane({ vp, pps, width, win, words, s
       />
       <canvas ref={canvas} className="wave-canvas" />
       <div className="lane-body" style={{ left: HEADER_W, width: width - HEADER_W }} {...gest}>
+        <GapRegions pieces={pieces} pps={pps} win={win} sel={gapSel} />
         {pieces
           .filter((p) => p.outEnd > win[0] && p.outStart < win[1])
           .map((p) => {

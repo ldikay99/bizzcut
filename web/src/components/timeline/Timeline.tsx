@@ -26,7 +26,7 @@ import { KeyframeLanes, keysHeight } from './KeyframeLanes';
 import { AddMenu } from './AddMenu';
 import { AddRowMenu } from './AddRowMenu';
 import { trackStates } from '../../model/trackState';
-import { deleteRowWithClips, isPieceId, moveRowTo } from '../../state/pieces';
+import { deleteRowWithClips, isBaseId, moveRowTo } from '../../state/pieces';
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { RowUi } from './TrackHeader';
 import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport } from './viewport';
@@ -106,7 +106,7 @@ export function Timeline() {
   const [win, setWin] = useState<[number, number]>([0, 120]);
   /** `row:<id>`, `edge:<group>` (a new row on top of the group) or `bottom` (the new-row strip) */
   const [drop, setDrop] = useState<string | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; piece?: number; row?: TrackId } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; piece?: number; gap?: number; row?: TrackId } | null>(null);
   const [renaming, setRenaming] = useState<TrackId | null>(null);
   const [confirmDel, setConfirmDel] = useState<TrackId | null>(null);
   const [follow, setFollow] = useState(true);
@@ -137,7 +137,7 @@ export function Timeline() {
   const hasEdl = useEditor((s) => !!s.history.entries[s.history.index].doc.edl?.segments.length);
   const keysOpen = useEditor((s) => s.keysOpen);
   // the keyframe section shows the single selected clip
-  const kfClip = selectionArr.length === 1 && !isPieceId(selectionArr[0]) ? plan.effects.find((c) => c.id === selectionArr[0]) ?? null : null;
+  const kfClip = selectionArr.length === 1 && !isBaseId(selectionArr[0]) ? plan.effects.find((c) => c.id === selectionArr[0]) ?? null : null;
   const kfH = keysHeight(kfClip, kfClip ? catalog.get(kfClip.fx) : undefined, keysOpen);
   const pictureLanes = useMemo(() => lanes.filter((l) => l.row.group !== 'audio' && l.row.group !== 'video'), [lanes]);
   const videoLanes = useMemo(() => lanes.filter((l) => l.row.group === 'video'), [lanes]);
@@ -433,7 +433,7 @@ export function Timeline() {
         clickSelect(id, { ctrl: true });
         return;
       }
-      const ids = clickSelect(id, { shift: e.shiftKey }).filter((x) => !isPieceId(x));
+      const ids = clickSelect(id, { shift: e.shiftKey }).filter((x) => !isBaseId(x));
       const origin = getDoc().plan;
       const clip = origin.effects.find((c) => c.id === id);
       if (clip && tstates[clip.track]?.locked) return; // locked lane: select only
@@ -751,6 +751,14 @@ export function Timeline() {
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
+    const gapEl = (e.target as HTMLElement).closest<HTMLElement>('[data-gap]');
+    if (gapEl) {
+      e.preventDefault();
+      const i = Number(gapEl.dataset.gap);
+      A.select([`gap:${i}`]);
+      setMenu({ x: e.clientX, y: e.clientY, gap: i });
+      return;
+    }
     const pieceEl = (e.target as HTMLElement).closest<HTMLElement>('[data-piece]');
     if (pieceEl) {
       e.preventDefault();
@@ -913,7 +921,7 @@ export function Timeline() {
           </div>
         </div>
       </div>
-      {menu && <ContextMenu x={menu.x} y={menu.y} piece={menu.piece} row={menu.row} rowUi={rowUi} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} piece={menu.piece} gap={menu.gap} row={menu.row} rowUi={rowUi} onClose={() => setMenu(null)} />}
       {confirmDel && <DeleteRowDialog id={confirmDel} onClose={() => setConfirmDel(null)} />}
     </section>
   );

@@ -147,7 +147,7 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     const onVideoFrame = (_now: number, md: VideoFrameCallbackMetadata) => {
       if (!playback.playing || !vfcVideo) return;
       // the source through edited pieces: its media time is a source time, the clock knows the edit time
-      if (!idle) pv.drawFrame(baseMap ? baseMap.toEdit(md.mediaTime, baseMap.pieceAt(playback.time)) : md.mediaTime);
+      if (!idle && !playback.gap) pv.drawFrame(baseMap ? baseMap.toEdit(md.mediaTime, baseMap.pieceAt(playback.time)) : md.mediaTime);
       vfc = vfcVideo.requestVideoFrameCallback(onVideoFrame);
     };
     const startVfc = () => {
@@ -165,7 +165,8 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       if (badge.current) badge.current.hidden = !(playback.playing && needsStill && !idle);
     };
     const offTime = host.onTime((t) => {
-      if (idle || (playback.playing && vfcVideo)) return;
+      // playing: the video frames draw (a gap of the edited footage has none: the clock draws there)
+      if (idle || (playback.playing && vfcVideo && !playback.gap)) return;
       pv.drawFrame(t);
     });
     const offState = playback.onState((s) => {

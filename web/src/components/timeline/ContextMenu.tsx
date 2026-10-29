@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import * as A from '../../state/actions';
-import { addRowOf, deleteSelectedPieces, moveRowTo, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
+import { addRowOf, closeGapsAt, deleteSelectedPieces, moveRowTo, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
 import { getDoc, useEditor } from '../../state/store';
 import { layoutEdl } from '../../model/edl';
 import { groupRows, rowById } from '../../model/rows';
 import { TRACK_BY_ID, kindOf } from '../../model/tracks';
 import type { RowUi } from './TrackHeader';
 
-/** Right-click menu: clips, a Video / Voice piece (`piece` = its index) or a row (`row` = its id). */
-export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y: number; onClose(): void; piece?: number; row?: string; rowUi?: RowUi }) {
+/** Right-click menu: clips, a Video / Voice piece (`piece` = its index), a gap of the footage (`gap` = the index of the
+ *  piece after it) or a row (`row` = its id). */
+export function ContextMenu({ x, y, onClose, piece, gap, row, rowUi }: { x: number; y: number; onClose(): void; piece?: number; gap?: number; row?: string; rowUi?: RowUi }) {
   const ref = useRef<HTMLDivElement>(null);
   const n = useEditor((s) => s.selection.length);
   const unlinked = useEditor((s) => s.unlinkedPieces);
@@ -73,6 +74,17 @@ export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y
     );
   }
 
+  if (gap !== undefined) {
+    const n = (getDoc().edl?.segments ?? []).filter((s) => Number(s.gap_before ?? 0) > 0).length;
+    return (
+      <div className="menu" ref={ref} style={{ left, top }} role="menu">
+        <div className="menu-head muted small">Gap in the video</div>
+        {item('Close this gap (ripple)', 'Del', () => void closeGapsAt([gap]))}
+        {item(`Close all gaps (${n})`, '', () => void closeGapsAt('all'), n === 0)}
+      </div>
+    );
+  }
+
   if (piece !== undefined) {
     const doc = getDoc();
     const p = doc.edl ? layoutEdl(doc.edl)[piece] : undefined;
@@ -81,7 +93,8 @@ export function ContextMenu({ x, y, onClose, piece, row, rowUi }: { x: number; y
       <div className="menu" ref={ref} style={{ left, top }} role="menu">
         <div className="menu-head muted small">Video piece {piece + 1}</div>
         {item('Split at playhead', 'S', () => void splitPieceAtPlayhead())}
-        {item('Delete (later clips follow)', 'Del', () => void deleteSelectedPieces())}
+        {item('Lift (leave a gap)', 'Del', () => void deleteSelectedPieces(false))}
+        {item('Ripple delete (later clips follow)', 'Shift+Del', () => void deleteSelectedPieces(true))}
         <div className="menu-sep" />
         {item(isUnlinked ? 'Link the voice back' : 'Unlink the voice (fix sync)', 'Alt+click', () => {
           if (isUnlinked) {

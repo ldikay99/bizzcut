@@ -190,9 +190,10 @@ export function rollPieces(edl: Edl, i: number, edge: 'start' | 'end', delta: nu
   const right = left + 1;
   const a = edl.segments[left];
   const b = edl.segments[right];
-  if (!a || !b) return { edl, lineage: identity(edl) };
+  // a gap between them: they do not touch, there is no edit point to roll
+  if (!a || !b || Number(b.gap_before ?? 0) > 0) return { edl, lineage: identity(edl) };
   const min = 1 / fps;
-  const lo = Math.max(-(a.end - a.start - min), -b.start);
+  const lo =Math.max(-(a.end - a.start - min), -b.start);
   const hi = Math.min(b.end - b.start - min, Math.max(0, sourceDuration - a.end));
   const d = Math.round(clamp(delta, lo, hi) * fps) / fps;
   if (Math.abs(d) < EPS) return { edl, lineage: identity(edl) };

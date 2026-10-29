@@ -30,8 +30,13 @@ class Playback {
   private seeking = false;
   /** edit time <-> media time when the video is the source played piece by piece (null: media time = edit time) */
   map: EdlMap | null = null;
-  /** piece the source video is playing */
+  /** piece the source video is playing (in a gap: the piece after it, where the video waits) */
   private piece = 0;
+  /**
+   * playing through a gap of the mapped footage: the video waits paused on the next piece's first frame (black
+   * picture and silence are drawn) and the clock runs on its own until the piece starts
+   */
+  private inGap = false;
   st: PlaybackState = { playing: false, rate: 1, loop: false, loopIn: 0, loopOut: 0, hasVideo: false, mapped: false };
 
   get time() {
@@ -43,7 +48,7 @@ class Playback {
    */
   get preciseTime(): number {
     const v = this.video;
-    if (!v || !this.st.playing || this.st.rate <= 0 || v.seeking) return this.t;
+    if (!v || !this.st.playing || this.st.rate <= 0 || v.seeking || this.inGap) return this.t;
     const m = this.map;
     if (!m) return v.currentTime;
     const p = m.pieces[this.piece];
@@ -72,8 +77,10 @@ class Playback {
     if (map) this.piece = map.pieceAt(this.t);
     const v = this.video;
     if (v && Number.isFinite(v.duration || NaN)) {
-      if (this.st.playing && this.st.rate > 0) v.currentTime = this.mediaTime(this.t);
-      else {
+      if (this.st.playing && this.st.rate > 0) {
+        v.currentTime = this.mediaTime(this.t);
+        this.syncGap(this.t);
+      } else {
         this.seeking = false;
         this.applySeek(this.t);
       }
@@ -89,6 +96,22 @@ class Playback {
     return m.toMedia(t);
   }
 
+  /** playing at edit time t: in a gap the video waits paused, out of it it plays */
+  private syncGap(t: number) {
+    const v = this.video;
+    const gap = !!this.map && this.st.playing && this.st.rate > 0 && this.map.gapAt(t);
+    if (gap === this.inGap) return;
+    this.inGap = gap;
+    if (!v) return;
+    if (gap) v.pause();
+    else if (this.st.playing && this.st.rate > 0) v.play().catch(() => this.patch({ playing: false }));
+  }
+
+  /** the clock is in a gap of the footage (the picture is black, the voice silent) */
+  get gap(): boolean {
+    return this.map ? this.map.gapAt(this.t) : false;
+  }
+
   attach(video: HTMLVideoElement | null) {
     if (this.video === video) return;
     if (this.video) {
@@ -102,9 +125,11 @@ class Playback {
       this.seeking = false;
       this.applySeek(this.t);
       // a hot swap (the rebuilt cut replacing the source, or the reverse) keeps playing where it was
+      this.inGap = false;
       if (this.st.playing && this.st.rate > 0) {
         video.playbackRate = this.st.rate;
         video.play().catch(() => this.patch({ playing: false }));
+        this.syncGap(this.t);
       }
     }
     this.patch({ hasVideo: !!video });
@@ -169,8 +194,10 @@ class Playback {
     const frameT = frameAt(nt, this.fps) / this.fps;
     this.t = this.st.playing && keepPlaying ? nt : frameT;
     if (this.video) {
-      if (this.st.playing && keepPlaying && this.st.rate > 0) this.video.currentTime = this.mediaTime(nt);
-      else this.applySeek(this.t);
+      if (this.st.playing && keepPlaying && this.st.rate > 0) {
+        this.video.currentTime = this.mediaTime(nt);
+        this.syncGap(nt);
+      } else this.applySeek(this.t);
     }
     this.emit();
   }
@@ -185,10 +212,15 @@ class Playback {
     if (this.t >= this.dur - 1 / this.fps && rate > 0) this.seek(this.st.loop ? this.st.loopIn : 0);
     this.patch({ playing: true, rate });
     const v = this.video;
+    this.inGap = false;
     if (v) {
       if (rate > 0) {
         v.playbackRate = rate;
-        v.play().catch(() => this.patch({ playing: false }));
+        if (this.map?.gapAt(this.t)) {
+          // starting in a gap: the clock runs, the video waits for the next piece
+          this.inGap = true;
+          v.pause();
+        } else v.play().catch(() => this.patch({ playing: false }));
       } else v.pause();
     }
     this.last = performance.now();
@@ -200,6 +232,7 @@ class Playback {
     if (!this.st.playing) return;
     cancelAnimationFrame(this.raf);
     const forward = this.st.rate > 0;
+    this.inGap = false;
     this.video?.pause();
     this.patch({ playing: false, rate: 1 });
     // settle on a frame boundary so the paused picture and the still frame match
@@ -227,6 +260,12 @@ class Playback {
       k += 1;
       this.piece = k;
       v.currentTime = m.pieces[k].srcStart;
+      if (m.pieces[k].gapBefore > 0) {
+        // a gap before the next piece: black and silence until it starts (the clock runs on its own)
+        this.inGap = true;
+        v.pause();
+        return p.outEnd;
+      }
       return m.pieces[k].outStart;
     }
     // a jump the clock did not make: find the piece again
@@ -258,14 +297,27 @@ class Playback {
     const v = this.video;
     const { rate, loop, loopIn, loopOut } = this.st;
     let t: number;
-    if (v && rate > 0) t = this.map ? this.mappedTime(v) : v.currentTime;
+    if (v && rate > 0 && this.map && this.inGap) {
+      // crossing a gap: the clock runs; at the next piece the video plays on from its first frame
+      t = this.t + dt * rate;
+      const p = this.map.pieces[this.piece];
+      if (!p || t >= p.outStart - 1e-6) {
+        if (p) t = p.outStart;
+        this.inGap = false;
+        if (p) v.currentTime = p.srcStart;
+        v.play().catch(() => this.patch({ playing: false }));
+      }
+    } else if (v && rate > 0) t = this.map ? this.mappedTime(v) : v.currentTime;
     else t = this.t + dt * rate;
     const end = loop && loopOut > loopIn ? loopOut : this.dur;
     const startBound = loop && loopOut > loopIn ? loopIn : 0;
     if (t >= end) {
       if (loop) {
         t = startBound;
-        if (v) v.currentTime = this.mediaTime(t);
+        if (v) {
+          v.currentTime = this.mediaTime(t);
+          this.syncGap(t);
+        }
       } else {
         t = this.dur;
         this.t = t;

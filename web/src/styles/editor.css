@@ -2308,6 +2308,25 @@
   right: 4px;
   color: var(--fg-3);
 }
+/* an empty space of the footage (lift / plain trim): black picture and silence; click + Delete closes it */
+.piece-gap {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 4px, transparent 4px 8px);
+  will-change: transform;
+}
+.piece-gap:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.piece-gap.selected {
+  border: 2px solid #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
 .piece-drop {
   position: absolute;
   top: 0;

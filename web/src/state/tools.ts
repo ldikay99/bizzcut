@@ -5,7 +5,7 @@ import type { ToolId } from '../model/keymap';
 import type { Doc } from './store';
 import { getDoc, toast, useEditor } from './store';
 import { clipsLabel, commit, commitPlan, describe, opsCtx } from './actions';
-import { commitEdlChange, isPieceId, pieceId, pieceIndex, sourceDuration } from './pieces';
+import { commitEdlChange, isBaseId, isPieceId, pieceId, pieceIndex, sourceDuration } from './pieces';
 import { playback } from './playback';
 import { layoutEdl, rippleThrough, trimPiece } from '../model/edl';
 import type { EdlChange } from '../model/edl';
@@ -113,7 +113,7 @@ export function rippleTrimToPlayhead(which: 'start' | 'end'): boolean {
   const t = playback.time;
   const doc = getDoc();
   const sel = useEditor.getState().selection;
-  const clips = sel.filter((x) => !isPieceId(x));
+  const clips = sel.filter((x) => !isBaseId(x));
   if (clips.length) {
     const ctx = opsCtx();
     const locked = trackStates(doc.plan);

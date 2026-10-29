@@ -190,6 +190,8 @@ export interface EdlSegment {
   audio_offset?: number;
   gain_db?: number;
   mute_audio?: boolean;
+  /** empty edit time (s) before this piece: black picture and silence (a lift or a plain trim leaves it) */
+  gap_before?: number;
   /** proposed for removal by the analysis; kept until the user or the editing agent deletes it */
   suggested?: 'remove';
   note?: string;
