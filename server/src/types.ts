@@ -117,6 +117,8 @@ export interface JobInfo {
   started: string | null;
   finished: string | null;
   log: string[];
+  /** the version a render / preview / still / export works on */
+  version?: string;
 }
 
 export interface ParamSpec {

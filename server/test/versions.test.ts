@@ -66,7 +66,7 @@ describe('versions', () => {
     expect(hist.at(-1).version).toBe('a');
   });
 
-  it('duplicate, edit one, switch, undo the switch', async () => {
+  it('duplicate, edit one, set the default; undo is per version', async () => {
     const created = await app.inject({ method: 'POST', url: `/api/projects/${id}/versions`, payload: { name: 'Short cut' } });
     expect(created.statusCode).toBe(201);
     expect(created.json()).toMatchObject({ id: 'b', name: 'Short cut', final: null });
@@ -79,28 +79,35 @@ describe('versions', () => {
     expect((await readJ(f('versions/a.json'))).grade).toBe('cinematic');
     expect((await readJ(f('versions/b.json'))).grade).toBe('creator');
 
-    // switch to b
+    // b becomes the default: plan.json is its plan now; no plan changed, so no history entry
     const act = (await app.inject({ method: 'POST', url: `/api/projects/${id}/versions/b/activate` })).json();
-    expect(act.active).toBe('b');
+    expect(act).toMatchObject({ active: 'b', default: 'b' });
     expect((await readJ(f('plan.json'))).grade).toBe('creator');
     expect((await readJ(f('versions.json'))).active).toBe('b');
     expect((await readJ(f('versions/a.json'))).grade).toBe('cinematic');
-    const hist = (await app.inject({ url: `/api/projects/${id}/history` })).json();
-    expect(hist.at(-1)).toMatchObject({ version: 'b', source: 'version' });
-    expect(hist.at(-1).summary).toContain('switch to version b');
+    const histA = (await app.inject({ url: `/api/projects/${id}/history?version=a` })).json();
+    expect(histA.every((r: { version?: string; source: string }) => r.version !== 'b' && r.source !== 'version')).toBe(true);
     const ev = events.at(-1)!;
-    expect(ev.version).toBe('b');
+    expect(ev).toMatchObject({ changed: 'versions', version: 'b', default: 'b' });
 
-    // edit b, then undo twice: the edit, then the switch (back to a with its plan)
+    // edit b (the default now), undo it: b goes back, a is not touched
     await app.inject({ method: 'PATCH', url: `/api/projects/${id}/settings`, payload: { grade: 'natural' } });
     expect((await readJ(f('versions/b.json'))).grade).toBe('natural');
-    await app.inject({ method: 'POST', url: `/api/projects/${id}/undo` });
+    const u1 = (await app.inject({ method: 'POST', url: `/api/projects/${id}/undo` })).json();
+    expect(u1).toMatchObject({ ok: true, version: 'b' });
     expect((await readJ(f('plan.json'))).grade).toBe('creator');
-    const u2 = (await app.inject({ method: 'POST', url: `/api/projects/${id}/undo` })).json();
-    expect(u2.version).toBe('a');
-    expect((await readJ(f('versions.json'))).active).toBe('a');
+    expect((await readJ(f('versions/a.json'))).grade).toBe('cinematic');
+    // undo in a (named): its own last edit, the default's plan.json stays
+    const u2 = (await app.inject({ method: 'POST', url: `/api/projects/${id}/undo?version=a` })).json();
+    expect(u2).toMatchObject({ ok: true, version: 'a' });
+    expect((await readJ(f('versions/a.json'))).grade).toBe('creator');
+    expect((await readJ(f('plan.json'))).grade).toBe('creator');
+    expect((await readJ(f('versions.json'))).active).toBe('b');
+    await app.inject({ method: 'POST', url: `/api/projects/${id}/redo?version=a` });
+    expect((await readJ(f('versions/a.json'))).grade).toBe('cinematic');
+    // back to a as the default for the next tests
+    await app.inject({ method: 'POST', url: `/api/projects/${id}/versions/a/activate` });
     expect((await readJ(f('plan.json'))).grade).toBe('cinematic');
-    expect((await readJ(f('versions/b.json'))).grade).toBe('creator');
   });
 
   it('external plan.json edits are mirrored into the active version', async () => {
@@ -137,7 +144,7 @@ describe('versions', () => {
     expect(p.versions[0].final_url).toMatch(new RegExp(`^/media/${id}/@final/a\\?v=`));
     expect((await app.inject({ url: `/media/${id}/@final/a` })).body).toBe('final-a');
     expect((await app.inject({ url: `/media/${id}/@final` })).body).toBe('final-a');
-    expect(p.media.final).toMatch(/@final\?v=/);
+    expect(p.media.final).toContain(`/media/${id}/@final/a?v=`);
     expect((await app.inject({ url: `/media/${id}/@final/zz` })).statusCode).toBe(404);
     expect([400, 403]).toContain((await app.inject({ url: `/media/${id}/@final/..%2F..` })).statusCode);
     expect((await app.inject({ url: `/media/${id}/@final/A%20B` })).statusCode).toBe(400);
@@ -164,7 +171,7 @@ describe('versions', () => {
     const v = await call('create_version', { id, name: 'AI try' });
     expect((await call('activate_version', { id, version: v.id })).active).toBe(v.id);
     expect((await call('rename_version', { id, version: v.id, name: 'AI try 2' })).name).toBe('AI try 2');
-    expect((await call('get_project', { id })).active_version).toBe(v.id);
+    expect((await call('get_project', { id })).default_version).toBe(v.id);
     expect((await call('delete_version', { id, version: v.id })).active).toBe('a');
     await client.close();
   });

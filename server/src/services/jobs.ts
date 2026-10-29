@@ -3,6 +3,7 @@ import type { JobInfo, JobKind, JobProgress } from '../types.js';
 import type { EngineEvent } from '../engine/engine.js';
 import { EngineCanceled } from '../engine/engine.js';
 import type { EventBus } from './events.js';
+import { withVersion } from './versionScope.js';
 
 export interface JobContext {
   signal: AbortSignal;
@@ -20,6 +21,8 @@ export interface JobSpec {
   key?: string;
   /** a newer job of the same project and group cancels this one (the editor's player only wants its latest frame) */
   supersede?: string;
+  /** the version the job works on (renders, previews, stills, exports): it runs in that version's scope */
+  version?: string;
   run: (ctx: JobContext) => Promise<unknown>;
 }
 
@@ -124,6 +127,7 @@ export class JobQueue {
       started: null,
       finished: null,
       log: [],
+      ...(spec.version ? { version: spec.version } : {}),
     };
     const entry: Entry = { info, spec, ctl: new AbortController(), waiters: [], lastBroadcast: 0, timer: null, seq: ++this.seq, cancelRequested: false };
     this.jobs.set(info.id, entry);
@@ -238,7 +242,8 @@ export class JobQueue {
       },
     };
     Promise.resolve()
-      .then(() => e.spec.run(ctx))
+      // the job's own version scope, never the one of whatever request happened to start the queue
+      .then(() => withVersion(e.spec.version, () => e.spec.run(ctx)))
       .then(
         (result) => this.finish(e, 'done', result ?? null, null),
         (err: unknown) => {

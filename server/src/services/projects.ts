@@ -9,7 +9,7 @@ import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { formatList, playableByName, SOURCE_EXT } from './formats.js';
 import { foreignMedia } from './media.js';
-import { History, type RevisionInfo } from './history.js';
+import { History, type LaneRef, type RevisionInfo } from './history.js';
 import { checkPlan, diffSummary, planKey, type Issue } from './plan.js';
 import type { SnapshotKind } from './history.js';
 
@@ -19,8 +19,11 @@ export interface EditMeta {
   source?: string;
   /** the editor tab that made the change (X-Reel-Client): its own echo is not an outside edit */
   client?: string;
+  /** the version whose plan goes with the edit (default: the request's version, else the default one) */
+  version?: string | null;
 }
 import type { SelfWrites } from './selfwrites.js';
+import { scopedVersion } from './versionScope.js';
 import {
   defaultVersionName,
   isVersionId,
@@ -45,6 +48,7 @@ export const FILES = {
   timeline: 'cut.timeline.json',
   analysis: 'analysis.json',
   cut: 'cut.mp4',
+  /** draft preview of the default version before previews were kept per version (renders/preview_<id>.mp4) */
   preview: 'renders/preview.mp4',
   /** browser-playable copy of a source the browser cannot decode (made by the analysis) */
   webSource: 'source_web.mp4',
@@ -55,6 +59,16 @@ export const FILES = {
 } as const;
 
 export const WATCHED = [FILES.plan, FILES.edl, FILES.words, FILES.timeline];
+
+/** Draft preview of one version. */
+export const previewRel = (versionId: string) => `renders/preview_${versionId}.mp4`;
+
+/** The version a call works on and the project's default version. */
+export interface VersionTarget {
+  id: string;
+  def: string;
+}
+const laneOf = (t: VersionTarget): LaneRef => ({ version: t.id, def: t.def });
 
 export function emptyPlan(): Plan {
   return { version: 2, grade: 'creator', sfx: true, loudness: 'loud', effects: [] };
@@ -420,21 +434,50 @@ export class ProjectStore {
 
   // ---------- reads ----------
 
-  /** plan.json as the server sees it: normalised, every clip with an id (derived ids until first saved). */
-  async readPlan(ref: ProjectRef): Promise<Plan> {
-    const raw = await this.readRawPlan(ref);
+  /**
+   * The version a call works on: `explicit`, else the version of the request / job (versionScope), else the
+   * project's default. `null` = the default whatever the scope. An unknown version is a 404.
+   */
+  async target(ref: ProjectRef, explicit?: string | null): Promise<VersionTarget> {
+    const want = explicit === null ? undefined : (explicit ?? scopedVersion());
+    const v = await this.versions(ref);
+    if (want === undefined || want === v.active) return { id: v.active, def: v.active };
+    if (!v.items.some((i) => i.id === want)) throw new HttpError(404, `version ${want} not found (list_versions shows the ids)`);
+    return { id: want, def: v.active };
+  }
+
+  /** target(), falling back to the default version (for notifications that must not fail a write that happened). */
+  private async safeTarget(ref: ProjectRef, explicit?: string | null): Promise<VersionTarget> {
+    return this.target(ref, explicit).catch(() => this.target(ref, null));
+  }
+
+  /** The plan file of a version: plan.json for the default one, versions/<id>.json for the others. */
+  private planFile(ref: ProjectRef, t: VersionTarget): string {
+    return path.join(ref.dir, t.id === t.def ? FILES.plan : versionPlanRel(t.id));
+  }
+
+  /** A version's plan as the server sees it: normalised, every clip with an id (derived ids until first saved). */
+  async readPlan(ref: ProjectRef, version?: string | null): Promise<Plan> {
+    const raw = await this.readRawPlan(ref, version);
     if (raw === undefined) return emptyPlan();
     const chk = checkPlan(raw, { catalog: this.catalog.peek(), ids: 'derived' });
     if (chk.plan) return chk.plan;
-    throw new HttpError(422, 'plan.json is not a valid plan', chk.errors);
+    throw new HttpError(422, `${await this.planName(ref, version)} is not a valid plan`, chk.errors);
   }
 
-  async readRawPlan(ref: ProjectRef): Promise<unknown> {
+  private async planName(ref: ProjectRef, version?: string | null): Promise<string> {
+    const t = await this.safeTarget(ref, version);
+    return t.id === t.def ? FILES.plan : versionPlanRel(t.id);
+  }
+
+  async readRawPlan(ref: ProjectRef, version?: string | null): Promise<unknown> {
+    const t = await this.target(ref, version);
+    const file = this.planFile(ref, t);
     try {
-      return JSON.parse(stripBom(await fs.readFile(path.join(ref.dir, FILES.plan), 'utf8')));
+      return JSON.parse(stripBom(await fs.readFile(file, 'utf8')));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-      throw new HttpError(422, `plan.json is not valid JSON: ${(err as Error).message}`);
+      throw new HttpError(422, `${path.relative(ref.dir, file).replace(/\\/g, '/')} is not valid JSON: ${(err as Error).message}`);
     }
   }
 
@@ -484,7 +527,9 @@ export class ProjectStore {
     return proxy?.isFile() ? `/media/${ref.id}/${FILES.webSource}?v=${Math.round(proxy.mtimeMs)}` : null;
   }
 
-  async mediaUrls(ref: ProjectRef, analysis?: Record<string, unknown> | null) {
+  /** Media of the project as one version sees it (its preview and final; the cut and source are shared). */
+  async mediaUrls(ref: ProjectRef, analysis?: Record<string, unknown> | null, version?: string | null) {
+    const t = await this.target(ref, version);
     const url = async (file: string, rel: string) => {
       const st = await statOrNull(file);
       return st?.isFile() ? `/media/${ref.id}/${rel}?v=${Math.round(st.mtimeMs)}` : null;
@@ -503,8 +548,8 @@ export class ProjectStore {
     }
     return {
       cut: await url(path.join(ref.dir, FILES.cut), FILES.cut),
-      preview: await url(path.join(ref.dir, FILES.preview), FILES.preview),
-      final: await this.finalUrl(ref),
+      preview: (await url(path.join(ref.dir, previewRel(t.id)), previewRel(t.id))) ?? (t.id === t.def ? await url(path.join(ref.dir, FILES.preview), FILES.preview) : null),
+      final: await this.finalUrl(ref, t.id),
       source: await this.sourceUrl(ref, analysis === undefined ? await this.readAnalysis(ref) : analysis),
       exports: exportsList,
     };
@@ -520,17 +565,19 @@ export class ProjectStore {
     return out;
   }
 
-  async detail(ref: ProjectRef) {
+  /** Everything an editor needs to open one version (default: the request's version, else the default one). */
+  async detail(ref: ProjectRef, version?: string | null) {
+    const t = await this.target(ref, version);
     const [plan, edl, timeline, words, analysis, hist, revs] = await Promise.all([
-      this.readPlan(ref),
+      this.readPlan(ref, t.id),
       this.readEdl(ref),
       this.readTimeline(ref),
       this.readWords(ref),
       this.readAnalysis(ref),
-      this.history(ref).state(),
-      this.revs(ref),
+      this.history(ref).state(laneOf(t)),
+      this.revs(ref, t.id),
     ]);
-    const media = await this.mediaUrls(ref, analysis);
+    const media = await this.mediaUrls(ref, analysis, t.id);
     return {
       id: ref.id,
       name: ref.stem,
@@ -552,6 +599,8 @@ export class ProjectStore {
       rev: revs.plan,
       revs,
       ...(await this.versionsView(ref)),
+      /** the version this detail is of (its plan, history, preview and final) */
+      version: t.id,
     };
   }
 
@@ -581,9 +630,11 @@ export class ProjectStore {
     ref: ProjectRef,
     changed: ProjectChange,
     source: 'api' | 'file',
-    extra: { plan?: Plan | null; edl?: Edl | null; words?: Word[] | null; client?: string; origin?: string } = {},
+    extra: { plan?: Plan | null; edl?: Edl | null; words?: Word[] | null; client?: string; origin?: string; version?: string | null } = {},
   ) {
-    const revs = await this.revs(ref);
+    // `version` is the version whose plan (and plan rev) the event carries; edl / words / cut are shared by all
+    const t = await this.safeTarget(ref, extra.version);
+    const revs = await this.revs(ref, t.id);
     const v = await this.versionsView(ref);
     this.bus.emit({
       type: 'project',
@@ -593,8 +644,9 @@ export class ProjectStore {
       changed,
       rev: revs.plan,
       revs,
-      version: v.active,
-      ...(changed === 'versions' || changed === 'created' ? { versions: { active: v.active, items: v.versions } } : {}),
+      version: t.id,
+      default: v.default,
+      ...(changed === 'versions' || changed === 'created' ? { versions: { active: v.active, default: v.default, items: v.versions } } : {}),
       edl: extra.edl,
       words: extra.words,
       ...(extra.client ? { client: extra.client } : {}),
@@ -602,9 +654,13 @@ export class ProjectStore {
     });
   }
 
-  /** Current revisions: plan = history cursor (null before the first save), words/edl = content hash (null if absent). */
-  async revs(ref: ProjectRef): Promise<Revs> {
-    return { plan: (await this.history(ref).state()).cursor, words: await fileRev(path.join(ref.dir, FILES.words)), edl: await fileRev(path.join(ref.dir, FILES.edl)) };
+  /**
+   * Current revisions: plan = the version's history cursor (null before its first save), words/edl = content hash
+   * (null if absent; shared by every version).
+   */
+  async revs(ref: ProjectRef, version?: string | null): Promise<Revs> {
+    const t = await this.target(ref, version);
+    return { plan: (await this.history(ref).state(laneOf(t))).cursor, words: await fileRev(path.join(ref.dir, FILES.words)), edl: await fileRev(path.join(ref.dir, FILES.edl)) };
   }
 
   /**
@@ -612,67 +668,75 @@ export class ProjectStore {
    * revision now (caller holds the lock).
    */
   private async catchUp(ref: ProjectRef, raw?: unknown): Promise<void> {
+    // plan.json is the default version's plan: an outside edit of it is an edit of that version
+    const t = await this.target(ref, null);
+    const lane = laneOf(t);
     const h = this.history(ref);
-    const disk = raw !== undefined ? raw : await this.readRawPlan(ref).catch(() => undefined);
+    const disk = raw !== undefined ? raw : await this.readRawPlan(ref, t.id).catch(() => undefined);
     if (disk === undefined) return;
     const chk = checkPlan(disk, { catalog: this.catalog.peek(), ids: 'derived' });
     if (!chk.plan) return;
-    const state = await h.state();
-    if (state.cursor !== null && sha1(planKey(chk.plan)) === (await h.cursorHash())) return;
+    const state = await h.state(lane);
+    if (state.cursor !== null && sha1(planKey(chk.plan)) === (await h.cursorHash(lane))) return;
     if (state.cursor === null && raw === undefined) return; // never saved through the server: nothing to compare yet
     const prev = state.cursor ? await h.get(state.cursor) : null;
     const v = await readVersionsFile(ref.dir);
-    // plan.json is always the active version: mirror the external edit into versions/<active>.json
+    // mirror the external edit into versions/<default>.json
     if (v) await writeFileAtomic(path.join(ref.dir, versionPlanRel(v.active)), toJsonText(chk.plan));
-    const rev = await h.record(chk.plan, { summary: `file edit: ${diffSummary(prev, chk.plan)}`, source: 'file', version: v?.active });
-    if (rev) await this.emit(ref, 'plan', 'file', { plan: chk.plan });
+    const rev = await h.record(chk.plan, { summary: `file edit: ${diffSummary(prev, chk.plan)}`, source: 'file', version: t.id, def: t.def });
+    if (rev) await this.emit(ref, 'plan', 'file', { plan: chk.plan, version: t.id });
   }
 
-  /** Optimistic concurrency: refuse a save based on an older plan revision (caller holds the lock). */
-  private async checkPlanBase(ref: ProjectRef, base: number | null | undefined): Promise<void> {
+  /** Optimistic concurrency: refuse a save based on an older revision of the version (caller holds the lock). */
+  private async checkPlanBase(ref: ProjectRef, base: number | null | undefined, t: VersionTarget): Promise<void> {
     if (base === undefined) return;
-    await this.catchUp(ref);
-    const current = (await this.history(ref).state()).cursor;
+    if (t.id === t.def) await this.catchUp(ref);
+    const current = (await this.history(ref).state(laneOf(t))).cursor;
     if ((base || null) === current) return;
-    throw new HttpError(409, `conflict: the plan changed since rev ${base ?? 'none'} (now rev ${current ?? 'none'}); re-read it and apply the change again`, undefined, {
+    throw new HttpError(409, `conflict: the plan changed since rev ${base ?? 'none'} (now rev ${current ?? 'none'} of version ${t.id}); re-read it and apply the change again`, undefined, {
       conflict: true,
       base_rev: base,
       rev: current,
-      plan: await this.readPlan(ref),
+      version: t.id,
+      plan: await this.readPlan(ref, t.id),
     });
   }
 
   /**
-   * Validate and save a plan: ids assigned, plan.json written atomically, a history revision recorded,
-   * every editor notified.
+   * Validate and save the plan of a version (default: the request's version, else the default one): ids assigned,
+   * its file written atomically (plan.json too for the default version), a revision recorded in the version's
+   * history, every editor notified.
    */
-  async savePlan(ref: ProjectRef, input: unknown, opts: { summary?: string; source?: string; baseRev?: number | null; client?: string } = {}) {
+  async savePlan(ref: ProjectRef, input: unknown, opts: { summary?: string; source?: string; baseRev?: number | null; client?: string; version?: string | null } = {}) {
     return this.withLock(ref, async () => {
-      await this.checkPlanBase(ref, opts.baseRev);
+      const t = await this.target(ref, opts.version);
+      await this.checkPlanBase(ref, opts.baseRev, t);
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(input, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
-      refuseForeignMedia(chk.plan, await this.readPlan(ref).catch(() => null), ref.dir, ref.source);
+      refuseForeignMedia(chk.plan, await this.readPlan(ref, t.id).catch(() => null), ref.dir, ref.source);
       const plan = chk.plan;
-      const prevRaw = await this.readRawPlan(ref).catch(() => undefined);
+      const prevRaw = await this.readRawPlan(ref, t.id).catch(() => undefined);
       const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog, ids: 'derived' }).plan;
-      const rev = await this.commitPlan(ref, plan, { summary: opts.summary ?? diffSummary(prev, plan), source: opts.source ?? 'api', initial: prev, client: opts.client });
-      return { plan, rev: rev?.rev ?? (await this.history(ref).state()).cursor, warnings: chk.warnings };
+      const rev = await this.commitPlan(ref, plan, { summary: opts.summary ?? diffSummary(prev, plan), source: opts.source ?? 'api', initial: prev, client: opts.client }, t);
+      return { plan, rev: rev?.rev ?? (await this.history(ref).state(laneOf(t))).cursor, warnings: chk.warnings, version: t.id };
     });
   }
 
-  /** Write + record + broadcast (caller holds the lock). */
-  private async commitPlan(ref: ProjectRef, plan: Plan, meta: { summary: string; source: string; initial?: Plan | null; client?: string }): Promise<RevisionInfo | null> {
+  /** Write + record + broadcast the plan of version `t` (caller holds the lock). */
+  private async commitPlan(ref: ProjectRef, plan: Plan, meta: { summary: string; source: string; initial?: Plan | null; client?: string }, t: VersionTarget): Promise<RevisionInfo | null> {
     await fs.mkdir(ref.dir, { recursive: true });
     const versions = await this.ensureVersions(ref);
     const text = toJsonText(plan);
-    const file = path.join(ref.dir, FILES.plan);
-    const current = await fs.readFile(file, 'utf8').catch(() => null);
-    if (current !== text) await this.writeOwn(file, text);
-    await this.writeVersionPlan(ref, versions, text);
+    if (t.id === versions.active) {
+      const file = path.join(ref.dir, FILES.plan);
+      const current = await fs.readFile(file, 'utf8').catch(() => null);
+      if (current !== text) await this.writeOwn(file, text);
+    }
+    await this.writeVersionPlan(ref, versions, t.id, text);
     const { client, ...rec } = meta;
-    const rev = await this.history(ref).record(plan, { ...rec, version: versions.active });
-    await this.emit(ref, 'plan', 'api', { plan, client, origin: meta.source });
+    const rev = await this.history(ref).record(plan, { ...rec, version: t.id, def: versions.active });
+    await this.emit(ref, 'plan', 'api', { plan, client, origin: meta.source, version: t.id });
     return rev;
   }
 
@@ -713,7 +777,8 @@ export class ProjectStore {
         };
       }),
     );
-    return { active: v.active, versions: items };
+    // `active` is the default version (the name versions.json has always used); each client picks its own version
+    return { active: v.active, default: v.active, versions: items };
   }
 
   /** Final video of a version: its recorded final (if it sits next to the project) or the default name. */
@@ -724,21 +789,21 @@ export class ProjectStore {
     return (await statOrNull(def))?.isFile() ? def : null;
   }
 
-  /** Media file for `@final[/<vid>]` (active version without vid). */
+  /** Media file for `@final[/<vid>]` (without vid: the request's version, else the default one). */
   async finalFile(ref: ProjectRef, vid?: string): Promise<string> {
-    const v = await this.versions(ref);
-    const item = v.items.find((i) => i.id === (vid ?? v.active));
-    if (!item) throw new HttpError(404, `version ${vid} not found`);
+    const t = await this.target(ref, vid);
+    const item = (await this.versions(ref)).items.find((i) => i.id === t.id);
+    if (!item) throw new HttpError(404, `version ${t.id} not found`);
     const f = await this.versionFinalFile(ref, item);
     if (!f) throw new HttpError(404, 'this version has no final render yet');
     return f;
   }
 
-  private async finalUrl(ref: ProjectRef): Promise<string | null> {
+  private async finalUrl(ref: ProjectRef, vid: string): Promise<string | null> {
     try {
-      const f = await this.finalFile(ref);
+      const f = await this.finalFile(ref, vid);
       const st = await statOrNull(f);
-      return `/media/${ref.id}/@final?v=${Math.round(st?.mtimeMs ?? 0)}`;
+      return `/media/${ref.id}/@final/${vid}?v=${Math.round(st?.mtimeMs ?? 0)}`;
     } catch {
       return null;
     }
@@ -760,10 +825,10 @@ export class ProjectStore {
     return file;
   }
 
-  /** Write the active version's plan file and bump its `updated`. */
-  private async writeVersionPlan(ref: ProjectRef, v: VersionsFile, text: string): Promise<void> {
-    await writeFileAtomic(path.join(ref.dir, versionPlanRel(v.active)), text);
-    const item = v.items.find((i) => i.id === v.active);
+  /** Write a version's plan file and bump its `updated`. */
+  private async writeVersionPlan(ref: ProjectRef, v: VersionsFile, vid: string, text: string): Promise<void> {
+    await writeFileAtomic(path.join(ref.dir, versionPlanRel(vid)), text);
+    const item = v.items.find((i) => i.id === vid);
     if (item) item.updated = new Date().toISOString();
     await this.writeVersions(ref, v);
   }
@@ -774,7 +839,7 @@ export class ProjectStore {
     return item;
   }
 
-  /** Duplicate a version (default: the active one) under a new id. Does not switch to it. */
+  /** Duplicate a version (default: the default one) under a new id. Nobody is switched to it. */
   async createVersion(ref: ProjectRef, opts: { name?: string; from?: string } = {}) {
     return this.withLock(ref, async () => {
       await this.catchUp(ref);
@@ -811,7 +876,11 @@ export class ProjectStore {
     });
   }
 
-  /** Switch versions: the current plan is kept in its version file, the target becomes plan.json (+ a history entry). */
+  /**
+   * Make a version the project's default: what opens when no version is named (home page, links without
+   * `?version=`, API calls without `version`); plan.json becomes its plan. Nobody's open version changes: every
+   * editor tab and API caller keeps working on the version it named. No plan changes, so no history entry.
+   */
   async activateVersion(ref: ProjectRef, vid: string) {
     return this.withLock(ref, async () => this.activateLocked(ref, vid));
   }
@@ -819,19 +888,23 @@ export class ProjectStore {
   private async activateLocked(ref: ProjectRef, vid: string) {
     await this.catchUp(ref);
     const v = await this.ensureVersions(ref);
-    const item = this.versionItem(v, vid);
+    this.versionItem(v, vid);
     if (vid !== v.active) {
+      // plan.json is the outgoing default's plan: keep it in its version file (it is already mirrored there)
       const current = await fs.readFile(path.join(ref.dir, FILES.plan), 'utf8').catch(() => null);
       if (current !== null) await writeFileAtomic(path.join(ref.dir, versionPlanRel(v.active)), current);
       const raw = await readJson(path.join(ref.dir, versionPlanRel(vid))).catch(() => undefined);
       const chk = checkPlan(raw ?? emptyPlan(), { catalog: this.catalog.peek(), ids: 'random' });
       if (!chk.plan) throw new HttpError(422, `versions/${vid}.json is not a valid plan`, { errors: chk.errors });
+      const text = toJsonText(chk.plan);
+      await this.writeOwn(path.join(ref.dir, FILES.plan), text);
+      if (raw === undefined || toJsonText(raw) !== text) await writeFileAtomic(path.join(ref.dir, versionPlanRel(vid)), text);
       v.active = vid;
       await this.writeVersions(ref, v);
-      await this.commitPlan(ref, chk.plan, { summary: `switch to version ${vid} (${item.name})`, source: 'version' });
-      await this.emit(ref, 'versions', 'api', { plan: chk.plan });
+      await this.emit(ref, 'versions', 'api', { plan: chk.plan, version: vid });
     }
-    return { active: vid, plan: await this.readPlan(ref), rev: (await this.history(ref).state()).cursor };
+    const t: VersionTarget = { id: vid, def: vid };
+    return { active: vid, default: vid, plan: await this.readPlan(ref, vid), rev: (await this.history(ref).state(laneOf(t))).cursor };
   }
 
   /** Is versions/<id>.json a readable plan? (a broken version is never made active) */
@@ -861,7 +934,7 @@ export class ProjectStore {
         const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog: this.catalog.peek(), ids: 'derived' }).plan;
         await writeFileAtomic(path.join(ref.dir, versionPlanRel(id)), toJsonText(emptyPlan()));
         await this.writeVersions(ref, { active: id, items: [fresh], retired });
-        await this.commitPlan(ref, emptyPlan(), { summary: `deleted ${item.name}: started over with an empty edit`, source: 'version', initial: prev });
+        await this.commitPlan(ref, emptyPlan(), { summary: `deleted ${item.name}: started over with an empty edit`, source: 'version', initial: prev }, { id, def: id });
         reset = true;
       } else {
         if (vid === v.active) {
@@ -885,7 +958,8 @@ export class ProjectStore {
       }
       await fs.rm(path.join(ref.dir, versionPlanRel(vid)), { force: true });
       await fs.rm(path.join(ref.dir, versionThumbRel(vid)), { force: true });
-      await this.emit(ref, 'versions', 'api', { plan: await this.readPlan(ref).catch(() => null) });
+      await fs.rm(path.join(ref.dir, previewRel(vid)), { force: true });
+      await this.emit(ref, 'versions', 'api', { plan: await this.readPlan(ref, null).catch(() => null), version: null });
       return { ...(await this.versionsView(ref)), deleted: vid, reset };
     });
   }
@@ -903,111 +977,122 @@ export class ProjectStore {
     });
   }
 
-  /** Read-modify-write the plan under the project lock. */
-  async updatePlan(ref: ProjectRef, fn: (plan: Plan) => Plan | void, summary?: string, baseRev?: number | null) {
+  /** Read-modify-write the plan of a version (default: the request's, else the default one) under the project lock. */
+  async updatePlan(ref: ProjectRef, fn: (plan: Plan) => Plan | void, summary?: string, baseRev?: number | null, version?: string | null) {
     return this.withLock(ref, async () => {
-      await this.checkPlanBase(ref, baseRev);
-      const current = await this.readPlan(ref);
+      const t = await this.target(ref, version);
+      await this.checkPlanBase(ref, baseRev, t);
+      const current = await this.readPlan(ref, t.id);
       const before = structuredClone(current);
       const next = fn(current) ?? current;
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(next, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
       refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
-      const rawPrev = await this.readRawPlan(ref).catch(() => undefined);
-      const rev = await this.commitPlan(ref, chk.plan, {
-        summary: summary ?? diffSummary(before, chk.plan),
-        source: 'api',
-        initial: rawPrev === undefined ? null : before,
-      });
-      return { plan: chk.plan, rev: rev?.rev ?? (await this.history(ref).state()).cursor, warnings: chk.warnings };
+      const rawPrev = await this.readRawPlan(ref, t.id).catch(() => undefined);
+      const rev = await this.commitPlan(
+        ref,
+        chk.plan,
+        {
+          summary: summary ?? diffSummary(before, chk.plan),
+          source: 'api',
+          initial: rawPrev === undefined ? null : before,
+        },
+        t,
+      );
+      return { plan: chk.plan, rev: rev?.rev ?? (await this.history(ref).state(laneOf(t))).cursor, warnings: chk.warnings, version: t.id };
     });
   }
 
-  async undo(ref: ProjectRef) {
-    return this.step(ref, 'undo');
+  async undo(ref: ProjectRef, version?: string | null) {
+    return this.step(ref, 'undo', version);
   }
 
-  async redo(ref: ProjectRef) {
-    return this.step(ref, 'redo');
+  async redo(ref: ProjectRef, version?: string | null) {
+    return this.step(ref, 'redo', version);
   }
 
-  private async step(ref: ProjectRef, dir: 'undo' | 'redo') {
+  /** Server-side undo / redo of one version (each version has its own stack; other versions are not touched). */
+  private async step(ref: ProjectRef, dir: 'undo' | 'redo', version?: string | null) {
     return this.withLock(ref, async () => {
+      const t = await this.target(ref, version);
+      const lane = laneOf(t);
       const h = this.history(ref);
-      const r = dir === 'undo' ? await h.undo() : await h.redo();
-      if (!r) return { ok: false as const, plan: await this.readPlan(ref), rev: (await h.state()).cursor, history: await h.state() };
+      const r = dir === 'undo' ? await h.undo(lane) : await h.redo(lane);
+      if (!r) return { ok: false as const, plan: await this.readPlan(ref, t.id), rev: (await h.state(lane)).cursor, version: t.id, history: await h.state(lane) };
       const text = toJsonText(r.plan);
       const v = await this.ensureVersions(ref);
-      // undoing across a version switch goes back to that version
-      const switched = !!r.version && r.version !== v.active && v.items.some((i) => i.id === r.version);
-      if (switched) {
-        const current = await fs.readFile(path.join(ref.dir, FILES.plan), 'utf8').catch(() => null);
-        if (current !== null) await writeFileAtomic(path.join(ref.dir, versionPlanRel(v.active)), current);
-        v.active = r.version!;
-      }
-      await this.writeOwn(path.join(ref.dir, FILES.plan), text);
-      await this.writeVersionPlan(ref, v, text);
-      await this.emit(ref, 'plan', 'api', { plan: r.plan });
-      if (switched) await this.emit(ref, 'versions', 'api', { plan: r.plan });
-      const restored = await this.restoreFiles(ref, r.rev);
-      return { ok: true as const, plan: r.plan, rev: r.rev, version: v.active, history: await h.state(), ...restored };
+      if (t.id === v.active) await this.writeOwn(path.join(ref.dir, FILES.plan), text);
+      await this.writeVersionPlan(ref, v, t.id, text);
+      await this.emit(ref, 'plan', 'api', { plan: r.plan, version: t.id });
+      const restored = await this.writeBack(ref, await h.stepFiles(dir, r.from, r.rev), t.id);
+      return { ok: true as const, plan: r.plan, rev: r.rev, version: t.id, history: await h.state(lane), ...restored };
     });
   }
 
-  /** Restore an old revision as a new revision (so it can itself be undone); edl / words come back too. */
-  async revert(ref: ProjectRef, rev: number) {
+  /** Restore an old revision as a new revision of the version (so it can itself be undone); edl / words come back too. */
+  async revert(ref: ProjectRef, rev: number, version?: string | null) {
     const plan = await this.history(ref).get(rev);
     if (!plan) throw new HttpError(404, `revision ${rev} not found`);
-    const restored = await this.restoreFiles(ref, rev);
-    const res = await this.savePlan(ref, plan, { summary: `revert to ${rev}`, source: 'revert' });
+    const t = await this.target(ref, version);
+    const restored = await this.restoreFiles(ref, rev, t.id);
+    const res = await this.savePlan(ref, plan, { summary: `revert to ${rev}`, source: 'revert', version: t.id });
     return { ...res, ...restored };
   }
 
-  /** An edl / words edit becomes a revision (same plan + a snapshot of the file), with the editor's summary. */
-  private async recordFile(ref: ProjectRef, kind: SnapshotKind, data: unknown, before: unknown, meta: EditMeta) {
-    const plan = await this.readPlan(ref).catch(() => null);
+  /** An edl / words edit becomes a revision of the version it was made in (its plan + a snapshot of the file). */
+  private async recordFile(ref: ProjectRef, kind: SnapshotKind, data: unknown, before: unknown, meta: EditMeta, t: VersionTarget) {
+    const plan = await this.readPlan(ref, t.id).catch(() => null);
     if (!plan) return;
     const versions = await this.ensureVersions(ref);
     await this.history(ref).record(plan, {
       summary: meta.summary ?? (kind === 'edl' ? 'edited the cut' : 'edited the transcript'),
       source: meta.source ?? 'api',
-      version: versions.active,
+      version: t.id,
+      def: versions.active,
       files: { [kind]: data },
       before: { [kind]: before },
     });
   }
 
   /** Write back the edl / words that were current at revision `rev` when they differ from the files now. */
-  async restoreFiles(ref: ProjectRef, rev: number): Promise<{ edlChanged: boolean; wordsChanged: boolean }> {
+  async restoreFiles(ref: ProjectRef, rev: number, version?: string | null): Promise<{ edlChanged: boolean; wordsChanged: boolean }> {
     const h = this.history(ref);
+    return this.writeBack(ref, { edl: await h.fileAt(rev, 'edl'), words: await h.fileAt(rev, 'words') }, version);
+  }
+
+  /** Put edl / words snapshots back when they differ from the files now (the events carry `version`'s plan). */
+  private async writeBack(ref: ProjectRef, files: Partial<Record<SnapshotKind, unknown>>, version?: string | null): Promise<{ edlChanged: boolean; wordsChanged: boolean }> {
     const out = { edlChanged: false, wordsChanged: false };
-    const edl = await h.fileAt(rev, 'edl');
+    const t = await this.safeTarget(ref, version);
+    const edl = files.edl;
     if (edl && toJsonText(edl) !== toJsonText(await this.readEdl(ref))) {
       await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(edl));
-      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: edl as Edl });
+      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), edl: edl as Edl, version: t.id });
       out.edlChanged = true;
     }
-    const words = await h.fileAt(rev, 'words');
+    const words = files.words;
     if (Array.isArray(words) && toJsonText(words) !== toJsonText((await this.readWords(ref)).words)) {
       await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(words));
-      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words: words as Word[] });
+      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), words: words as Word[], version: t.id });
       out.wordsChanged = true;
     }
     return out;
   }
 
+  /** edl.json is shared by every version; the revision goes to the history of the version the edit was made in. */
   async writeEdl(ref: ProjectRef, input: unknown, baseRev?: string | null, meta: EditMeta = {}): Promise<Edl> {
     const { edl, errors } = checkEdl(input);
     if (!edl) throw new HttpError(400, 'invalid edl', { errors });
     return this.withLock(ref, async () => {
+      const t = await this.target(ref, meta.version);
       await this.checkFileBase(ref, 'edl', baseRev);
       const prev = await this.readEdl(ref);
       const merged: Edl = { fps: prev?.fps ?? 30, audio: prev?.audio ?? 'voice', ...edl };
       await fs.mkdir(ref.dir, { recursive: true });
       await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(merged));
-      await this.recordFile(ref, 'edl', merged, prev, meta);
-      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref).catch(() => null), edl: merged, client: meta.client, origin: meta.source });
+      await this.recordFile(ref, 'edl', merged, prev, meta, t);
+      await this.emit(ref, 'edl', 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), edl: merged, client: meta.client, origin: meta.source, version: t.id });
       return merged;
     });
   }
@@ -1016,12 +1101,13 @@ export class ProjectStore {
     const { words, errors } = checkWords(input);
     if (!words) throw new HttpError(400, 'invalid words', { errors });
     return this.withLock(ref, async () => {
+      const t = await this.target(ref, meta.version);
       await this.checkFileBase(ref, 'words', baseRev);
       await fs.mkdir(ref.dir, { recursive: true });
       const prevWords = (await this.readWords(ref)).words;
       await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(words));
-      await this.recordFile(ref, 'words', words, prevWords, meta);
-      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, client: meta.client, origin: meta.source });
+      await this.recordFile(ref, 'words', words, prevWords, meta, t);
+      await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), words, client: meta.client, origin: meta.source, version: t.id });
       return words;
     });
   }
@@ -1035,16 +1121,18 @@ export class ProjectStore {
   async updateCut(
     ref: ProjectRef,
     fn: (cur: CutDoc) => CutEdit | Promise<CutEdit>,
-    opts: { source?: string; baseRev?: string | null; client?: string; dryRun?: boolean } = {},
+    opts: { source?: string; baseRev?: string | null; client?: string; dryRun?: boolean; version?: string | null } = {},
   ): Promise<CutSaved> {
     return this.withLock(ref, async () => {
+      const t = await this.target(ref, opts.version);
+      const lane = laneOf(t);
       await this.checkFileBase(ref, 'edl', opts.baseRev);
-      if (!opts.dryRun) await this.catchUp(ref);
+      if (!opts.dryRun && t.id === t.def) await this.catchUp(ref);
       const rawEdl = await this.readEdl(ref);
       const base = rawEdl ? checkEdl(rawEdl).edl : null;
       if (!rawEdl || !base) throw new HttpError(409, 'this project has no cut yet (edl.json is missing or invalid): open the video first, or set_edl');
       const edl: Edl = { fps: rawEdl.fps ?? 30, audio: rawEdl.audio ?? 'voice', ...base };
-      const plan = await this.readPlan(ref);
+      const plan = await this.readPlan(ref, t.id);
       const w = await this.readWords(ref);
       const analysis = await this.readAnalysis(ref);
       const out = await fn({ plan, edl, words: w.words, wordsSource: w.source, analysis });
@@ -1061,33 +1149,35 @@ export class ProjectStore {
         edl: toJsonText(nextEdl) !== toJsonText(edl),
         words: toJsonText(ww.words) !== toJsonText(w.words),
       };
-      const cursor = (await this.history(ref).state()).cursor;
+      const cursor = (await this.history(ref).state(lane)).cursor;
       const result = { plan: chk.plan, edl: nextEdl, words: ww.words, changed, warnings: chk.warnings, before: { plan, edl, words: w.words } };
       if (opts.dryRun || (!changed.plan && !changed.edl && !changed.words)) return { ...result, rev: cursor, saved: false };
       await fs.mkdir(ref.dir, { recursive: true });
       const versions = await this.ensureVersions(ref);
       const h = this.history(ref);
       const keepWords = w.source === 'words_out' || w.words.length > 0;
-      // a project never saved through the server: its current state becomes the first revision, so undo can return to it
-      if ((await h.state()).count === 0) {
-        await h.record(plan, { summary: 'before the first edit', source: 'file', version: versions.active, files: { edl, ...(keepWords ? { words: w.words } : {}) }, separate: true });
+      // a version never saved through the server: its current state becomes its first revision, so undo can return to it
+      if ((await h.state(lane)).count === 0) {
+        await h.record(plan, { summary: 'before the first edit', source: 'file', version: t.id, def: versions.active, files: { edl, ...(keepWords ? { words: w.words } : {}) }, separate: true });
       }
       if (changed.edl) await this.writeOwn(path.join(ref.dir, FILES.edl), toJsonText(nextEdl));
       if (changed.words) await this.writeOwn(path.join(ref.dir, FILES.words), toJsonText(ww.words));
       const text = toJsonText(chk.plan);
-      const planFile = path.join(ref.dir, FILES.plan);
-      if ((await fs.readFile(planFile, 'utf8').catch(() => null)) !== text) await this.writeOwn(planFile, text);
-      await this.writeVersionPlan(ref, versions, text);
+      if (t.id === versions.active) {
+        const planFile = path.join(ref.dir, FILES.plan);
+        if ((await fs.readFile(planFile, 'utf8').catch(() => null)) !== text) await this.writeOwn(planFile, text);
+      }
+      await this.writeVersionPlan(ref, versions, t.id, text);
       const files: Partial<Record<SnapshotKind, unknown>> = {};
       const before: Partial<Record<SnapshotKind, unknown>> = {};
       if (changed.edl) [files.edl, before.edl] = [nextEdl, edl];
       if (changed.words) [files.words, before.words] = [ww.words, w.words];
-      const rev = await h.record(chk.plan, { summary: out.summary, source: opts.source ?? 'api', version: versions.active, files, before, separate: true });
-      const ev = { client: opts.client, origin: opts.source ?? 'api' };
+      const rev = await h.record(chk.plan, { summary: out.summary, source: opts.source ?? 'api', version: t.id, def: versions.active, files, before, separate: true });
+      const ev = { client: opts.client, origin: opts.source ?? 'api', version: t.id };
       if (changed.plan) await this.emit(ref, 'plan', 'api', { plan: chk.plan, ...ev });
       if (changed.edl) await this.emit(ref, 'edl', 'api', { plan: chk.plan, edl: nextEdl, ...ev });
       if (changed.words) await this.emit(ref, 'words', 'api', { plan: chk.plan, words: ww.words, ...ev });
-      return { ...result, rev: rev?.rev ?? (await h.state()).cursor, saved: true };
+      return { ...result, rev: rev?.rev ?? (await h.state(lane)).cursor, saved: true };
     });
   }
 
@@ -1107,12 +1197,14 @@ export class ProjectStore {
 
   /** The transcript grew (the engine is still decoding): editors take the words, nothing is recorded in the history. */
   async notifyWords(ref: ProjectRef, words: Word[]) {
-    await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref).catch(() => null), words, origin: 'transcribe' });
+    const t = await this.safeTarget(ref);
+    await this.emit(ref, 'words', 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), words, origin: 'transcribe', version: t.id });
   }
 
-  /** Broadcast that engine output changed (new cut, new preview). */
-  async notifyMedia(ref: ProjectRef, changed: ProjectChange) {
-    await this.emit(ref, changed, 'api', { plan: await this.readPlan(ref).catch(() => null), edl: changed === 'timeline' ? await this.readEdl(ref) : undefined });
+  /** Broadcast that engine output changed (new cut, new preview of the job's version). */
+  async notifyMedia(ref: ProjectRef, changed: ProjectChange, version?: string | null) {
+    const t = await this.safeTarget(ref, version);
+    await this.emit(ref, changed, 'api', { plan: await this.readPlan(ref, t.id).catch(() => null), edl: changed === 'timeline' ? await this.readEdl(ref) : undefined, version: t.id });
   }
 
   /**
@@ -1138,20 +1230,22 @@ export class ProjectStore {
         }
         const chk = checkPlan(raw, { catalog: this.catalog.peek(), ids: 'derived' });
         if (!chk.plan) return;
-        const before = (await this.history(ref).state()).cursor;
+        // plan.json is the default version's plan
+        const lane = laneOf(await this.target(ref, null));
+        const before = (await this.history(ref).state(lane)).cursor;
         await this.catchUp(ref, raw);
         // already recorded (a save with a base revision caught it first): still tell editors about the file edit
-        if ((await this.history(ref).state()).cursor === before) await this.emit(ref, 'plan', 'file', { plan: chk.plan });
+        if ((await this.history(ref).state(lane)).cursor === before) await this.emit(ref, 'plan', 'file', { plan: chk.plan, version: null });
       });
     } else if (name === FILES.edl) {
       const edl = await this.readEdl(ref);
-      await this.emit(ref, 'edl', 'file', { plan: await this.readPlan(ref).catch(() => null), edl });
+      await this.emit(ref, 'edl', 'file', { plan: await this.readPlan(ref, null).catch(() => null), edl, version: null });
     } else if (name === FILES.words) {
       const w = await readJson<Word[]>(file).catch(() => undefined);
       if (!Array.isArray(w)) return;
-      await this.emit(ref, 'words', 'file', { plan: await this.readPlan(ref).catch(() => null), words: w });
+      await this.emit(ref, 'words', 'file', { plan: await this.readPlan(ref, null).catch(() => null), words: w, version: null });
     } else if (name === FILES.timeline) {
-      await this.emit(ref, 'timeline', 'file', { plan: await this.readPlan(ref).catch(() => null) });
+      await this.emit(ref, 'timeline', 'file', { plan: await this.readPlan(ref, null).catch(() => null), version: null });
     }
   }
 

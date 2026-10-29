@@ -38,9 +38,11 @@ async function checkPlan(studio: Studio, id: string, plan: unknown): Promise<Pla
 
 export function registerSoundtrackRoutes(app: FastifyInstance, studio: Studio): void {
   const P = (req: FastifyRequest) => req.params as { id: string; key?: string; file?: string };
+  // the version of the request (?version= / X-Reel-Version, else the default one): its saved plan, its own queue slot
   const start = async (id: string, plan?: Plan) => {
     const ref = await studio.projects.resolve(id);
-    return studio.soundtracks.request(ref, plan ?? (await studio.projects.readPlan(ref)));
+    const version = (await studio.projects.target(ref)).id;
+    return studio.soundtracks.request(ref, plan ?? (await studio.projects.readPlan(ref, version)), version);
   };
   app.route({
     method: 'POST',

@@ -15,26 +15,58 @@ export interface RevisionInfo {
   version?: string;
   /** other project files snapshotted with this revision (edl.json, words_out.json edits) */
   files?: SnapshotKind[];
+  /** the same files as they were just before this revision (NNNNNN.<kind>.before.json): what undoing it restores */
+  before?: SnapshotKind[];
 }
 
 /** edl.json / words_out.json snapshots stored next to a revision: NNNNNN.edl.json, NNNNNN.words.json */
 export type SnapshotKind = 'edl' | 'words';
 export const snapFile = (rev: number, kind: SnapshotKind) => `${String(rev).padStart(6, '0')}.${kind}.json`;
+export const beforeFile = (rev: number, kind: SnapshotKind) => `${String(rev).padStart(6, '0')}.${kind}.before.json`;
 
-interface IndexFile {
-  revs: RevisionInfo[];
-  /** revision currently in plan.json */
+/** Undo / redo pointers of one version: the revision its plan is at and the stacks around it. */
+interface Lane {
   cursor: number | null;
   undo: number[];
   redo: number[];
 }
 
-const STACK_LIMIT = 500;
-export const revFile = (rev: number) => `${String(rev).padStart(6, '0')}.json`;
+interface IndexFile extends Lane {
+  revs: RevisionInfo[];
+  /**
+   * One lane per version: each version has its own undo / redo. The top-level cursor / undo / redo mirror the lane
+   * of the default version (what older servers read).
+   */
+  lanes?: Record<string, Lane>;
+  /** the single lane of a history written before lanes existed: each version's lane is derived from it once */
+  legacy?: Lane;
+}
 
 /**
- * Append-only revision history of plan.json in `<project>/history/NNNNNN.json`, plus server-side undo/redo
- * pointers in `history/index.json`. Revisions are never deleted; undo/redo only move the cursor.
+ * The lane a call works on: `version`, with `def` = the project's default version (it owns the revisions recorded
+ * before revisions carried a version). Without a version: the single top-level lane (one-version use, tests).
+ */
+export interface LaneRef {
+  version?: string;
+  def?: string;
+}
+
+export interface StepResult {
+  rev: number;
+  plan: Plan;
+  version?: string;
+  /** the revision the version was at before the step */
+  from: number | null;
+}
+
+const STACK_LIMIT = 500;
+export const revFile = (rev: number) => `${String(rev).padStart(6, '0')}.json`;
+const belongs = (r: RevisionInfo | undefined, ref: LaneRef) => !!r && (r.version ?? ref.def) === ref.version;
+
+/**
+ * Append-only revision history of the plans in `<project>/history/NNNNNN.json`, plus server-side undo/redo
+ * pointers per version in `history/index.json`. Revisions are never deleted; undo/redo only move a version's cursor.
+ * Revision numbers are shared by all versions (a number names one plan of one version).
  */
 export class History {
   readonly dir: string;
@@ -49,6 +81,8 @@ export class History {
     const idx = await readJson<IndexFile>(path.join(this.dir, 'index.json')).catch(() => undefined);
     if (idx && Array.isArray(idx.revs)) {
       this.index = { revs: idx.revs, cursor: idx.cursor ?? null, undo: idx.undo ?? [], redo: idx.redo ?? [] };
+      if (idx.lanes && typeof idx.lanes === 'object') this.index.lanes = idx.lanes;
+      if (idx.legacy) this.index.legacy = idx.legacy;
       return this.index;
     }
     // index missing or damaged: rebuild from the revision files
@@ -74,17 +108,54 @@ export class History {
     return this.index;
   }
 
-  private async save(): Promise<void> {
-    await writeJsonAtomic(path.join(this.dir, 'index.json'), this.index);
+  private async save(ref?: LaneRef): Promise<void> {
+    const idx = this.index!;
+    // older servers read the top-level pointers: keep them on the default version's lane
+    const def = ref?.def ? idx.lanes?.[ref.def] : undefined;
+    if (def) Object.assign(idx, { cursor: def.cursor, undo: [...def.undo], redo: [...def.redo] });
+    await writeJsonAtomic(path.join(this.dir, 'index.json'), idx);
   }
 
-  async list(): Promise<RevisionInfo[]> {
-    return [...(await this.load()).revs];
+  /**
+   * The lane of a version. The first time a version is seen its lane is derived from the history as it was (one
+   * lane for every version): the version that owned the cursor keeps its stacks (its own revisions only); any other
+   * version starts at its latest revision on the undo stack.
+   */
+  private lane(idx: IndexFile, ref?: LaneRef): Lane {
+    if (!ref?.version) return idx;
+    if (!idx.lanes) {
+      idx.legacy = { cursor: idx.cursor, undo: [...idx.undo], redo: [...idx.redo] };
+      idx.lanes = {};
+    }
+    const have = idx.lanes[ref.version];
+    if (have) return have;
+    const L = idx.legacy ?? { cursor: null, undo: [], redo: [] };
+    const info = (rev: number) => idx.revs.find((r) => r.rev === rev);
+    // a "switch to version" entry only repeated the plan the version already had: not an undo step of its own
+    const mine = (rev: number) => belongs(info(rev), ref) && info(rev)!.source !== 'version';
+    let lane: Lane;
+    if (L.cursor !== null && belongs(info(L.cursor), ref)) {
+      lane = { cursor: L.cursor, undo: L.undo.filter(mine), redo: L.redo.filter(mine) };
+    } else {
+      const own = L.undo.filter(mine);
+      const last = own.pop() ?? idx.revs.filter((r) => belongs(r, ref)).at(-1)?.rev ?? null;
+      lane = { cursor: last, undo: own, redo: [] };
+    }
+    idx.lanes[ref.version] = lane;
+    return lane;
   }
 
-  async state(): Promise<{ cursor: number | null; canUndo: boolean; canRedo: boolean; count: number }> {
+  /** Revisions (of one version when `ref` names one). */
+  async list(ref?: LaneRef): Promise<RevisionInfo[]> {
     const idx = await this.load();
-    return { cursor: idx.cursor, canUndo: idx.undo.length > 0, canRedo: idx.redo.length > 0, count: idx.revs.length };
+    return ref?.version ? idx.revs.filter((r) => belongs(r, ref)) : [...idx.revs];
+  }
+
+  async state(ref?: LaneRef): Promise<{ cursor: number | null; canUndo: boolean; canRedo: boolean; count: number }> {
+    const idx = await this.load();
+    const lane = this.lane(idx, ref);
+    const count = ref?.version ? idx.revs.filter((r) => belongs(r, ref)).length : idx.revs.length;
+    return { cursor: lane.cursor, canUndo: lane.undo.length > 0, canRedo: lane.redo.length > 0, count };
   }
 
   async get(rev: number): Promise<Plan | undefined> {
@@ -92,15 +163,20 @@ export class History {
     return readJson<Plan>(path.join(this.dir, revFile(rev)));
   }
 
-  /** Hash of the revision plan.json is at (null without history). */
-  async cursorHash(): Promise<string | null> {
+  async info(rev: number): Promise<RevisionInfo | undefined> {
+    return (await this.load()).revs.find((r) => r.rev === rev);
+  }
+
+  /** Hash of the revision the version's plan is at (null without history). */
+  async cursorHash(ref?: LaneRef): Promise<string | null> {
     const idx = await this.load();
-    return idx.revs.find((r) => r.rev === idx.cursor)?.hash ?? null;
+    const lane = this.lane(idx, ref);
+    return idx.revs.find((r) => r.rev === lane.cursor)?.hash ?? null;
   }
 
   /**
-   * Store `plan` as a new revision and move the cursor to it. Returns null when it equals the current revision.
-   * `initial` (the plan as it was before the server first touched it) becomes revision 1 of an empty history.
+   * Store `plan` as a new revision of `version` and move its cursor to it. Returns null when it equals the current
+   * revision. `initial` (the plan as it was before the server first touched this version) becomes its first revision.
    */
   async record(
     plan: Plan,
@@ -108,48 +184,62 @@ export class History {
       summary: string;
       source: string;
       initial?: Plan | null;
+      /** the version (lane) the revision belongs to */
       version?: string;
+      /** the project's default version (see LaneRef) */
+      def?: string;
       /** snapshots to keep with this revision (an edl / words edit) */
       files?: Partial<Record<SnapshotKind, unknown>>;
-      /** the same files before the edit: kept with the previous revision the first time a kind is snapshotted */
+      /** the same files before the edit (what undoing this revision restores) */
       before?: Partial<Record<SnapshotKind, unknown>>;
       /** always a revision of its own (never folded into the previous one as a part of the same edit) */
       separate?: boolean;
     },
   ): Promise<RevisionInfo | null> {
     const idx = await this.load();
+    const ref: LaneRef = { version: meta.version, def: meta.def };
+    const lane = this.lane(idx, ref);
     const hash = sha1(planKey(plan));
-    if (idx.revs.length === 0 && meta.initial) {
+    if (lane.cursor === null && meta.initial) {
       const ih = sha1(planKey(meta.initial));
       if (ih !== hash) {
-        await this.append(idx, meta.initial, { summary: 'initial', source: 'file', hash: ih, version: meta.version });
+        await this.append(idx, lane, meta.initial, { summary: 'initial', source: 'file', hash: ih, version: meta.version });
       }
     }
     const kinds = Object.keys(meta.files ?? {}) as SnapshotKind[];
-    const atCursor = idx.revs.find((r) => r.rev === idx.cursor);
+    const atCursor = idx.revs.find((r) => r.rev === lane.cursor);
     if (!kinds.length && atCursor?.hash === hash) return null;
     // the same edit saved in parts (plan, then edl, then words with one summary): one revision, not three
     if (kinds.length && !meta.separate && atCursor && atCursor.hash === hash && atCursor.summary === meta.summary && atCursor.source === meta.source && atCursor.rev === idx.revs.at(-1)?.rev) {
-      for (const k of kinds) await writeJsonAtomic(path.join(this.dir, snapFile(atCursor.rev, k)), meta.files![k]);
+      for (const k of kinds) {
+        if (meta.before?.[k] != null && !atCursor.files?.includes(k) && !atCursor.before?.includes(k)) {
+          await writeJsonAtomic(path.join(this.dir, beforeFile(atCursor.rev, k)), meta.before[k]);
+          atCursor.before = [...(atCursor.before ?? []), k];
+        }
+        await writeJsonAtomic(path.join(this.dir, snapFile(atCursor.rev, k)), meta.files![k]);
+      }
       atCursor.files = [...new Set([...(atCursor.files ?? []), ...kinds])];
-      await this.save();
+      await this.save(ref);
       return atCursor;
     }
-    // first snapshot of a kind: keep what it was before, so undoing past this edit can restore it
+    // first snapshot of a kind: keep what it was before, so a revert to before this edit can restore it
     for (const k of kinds) {
-      const cur = idx.revs.find((r) => r.rev === idx.cursor);
+      const cur = idx.revs.find((r) => r.rev === lane.cursor);
       if (cur && meta.before?.[k] != null && !idx.revs.some((r) => r.files?.includes(k))) {
         await writeJsonAtomic(path.join(this.dir, snapFile(cur.rev, k)), meta.before[k]);
         cur.files = [...(cur.files ?? []), k];
       }
     }
-    if (idx.cursor !== null) idx.undo.push(idx.cursor);
-    if (idx.undo.length > STACK_LIMIT) idx.undo.splice(0, idx.undo.length - STACK_LIMIT);
-    idx.redo = [];
-    const info = await this.append(idx, plan, { summary: meta.summary, source: meta.source, hash, version: meta.version });
+    if (lane.cursor !== null) lane.undo.push(lane.cursor);
+    if (lane.undo.length > STACK_LIMIT) lane.undo.splice(0, lane.undo.length - STACK_LIMIT);
+    lane.redo = [];
+    const info = await this.append(idx, lane, plan, { summary: meta.summary, source: meta.source, hash, version: meta.version });
     for (const k of kinds) await writeJsonAtomic(path.join(this.dir, snapFile(info.rev, k)), meta.files![k]);
     if (kinds.length) info.files = kinds;
-    await this.save();
+    const before = kinds.filter((k) => meta.before?.[k] != null);
+    for (const k of before) await writeJsonAtomic(path.join(this.dir, beforeFile(info.rev, k)), meta.before![k]);
+    if (before.length) info.before = before;
+    await this.save(ref);
     return info;
   }
 
@@ -161,36 +251,63 @@ export class History {
     return readJson<unknown>(path.join(this.dir, snapFile(at.rev, kind))).catch(() => undefined);
   }
 
-  private async append(idx: IndexFile, plan: Plan, m: { summary: string; source: string; hash: string; version?: string }): Promise<RevisionInfo> {
+  /**
+   * The edl / words a step brings back: undoing revision `from` restores what those files were just before it,
+   * redoing to `to` restores its own snapshots. A revision that did not touch them leaves them alone: the cut is
+   * shared by every version, so undoing a plan edit of one version never rolls back a cut edit made since.
+   */
+  async stepFiles(dir: 'undo' | 'redo', from: number | null, to: number): Promise<Partial<Record<SnapshotKind, unknown>>> {
+    const idx = await this.load();
+    const out: Partial<Record<SnapshotKind, unknown>> = {};
+    const read = (f: string) => readJson<unknown>(path.join(this.dir, f)).catch(() => undefined);
+    if (dir === 'redo') {
+      for (const k of idx.revs.find((r) => r.rev === to)?.files ?? []) {
+        const v = await read(snapFile(to, k));
+        if (v !== undefined) out[k] = v;
+      }
+      return out;
+    }
+    const f = from === null ? undefined : idx.revs.find((r) => r.rev === from);
+    for (const k of f?.files ?? []) {
+      // a revision written before `before` snapshots existed: the latest snapshot at or before the target
+      const v = f!.before?.includes(k) ? await read(beforeFile(f!.rev, k)) : await this.fileAt(to, k);
+      if (v !== undefined) out[k] = v;
+    }
+    return out;
+  }
+
+  private async append(idx: IndexFile, lane: Lane, plan: Plan, m: { summary: string; source: string; hash: string; version?: string }): Promise<RevisionInfo> {
     const rev = (idx.revs.at(-1)?.rev ?? 0) + 1;
     await writeJsonAtomic(path.join(this.dir, revFile(rev)), plan);
     const info: RevisionInfo = { rev, at: new Date().toISOString(), summary: m.summary, source: m.source, hash: m.hash, ...(m.version ? { version: m.version } : {}) };
     idx.revs.push(info);
-    idx.cursor = rev;
+    lane.cursor = rev;
     return info;
   }
 
-  /** Move the cursor back one step. Returns the plan to write to plan.json, or null when there is nothing to undo. */
-  async undo(): Promise<{ rev: number; plan: Plan; version?: string } | null> {
-    return this.step('undo');
+  /** Move the version's cursor back one step. Returns the plan to write, or null when there is nothing to undo. */
+  async undo(ref?: LaneRef): Promise<StepResult | null> {
+    return this.step('undo', ref);
   }
 
-  async redo(): Promise<{ rev: number; plan: Plan; version?: string } | null> {
-    return this.step('redo');
+  async redo(ref?: LaneRef): Promise<StepResult | null> {
+    return this.step('redo', ref);
   }
 
-  private async step(dir: 'undo' | 'redo'): Promise<{ rev: number; plan: Plan; version?: string } | null> {
+  private async step(dir: 'undo' | 'redo', ref?: LaneRef): Promise<StepResult | null> {
     const idx = await this.load();
-    const from = dir === 'undo' ? idx.undo : idx.redo;
-    const to = dir === 'undo' ? idx.redo : idx.undo;
+    const lane = this.lane(idx, ref);
+    const from = dir === 'undo' ? lane.undo : lane.redo;
+    const to = dir === 'undo' ? lane.redo : lane.undo;
     while (from.length) {
       const target = from.pop()!;
       const plan = await this.get(target);
       if (!plan) continue; // revision file deleted by hand: skip it
-      if (idx.cursor !== null) to.push(idx.cursor);
-      idx.cursor = target;
-      await this.save();
-      return { rev: target, plan, version: idx.revs.find((r) => r.rev === target)?.version };
+      const prev = lane.cursor;
+      if (prev !== null) to.push(prev);
+      lane.cursor = target;
+      await this.save(ref);
+      return { rev: target, plan, version: idx.revs.find((r) => r.rev === target)?.version, from: prev };
     }
     return null;
   }

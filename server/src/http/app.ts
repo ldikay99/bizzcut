@@ -13,6 +13,7 @@ import { sendFile } from './media.js';
 import { buildOpenApi, collectRoutes } from './openapi.js';
 import { registerRoutes } from './routes.js';
 import { registerPreview } from './preview.js';
+import { scopeProjectRoutes } from './versionRoutes.js';
 
 export interface AppOptions {
   logger?: boolean;
@@ -39,6 +40,8 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
     exposeHeadRoutes: false,
     ajv: { customOptions: { allowUnionTypes: true } },
   });
+  // first: it adds the `version` query param the route docs then show
+  scopeProjectRoutes(app);
   const routes = collectRoutes(app);
   const token = studio.cfg.token;
 

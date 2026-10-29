@@ -13,18 +13,23 @@ export interface JobEvent {
 export interface ProjectEvent {
   type: 'project';
   id: string;
-  /** current plan (always sent, so editors can simply replace their copy) */
+  /** current plan of `version` (always sent, so editors on that version can simply replace their copy) */
   plan: Plan | null;
   source: 'file' | 'api';
   changed: ProjectChange;
-  /** current plan revision (history cursor) */
+  /** current plan revision of `version` (its history cursor) */
   rev: number | null;
-  /** current revisions of plan / words / edl, for optimistic saves */
+  /** current revisions of plan (of `version`) / words / edl, for optimistic saves */
   revs: Revs;
-  /** active version id */
+  /**
+   * the version this event is about: whose plan changed (`plan`, `rev` are its). An editor on another version takes
+   * only what all versions share (edl, words, cut, media) and the version list.
+   */
   version: string;
-  /** sent when the version list changed (create, rename, activate, delete, new final or thumbnail) */
-  versions?: { active: string; items: unknown[] };
+  /** the project's default version (what opens without a version) */
+  default?: string;
+  /** sent when the version list changed (create, rename, set default, delete, new final or thumbnail); active = default */
+  versions?: { active: string; default?: string; items: unknown[] };
   edl?: Edl | null;
   words?: Word[] | null;
   /** the editor tab whose save this is (its X-Reel-Client): that tab ignores the echo of its own change */

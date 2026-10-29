@@ -14,6 +14,7 @@ import { GUIDE, INSTRUCTIONS } from './guide.js';
 import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
+import { parseVersion, withVersion } from '../services/versionScope.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -95,6 +96,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     { name: 'reel-studio', version: VERSION },
     { instructions: INSTRUCTIONS },
   );
+  scopeToolsToVersions(server);
   // a tool that names a project ("id") only reaches the projects of this session's actor
   const safe = <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
     safeTool<A>(async (args, extra) => {
@@ -234,7 +236,10 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
         media: p.media,
         rev: p.rev,
         revs: p.revs,
-        active_version: p.active,
+        version: p.version,
+        default_version: p.default,
+        /** the default version (older name) */
+        active_version: p.default,
         versions: p.versions.map((v) => ({ id: v.id, name: v.name, final: v.final })),
         history: p.history,
       });
@@ -758,7 +763,9 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     'render',
     {
       title: 'Final render',
-      description: 'Render the full-quality final video of the active version (<name>_<VERSION>_FINAL.mp4, e.g. bruto_C_FINAL.mp4, next to the source; a job, minutes for long videos).',
+      description:
+        'Render the full-quality final video of a version (`version`, default: the default version) to <name>_<VERSION>_FINAL.mp4 (e.g. bruto_C_FINAL.mp4, next to the source; a job, minutes for long videos). ' +
+        'The version is fixed when the job is queued, whatever anyone opens meanwhile.',
       inputSchema: { id: projectId, wait },
     },
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => json(jobView(await track(studio, await studio.render(id), extra, w)))),
@@ -842,7 +849,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     {
       title: 'Export',
       description:
-        'Export the edit for a platform (a job) into <source folder>/exports/. Presets: reels-1080, reels-4k, youtube-1080, youtube-4k, square-1080, ' +
+        'Export a version (`version`, default: the default version) for a platform (a job) into <source folder>/exports/<name>_<VERSION>_<preset>.<ext>. Presets: reels-1080, reels-4k, youtube-1080, youtube-4k, square-1080, ' +
         'master-prores, web-small, audio-wav, audio-mp3. Options override the preset.',
       inputSchema: {
         id: projectId,
@@ -903,7 +910,8 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     {
       title: 'List versions',
       description:
-        'Versions of a project: several edits (plans) of the same video and cut. Shows which one is active (= what get_plan and every edit tool work on), names, last update and final render.',
+        'Versions of a project: several edits (plans) of the same video and cut, with names, last update and final render. `default` (also `active`) is the default version: ' +
+        'what every tool works on when no `version` is given and what opens without one. Pass `version` to the tools to work on any other.',
       inputSchema: { id: projectId },
     },
     safe(async ({ id }: { id: string }) => json(await studio.listVersions(id))),
@@ -912,21 +920,25 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     'create_version',
     {
       title: 'Create a version',
-      description: 'Duplicate a version (default: the active one) under a new id, e.g. to try another style without losing the current edit. It does NOT switch to it; call activate_version next.',
-      inputSchema: { id: projectId, name: z.string().optional().describe('e.g. "Version C - minimal"'), from: versionId.optional().describe('version to copy (default: active)') },
+      description:
+        'Duplicate a version (default: the default one) under a new id, e.g. to try another style without losing the current edit. Nobody is switched to it: ' +
+        'edit it by passing version: "<new id>" to the tools.',
+      inputSchema: { id: projectId, name: z.string().optional().describe('e.g. "Version C - minimal"'), from: versionId.optional().describe('version to copy (default: the default one)') },
     },
     safe(async ({ id, name, from }: { id: string; name?: string; from?: string }) => json(await studio.createVersion(id, { name, from }))),
   );
   server.registerTool(
     'activate_version',
     {
-      title: 'Switch version',
-      description: 'Make a version the active one: its plan becomes the project plan (the current version is saved first). Edits, previews and renders then apply to it. Undo switches back.',
+      title: 'Set the default version',
+      description:
+        "Make a version the project's default: what opens when no version is named (home page, links without ?version=) and what tools work on without `version`; plan.json becomes its plan. " +
+        "It does not change anyone's open version (editors and other callers keep the version they named). To edit a version, pass `version` to the tools instead.",
       inputSchema: { id: projectId, version: versionId },
     },
     safe(async ({ id, version }: { id: string; version: string }) => {
       const r = await studio.activateVersion(id, version);
-      return json({ active: r.active, rev: r.rev, clips: r.plan.effects.length });
+      return json({ active: r.active, default: r.default, rev: r.rev, clips: r.plan.effects.length });
     }),
   );
   server.registerTool(
@@ -939,7 +951,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     {
       title: 'Delete a version',
       description:
-        'Delete a version, broken ones included. Deleting the active one switches to another; deleting the only one starts the project over with an empty edit ' +
+        'Delete a version, broken ones included. Deleting the default one makes another the default; deleting the only one starts the project over with an empty edit ' +
         '(the cut and transcript stay; use delete_project to remove the whole project). Its final video file is kept.',
       inputSchema: { id: projectId, version: versionId },
     },
@@ -951,7 +963,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   // ---------- history ----------
   server.registerTool(
     'history',
-    { title: 'Revision history', description: 'Saved revisions of the plan (rev, time, summary, who made it) and the undo/redo state.', inputSchema: { id: projectId } },
+    { title: 'Revision history', description: 'Saved revisions of the plan of a version (rev, time, summary, who made it) and its undo/redo state (each version has its own).', inputSchema: { id: projectId } },
     safe(async ({ id }: { id: string }) => json(await studio.history(id))),
   );
 
@@ -966,7 +978,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
 
   server.registerTool(
     'undo',
-    { title: 'Undo', description: 'Undo the last change to the plan (from any client: editor, AI, CLI).', inputSchema: { id: projectId } },
+    { title: 'Undo', description: 'Undo the last change to the plan of a version (from any client: editor, AI, CLI); other versions are not touched.', inputSchema: { id: projectId } },
     safe(async ({ id }: { id: string }) => {
       const r = await studio.undo(id);
       return json({ ok: r.ok, rev: r.rev, clips: r.plan.effects.length, history: r.history });
@@ -975,7 +987,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
 
   server.registerTool(
     'redo',
-    { title: 'Redo', description: 'Redo the last undone change.', inputSchema: { id: projectId } },
+    { title: 'Redo', description: 'Redo the last undone change of a version.', inputSchema: { id: projectId } },
     safe(async ({ id }: { id: string }) => {
       const r = await studio.redo(id);
       return json({ ok: r.ok, rev: r.rev, clips: r.plan.effects.length, history: r.history });
@@ -1051,6 +1063,36 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   );
 
   return server;
+}
+
+/** Tools that manage versions by name (their own `version` / `from` args): no scope of their own. */
+const VERSION_TOOLS = new Set(['list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version']);
+
+export const VERSION_ARG_DOC =
+  'optional: the version this call works on (a, b, ... from list_versions): its plan, history, still, render or export. Default: the project\'s default version. ' +
+  'Pass it whenever you work on a version other than the default: the default can change while you work.';
+
+/**
+ * Every tool that names a project (`id`) also takes `version` and runs in that version's scope
+ * (services/versionScope.ts): edits, reads, undo, stills, renders and exports go to that version only.
+ */
+function scopeToolsToVersions(server: McpServer): void {
+  const register = server.registerTool.bind(server) as (name: string, config: Record<string, unknown>, cb: (...a: unknown[]) => unknown) => unknown;
+  const versionArg = z.string().optional().describe(VERSION_ARG_DOC);
+  (server as unknown as { registerTool: typeof register }).registerTool = (name, config, cb) => {
+    const schema = config.inputSchema as Record<string, unknown> | undefined;
+    if (!schema || !('id' in schema) || 'version' in schema || VERSION_TOOLS.has(name)) return register(name, config, cb);
+    const scoped = async (args: unknown, extra: unknown) => {
+      let version: string | undefined;
+      try {
+        version = parseVersion((args as { version?: unknown } | undefined)?.version);
+      } catch (err) {
+        return fail(err);
+      }
+      return withVersion(version, () => cb(args, extra));
+    };
+    return register(name, { ...config, inputSchema: { ...schema, version: versionArg } }, scoped);
+  };
 }
 
 /** Tool names in registration order (for docs and tests). */

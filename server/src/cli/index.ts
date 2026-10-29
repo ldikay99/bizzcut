@@ -5,7 +5,10 @@ import { DEFAULT_PORT } from '../config.js';
 
 const HELP = `reel - drive Reel Studio from the terminal (talks to the running server, so open editors update live)
 
-usage: reel <command> [args] [--url URL] [--token TOKEN] [--json]
+usage: reel <command> [args] [--url URL] [--token TOKEN] [--json] [--version VID]
+
+--version VID: the version a project command works on (plan, edits, undo, still, render, export); default: the
+project's default version
 
 server
   serve [--port N] [--host H] [--roots DIR;DIR]   start the server in the foreground
@@ -47,16 +50,16 @@ cut, words
   words <id> --set words.json                     replace corrected caption words (edit time)
   edl <id> [--set edl.json] [--wait]              read or replace kept source segments (re-cuts)
 
-versions (several edits of the same video; edits apply to the active one)
-  versions <id>                                   list versions (* = active)
-  versions <id> new [name] [--from <vid>]         duplicate a version (default: the active one)
-  versions <id> use <vid>                         switch to a version
+versions (several edits of the same video; commands work on --version, else the default one)
+  versions <id>                                   list versions (* = default)
+  versions <id> new [name] [--from <vid>]         duplicate a version (default: the default one)
+  versions <id> use <vid>                         make a version the default (no one's open version changes)
   versions <id> rename <vid> <name>               rename a version
   versions <id> rm <vid>                          delete a version (the only one: the project starts over empty)
 
 output
   preview <id> [--wait]                           draft preview render
-  render <id> [--wait]                            final render of the active version (<name>_<VID>_FINAL.mp4)
+  render <id> [--wait]                            final render of the version (<name>_<VID>_FINAL.mp4)
   still <id> <t>                                  one finished frame at edit time t -> PNG path
   frame <id> <t ...>                              frames of the video without effects -> JPEG urls and "@t" refs
   asset <id> <file | url> [--name N]              add an image / clip / LUT to the project's assets -> path for params
@@ -71,6 +74,8 @@ output
 interface Opts {
   url: string;
   token?: string;
+  /** --version: sent as X-Reel-Version */
+  version?: string;
   json: boolean;
   wait: boolean;
   flags: Map<string, string | true>;
@@ -82,7 +87,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -96,7 +101,8 @@ function parse(argv: string[]): Opts {
   const port = process.env.REEL_PORT || process.env.PORT || String(DEFAULT_PORT);
   const url = String(flags.get('url') ?? process.env.REEL_URL ?? `http://127.0.0.1:${port}`).replace(/\/+$/, '');
   const token = (flags.get('token') as string | undefined) ?? process.env.REEL_TOKEN;
-  return { url, token, json: flags.has('json'), wait: flags.has('wait'), flags, args };
+  const version = typeof flags.get('version') === 'string' ? (flags.get('version') as string) : undefined;
+  return { url, token, version, json: flags.has('json'), wait: flags.has('wait'), flags, args };
 }
 
 async function api<T = unknown>(o: Opts, method: string, p: string, body?: unknown): Promise<T> {
@@ -104,7 +110,11 @@ async function api<T = unknown>(o: Opts, method: string, p: string, body?: unkno
   try {
     res = await fetch(o.url + p, {
       method,
-      headers: { ...(body !== undefined ? { 'content-type': 'application/json' } : {}), ...(o.token ? { authorization: `Bearer ${o.token}` } : {}) },
+      headers: {
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+        ...(o.token ? { authorization: `Bearer ${o.token}` } : {}),
+        ...(o.version ? { 'x-reel-version': o.version } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -476,12 +486,12 @@ ${o.url}/?project=${r.id}`);
         const name = [a1, ...rest].filter(Boolean).join(' ') || undefined;
         const from = o.flags.get('from');
         const item = await api<V>(o, 'POST', `/api/projects/${id}/versions`, { name, ...(typeof from === 'string' ? { from } : {}) });
-        return print(o, item, () => `created version ${item.id} (${item.name}) - switch with: reel versions ${id} use ${item.id}`);
+        return print(o, item, () => `created version ${item.id} (${item.name}) - edit it with --version ${item.id}`);
       }
       if (sub === 'use') {
         if (!a1) throw new CliError('usage: reel versions <id> use <vid>');
         const r = await api<{ active: string; rev: number | null }>(o, 'POST', `/api/projects/${id}/versions/${a1}/activate`);
-        return print(o, r, () => `active version: ${r.active} (rev ${r.rev})`);
+        return print(o, r, () => `default version: ${r.active} (rev ${r.rev})`);
       }
       if (sub === 'rename') {
         if (!a1 || !rest.length) throw new CliError('usage: reel versions <id> rename <vid> <name>');

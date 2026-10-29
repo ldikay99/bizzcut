@@ -14,10 +14,10 @@ import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEngineP
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
 import { moveClipTo } from './fxcheck.js';
-import { checkEdl, emptyPlan, exportsDir, FILES, fileRev, finalPathFor, ProjectStore, wordsToEdit, type EditMeta } from './projects.js';
+import { checkEdl, emptyPlan, exportsDir, FILES, fileRev, finalPathFor, previewRel, ProjectStore, wordsToEdit, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
 import { FxThumbs } from './fxthumbs.js';
-import { versionThumbRel } from './versions.js';
+import { versionPlanRel, versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
 import { Soundtracks } from './soundtrack.js';
@@ -385,10 +385,10 @@ export class Studio {
     const analysis = await this.projects.readAnalysis(ref);
     if (!(await statOrNull(path.join(ref.dir, FILES.edl)))) {
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
-      const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' });
+      const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' }, undefined, { version: null });
       await writeJsonAtomic(path.join(ref.dir, FILES.firstEdl), edl);
     }
-    if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project' });
+    if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project', version: null });
     await this.projects.notifyMedia(ref, 'created');
     const scan = scanPending(analysis) ? this.startScan(ref, opts.force) : null;
     const cut = !scan && !(await statOrNull(path.join(ref.dir, FILES.cut))) ? this.startFirstCut(ref) : null;
@@ -866,10 +866,13 @@ export class Studio {
 
   // ---------- history ----------
 
+  /** Revisions and undo / redo state of one version (the request's, else the default one). */
   async history(id: string) {
     const ref = await this.projects.resolve(id);
+    const t = await this.projects.target(ref);
+    const lane = { version: t.id, def: t.def };
     const h = this.projects.history(ref);
-    return { revisions: (await h.list()).map(({ hash: _h, ...r }) => r), ...(await h.state()) };
+    return { version: t.id, revisions: (await h.list(lane)).map(({ hash: _h, before: _b, ...r }) => r), ...(await h.state(lane)) };
   }
 
   async historyRev(id: string, rev: number) {
@@ -915,9 +918,9 @@ export class Studio {
     return cut;
   }
 
-  /** Write the engine's view of the plan (disabled clips dropped, render order) next to the renders. */
-  private async writeRenderPlan(ref: ProjectRef, tag: string): Promise<string> {
-    const plan = await this.projects.readPlan(ref);
+  /** Write the engine's view of a version's plan (disabled clips dropped, render order) next to the renders. */
+  private async writeRenderPlan(ref: ProjectRef, tag: string, version: string): Promise<string> {
+    const plan = await this.projects.readPlan(ref, version);
     const file = path.join(ref.dir, 'renders', `.plan.${tag}.json`);
     await writeJsonAtomic(file, renderPlan(plan));
     return file;
@@ -929,19 +932,22 @@ export class Studio {
     return p?.w && p?.h && p.w > p.h ? 960 : 540;
   }
 
-  /** Draft preview render (coalesced: a new request cancels the running one). */
+  /** Draft preview render of a version (coalesced: a new request for that version cancels its running one). */
   async preview(id: string): Promise<JobInfo> {
     const ref = await this.projects.resolve(id);
+    const version = (await this.projects.target(ref)).id;
     const cut = await this.requireCut(ref);
     return this.jobs.submit({
       kind: 'preview',
       project: ref.id,
+      key: `v:${version}`,
+      version,
       run: async (ctx) => {
         const tag = ctx.job.id;
-        const version = (await this.projects.versions(ref)).active;
-        const planFile = await this.writeRenderPlan(ref, tag);
+        const planFile = await this.writeRenderPlan(ref, tag, version);
         const tmp = path.join(ref.dir, 'renders', `preview.${tag}.mp4`);
-        const out = path.join(ref.dir, FILES.preview);
+        const rel = previewRel(version);
+        const out = path.join(ref.dir, rel);
         try {
           const r = await this.engine.run('render', [cut, planFile, tmp], {
             optional: ['--draft'],
@@ -951,10 +957,10 @@ export class Studio {
           });
           if (!r.ok) throw new Error(r.error ?? 'preview render failed');
           await replaceFile(tmp, out);
-          await this.projects.notifyMedia(ref, 'media');
+          await this.projects.notifyMedia(ref, 'media', version);
           await this.versionThumb(ref, version, out);
           const st = await statOrNull(out);
-          return { ...r.result, out: slashPath(out), url: `/media/${ref.id}/${FILES.preview}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
+          return { ...r.result, out: slashPath(out), version, url: `/media/${ref.id}/${rel}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
         } finally {
           await fs.rm(planFile, { force: true });
           await fs.rm(tmp, { force: true });
@@ -963,22 +969,26 @@ export class Studio {
     });
   }
 
-  /** Final render of the active version to `<source folder>/<name>_<VERSION>_FINAL.mp4`. */
+  /**
+   * Final render of a version (the request's, else the default one) to `<source folder>/<name>_<VERSION>_FINAL.mp4`.
+   * The version is fixed when the job is queued: whatever anyone opens meanwhile, it renders that version's plan.
+   */
   async render(id: string): Promise<JobInfo> {
     const ref = await this.projects.resolve(id);
+    const version = (await this.projects.target(ref)).id;
     await this.requireCut(ref);
-    return this.jobs.submit({ kind: 'render', project: ref.id, run: (ctx) => this.renderFinal(ref, ctx) });
+    // a render still queued for the same version is joined (it reads that version's latest plan when it starts)
+    return this.jobs.submit({ kind: 'render', project: ref.id, key: `v:${version}`, version, run: (ctx) => this.renderFinal(ref, ctx, version) });
   }
 
-  private async renderFinal(ref: ProjectRef, ctx: JobContext) {
+  private async renderFinal(ref: ProjectRef, ctx: JobContext, version: string) {
     const cut = await this.requireCut(ref);
-    const version = (await this.projects.versions(ref)).active;
     const out = finalPathFor(ref, version);
     const tmp = out.replace(/\.mp4$/i, '.rendering.mp4');
     // never over an original video (a source named like a final, a link to one)
     assertSafeOutput(this, ref, out);
     assertSafeOutput(this, ref, tmp);
-    const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+    const planFile = await this.writeRenderPlan(ref, ctx.job.id, version);
     try {
       ctx.progress({ stage: 'render', msg: `rendering the final video of version ${version}` });
       const r = await this.engine.run('render', [cut, planFile, tmp], { onEvent: ctx.engineEvent, signal: ctx.signal });
@@ -986,7 +996,7 @@ export class Studio {
       await replaceFile(tmp, out);
       await this.projects.setVersionOutputs(ref, version, { final: out });
       await this.versionThumb(ref, version, out);
-      await this.projects.notifyMedia(ref, 'media');
+      await this.projects.notifyMedia(ref, 'media', version);
       return { ...r.result, out: slashPath(out), file: out, version, url: `/media/${ref.id}/@final/${version}?v=${Date.now()}` };
     } finally {
       await fs.rm(planFile, { force: true });
@@ -997,26 +1007,29 @@ export class Studio {
   /** Queue a still job (its result has the url). */
   async stillJob(id: string, t: number, width?: number, player = false): Promise<{ job: JobInfo; ref: ProjectRef; name: string; t: number }> {
     const ref = await this.projects.resolve(id);
+    const version = (await this.projects.target(ref)).id;
     const cut = await this.requireCut(ref);
     const tl = await this.projects.readTimeline(ref);
     const tt = Math.max(0, tl ? Math.min(t, Math.max(0, tl.duration - 1 / (tl.fps || 30))) : t);
     const w = width && width > 0 ? Math.round(width / 2) * 2 : undefined;
-    const name = `renders/still_${tt.toFixed(2)}${w ? `_w${w}` : ''}.png`;
+    // one file per version: two versions asking for the same frame never share (or overwrite) a still
+    const name = `renders/still_${version}_${tt.toFixed(2)}${w ? `_w${w}` : ''}.png`;
     const job = this.jobs.submit({
       kind: 'still',
       project: ref.id,
       key: name,
+      version,
       // the player asks for the frame it is parked on: a newer request (another frame, or the same one after an
       // edit) replaces the older one instead of queueing behind it with a stale plan
       ...(player ? { supersede: 'player' } : {}),
       run: async (ctx) => {
-        const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+        const planFile = await this.writeRenderPlan(ref, ctx.job.id, version);
         const out = path.join(ref.dir, name);
         try {
           const r = await this.engine.run('render', [cut, planFile, out, '--still', tt.toFixed(3), ...(w ? ['--width', String(w)] : [])], { onEvent: ctx.engineEvent, signal: ctx.signal });
           if (!r.ok) throw new Error(r.error ?? 'still failed');
           const st = await statOrNull(out);
-          return { ...r.result, out: slashPath(out), file: slashPath(out), t: tt, url: `/media/${ref.id}/${name}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
+          return { ...r.result, out: slashPath(out), file: slashPath(out), t: tt, version, url: `/media/${ref.id}/${name}?v=${Math.round(st?.mtimeMs ?? Date.now())}` };
         } finally {
           await fs.rm(planFile, { force: true });
         }
@@ -1036,9 +1049,10 @@ export class Studio {
     return { url: `/media/${ref.id}/${name}?v=${Math.round(st.mtimeMs)}`, file: slashPath(file), t: tt };
   }
 
-  /** Export with a preset and/or options to `<source folder>/exports/`. */
+  /** Export a version (the request's, else the default one) with a preset and/or options to `<source folder>/exports/`. */
   async exportVideo(id: string, req: { preset?: string; options?: ExportOptions }): Promise<JobInfo> {
     const ref = await this.projects.resolve(id);
+    const version = (await this.projects.target(ref)).id;
     await this.requireCut(ref);
     const presets = await this.exportPresets();
     const preset = req.preset ? presets.find((p) => p.name === req.preset) : undefined;
@@ -1048,21 +1062,21 @@ export class Studio {
     return this.jobs.submit({
       kind: 'export',
       project: ref.id,
+      version,
       run: async (ctx) => {
         const dir = exportsDir(ref);
         await fs.mkdir(dir, { recursive: true });
-        const version = (await this.projects.versions(ref)).active;
         const out = path.join(dir, `${ref.stem.replace(/\.proxy$/i, '')}_${version.toUpperCase()}_${tag}.${/^[a-z0-9]{1,5}$/i.test(ext) ? ext : 'mp4'}`);
         assertSafeOutput(this, ref, out);
         assertSafeOutput(this, ref, out.replace(/(\.\w+)$/, '.part$1'));
         const cut = await this.requireCut(ref);
-        const planFile = await this.writeRenderPlan(ref, ctx.job.id);
+        const planFile = await this.writeRenderPlan(ref, ctx.job.id, version);
         try {
           try {
             const r = await this.engine.run('export', [cut, planFile, out, ...engineExportArgs(req.preset, req.options)], { onEvent: ctx.engineEvent, signal: ctx.signal });
             if (!r.ok) throw new Error(r.error ?? 'export failed');
-            await this.projects.notifyMedia(ref, 'media');
-            return { ...r.result, out: slashPath(out), url: exportUrl(ref, out), preset: tag, engine: true };
+            await this.projects.notifyMedia(ref, 'media', version);
+            return { ...r.result, out: slashPath(out), url: exportUrl(ref, out), preset: tag, version, engine: true };
           } catch (err) {
             if (!(err instanceof EngineCommandMissing)) throw err;
           }
@@ -1072,7 +1086,7 @@ export class Studio {
           } catch (err) {
             throw new HttpError(400, (err as Error).message);
           }
-          return await this.exportFallback(ref, ctx, resolved.options, out, tag);
+          return await this.exportFallback(ref, ctx, resolved.options, out, tag, version);
         } finally {
           await fs.rm(planFile, { force: true });
         }
@@ -1081,14 +1095,15 @@ export class Studio {
   }
 
   /** Until the engine has `export`: final render (if stale) + ffmpeg transcode/reframe. */
-  private async exportFallback(ref: ProjectRef, ctx: JobContext, o: ExportOptions, out: string, preset: string) {
-    let final = await this.projects.finalFile(ref).catch(() => null);
+  private async exportFallback(ref: ProjectRef, ctx: JobContext, o: ExportOptions, out: string, preset: string, version: string) {
+    let final = await this.projects.finalFile(ref, version).catch(() => null);
     const fst = final ? await statOrNull(final) : null;
     let newest = 0;
-    for (const f of [FILES.plan, FILES.cut, FILES.words]) newest = Math.max(newest, (await statOrNull(path.join(ref.dir, f)))?.mtimeMs ?? 0);
-    if (!final || !fst || fst.mtimeMs < newest) final = (await this.renderFinal(ref, ctx)).file;
+    const planOf = (await this.projects.target(ref, version)).def === version ? FILES.plan : versionPlanRel(version);
+    for (const f of [planOf, FILES.cut, FILES.words]) newest = Math.max(newest, (await statOrNull(path.join(ref.dir, f)))?.mtimeMs ?? 0);
+    if (!final || !fst || fst.mtimeMs < newest) final = (await this.renderFinal(ref, ctx, version)).file;
     const src = await probeSize(final);
-    const plan = await this.projects.readPlan(ref);
+    const plan = await this.projects.readPlan(ref, version);
     const loud = plan.loudness ?? 'loud';
     const masterLufs = typeof loud === 'number' ? loud : (LUFS[loud] ?? -10);
     const tmp = out.replace(/(\.\w+)$/, '.part$1');
@@ -1103,8 +1118,8 @@ export class Studio {
     } finally {
       await fs.rm(tmp, { force: true });
     }
-    await this.projects.notifyMedia(ref, 'media');
-    return { out: slashPath(out), url: exportUrl(ref, out), preset, engine: false };
+    await this.projects.notifyMedia(ref, 'media', version);
+    return { out: slashPath(out), url: exportUrl(ref, out), preset, version, engine: false };
   }
 
   /** Export presets from the engine (`export --presets --json`), or the built-in table for older engines. */

@@ -15,8 +15,15 @@ export const GUIDE = `# Editing with Reel Studio (connected models, scripts, the
 
 Reel Studio turns a raw talking video into an edited reel. The project document is the PLAN: a list of effect clips
 {id, fx, track, start, end, ...params} plus settings (grade, music, loudness). Every tool edits it through the same
-path as the editor: each change is a saved revision (undo / redo / revert), shows up live in the open editor, and
-applies to the active version.
+path as the editor: each change is a saved revision (undo / redo / revert) and shows up live in the editors open on
+that version.
+
+## Versions
+A project can have several versions (same video and cut, different plans: a, b, c...). Every tool that takes a
+project id also takes \`version\`: the version that call reads, edits, undoes, renders or exports. Without it the
+call works on the project's default version (list_versions). Always pass \`version\` when you work on a version
+other than the default one: the default can change while you work, and nothing anyone opens in the editor changes
+which version your calls edit. Pieces of the cut (edl) and the transcript are shared by every version.
 
 ## Time and values
 - All times are seconds in EDIT time (the cut video). Clip start/end, \`at\`, \`times\`, \`ticks\`, "@t" frame references.
@@ -121,5 +128,6 @@ best later moments, a kinetic or text title on the key line, a crash-zoom on the
 Swap or restyle: swap_effect {id, clipId, fx: "zoom-through"} keeps the timing and content; list_presets {fx: "text"}
 then apply_preset {id, clipId, preset: "looks-pop-sunset"}.
 
-Undo a whole batch: undo {id}. Try something without losing the edit: create_version, activate_version, edit.
+Undo a whole batch: undo {id, version}. Try something without losing the edit: create_version {id}, then edit the new
+version with version: "<its id>" in every call; activate_version only makes a version the default one.
 `;

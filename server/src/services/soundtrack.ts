@@ -46,6 +46,8 @@ export type SoundtrackState = 'ready' | 'building' | 'queued' | 'error' | 'no-cu
 
 export interface SoundtrackStatus {
   project: string;
+  /** the version whose plan it is (each version keeps its own newest request) */
+  version?: string;
   key: string;
   state: SoundtrackState;
   /** manifest of the stem when ready (chunk files are next to it) */
@@ -225,6 +227,9 @@ class StemWorker {
 interface Build {
   id: string;
   ref: ProjectRef;
+  /** project id + version: the unit where the newest request wins */
+  slot: string;
+  version?: string;
   key: string;
   plan: Plan;
   t0: number;
@@ -236,14 +241,18 @@ export interface SoundtrackDeps {
   bus: EventBus;
 }
 
-/** Builds, caches and serves soundtrack stems (one warm worker, newest request per project wins). */
+/**
+ * Builds, caches and serves soundtrack stems (one warm worker, newest request per project and version wins: two
+ * people on versions A and B of one project never cancel each other's builds). Stems are content-keyed, so two
+ * versions that sound the same share one.
+ */
 export class Soundtracks {
   private worker: StemWorker;
   private queue = new Map<string, Build>();
   private running: Build | null = null;
   private seq = 0;
-  /** last plan asked for per project: rebuilt when the cut changes under it */
-  private last = new Map<string, { ref: ProjectRef; plan: Plan }>();
+  /** last plan asked for per project and version: rebuilt when the cut changes under it */
+  private last = new Map<string, { ref: ProjectRef; plan: Plan; version?: string }>();
   private bankRun: Promise<Record<string, unknown>> | null = null;
   /** build times (ms) of the last stems, newest last (for the roadmap numbers / health) */
   readonly timings: number[] = [];
@@ -264,27 +273,31 @@ export class Soundtracks {
     this.deps.bus.emit({ type: 'soundtrack', ...s } as SoundtrackEvent);
   }
 
-  /** State of the stem for `plan` now; starts (or keeps) its build in the background. */
-  async request(ref: ProjectRef, plan: Plan): Promise<SoundtrackStatus> {
-    if (!(await statOrNull(path.join(ref.dir, 'cut.mp4')))?.isFile()) return { project: ref.id, key: '', state: 'no-cut' };
+  /** State of the stem for `plan` (of `version`) now; starts (or keeps) its build in the background. */
+  async request(ref: ProjectRef, plan: Plan, version?: string): Promise<SoundtrackStatus> {
+    const v = version ? { version } : {};
+    if (!(await statOrNull(path.join(ref.dir, 'cut.mp4')))?.isFile()) return { project: ref.id, ...v, key: '', state: 'no-cut' };
     const key = await soundtrackKey(this.deps.cfg, ref, plan);
-    this.last.set(ref.id, { ref, plan });
+    const slot = `${ref.id}\u0000${version ?? ''}`;
+    this.last.set(slot, { ref, plan, version });
     const man = path.join(this.dir(ref, key), 'manifest.json');
+    // a build of another stem for this version is obsolete (the plan went elsewhere); the other versions' are not
+    const mine = (b: Build | null) => !!b && b.slot === slot;
     if ((await statOrNull(man))?.isFile()) {
       const now = new Date();
       await fs.utimes(this.dir(ref, key), now, now).catch(() => undefined);
-      // a newer request for this project is obsolete now: the plan went back to a stem we have
-      const q = this.queue.get(ref.id);
-      if (q && q.key !== key) this.queue.delete(ref.id);
-      if (this.running && this.running.ref.id === ref.id && this.running.key !== key) this.cancelRunning();
-      return { project: ref.id, key, state: 'ready', url: this.url(ref, key) };
+      const q = this.queue.get(slot);
+      if (q && q.key !== key) this.queue.delete(slot);
+      if (mine(this.running) && this.running!.key !== key) this.cancelRunning();
+      return { project: ref.id, ...v, key, state: 'ready', url: this.url(ref, key) };
     }
-    if (this.running?.ref.id === ref.id && this.running.key === key && !this.running.canceled) return { project: ref.id, key, state: 'building' };
-    if (this.running?.ref.id === ref.id) this.cancelRunning();
-    this.queue.set(ref.id, { id: `st${++this.seq}`, ref, key, plan, t0: Date.now(), canceled: false });
+    // the same stem already on its way (for this version or another one with the same sound)
+    if (this.running && this.running.ref.id === ref.id && this.running.key === key && !this.running.canceled) return { project: ref.id, ...v, key, state: 'building' };
+    if (mine(this.running)) this.cancelRunning();
+    this.queue.set(slot, { id: `st${++this.seq}`, ref, slot, version, key, plan, t0: Date.now(), canceled: false });
     const busy = !!this.running;
     void this.pump();
-    return { project: ref.id, key, state: busy ? 'queued' : 'building' };
+    return { project: ref.id, ...v, key, state: busy ? 'queued' : 'building' };
   }
 
   private cancelRunning() {
@@ -294,10 +307,11 @@ export class Soundtracks {
     this.worker.cancel(r.id);
   }
 
-  /** The cut was rebuilt (or the media of the project changed): the last plan's stem is rebuilt for it. */
+  /** The cut was rebuilt (or the media of the project changed): the last plan's stem of each version is rebuilt. */
   async mediaChanged(projectId: string) {
-    const l = this.last.get(projectId);
-    if (l) await this.request(l.ref, l.plan).catch(() => undefined);
+    for (const l of [...this.last.values()]) {
+      if (l.ref.id === projectId) await this.request(l.ref, l.plan, l.version).catch(() => undefined);
+    }
   }
 
   private async pump(): Promise<void> {
@@ -311,6 +325,11 @@ export class Soundtracks {
     const part = path.join(root, `${b.key}.part-${b.id}`);
     const planFile = path.join(root, `.plan.${b.id}.json`);
     try {
+      // another version with the same sound got this stem built while this request waited
+      if ((await statOrNull(path.join(this.dir(b.ref, b.key), 'manifest.json')))?.isFile()) {
+        this.emit({ project: b.ref.id, ...(b.version ? { version: b.version } : {}), key: b.key, state: 'ready', url: this.url(b.ref, b.key), ms: 0 });
+        return;
+      }
       await fs.mkdir(root, { recursive: true });
       await writeJsonAtomic(planFile, { ...b.plan, effects: (b.plan.effects ?? []).filter(isEnabled) });
       const r = await this.worker.request({ id: b.id, cut: path.join(b.ref.dir, 'cut.mp4'), plan: planFile, out: part });
@@ -321,13 +340,13 @@ export class Soundtracks {
         const ms = Date.now() - b.t0;
         this.timings.push(ms);
         if (this.timings.length > 50) this.timings.shift();
-        this.emit({ project: b.ref.id, key: b.key, state: 'ready', url: this.url(b.ref, b.key), ms });
+        this.emit({ project: b.ref.id, ...(b.version ? { version: b.version } : {}), key: b.key, state: 'ready', url: this.url(b.ref, b.key), ms });
         await this.prune(b.ref).catch(() => undefined);
       } else if (!r.ok && !r.canceled && !b.canceled) {
-        this.emit({ project: b.ref.id, key: b.key, state: 'error', error: r.error ?? 'soundtrack failed' });
+        this.emit({ project: b.ref.id, ...(b.version ? { version: b.version } : {}), key: b.key, state: 'error', error: r.error ?? 'soundtrack failed' });
       }
     } catch (err) {
-      this.emit({ project: b.ref.id, key: b.key, state: 'error', error: (err as Error).message });
+      this.emit({ project: b.ref.id, ...(b.version ? { version: b.version } : {}), key: b.key, state: 'error', error: (err as Error).message });
     } finally {
       await fs.rm(part, { recursive: true, force: true }).catch(() => undefined);
       await fs.rm(planFile, { force: true }).catch(() => undefined);
