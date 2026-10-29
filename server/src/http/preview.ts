@@ -4,9 +4,14 @@
 //   GET /api/projects/:id/preview/matte/:chunk?w=288    one 90-frame person-matte atlas (grayscale PNG, 10 x 9 frames;
 //                                                        &fmt=r8: the same atlas as gzip-encoded raw bytes, see below)
 //   GET /api/projects/:id/preview/file?path=<abs>       a media file the plan references (clip cards, B-roll, LUTs)
+//   GET /api/projects/:id/preview/clips[?path=<abs>...]  the light streaming copies of the videos the plan plays (made
+//                                                        once per file, in the background; the live preview plays them,
+//                                                        renders keep the originals): [{ path, state, url }]
+//   GET /api/projects/:id/preview/clip/<name>.mp4       one light copy (immutable: its name changes with the file)
 //   GET /api/preview/fonts/:kind                         static instances of the engine fonts (TTF); ?prefetch=1 never
 //                                                        waits for a first build (202 + Retry-After while it runs)
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -140,6 +145,97 @@ export function planPaths(plan: unknown): string[] {
   return out;
 }
 
+// ---------- light streaming copies of the videos the plan plays ----------
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|avi|mts|m2ts|ts|3gp|wmv|flv|mpg|mpeg|ogv|mxf)$/i;
+/** a video this small loads and seeks fast as it is: no copy */
+export const LITE_MIN_BYTES = 8 * 1024 * 1024;
+const LITE_NAME = /^[0-9a-f]{20}\.mp4$/;
+/** a failed copy is not retried for this long (an unreadable file would start the encoder on every request) */
+const LITE_RETRY_MS = 10 * 60 * 1000;
+
+export type LiteState = 'ready' | 'queued' | 'building' | 'original' | 'failed' | 'missing';
+export interface LiteClip {
+  path: string;
+  state: LiteState;
+  /** what the preview plays: the light copy when ready, else null (it plays the original through preview/file) */
+  url: string | null;
+  error?: string;
+}
+
+/** the copy's file name: the file's identity (path, size, mtime) hashed, so an edited file gets a new name (and URL) */
+export function liteName(abs: string, size: number, mtimeMs: number): string {
+  const key = `${process.platform === 'win32' ? abs.toLowerCase() : abs}|${size}|${Math.floor(mtimeMs)}`;
+  return `${createHash('sha1').update(key).digest('hex').slice(0, 20)}.mp4`;
+}
+
+export function liteDir(ref: ProjectRef): string {
+  return path.join(cutOf(ref).cache, 'clips');
+}
+
+/** builds in order, one at a time per server (each one decodes the whole file) */
+const liteQueue: { key: string; run: () => Promise<void> }[] = [];
+const liteState = new Map<string, { state: 'queued' | 'building' } | { state: 'failed'; at: number; error: string }>();
+let liteBusy = false;
+function pumpLite() {
+  if (liteBusy) return;
+  const job = liteQueue.shift();
+  if (!job) return;
+  liteBusy = true;
+  liteState.set(job.key, { state: 'building' });
+  void job.run().finally(() => {
+    liteBusy = false;
+    pumpLite();
+  });
+}
+
+type Builder = (studio: Studio, src: string, out: string) => Promise<{ ok: boolean; error: string | null }>;
+/** the engine command that writes one light copy (tests replace it) */
+let liteBuilder: Builder = (studio, src, out) => runAssets(studio, ['clip', src, out]);
+export function setLiteBuilder(fn: Builder | null): void {
+  liteBuilder = fn ?? ((studio, src, out) => runAssets(studio, ['clip', src, out]));
+}
+
+/** where the light copy of `abs` stands; queues its build when it is missing */
+export async function liteClip(studio: Studio, ref: ProjectRef, abs: string): Promise<Omit<LiteClip, 'path'>> {
+  const st = await statOrNull(abs);
+  if (!st || !st.isFile()) return { state: 'missing', url: null };
+  if (st.size < LITE_MIN_BYTES) return { state: 'original', url: null };
+  const name = liteName(abs, st.size, st.mtimeMs);
+  const out = path.join(liteDir(ref), name);
+  const url = `/api/projects/${encodeURIComponent(ref.id)}/preview/clip/${name}`;
+  if (await statOrNull(out)) return { state: 'ready', url };
+  const cur = liteState.get(out);
+  if (cur && cur.state !== 'failed') return { state: cur.state, url: null };
+  if (cur?.state === 'failed' && Date.now() - cur.at < LITE_RETRY_MS) return { state: 'failed', url: null, error: cur.error };
+  liteState.set(out, { state: 'queued' });
+  liteQueue.push({
+    key: out,
+    run: async () => {
+      try {
+        await fs.mkdir(path.dirname(out), { recursive: true });
+        const r = await liteBuilder(studio, abs, out);
+        if (!r.ok || !(await statOrNull(out))) throw new Error(r.error ?? 'no copy written');
+        liteState.delete(out);
+      } catch (e) {
+        liteState.set(out, { state: 'failed', at: Date.now(), error: (e as Error).message });
+      }
+    },
+  });
+  pumpLite();
+  return { state: 'queued', url: null };
+}
+
+/** the videos a plan plays (B-roll, live cards, media clips), each once */
+export function planVideos(plan: unknown): string[] {
+  return [...new Set(planPaths(plan).filter((p) => VIDEO_EXT.test(p)))];
+}
+
+/** may this project's preview read `abs`? (inside the project / a media root, or a file its plan references) */
+function allowedBy(studio: Studio, ref: ProjectRef, listed: string[], abs: string): boolean {
+  if ([ref.dir, ...studio.cfg.mediaRoots].some((r) => isInside(r, abs))) return true;
+  return listed.some((p) => p === abs || isInside(p, abs));
+}
+
 /** at most two font builds at once (a first page load may ask for every font at the same moment) */
 let fontSlots = 2;
 const fontWaiters: (() => void)[] = [];
@@ -174,6 +270,13 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     const st = await statOrNull(cut);
     if (!st) throw new HttpError(409, 'this project has no cut yet');
     const look = LOOKS.has(Q(req).look ?? '') ? Q(req).look! : 'creator';
+    // the project is being opened: the light copies of the videos it plays start now, before the playhead gets there
+    void studio.projects
+      .readPlan(ref)
+      .then(async (plan) => {
+        for (const v of planVideos(plan)) await liteClip(studio, ref, v);
+      })
+      .catch(() => undefined);
     const file = path.join(cache, `meta_${look}.json`);
     const stamp = `${st.size}:${Math.floor(st.mtimeMs)}:${Math.floor(await trackStamp(work))}`;
     const stampFile = `${file}.stamp`;
@@ -224,20 +327,55 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     return sendFile(req, reply, file, 'no-cache');
   });
 
-  app.get('/api/projects/:id/preview/file', hidden, async (req, reply) => {
+  // GET and HEAD (exposeHeadRoutes is off app-wide): media loaders and proxies may ask for a file's headers first
+  app.route({
+    method: ['GET', 'HEAD'],
+    url: '/api/projects/:id/preview/file',
+    ...hidden,
+    handler: async (req, reply) => {
+      const ref = await studio.projects.resolve(P(req).id!);
+      const want = Q(req).path;
+      if (!want || typeof want !== 'string' || want.includes('\0')) throw new HttpError(400, 'path required');
+      const abs = path.resolve(localPath(want));
+      let ok = allowedBy(studio, ref, [], abs);
+      if (!ok) ok = allowedBy(studio, ref, planPaths(await studio.projects.readPlan(ref).catch(() => null)), abs);
+      if (!ok) throw new HttpError(403, 'not a file of this project');
+      // a big video: its light copy gets made in the background (the preview switches to it once it is there)
+      if (req.method === 'GET' && VIDEO_EXT.test(abs) && !req.headers.range?.startsWith('bytes=0-0')) void liteClip(studio, ref, abs).catch(() => undefined);
+      return sendFile(req, reply, abs, 'no-cache');
+    },
+  });
+
+  app.get('/api/projects/:id/preview/clips', hidden, async (req) => {
     const ref = await studio.projects.resolve(P(req).id!);
-    const want = Q(req).path;
-    if (!want || want.includes('\0')) throw new HttpError(400, 'path required');
-    const abs = path.resolve(localPath(want));
-    const roots = [ref.dir, ...studio.cfg.mediaRoots];
-    let ok = roots.some((r) => isInside(r, abs));
-    if (!ok) {
-      const plan = await studio.projects.readPlan(ref).catch(() => null);
-      const listed = planPaths(plan);
-      ok = listed.some((p) => p === abs || isInside(p, abs));
+    const q = (req.query ?? {}) as Record<string, string | string[] | undefined>;
+    const asked = ([] as string[]).concat(q.path ?? []).filter((p) => typeof p === 'string' && p.length > 0 && !p.includes('\0'));
+    const plan = await studio.projects.readPlan(ref).catch(() => null);
+    const listed = planPaths(plan);
+    // the plan's videos and the ones asked for (an edit not saved yet), each in the form the editor sent it
+    const wanted = new Map<string, string>();
+    for (const p of asked.slice(0, 64)) wanted.set(path.resolve(localPath(p)), p);
+    for (const p of planVideos(plan)) if (!wanted.has(p)) wanted.set(p, p);
+    const clips: LiteClip[] = [];
+    for (const [abs, shown] of wanted) {
+      if (!VIDEO_EXT.test(abs) || !allowedBy(studio, ref, listed, abs)) continue;
+      clips.push({ path: shown, ...(await liteClip(studio, ref, abs)) });
     }
-    if (!ok) throw new HttpError(403, 'not a file of this project');
-    return sendFile(req, reply, abs, 'no-cache');
+    return { clips };
+  });
+
+  app.route({
+    method: ['GET', 'HEAD'],
+    url: '/api/projects/:id/preview/clip/:name',
+    ...hidden,
+    handler: async (req, reply) => {
+      const ref = await studio.projects.resolve(P(req).id!);
+      const name = P(req).name ?? '';
+      if (!LITE_NAME.test(name)) throw new HttpError(404, 'no such clip');
+      reply.header('X-Reel-Preview', 'lite');
+      // its name changes with the file: the browser keeps it (re-opening the project reads it from the browser's cache)
+      return sendFile(req, reply, path.join(liteDir(ref), name), 'private, max-age=31536000, immutable');
+    },
   });
 
   app.get('/api/preview/fonts/:kind', hidden, async (req, reply) => {

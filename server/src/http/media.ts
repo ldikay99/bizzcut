@@ -156,7 +156,8 @@ export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: s
   }
   if (!st.isFile()) throw new HttpError(404, 'file not found');
   const size = st.size;
-  const etag = `W/"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+  // a strong validator: browsers only resume / combine cached byte ranges of a video (If-Range) with a strong ETag
+  const etag = `"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const lastModified = st.mtime.toUTCString();
   reply.header('Accept-Ranges', 'bytes');
   reply.header('ETag', etag);
@@ -168,7 +169,8 @@ export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: s
   if (dl === '1' || dl === 'true') reply.header('Content-Disposition', attachmentHeader(file));
 
   const inm = req.headers['if-none-match'];
-  if (inm && inm.split(',').map((s) => s.trim()).includes(etag)) return reply.code(304).send();
+  // If-None-Match compares weakly (an ETag from before, W/"...", still matches)
+  if (inm && inm.split(',').map((s) => s.trim().replace(/^W\//, '')).some((e) => e === etag || e === '*')) return reply.code(304).send();
 
   let range = parseRange(req.headers.range, size);
   const ifRange = req.headers['if-range'];
