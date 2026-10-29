@@ -445,6 +445,12 @@ export function formatEta(s: number | null): string {
 }
 
 /** The last path segment: the UI never shows absolute paths (the server may be remote). */
+/** A media URL as a download: the server answers with Content-Disposition: attachment and the file's real name
+ * (the `download` attribute alone is ignored by some browsers for large videos, and names the file after the URL). */
+export function downloadHref(url: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}download=1`;
+}
+
 export function baseName(p: string | null | undefined): string {
   if (!p) return '';
   return p.split('?')[0].split(/[\\/]/).filter(Boolean).pop() ?? p;

@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { aspectOf, clock, hasFinal, projectStatus, relTime, versionChip } from '../../lib/dashboard';
 import { jobElapsed } from '../../lib/jobs';
 import { linkProps } from '../../lib/router';
-import { baseName } from '../../lib/uploads';
+import { baseName, downloadHref } from '../../lib/uploads';
 import { toast } from '../../state/store';
 import { useTicker } from '../upload/UploadCard';
 import { activeVersion, errText, listVersions, media, versionHref } from './common';
@@ -107,7 +107,7 @@ function VersionRow({ projectId, projectName, v, active, list, onChanged, onDele
             Open
           </a>
           {finalUrl && (
-            <a className="icon-btn" href={finalUrl} download title="Download the final video" aria-label={`Download the final video of ${v.name}`}>
+            <a className="icon-btn" href={downloadHref(finalUrl)} download title="Download the final video" aria-label={`Download the final video of ${v.name}`}>
               <Download size={14} />
             </a>
           )}

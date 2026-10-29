@@ -26,6 +26,12 @@ export interface Config {
   /** Host names /mcp accepts (REEL_ALLOWED_HOSTS, comma-separated): DNS-rebinding protection when the server binds
    * every interface but is only published on loopback (a container). Empty: only checked on a loopback bind. */
   allowedHosts: string[];
+  /** Origins allowed to call the API, media, events and MCP from a browser (REEL_ALLOWED_ORIGINS, comma-separated,
+   * e.g. https://reel.example.com). Requests with any other Origin header are refused (CSRF / cross-site WebSocket
+   * protection behind a proxy with basic auth). Empty: no Origin check (local use, the Vite dev proxy). */
+  allowedOrigins: string[];
+  /** Public base URL behind a reverse proxy (REEL_PUBLIC_URL, e.g. https://reel.example.com): used in openapi.json. */
+  publicUrl?: string;
   /** Where finished uploads of new videos go (default `<first media root>/uploads`). */
   uploadRoot: string;
   /** Largest accepted upload in bytes (UPLOAD_MAX, e.g. "20GB"). */
@@ -45,6 +51,21 @@ export function parseMcpTokens(value: string | undefined): Map<string, string> {
     const i = part.indexOf('=');
     const tok = (i >= 0 ? part.slice(0, i) : part).trim();
     if (tok.length >= 16) out.set(tok, i >= 0 ? part.slice(i + 1).trim() : '*');
+  }
+  return out;
+}
+
+/** "https://a.com, http://b:8080/" -> ["https://a.com", "http://b:8080"] (scheme + host + port, lower-case). */
+export function parseOrigins(value: string | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (value ?? '').split(',')) {
+    const t = part.trim();
+    if (!t) continue;
+    try {
+      out.push(new URL(t).origin.toLowerCase());
+    } catch {
+      /* ignored: not an origin */
+    }
   }
   return out;
 }
@@ -107,6 +128,8 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     watch: env.REEL_WATCH !== '0',
     watchPoll: parseWatchPoll(env.REEL_WATCH_POLL),
     allowedHosts: (env.REEL_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
+    allowedOrigins: parseOrigins(env.REEL_ALLOWED_ORIGINS),
+    publicUrl: env.REEL_PUBLIC_URL ? env.REEL_PUBLIC_URL.replace(/\/+$/, '') : undefined,
     uploadRoot: path.resolve(env.UPLOAD_ROOT || path.join(mediaRoots[0]!, 'uploads')),
     uploadMax: parseSize(env.UPLOAD_MAX, 20 * 1024 ** 3),
     uploadTtlHours: Number(env.UPLOAD_TTL_HOURS || 24),
@@ -114,6 +137,17 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     mcpTokens: parseMcpTokens(env.REEL_MCP_TOKENS),
   };
   const merged = { ...cfg, ...overrides };
+  // the public host names (origins, public URL) are valid Host headers for /mcp too
+  if (merged.allowedHosts.length) {
+    for (const u of [...merged.allowedOrigins, ...(merged.publicUrl ? [merged.publicUrl] : [])]) {
+      try {
+        const h = new URL(u).hostname.toLowerCase();
+        if (!merged.allowedHosts.includes(h)) merged.allowedHosts.push(h);
+      } catch {
+        /* not a URL */
+      }
+    }
+  }
   // the default upload folder follows the media roots actually in use
   if (!overrides.uploadRoot && !env.UPLOAD_ROOT) merged.uploadRoot = path.join(merged.mediaRoots[0]!, 'uploads');
   return merged;
