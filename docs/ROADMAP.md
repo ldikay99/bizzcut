@@ -26,11 +26,13 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - **Universal**: cada máquina mide su hardware (CPU, GPU NVIDIA / Intel / Apple, NPU) y usa lo más rápido; nada
   ajustado a una sola máquina.
 - **Multi-tenant a futuro**: todo se diseña pensando en vender a varios clientes (aislamiento + rendimiento).
+- **Pedidos del usuario**: cuando nombra un ejemplo (subtítulos, un clip, un label) habla en general; el arreglo
+  cubre todos los elementos del mismo tipo de problema.
 - Marca propia, sin emojis (íconos dibujados), sin créditos de IA en código, commits, UI ni documentos.
 
 ---
 
-## 2. Hecho (2026-10-28)
+## 2. Hecho (2026-10-29)
 
 ### Editor
 - Panel izquierdo a toda la altura; tarjetas de efectos más chicas (4 columnas); divisores sin tirones (0 pausas medidas).
@@ -243,25 +245,40 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   pone el cabezal en 10.7 s. Seleccionar en Media ya no salta a la pestaña Styles.
 - Pruebas: editor 347 (+15: todos los tipos de clip, `@t`, listas, rutas externas, sin usar, velocidad).
 
+### Correcciones (2026-10-29)
+- **Versión activa compartida.** Antes abrir el editor con `?version=a` cambiaba la versión activa para todos y las
+  ediciones por API/MCP caían en otra versión (en un proyecto real, 3 guardados de una versión cayeron en otra). Ahora
+  cada cliente trabaja en la versión que nombra: la pestaña del editor manda `X-Reel-Version` en cada llamada (URL
+  `?version=` y el selector cambian solo esa pestaña), REST acepta `?version=` / `X-Reel-Version`, las 51 herramientas
+  MCP de proyecto (de 68) aceptan `version`, el CLI `--version`. Sin versión: la versión por defecto del proyecto (lo de antes,
+  `active` en versions.json); el selector tiene "Set as default version" y el inicio la muestra como "default".
+  Historial: deshacer/rehacer propio por versión (el historial viejo se separa por versión al primer uso), y deshacer
+  un cambio del plan de una versión ya no revierte un corte hecho después en otra. Render / export / still / preview /
+  sonido en vivo fijan su versión al encolarse (render de B = `<nombre>_B_FINAL.mp4` aunque el default sea otro;
+  renders de A y B ya no se juntan, previews de A y B no se cancelan, stills por versión). Medido: 16 guardados
+  simultáneos A/B sin cruces; Chrome headless con dos pestañas sobre una copia de laura_02 (A y B abiertas, default C):
+  cada pestaña guardó solo en su versión, C y plan.json intactos, recargar con `?version=a` y pasar la otra pestaña a C
+  no cambiaron nada más, y el deshacer del servidor en A solo tocó A; render real de B con C por defecto: 8 min 21 s,
+  `laura_02_B_FINAL.mp4` (65,8 MB) registrado solo en B. Pruebas: servidor 11 nuevas (246 en total; las 2
+  que fallan antes y después son de entorno: biblioteca de música y subida por socket), editor 3 nuevas (310), motor 156.
+- **Orden de las piezas en el corte.** El corte reordenaba las piezas por tiempo de origen e ignoraba el orden del
+  editor (mover una pieza no llegaba a la exportación). Ahora respeta el orden de `edl.json`.
+- **Subtítulos puestos por plan sin `words`** (`set_plan`, `PUT /plan`, un plan escrito a mano) se veían en vivo pero no salían en la exportación. Ahora el plan que recibe el motor (render, exportación, preview,
+  cuadro fijo) completa cada subtítulo sin `words` con las palabras del proyecto (`words_out.json`, o las del análisis
+  en tiempo de edición), igual que la vista en vivo. Pruebas: servidor +2.
+- **Pestaña Media difícil de encontrar.** Con el panel angosto (220-380 px) las pestañas se mostraban solo con ícono; ahora se acomodan en una grilla de 4 por fila (2 filas) y SIEMPRE llevan el nombre
+  (a 220 px: 55 px por pestaña; a 260 px: 65 px); en una sola fila desde 381 px (7 pestañas) o 431 px (8, con el
+  inspector). El ícono de Media va siempre en el color de acento, con tooltip "Media - your videos, photos and audio".
+  Timeline: al abrir un proyecto y al agregar un clip de medio, las filas de video (V2... y V1) quedan a la vista sin
+  bajar el scroll (960x560: antes V2 a 75 px debajo del borde, ahora visible); si el usuario ya movió el scroll, al
+  abrir no se toca. Pruebas: editor 365 (+4).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
 ---
 
-## 3. En curso / pausado (2026-10-28 noche)
-
-Hecho hoy además de lo de arriba (ya en el editor): varias filas por tipo (V2/V3, A2, Overlay 2...), varios videos por
-proyecto (soltar y usar en 0,35 s; sincronizar por audio en <1 s con <2 ms de error; diseños esquina / dividido /
-lado a lado), editor tipo Premiere (V, C, A, B, N, Y, H, Z; Ctrl+K, Q/W, Shift+Supr; selección múltiple y rectángulo;
-herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 135.
-
-| Tema | Estado |
-|---|---|
-| Encuadre en efectos que empujan / dividen el video (refs push, split-headline, broll-split, split-screen, media dividido) | Hecho (rama `push-framing`, ver 2). |
-| Música y efectos de sonido en el reproductor | Hecho (rama `live-audio`, ver sección 2 "Sonido en el reproductor"). |
-| Video de Dayan (IMG_9749) | B y C (agente): rechazadas, "horribles", sin pulir. Prueba de los 3 chasquidos (28,38 / 29,74 / 31,32 s): no la pasó. Versión D (edición propia) en curso con estas correcciones pendientes: gancho "CONSTRUYENDO / SOLUCIONES" detrás de la cabeza y la última línea amarilla al frente abajo; usar el promocional en otras partes, no en los chasquidos; quitar "contenido en volumen"; chasquidos mucho más limpios (estilo reels en tendencia); el cambio de fondo deja recortes en la mano. |
-
----
+## 3. Servidor del equipo e IA (2026-10-29)
 
 ### VPS del equipo (2026-10-29)
 - Reel Studio en el VPS `bidflow` (Hostinger KVM 8: 8 vCPU, 32 GB): `https://reelstudio.179.236.81.177.nip.io`,
@@ -344,61 +361,21 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 
 ### 4.5 Editor - conocido y pendiente
 - **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
-  - **Recarga al entrar y salir del editor:** al volver a la página de inicio y abrir otra vez el proyecto, se
-    descarga y prepara todo de nuevo (video, matte, fuentes, miniaturas, sonido). Es un bug real de rendimiento:
-    mantener en caché del navegador (memoria + IndexedDB / Cache API) lo ya cargado y reutilizarlo.
+  - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): al volver a
+    la página de inicio y abrir otra vez el proyecto se descarga y prepara de nuevo video, audios, textos, labels,
+    subtítulos, transcripción, miniaturas, fuentes, sonido y matte, aunque ya estaba listo. Guardar y reutilizar lo ya
+    cargado (memoria + IndexedDB / Cache API) para que el proyecto abra al instante como quedó.
   - **Exportación lenta:** para un video de unos segundos pasa por varias etapas y tarda demasiado. Medido:
     `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
     Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
   - **Tiempo de aparición de efectos** en el reproductor.
-  - **Corregido (2026-10-29, rama `broll-speed`, ver 2):** los clips de apoyo (B-roll, cutaway, media clips) no se
-    veían o tardaban minutos en el reproductor, local y en el VPS. Ahora aparecen al llegar el cabezal (0-19 ms) y al
-    volver a entrar no se descarga nada. Falta: miniaturas de esos clips en la línea de tiempo con la misma copia.
-  - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): video,
-    clips de apoyo, audios, textos, labels, subtítulos, transcripción, miniaturas, sonido, matte. Aunque ya estaba
-    todo listo, se vuelve a preparar y tarda en aparecer. Guardar y reutilizar todo lo ya cargado para que el
-    proyecto abra al instante como quedó.
-- **Panel Media = todo lo que hay en el proyecto (pedido del usuario):** hoy, en proyectos como `laura_02`, muestra
-  solo la info del video principal; los archivos que usan los clips desde fuera de la carpeta del proyecto (p. ej. el
-  video de BidFlow en Documents) ni siquiera aparecen. Debe ser un "bin" de proyecto como el de Premiere.
-  Debe mostrar todo lo que se usa en la edición: clips de video y de apoyo, audios, imágenes, textos/labels,
-  subtítulos y efectos colocados, agrupados y con miniatura, para encontrarlos, reutilizarlos y saltar a ellos.
-- **Regla al leer los pedidos del usuario:** cuando nombra un ejemplo (subtítulos, un clip, un label) habla en
-  general; el arreglo debe cubrir todos los elementos del mismo tipo de problema.
-  - **Transcripción más rápida y mejor:** investigar opciones (servicios en la nube rápidos, modelos más nuevos,
-    GPU en el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
-- **Corregido (2026-10-29):** pestaña Media difícil de encontrar. Con el panel angosto (220-380 px) las pestañas se
-  mostraban solo con ícono; ahora se acomodan en una grilla de 4 por fila (2 filas) y SIEMPRE llevan el nombre
-  (a 220 px: 55 px por pestaña; a 260 px: 65 px); en una sola fila desde 381 px (7 pestañas) o 431 px (8, con el
-  inspector). El ícono de Media va siempre en el color de acento, con tooltip "Media - your videos, photos and audio".
-  Timeline: al abrir un proyecto y al agregar un clip de medio, las filas de video (V2... y V1) quedan a la vista sin
-  bajar el scroll (960x560: antes V2 a 75 px debajo del borde, ahora visible); si el usuario ya movió el scroll, al
-  abrir no se toca. Pruebas: editor 365 (+4).
-- **Corregido (2026-10-29):** el corte reordenaba las piezas por tiempo de origen e ignoraba el orden del editor
-  (mover una pieza no llegaba a la exportación). Ahora respeta el orden de `edl.json`.
-- **Corregido (2026-10-29): subtítulos puestos por plan sin `words`** (`set_plan`, `PUT /plan`, un plan escrito a mano)
-  se veían en vivo pero no salían en la exportación. Ahora el plan que recibe el motor (render, exportación, preview,
-  cuadro fijo) completa cada subtítulo sin `words` con las palabras del proyecto (`words_out.json`, o las del análisis
-  en tiempo de edición), igual que la vista en vivo. Pruebas: servidor +2.
+- Transcripción más rápida y mejor: investigar opciones (servicios en la nube rápidos, modelos más nuevos, GPU en
+  el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
+- Miniaturas de los clips de apoyo en la línea de tiempo con la misma copia liviana del reproductor.
+- Un recorte del corte (compartido por las versiones) mueve los clips solo de la versión que lo hizo; las otras
+  versiones quedan con tiempos del corte anterior.
 - **Etiquetas de texto con `pos=custom`**: `x` es el centro y el texto largo se sale del cuadro; el lower third
   recorta títulos largos. Ajustar al ancho real del texto.
-- **Corregido (2026-10-29): versión activa compartida.** Antes abrir el editor con `?version=a` cambiaba la versión
-  activa para todos y las ediciones por API/MCP caían en otra versión (IMG_9749: 3 guardados de la D en la A). Ahora
-  cada cliente trabaja en la versión que nombra: la pestaña del editor manda `X-Reel-Version` en cada llamada (URL
-  `?version=` y el selector cambian solo esa pestaña), REST acepta `?version=` / `X-Reel-Version`, las 51 herramientas
-  MCP de proyecto (de 68) aceptan `version`, el CLI `--version`. Sin versión: la versión por defecto del proyecto (lo de antes,
-  `active` en versions.json); el selector tiene "Set as default version" y el inicio la muestra como "default".
-  Historial: deshacer/rehacer propio por versión (el historial viejo se separa por versión al primer uso), y deshacer
-  un cambio del plan de una versión ya no revierte un corte hecho después en otra. Render / export / still / preview /
-  sonido en vivo fijan su versión al encolarse (render de B = `<nombre>_B_FINAL.mp4` aunque el default sea otro;
-  renders de A y B ya no se juntan, previews de A y B no se cancelan, stills por versión). Medido: 16 guardados
-  simultáneos A/B sin cruces; Chrome headless con dos pestañas sobre una copia de laura_02 (A y B abiertas, default C):
-  cada pestaña guardó solo en su versión, C y plan.json intactos, recargar con `?version=a` y pasar la otra pestaña a C
-  no cambiaron nada más, y el deshacer del servidor en A solo tocó A; render real de B con C por defecto: 8 min 21 s,
-  `laura_02_B_FINAL.mp4` (65,8 MB) registrado solo en B. Pruebas: servidor 11 nuevas (246 en total; las 2
-  que fallan antes y después son de entorno: biblioteca de música y subida por socket), editor 3 nuevas (310), motor 156.
-  Pendiente: un recorte del corte (compartido) mueve los clips solo de la versión que lo hizo; las otras versiones
-  quedan con tiempos del corte anterior.
 - Transcripción: el modo rápido omite algunas muletillas ("o sea", "eso"); 95-96 % de las palabras con tiempo dentro
   de 0,2 s. Decidir: rápido (actual) o cuidadoso (CPU, ~2x más lento).
 - Copia reproducible que empiece a reproducirse mientras se escribe (aún no).

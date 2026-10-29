@@ -102,4 +102,4 @@ El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente q
    identidad en toda la capa de servicios, token obligatorio fuera de localhost, eventos por proyecto, etc.
 4. Debilidades conocidas: primera reproducción remota de un B-roll acelerado antes de que exista su copia liviana;
    un recorte del video principal solo acomoda los clips de la versión que lo hizo; textos largos con `pos=custom`
-   se salen del cuadro; subtítulos puestos por plan sin `words`; nombres de los rangos del inspector en inglés.
+   se salen del cuadro (arreglo en la rama `text-fit`, falta comparar en Chrome); nombres de los rangos del inspector en inglés.
