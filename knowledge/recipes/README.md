@@ -178,3 +178,4 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [location-as-set](location-as-set.md) | The real place from the footage, blurred, as the backdrop for the graphics |
 | [question-poll](question-poll.md) | A question with two or three options that invites comments |
 | [assembly-build](assembly-build.md) | Parts or ingredients go in one by one until the finished thing appears |
+| [adapt-a-reference](adapt-a-reference.md) | "This, but for my brand": a reference's structure and pacing rebuilt with the client's own material |

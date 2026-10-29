@@ -14,6 +14,7 @@ import { assertJobInScope, jobsInScope, OWNER_ACTOR } from '../services/scope.js
 import { promises as fs } from 'node:fs';
 import { registerMediaRoutes } from './mediaRoutes.js';
 import { registerSceneRoutes } from './sceneRoutes.js';
+import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
 import path from 'node:path';
@@ -637,6 +638,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   );
   registerMediaRoutes(def, studio);
   registerSceneRoutes(def, studio);
+  registerReferenceRoutes(def, studio);
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
 

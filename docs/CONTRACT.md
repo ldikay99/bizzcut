@@ -402,6 +402,47 @@ count, ffprobe-checked; `--alfa` adds a PNG-in-MOV RGBA layer (not layerable by 
 (`scenes/templates`), the kit (`scenes/kit`) and the idea vault (`<REEL_STATE_DIR>/vault`) are server-side only: no
 route or tool serves them.
 
+### References (analyze_reference, reference_frames)
+A reference is a file of the project (`assets/`, copied in by `analyze_reference` or `import_asset`) analysed by
+`python -m studio reference`; docs/AI.md "References" has the tools and the rules. Storage, per file content:
+`<stem>.studio/references/<first 16 hex of the sha256>/` - written by the server and the engine only:
+- `meta.json` `{file (relative to the project folder), sha256, source: asset | url | data, created}` (the first file
+  with those bytes);
+- `reference.json` (the engine's; `version` 1; a different version or sha256 is analysed again):
+```jsonc
+{"version": 1, "sha256": "...", "kind": "video" | "image" | "audio", "file": {"name", "bytes"}, "heuristics": "...",
+ "video": {"duration", "width", "height", "fps", "aspect": "9:16", "orientation", "has_audio", "frames"},
+ "shots": [{"n", "s", "e", "dur", "transition_in": null | {"type", "start", "dur", "strength", ...},
+            "keyframe": "shots/shot_001.jpg", "keyframe_t", "palette": [{"hex", "share"}],
+            "motion": {"energy": 0-255 grey diff per frame at 30 fps, "level": "still|low|medium|high",
+                       "camera": "static|push in|pull out|pan / moving|handheld / subject motion"},
+            "faces": {"count", "x", "y", "h", "boxes"} | null, "kind": "talking head|person|no person|unknown",
+            "text_boxes": [[x, y, w, h]]}],                        // fractions of the frame
+ "transitions": [{"t", "start", "dur", "type": "cut|flash|dissolve|zoom|fade", "strength",
+                  "direction"?, "rate"?, "cut"?, "via"?: "black|white|flat colour", "side"?}],
+ "pacing": {"cuts", "cuts_per_min", "shot_mean", "shot_median", "shot_min", "shot_max", "regularity_cv",
+            "cuts_per_min_by_third": [3], "transition_types": {"cut": n, ...}},
+ "palette": {"overall": [{"hex", "share"}], "look": {"brightness", "luminance", "saturation", "colourful", "contrast"}},
+ "text": {"frames_with_text", "captions_likely", "caption_band_y", "changes_per_min", "changes": [t], "note"},
+ "audio": {"present", "loudness_lufs", "true_peak_db", "voice": {"present", "ratio", "segments": [[s, e]], "vad"},
+           "music": {"present", "confidence", "score", "tonal_ratio", "tonal_outside_speech", "bed_under_voice"},
+           "effects": {"present", "hits_outside_speech"}, "beat": {"periodic", "bpm", "strength", "first", "period", "beats"},
+           "hits": [{"t", "strength", "jump_db", "in_speech"}], "timeline": [{"label": "silence|speech|tonal|other", "s", "e"}]},
+ "transcript": null | {"language", "prob", "model", "words": [{"w", "s", "e"}]},
+ "structure": {"heuristic": true, "basis", "pattern", "beats": [t], "parts": [{"role": "hook|section N|close|whole", "start",
+               "end", "dur", "shots", "cuts", "cuts_per_min", "speech_ratio", "shot_kinds", "motion", "text_changes",
+               "sound_hits", "words"?, "words_per_min"?, "colour"?}]},
+ "contact_sheet": "contact.jpg", "contact_step": s, "sample_rate": fps, "timings": {"decode", "transitions", "shots", "text",
+ "sheet", "audio", "total", "transcript"?}}
+// image: "image": {"width", "height", "aspect", "orientation"}, "palette", "layout": {"grid", "flat": [{"box", "share",
+// "fill", "colour"}], "busy": [{"box", "share", "fill"}], "flat_share", "busy_share"}, "text": {"boxes"}, "people",
+// "preview": "preview.jpg"; audio-only: "audio_only": {"duration"} + "audio" + "structure"
+```
+- `contact.jpg` (tiles at a regular step, time and a yellow bar where a shot starts), `shots/shot_NNN.jpg` (640 px on
+  the long side), `preview.jpg` (images, 1024 px), `frames/f_<t>_w<width>.jpg` (reference_frames). Served as project
+  media (`/media/<id>/references/...`). Times are seconds of the reference (0 = its first frame); a transition's `t` is
+  the first frame of the new shot, `start` where the transition begins (a light leak builds up before the cut).
+
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
 `<REEL_STATE_DIR>/trash/<trashId>/` (purged after 14 days). `deleteSource` only applies to a source inside the uploads
@@ -433,6 +474,8 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | `python -m studio thumbs [--sample <cut>] [--keys k,...|@file] [--all] --json` | `out`, `index`, `rendered`, `cached`, `failed`, `seconds`, `bytes`; progress events `stage:"thumbs"` with `key` |
 | `python -m studio.media prepare <file> <out_dir> [--proxy auto|never|always] --json` | `meta` (stages `probe`, `proxy`, `peaks`, `strip`; progress events `stage:"proxy"`) |
 | `python -m studio.media sync <reference> <other> [--max-offset 600] --json` | `offset`, `confidence`, `seconds` |
+| `python -m studio reference <file> <out_dir> [--transcribe] [--model small] [--lang xx] [--sha HEX] [--force] --json` | `cached`, `kind`, `out` (reference.json), `seconds`; progress events `stage:"reference"` (`done` / `total` = percent) |
+| `python -m studio reference <file> <out_dir> --frames t1,t2 [--width 540] --json` | `frames: [{t, file}]` (up to 12, exact seek) |
 
 `--draft`: 540-px short side, fast encoder, simple audio mix (no master) - for the editor's preview.
 Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches. Exports are
@@ -565,6 +608,9 @@ POST   /api/projects/:id/assets/import {path|url|data, name?}   copy a file into
 POST   /api/projects/:id/media {asset, start?, end?, layout?, row?, sync?, offset?, params?}  place a media clip (one edit)
 POST   /api/projects/:id/media/sync {clipId | asset, apply?}  offset by sound against the main video (applies to the clip)
 POST   /api/projects/:id/media/switch {start, end, to: <file> | "main"}  the main picture for a section (one edit)
+POST   /api/projects/:id/references {asset|url|data|ref, name?, transcribe?, wait?}  analyse a reference (analyze_reference):
+                                            the analysis (cached) or 202 {ref, state, job}; social-platform links refused (400)
+GET    /api/projects/:id/references/:ref   a finished analysis        POST .../references/:ref/frames {times|shot, width?} -> [{t, url}]
 WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
                                             origin?, client?} | {type:"trash", action, id, trashId, name}
 ```
@@ -584,6 +630,7 @@ reel plan <id> [--get | --set plan.json]   read/replace the plan (goes through t
 reel add <id> <fx> <start> <end> [k=v ...] add a clip;  reel mv <id> <clipId> <start> [end];  reel rm <id> <clipId>
 reel set <id> <clipId> k=v ...             change params
 reel preview <id> | reel render <id> | reel still <id> <t>
+reel reference <id> <file|url|asset|r_...> [--transcribe] [--wait]   analyse a reference: transitions, structure, sheet url
 ```
 
 ## 4. AI connectors - provider-agnostic (MCP + OpenAPI)

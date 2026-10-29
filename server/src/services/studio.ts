@@ -27,6 +27,7 @@ import { AssetMediaService } from './media.js';
 import { assertSafeOutput } from './scope.js';
 import { SceneService } from './scenes.js';
 import { KnowledgeService } from './knowledge.js';
+import { ReferenceService } from './references.js';
 import { SoundPacks } from './soundPacks.js';
 
 export const VERSION = '0.1.0';
@@ -127,6 +128,8 @@ export class Studio {
   readonly scenes: SceneService;
   /** the idea and recipe libraries, searched a few results at a time (services/knowledge.ts) */
   readonly knowledge: KnowledgeService;
+  /** references to adapt: analysis (engine job), frames, cached per file (services/references.ts) */
+  readonly references: ReferenceService;
   /** private sound packs of a project (services/soundPacks.ts; the engine owns their files) */
   readonly soundPacks: SoundPacks;
   /** called before a project folder moves to the trash (the watcher lets go of it) */
@@ -154,6 +157,7 @@ export class Studio {
     this.media = new AssetMediaService(this);
     this.scenes = new SceneService(this);
     this.knowledge = new KnowledgeService(this);
+    this.references = new ReferenceService(this);
     this.soundPacks = new SoundPacks(this);
     this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
     this.soundtracks = new Soundtracks({ cfg, bus: this.bus });

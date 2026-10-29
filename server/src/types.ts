@@ -97,7 +97,7 @@ export interface ProjectSummary {
 }
 
 export type JobState = 'queued' | 'running' | 'done' | 'error' | 'cancelled';
-export type JobKind = 'analyze' | 'scan' | 'transcribe' | 'cut' | 'preview' | 'render' | 'still' | 'export' | 'catalog';
+export type JobKind = 'analyze' | 'scan' | 'transcribe' | 'cut' | 'preview' | 'render' | 'still' | 'export' | 'catalog' | 'reference';
 
 export interface JobProgress {
   stage?: string;

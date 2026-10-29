@@ -93,6 +93,8 @@ export interface VaultEntry {
   source?: string;
   /** how many sound events the build marks (never the events themselves) */
   sound_events?: number;
+  /** analyze_reference: the reference's structure only (services/references.ts structureOnly) */
+  reference?: Record<string, unknown>;
 }
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
