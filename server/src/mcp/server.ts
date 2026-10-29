@@ -9,7 +9,7 @@ import { isEnabled } from '../services/plan.js';
 import { addAsset, applyEdits, checkWholePlan, clipsAt, findPhrase, grabFrames, lintProject, OP_TYPES, ROW_ADD_KINDS, timelineInfo, type EditOp, type EditOptions } from '../services/assist.js';
 import { rowsView } from '../services/rows.js';
 import { assertInScope, assertJobInScope, inScope, mcpActorFor, mediaScope, openTarget, type Actor } from '../services/scope.js';
-import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
+import { describeEffect, didYouMean, findSpec, presetsOf, pxFields, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
 import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
 import { registerSceneTools, SCENE_TOOL_NAMES } from './sceneTools.js';
@@ -56,7 +56,7 @@ const projectId = z.string().describe('project id from list_projects / open_proj
 const clipId = z.string().describe('clip id (every clip in get_plan has an "id")');
 const params = z
   .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null(), z.record(z.string(), z.array(z.array(z.union([z.number(), z.string()]))))]))
-  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0"); keyframes = {"param": [[t, value, ease], ...]} (or use set_keyframes)');
+  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0"); keyframes = {"param": [[t, value, ease], ...]} (or use set_keyframes); font params take a bundled font, any catalogue family ("Roboto:700", search_fonts) or a font of the project ("user:<name>", list_project_fonts) - any language works, missing characters fall back to a font of their script');
 const baseRev = z
   .number()
   .int()
@@ -517,7 +517,8 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     'get_clip',
     {
       title: 'Read a clip',
-      description: 'One clip with every param of its effect: the value it renders with (set on the clip, or the default), unit, range / options and meaning. Use it before changing a clip.',
+      description:
+        'One clip with every param of its effect: the value it renders with (set on the clip, or the default), unit, range / options and meaning; sizes that are fractions of the frame width also in pixels at 1080 wide (px_at_1080, px_range_at_1080). Use it before changing a clip.',
       inputSchema: { id: projectId, clipId },
     },
     safe(async ({ id, clipId: cid }: { id: string; clipId: string }) => {
@@ -531,7 +532,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       const ps = (spec?.params ?? []).map((p) => {
         const set = clip[p.key] !== undefined;
         const { label: _l, ...rest } = p;
-        return { ...rest, value: set ? clip[p.key] : (p.default ?? null), set };
+        return { ...rest, value: set ? clip[p.key] : (p.default ?? null), set, ...pxFields(p, set ? clip[p.key] : undefined) };
       });
       const known = new Set(ps.map((p) => p.key));
       const extra = Object.keys(clip).filter((k) => !['id', 'fx', 'start', 'end', 'track', 'enabled'].includes(k) && !k.startsWith('_') && !known.has(k));
@@ -622,7 +623,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       title: 'Describe an effect',
       description:
         'Everything about one effect: what it is for, when to use and avoid it, status, where it draws relative to the person (depth: behind | front | mixed | full-frame | camera | cut), ' +
-        'how to position it (position.model + params), typical duration, media inputs and their format, every param (type, unit, min / max, default, options with meaning, role: content | style | position | timing | media), ' +
+        'how to position it (position.model + params), typical duration, media inputs and their format, every param (type, unit, min / max, default, options with meaning, role: content | style | position | timing | media; sizes are fractions of the frame width, also given in pixels at 1080 wide: size 0.1 = 108 px), ' +
         'generic params every clip takes (opacity, fade_in, fade_out, keyframes, sfx), its style presets, effects it can be swapped to, and a working example clip.',
       inputSchema: { name: z.string().describe('effect name, e.g. "text", "zoom-in", "messages"') },
     },

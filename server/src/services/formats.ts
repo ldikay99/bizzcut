@@ -20,7 +20,7 @@ export const SOURCE_EXT = [...VIDEO_EXT, ...AUDIO_EXT];
 export const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.tif', '.tiff'];
 
 /** Files a project can hold as assets (B-roll, pictures, music, LUTs, fonts, subtitles). */
-export const ASSET_EXT = new Set([...VIDEO_EXT, ...IMAGE_EXT, ...AUDIO_EXT, '.cube', '.ttf', '.otf', '.srt', '.vtt']);
+export const ASSET_EXT = new Set([...VIDEO_EXT, ...IMAGE_EXT, ...AUDIO_EXT, '.cube', '.ttf', '.otf', '.woff', '.woff2', '.srt', '.vtt']);
 
 /** Containers a browser plays directly when the codec is H.264 / VP8 / VP9 / AV1 (the engine's probe decides). */
 const BROWSER_EXT = new Set(['.mp4', '.m4v', '.webm', '.mov']);

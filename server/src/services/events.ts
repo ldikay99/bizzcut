@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import type { Edl, JobInfo, Plan, Revs, Word } from '../types.js';
 import type { AssetMedia } from './media.js';
 import type { SoundtrackEvent } from './soundtrack.js';
+import type { UserFont } from './fonts.js';
 
 export type ProjectChange = 'plan' | 'edl' | 'words' | 'timeline' | 'media' | 'created' | 'versions';
 
@@ -58,7 +59,15 @@ export interface AssetEvent {
   media: AssetMedia;
 }
 
-export type ServerEvent = JobEvent | ProjectEvent | TrashEvent | AssetEvent | SoundtrackEvent;
+/** The user fonts of a project changed (added, removed): the whole list, so editors refresh their font picker. */
+export interface FontsEvent {
+  type: 'fonts';
+  /** project id */
+  id: string;
+  fonts: UserFont[];
+}
+
+export type ServerEvent = JobEvent | ProjectEvent | TrashEvent | AssetEvent | SoundtrackEvent | FontsEvent;
 
 /** In-process event bus: jobs and project changes, fanned out to WebSocket clients and MCP sessions. */
 export class EventBus {

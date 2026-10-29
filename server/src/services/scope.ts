@@ -54,7 +54,15 @@ export function mcpActor(opts: { projects?: ProjectScope; owner?: string; key?: 
 export function parseScope(value: string | null | undefined): ProjectScope {
   const v = (value ?? '').trim();
   if (!v || v === '*') return '*';
-  return new Set(v.split(/[\s,;]+/).filter((x) => x && isProjectId(x)));
+  // ids of non-Latin names come percent-encoded in a header (X-Reel-Project) or a token list
+  const decode = (x: string) => {
+    try {
+      return decodeURIComponent(x).normalize('NFC');
+    } catch {
+      return x;
+    }
+  };
+  return new Set(v.split(/[\s,;]+/).map(decode).filter((x) => x && isProjectId(x)));
 }
 
 /** Both scopes at once (a session can narrow its token's scope, never widen it). */

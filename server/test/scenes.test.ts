@@ -15,9 +15,15 @@ import { captionChunks, dominantColours, RateLimiter, redact, suggestPalette } f
 import { mcpActor, mcpActorFor, OWNER_ACTOR } from '../src/services/scope.js';
 import { Studio } from '../src/services/studio.js';
 import { hasFfmpeg, makeFixture, type Fixture } from './helpers.js';
+import { loadConfig } from '../src/config.js';
+
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLI = path.join(REPO, 'tools', 'scene-render', 'render.mjs');
+/** a Python with the engine's font tools (REEL_PYTHON, the repo's venv or the main checkout's), for the fallback faces */
+const PY = [process.env.REEL_PYTHON, loadConfig({}, {}).python, path.resolve(REPO, '..', '..', '..', '.venv', 'bin', 'python')].find(
+  (p) => !!p && (p.includes(path.sep) ? existsSync(p) : true) && spawnSync(p, ['-c', 'import fontTools, PIL'], { windowsHide: true }).status === 0,
+);
 const CHROME = ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => existsSync(p));
 const canRender = hasFfmpeg && !!CHROME && existsSync(path.join(REPO, 'tools', 'scene-render', 'node_modules', 'puppeteer-core'));
 const text = (r: unknown) => ((r as { content: { type: string; text?: string }[] }).content.filter((c) => c.type === 'text').map((c) => c.text).join('\n'));
@@ -199,6 +205,36 @@ describe('scenes', () => {
     // separate from the project: deleting the project leaves it
     expect(path.relative(fx.dir, path.join(fx.cfg.stateDir, 'vault')).startsWith('..')).toBe(true);
   });
+
+  it.skipIf(!hasFfmpeg || !PY)('texts in any script get fallback faces (inline subsets) after the kit fonts; Latin texts none', async () => {
+    const st = new Studio({ ...fx.cfg, python: PY! });
+    try {
+      const say = 'Привет! مرحبا بكم こんにちは नमस्ते';
+      const r = await st.scenes.build(OWNER_ACTOR, { id, template: 'voice-agent', start: 0.5, end: 5.5, params: { say } });
+      const html = await fs.readFile(path.join(fx.dir, r.file), 'utf8');
+      expect(html).toMatch(/--font-ui:'KitSans','RSF Noto Sans[^;]*,sans-serif;/);
+      expect(html).toMatch(/--font-caption:'KitSans','RSF /);
+      expect(html).toMatch(/--font-display:'KitDisplay','RSF [^;]*,serif/);
+      for (const fam of ['Noto Sans Arabic', 'Noto Sans JP', 'Noto Sans Devanagari']) expect(html).toContain(`@font-face{font-family:'RSF ${fam}';src:url(data:font/woff2;base64,`);
+      // the vault keeps the build without the subsets (they carry the characters of the texts)
+      const v = (await st.scenes.vault.read()).find((e) => e.watermark === r.watermark)!;
+      const src = gunzipSync(await fs.readFile(path.join(fx.cfg.stateDir, 'vault', v.source!))).toString();
+      expect(src).not.toContain('font/woff2');
+      // the same texts again: cached, no engine
+      const run = st.fonts.run.bind(st.fonts);
+      let runs = 0;
+      st.fonts.run = (a: string[]) => (runs++, run(a));
+      await st.scenes.build(OWNER_ACTOR, { id, template: 'voice-agent', start: 0.5, end: 5.5, params: { say } });
+      expect(runs).toBe(0);
+      const latin = await st.scenes.build(OWNER_ACTOR, { id, template: 'voice-agent', start: 0.5, end: 5.5, params: { say: 'Hola, ¿cómo estás? Ça va' } });
+      const lh = await fs.readFile(path.join(fx.dir, latin.file), 'utf8');
+      expect(lh).not.toContain('RSF ');
+      expect(lh).toContain("--font-ui:'KitSans',sans-serif;");
+      expect(runs).toBe(0);
+    } finally {
+      await st.close();
+    }
+  }, 120_000);
 
   it('rate limits per token and tool, refusals recorded', async () => {
     const t = { now: 0 };

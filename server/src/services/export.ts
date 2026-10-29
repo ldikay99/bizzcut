@@ -214,8 +214,10 @@ export function runFfmpeg(args: string[], opts: { duration: number; signal?: Abo
     let err = '';
     let buf = '';
     let canceled = false;
-    child.stdout.on('data', (d: Buffer) => {
-      buf += d.toString();
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (d: string) => {
+      buf += d;
       const lines = buf.split(/\r?\n/);
       buf = lines.pop() ?? '';
       for (const l of lines) {
@@ -223,8 +225,8 @@ export function runFfmpeg(args: string[], opts: { duration: number; signal?: Abo
         if (m && opts.duration > 0) opts.onProgress?.(Math.min(1, Number(m[1]) / 1e6 / opts.duration));
       }
     });
-    child.stderr.on('data', (d: Buffer) => {
-      if (err.length < 20000) err += d.toString();
+    child.stderr.on('data', (d: string) => {
+      if (err.length < 20000) err += d;
     });
     const onAbort = () => {
       canceled = true;
@@ -248,7 +250,8 @@ export function probeSize(file: string): Promise<{ w: number; h: number; duratio
       windowsHide: true,
     });
     let out = '';
-    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d: string) => (out += d));
     child.on('error', reject);
     child.on('close', (code) => {
       if (code !== 0) return reject(new Error(`ffprobe failed on ${file}`));

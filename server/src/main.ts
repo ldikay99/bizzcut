@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadConfig, type Config } from './config.js';
 import { buildApp } from './http/app.js';
@@ -13,6 +14,8 @@ export interface RunningServer {
 /** Start the HTTP server (REST, media, WebSocket, MCP over HTTP, the built editor). */
 export async function startServer(overrides: Partial<Config> = {}, opts: { logger?: boolean; quiet?: boolean } = {}): Promise<RunningServer> {
   const cfg = loadConfig(overrides);
+  // the engine (every python process) and the server agree on where downloaded catalogue fonts live
+  process.env.REEL_FONT_CACHE ??= path.join(cfg.stateDir, 'fonts');
   const studio = new Studio(cfg);
   await studio.projects.scan();
   void studio.catalog.get().catch(() => undefined);

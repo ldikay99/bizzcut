@@ -30,7 +30,8 @@ function ffmpeg(args: string[], what: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const ff = spawn('ffmpeg', args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
-    ff.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    ff.stderr.setEncoding('utf8');
+    ff.stderr.on('data', (d: string) => (err += d));
     ff.on('error', reject);
     ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${what} failed: ${err.trim().slice(-300)}`))));
   });
@@ -93,7 +94,8 @@ export async function makeThumb(video: string, out: string, at?: number, width =
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     let err = '';
-    ff.stderr.on('data', (d: Buffer) => (err += d.toString()));
+    ff.stderr.setEncoding('utf8');
+    ff.stderr.on('data', (d: string) => (err += d));
     ff.on('error', reject);
     ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`thumbnail failed: ${err.trim().slice(-300)}`))));
   });

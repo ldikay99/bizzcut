@@ -2,6 +2,7 @@ import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEFAULT_PORT } from '../config.js';
+import { isProjectId } from '../util/ids.js';
 
 const HELP = `reel - drive Reel Studio from the terminal (talks to the running server, so open editors update live)
 
@@ -70,7 +71,15 @@ output
   export <id> <preset> [k=v ...] [--wait]         reels-1080 reels-4k youtube-1080 youtube-4k square-1080
                                                   master-prores web-small audio-wav audio-mp3
   presets                                         export presets
+  captions <id> [srt|vtt] [--out FILE]            caption file of the edit (UTF-8, any language)
   job <jobId> [--wait] | cancel <jobId>           job status / cancel
+
+fonts (any language: font params take a bundled font, "Family:700" of the catalogue or user:<name>)
+  fonts search [words] [--script S] [--category C] [--weight W]
+                                                  the free catalogue, e.g. reel fonts search --script arabic
+  fonts <id>                                      the project's own fonts
+  fonts add <id> <file> [--name N]                add a TTF / OTF / WOFF / WOFF2 to the project (only it uses it)
+  fonts rm <id> <name>                            remove one
 
 any MCP tool (every editing feature: keyframes, presets, rows, trims, media, sound...; docs/AI.md)
   tools                                           list the MCP tools
@@ -96,7 +105,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version', 'out']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version', 'out', 'script', 'category', 'weight']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -145,7 +154,7 @@ function need(o: Opts, n: number, usage: string): string[] {
 
 /** Accept a project id or a path to a video / .studio folder. */
 async function projectIdOf(o: Opts, idOrPath: string): Promise<string> {
-  if (/^[a-z0-9-]+$/.test(idOrPath) && !existsSync(idOrPath)) return idOrPath;
+  if (isProjectId(idOrPath.normalize('NFC')) && !existsSync(idOrPath)) return idOrPath.normalize('NFC');
   const r = await api<{ id: string }>(o, 'POST', '/api/projects', { source: path.resolve(idOrPath) });
   return r.id;
 }
@@ -634,6 +643,57 @@ ${o.url}/?project=${r.id}`);
       await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest));
       return print(o, { file: path.resolve(dest) }, () => path.resolve(dest));
     }
+    case 'captions': {
+      const [idp, fmtArg] = need(o, 1, 'captions <id> [srt|vtt] [--out FILE]');
+      const format = (fmtArg ?? 'srt').toLowerCase();
+      if (format !== 'srt' && format !== 'vtt') throw new CliError('format: srt or vtt');
+      const id = await projectIdOf(o, idp!);
+      const res = await fetch(`${o.url}/api/projects/${encodeURIComponent(id)}/captions.${format}`, { headers: o.token ? { authorization: `Bearer ${o.token}` } : {} });
+      const text = await res.text();
+      if (!res.ok) throw new CliError(`${res.status}: ${(JSON.parse(text || '{}') as { error?: string }).error ?? res.statusText}`);
+      const out = o.flags.get('out');
+      if (typeof out === 'string') {
+        await fs.writeFile(out, text, 'utf8');
+        return print(o, { file: path.resolve(out) }, () => path.resolve(out));
+      }
+      process.stdout.write(text);
+      return;
+    }
+    case 'fonts': {
+      const [sub, ...rest] = need(o, 1, 'fonts search [words] | fonts <id> | fonts add <id> <file> [--name N] | fonts rm <id> <name>');
+      if (sub === 'search') {
+        const q = new URLSearchParams();
+        if (rest.length) q.set('q', rest.join(' '));
+        for (const k of ['script', 'category', 'weight']) if (typeof o.flags.get(k) === 'string') q.set(k, o.flags.get(k) as string);
+        const r = await api<{ total: number; families: { family: string; category: string; scripts: string[]; ref_example: string }[] }>(o, 'GET', `/api/fonts?${q}`);
+        return print(o, r, () => `${r.total} famil${r.total === 1 ? 'y' : 'ies'}${NL}${r.families.map((f) => `${f.ref_example.padEnd(34)} ${f.category.padEnd(12)} ${f.scripts.filter((x) => !/-ext$/.test(x)).join(' ')}`).join(NL)}`);
+      }
+      if (sub === 'add') {
+        const [idp, file] = rest;
+        if (!idp || !file) throw new CliError('usage: reel fonts add <id> <file> [--name N]');
+        const id = await projectIdOf(o, idp);
+        const bytes = await fs.readFile(file).catch(() => null);
+        if (!bytes) throw new CliError(`no file ${file}`);
+        const name = typeof o.flags.get('name') === 'string' ? `?name=${encodeURIComponent(o.flags.get('name') as string)}` : '';
+        const res = await fetch(`${o.url}/api/projects/${encodeURIComponent(id)}/fonts${name}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/octet-stream', ...(o.token ? { authorization: `Bearer ${o.token}` } : {}) },
+          body: bytes,
+        });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; ref?: string; family?: string; scripts?: string[] };
+        if (!res.ok) throw new CliError(`${res.status}: ${data.error ?? res.statusText}`);
+        return print(o, data, () => `${data.ref}  (${data.family}; ${(data.scripts ?? []).join(' ')})${NL}use: reel set ${idp} <clipId> font=${data.ref}`);
+      }
+      if (sub === 'rm') {
+        const [idp, name] = rest;
+        if (!idp || !name) throw new CliError('usage: reel fonts rm <id> <name>');
+        const id = await projectIdOf(o, idp);
+        return print(o, await api(o, 'DELETE', `/api/projects/${encodeURIComponent(id)}/fonts/${encodeURIComponent(name.replace(/^user:/, ''))}`), () => `removed ${name}`);
+      }
+      const id = await projectIdOf(o, sub!);
+      const r = await api<{ fonts: { ref: string; family: string; weight: number; italic: boolean; scripts: string[] }[] }>(o, 'GET', `/api/projects/${encodeURIComponent(id)}/fonts`);
+      return print(o, r, () => (r.fonts.length ? r.fonts.map((f) => `${f.ref.padEnd(28)} ${f.family} ${f.weight}${f.italic ? ' italic' : ''}  ${f.scripts.join(' ')}`).join(NL) : 'no fonts of its own (reel fonts add <id> <file>)'));
+    }
     case 'tools': {
       const tools = await mcp(o, async (c) => (await c.listTools()).tools);
       return print(o, tools.map((t) => ({ name: t.name, title: t.title })), () => tools.map((t) => `${t.name.padEnd(22)} ${t.title ?? ''}`).join(NL));
@@ -665,6 +725,10 @@ ${o.url}/?project=${r.id}`);
 }
 
 export async function run(argv = process.argv.slice(2)) {
+  // UTF-8 out, also into pipes and files on Windows (a console shows it through the wide-character API; JSON keeps
+  // real characters, never \u escapes)
+  process.stdout.setDefaultEncoding('utf8');
+  process.stderr.setDefaultEncoding('utf8');
   try {
     await main(argv);
   } catch (err) {

@@ -40,7 +40,7 @@ export async function listDownloads(studio: Studio, id: string, opts: { ttl?: nu
     const file = await studio.projects.finalFile(ref, v.id).catch(() => null);
     const st = file ? await statOrNull(file) : null;
     if (!file || !st?.isFile()) continue;
-    out.push({ kind: 'final', name: path.basename(file), version: v.id, size: st.size, updated: st.mtime.toISOString(), ...sign(`/media/${ref.id}/@final/${v.id}`) });
+    out.push({ kind: 'final', name: path.basename(file), version: v.id, size: st.size, updated: st.mtime.toISOString(), ...sign(`/media/${encodeURIComponent(ref.id)}/@final/${v.id}`) });
   }
   const dir = exportsDir(ref);
   const stem = ref.stem.replace(/\.proxy$/i, '').toLowerCase();
@@ -55,7 +55,7 @@ export async function listDownloads(studio: Studio, id: string, opts: { ttl?: nu
     const st = await statOrNull(path.join(dir, n));
     if (!st?.isFile()) continue;
     const m = /_([A-Z0-9]{1,32})_[^_]+\.\w+$/i.exec(n);
-    out.push({ kind: 'export', name: n, version: m ? m[1]!.toLowerCase() : null, size: st.size, updated: st.mtime.toISOString(), ...sign(`/media/${ref.id}/@exports/${encodeURIComponent(n)}`) });
+    out.push({ kind: 'export', name: n, version: m ? m[1]!.toLowerCase() : null, size: st.size, updated: st.mtime.toISOString(), ...sign(`/media/${encodeURIComponent(ref.id)}/@exports/${encodeURIComponent(n)}`) });
   }
   let file: Download | null = null;
   if (opts.job) {

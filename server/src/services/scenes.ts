@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { minify } from 'terser';
@@ -294,14 +295,37 @@ export function paletteColours(p: { bg: string; accent: string; accent2: string 
   };
 }
 
-function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string): string {
+/** Fallback faces of a scene's texts (`python -m studio.fonts scene-faces`): inline @font-face rules (WOFF2 subsets of
+ * the Noto font of each script, only for characters Inter / Playfair lack) and the families to stack after each kit face. */
+export interface SceneFaces {
+  css: string;
+  stacks: { ui?: string[]; display?: string[] };
+  bytes: number;
+}
+
+const NO_FACES: SceneFaces = { css: '', stacks: {}, bytes: 0 };
+
+/** every string inside a value (scene params), depth first */
+export function sceneStrings(v: unknown, out: string[] = []): string[] {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => sceneStrings(x, out));
+  else if (v && typeof v === 'object') Object.values(v).forEach((x) => sceneStrings(x, out));
+  return out;
+}
+
+/** a CSS font stack: the kit face, then the fallback families, then the generic family */
+const stack = (first: string, fams: string[] | undefined, generic: string) => [first, ...(fams ?? []).map((f) => `'${f.replace(/['\\]/g, '')}'`), generic].join(',');
+
+function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string, faces: SceneFaces = NO_FACES): string {
   const a = (hex: string, al: number) => `rgba(${fromHex(hex).join(',')},${al})`;
+  const ui = stack("'KitSans'", faces.stacks.ui, 'sans-serif');
+  const display = displayFont === 'sans' ? ui : stack("'KitDisplay'", faces.stacks.display ?? faces.stacks.ui, 'serif');
   return `:root{--bg-0:${c.bg0};--bg-1:${c.bg1};--bg-2:${c.bg2};--bg-3:${c.bg3};--bubble-in:${c.bubbleIn};--accent:${c.accent};--accent-soft:${c.accentSoft};` +
     `--accent-deep:${c.accentDeep};--accent-2:${c.accent2};--accent-2-soft:${c.accent2Soft};--ink:#fff;--ink-2:rgba(255,255,255,.72);--ink-3:rgba(255,255,255,.46);` +
     `--glass:rgba(255,255,255,.065);--glass-2:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ok:${c.ok};` +
     `--accent-a22:${a(c.accent, 0.22)};--accent-a35:${a(c.accent, 0.35)};--accent-a45:${a(c.accent, 0.45)};--accent-a55:${a(c.accent, 0.55)};` +
     `--accent-soft-a55:${a(c.accentSoft, 0.55)};--accent-2-a35:${a(c.accent2, 0.35)};--accent-deep-a45:${a(c.accentDeep, 0.45)};` +
-    `--font-ui:'KitSans',sans-serif;--font-caption:'KitSans',sans-serif;--font-display:${displayFont === 'sans' ? "'KitSans',sans-serif" : "'KitDisplay',serif"}}`;
+    `--font-ui:${ui};--font-caption:${ui};--font-display:${display}}`;
 }
 
 /** Comments out, whitespace collapsed (our own CSS: no strings with significant spaces). */
@@ -555,6 +579,36 @@ export class SceneService {
     };
   }
 
+  /** fallback faces by a hash of the text (and language): the same texts build the same faces */
+  private faceCache = new Map<string, SceneFaces>();
+
+  /**
+   * The fallback faces a scene's texts need (any script: Cyrillic, Arabic, CJK, Devanagari, emoji...). Text of Latin
+   * letters only (every character below U+0250) needs none and starts no engine.
+   */
+  async sceneFaces(texts: string[], lang?: string | null): Promise<SceneFaces> {
+    const text = [...new Set(texts)].join('\n').normalize('NFC');
+    if (![...text].some((ch) => ch.codePointAt(0)! >= 0x250)) return NO_FACES;
+    const key = crypto.createHash('sha1').update(`${lang ?? ''}\n${text}`).digest('hex');
+    const hit = this.faceCache.get(key);
+    if (hit) return hit;
+    const file = path.join(os.tmpdir(), `reel-scene-text-${crypto.randomBytes(6).toString('hex')}.txt`);
+    try {
+      await fs.writeFile(file, text, 'utf8');
+      const r = await this.studio.fonts.run(['scene-faces', '--text-file', file, ...(lang && /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(lang) ? ['--lang', lang] : [])]);
+      // without the engine the scene still builds: the browser's own fonts draw what the kit fonts lack
+      if (!r.ok) return NO_FACES;
+      const st = (r.result.stacks ?? {}) as Record<string, unknown>;
+      const fams = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined);
+      const faces: SceneFaces = { css: typeof r.result.css === 'string' ? r.result.css : '', stacks: { ui: fams(st.ui), display: fams(st.display) }, bytes: Number(r.result.bytes) || 0 };
+      if (this.faceCache.size > 200) this.faceCache.delete(this.faceCache.keys().next().value!);
+      this.faceCache.set(key, faces);
+      return faces;
+    } finally {
+      await fs.rm(file, { force: true }).catch(() => undefined);
+    }
+  }
+
   // ---------- build ----------
   async build(actor: Actor, input: BuildInput) {
     const { id } = input;
@@ -634,10 +688,18 @@ export class SceneService {
       return out.join('');
     };
     const licence = `Reel Studio scene ${watermark}, template ${spec.name}, built ${new Date().toISOString()}. Licensed for use in project ${input.id} only; not for redistribution or reuse. GSAP: see its notice below.`;
-    const css = cssVars(colors, String(params.display_font)) + minifyCss(kit.css + '\n' + t.css);
-    const html = async (inline: boolean, js = code) =>
+    // any script: the texts' characters the kit fonts lack get fallback faces (inline subsets) stacked after them
+    const ref0 = await this.studio.projects.resolve(input.id);
+    const lang = (await readJson<{ language?: unknown }>(path.join(ref0.dir, FILES.analysis)).catch(() => undefined))?.language;
+    const fallback = await this.sceneFaces(
+      [...sceneStrings(own), ...cfg.captions.chunks.map((c) => c.text)],
+      typeof lang === 'string' ? lang : null,
+    );
+    const css = cssVars(colors, String(params.display_font), fallback) + minifyCss(kit.css + '\n' + t.css);
+    // `withFallback` false: the vault's copy, whose fallback subsets would carry the characters of the texts
+    const html = async (inline: boolean, js = code, withFallback = true) =>
       `<!doctype html>\n<!-- ${licence} -->\n<html lang="en"><head><meta charset="utf-8"><meta name="reel-scene" content="${watermark}"><meta name="reel-licence" content="${licence}"><title>Scene ${watermark}</title>` +
-      `<style>${await faces(inline)}${css}</style></head><body>` +
+      `<style>${await faces(inline)}${withFallback ? fallback.css : ''}${css}</style></head><body>` +
       `<div id="root" data-composition-id="${watermark}" data-start="0" data-width="${brief.size.width}" data-height="${brief.size.height}" data-duration="${brief.duration}" data-fps="${brief.fps}" data-reel-watermark="${watermark}" data-reel-project="${input.id}" style="width:${brief.size.width}px;height:${brief.size.height}px"></div>` +
       `<script>${kit.gsap}</script><script>${js}</script></body></html>\n`;
     const ref = await this.studio.projects.resolve(input.id);
@@ -652,7 +714,7 @@ export class SceneService {
     // the vault keeps the source with personal data out of its params (fonts referenced, not inlined)
     // and without the transcript: baked caption chunks are the project's words, they stay out of the vault
     const clean = redactDeep({ ...cfg, captions: { ...cfg.captions, chunks: [] } });
-    const vaultSource = JSON.stringify(clean) === JSON.stringify(cfg) ? (compact ?? (await html(false))) : await html(false, await bundle(clean));
+    const vaultSource = JSON.stringify(clean) === JSON.stringify(cfg) && !fallback.css ? (compact ?? (await html(false))) : await html(false, JSON.stringify(clean) === JSON.stringify(cfg) ? code : await bundle(clean), false);
     const sha256 = crypto.createHash('sha256').update(full).digest('hex');
     const result = {
       watermark,
@@ -697,8 +759,9 @@ export class SceneService {
 }
 
 function sceneName(s: string): string {
-  const n = s.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '').slice(0, 48);
-  return n || 'scene';
+  // letters of any script stay (a scene named in Russian or Japanese keeps its name); anything else becomes "-"
+  const n = Array.from(s.normalize('NFC').replace(/[^\p{L}\p{N}\p{M}_.-]+/gu, '-').replace(/^[-.\p{M}]+|[-.]+$/gu, '')).slice(0, 48).join('');
+  return n.replace(/[-.]+$/, '') || 'scene';
 }
 
 /** Params against the template's schema (+ the common ones): unknown keys, types, lengths, list sizes; defaults filled. */
