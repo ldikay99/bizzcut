@@ -105,6 +105,10 @@ src/cli/index.ts         reel CLI
   to a final render + ffmpeg transcode/reframe.
 - **Media**: `/media/:id/<file inside the project>`, `/media/:id/@final`, `@source`, `@exports/<file>`. Single-range
   `Range` requests (206/416), `If-Range`, ETag/304, HEAD, MIME by extension, no traversal outside those locations.
+- **Caching**: a media URL whose `?v=` is the file's version (the URLs the API hands out: rounded mtime in ms) is
+  `immutable` once the file is settled (2 s), anything else `no-cache` + ETag. Preview matte atlases are immutable under
+  `&v=<X-Reel-Matte of the meta>` (changes with the cut and the tracking). Every JSON answer of a GET gets a weak ETag
+  (304 when unchanged) unless the route sets its own.
 
 ## REST
 
