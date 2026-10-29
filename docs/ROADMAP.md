@@ -221,9 +221,15 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
     Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
   - **Tiempo de aparición de efectos** en el reproductor.
-  - **Textos, labels y subtítulos tardan en aparecer cada vez que se vuelve a entrar** al proyecto, aunque la
-    transcripción ya esté hecha: no se reutiliza lo ya cargado (palabras, rasters de texto, fuentes). Guardarlo y
-    mostrarlo al instante.
+  - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): video,
+    clips de apoyo, audios, textos, labels, subtítulos, transcripción, miniaturas, sonido, matte. Aunque ya estaba
+    todo listo, se vuelve a preparar y tarda en aparecer. Guardar y reutilizar todo lo ya cargado para que el
+    proyecto abra al instante como quedó.
+- **Panel Media = todo lo que hay en el proyecto (pedido del usuario):** hoy solo muestra los archivos subidos.
+  Debe mostrar todo lo que se usa en la edición: clips de video y de apoyo, audios, imágenes, textos/labels,
+  subtítulos y efectos colocados, agrupados y con miniatura, para encontrarlos, reutilizarlos y saltar a ellos.
+- **Regla al leer los pedidos del usuario:** cuando nombra un ejemplo (subtítulos, un clip, un label) habla en
+  general; el arreglo debe cubrir todos los elementos del mismo tipo de problema.
   - **Transcripción más rápida y mejor:** investigar opciones (servicios en la nube rápidos, modelos más nuevos,
     GPU en el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
 - **Pestaña Media difícil de encontrar (2026-10-29):** con el panel angosto los nombres de las pestañas se ocultan
