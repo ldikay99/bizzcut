@@ -1,6 +1,6 @@
 import unittest
 
-from studio.cut import video_graph
+from studio.cut import build_timeline, edl_segments, video_graph
 
 
 class CutGraph(unittest.TestCase):
@@ -16,6 +16,16 @@ class CutGraph(unittest.TestCase):
         g = video_graph(tl, 30)
         self.assertIn('split=2', g)
         self.assertIn('trim=start_frame=0:end_frame=3000', g)
+
+
+    def test_pieces_keep_the_edit_order(self):
+        # a piece moved to the front in the editor stays first in the cut (it used to be re-sorted by source time)
+        edl = {'segments': [{'start': 20, 'end': 24}, {'start': 2, 'end': 5}, {'start': 9, 'end': 9}, {'start': 30, 'end': 99}]}
+        segs = edl_segments(edl, 40.0)
+        self.assertEqual([(s['start'], s['end']) for s in segs], [(20, 24), (2, 5), (30, 40.0)])
+        tl = build_timeline(segs, 30)
+        self.assertEqual([round(s['src_start']) for s in tl['segments']], [20, 2, 30])
+        self.assertIn('split=3', video_graph(tl, 30))
 
 
 if __name__ == '__main__':

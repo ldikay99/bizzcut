@@ -25,6 +25,14 @@ XFADE_MS = 20.0  # default crossfade at each join (cut_audio)
 SEG_AUDIO_KEYS = ('audio_offset', 'gain_db', 'mute_audio', 'j_cut', 'l_cut')
 
 
+def edl_segments(edl, dur):
+    """The kept pieces in EDIT order (the editor can move pieces: the order of edl.json is the order of the cut),
+    clamped to the source, empty ones dropped."""
+    segs = ({'start': max(0.0, float(s['start'])), 'end': min(dur, float(s['end'])), **{k: s[k] for k in SEG_AUDIO_KEYS if k in s}}
+            for s in edl['segments'])
+    return [s for s in segs if s['end'] > s['start']]
+
+
 def build_timeline(segs, fps):
     """Segment map in output time. Everything is snapped to whole frames of the CFR stream, so video and audio match exactly."""
     out, t = [], 0
@@ -144,9 +152,7 @@ def main():
     a = ap.parse_args(); T0 = time.perf_counter()
     info = probe(a.video); edl = load_json(a.edl)
     fps = float(edl.get('fps') or min(round(info['fps'], 3), 30.0))
-    segs = sorted(({'start': max(0.0, float(s['start'])), 'end': min(info['dur'], float(s['end'])),
-                    **{k: s[k] for k in SEG_AUDIO_KEYS if k in s}} for s in edl['segments']), key=lambda s: s['start'])
-    tl = build_timeline([s for s in segs if s['end'] > s['start']], fps)
+    tl = build_timeline(edl_segments(edl, info['dur']), fps)
     fx = info['has_audio'] and edl.get('audio', 'voice') != 'none' and not a.no_audio_fx
     out = Path(a.out); vtmp = out.with_name(out.stem + '.video.tmp.mp4')
 
