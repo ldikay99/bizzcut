@@ -10,6 +10,14 @@ Una plataforma tan completa que el usuario no tenga que andar copiando los reels
 proyecto entero para cada video. La IA que el usuario traiga (por API key o un modelo como Claude) maneja la plataforma
 y produce videos profesionales, o lo que el usuario pida.
 
+**La plataforma no trae una IA propia.** Cada usuario conecta la suya (Claude u otro modelo, por API key, por su
+cliente MCP o por la CLI). Nosotros ponemos el producto: herramientas, guías, catálogos y plantillas, entrenados para
+que cualquier IA trabaje mejor con cada versión.
+
+**"Plantilla" significa una forma de editar, no un archivo de alguien.** Por ejemplo, cómo se arma cierto tipo de reel,
+qué ritmo y qué efectos lleva, o qué instrucciones (skills) le dio un editor a su IA para lograrlo. Aprender de esos
+patrones es como se entrena cualquier modelo. Aquí entrenamos el producto, sin copiar el contenido de nadie.
+
 ## 2. Cualquier IA controla toda la plataforma
 
 - Todo lo que se puede hacer en el editor se puede hacer por MCP / CLI / REST:
@@ -17,6 +25,10 @@ y produce videos profesionales, o lo que el usuario pida.
   - editar, cortar, posicionar;
   - efectos, y personalizar los efectos que ya existen de forma que se vean en el editor;
   - estilos, música, sonido, subtítulos, plantillas, versiones, exportar y descargar.
+- Control parámetro por parámetro: cada ítem con todos sus parámetros, módulos, keyframes, animaciones, filas,
+  estilos y presets, igual que en el inspector.
+- **Efectos propios del usuario:** el usuario, o su IA, puede crear efectos y estilos nuevos y subirlos. Solo él
+  los ve y los usa en sus proyectos; nunca se mezclan con el catálogo de otros usuarios.
 - Si una función existe en la interfaz y no por MCP, es un faltante.
 - Cada herramienta se explica sola (para qué sirve, cuándo usarla, errores que dicen cómo corregir), con guías y
   ejemplos, para que una IA sin entrenamiento previo la use bien a la primera.
@@ -68,7 +80,17 @@ runtime para clonar la plataforma. Por eso se entrega lo mínimo para cada tarea
   - qué se conservó, qué se deshizo y qué se exportó.
 - **Dónde y quién lo ve.** Separada de los datos de los usuarios, solo accesible para el dueño de la plataforma,
   nunca visible para otros clientes ni por MCP / REST.
+- **Dónde se choca la IA (la señal más valiosa).** Se registra también:
+  - herramientas que fallan y errores de validación;
+  - reintentos;
+  - lo que el usuario deshace o corrige después;
+  - lo que la IA declara que no se puede hacer;
+  - funciones que intenta usar y no existen.
+
+  Eso dice qué construir, qué explicar mejor y qué parámetro falta.
 - **Para qué.** Revisar lo que funciona y convertirlo en plantillas, efectos, sonidos y guías mejores.
+- **Resumen semanal o mensual:** se toman las mejores ideas y los choques más repetidos y se implementan de a poco,
+  para ir creciendo los catálogos (efectos, plantillas, sonidos, guías) con cada entrega.
 - **Condiciones:**
   - consentimiento del usuario en los términos de uso (revisar con asesoría legal);
   - sin medios ni transcripciones;
