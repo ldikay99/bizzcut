@@ -7154,6 +7154,407 @@
      "at": 4.0
     }
    }
+  },
+  {
+   "name": "media",
+   "label": "Media clip",
+   "category": "media",
+   "track": "video",
+   "desc": "another video, photo or sound of the project on a Video row: picture in picture, split, side by side or full frame",
+   "default_duration": 5.0,
+   "params": [
+    {
+     "key": "src",
+     "type": "media",
+     "default": "",
+     "label": "File",
+     "help": "File: ONE file of the project: a video, photo or sound (add_asset / the upload return its path; a bare name is looked up in assets/)",
+     "slots": 1,
+     "inside": "project",
+     "accept": [
+      ".mp4",
+      ".mov",
+      ".m4v",
+      ".webm",
+      ".mkv",
+      ".avi",
+      ".mts",
+      ".m2ts",
+      ".ts",
+      ".3gp",
+      ".flv",
+      ".wmv",
+      ".mpg",
+      ".mpeg",
+      ".ogv",
+      ".gif",
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp",
+      ".gif",
+      ".bmp",
+      ".mp3",
+      ".wav",
+      ".m4a",
+      ".aac",
+      ".flac",
+      ".ogg",
+      ".opus",
+      ".wma"
+     ],
+     "role": "media",
+     "unit": "one file path"
+    },
+    {
+     "key": "in",
+     "type": "float",
+     "default": 0.0,
+     "label": "Start in the file (s)",
+     "help": "Start in the file (s): file time at the clip start; 0 to 86400; default 0.0",
+     "min": 0,
+     "max": 86400,
+     "step": 0.01,
+     "unit": "s (file time)",
+     "role": "timing"
+    },
+    {
+     "key": "speed",
+     "type": "float",
+     "default": 1.0,
+     "label": "Speed",
+     "min": 0.25,
+     "max": 4,
+     "step": 0.05,
+     "unit": "x (1 = real time)",
+     "role": "timing",
+     "help": "Speed; 0.25 to 4; default 1.0"
+    },
+    {
+     "key": "layout",
+     "type": "enum",
+     "default": "custom",
+     "label": "Layout",
+     "help": "Layout: custom = the box below; the others compute it from the picture; one of \"custom\", \"full\", \"pip-br\", \"pip-bl\", \"pip-tr\", \"pip-tl\", \"top\", \"bottom\", \"left\", \"right\"; default \"custom\"",
+     "options": [
+      "custom",
+      "full",
+      "pip-br",
+      "pip-bl",
+      "pip-tr",
+      "pip-tl",
+      "top",
+      "bottom",
+      "left",
+      "right"
+     ],
+     "option_help": {
+      "custom": "the box x / y / w / h",
+      "full": "covers the whole frame (switch the main picture for a section)",
+      "pip-br": "small box bottom right (face cam over a screen recording)",
+      "pip-bl": "small box bottom left",
+      "pip-tr": "small box top right",
+      "pip-tl": "small box top left",
+      "top": "top half (split)",
+      "bottom": "bottom half (split)",
+      "left": "left half (side by side)",
+      "right": "right half (side by side)"
+     },
+     "role": "position",
+     "unit": "one of the options"
+    },
+    {
+     "key": "x",
+     "type": "float",
+     "default": 0.5,
+     "label": "Centre x",
+     "help": "Centre x: fraction of the frame width; -1 to 2; default 0.5",
+     "min": -1,
+     "max": 2,
+     "step": 0.001,
+     "role": "position",
+     "unit": "fraction of the frame width (0 = left, 1 = right)"
+    },
+    {
+     "key": "y",
+     "type": "float",
+     "default": 0.5,
+     "label": "Centre y",
+     "help": "Centre y: fraction of the frame height; -1 to 2; default 0.5",
+     "min": -1,
+     "max": 2,
+     "step": 0.001,
+     "role": "position",
+     "unit": "fraction of the frame height (0 = top, 1 = bottom)"
+    },
+    {
+     "key": "w",
+     "type": "float",
+     "default": 1.0,
+     "label": "Width",
+     "help": "Width: fraction of the frame width; 0.02 to 4; default 1.0",
+     "min": 0.02,
+     "max": 4,
+     "step": 0.001,
+     "unit": "fraction of the frame width (1 = the whole width)",
+     "role": "position"
+    },
+    {
+     "key": "h",
+     "type": "float",
+     "default": 1.0,
+     "label": "Height",
+     "help": "Height: fraction of the frame height; 0.02 to 4; default 1.0",
+     "min": 0.02,
+     "max": 4,
+     "step": 0.001,
+     "unit": "fraction of the frame height (1 = the whole height)",
+     "role": "position"
+    },
+    {
+     "key": "fit",
+     "type": "enum",
+     "default": "cover",
+     "label": "Fit",
+     "help": "Fit: cover fills the box (cropping), contain shows the whole picture; one of \"cover\", \"contain\"; default \"cover\"",
+     "options": [
+      "cover",
+      "contain"
+     ],
+     "role": "style",
+     "unit": "one of the options"
+    },
+    {
+     "key": "crop_l",
+     "type": "float",
+     "default": 0.0,
+     "label": "Crop left",
+     "min": 0,
+     "max": 0.95,
+     "step": 0.005,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Crop left; 0 to 0.95; default 0.0"
+    },
+    {
+     "key": "crop_t",
+     "type": "float",
+     "default": 0.0,
+     "label": "Crop top",
+     "min": 0,
+     "max": 0.95,
+     "step": 0.005,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Crop top; 0 to 0.95; default 0.0"
+    },
+    {
+     "key": "crop_r",
+     "type": "float",
+     "default": 0.0,
+     "label": "Crop right",
+     "min": 0,
+     "max": 0.95,
+     "step": 0.005,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Crop right; 0 to 0.95; default 0.0"
+    },
+    {
+     "key": "crop_b",
+     "type": "float",
+     "default": 0.0,
+     "label": "Crop bottom",
+     "min": 0,
+     "max": 0.95,
+     "step": 0.005,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Crop bottom; 0 to 0.95; default 0.0"
+    },
+    {
+     "key": "radius",
+     "type": "float",
+     "default": 0.0,
+     "label": "Corner radius",
+     "help": "Corner radius: fraction of the short side; 0 to 0.5; default 0.0",
+     "min": 0,
+     "max": 0.5,
+     "step": 0.005,
+     "role": "style",
+     "unit": "0-1 amount"
+    },
+    {
+     "key": "border",
+     "type": "float",
+     "default": 0.0,
+     "label": "Border",
+     "help": "Border: px at 1080 wide; 0 to 80; default 0.0",
+     "min": 0,
+     "max": 80,
+     "step": 0.5,
+     "role": "style",
+     "unit": "px at 1080 wide (scales with the frame)"
+    },
+    {
+     "key": "border_color",
+     "type": "color",
+     "default": "#FFFFFF",
+     "label": "Border colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Border colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFFFFF\""
+    },
+    {
+     "key": "shadow",
+     "type": "float",
+     "default": 0.0,
+     "label": "Shadow",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount",
+     "help": "Shadow; 0 to 1; default 0.0"
+    },
+    {
+     "key": "bg",
+     "type": "color",
+     "default": "#00000000",
+     "label": "Background",
+     "help": "Background: fills the box behind a contained picture; #RRGGBB or #RRGGBBAA (alpha); default \"#00000000\"",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA"
+    },
+    {
+     "key": "push",
+     "type": "bool",
+     "default": true,
+     "label": "Make room",
+     "help": "Make room: split layouts: the main video moves into the other half; default \"1\" (\"1\" = on, \"0\" = off)",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "volume",
+     "type": "float",
+     "default": 0.0,
+     "label": "Volume (dB)",
+     "help": "Volume (dB): 0 = as loud as the voice (with Match); -40 to 12; default 0.0",
+     "min": -40,
+     "max": 12,
+     "step": 0.5,
+     "unit": "dB",
+     "role": "style"
+    },
+    {
+     "key": "mute",
+     "type": "bool",
+     "default": false,
+     "label": "Mute",
+     "role": "style",
+     "unit": "\"1\" / \"0\"",
+     "help": "Mute; default \"0\" (\"1\" = on, \"0\" = off)"
+    },
+    {
+     "key": "match",
+     "type": "bool",
+     "default": true,
+     "label": "Match the voice",
+     "help": "Match the voice: level the clip sound to the voice before the volume; default \"1\" (\"1\" = on, \"0\" = off)",
+     "role": "style",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "sync",
+     "type": "bool",
+     "default": false,
+     "label": "Follow the edit",
+     "help": "Follow the edit: file time = source time of the edit + offset (a second camera of the same moment); default \"0\" (\"1\" = on, \"0\" = off)",
+     "role": "timing",
+     "unit": "\"1\" / \"0\""
+    },
+    {
+     "key": "offset",
+     "type": "float",
+     "default": 0.0,
+     "label": "Sync offset (s)",
+     "help": "Sync offset (s): file time minus source time; -86400 to 86400; default 0.0",
+     "min": -86400,
+     "max": 86400,
+     "step": 0.001,
+     "unit": "s (file time minus source time)",
+     "role": "timing"
+    }
+   ],
+   "purpose": "Another video, photo or sound of the project on a Video row: a face cam in a corner over a screen recording, a split, side by side, or a full-frame cutaway.",
+   "use_when": "combining recordings (face cam + screen), showing a second angle or a photo in a box, switching the main picture for a section, adding a sound of the project",
+   "avoid_when": "a still frame of this video (use cutaway / refs with @t)",
+   "status": "recommended",
+   "intents": [
+    "angle",
+    "b-roll",
+    "camara",
+    "clip",
+    "dividida",
+    "face cam",
+    "grabacion de pantalla",
+    "media",
+    "media clip",
+    "otro video",
+    "pantalla",
+    "picture in picture",
+    "pip",
+    "screen",
+    "screen recording",
+    "second camera",
+    "side by side",
+    "split",
+    "video",
+    "webcam"
+   ],
+   "depth": "front",
+   "duration": {
+    "min": 1.0,
+    "typical": 5.0,
+    "max": 3600.0
+   },
+   "position": {
+    "model": "params",
+    "params": [
+     "layout",
+     "x",
+     "y",
+     "w",
+     "h"
+    ],
+    "how": "layout = full | pip-br | pip-bl | pip-tr | pip-tl | top | bottom | left | right (the box follows the picture shape), or layout custom + x / y (centre) and w / h (size), fractions of the frame; crop_* trims the file first"
+   },
+   "media": [
+    {
+     "key": "src",
+     "accepts": [
+      "video",
+      "image",
+      "audio"
+     ],
+     "format": "one item",
+     "example": "/abs/path/<project>.studio/assets/face.mp4"
+    }
+   ],
+   "example": {
+    "fx": "media",
+    "start": 2.0,
+    "end": 7.0,
+    "params": {
+     "src": "/abs/path/<project>.studio/assets/screen.mp4",
+     "layout": "pip-br",
+     "radius": 0.12,
+     "shadow": 0.5
+    }
+   }
   }
  ],
  "templates": [],

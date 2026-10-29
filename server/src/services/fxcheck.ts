@@ -4,6 +4,7 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Catalog, Clip, EffectSpec, ParamSpec, Plan } from '../types.js';
+import { isInside } from '../util/fsx.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 import { defaultRow, isKind, kindOf, planRows, resolveTrack, rowForKind, rowOrder } from './rows.js';
 
@@ -25,6 +26,8 @@ export interface CheckContext {
   plan?: Plan;
   /** project folder: relative media paths are looked up in its assets/ */
   dir?: string;
+  /** the project's source video (a media clip may show it: the main camera in a corner over another recording) */
+  source?: string | null;
 }
 
 export interface CheckOptions {
@@ -307,6 +310,9 @@ function checkMedia(p: ParamSpec, value: unknown, where: string, ctx: CheckConte
     }
     if (accept && !statSync(found).isDirectory() && !accept.includes(path.extname(found).toLowerCase())) {
       out.errors.push({ path: where, msg: `"${target}" is not a ${accept.join(' / ')} file` });
+    }
+    if (p.inside === 'project' && ctx.dir && !isInside(ctx.dir, found) && !(ctx.source && path.resolve(ctx.source).toLowerCase() === path.resolve(found).toLowerCase())) {
+      out.errors.push({ path: where, msg: `"${target}" is not a file of this project`, hint: 'import it first (import_asset / add_asset, or the upload) and use the path it returns' });
     }
     fixed.push(at >= 0 && target === file ? `${found.replace(/\\/g, '/')}@${t}` : found.replace(/\\/g, '/'));
   }

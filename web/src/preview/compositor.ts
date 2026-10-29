@@ -14,6 +14,7 @@ import type { Img } from './raster';
 import type { DrawnBox, Services, State, Tex } from './frame';
 import { EFFECTS, Frame } from './frame';
 import { framingMatrix, framingOf, layerMatrix } from '../model/stageXf';
+import { sourceAt } from '../model/mediaClip';
 import type { Framing } from '../model/stageXf';
 import './fx';
 
@@ -94,6 +95,7 @@ class Compositor implements Preview {
   private ownVideo: HTMLVideoElement | null = null;
   private pool: VideoPool;
   private grabPool: VideoPool;
+  private mediaPool: VideoPool;
   private texes = new Map<number, TexEntry>();
   private texBytes = 0;
   private states = new Map<string, { sig: string; keyed: string; st: State }>();
@@ -130,6 +132,8 @@ class Compositor implements Preview {
     }
     this.pool = new VideoPool(6, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
     this.grabPool = new VideoPool(3, () => this.pumpGrabs(), (t) => this.gl?.deleteTex(t));
+    // media clips: one decoder per clip on screen (and the next one about to start), the rest let go
+    this.mediaPool = new VideoPool(4, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
     // fonts load on demand (text that needs one, a stand-in meanwhile) and the rest in the background once the first
     // frame is up: fetching all of them up front queued the preview's meta behind them
     this.offFonts = onFontsChanged(() => {
@@ -460,6 +464,48 @@ class Compositor implements Preview {
     return { tex: slot.tex, w: v.videoWidth, h: v.videoHeight, fresh };
   };
 
+  /** media clips (fx/media.ts): exact file time, mipmapped (they are often shown much smaller than the file), heard */
+  private mediaSvc = (key: string, url: string, t: number, volume: number | null): (Tex & { fresh: boolean }) | null => {
+    const gl = this.gl!;
+    const slot = this.mediaPool.get(key, url);
+    const playing = this.inputs.playing;
+    const fresh = this.mediaPool.syncTime(slot, t, playing, this.inputs.rate ?? 1);
+    const v = slot.v;
+    // sound: only while playing, under the player's own volume control (the base video's)
+    const base = this.inputs.baseVideo;
+    const master = base ? (base.muted ? 0 : base.volume) : 0;
+    const vol = playing && volume !== null ? Math.max(0, Math.min(1, volume * master)) : 0;
+    if (vol > 0) {
+      if (v.muted) v.muted = false;
+      if (Math.abs(v.volume - vol) > 0.005) v.volume = vol;
+    } else if (!v.muted) v.muted = true;
+    if (v.readyState >= 2 && (fresh || playing || !slot.tex)) {
+      slot.tex = gl.upload(slot.tex, v, { mips: true });
+      slot.texTime = v.currentTime;
+    }
+    if (!fresh) this.pendingWhat.push(`media ${key}`);
+    if (!slot.tex || !v.videoWidth) return null;
+    return { tex: slot.tex, w: v.videoWidth, h: v.videoHeight, fresh };
+  };
+
+  private mediaWarmSvc = (key: string, url: string, t: number) => {
+    const slot = this.mediaPool.get(key, url);
+    if (slot.v.paused) this.mediaPool.syncTime(slot, t, false);
+  };
+
+  private pieceAtSvc = (t: number): { i: number; next: number | null } => {
+    const segs = this.inputs.baseMap ? [] : (this.inputs.timeline?.segments ?? []);
+    for (let i = 0; i < segs.length; i++) if (t < segs[i].out_end) return { i, next: i + 1 < segs.length ? segs[i].out_end : null };
+    return { i: Math.max(0, segs.length - 1), next: null };
+  };
+
+  /** source time at edit time t: through the edited pieces being played, else the cut's timeline */
+  private sourceAtSvc = (t: number): number => {
+    const map = this.inputs.baseMap;
+    if (map) return map.toMedia(t);
+    return sourceAt(this.inputs.timeline, t);
+  };
+
   private imageSvc = (key: string, url: string, t?: number): Tex | null => {
     const e = this.images.get(key);
     if (e && e !== 'loading' && e !== 'error') return e;
@@ -767,6 +813,10 @@ class Compositor implements Preview {
       },
       imageFailed: (key) => this.images.get(key) === 'error',
       mediaUrl: this.mediaUrl,
+      media: this.mediaSvc,
+      mediaWarm: this.mediaWarmSvc,
+      sourceAt: this.sourceAtSvc,
+      pieceAt: this.pieceAtSvc,
       cutUrl: this.inputs.cutUrl,
       matteMean: (fi, box) => this.matte?.mean(ci(fi), box, m.W, m.H) ?? null,
       matteLoading: (fi) => {
@@ -850,6 +900,9 @@ class Compositor implements Preview {
     for (const x of this.frameTargets.splice(0)) gl.release(x);
     this.evictTextures();
     this.pool.idle(performance.now() - 1500);
+    // media clips that left the frame stop at once (their sound too); their decoders go after a few seconds
+    this.mediaPool.idle(performance.now() - 250);
+    this.mediaPool.dropIdle(performance.now() - 4000);
     // text drawn with a stand-in font: the frame is not final until the engine font is there (its arrival redraws)
     if (takeFallbackUse() && fontsPending()) this.pendingWhat.push('font');
     if (!this.fontsQueued) {
@@ -954,6 +1007,7 @@ class Compositor implements Preview {
     this.metaAbort?.abort();
     this.pool.dispose();
     this.grabPool.dispose();
+    this.mediaPool.dispose();
     this.matte?.dispose();
     if (this.ownVideo) {
       this.ownVideo.removeAttribute('src');

@@ -2,6 +2,7 @@
 // with t relative to the clip start; ease shapes the segment that LEAVES the key. Mirrors the engine (render.py).
 import type { Clip } from '../api/types';
 import { r4 } from './time';
+import { rebaseMedia } from './mediaClip';
 
 export const EASES = ['linear', 'in', 'out', 'inout', 'hold'] as const;
 export type Ease = (typeof EASES)[number];
@@ -97,6 +98,7 @@ export function setEase(c: Clip, prop: string, t: number, ease: Ease): Clip {
  * at 0 so the value at the new start stays what it was.
  */
 export function rebaseKeys(c: Clip, delta: number): Clip {
+  c = rebaseMedia(c, delta); // a media clip keeps showing the same moment of its file
   const kf = getKeyframes(c);
   if (!delta || !Object.keys(kf).length) return c;
   let next = c;

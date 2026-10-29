@@ -92,6 +92,7 @@ export async function checkContext(studio: Studio, ref: ProjectRef, catalog?: Ca
     duration: tl?.duration ?? (typeof a?.duration_after === 'number' ? a.duration_after : null),
     cuts: (tl?.cuts ?? []).map((c) => Math.round(c * 1000) / 1000),
     dir: ref.dir,
+    source: ref.source,
   };
 }
 
@@ -669,6 +670,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
   const st = await statOrNull(dest);
   const p = slashPath(dest);
   const kind = kindOf(ext);
+  if (kind === 'video' || kind === 'image' || kind === 'audio') void studio.media.prepare(ref, dest);   // probe, waveform, filmstrip (+ proxy)
   return {
     name: path.basename(dest),
     path: p,
@@ -677,7 +679,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
     kind,
     use:
       kind === 'image' ? `images: "${p}" (cards, cutaway, split-screen) or source: "${p}" (bg-replace mode=image)` :
-      kind === 'video' ? `images: "${p}@0" (plays from 0 s in cutaway / refs live=1) or source: "${p}" (bg-replace mode=video)` :
+      kind === 'video' ? `a media clip (place_media, or fx "media" with src: "${p}" on a video row), images: "${p}@0" (plays from 0 s in cutaway / refs live=1) or source: "${p}" (bg-replace mode=video)` :
       kind === 'lut' ? `lut file: "${p}"` : kind === 'audio' ? `set_settings music.file: "${p}"` : p,
   };
 }

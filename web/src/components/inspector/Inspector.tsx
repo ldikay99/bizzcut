@@ -10,6 +10,7 @@ import { playback } from '../../state/playback';
 import { useEditor, usePlan, useSingleSelection } from '../../state/store';
 import { Field, TimeControl, Toggle } from '../fields/Controls';
 import { ParamField } from './ParamField';
+import { MediaClipPanel } from './MediaClipPanel';
 import { AnimationSection, PieceInspector } from './Animation';
 import { Select } from '../fields/Select';
 import { MultiInspector } from './MultiInspector';
@@ -124,6 +125,7 @@ function SingleClip({ clip }: { clip: Clip }) {
           />
         </Field>
       </div>
+      {clip.fx === 'media' && <MediaClipPanel clip={clip} />}
       <AnimationSection c={clip} spec={spec} />
       {spec && spec.params.length > 0 && <h4 className="form-sub">Effect</h4>}
       {spec?.params.map((p) => (

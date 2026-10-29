@@ -234,7 +234,9 @@ def _thumbs(src, n=10):
 
 
 def _needs_matte(act):
-    """False when every active clip is an image filter that ignores the person matte (about half the frame cost)."""
+    """False when every active clip is an image filter that ignores the person matte (about half the frame cost), or a
+    media clip (it only clears the matte where it covers the frame)."""
+    act = [f for f in act if f.name != 'media']
     try: from .filters import MATTE_FREE, needs_matte
     except ImportError: return True
     return any(f.name not in MATTE_FREE or needs_matte(f.name, f.o) for f in act)
@@ -373,6 +375,7 @@ def _job(args):
     # warm up effects that began before this chunk (cached assets, freeze frames) on their own first frame
     for f in fxs:
         k0 = int(round(f.start * fps))
+        if f.name == 'media': continue                           # media clips keep no drawing state: nothing to warm up
         if k0 < a and f.end * fps > a:
             c = sc.ctx(k0, fps)
             if c is not None: c.lt = 0.0; fx().EFFECTS[f.name][0](c, f)
@@ -440,8 +443,8 @@ def plan_jobs(n, fps, plan, workers, shot=None):
     return jobs, int(active.sum())
 
 
-VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', '../vendor/fx.py')
-AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py')
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py')
+AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py')
 _CODE_VER = {}
 def code_version(files=VIDEO_CODE):
     """Changes whenever the code that produces a cached result changes (video chunks / audio mix)."""
@@ -488,7 +491,10 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
             ev += [SFX._on(h, 'reverse_cymbal', {}, -9), (h, 'sub_drop', {}, -7)]
     ev = sorted(ev, key=lambda x: x[0])
     msig = signature(mcfg['file']) if mcfg.get('file') and os.path.exists(str(mcfg['file'])) else ''
-    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks')}],
+    from . import media_clip as MC
+    heard = MC.audible(plan)                                          # media clips with sound (studio/media_clip.py)
+    mkey = [{k: v for k, v in d.items() if k != '_tl'} | {'_tl': hashlib.sha1(json.dumps(d.get('_tl'), default=str).encode()).hexdigest()[:12]} for d in heard]
+    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, mkey, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks')}],
                                    sort_keys=True, default=str).encode()).hexdigest()[:20]
     acache = workdir(video) / 'audio_cache'; acache.mkdir(exist_ok=True); amix = acache / f'{akey}.m4a'
     if amix.exists():
@@ -508,6 +514,12 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
     if lane('sfx').get('gain_db'): kw['bus_db'] = float(lane('sfx')['gain_db'])   # SFX lane volume
     sfx_wav = SFX.render_track(ev, duration, Path(tmp) / 'sfx.wav', **kw) if ev else None
+    if heard:                                                         # media clip sound joins the effects bus, levelled to the voice
+        from .master import integrated
+        vl = integrated(video)[0]
+        bed = MC.audio_bed(heard, duration, Path(tmp) / 'media.wav', tl=MC.timeline_of(video), voice_lufs=vl if vl > -60 else None,
+                           tracks=meta.get('tracks'), log=log)
+        sfx_wav = MC.mix_with(sfx_wav, bed, Path(tmp) / 'sfx_media.wav')
     loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
     log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
     mkw = {'audio': meta['audio']} if meta.get('audio') and 'audio' in inspect.signature(master).parameters else {}
@@ -524,6 +536,8 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     T0 = time.perf_counter(); video = str(video); info = probe(video); fps = info['fps']
     if audio_only:                                              # just the mastered mix (exports to wav/mp3)
         meta = plan_meta(plan); plan_l = load_plan(plan); tmp = Path(tempfile.mkdtemp(prefix='rs_audio_'))
+        from . import media_clip as MC
+        MC.attach(plan_l, video)
         try:
             amix = mix_audio(video, plan_l, meta, info['dur'], tmp, log)
             shutil.copy(amix, dst)
@@ -534,11 +548,15 @@ def render(video, plan, dst, width=1080, workers=None, encoder='auto', stills=No
     if fps > 31: sys.exit('Source above 30 fps: run it through `studio.cut` first (it outputs CFR 30).')
     W, H = out_size(info['w'], info['h'], width)
     meta = plan_meta(plan); plan = resolve_refs(load_plan(plan), video, fps)
+    from . import media_clip as MC
+    MC.attach(plan, video)                                       # synced media clips get the cut's timeline, files their stamp
     need = set()                                                 # only frames inside effect windows need tracking
     if stills:
         need = {int(round(float(t) * fps)) + k for t in stills for k in (-1, 0, 1)}
     else:
-        for d in plan: need.update(range(max(0, int(float(d['start']) * fps) - 3), int(math.ceil(float(d['end']) * fps)) + 3))
+        for d in plan:
+            if not MC.needs_track(d): continue                   # a media clip only needs the face to make room (split + push)
+            need.update(range(max(0, int(float(d['start']) * fps) - 3), int(math.ceil(float(d['end']) * fps)) + 3))
     trk = track(video, need=sorted(need), log=log)
     trk_path = {'face': trk['face'], 'shot': trk['shot'], 'folder': trk['folder'], 'n': len(trk['shot']), 'shape': trk['conf'].shape}
     from .hw import profile

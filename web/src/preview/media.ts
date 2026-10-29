@@ -358,7 +358,8 @@ export class VideoPool {
     }
     if (playing && rate > 0) {
       if (v.paused) {
-        v.currentTime = target;
+        // an element put there ahead of time (media clips) starts without a seek
+        if (Math.abs(v.currentTime - target) > 0.05) v.currentTime = target;
         v.playbackRate = rate;
         v.play().catch(() => {});
       }
@@ -384,9 +385,44 @@ export class VideoPool {
     return s.ready && !v.seeking && v.readyState >= 2;
   }
 
+  /**
+   * Put the element on file time `t` the way the engine reads a media clip (studio/media_clip.py): the frame shown is
+   * the last one whose timestamp is <= t, so paused it seeks to t itself (+ a hair under the engine's tolerance).
+   * Playing: like sync() (plays along, nudges the rate, jumps on large drift). True when it shows that frame.
+   */
+  syncTime(s: Slot, t: number, playing: boolean, rate = 1, eps = 2e-4): boolean {
+    const v = s.v;
+    if (s.error) return false;
+    const dur = Number.isFinite(v.duration) ? v.duration : Infinity;
+    const target = Math.max(0, Math.min(t + eps, dur));
+    if (playing && rate > 0) return this.sync(s, t, playing, rate);
+    if (v.readyState < 1) {
+      s.want = target;
+      return false;
+    }
+    if (!v.paused) v.pause();
+    if (Math.abs(s.want - target) > 1e-5 || (Math.abs(v.currentTime - target) > 1e-3 && !v.seeking)) {
+      s.want = target;
+      s.ready = false;
+      if (Math.abs(v.currentTime - target) > 1e-5) v.currentTime = target;
+      else s.ready = true;
+    }
+    return s.ready && !v.seeking && v.readyState >= 2;
+  }
+
   /** pause every element that was not used since `since` (clips that left the frame) */
   idle(since: number) {
     for (const s of this.slots.values()) if (s.used < since && !s.v.paused) s.v.pause();
+  }
+
+  /** let go of the elements (decoders) not used since `since` */
+  dropIdle(since: number) {
+    for (const s of [...this.slots.values()]) if (s.used < since) this.drop(s.key);
+  }
+
+  /** the element of a key, if alive */
+  peek(key: string): Slot | undefined {
+    return this.slots.get(key);
   }
 
   drop(key: string) {

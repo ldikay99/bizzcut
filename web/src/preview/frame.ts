@@ -35,6 +35,17 @@ export interface Services {
   imageFailed?(key: string): boolean;
   /** URL for a media path of the plan (absolute path or project file) */
   mediaUrl(path: string): string | null;
+  /**
+   * a media clip's video at file time t (the last frame at or before t, as the engine reads it), mipmapped; a volume
+   * (0-1) makes it heard while playing; null until it shows that frame
+   */
+  media?(key: string, url: string, t: number, volume: number | null): (Tex & { fresh: boolean }) | null;
+  /** a media clip's element put on t ahead of its start (playback: no stall when the clip begins) */
+  mediaWarm?(key: string, url: string, t: number): void;
+  /** source time shown at edit time t (media clips that follow the edit) */
+  sourceAt?(t: number): number;
+  /** the cut's piece holding edit time t and the next cut after it (synced media clips change decoders there) */
+  pieceAt?(t: number): { i: number; next: number | null };
   cutUrl: string | null;
   /** matte occupancy over an engine box at frame i (null: no matte) */
   matteMean(i: number, box: [number, number, number, number]): number | null;

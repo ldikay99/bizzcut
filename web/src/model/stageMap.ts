@@ -43,6 +43,8 @@ export interface Caps {
   why?: string;
   /** the drag preview needs the effect re-laid out with the new params (instead of drawing it through T) */
   live?: boolean;
+  /** edge handles crop it (media clips) */
+  crop?: boolean;
 }
 
 export interface Gesture {
@@ -186,7 +188,19 @@ const LAYER: Mapping = {
   write: (o, _a, g, ctx) => writeLayer(o, g, ctx),
 };
 
+/** media clips (model/mediaClip.ts): the drawn shape moved / scaled becomes a custom box (x, y = centre, w, h) */
+function writeBox(g: Gesture, box: Box | null): Patch {
+  const b = mapBox(g, box ?? { x0: 0, y0: 0, x1: 1, y1: 1 });
+  const w = clamp(b.x1 - b.x0, 0.02, 4);
+  const h = clamp(b.y1 - b.y0, 0.02, 4);
+  return { layout: undefined, x: r4(clamp((b.x0 + b.x1) / 2, -1, 2)), y: r4(clamp((b.y0 + b.y1) / 2, -1, 2)), w: r4(w), h: r4(h) };
+}
+
 const MAP: Record<string, Mapping> = {
+  media: {
+    caps: caps({ scale: true, freeAspect: true, live: true, crop: true }),
+    write: (_o, _a, g, _ctx, box) => writeBox(g, box),
+  },
   text: {
     caps: caps({ scale: true }),
     limits: (o) => ({ s: sRange(num(o.size, 0.095), 0.03, 0.3) }),
@@ -421,4 +435,36 @@ function keyframed(c: Clip, patch: Patch, o: Record<string, unknown>): Patch {
 /** a nudge by (dx, dy) fractions as a gesture */
 export function moveGesture(dx: number, dy: number): Gesture {
   return { ...IDENTITY, dx, dy };
+}
+
+/**
+ * Crop a media clip from one edge of its drawn shape (0 left, 1 top, 2 right, 3 bottom) by d (fractions of the frame,
+ * + = towards the inside): that edge of the box moves, and the same part of the picture is cut (`shown` = the fraction
+ * of the file's width / height the shape shows now), so what stays keeps its place and size.
+ */
+export function writeCrop(c: Clip, edge: 0 | 1 | 2 | 3, d: number, box: Box, shown: [number, number]): Patch {
+  const o = paramsAt(c, 0);
+  const horiz = edge === 0 || edge === 2;
+  const size = horiz ? box.x1 - box.x0 : box.y1 - box.y0;
+  const dd = clamp(d, -size * 4, size - 0.02);
+  const key = (['crop_l', 'crop_t', 'crop_r', 'crop_b'] as const)[edge];
+  const cur = num(o[key], 0);
+  const f = dd / Math.max(1e-4, size);
+  const next = clamp(cur + f * (horiz ? shown[0] : shown[1]), 0, 0.95);
+  // the box loses what was cut (or grows back, never past the uncropped picture)
+  const used = (next - cur) / Math.max(1e-4, horiz ? shown[0] : shown[1]);
+  const move = used * size;
+  const b = { ...box };
+  if (edge === 0) b.x0 += move;
+  else if (edge === 1) b.y0 += move;
+  else if (edge === 2) b.x1 -= move;
+  else b.y1 -= move;
+  return {
+    [key]: next < 1e-4 ? undefined : r4(next),
+    layout: undefined,
+    x: r4((b.x0 + b.x1) / 2),
+    y: r4((b.y0 + b.y1) / 2),
+    w: r4(Math.max(0.02, b.x1 - b.x0)),
+    h: r4(Math.max(0.02, b.y1 - b.y0)),
+  };
 }

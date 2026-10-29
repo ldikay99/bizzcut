@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Transform, type Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { HttpError, type JobInfo } from '../types.js';
-import { readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
+import { isInside, readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { ASSET_EXT, AUDIO_EXT, formatList, IMAGE_EXT, SOURCE_EXT, sourceName, VIDEO_EXT } from './formats.js';
 import type { Studio } from './studio.js';
 
@@ -27,6 +27,8 @@ interface UploadMeta {
   sha256: string | null;
   created: string;
   updated: string;
+  /** asset uploads: where the file will be (known at once, so the editor can place it while it uploads) */
+  dest?: string;
 }
 
 export interface UploadStatus {
@@ -38,6 +40,8 @@ export interface UploadStatus {
   project: string | null;
   complete: boolean;
   chunk: number;
+  /** asset uploads: the path the file will have once complete (usable in clips right away) */
+  dest?: string;
   /** after completion: the stored file and, for projects, the analyze job */
   result?: { path: string; url?: string; project?: string; job?: JobInfo | null };
 }
@@ -182,6 +186,10 @@ export class Uploads {
     const sha256 = typeof input.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(input.sha256) ? input.sha256.toLowerCase() : null;
     const now = new Date().toISOString();
     const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now };
+    if (purpose === 'asset') {
+      const ref = await this.studio.projects.resolve(project!);
+      meta.dest = await this.reserve(path.join(ref.dir, 'assets'), name);
+    }
     await fs.mkdir(this.partialDir, { recursive: true });
     await fs.writeFile(this.partFile(meta.id), '');
     await writeFileAtomic(this.metaFile(meta.id), toJsonText(meta));
@@ -189,7 +197,25 @@ export class Uploads {
   }
 
   private statusOf(meta: UploadMeta, offset: number): UploadStatus {
-    return { id: meta.id, name: meta.name, size: meta.size, offset, purpose: meta.purpose, project: meta.project, complete: false, chunk: CHUNK_SIZE };
+    return {
+      id: meta.id, name: meta.name, size: meta.size, offset, purpose: meta.purpose, project: meta.project, complete: false, chunk: CHUNK_SIZE,
+      ...(meta.dest ? { dest: slashPath(meta.dest) } : {}),
+    };
+  }
+
+  /** asset paths promised to uploads still running (two drops of "clip.mp4" get clip.mp4 and clip-2.mp4) */
+  private reserved = new Set<string>();
+
+  /** A free name in `dir` that no other running upload was promised; promised until the upload ends. */
+  private async reserve(dir: string, name: string): Promise<string> {
+    const ext = path.extname(name);
+    const stem = name.slice(0, name.length - ext.length);
+    for (let i = 1; ; i++) {
+      const p = path.join(dir, i === 1 ? name : `${stem}-${i}${ext}`);
+      if (this.reserved.has(p.toLowerCase()) || (await statOrNull(p))) continue;
+      this.reserved.add(p.toLowerCase());
+      return p;
+    }
   }
 
   private async load(id: string): Promise<UploadMeta> {
@@ -286,9 +312,13 @@ export class Uploads {
       result = { path: slashPath(dest), project: opened.id, job: opened.job };
     } else {
       const ref = await this.studio.projects.resolve(meta.project!);
-      const dest = await uniquePath(path.join(ref.dir, 'assets'), meta.name);
+      // the promised path, unless something else took it meanwhile
+      const dest = meta.dest && !(await statOrNull(meta.dest)) && isInside(ref.dir, meta.dest) ? meta.dest : await uniquePath(path.join(ref.dir, 'assets'), meta.name);
+      await fs.mkdir(path.dirname(dest), { recursive: true });
       await moveFile(part, dest);
+      if (meta.dest) this.reserved.delete(meta.dest.toLowerCase());
       result = { path: slashPath(dest), url: `/media/${ref.id}/assets/${encodeURIComponent(path.basename(dest))}`, project: ref.id };
+      void this.studio.media.prepare(ref, dest);                     // probe, waveform, filmstrip (+ proxy) in the background
     }
     await fs.rm(this.metaFile(meta.id), { force: true });
     const done: UploadStatus = { ...this.statusOf(meta, meta.size), complete: true, result };
@@ -300,6 +330,8 @@ export class Uploads {
   async abort(id: string): Promise<boolean> {
     if (!/^u_[0-9a-f]{24}$/.test(id)) throw new HttpError(404, 'upload not found');
     const had = !!(await statOrNull(this.metaFile(id)));
+    const meta = had ? await readJson<UploadMeta>(this.metaFile(id)).catch(() => undefined) : undefined;
+    if (meta?.dest) this.reserved.delete(meta.dest.toLowerCase());
     await fs.rm(this.partFile(id), { force: true });
     await fs.rm(this.metaFile(id), { force: true });
     if (!had && !this.finished.has(id)) throw new HttpError(404, 'upload not found');

@@ -5,7 +5,7 @@
 // and the bundled library. Original source videos, other projects, accounts, settings and arbitrary server files are
 // out of reach: opening by path, adding a server file, deleting sources or finals are owner (UI / admin) actions.
 import { timingSafeEqual } from 'node:crypto';
-import { realpathSync, statSync } from 'node:fs';
+import { existsSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.js';
 import type { Catalog, Clip, JobInfo, Plan, ProjectRef } from '../types.js';
@@ -212,6 +212,14 @@ export function assetSource(studio: Studio, actor: Actor, ref: ProjectRef, p: st
   const roots = actor.projects === '*' ? [...mediaRootsOf(studio.cfg), ref.dir] : [ref.dir];
   if (!realInside(roots, abs) || realInside([studio.cfg.stateDir], abs)) {
     throw new HttpError(403, `${abs} is outside the media folders of this server; send the file as data (base64) or upload it (POST /api/uploads purpose=asset)`);
+  }
+  // never another project's files: its edit folder or its source video (this project's own are fine)
+  if (!realInside([ref.dir], abs) && !(ref.source && normPath(realResolve(ref.source)) === normPath(realResolve(abs)))) {
+    const dirs = path.dirname(abs).split(/[\\/]/);
+    const stem = path.basename(abs, path.extname(abs));
+    if (dirs.some((d) => /\.studio$/i.test(d)) || existsSync(path.join(path.dirname(abs), `${stem}.studio`))) {
+      throw new HttpError(403, `${path.basename(abs)} belongs to another project: projects never read each other's files`);
+    }
   }
   let st;
   try {
