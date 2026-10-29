@@ -258,6 +258,12 @@ async function main() {
         const sig = await capture(t);
         if (now === null) {
           const lum = mean(sig);
+          // a clip of a video / overlay row over the gap (B-roll, a media clip) still shows there, like in an NLE
+          const cover = await ev(`(() => { const c = window.__reel.getDoc().plan.effects.find((c) => c.enabled !== false && c.start <= ${t} && ${t} < c.end && /^(overlay|video-)/.test(String(c.track))); return c ? c.fx + ' ' + c.id : null })()`);
+          if (cover) {
+            rows.push({ t, kind: 'gap, covered', by: cover, lum: +lum.toFixed(1) });
+            continue;
+          }
           if (args.verbose) log(`    gap ${t.toFixed(3)}: ${JSON.stringify(await ev(`(() => { const pb = window.__reel.playback; const c = document.querySelector('.preview-host canvas'); return { time: pb.time, mapped: pb.st.mapped, gapAt: pb.map ? pb.map.gapAt(${t}) : null, gap: pb.gap, vt: pb.video && pb.video.currentTime, canvas: c ? getComputedStyle(c).visibility + ' ' + getComputedStyle(c.parentElement).visibility : 'none', still: !!document.querySelector('img.still') } })()`))}`);
           if (lum > 28) fail(`${label}: ${t.toFixed(3)} s is a gap but the picture is not black (mean ${lum.toFixed(1)})`);
           else black++;
@@ -373,13 +379,15 @@ async function main() {
         if (t >= until) break;
       }
       await ev('window.__reel.playback.pause(), true');
-      const inGap = seen.filter((s) => s.t > gap[0] + 0.15 && s.t < gap[1] - 0.15);
+      const covers = await ev(`window.__reel.getDoc().plan.effects.filter((c) => c.enabled !== false && /^(overlay|video-)/.test(String(c.track))).map((c) => [c.start, c.end])`);
+      const covered = (t) => covers.some(([a, b]) => t >= a - 0.1 && t < b + 0.1);
+      const inGap = seen.filter((s) => s.t > gap[0] + 0.15 && s.t < gap[1] - 0.15 && !covered(s.t));
       const lit = inGap.filter((s) => s.lum > 28);
       const after = seen.filter((s) => s.t > gap[1] + 0.3);
       const back = after.filter((s) => s.lum > 28);
       const mono = seen.every((s, i) => i === 0 || s.t >= seen[i - 1].t - 1e-3);
       log(`  [${label}] played ${from.toFixed(2)} -> ${seen.at(-1)?.t.toFixed(2)} s: ${inGap.length} frames in the gap (${lit.length} not black), ${after.length} after it (${back.length} with picture), clock ${mono ? 'monotonic' : 'JUMPED'}`);
-      if (!inGap.length) fail(`${label}: the clock never was inside the gap ${gap[0].toFixed(2)}-${gap[1].toFixed(2)} s (it skipped it?)`);
+      if (!seen.some((s) => s.t > gap[0] + 0.15 && s.t < gap[1] - 0.15)) fail(`${label}: the clock never was inside the gap ${gap[0].toFixed(2)}-${gap[1].toFixed(2)} s (it skipped it?)`);
       if (lit.length) fail(`${label}: ${lit.length} frame(s) in the gap were not black`);
       if (after.length && !back.length) fail(`${label}: no picture after the gap`);
       if (!mono) fail(`${label}: the clock went backwards while playing`);
