@@ -3,6 +3,7 @@ import { mkdtempSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, type Config } from '../src/config.js';
+import type { Timeline } from '../src/types.js';
 
 export const SAMPLE_PLAN = {
   grade: 'creator',
@@ -19,7 +20,7 @@ export const SAMPLE_PLAN = {
   custom_key: { keep: true },
 };
 
-export const SAMPLE_TIMELINE = {
+export const SAMPLE_TIMELINE: Timeline = {
   fps: 30,
   duration: 12,
   segments: [
