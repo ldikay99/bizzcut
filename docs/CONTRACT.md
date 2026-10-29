@@ -331,6 +331,25 @@ The analysis turns HDR into SDR, applies rotation once (ffmpeg's autorotate), ma
 `source_web.mp4` (540p H.264 + AAC, source timestamps) when a browser cannot play the source; `media.source` is the
 original, that copy, or null - never a file the browser cannot decode.
 
+### Scenes (code-animated clips: HTML + GSAP, rendered on the client today)
+A scene is a self-contained HTML page that a renderer seeks frame by frame and encodes (docs/SCENES.md is the
+internal guide; docs/AI.md "Scenes" the tools). Page contract:
+- a root `[data-composition-id]` with `data-width`, `data-height` (even px, at most 3840 a side / 3840x2160 pixels),
+  `data-duration` (s, 0.5 to 120), `data-fps` (the project's; default 30);
+- a paused GSAP timeline in `window.__timelines[<composition id>]`, time 0 = the first frame; the renderer seeks
+  `t = frame / fps + 0.0001` and also pauses CSS / Web Animations at t; children with `data-start` /
+  `data-duration` are visible only inside that window;
+- nothing outside the page's own folder is loaded (no network, no `file:`); deterministic: no timers, callbacks or
+  randomness that depend on wall time.
+Storage: `<stem>.studio/scenes/<name>.html` - written by `build_scene` only (clients never write paths or files
+there): one file per build, fonts inlined, with `data-reel-watermark` / `data-reel-project`, `<meta name="reel-scene">`
+and a licence comment for that project. The rendered clip is an ordinary asset (`import_asset` into
+`assets/`, `place_media` on a video row). Delivery format of the client renderer (`tools/scene-render/render.mjs`):
+H.264 High, level 4.0 (5.1 above 8192 macroblocks), yuv420p, BT.709 tags, limited range, `+faststart`, exact frame
+count, ffprobe-checked; `--alfa` adds a PNG-in-MOV RGBA layer (not layerable by the engine yet). The template library
+(`scenes/templates`), the kit (`scenes/kit`) and the idea vault (`<REEL_STATE_DIR>/vault`) are server-side only: no
+route or tool serves them.
+
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
 `<REEL_STATE_DIR>/trash/<trashId>/` (purged after 14 days). `deleteSource` only applies to a source inside the uploads
@@ -525,7 +544,8 @@ Any AI or program must be able to do everything a person can do in the editor.
   For editing clients (docs/AI.md): `edit_clips` (validated batch, one undo step), `swap_effect`, `apply_preset`,
   `get_clip`, `check_edit`, `describe_effect`, `list_effects(search)`, `list_presets`, `get_guide`, `find_phrase`,
   `get_timeline`, `grab_frame`, `add_asset`, `list_assets`, rows: `list_rows`, `add_row`, `update_row`, `remove_row` (and
-  the `add_row` / `update_row` / `remove_row` ops of `edit_clips`, see "Rows"); resource `guide://editing`, prompt `edit_video`. The
+  the `add_row` / `update_row` / `remove_row` ops of `edit_clips`, see "Rows"), scenes: `scene_brief`, `list_scene_templates`,
+  `build_scene`, `get_scene_guide` (see "Scenes"); resource `guide://editing`, prompt `edit_video`. The
   catalog explains every effect (purpose, use_when, avoid_when, status, depth, position, duration, media, example;
   param unit, role, option_help) - studio/catalog_guide.py.
 - **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
@@ -550,7 +570,10 @@ project or arbitrary server files (`server/src/services/scope.ts`, `netguard.ts`
 - `add_asset` copies into `assets/`: base64 <= 40 MB; server paths only inside the media roots / uploads /
   project; urls only public http(s) (resolved addresses checked and pinned, redirects re-checked, 500 MB, media
   content type, 60 s);
-- outputs only inside the project, next to it (finals) or in its `exports/`, never over a project's original video.
+- outputs only inside the project, next to it (finals) or in its `exports/`, never over a project's original video;
+- scene tools: results only (brief, template descriptions, one watermarked build per request); no template, kit or
+  guide source; per-token hourly limits (`REEL_SCENE_LIMITS`; the actor's `key` is a hash of its token); every
+  build / brief recorded in the idea vault (`<REEL_STATE_DIR>/vault`, owner-only, docs/SCENES.md).
 The editor, REST and CLI are the owner (`OWNER_ACTOR`); the add_asset limits and the output guard apply to them too.
 
 ## 5. Export
