@@ -9,8 +9,13 @@ Saturation is a separate cheap step. Applied to the camera frames only - graphic
 
 Looks: creator (default: clean, warm, punchy), cinematic (darker, more split-toning), natural (match only), none.
 """
+import hashlib, json, os
+from pathlib import Path
+
 import cv2
 import numpy as np
+
+_CODE = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:8]   # cached LUTs follow this file's code
 
 LOOKS = {
     #            contrast  sat   shadow tint (r,g,b)       highlight tint          target luma  wb strength
@@ -60,20 +65,32 @@ def apply(rgb, lut, sat):
 
 
 def plan_grade(video, trk, look='creator', samples=8):
-    """{'look', 'sat', 'luts': (shots, 3, 256)} for a video, using the tracker's shot index."""
+    """{'look', 'sat', 'luts': (shots, 3, 256)} for a video, using the tracker's shot index. Cached in
+    <video>.studio/grade/ by the video, the look, the shots and which of them have a person (the sampled frames take
+    ~2 s to read on every render and export otherwise)."""
     if look in (None, 'none'): return None
-    from .common import Frames
-    shot = np.asarray(trk['shot']); has_face = np.asarray(trk['has_face']); fr = Frames(video, None)
-    luts = []
-    for s in range(int(shot.max()) + 1):
-        idx = np.where(shot == s)[0]
+    from .common import Frames, signature, workdir
+    shot = np.asarray(trk['shot']); has_face = np.asarray(trk['has_face'])
+    tracked = np.asarray(trk.get('tracked', np.ones(len(shot), bool)))
+    shots = [np.where(shot == s)[0] for s in range(int(shot.max()) + 1)]
+    person = [bool(has_face[idx][tracked[idx]].mean() > 0.2) if tracked[idx].any() else True for idx in shots]   # untracked: assume a person
+    key = hashlib.sha1(json.dumps([_CODE, signature(video), look, samples, len(shot), [int(i[0]) for i in shots], person]).encode()).hexdigest()[:16]
+    folder = workdir(video) / 'grade'; f = folder / f'{key}.npy'
+    if f.exists():
+        try:
+            luts = np.load(f); os.utime(f); return {'look': look, 'sat': LOOKS[look][1], 'luts': luts}
+        except (OSError, ValueError): pass
+    fr = Frames(video, None); luts = []
+    for idx, p in zip(shots, person):
         picks = idx[np.linspace(0, len(idx) - 1, min(samples, len(idx))).astype(int)]
-        frames = [cv2.resize(f, (135, 240), interpolation=cv2.INTER_AREA) for f in (fr.get(int(i)) for i in picks) if f is not None]
-        tr = np.asarray(trk.get('tracked', np.ones(len(shot), bool)))[idx]
-        person = has_face[idx][tr].mean() > 0.2 if tr.any() else True                    # untracked shot: assume a person
-        luts.append(build_luts(shot_stats(frames), look, 1.0 if person else 0.45))   # screens/B-roll: lighter touch
-    fr.close()
-    return {'look': look, 'sat': LOOKS[look][1], 'luts': np.stack(luts)}
+        frames = [cv2.resize(x, (135, 240), interpolation=cv2.INTER_AREA) for x in (fr.get(int(i)) for i in picks) if x is not None]
+        luts.append(build_luts(shot_stats(frames), look, 1.0 if p else 0.45))   # screens/B-roll: lighter touch
+    fr.close(); luts = np.stack(luts)
+    folder.mkdir(exist_ok=True); part = folder / f'{key}.{os.getpid()}.part.npy'
+    np.save(part, luts); os.replace(part, f)
+    done = [p for p in folder.glob('*.npy') if '.part' not in p.name]
+    for old in sorted(done, key=lambda p: p.stat().st_mtime)[:-8]: old.unlink(missing_ok=True)   # the latest few
+    return {'look': look, 'sat': LOOKS[look][1], 'luts': luts}
 
 
 def to_cube(lut, sat, path, size=33):

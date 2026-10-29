@@ -355,7 +355,8 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | `python -m studio catalog --json` | `effects: [EffectSpec]`, `templates: [Template]` |
 | `python -m studio analyze <video> [--probe-only] [--transcript now\|later\|only] --json` | `analysis: <path>`, `duration`, `language`, `transcript` (`none` after `later` / `--probe-only`, else `done`); `--probe-only` writes a placeholder analysis (`scan_state: pending`); a `proxy` event when source_web.mp4 is ready; with `only`: progress events `stage:"transcribe"` (`done`/`total` = seconds of audio decoded) and `{"event":"words","analysis","done","total","words"}` each time analysis.json was rewritten with more words |
 | `python -m studio cut <video> <edl.json> <out.mp4> --json` | `out`, `timeline`, `duration` |
-| `python -m studio render <cut> <plan> <out.mp4> [--draft] --json` | `out`, `seconds`, `cached_chunks`, `rendered_chunks` |
+| `python -m studio render <cut> <plan> <out.mp4> [--draft] --json` | `out`, `seconds`, `cached_chunks`, `rendered_chunks`, `stages` (wall seconds per step) |
+| `python -m studio export <cut> <plan> <out> --preset <name> [--workers N] --json` | `out`, `seconds`, `bytes`, `cached_chunks`, `rendered_chunks`, `segments`, `cached_segments`, `stages`, `warnings` (stage events `render`, `audio`, `mux`; progress `stage:"render"` per segment) |
 | `python -m studio render <cut> <plan> <out.png> --still 12.5 --json` | `stills: [paths]` |
 | `python -m studio master <video> <out> --json` | `lufs`, `true_peak` |
 | `python -m studio thumbs [--sample <cut>] [--keys k,...|@file] [--all] --json` | `out`, `index`, `rendered`, `cached`, `failed`, `seconds`, `bytes`; progress events `stage:"thumbs"` with `key` |
@@ -363,7 +364,10 @@ With `--json` the command prints **one JSON object per line** on stdout and noth
 | `python -m studio.media sync <reference> <other> [--max-offset 600] --json` | `offset`, `confidence`, `seconds` |
 
 `--draft`: 540-px short side, fast encoder, simple audio mix (no master) - for the editor's preview.
-Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches.
+Rendering is cached per fixed 60-frame chunk: changing one clip re-renders only the chunks it touches. Exports are
+cached per 4 s segment (two chunks of the same grid, `<cut>.studio/export_cache/<W>x<H>_<codec>/`), keyed by the
+keys of their chunks + the export settings: exporting the same edit again only joins files. Cache folders keep the
+files of their last few runs (`recent.json`), so versions and presets do not evict each other.
 
 `thumbs`: a short muted loop (216x384, 15 fps, about 2 s, H.264 faststart) of every effect, and of the presets asked for
 (keys `fx` or `fx__presetId`), drawn by the render path on a small pinned sample (cut from `--sample`, else a generated
@@ -557,6 +561,9 @@ Presets (`GET /api/export/presets`): `reels-1080` (9:16 1080x1920 H.264 high, AA
 `audio-wav` / `audio-mp3`. Options: `width, height, fps, codec (h264|hevc|prores|vp9|av1), quality (crf or bitrate),
 reframe (fit|fill-blur|face-crop), audio_codec, audio_bitrate, loudness`. Hardware encoders are used when the
 machine profile says they work. Engine: `python -m studio export <render.mp4|cut+plan> <out> --preset ... --json`.
+H.264 / HEVC / ProRes: the frames of each segment go from the effects straight into the preset's reframe + encoder
+(one lossy encode, 4 s between keyframes), segments joined with a stream copy; VP9 / AV1 encode the rendered chunks
+once. The sound mix runs next to the frames; the mastered AAC is copied when the preset asks for AAC 256k.
 
 ## 6. Filters
 - Image filters are effects with `category: "grade"` (whole frame or a time range): exposure, contrast, saturation,
