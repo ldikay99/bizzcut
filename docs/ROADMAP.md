@@ -206,6 +206,16 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
 
 ---
 
+### VPS del equipo (2026-10-29)
+- Reel Studio en el VPS `bidflow` (Hostinger KVM 8: 8 vCPU, 32 GB): `https://reelstudio.179.236.81.177.nip.io`,
+  Docker en `/opt/reel-studio` (app, media, assets), detrás del Traefik compartido (ruta y usuario/clave en
+  `/opt/stack/traefik/dynamic.yml`, respaldo guardado). Datos de acceso fuera del repo
+  (`%LOCALAPPDATA%eel-studiops-access.txt`).
+- Solo el proyecto `laura_02` (versiones A/B/C, finales, y el video de BidFlow que usa como B-roll).
+- Verificado desde afuera: sin clave 401; editor y versiones en Chrome sin errores; subir, exportar (reels-1080 de
+  30 s en 164-169 s, vs 350-521 s en la laptop) y descargar con nombre real (206); huecos sin ripple en seco.
+- El proyecto en el VPS y el de la PC son copias separadas desde 2026-10-29.
+
 ## 4. Pendiente
 
 ### 4.1 Límites y cuotas (hoy)
