@@ -469,14 +469,17 @@ def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig, framing
     return hashlib.sha1(blob.encode()).hexdigest()[:20]
 
 
-def mix_audio(video, plan, meta, duration, tmp, log=_log):
-    """Voice + sound design (+ music arranged to the edit, ducked under the voice) -> one master
-    (expander, glue, level, limiter). Cached by content in <video>.studio/audio_cache. Returns the .m4a path or None."""
-    acodec = run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', video]).stdout.strip()
-    if not acodec: return None
-    vsig = signature(video)
+def bed_db(lane):
+    """Volume of an audio bed (plan.tracks.voice / music / sfx) in dB; -inf when muted."""
+    if str(lane.get('mute')).lower() in ('1', 'true', 'yes'): return float('-inf')
+    try: return float(lane.get('gain_db', 0) or 0)
+    except (TypeError, ValueError): return 0.0
+
+
+def sound_parts(plan, meta):
+    """What the mix is made of, from a loaded plan: (sound-effect events, music settings, lane(k) -> bed entry).
+    Shared by the export's mix_audio and the editor's live soundtrack (studio.soundtrack), so both hear the same."""
     from . import sfx as SFX
-    from .master import PRESETS, master
     tracks = meta.get('tracks') or {}; on = lambda v: str(v).lower() in ('1', 'true', 'yes')
     lane = lambda k: tracks.get(k) if isinstance(tracks.get(k), dict) else {}
     sfx_on = not on(lane('sfx').get('mute'))
@@ -489,7 +492,18 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
         from .music import music_marks
         for h in music_marks(plan, mcfg)[0]:
             ev += [SFX._on(h, 'reverse_cymbal', {}, -9), (h, 'sub_drop', {}, -7)]
-    ev = sorted(ev, key=lambda x: x[0])
+    return sorted(ev, key=lambda x: x[0]), mcfg, lane
+
+
+def mix_audio(video, plan, meta, duration, tmp, log=_log):
+    """Voice + sound design (+ music arranged to the edit, ducked under the voice) -> one master
+    (expander, glue, level, limiter). Cached by content in <video>.studio/audio_cache. Returns the .m4a path or None."""
+    acodec = run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', video]).stdout.strip()
+    if not acodec: return None
+    vsig = signature(video)
+    from . import sfx as SFX
+    from .master import PRESETS, master
+    ev, mcfg, lane = sound_parts(plan, meta); on = lambda v: str(v).lower() in ('1', 'true', 'yes')
     msig = signature(mcfg['file']) if mcfg.get('file') and os.path.exists(str(mcfg['file'])) else ''
     from . import media_clip as MC
     heard = MC.audible(plan)                                          # media clips with sound (studio/media_clip.py)
@@ -524,6 +538,7 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
     mkw = {'audio': meta['audio']} if meta.get('audio') and 'audio' in inspect.signature(master).parameters else {}
     if music: mkw['music_opts'] = {k: v for k, v in mcfg.items() if k.startswith('duck_')}
+    if bed_db(lane('voice')): mkw['voice_db'] = bed_db(lane('voice'))      # Voice bed volume / mute
     master(video, Path(tmp) / 'mix.m4a', sfx_wav, music, target, float(meta.get('ceiling', -1.0)), music_db,
            float(mcfg.get('duck', 4)), float(mcfg.get('carve', 4)), log=log, **mkw)
     for f in acache.glob('*.m4a'): f.unlink(missing_ok=True)          # keep only the latest mix

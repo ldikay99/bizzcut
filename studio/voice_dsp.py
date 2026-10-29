@@ -290,6 +290,7 @@ def limiter(x, ceiling_db=-1.0, lookahead_ms=4.0, release_db_s=40.0, sr=SR, info
     g, gr = limiter_gain(env, ceiling_db, lookahead_ms, release_db_s, sr)
     if info is not None: info.update(max_gr_db=round(float(gr.max()), 2), gr_pct=round(float((gr > 0.5).mean() * 100), 1),
                                      tp_est=round(float(20 * np.log10((env * g).max() + 1e-12)), 2))
+    if info is not None and info.get('keep_gain'): info['gain'] = g
     return x * g[:, None] if x.ndim > 1 else x * g
 
 
@@ -304,4 +305,5 @@ def two_stage_limit(x, env, ceiling_db, sr=SR, info=None):
         info.update(slow_max_db=round(float(grA.max()), 2), fast_max_db=round(float(grB.max()), 2),
                     max_gr_db=round(float((grA + grB).max()), 2), gr_pct=round(float(((grA + grB) > 0.5).mean() * 100), 1),
                     tp_est=round(float(20 * np.log10((env * g).max() + 1e-12)), 2))
+    if info is not None and info.get('keep_gain'): info['gain'] = g
     return x * g[:, None] if x.ndim > 1 else x * g
