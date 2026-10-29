@@ -150,6 +150,18 @@ describe('media tools over MCP', () => {
     expect(c.src.toLowerCase()).toBe(screen.toLowerCase());
     expect(placed.data.media).toMatchObject({ kind: 'video', w: 160, h: 90, has_audio: true, web: true });
 
+    // the two ranges: show 1.0-3.5 s of the file at 2 s on the timeline (speed 1: 2.5 s long)
+    const rg = await call('set_media_range', { id, clipId: c.id, start: 2, in: 1, out: 3.5 });
+    expect(rg.isError, rg.text).toBeFalsy();
+    expect(rg.data.timeline).toEqual({ start: 2, end: 4.5 });
+    expect(rg.data.file).toMatchObject({ in: 1, out: 3.5 });
+    const past = await call('set_media_range', { id, clipId: c.id, out: 99 });
+    expect(past.isError).toBe(true);
+    expect(past.text).toContain('past the end of screen.mp4');
+    const rev = await call('set_media_range', { id, clipId: c.id, in: 3, out: 2 });
+    expect(rev.text).toContain('must be after in');
+    await call('undo', { id });
+
     const sy = await call('sync_media', { id, clipId: c.id });
     expect(sy.isError, sy.text).toBeFalsy();
     expect(Math.abs(sy.data.offset - 0.6)).toBeLessThan(0.01);
@@ -208,7 +220,7 @@ describe('media over REST', () => {
 
   it('the media routes are in the OpenAPI spec and keep the same boundary', async () => {
     const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json();
-    for (const op of ['importAsset', 'placeMedia', 'syncMedia', 'switchSource']) expect(JSON.stringify(spec.paths)).toContain(op);
+    for (const op of ['importAsset', 'placeMedia', 'setMediaRange', 'syncMedia', 'switchSource']) expect(JSON.stringify(spec.paths)).toContain(op);
     const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/assets/import`, payload: { url: 'http://localhost:5178/x.png' } });
     expect([400, 403]).toContain(r.statusCode); // refused before any request is made
     const p = await app.inject({ method: 'POST', url: `/api/projects/${id}/media`, payload: { asset: 'nothing.mp4' } });

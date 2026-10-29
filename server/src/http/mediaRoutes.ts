@@ -2,7 +2,7 @@
 // into a project, place it on a video row, line it up with the main video by sound, switch the main picture.
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
-import { importAsset, LAYOUTS, placeMedia, switchSource, syncMedia, type PlaceInput } from '../services/mediaEdits.js';
+import { importAsset, LAYOUTS, placeMedia, setMediaRange, switchSource, syncMedia, type PlaceInput } from '../services/mediaEdits.js';
 import { idParams, obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
 
@@ -34,12 +34,26 @@ export function registerMediaRoutes(def: (d: Def, h: Handler) => unknown, studio
         {
           asset: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, layout: { type: 'string', enum: [...LAYOUTS] },
           row: { type: 'string', pattern: '^video-[1-9][0-9]*$' }, sync: { type: 'boolean' }, offset: { type: 'number' }, label: { type: 'string' },
+          in: { type: 'number', description: 'file seconds shown at the clip start' },
+          out: { type: 'number', description: 'file seconds where it stops (sets the end when end is not given)' },
           params: { type: 'object' },
         },
         ['asset'],
       ),
     },
     (req) => placeMedia(studio, P(req).id!, B<PlaceInput>(req)),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/media/range',
+      summary: 'Set a media clip by its two ranges: start / end on the timeline (edit s), in / out of its file (file s); the speed is kept',
+      tags: ['media'],
+      operationId: 'setMediaRange',
+      params: idParams,
+      body: obj({ clipId: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, in: { type: 'number' }, out: { type: 'number' }, dry_run: { type: 'boolean' } }, ['clipId']),
+    },
+    (req) => setMediaRange(studio, P(req).id!, B(req)),
   );
   def(
     {

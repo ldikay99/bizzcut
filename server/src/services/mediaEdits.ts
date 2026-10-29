@@ -69,6 +69,8 @@ export interface PlaceInput {
   layout?: Layout;
   /** a video row: video-2 (default), video-3 ... (higher rows draw on top) */
   row?: string;
+  /** file seconds where the clip stops showing its file (end = start + (out - in) / speed when end is not given) */
+  out?: number;
   /** follow the edit like a second camera of the same moment: the offset is found by sound unless given */
   sync?: boolean;
   offset?: number;
@@ -101,13 +103,70 @@ export async function placeMedia(studio: Studio, id: string, input: PlaceInput, 
     delete params.in;
   }
   const speed = Math.max(0.05, Number(params.speed ?? 1) || 1);
-  const fileLeft = m.kind === 'image' || !m.duration ? null : sync ? null : (m.duration - Number(params.in ?? 0)) / speed;
-  let end = input.end !== undefined ? Number(input.end) : start + (fileLeft ?? (m.kind === 'image' ? 5 : total ?? 5));
+  const inn = Number(params.in ?? 0) || 0;
+  if (m.duration && !sync && m.kind !== 'image') checkFileRange(path.basename(file), m.duration, inn, input.out);
+  const fileLeft = m.kind === 'image' || !m.duration ? null : sync ? null : (m.duration - inn) / speed;
+  let end = input.end !== undefined ? Number(input.end) : input.out !== undefined && !sync ? start + (Number(input.out) - inn) / speed : start + (fileLeft ?? (m.kind === 'image' ? 5 : total ?? 5));
   if (total !== null) end = Math.min(end, total);
   if (!(end > start)) throw new HttpError(400, `the clip would have no length (start ${start}, end ${end})`);
   const op: EditOp = { op: 'add', fx: 'media', start: r3(start), end: r3(end), track: input.row ?? 'video', params: params as Record<string, string | number | boolean | null>, ...(input.label ? { _label: input.label } : {}) };
   const r = await applyEdits(studio, id, [op], { summary: summary ?? `Placed ${path.basename(file)}${layout !== 'custom' ? ` (${layout})` : ''}` });
   return { ...r, media: m, ...(sync ? { sync } : {}) };
+}
+
+/** in / out (file seconds) inside the file, in before out: 400 explaining the valid range otherwise. */
+function checkFileRange(name: string, duration: number, inn: number, out: number | undefined) {
+  const d = r3(duration);
+  if (inn < 0 || inn >= duration) throw new HttpError(400, `in = ${inn} s is outside ${name} (the file is ${d} s long: in is 0..${d} s)`);
+  if (out === undefined) return;
+  if (!Number.isFinite(Number(out))) throw new HttpError(400, 'out must be a number (file seconds)');
+  if (out > duration + 1e-3) throw new HttpError(400, `out = ${out} s is past the end of ${name} (the file is ${d} s long)`);
+  if (out <= inn) throw new HttpError(400, `out (${out} s) must be after in (${inn} s): in / out are the part of the file the clip shows`);
+}
+
+/**
+ * Set a media clip by its two ranges: start / end = where it is on the timeline (edit seconds), in / out = the part of
+ * its file it shows (file seconds). The speed is kept: a new out (or in) changes the clip's end on the timeline
+ * (end = start + (out - in) / speed); a new start moves the clip keeping its length; a new end changes its length (and
+ * so its out). A synced clip follows the edit: only start / end apply.
+ */
+export async function setMediaRange(studio: Studio, id: string, input: { clipId: string; start?: number; end?: number; in?: number; out?: number; dry_run?: boolean }) {
+  const ref = await studio.projects.resolve(id);
+  const clip = (await studio.projects.readPlan(ref)).effects.find((c) => c.id === input.clipId);
+  if (!clip) throw new HttpError(404, `no clip ${input.clipId} (list_clips shows the clips)`);
+  if (clip.fx !== 'media') throw new HttpError(400, `${input.clipId} is a ${clip.fx} clip: in / out only apply to media clips (start / end: move_clip)`);
+  const synced = ['1', 'true'].includes(String(clip.sync ?? '').toLowerCase());
+  if (synced && (input.in !== undefined || input.out !== undefined)) throw new HttpError(400, `${input.clipId} follows the edit (synced): the file time comes from the cut (+ offset); change offset (update_clip) or stop the sync to set in / out`);
+  const file = await projectFile(studio, ref, String(clip.src ?? ''));
+  const m = await probed(studio, ref, file);
+  const speed = Math.max(0.05, Number(clip.speed ?? 1) || 1);
+  let start = clip.start;
+  let end = clip.end;
+  let inn = Number(clip.in ?? 0) || 0;
+  let out = inn + (end - start) * speed;
+  if (input.in !== undefined) inn = Number(input.in);
+  if (input.out !== undefined) out = Number(input.out);
+  if (m.duration && m.kind !== 'image') checkFileRange(path.basename(file), m.duration, inn, out);
+  else if (out <= inn) throw new HttpError(400, `out (${out} s) must be after in (${inn} s)`);
+  if (input.start !== undefined) {
+    if (!(Number(input.start) >= 0)) throw new HttpError(400, 'start must be >= 0 (edit seconds)');
+    end = Number(input.start) + (end - start);
+    start = Number(input.start);
+  }
+  if (input.in !== undefined || input.out !== undefined) end = start + (out - inn) / speed;
+  if (input.end !== undefined) {
+    if (!(Number(input.end) > start)) throw new HttpError(400, `end (${input.end} s) must be after start (${r3(start)} s) on the timeline`);
+    end = Number(input.end);
+    if (m.duration && m.kind !== 'image' && !synced && inn + (end - start) * speed > m.duration + 1e-3) {
+      throw new HttpError(400, `the clip would run past the end of ${path.basename(file)}: from in ${r3(inn)} s at ${speed}x it can last at most ${r3((m.duration - inn) / speed)} s on the timeline`);
+    }
+  }
+  const params: Record<string, string | number | boolean | null> = synced ? {} : { in: inn ? r3(inn) : null };
+  const r = await applyEdits(studio, id, [{ op: 'update', clipId: clip.id, start: r3(start), end: r3(end), params }], {
+    dry_run: input.dry_run,
+    summary: `${clip._label ?? path.basename(file)}: ${r3(start)}-${r3(end)} s on the timeline${synced ? '' : `, file ${r3(inn)}-${r3(inn + (end - start) * speed)} s`}`,
+  });
+  return { ...r, timeline: { start: r3(start), end: r3(end) }, file: synced ? { synced: true } : { in: r3(inn), out: r3(inn + (end - start) * speed), speed } };
 }
 
 /** Line a media clip (or a file of the project) up with the main video by sound; `apply` writes it into the clip. */
