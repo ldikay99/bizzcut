@@ -217,9 +217,55 @@ export function clipEvents(plan: Rec[]): SoundEvent[] {
     else if (n === 'rgb-split') ev.push([at(e) - 0.05, 'glitch', {}, -9]);
     else if (n === 'blur-dissolve') ev.push(onAt(at(e), 'whoosh', { dur: 0.6, f0: 200, f1: 1400, pan: [0, 0] }, -15));
     else if (n === 'punch-in') ev.push([s, 'thump', { dur: 0.3, f0: 140, f1: 70 }, -13]);
+    else if (n === 'media' && truthy(get(e, 'scene_sounds', ''))) ev.push(...sceneEvents(e));
   }
   settle();
   return stableSort(ev);
+}
+
+/** bank events (studio/sfx.py BANK): mixed by the engine's sound bank, heard in the stem (the instant layer has no
+ * sample for them) - mirrored so the player knows when the stem is up to date */
+export const BANK = 'bank';
+
+function bankKw(o: Rec): Kw {
+  const kw: Kw = { event: pyStr(get(o, 'event', '')).trim() };
+  for (const k of ['pan', 'dur']) {
+    if (o[k] === undefined || o[k] === null) continue;
+    const v = Number(o[k]);
+    if (Number.isFinite(v)) kw[k] = v;
+  }
+  if (['1', 'true', 'yes', '1.0'].includes(pyStr(get(o, 'serie', '')).toLowerCase())) kw.serie = 1;
+  return kw;
+}
+
+/** studio/sfx.py scene_events(): a media clip's scene sounds (file times) at edit time */
+export function sceneEvents(e: Rec): SoundEvent[] {
+  let items: unknown = e.scene_sounds;
+  if (typeof items === 'string') {
+    try {
+      items = JSON.parse(items);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(items)) return [];
+  const s = Number(e.start);
+  const end = Number(e.end);
+  const i0 = Number(get(e, 'in', 0) || 0);
+  const sp = Math.max(0.05, Number(get(e, 'speed', 1) || 1));
+  if (![s, end, i0, sp].every(Number.isFinite)) return [];
+  const out: SoundEvent[] = [];
+  for (const it of items.slice(0, 2000)) {
+    if (!it || typeof it !== 'object' || Array.isArray(it) || !(it as Rec).event) continue;
+    const o = it as Rec;
+    const t = s + (Number(get(o, 't', 0)) - i0) / sp;
+    const g = Number(get(o, 'gain_db', 0) || 0);
+    if (!Number.isFinite(t) || !Number.isFinite(g) || !(s - 1e-6 <= t && t < end)) continue;
+    const kw = bankKw(o);
+    if (typeof kw.dur === 'number') kw.dur = Math.round((kw.dur / sp) * 1e4) / 1e4;
+    out.push([Math.round(t * 1e6) / 1e6, BANK, kw, g]);
+  }
+  return out;
 }
 
 /** str(float) of a Python float: 4.0 -> '4.0' (kinetic without `times` splits str(start)) */
@@ -237,6 +283,12 @@ export function placedEvents(items: unknown): SoundEvent[] {
   for (const it of Array.isArray(items) ? items : []) {
     if (!it || typeof it !== 'object' || Array.isArray(it)) continue;
     const o = it as Rec;
+    if (truthy(get(o, 'event', '')) && !truthy(get(o, 'sound', ''))) {
+      const t = Number(get(o, 't', get(o, 'at', 0)));
+      const g = Number(get(o, 'gain_db', 0) || 0);
+      if (Number.isFinite(t) && Number.isFinite(g)) ev.push([t, BANK, bankKw(o), g]);
+      continue;
+    }
     const name = pyStr(get(o, 'sound', '')).trim().replace(/-/g, '_');
     if (!SOUNDS.has(name)) continue;
     const d = SOUND_DEFAULTS[name]!;

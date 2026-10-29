@@ -20,18 +20,20 @@ import { HttpError } from '../types.js';
 import { readJson, slashPath, statOrNull, writeJsonAtomic } from '../util/fsx.js';
 import type { EventBus } from './events.js';
 import { isEnabled } from './plan.js';
+import { soundPackDir } from './soundPacks.js';
 
 /** Plan settings that change the soundtrack. */
-export const PLAN_SOUND_KEYS = ['sfx', 'sfx_dir', 'music', 'audio', 'loudness', 'ceiling', 'music_db'] as const;
+export const PLAN_SOUND_KEYS = ['sfx', 'sfx_dir', 'music', 'audio', 'loudness', 'ceiling', 'music_db', 'sound_pack', 'sfx_bank'] as const;
 /** Clip keys studio/sfx.py events() reads (text / labels / images only by their number of `|` items). */
-export const CLIP_SOUND_KEYS = ['fx', 'start', 'end', 'at', 'track', 'dir', 'sfx', 'sfx_gain', 'speed', 'stagger', 'ticks', 'times'] as const;
+export const CLIP_SOUND_KEYS = ['fx', 'start', 'end', 'at', 'track', 'dir', 'sfx', 'sfx_gain', 'speed', 'stagger', 'ticks', 'times', 'scene_sounds', 'in'] as const;
 export const CLIP_COUNT_KEYS = ['text', 'labels', 'images'] as const;
-/** Media clip keys the media sound (studio/media_clip.py audio_bed) reads. */
-export const MEDIA_SOUND_KEYS = ['fx', 'src', 'start', 'end', 'in', 'fade_in', 'fade_out', 'match', 'mute', 'offset', 'speed', 'sync', 'track', 'volume'] as const;
+/** Media clip keys the media sound (studio/media_clip.py audio_bed) and its scene sounds (scene_sounds, sfx, sfx_gain) read. */
+export const MEDIA_SOUND_KEYS = ['fx', 'src', 'start', 'end', 'in', 'fade_in', 'fade_out', 'match', 'mute', 'offset', 'speed', 'sync', 'track', 'volume', 'scene_sounds', 'sfx', 'sfx_gain'] as const;
 /** Row switches that change what is heard (order: the engine's render order breaks ties between sounds). */
 export const ROW_SOUND_KEYS = ['mute', 'hidden', 'solo', 'gain_db', 'order'] as const;
 /** Engine files whose code makes the stem. */
-export const AUDIO_CODE = ['sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py', 'soundtrack.py', 'render.py'];
+export const AUDIO_CODE = ['sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py', 'soundtrack.py', 'render.py',
+  'sound/engine.py', 'sound/bank.py', 'sound/presets.py', 'sound/dsp.py', 'sound/packs.py', 'sound/bank/ORIGIN.json', 'sound/bank/VETOED.json'];
 
 const IDLE_MS = 5 * 60_000;
 /** stems kept per project (newest first) within this many bytes; at least MIN_KEEP */
@@ -121,6 +123,8 @@ export async function soundtrackKey(cfg: Pick<Config, 'repoRoot'>, ref: ProjectR
     await stamp(path.join(ref.dir, 'cut.voice.flac')),
     await Promise.all(files.map(async (f) => [f, await stamp(f)])),
     code,
+    // the project's active sound pack: its sounds and their events
+    typeof plan.sound_pack === 'string' && plan.sound_pack ? await stamp(path.join(soundPackDir(ref), plan.sound_pack, 'pack.json')) : null,
   ];
   return crypto.createHash('sha1').update(JSON.stringify(parts)).digest('hex').slice(0, 20);
 }

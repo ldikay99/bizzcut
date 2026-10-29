@@ -490,7 +490,8 @@ def plan_jobs(n, fps, plan, workers, shot=None):
 
 
 VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py')
-AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py')
+AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py',
+              'sound/engine.py', 'sound/bank.py', 'sound/presets.py', 'sound/dsp.py', 'sound/packs.py', 'sound/bank/ORIGIN.json', 'sound/bank/VETOED.json')
 _CODE_VER = {}
 def code_version(files=VIDEO_CODE):
     """Changes whenever the code that produces a cached result changes (video chunks / audio mix)."""
@@ -563,6 +564,25 @@ def sound_parts(plan, meta):
     return sorted(ev, key=lambda x: x[0]), mcfg, lane
 
 
+def sfx_options(meta, video, lane):
+    """studio.sfx.render_track options of a plan: sample pack folder, SFX lane volume, `sfx_bank` (the effects' sounds
+    from the bank) and the active private sound pack (`sound_pack`, a pack of THIS project: studio/sound/packs.py)."""
+    kw = {'sample_dir': meta.get('sfx_dir')}
+    if lane('sfx').get('gain_db'): kw['bus_db'] = float(lane('sfx')['gain_db'])   # SFX lane volume
+    if str(meta.get('sfx_bank', '')).lower() in ('1', 'true', 'yes'): kw['bank'] = True
+    if meta.get('sound_pack'):
+        from .sound import packs as P
+        kw['pack'] = P.load(P.project_of(video), meta['sound_pack'])
+    return kw
+
+
+def pack_signature(meta, video):
+    if not meta.get('sound_pack'): return None
+    from .sound import packs as P
+    p = P.load(P.project_of(video), meta['sound_pack'])
+    return p.signature() if p else 'missing'
+
+
 def mix_audio(video, plan, meta, duration, tmp, log=_log):
     """Voice + sound design (+ music arranged to the edit, ducked under the voice) -> one master
     (expander, glue, level, limiter). Cached by content in <video>.studio/audio_cache. Returns the .m4a path or None."""
@@ -576,7 +596,8 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     from . import media_clip as MC
     heard = MC.audible(plan)                                          # media clips with sound (studio/media_clip.py)
     mkey = [{k: v for k, v in d.items() if k != '_tl'} | {'_tl': hashlib.sha1(json.dumps(d.get('_tl'), default=str).encode()).hexdigest()[:12]} for d in heard]
-    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, mkey, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks')}],
+    akey = hashlib.sha1(json.dumps([code_version(AUDIO_CODE), vsig, ev, mcfg, msig, mkey, {k: meta.get(k) for k in ('loudness', 'ceiling', 'audio', 'sfx_dir', 'music_db', 'tracks', 'sfx_bank', 'sound_pack')},
+                                    pack_signature(meta, video)],
                                    sort_keys=True, default=str).encode()).hexdigest()[:20]
     acache = workdir(video) / 'audio_cache'; acache.mkdir(exist_ok=True); amix = acache / f'{akey}.m4a'
     if amix.exists():
@@ -593,9 +614,7 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
         voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
         music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
         music_db += float(lane('music').get('gain_db', 0) or 0)              # Music lane volume
-    import inspect
-    kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
-    if lane('sfx').get('gain_db'): kw['bus_db'] = float(lane('sfx')['gain_db'])   # SFX lane volume
+    kw = sfx_options(meta, video, lane)
     sfx_wav = SFX.render_track(ev, duration, Path(tmp) / 'sfx.wav', **kw) if ev else None
     if heard:                                                         # media clip sound joins the effects bus, levelled to the voice
         from .master import integrated
@@ -605,6 +624,7 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
         sfx_wav = MC.mix_with(sfx_wav, bed, Path(tmp) / 'sfx_media.wav')
     loud = meta.get('loudness', 'loud'); target = PRESETS.get(loud) if isinstance(loud, str) else float(loud)
     log(f'  audio: {len(ev)} sound effects' + (f' + music {Path(mcfg["file"]).name} at {music_db:.1f} dB, ducked under the voice' if music else ''))
+    import inspect
     mkw = {'audio': meta['audio']} if meta.get('audio') and 'audio' in inspect.signature(master).parameters else {}
     if music: mkw['music_opts'] = {k: v for k, v in mcfg.items() if k.startswith('duck_')}
     if bed_db(lane('voice')): mkw['voice_db'] = bed_db(lane('voice'))      # Voice bed volume / mute

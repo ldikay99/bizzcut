@@ -12,7 +12,9 @@ const T: Record<SceneGuideTopic, string> = {
   children with data-start / data-duration are visible only inside their window.
 - A renderer seeks the timeline frame by frame (t = frame / fps, plus 0.1 ms), screenshots the page at exactly
   data-width x data-height and encodes the frames. The page never plays on its own and needs no network.
-- The file carries a watermark id and a licence notice: it may only be used in the project it was built for.`,
+- The file carries a watermark id and a licence notice: it may only be used in the project it was built for.
+- build_scene also returns "scene" (its name) and "sounds": [{t, event, gain_db?, pan?, dur?, serie?}], the moments the
+  scene marks as sound, t = seconds of the rendered file. The page itself never plays a sound.`,
   workflow: `# Workflow
 1. scene_brief {id, start, end} - exact length at the project's fps, the words said there (local times), the project's
    caption style and band, a palette from the footage, frame refs. Look at the frames with grab_frame.
@@ -54,6 +56,8 @@ default (Chrome decides). The page may only load its own folder: any other reque
 2. place_media {id, asset: "scene-<what>.mp4", start: <brief start>, layout: "full"} - on a video row above the
    footage, exactly over the stretch of the brief (end follows from the file length).
 3. still {id, t} in the middle of the clip: the captions of the project (if any) over the scene, nothing covered.
+4. scene_sound {id, clipId, scene: <build_scene "scene">} - the take's sound events, mixed on its moments (they follow
+   the clip's start, in and speed; gain_db for all of them, off: true removes them).
 A transparent layer (--alfa) cannot be layered by the engine yet: use the MP4.`,
 };
 

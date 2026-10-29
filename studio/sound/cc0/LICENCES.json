@@ -1,0 +1,9 @@
+{
+ "_note": "Internal licence record of the recorded (non-synthesised) files of the bank. CC0 1.0: no attribution is required and none is shown anywhere in the product. Every other bank file is synthesised by studio/sound/synth.py.",
+ "key_1.flac": {"licence": "cc0", "source": "https://freesound.org/people/rylandbrooks/sounds/387930", "title": "Laptop Keyboard", "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"},
+ "key_2.flac": {"licence": "cc0", "source": "https://freesound.org/people/rylandbrooks/sounds/387930", "title": "Laptop Keyboard", "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"},
+ "key_3.flac": {"licence": "cc0", "source": "https://freesound.org/people/rylandbrooks/sounds/387930", "title": "Laptop Keyboard", "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"},
+ "key_4.flac": {"licence": "cc0", "source": "https://freesound.org/people/rylandbrooks/sounds/387930", "title": "Laptop Keyboard", "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"},
+ "key_5.flac": {"licence": "cc0", "source": "https://freesound.org/people/rylandbrooks/sounds/387930", "title": "Laptop Keyboard", "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"},
+ "typing_bed.flac": {"licence": "cc0", "source": "https://freesound.org/people/univ_lyon3/sounds/612007", "title": "MacBook Air keyboard", "made": "the whole recording, high-pass 320 Hz, low-pass 7.5 kHz, gentle gate, levelled (a continuous typing bed)"}
+}

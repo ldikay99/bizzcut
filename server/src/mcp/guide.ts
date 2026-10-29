@@ -9,7 +9,7 @@ export const INSTRUCTIONS =
   '5) verify: check_edit (rules, overlaps, cuts without transition) and still at the middle of each new clip to SEE the result (faces not covered, text readable, labels not behind the person). ' +
   'Editorial rules: strong hook with examples in the first 6 s; one graphic at a time; captions only where nothing else is on screen; a transition on every cut chosen by context (zoom-in, zoom-through, zoom-out, crash-zoom...); ' +
   'never use whip, push-transition, slide or the-bill unless asked by name; never cover the face. ' +
-  'To cut the video itself (pauses, filler words, retakes, ranges, pieces): list_pieces, then split_at / delete_range / ripple_delete_pieces / trim_piece / move_piece / keep_only / cut_silences / cut_phrase (suggest first, then apply) - one undo step each, the source is never modified. Animated support takes (motion graphics made in HTML + GSAP, rendered on your machine): scene_brief -> list_scene_templates -> build_scene -> render locally -> import_asset + place_media (get_scene_guide). get_guide has the full guide with examples.';
+  'To cut the video itself (pauses, filler words, retakes, ranges, pieces): list_pieces, then split_at / delete_range / ripple_delete_pieces / trim_piece / move_piece / keep_only / cut_silences / cut_phrase (suggest first, then apply) - one undo step each, the source is never modified. Animated support takes (motion graphics made in HTML + GSAP, rendered on your machine): scene_brief -> list_scene_templates -> build_scene -> render locally -> import_asset + place_media -> scene_sound (get_scene_guide). Own sounds of the user: import_asset, sound_pack_add, set_sound_pack. get_guide has the full guide with examples.';
 
 export const GUIDE = `# Editing with Reel Studio (connected models, scripts, the reel CLI)
 
@@ -141,6 +141,13 @@ Another recording or photo of the project on the timeline (media clips on video 
   face cam + screen recording of the same moment: place_media {id, asset, layout: "full", sync: true} (offset by sound,
   follows every cut, muted), then switch_source {id, start, end, to: "main"} where the face should show full frame.
   Clips only use files of this project; nothing outside the project can be read, changed or deleted.
+
+Sound of a scene take and the user's own sounds:
+  build_scene -> {scene, sounds}; after place_media: scene_sound {id, clipId, scene} (or sounds: [{t, event}] in
+  seconds of the clip's file; gain_db; off: true). A sound the user gives: import_asset, then
+  sound_pack_add {id, pack, asset, event?} (event = the sound it replaces, none = a free sound "pack:<name>"),
+  sound_pack_assign / sound_pack_remove, list_sound_packs, set_sound_pack {id, pack | null} to use it. Packs are
+  private to their project.
 
 Use frames of the video as cards (orbit / refs / noise / phone-fan take "@t" frames of this video):
   grab_frame {id, times: [9.5, 14.2, 21.0]} -> look, pick the best moments

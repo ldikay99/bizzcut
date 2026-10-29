@@ -1,4 +1,4 @@
-({ root, tl, el, icon, drawLine, rgba, P, C, A, gsap }) => {
+({ root, tl, el, icon, drawLine, rgba, P, C, A, S, gsap }) => {
   const CX = 540, CY = 670;
   const LEFT = [[175, 400], [120, 655], [175, 910], [340, 1110]];
   const RIGHT = [[905, 400], [960, 655], [905, 910], [740, 1110]];
@@ -32,25 +32,34 @@
 
   // beat 0: the lonely chat, its tag crossed out, the card folds into the first module
   tl.fromTo(lonely, { autoAlpha: 0, y: 40, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out' }, A(0, 0.05));
+  // the typing dots loop: silent (nobody answers)
+  S('message_in', A(0, 0.05));
   lonely.querySelectorAll('.typing i').forEach((d, i) => tl.fromTo(d, { y: 0 }, { y: -9, duration: 0.3, repeat: 5, yoyo: true, ease: 'sine.inOut' }, A(0, 0.4 + i * 0.12)));
   tl.fromTo(tag, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power2.out' }, A(0, 0.9));
+  S('pop', A(0, 0.9), { gain_db: -3 });
   // the strike is measured on the tag once fonts are in: it spans the label
   const tw = Math.max(120, tag.offsetWidth - 20);
   Object.assign(strike.style, { left: (540 - tw / 2) + 'px', top: '418px', width: tw + 'px', height: '4px', background: C.accent, borderRadius: '2px' });
   tl.fromTo(strike, { scaleX: 0, transformOrigin: 'left center', autoAlpha: 1 }, { scaleX: 1, duration: 0.35, ease: 'power2.inOut' }, A(1, 2.15));
+  // the card folding away is silent
+  S('strike', A(1, 2.15));
   tl.to([tag, strike], { autoAlpha: 0, y: -20, duration: 0.35 }, A(1, 2.6));
   tl.to(lonely, { left: NODES[0][2], top: NODES[0][3] + 64, scale: 0.18, autoAlpha: 0, duration: 0.5, ease: 'power3.in' }, A(1, 2.45));
 
   // beat 1: the core and the modules connect
   tl.fromTo(core, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.8, ease: 'back.out(1.6)' }, A(1, 2.85));
+  S('swoosh_up', A(1, 2.85), { gain_db: -3 });
   tl.fromTo(core.querySelector('.ring'), { rotation: 0 }, { rotation: 300, duration: 5.3, ease: 'none' }, A(1, 2.7));
   const wave = (i) => (i < nl ? i : i - nl) * 0.12 + (i >= nl ? 0.06 : 0);
   NODES.forEach((_, i) => drawLine(tl, document.getElementById('ln' + i), A(1, 3.1 + wave(i)), 0.55));
   nodes.forEach((n, i) => tl.fromTo(n, { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(1.8)' }, A(1, 3.3 + wave(i))));
+  // one pop per row of modules (the two columns land 0.06 s apart: one sound for both); the lines drawing are silent
+  NODES.forEach((_, i) => { if (i < nl) S('pop', A(1, 3.3 + wave(i)), { gain_db: -5 }); });
 
   // beats 2, 3: each group lights up with its label
   const lit = (set, beat, t, label) => {
     tl.fromTo(label, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.35 }, A(beat, t));
+    S('reveal', A(beat, t));
     set.forEach((n, k) => {
       tl.to(n.querySelector('.halo'), { opacity: 1, duration: 0.3 }, A(beat, t + k * 0.06)).to(n.querySelector('.halo'), { opacity: 0.35, duration: 0.8 }, A(beat, t + 0.6 + k * 0.06));
       tl.to(n.querySelector('.c'), { scale: 1.1, duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.out' }, A(beat, t + k * 0.06));
@@ -71,5 +80,7 @@
     }
   });
   tl.to(core.querySelector('.bloom'), { opacity: 1, duration: 0.5 }, A(4, 6.8)).to(core, { scale: 1.08, duration: 0.6, ease: 'power2.out' }, A(4, 6.85));
+  // the particles flowing in are silent; the core blooming is the payoff
+  S('success', A(4, 6.85));
   tl.to(core.querySelector('.bloom'), { opacity: 0.6, duration: 0.6 }, A(4, 7.4));
 }

@@ -14,7 +14,7 @@ import { isInside } from '../util/fsx.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import { localPath } from '../util/pathmap.js';
 import { ASSET_EXT, SOURCE_EXT } from './formats.js';
-import { GENERIC_PARAMS, specIndex, type Problem } from './fxcheck.js';
+import { GENERIC_PARAMS, MEDIA_CLIP_PARAMS, specIndex, type Problem } from './fxcheck.js';
 import { CLIP_KEYS, isUiKey } from './plan.js';
 import { exportsDir } from './projects.js';
 import type { Studio } from './studio.js';
@@ -374,7 +374,7 @@ export function buildMediaScope(cfg: Config, ref: ProjectRef, catalog: Catalog |
       const type = types.get(k);
       if (type === 'media' || (MEDIA_KEYS.has(k) && (type === undefined || type === 'media'))) out.push([k, v, true]);
       else if (k === 'words' && /\.json$/i.test(v.trim())) out.push([k, v, true]);
-      else if (type === undefined && !GENERIC_PARAMS[k]) out.push([k, v, false]);
+      else if (type === undefined && !GENERIC_PARAMS[k] && !(c.fx === 'media' && MEDIA_CLIP_PARAMS[k])) out.push([k, v, false]);
     }
     return out;
   };

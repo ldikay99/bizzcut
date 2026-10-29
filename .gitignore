@@ -15,6 +15,7 @@ dist/
 *.png
 !vendor/**/*.png
 !web/public/**/*.png
+!studio/sound/bank/*.wav
 # downloaded at setup (licences / size)
 vendor/models/rvm_*.onnx
 vendor/models/*.onnx.tmp

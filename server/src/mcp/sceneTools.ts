@@ -66,7 +66,9 @@ export function registerSceneTools(server: McpServer, studio: Studio, h: { safe:
         `Assemble ONE self-contained HTML scene for [start, end] (${TIME}) of the project from a template (list_scene_templates) and params: the brief (length, fps, size, ` +
         'palette, captions) is baked in, GSAP is inlined. Each build has a watermark id and is licensed for this project only. It is stored in the project (scenes/) and ' +
         'returned as a download url valid 15 minutes (the url is the credential: a plain GET); inline: true also returns the html in the answer (fonts referenced, ~100 KB). ' +
-        'Render it on your machine (get_scene_guide topic "render"), then import_asset + place_media. Errors list every bad param. request = the user\'s words for the clip (optional).',
+        'It also returns "scene" (its name) and "sounds": the sound events the scene marks, [{t, event, ...}] with t = seconds of the rendered file, stored with the build. ' +
+        'Render it on your machine (get_scene_guide topic "render"), then import_asset + place_media, then scene_sound {id, clipId, scene} so the take sounds on its moments. ' +
+        'Errors list every bad param. request = the user\'s words for the clip (optional).',
       inputSchema: {
         id: projectId,
         template: z.string().describe('template name (list_scene_templates)'),

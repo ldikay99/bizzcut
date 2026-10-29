@@ -142,7 +142,12 @@ const SceneKit = (() => {
       const B0 = T0.spec.beats || [];
       const beats = cfg.params.beats || B0.map(T);
       const A = (i, s) => Math.max(0, Math.min(dur, beats[i] + (s - B0[i])));
-      T0.build({ root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C: cfg.colors, T, A, dur, W: DW, H: DH, gsap, $ });
+      // S(event, t, opts): a sound event at local time t (the times of the tweens). It only records the moment for the
+      // mix (the server computes the same list without a browser); nothing plays here and the timeline never changes.
+      window.__sceneSounds = window.__sceneSounds || {};
+      const sounds = (window.__sceneSounds[cfg.id] = []);
+      const S = (event, t, opts) => void sounds.push(Object.assign({}, opts || {}, { t: Math.max(0, Math.min(dur, Number(t) || 0)), event: String(event) }));
+      T0.build({ root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C: cfg.colors, T, A, S, dur, W: DW, H: DH, gsap, $ });
       if (cfg.captions && cfg.captions.mode === 'baked' && cfg.captions.chunks.length) captions(root, tl, cfg.captions.chunks, cfg.captions.style, W, H);
       tl.set({}, {}, dur);
       window.__timelines[cfg.id] = tl;

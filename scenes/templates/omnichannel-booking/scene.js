@@ -1,4 +1,4 @@
-({ root, tl, el, icon, drawLine, esc, P, C, A }) => {
+({ root, tl, el, icon, drawLine, esc, P, C, A, S }) => {
   const split = (s, d = ':') => { const i = s.indexOf(d); return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : ['spark', s.trim()]; };
   const BG = { wa: 'linear-gradient(150deg,#2fe07a,#15a34a)', ig: 'linear-gradient(45deg,#f9a03f,#e1306c 45%,#833ab4)', msg: 'linear-gradient(150deg,#00b2ff,#a334fa)', mail: 'linear-gradient(150deg,#5b8cff,#3a55d8)' };
   const DOT = { wa: '#2fe07a', ig: '#e1306c', msg: '#00b2ff', mail: '#5b8cff' };
@@ -20,7 +20,11 @@
 
   // beat 0: channels pop in, the inbox rises
   tl.set(inbox, { autoAlpha: 0 }, 0);
-  chans.forEach((c, i) => tl.fromTo(c, { autoAlpha: 0, y: 40, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.7)' }, A(0, 0.15 + i * 0.12)));
+  chans.forEach((c, i) => {
+    tl.fromTo(c, { autoAlpha: 0, y: 40, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.7)' }, A(0, 0.15 + i * 0.12));
+    S('pop', A(0, 0.15 + i * 0.12), { gain_db: -3 });
+  });
+  // the inbox rising and the lines drawing are silent
   tl.fromTo(inbox, { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out', immediateRender: false }, A(0, 1.05));
   X.forEach((_, i) => drawLine(tl, document.getElementById('cl' + i), A(0, 1.45 + i * 0.08), 0.6));
   // beat 1: a message travels down each channel's line into the inbox (keyframes along the path: no onUpdate)
@@ -34,6 +38,9 @@
       tl.set(f, { ...kf[0], autoAlpha: 1 }, t0).to(f, { keyframes: kf.slice(1).map((k) => ({ ...k, duration: 0.75 / 15, ease: 'none' })) }, t0).set(f, { autoAlpha: 0 }, t0 + 0.76);
     }
   });
+  // each row arrives as a message; the last answer and the badge pulse close the beat with one check
+  rows.forEach((_, i) => S('message_in', A(1, 2.5 + i * 0.35), { gain_db: -2 }));
+  S('check', A(1, 3.55));
   inbox.querySelectorAll('.row').forEach((r, i) => {
     tl.set(r, { autoAlpha: 0 }, 0).fromTo(r, { autoAlpha: 0, x: -30 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: 'power2.out', immediateRender: false }, A(1, 2.5 + i * 0.35));
     tl.set(r.querySelector('.ok'), { autoAlpha: 0 }, 0).fromTo(r.querySelector('.ok'), { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'back.out(2)', immediateRender: false }, A(1, 2.85 + i * 0.35));
@@ -61,6 +68,14 @@
   const M = [...stack.querySelectorAll('.m')];
   const TIMES = [A(2, 5.0), A(2, 5.1), A(2, 5.9), A(3, 7.2), A(3, 8.05), A(3, 8.55), A(4, 9.4), A(4, 9.95)];
   tl.set(phone, { autoAlpha: 0 }, 0).fromTo(phone, { autoAlpha: 0, y: 220, rotation: -2 }, { autoAlpha: 1, y: 0, rotation: 0, duration: 0.75, ease: 'power3.out', immediateRender: false }, A(2, 4.65));
+  // the inbox folding away is silent; the phone coming up is the one big move
+  S('swish', A(2, 4.65), { gain_db: -4 });
+  // the conversation: the question goes out, the agent types, its answers come in, the client picks and answers
+  S('message_out', TIMES[1]);
+  S('typing', TIMES[2], { dur: A(3, 7.15) - TIMES[2] });
+  S('message_in', TIMES[3]);
+  S('message_in', TIMES[4]);
+  S('pop', TIMES[5], { gain_db: -3 });
   // the conversation scrolls so the newest piece stays in view (laid out once: offsets measured before any tween)
   const viewH = msgs.clientHeight - 30;
   const typing = stack.querySelector('.t1');
@@ -74,8 +89,13 @@
   tl.to(typing, { autoAlpha: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -16, duration: 0.2 }, A(3, 7.15));
   // beat 3: the hour pulses
   tl.to(phone.querySelector('.sep'), { scale: 1.12, backgroundColor: C.accent + '59', duration: 0.25, yoyo: true, repeat: 1 }, A(3, 6.45));
+  S('highlight', A(3, 6.45), { gain_db: -6 });
   // beat 4: the slot is picked (GSAP 3 has no className tweens: set the colours), the confirmation ticks
   const pick = phone.querySelector('.s' + (P.pick ? 1 : 0));
   tl.set(pick, { backgroundColor: C.accent, color: '#fff', borderColor: C.accent }, A(4, 9.2)).to(pick, { scale: 0.94, duration: 0.1, yoyo: true, repeat: 1 }, A(4, 9.2));
+  S('tap', A(4, 9.2));
+  S('message_out', TIMES[6]);
   tl.fromTo(phone.querySelector('.conf .h .ico'), { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(2.2)', immediateRender: false }, A(4, 10.05));
+  // the booking is confirmed: the payoff
+  S('success', A(4, 10.05));
 }

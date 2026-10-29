@@ -55,6 +55,10 @@ export const GENERIC_PARAMS: Record<string, ParamSpec> = {
   sfx_gain: { key: 'sfx_gain', type: 'float', min: -60, max: 24, default: 0, help: 'dB on this clip\'s sounds' },
   label: { key: 'label', type: 'text', help: 'legacy clip name' },
 };
+/** Keys a media clip may carry besides its effect's params. */
+export const MEDIA_CLIP_PARAMS: Record<string, ParamSpec> = {
+  scene_sounds: { key: 'scene_sounds', type: 'text', help: 'sound events of a scene take as compact JSON [{t, event, gain_db?, pan?, dur?, serie?}] (t = seconds of the file); written by scene_sound' },
+};
 const EASES = ['linear', 'in', 'out', 'inout', 'hold'];
 const GRAPHIC_LANES = new Set(['overlay', 'text', 'captions']);
 /** a transition this far from a cut is not on it */
@@ -414,7 +418,7 @@ export function checkClip(input: Clip, ctx: CheckContext, opts: CheckOptions = {
         checkKeyframes(spec, v, out);
         continue;
       }
-      const p = known.get(k) ?? GENERIC_PARAMS[k];
+      const p = known.get(k) ?? GENERIC_PARAMS[k] ?? (spec.name === 'media' ? MEDIA_CLIP_PARAMS[k] : undefined);
       if (!p) {
         const near = didYouMean(k, [...known.keys(), ...Object.keys(GENERIC_PARAMS)]);
         soft({ path: where, msg: `${spec.name} has no param "${k}"${mean(near)}`, hint: `its params: ${[...known.keys()].join(', ')} (describe_effect ${spec.name} explains each)` });

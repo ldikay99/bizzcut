@@ -228,8 +228,7 @@ def _curve_db(num, den=None, rate=CURVE_RATE, floor=-55.0):
 def build(cut, plan, out_dir, chunk=10.0, log=_log, cancel=lambda: False, debug=None):
     """Write the soundtrack stem of `plan` (path or dict) for `cut` into out_dir; returns the manifest."""
     from . import master as M, sfx as SFX, media_clip as MC, voice as V, voice_dsp as D
-    from .render import plan_meta, load_plan, sound_parts, bed_db
-    import inspect
+    from .render import plan_meta, load_plan, sound_parts, bed_db, sfx_options
     T = {}; t0 = time.perf_counter()
     def lap(k):
         nonlocal t0
@@ -260,8 +259,7 @@ def build(cut, plan, out_dir, chunk=10.0, log=_log, cancel=lambda: False, debug=
         lap('music')
         # sound effects (+ the media clips' sound, which the export mixes into the same bus)
         _disk_synth(cut)
-        kw = {'sample_dir': meta.get('sfx_dir')} if 'sample_dir' in inspect.signature(SFX.render_track).parameters else {}
-        if lane('sfx').get('gain_db'): kw['bus_db'] = float(lane('sfx')['gain_db'])
+        kw = sfx_options(meta, cut, lane)
         sfx_wav = SFX.render_track(ev, duration, tmp / 'sfx.wav', **kw) if ev else None
         fx = _load_f32(sfx_wav) if sfx_wav else np.zeros((0, 2), np.float32)
         heard = MC.audible(pl); media = None

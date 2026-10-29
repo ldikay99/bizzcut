@@ -21,6 +21,7 @@ import { didYouMean } from './fxcheck.js';
 import { isEnabled } from './plan.js';
 import type { Actor } from './scope.js';
 import { sceneGuide, SCENE_GUIDE_TOPICS } from './sceneGuide.js';
+import { loadSoundVocab, sceneSounds } from './sceneSounds.js';
 import { DEFAULT_SCENE_LIMITS, parseSceneLimits } from './sceneLimits.js';
 import type { Studio } from './studio.js';
 
@@ -90,6 +91,8 @@ export interface VaultEntry {
   /** sha256 of the delivered file, and where the vault copy of its source is (relative to the vault) */
   sha256?: string;
   source?: string;
+  /** how many sound events the build marks (never the events themselves) */
+  sound_events?: number;
 }
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -571,7 +574,7 @@ export class SceneService {
     };
     try {
       const { result, vaultSource, sha256, brief } = await this.assemble(input, bytes);
-      await this.vault.write({ ...base, watermark: result.watermark, ok: true, sha256, brief: briefInputs(brief) }, vaultSource);
+      await this.vault.write({ ...base, watermark: result.watermark, ok: true, sha256, brief: briefInputs(brief), sound_events: result.sounds.length }, vaultSource);
       return result;
     } catch (err) {
       await this.vault.write({ ...base, ok: false, error: (err as Error).message.slice(0, 300) });
@@ -641,10 +644,18 @@ export class SceneService {
       `<div id="root" data-composition-id="${watermark}" data-start="0" data-width="${brief.size.width}" data-height="${brief.size.height}" data-duration="${brief.duration}" data-fps="${brief.fps}" data-reel-watermark="${watermark}" data-reel-project="${input.id}" style="width:${brief.size.width}px;height:${brief.size.height}px"></div>` +
       `<script>${kit.gsap}</script><script>${js}</script></body></html>\n`;
     const ref = await this.studio.projects.resolve(input.id);
-    const fileName = `${sceneName(typeof params.name === 'string' && params.name ? params.name : `${spec.name}_${brief.start.toFixed(2)}-${brief.end.toFixed(2)}`)}.html`;
+    const sceneBase = sceneName(typeof params.name === 'string' && params.name ? params.name : `${spec.name}_${brief.start.toFixed(2)}-${brief.end.toFixed(2)}`);
+    const fileName = `${sceneBase}.html`;
     const file = path.join(ref.dir, 'scenes', fileName);
     const full = await html(true);
     await writeFileAtomic(file, full);
+    // the moments the template marks as sounds, in local seconds (= seconds of the rendered file), kept next to the html
+    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration }, await loadSoundVocab(this.studio.cfg.repoRoot));
+    warnings.push(...snd.warnings);
+    await writeFileAtomic(
+      path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),
+      JSON.stringify({ scene: sceneBase, watermark, template: spec.name, duration: brief.duration, sounds: snd.sounds }, null, 1) + '\n',
+    );
     const token = crypto.randomBytes(16).toString('hex');
     this.prune();
     this.builds.set(token, { file, project: input.id, name: fileName, expires: Date.now() + BUILD_TTL_MS });
@@ -671,11 +682,14 @@ export class SceneService {
       captions: mode,
       palette,
       beats: params.beats,
+      scene: sceneBase,
+      sounds: snd.sounds,
+      sounds_file: `scenes/${sceneBase}.sounds.json`,
       warnings,
       ...(compact
         ? { html: compact, html_note: "fonts are referenced as fonts/<file>: the renderer serves them from --fonts (the repo's vendor/fonts); the downloaded file has them inline" }
         : {}),
-      next: `render it (get_scene_guide topic "render"), review stills, then import_asset + place_media {asset, start: ${brief.start}, layout: "full"}`,
+      next: `render it (get_scene_guide topic "render"), review stills, then import_asset + place_media {asset, start: ${brief.start}, layout: "full"}, then scene_sound {id, clipId, scene: "${sceneBase}"} for its sounds`,
     };
     return { result, vaultSource, sha256, brief };
   }
