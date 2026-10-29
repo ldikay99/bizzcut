@@ -102,12 +102,18 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 
 ---
 
-## 3. En curso (agentes trabajando)
+## 3. En curso / pausado (2026-10-28 noche)
 
-| Tema | Qué incluye |
+Hecho hoy además de lo de arriba (ya en el editor): varias filas por tipo (V2/V3, A2, Overlay 2...), varios videos por
+proyecto (soltar y usar en 0,35 s; sincronizar por audio en <1 s con <2 ms de error; diseños esquina / dividido /
+lado a lado), editor tipo Premiere (V, C, A, B, N, Y, H, Z; Ctrl+K, Q/W, Shift+Supr; selección múltiple y rectángulo;
+herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 135.
+
+| Tema | Estado |
 |---|---|
-| Editor de verdad | Sin selección de texto ni azul al arrastrar; herramientas V (selección), C (cuchilla), A, B, N...; atajos tipo Premiere (Ctrl+K, Q/W, Shift+Supr, J/K/L, I/O, Ctrl+C/V/X/D, =/-); selección múltiple (Ctrl/Shift+clic, rectángulo) y borrar varios con un Ctrl+Z; herramientas de recorte para la IA (split, borrar rango, ripple, recortar bordes, cerrar huecos, quitar muletillas). |
-| Video de Dayan (IMG_9749) | Versiones B (creador con energía) y C (premium CEO) duplicadas de la A sin tocarla. Prueba: ¿detecta los 3 chasquidos de dedos (sin voz) y aplica un cambio en cada uno? |
+| Encuadre en efectos que empujan / dividen el video (refs push, split-headline, split-screen...) | Pausado. La persona queda fuera de cuadro; se agrega encuadre automático por la cara + `frame_x`, `frame_y`, `frame_zoom`, tamaño del panel, arrastre en el reproductor y aviso si la cara queda cortada. |
+| Música y efectos de sonido en el reproductor | Pausado (sin empezar el código). Hoy el reproductor solo reproduce la voz; música y SFX solo suenan al exportar. |
+| Video de Dayan (IMG_9749) | B y C (agente): rechazadas, "horribles", sin pulir. Prueba de los 3 chasquidos (28,38 / 29,74 / 31,32 s): no la pasó. Versión D (edición propia) en curso con estas correcciones pendientes: gancho "CONSTRUYENDO / SOLUCIONES" detrás de la cabeza y la última línea amarilla al frente abajo; usar el promocional en otras partes, no en los chasquidos; quitar "contenido en volumen"; chasquidos mucho más limpios (estilo reels en tendencia); el cambio de fondo deja recortes en la mano. |
 
 ---
 
