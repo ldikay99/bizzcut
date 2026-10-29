@@ -354,6 +354,7 @@ def build(cut, plan, out_dir, chunk=10.0, log=_log, cancel=lambda: False, debug=
                'has_music': mus is not None, 'has_sfx': bool(sfx_wav), 'has_media': media is not None,
                'events': [[round(float(t), 4), nm, {k: (list(v_) if isinstance(v_, tuple) else v_) for k, v_ in kw_.items()}, round(float(gd), 2)] for t, nm, kw_, gd in ev],
                'glue_err': round(glue_err, 6), 'sfx_bus_db': float(lane('sfx').get('gain_db', 0) or 0),
+               'beds': {k: (None if bed_db(lane(k)) == float('-inf') else bed_db(lane(k))) for k in ('voice', 'music', 'sfx')},   # None = muted
                'timings': T}
         (out / 'manifest.json.part').write_text(json.dumps(man), encoding='utf-8')
         os.replace(out / 'manifest.json.part', out / 'manifest.json')
