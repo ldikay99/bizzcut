@@ -53,3 +53,5 @@ python -m studio voice <in> <out>                    # voice clean-up only
 python -m studio music rank library/music/mixkit
 python -m studio catalog                              # every effect, filter and template with its params
 ```
+
+Retomar el proyecto en otra PC: [docs/HANDOFF.md](docs/HANDOFF.md). Estado y pendientes: [docs/ROADMAP.md](docs/ROADMAP.md).
