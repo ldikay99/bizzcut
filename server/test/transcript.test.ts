@@ -24,9 +24,13 @@ describe('words that arrive after the project opened', () => {
   it('maps words to edit time before the first cut exists, through the timeline its edl will have', () => {
     const tl = edlTimeline({ segments: [{ start: 4, end: 10, suggested: 'remove' }, { start: 0, end: 4 }], fps: 30 });
     expect(tl.duration).toBe(10);
-    expect(tl.segments.map((s) => [s.src_start, s.out_start])).toEqual([[0, 0], [4, 4]]);
-    // the whole video is kept: edit time = source time
-    expect(wordsToEdit([{ w: 'hola', s: 5.2, e: 5.6 }], tl)).toEqual([{ w: 'hola', s: 5.2, e: 5.6 }]);
+    // in EDIT order, like the cut (a piece moved first in the editor plays first)
+    expect(tl.segments.map((s) => [s.src_start, s.out_start])).toEqual([[4, 0], [0, 6]]);
+    expect(wordsToEdit([{ w: 'hola', s: 5.2, e: 5.6 }], tl)).toEqual([{ w: 'hola', s: 1.2, e: 1.6 }]);
+    // a gap before a piece moves it later on whole frames
+    const g = edlTimeline({ segments: [{ start: 0, end: 2 }, { start: 5, end: 6, gap_before: 0.5 }], fps: 30 });
+    expect(g.segments.map((s) => [s.out_start, s.out_end])).toEqual([[0, 2], [2.5, 3.5]]);
+    expect(g.duration).toBe(3.5);
   });
 
   it('compares pieces to the millisecond, suggestions included', () => {

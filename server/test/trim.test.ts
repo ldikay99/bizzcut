@@ -151,7 +151,7 @@ describe('trim tools', () => {
     expect(await clip('c_b')).toMatchObject({ start: 2.8, end: 3.8 });
   });
 
-  it('delete_range lift removes / trims effect clips only and refuses to leave a hole in the footage', async () => {
+  it('delete_range lift removes / trims effect clips of the rows, and on the footage leaves a gap (nothing moves)', async () => {
     const edlBefore = await fs.readFile(path.join(dir, 'edl.json'), 'utf8');
     const r = (await call('delete_range', { id, start: 1.5, end: 4.5, ripple: false, rows: ['text'] })).data;
     expect(r.changed).toEqual({ plan: true, edl: false, words: false });
@@ -159,9 +159,58 @@ describe('trim tools', () => {
     expect(await clip('c_a')).toMatchObject({ start: 1, end: 1.5 });
     expect(await clip('c_b')).toMatchObject({ start: 4.5, end: 5 });
     expect(await fs.readFile(path.join(dir, 'edl.json'), 'utf8')).toBe(edlBefore);
-    const hole = await call('delete_range', { id, start: 1, end: 2, ripple: false, rows: ['footage'] });
-    expect(hole.isError).toBe(true);
-    expect(hole.text).toContain('the footage cannot have a gap');
+    const hole = (await call('delete_range', { id, start: 1, end: 2, ripple: false, rows: ['footage'] })).data;
+    expect(hole.changed.edl).toBe(true);
+    // the piece is split around the hole: 0-1 s, a 1 s gap, then 2-3.2 s of the source at 2 s - and every later piece stays put
+    expect((await read('edl.json')).segments.slice(0, 3)).toEqual([{ start: 0, end: 1 }, { start: 2, end: 3.2, gap_before: 1 }, { start: 3.6, end: 7.2 }]);
+    expect(hole.pieces.map((p: { start: number }) => p.start)).toEqual([0, 2, 3.2, 6.8, 9.5]);
+    expect(hole.duration).toEqual({ before: 12, after: 12 });
+    expect(await clip('c_l')).toMatchObject({ start: 10, end: 11 });
+  });
+
+  it('lift_pieces leaves a gap, close_gaps on the footage closes it (ripple), list_pieces shows both ranges', async () => {
+    const r = (await call('lift_pieces', { id, pieces: [1] })).data;
+    expect(r.summary).toContain('gap left');
+    expect((await read('edl.json')).segments[1]).toEqual({ start: 7.5, end: 10.2, gap_before: 3.6 });
+    expect(await clip('c_l')).toMatchObject({ start: 10, end: 11 });
+    expect(await clip('c_b')).toMatchObject({ start: 4, end: 5 });
+    const list = (await call('list_pieces', { id, words: false })).data;
+    expect(list.pieces[1]).toMatchObject({ start: 6.8, end: 9.5, in: 7.5, out: 10.2, gap_before: 3.6 });
+    expect(list.gaps).toEqual([{ before_piece: 1, start: 3.2, end: 6.8 }]);
+    const c = (await call('close_gaps', { id, rows: ['footage'] })).data;
+    expect(c.changed.edl).toBe(true);
+    expect((await read('edl.json')).segments[1]).toEqual({ start: 7.5, end: 10.2 });
+    expect(await clip('c_l')).toMatchObject({ start: 6.4, end: 7.4 });
+    expect((await call('close_gaps', { id, rows: ['footage'] })).text).toContain('the footage has no gaps');
+  });
+
+  it('trim_piece ripple: false leaves a gap and only grows into one', async () => {
+    await call('trim_piece', { id, piece: 1, edge: 'start', delta: 0.5, ripple: false });
+    expect((await read('edl.json')).segments[1]).toEqual({ start: 4.1, end: 7.2, gap_before: 0.5 });
+    expect(await clip('c_l')).toMatchObject({ start: 10, end: 11 });
+    const grow = await call('trim_piece', { id, piece: 1, edge: 'start', delta: -0.6, ripple: false });
+    expect(grow.isError).toBe(true);
+    expect(grow.text).toContain('at most 0.5 s without moving anything');
+    await call('trim_piece', { id, piece: 1, edge: 'end', delta: -1, ripple: false });
+    expect((await read('edl.json')).segments[2]).toEqual({ start: 7.5, end: 10.2, gap_before: 1 });
+  });
+
+  it('set_piece: show seconds 12.0-12.5 of the file at 11.6 s, nothing else moves; ranges are explained', async () => {
+    // the last piece (source 10.4-12.9 at 9.5-12.0) shows 12.0-12.5 from 11.6 on
+    const r = (await call('set_piece', { id, piece: 3, in: 12, out: 12.5, start: 11.6 })).data;
+    expect(r.timeline).toEqual({ start: 11.6, end: 12.1 });
+    expect(r.source).toEqual({ in: 12, out: 12.5 });
+    expect((await read('edl.json')).segments[3]).toEqual({ start: 12, end: 12.5, gap_before: 2.1 });
+    await call('undo', { id });
+    const past = await call('set_piece', { id, piece: 3, out: 14 });
+    expect(past.text).toContain('past the end of the file (the file is 12.9 s long');
+    const reuse = await call('set_piece', { id, piece: 1, in: 2 });
+    expect(reuse.text).toContain('overlaps piece 0');
+    const room = await call('set_piece', { id, piece: 1, start: 4 });
+    expect(room.text).toContain('over piece 2');
+    const pushed = (await call('set_piece', { id, piece: 1, start: 4, ripple: true })).data;
+    expect(pushed.pieces[2].start).toBeCloseTo(7.6, 4);
+    expect(await clip('c_l')).toMatchObject({ start: 10.8, end: 11.8 });
   });
 
   it('trim_piece moves an edge by delta or to a time (ripple) and explains its limits', async () => {
@@ -193,13 +242,13 @@ describe('trim tools', () => {
     expect(await clip('c_l')).toMatchObject({ start: 0.5, end: 1.5 });
   });
 
-  it('close_gaps pulls the clips of a row together and refuses transitions and the footage', async () => {
+  it('close_gaps pulls the clips of a row together and refuses transitions', async () => {
     const r = (await call('close_gaps', { id, rows: ['text'], gap: 0.5 })).data;
     expect(r.changed).toEqual({ plan: true, edl: false, words: false });
     expect(await clip('c_a')).toMatchObject({ start: 1, end: 2 });
     expect(await clip('c_b')).toMatchObject({ start: 2.5, end: 3.5 });
     expect((await call('close_gaps', { id, rows: ['transitions'] })).text).toContain('transitions sit on the cuts');
-    expect((await call('close_gaps', { id, rows: ['footage'] })).text).toContain('the footage never has gaps');
+    expect((await call('close_gaps', { id, rows: ['footage'] })).text).toContain('the footage has no gaps');
     expect((await call('close_gaps', { id, rows: ['nope'] })).text).toContain('unknown row "nope"');
   });
 

@@ -3,7 +3,8 @@
 // edl.json pieces are SOURCE seconds; plan clips and words are EDIT seconds. Every footage edit maps old edit time to
 // new edit time through the pieces - the same frame-exact layout and ripple as the web editor (web/src/model/edl.ts):
 // a moment keeps its place in the source and follows its piece - and saves plan + edl + words as ONE revision (one
-// undo step). The source video is never written: only the project's edl.json, plan.json and words_out.json, then the
+// undo step). Like an NLE, a lift or a plain trim (ripple: false) leaves a gap in the footage (`gap_before` of the
+// next piece: black picture, silence) and nothing else moves; the ripple ops close up. The source video is never written: only the project's edl.json, plan.json and words_out.json, then the
 // usual re-cut job.
 import { HttpError } from '../types.js';
 import type { Clip, Edl, EffectSpec, JobInfo, Plan, Segment, Word } from '../types.js';
@@ -29,6 +30,8 @@ const on = (v: unknown) => v === true || v === 1 || ['1', 'true', 'yes'].include
 
 export interface Piece {
   index: number;
+  /** empty edit time (s, whole frames) before the piece */
+  gapBefore: number;
   srcStart: number;
   srcEnd: number;
   outStart: number;
@@ -54,8 +57,11 @@ export function layoutEdl(edl: Edl, fps = edl.fps ?? DEFAULT_FPS): Piece[] {
   return edl.segments.map((s, index) => {
     const k = Math.round(s.start * fps);
     const n = Math.max(1, Math.round(s.end * fps) - k);
+    const g = gapFrames(s, fps);
+    t += g;
     const p: Piece = {
       index,
+      gapBefore: r4(g / fps),
       srcStart: r4(k / fps),
       srcEnd: r4((k + n) / fps),
       outStart: r4(t / fps),
@@ -73,25 +79,57 @@ export function edlDuration(edl: Edl, fps?: number): number {
   return p.length ? p[p.length - 1]!.outEnd : 0;
 }
 
+/** whole frames of empty edit time before a segment */
+export function gapFrames(s: Segment | undefined, fps: number): number {
+  const g = Number(s?.gap_before ?? 0);
+  return Number.isFinite(g) && g > 0 ? Math.round(g * fps) : 0;
+}
+
+/** whole frames a segment lasts in the edit */
+const pieceFrames = (s: Segment, fps: number) => Math.max(1, Math.round(s.end * fps) - Math.round(s.start * fps));
+
 const seg = (s: Segment, patch: Partial<Segment>): Segment => {
   const out: Segment = { ...s, ...patch };
   out.start = r3(out.start);
   out.end = r3(out.end);
-  for (const k of ['audio_offset', 'gain_db'] as const) if (!out[k]) delete out[k];
+  for (const k of ['audio_offset', 'gain_db', 'gap_before'] as const) if (!out[k]) delete out[k];
+  if (out.gap_before !== undefined) out.gap_before = r3(Number(out.gap_before));
   if (!out.mute_audio) delete out.mute_audio;
   return out;
 };
 
+const withGap = (s: Segment, frames: number, fps: number): Segment => seg(s, { gap_before: frames > 0 ? frames / fps : 0 });
+
 const identity = (edl: Edl) => edl.segments.map((_, i) => i);
 
-/** Drag an edge of piece i by `delta` seconds of edit time (= source time inside the piece). */
-export function trimPiece(edl: Edl, i: number, edge: 'start' | 'end', delta: number, sourceDuration: number, fps = edl.fps ?? DEFAULT_FPS): EdlChange {
+/**
+ * Drag an edge of piece i by `delta` seconds of edit time (= source time inside the piece). `ripple` (default): the
+ * pieces after follow the edge. `ripple: false`: the trimmed frames become a gap and nothing else moves (an edge only
+ * extends into a gap next to it, or the last piece's end into the rest of the source).
+ */
+export function trimPiece(edl: Edl, i: number, edge: 'start' | 'end', delta: number, sourceDuration: number, fps = edl.fps ?? DEFAULT_FPS, opts: { ripple?: boolean } = {}): EdlChange {
   const s = edl.segments[i];
   if (!s) return { edl, lineage: identity(edl) };
   const min = 1 / fps;
   const segments = edl.segments.slice();
-  if (edge === 'start') segments[i] = seg(s, { start: clamp(s.start + delta, 0, s.end - min) });
-  else segments[i] = seg(s, { end: clamp(s.end + delta, s.start + min, Math.max(s.end, sourceDuration)) });
+  const srcEnd = Math.max(s.end, sourceDuration);
+  if (opts.ripple ?? true) {
+    if (edge === 'start') segments[i] = seg(s, { start: clamp(s.start + delta, 0, s.end - min) });
+    else segments[i] = seg(s, { end: clamp(s.end + delta, s.start + min, srcEnd) });
+    return { edl: { ...edl, segments }, lineage: identity(edl) };
+  }
+  const n0 = pieceFrames(s, fps);
+  if (edge === 'start') {
+    const gap = gapFrames(s, fps);
+    const next = seg(s, { start: clamp(s.start + delta, Math.max(0, s.start - gap / fps), s.end - min) });
+    segments[i] = withGap(next, Math.max(0, gap + n0 - pieceFrames(next, fps)), fps);
+  } else {
+    const after = edl.segments[i + 1];
+    const room = after ? gapFrames(after, fps) / fps : Infinity;
+    const next = seg(s, { end: clamp(s.end + delta, s.start + min, Math.max(s.end, Math.min(srcEnd, s.end + room))) });
+    segments[i] = next;
+    if (after) segments[i + 1] = withGap(after, Math.max(0, gapFrames(after, fps) + n0 - pieceFrames(next, fps)), fps);
+  }
   return { edl: { ...edl, segments }, lineage: identity(edl) };
 }
 
@@ -102,28 +140,63 @@ export function splitPiece(edl: Edl, i: number, t: number, fps = edl.fps ?? DEFA
   if (!p || !s) return { edl, lineage: identity(edl) };
   const at = r3(Math.round((p.srcStart + (t - p.outStart)) * fps) / fps);
   if (at <= p.srcStart + 1e-6 || at >= p.srcEnd - 1e-6) return { edl, lineage: identity(edl) };
-  const segments = [...edl.segments.slice(0, i), seg(s, { end: at }), seg(s, { start: at }), ...edl.segments.slice(i + 1)];
+  const segments = [...edl.segments.slice(0, i), seg(s, { end: at }), seg(s, { start: at, gap_before: 0 }), ...edl.segments.slice(i + 1)];
   const lineage = [...identity(edl).slice(0, i), i, i, ...identity(edl).slice(i + 1)];
   return { edl: { ...edl, segments }, lineage };
 }
 
-export function deletePieces(edl: Edl, idx: number[]): EdlChange {
+/**
+ * Remove pieces. Ripple (default): the pieces after close up by the removed footage (a gap before a removed piece
+ * stays). Lift (`ripple: false`): a gap of the same length stays and nothing else moves (none at the very end).
+ */
+export function deletePieces(edl: Edl, idx: number[], opts: { ripple?: boolean; fps?: number } = {}): EdlChange {
+  const fps = opts.fps ?? edl.fps ?? DEFAULT_FPS;
+  const lift = opts.ripple === false;
   const del = new Set(idx);
-  const keep = edl.segments.map((s, i) => ({ s, i })).filter((x) => !del.has(x.i));
-  if (!keep.length || keep.length === edl.segments.length) return { edl, lineage: identity(edl) };
-  return { edl: { ...edl, segments: keep.map((x) => x.s) }, lineage: keep.map((x) => x.i) };
+  if (!edl.segments.some((_, i) => !del.has(i)) || !edl.segments.some((_, i) => del.has(i))) return { edl, lineage: identity(edl) };
+  const segments: Segment[] = [];
+  const lineage: number[] = [];
+  let carry = 0;
+  edl.segments.forEach((s, i) => {
+    if (del.has(i)) {
+      carry += gapFrames(s, fps) + (lift ? pieceFrames(s, fps) : 0);
+      return;
+    }
+    segments.push(carry ? withGap(s, gapFrames(s, fps) + carry, fps) : s);
+    lineage.push(i);
+    carry = 0;
+  });
+  return { edl: { ...edl, segments }, lineage };
 }
 
-/** Move piece `from` so it ends up at position `to` (0-based, in the new order). */
-export function movePiece(edl: Edl, from: number, to: number): EdlChange {
+/** Delete the gaps before pieces `idx` (or every gap): the pieces after move left (ripple). */
+export function closePieceGaps(edl: Edl, idx: number[] | 'all'): EdlChange {
+  const want = idx === 'all' ? null : new Set(idx);
+  let changed = false;
+  const segments = edl.segments.map((s, i) => {
+    if ((want && !want.has(i)) || !s.gap_before) return s;
+    changed = true;
+    return seg(s, { gap_before: 0 });
+  });
+  return changed ? { edl: { ...edl, segments }, lineage: identity(edl) } : { edl, lineage: identity(edl) };
+}
+
+/** Move piece `from` to position `to`: a gap before it stays where it was (on the piece that followed it). */
+export function movePiece(edl: Edl, from: number, to: number, fps = edl.fps ?? DEFAULT_FPS): EdlChange {
   const n = edl.segments.length;
   if (from < 0 || from >= n) return { edl, lineage: identity(edl) };
   const t = clamp(to, 0, n - 1);
   if (t === from) return { edl, lineage: identity(edl) };
+  const src = edl.segments.slice();
+  const g = gapFrames(src[from], fps);
+  if (g) {
+    src[from] = seg(src[from]!, { gap_before: 0 });
+    if (src[from + 1]) src[from + 1] = withGap(src[from + 1]!, gapFrames(src[from + 1], fps) + g, fps);
+  }
   const order = identity(edl);
   order.splice(from, 1);
   order.splice(t, 0, from);
-  return { edl: { ...edl, segments: order.map((i) => edl.segments[i]!) }, lineage: order };
+  return { edl: { ...edl, segments: order.map((i) => src[i]!) }, lineage: order };
 }
 
 /** Sorted, merged copy of edit-time ranges. */
@@ -141,12 +214,13 @@ export function mergeRanges(ranges: Range[]): Range[] {
  * Remove edit-time ranges from the footage: the pieces they cross are cut at the range edges (on whole frames of the
  * source) and the parts inside are dropped. The parts of one piece keep its lineage, so the ripple finds every moment.
  */
-export function removeRanges(edl: Edl, ranges: Range[], fps = edl.fps ?? DEFAULT_FPS): EdlChange {
+export function removeRanges(edl: Edl, ranges: Range[], fps = edl.fps ?? DEFAULT_FPS, opts: { ripple?: boolean } = {}): EdlChange {
   const cuts = mergeRanges(ranges);
   const snap = (x: number) => r3(Math.round(x * fps) / fps);
   const segments: Segment[] = [];
   const lineage: number[] = [];
-  layoutEdl(edl, fps).forEach((p, i) => {
+  const pieces = layoutEdl(edl, fps);
+  pieces.forEach((p, i) => {
     const s = edl.segments[i]!;
     let parts: [number, number][] = [[p.outStart, p.outEnd]];
     for (const r of cuts) {
@@ -167,11 +241,21 @@ export function removeRanges(edl: Edl, ranges: Range[], fps = edl.fps ?? DEFAULT
       const start = a <= p.outStart + EPS ? s.start : snap(p.srcStart + (a - p.outStart));
       const end = b >= p.outEnd - EPS ? s.end : snap(p.srcStart + (b - p.outStart));
       if (end - start < 1 / fps - 1e-4) continue;
-      segments.push(seg(s, { start, end }));
+      segments.push(seg(s, { start, end, ...(start !== s.start ? { gap_before: 0 } : {}) }));
       lineage.push(i);
     }
   });
-  return { edl: { ...edl, segments }, lineage };
+  if (opts.ripple !== false) return { edl: { ...edl, segments }, lineage };
+  // lift: every kept piece stays where it was in the edit - the removed stretches become gaps
+  const lifted: Segment[] = [];
+  let t = 0;
+  segments.forEach((s, k) => {
+    const old = pieces[lineage[k]!]!;
+    const at = Math.round((old.outStart + (Math.round(s.start * fps) - Math.round(old.srcStart * fps)) / fps) * fps);
+    lifted.push(withGap(s, Math.max(0, at - t), fps));
+    t = Math.max(t, at) + pieceFrames(s, fps);
+  });
+  return { edl: { ...edl, segments: lifted }, lineage };
 }
 
 /** The edit-time map of a change: old edit time -> new edit time (removed: that moment was cut away). */
@@ -186,10 +270,20 @@ export function timeMap(oldEdl: Edl, change: EdlChange, fps = oldEdl.fps ?? DEFA
     return newEnd;
   };
   /** `atEnd`: t is the END of an interval (belongs to the piece on its left at a boundary) */
-  return (t: number, atEnd = false): { t: number; removed: boolean } => {
+  const map = (t: number, atEnd = false): { t: number; removed: boolean } => {
     if (!oldP.length) return { t, removed: false };
     const tt = clamp(t, 0, oldEnd);
     let k = oldP.findIndex((p) => (atEnd ? p.outStart < tt && tt <= p.outEnd : p.outStart <= tt && tt < p.outEnd));
+    if (k < 0 && tt < oldEnd - 1e-9) {
+      // inside a gap: the empty time keeps its distance to the piece after it (never before the piece in front of it)
+      const j = oldP.findIndex((p) => (atEnd ? p.outStart >= tt - 1e-9 : p.outStart > tt + 1e-9));
+      if (j >= 0 && !(atEnd && tt <= 1e-9)) {
+        const next = map(oldP[j]!.outStart);
+        const floor = j > 0 ? map(oldP[j - 1]!.outEnd, true).t : 0;
+        const at = next.t - (oldP[j]!.outStart - tt);
+        return { t: r4(Math.max(floor, at)), removed: at < floor - 1e-6 };
+      }
+    }
     if (k < 0) k = atEnd ? 0 : oldP.length - 1;
     const p = oldP[k]!;
     const s = p.srcStart + (tt - p.outStart);
@@ -208,6 +302,7 @@ export function timeMap(oldEdl: Edl, change: EdlChange, fps = oldEdl.fps ?? DEFA
     }
     return { t: anchorFor(k), removed: true };
   };
+  return map;
 }
 
 export interface RippleResult {
@@ -307,7 +402,7 @@ export function rebaseKeys(c: Clip, delta: number): Clip {
 // the trim commands
 // ---------------------------------------------------------------------------------------------------------------
 
-export const TRIM_OPS = ['split_at', 'delete_range', 'ripple_delete_pieces', 'trim_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'] as const;
+export const TRIM_OPS = ['split_at', 'delete_range', 'ripple_delete_pieces', 'lift_pieces', 'trim_piece', 'set_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'] as const;
 export type TrimOpName = (typeof TRIM_OPS)[number];
 
 export interface TrimRequest {
@@ -320,10 +415,13 @@ export interface TrimRequest {
   start?: number;
   end?: number;
   ripple?: boolean;
-  /** ripple_delete_pieces */
+  /** ripple_delete_pieces / lift_pieces; close_gaps: the pieces whose gap (before them) to close */
   pieces?: number[];
-  /** trim_piece */
+  /** trim_piece / set_piece */
   piece?: number;
+  /** set_piece: the part of the source file the piece shows (source seconds) */
+  in?: number;
+  out?: number;
   edge?: 'start' | 'end';
   delta?: number;
   to?: number;
@@ -447,6 +545,12 @@ function unchanged(doc: CutDoc, notes: string[], summary = 'no change'): Outcome
   return { plan: doc.plan, edl: doc.edl, words: doc.words, summary, removed: [], orphaned: [], notes };
 }
 
+/** A footage change that moved nothing in the edit (a lift, a plain trim): the clips stay, the words of removed footage go. */
+function lifted(doc: CutDoc, change: EdlChange, ctx: Ctx) {
+  const r = rippleThrough(doc.plan, doc.words, doc.edl, change, { specs: ctx.specs, locked: ctx.locked, fps: ctx.fps });
+  return { plan: doc.plan, words: r.words, orphaned: [] as string[] };
+}
+
 /** Ripple a footage change through the clips and words. */
 function rippled(doc: CutDoc, change: EdlChange, ctx: Ctx, removeOrphans: boolean) {
   const r = rippleThrough(doc.plan, doc.words, doc.edl, change, { specs: ctx.specs, locked: ctx.locked, fps: ctx.fps });
@@ -538,10 +642,20 @@ function deleteRange(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
     if (!o.removedSeconds) throw bad(`nothing to remove: ${fmt(r)} is shorter than one frame (1/${ctx.fps} s)`);
     return o;
   }
-  // lift: only effect clips leave the range; the footage stays (it cannot have a hole)
+  // lift: what is in the range on those rows goes and a gap stays (footage: black and silence); nothing else moves
   const sel = rowSelection(req.rows ?? 'all', doc.plan);
-  if (sel.footage && sel.rows !== 'all') {
-    throw bad('the footage cannot have a gap: a lift (ripple: false) only removes effect clips in the range. To remove the footage there, use ripple: true (everything after moves left).');
+  let edl = doc.edl;
+  let words = doc.words;
+  let footageGone = 0;
+  if (sel.footage) {
+    const change = removeRanges(doc.edl, [r], ctx.fps, { ripple: false });
+    if (!change.edl.segments.length) throw bad(`keep at least one piece: this would lift the whole video (${ctx.duration} s)`);
+    const before = ctx.pieces.reduce((a, p) => a + p.outEnd - p.outStart, 0);
+    footageGone = r3(before - layoutEdl(change.edl, ctx.fps).reduce((a, p) => a + p.outEnd - p.outStart, 0));
+    if (footageGone >= 1 / ctx.fps / 2) {
+      edl = change.edl;
+      words = lifted(doc, change, ctx).words;
+    }
   }
   const min = 1 / ctx.fps;
   const taken = new Set(doc.plan.effects.map((c) => c.id));
@@ -568,17 +682,18 @@ function deleteRange(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
     if (!left && !right) removed.push(c.id);
     else trimmed.push(c.id);
   }
-  const notes = sel.rows === 'all' ? ['the footage stays: a lift never leaves a gap in the video (ripple: true removes it)'] : [];
-  if (!removed.length && !trimmed.length) return unchanged(doc, [...notes, `no unlocked effect clip on those rows overlaps ${fmt(r)}`]);
+  const notes = footageGone ? [`the footage there is a gap now (${footageGone.toFixed(2)} s of black and silence; close_gaps with rows ["footage"] closes it)`] : [];
+  if (!removed.length && !trimmed.length && !footageGone) return unchanged(doc, [...notes, `nothing on those rows overlaps ${fmt(r)}`]);
+  const what = [footageGone ? `${footageGone.toFixed(2)} s of footage` : '', removed.length || trimmed.length ? `clips (${removed.length} removed, ${trimmed.length} trimmed)` : ''].filter(Boolean).join(' and ');
   return {
     plan: { ...doc.plan, effects },
-    edl: doc.edl,
-    words: doc.words,
-    summary: `Lifted clips from ${fmt(r)} (${removed.length} removed, ${trimmed.length} trimmed)`,
+    edl,
+    words,
+    summary: `Lifted ${what} from ${fmt(r)} (gap left)`,
     removed: [],
     orphaned: [],
     notes,
-    extra: { lifted: { removed, trimmed, new_clips: created } },
+    extra: { lifted: { removed, trimmed, new_clips: created, footage_seconds: footageGone } },
   };
 }
 
@@ -586,11 +701,88 @@ function rippleDeletePieces(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
   if (!Array.isArray(req.pieces) || !req.pieces.length) throw bad('pieces must be a non-empty list of piece indexes (list_pieces shows them)');
   const idx = [...new Set(req.pieces.map((v, k) => pieceIndex(v, `pieces[${k}]`, ctx)))].sort((a, b) => a - b);
   if (idx.length >= ctx.pieces.length) throw bad(`keep at least one piece: these are all ${ctx.pieces.length} pieces of the video`);
-  const change = deletePieces(doc.edl, idx);
+  const change = deletePieces(doc.edl, idx, { fps: ctx.fps });
   const r = rippled(doc, change, ctx, !!req.remove_orphans);
   const removed = idx.map((i) => ({ start: ctx.pieces[i]!.outStart, end: ctx.pieces[i]!.outEnd }));
   const what = idx.length > 1 ? `Deleted ${idx.length} video pieces (${idx.map((i) => i + 1).join(', ')})` : `Deleted Video piece ${idx[0]! + 1}`;
   return { plan: r.plan, edl: change.edl, words: r.words, summary: `${what} (ripple)`, removed: mergeRanges(removed), orphaned: r.orphaned, notes: [] };
+}
+
+/** Lift pieces: they go and a gap of their length stays (black, silence); nothing else moves. */
+function liftPiecesOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
+  if (!Array.isArray(req.pieces) || !req.pieces.length) throw bad('pieces must be a non-empty list of piece indexes (list_pieces shows them)');
+  const idx = [...new Set(req.pieces.map((v, k) => pieceIndex(v, `pieces[${k}]`, ctx)))].sort((a, b) => a - b);
+  if (idx.length >= ctx.pieces.length) throw bad(`keep at least one piece: these are all ${ctx.pieces.length} pieces of the video`);
+  const change = deletePieces(doc.edl, idx, { ripple: false, fps: ctx.fps });
+  const r = lifted(doc, change, ctx);
+  const what = idx.length > 1 ? `Lifted ${idx.length} video pieces (${idx.map((i) => i + 1).join(', ')})` : `Lifted Video piece ${idx[0]! + 1}`;
+  const last = idx.includes(ctx.pieces.length - 1);
+  return {
+    plan: r.plan,
+    edl: change.edl,
+    words: r.words,
+    summary: `${what} (gap left)`,
+    removed: [],
+    orphaned: [],
+    notes: [last ? 'the last piece left no gap at the end: the edit just ends earlier' : 'a gap (black, silence) stays where they were; close_gaps with rows ["footage"] closes it'],
+  };
+}
+
+/**
+ * Place a piece explicitly: `in` / `out` = the part of the source file it shows (source seconds), `start` = where it
+ * starts on the timeline (edit seconds). Without ripple nothing else moves: the piece must fit between its neighbours
+ * (the gaps around it). With `ripple: true` the pieces after it move with its end.
+ */
+function setPieceOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
+  const i = pieceIndex(req.piece, 'piece', ctx);
+  const has = (v: unknown) => v !== undefined && v !== null && v !== '';
+  if (!has(req.in) && !has(req.out) && !has(req.start)) throw bad('give in and/or out (source seconds the piece shows) and/or start (edit seconds where it starts on the timeline)');
+  const fps = ctx.fps;
+  const min = 1 / fps;
+  const snap = (x: number) => r3(Math.round(x * fps) / fps);
+  const p = ctx.pieces[i]!;
+  const s = doc.edl.segments[i]!;
+  const src = ctx.sourceDuration < 1e9 ? ctx.sourceDuration : Infinity;
+  const inn = has(req.in) ? snap(num(req.in, 'in')) : s.start;
+  const out = has(req.out) ? snap(num(req.out, 'out')) : s.end;
+  const srcText = Number.isFinite(src) ? `the file is ${r3(src)} s long` : 'source seconds from 0';
+  if (inn < 0) throw bad(`in = ${inn} s: the file starts at 0 (${srcText})`);
+  if (out > src + 1e-3) throw bad(`out = ${out} s is past the end of the file (${srcText}; in and out are source seconds)`);
+  if (out < inn + min - 1e-6) throw bad(`in (${inn} s) must be before out (${out} s), at least one frame (1/${fps} s) apart`);
+  for (const [j, o] of doc.edl.segments.entries()) {
+    if (j !== i && o.start < out - 0.0025 && o.end > inn + 0.0025) throw bad(`source ${inn}-${out} s overlaps piece ${j} (source ${o.start}-${o.end} s): one moment of the file can only be used once; trim piece ${j} first`);
+  }
+  const prevEnd = i > 0 ? ctx.pieces[i - 1]!.outEnd : 0;
+  const next = ctx.pieces[i + 1];
+  const start = has(req.start) ? r4(Math.round(num(req.start, 'start') * fps) / fps) : p.outStart;
+  const len = r4((Math.round(out * fps) - Math.round(inn * fps)) / fps);
+  if (start < prevEnd - 1e-6) throw bad(`start = ${start} s: piece ${i} cannot start before the end of piece ${i - 1} (${prevEnd} s); move_piece reorders pieces`);
+  const ripple = !!req.ripple;
+  if (!ripple && next && start + len > next.outStart + 1e-6) {
+    throw bad(`piece ${i} would run to ${r4(start + len)} s, over piece ${i + 1} (which starts at ${next.outStart} s): it fits ${r4(next.outStart - start)} s from ${start} s; shorten in/out, start it earlier (not before ${prevEnd} s), or pass ripple: true to push the pieces after it`);
+  }
+  if (Math.abs(start - p.outStart) > 1e-3 && !ripple && start > p.outStart && !next && false) throw bad('unreachable');
+  const segments = doc.edl.segments.slice();
+  const gap = Math.max(0, Math.round((start - prevEnd) * fps));
+  segments[i] = withGap(seg(s, { start: inn, end: out }), gap, fps);
+  if (next && !ripple) {
+    const nextGap = Math.max(0, Math.round((next.outStart - start - len) * fps));
+    segments[i + 1] = withGap(doc.edl.segments[i + 1]!, nextGap, fps);
+  }
+  const change: EdlChange = { edl: { ...doc.edl, segments }, lineage: identity(doc.edl) };
+  if (JSON.stringify(change.edl.segments) === JSON.stringify(doc.edl.segments)) return unchanged(doc, [`piece ${i} already shows source ${inn}-${out} s from ${start} s`]);
+  const r = ripple ? rippled(doc, change, ctx, !!req.remove_orphans) : lifted(doc, change, ctx);
+  const q = layoutEdl(change.edl, fps)[i]!;
+  return {
+    plan: r.plan,
+    edl: change.edl,
+    words: r.words,
+    summary: `Video piece ${i + 1}: source ${q.srcStart.toFixed(2)}-${q.srcEnd.toFixed(2)} s at ${q.outStart.toFixed(2)}-${q.outEnd.toFixed(2)} s on the timeline${ripple ? ' (ripple)' : ''}`,
+    removed: [],
+    orphaned: r.orphaned,
+    notes: ripple ? [] : ['nothing else moved: the space around the piece is gap (black, silence)'],
+    extra: { piece: i, timeline: { start: q.outStart, end: q.outEnd }, source: { in: q.srcStart, out: q.srcEnd } },
+  };
 }
 
 function trimPieceOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
@@ -626,17 +818,29 @@ function trimPieceOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
   }
   const moved = req.edge === 'start' ? next.start - s.start : next.end - s.end;
   if (Math.abs(moved) < min / 2) throw bad(`nothing to trim: ${r3(delta)} s is less than one frame (1/${fps} s)`);
-  const segments = doc.edl.segments.slice();
-  segments[i] = next;
-  const change: EdlChange = { edl: { ...doc.edl, segments }, lineage: identity(doc.edl) };
-  const r = rippled(doc, change, ctx, !!req.remove_orphans);
+  const ripple = req.ripple !== false;
+  let change: EdlChange;
+  if (ripple) {
+    const segments = doc.edl.segments.slice();
+    segments[i] = next;
+    change = { edl: { ...doc.edl, segments }, lineage: identity(doc.edl) };
+  } else {
+    // a plain trim: the frames trimmed off become a gap, nothing else moves; an edge only grows into a gap
+    const room = req.edge === 'start' ? p.gapBefore : i + 1 < ctx.pieces.length ? ctx.pieces[i + 1]!.gapBefore : Infinity;
+    const grow = req.edge === 'start' ? -moved : moved;
+    if (grow > room + 1e-3) {
+      throw bad(`piece ${i} can grow its ${req.edge} by at most ${r3(room)} s without moving anything (the gap ${req.edge === 'start' ? 'before' : 'after'} it); pass ripple: true to push the pieces after it`);
+    }
+    change = trimPiece(doc.edl, i, req.edge, moved, ctx.sourceDuration, fps, { ripple: false });
+  }
+  const r = ripple ? rippled(doc, change, ctx, !!req.remove_orphans) : lifted(doc, change, ctx);
   const shorter = req.edge === 'start' ? moved > 0 : moved < 0;
   const removed = shorter ? [req.edge === 'start' ? { start: p.outStart, end: r4(p.outStart + moved) } : { start: r4(p.outEnd + moved), end: p.outEnd }] : [];
   return {
     plan: r.plan,
     edl: change.edl,
     words: r.words,
-    summary: `Trimmed Video piece ${i + 1} ${req.edge} by ${moved >= 0 ? '+' : ''}${moved.toFixed(2)} s (ripple)`,
+    summary: `Trimmed Video piece ${i + 1} ${req.edge} by ${moved >= 0 ? '+' : ''}${moved.toFixed(2)} s ${ripple ? '(ripple)' : '(gap left, nothing moved)'}`,
     removed,
     orphaned: r.orphaned,
     notes: shorter ? [] : [`brought back ${r3(Math.abs(moved))} s of source footage`],
@@ -648,7 +852,7 @@ function movePieceOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
   const from = pieceIndex(req.from, 'from', ctx);
   const to = pieceIndex(req.to, 'to', ctx);
   if (from === to) throw bad(`piece ${from} is already at position ${to}`);
-  const change = movePiece(doc.edl, from, to);
+  const change = movePiece(doc.edl, from, to, ctx.fps);
   const r = rippled(doc, change, ctx, false);
   return { plan: r.plan, edl: change.edl, words: r.words, summary: `Moved Video piece ${from + 1} to position ${to + 1}`, removed: [], orphaned: r.orphaned, notes: [] };
 }
@@ -658,10 +862,27 @@ function movePieceOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
  * ends (+ gap), its time params with it. The first clip of a row stays; the footage never has gaps. Transitions (on
  * cuts) and captions (on the words) only move when named; locked rows never.
  */
-function closeGaps(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
-  if (req.rows === undefined) throw bad('rows is required: the row ids whose gaps to close (list_rows), or "all" (every unlocked row except transitions and captions)');
-  const sel = rowSelection(req.rows, doc.plan);
-  if (sel.footage && sel.rows !== 'all') throw bad('the footage never has gaps (its pieces always play back to back); to remove footage use delete_range or ripple_delete_pieces');
+function closeGaps(req: TrimRequest, doc0: CutDoc, ctx: Ctx): Outcome {
+  if (req.rows === undefined) throw bad('rows is required: the row ids whose gaps to close (list_rows), "footage" (the gaps between the video pieces: a ripple), or "all" (the footage and every unlocked row except transitions and captions)');
+  const sel = rowSelection(req.rows, doc0.plan);
+  let doc = doc0;
+  let footageNote = '';
+  let footageOrphans: string[] = [];
+  if (sel.footage) {
+    const idx = req.pieces === undefined ? 'all' : (req.pieces as unknown[]).map((v, k) => pieceIndex(v, `pieces[${k}]`, ctx));
+    const change = closePieceGaps(doc.edl, idx);
+    if (change.edl !== doc.edl) {
+      const secs = r3(ctx.pieces.filter((p) => idx === 'all' || idx.includes(p.index)).reduce((a, p) => a + p.gapBefore, 0));
+      const r = rippled(doc, change, ctx, !!req.remove_orphans);
+      doc = { ...doc, plan: r.plan, edl: change.edl, words: r.words };
+      footageOrphans = r.orphaned;
+      footageNote = `closed the gaps of the footage (${secs.toFixed(2)} s; the pieces and clips after them moved left)`;
+    }
+    if (sel.rows !== 'all' && !(sel.rows as Set<string>).size) {
+      if (!footageNote) return unchanged(doc0, ['the footage has no gaps']);
+      return { plan: doc.plan, edl: doc.edl, words: doc.words, summary: `Closed the gaps of the footage`, removed: [], orphaned: footageOrphans, notes: [footageNote] };
+    }
+  }
   const gap = req.gap === undefined ? 0 : num(req.gap, 'gap');
   if (gap < 0 || gap > 30) throw bad('gap must be 0..30 seconds');
   const kind = (id: string) => kindOf(id) ?? id;
@@ -687,16 +908,19 @@ function closeGaps(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
       } else cursor = Math.max(cursor, c.end);
     }
   }
-  if (!moved.size) return unchanged(doc, [`no gaps to close on ${rows.length ? rows.join(', ') : 'any row'}`]);
+  if (!moved.size) {
+    if (footageNote) return { plan: doc.plan, edl: doc.edl, words: doc.words, summary: 'Closed the gaps of the footage', removed: [], orphaned: footageOrphans, notes: [footageNote, `no gaps between clips on ${rows.length ? rows.join(', ') : 'any row'}`] };
+    return unchanged(doc, [`no gaps to close on ${rows.length ? rows.join(', ') : 'any row'}`]);
+  }
   const effects = doc.plan.effects.map((c) => moved.get(c.id) ?? c);
   return {
     plan: { ...doc.plan, effects },
     edl: doc.edl,
     words: doc.words,
-    summary: `Closed the gaps on ${rows.join(', ')} (${plural(moved.size, 'clip')} moved)`,
+    summary: `Closed the gaps on ${footageNote ? 'the footage and ' : ''}${rows.join(', ')} (${plural(moved.size, 'clip')} moved)`,
     removed: [],
-    orphaned: [],
-    notes: [],
+    orphaned: footageOrphans,
+    notes: footageNote ? [footageNote] : [],
     extra: { rows },
   };
 }
@@ -804,7 +1028,16 @@ function lockedRows(plan: Plan): Set<string> {
 }
 
 const piecesView = (edl: Edl, fps: number) =>
-  layoutEdl(edl, fps).map((p) => ({ index: p.index, start: p.outStart, end: p.outEnd, source_start: p.srcStart, source_end: p.srcEnd }));
+  layoutEdl(edl, fps).map((p) => ({
+    index: p.index,
+    start: p.outStart,
+    end: p.outEnd,
+    in: p.srcStart,
+    out: p.srcEnd,
+    source_start: p.srcStart,
+    source_end: p.srcEnd,
+    ...(p.gapBefore ? { gap_before: p.gapBefore } : {}),
+  }));
 
 function clipChanges(before: Plan, after: Plan) {
   const old = new Map(before.effects.map((c) => [c.id, c]));
@@ -901,8 +1134,12 @@ function runOp(req: TrimRequest, doc: CutDoc, ctx: Ctx, apply: boolean): Outcome
       return deleteRange(req, doc, ctx);
     case 'ripple_delete_pieces':
       return rippleDeletePieces(req, doc, ctx);
+    case 'lift_pieces':
+      return liftPiecesOp(req, doc, ctx);
     case 'trim_piece':
       return trimPieceOp(req, doc, ctx);
+    case 'set_piece':
+      return setPieceOp(req, doc, ctx);
     case 'move_piece':
       return movePieceOp(req, doc, ctx);
     case 'close_gaps':
@@ -932,8 +1169,11 @@ export async function listPieces(studio: Studio, id: string, opts: { words?: boo
       start: p.outStart,
       end: p.outEnd,
       duration: r4(p.outEnd - p.outStart),
+      in: p.srcStart,
+      out: p.srcEnd,
       source_start: p.srcStart,
       source_end: p.srcEnd,
+      ...(p.gapBefore ? { gap_before: p.gapBefore } : {}),
       suggested_remove: p.suggested,
       ...(p.note ? { note: p.note } : {}),
       ...(s.audio_offset ? { audio_offset: s.audio_offset } : {}),
@@ -951,8 +1191,10 @@ export async function listPieces(studio: Studio, id: string, opts: { words?: boo
     suggested_remove: out.filter((p) => p.suggested_remove).map((p) => p.index),
     words_source: w.source,
     pieces: out,
+    gaps: pieces.filter((p) => p.gapBefore > 0).map((p) => ({ before_piece: p.index, start: r4(p.outStart - p.gapBefore), end: p.outStart })),
     note:
-      'start / end are EDIT seconds (the cut video), source_start / source_end are seconds of the raw source; index is 0-based (the editor shows piece numbers from 1). ' +
+      'start / end = where the piece is on the timeline (EDIT seconds of the cut video); in / out (= source_start / source_end) = the part of the raw source file it shows; index is 0-based (the editor shows piece numbers from 1). ' +
+      'gap_before / gaps: empty timeline before a piece (black, silence) left by a lift or a plain trim; close_gaps with rows ["footage"] closes them. ' +
       'suggested_remove marks dead air the analysis proposes cutting: nothing is removed until ripple_delete_pieces (or another trim) does it.',
   };
 }

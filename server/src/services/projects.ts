@@ -101,15 +101,24 @@ export function wordsToEdit(words: Word[], tl: Timeline): Word[] {
   return out;
 }
 
-/** The timeline an edl will have (pieces back to back, not snapped to frames): stands in until the cut exists. */
+/**
+ * The timeline an edl will have - in EDIT order (pieces can be reordered), on the same whole frames as the cut, with
+ * its gaps (`gap_before`): stands in until the cut exists.
+ */
 export function edlTimeline(edl: Edl): Timeline {
+  const fps = Number(edl.fps) > 0 ? Number(edl.fps) : 30;
+  const r4 = (x: number) => Math.round(x * 10000) / 10000;
   let t = 0;
-  const segments = [...edl.segments].sort((a, b) => a.start - b.start).map((s) => {
-    const seg = { src_start: s.start, src_end: s.end, out_start: t, out_end: t + (s.end - s.start) };
-    t = seg.out_end;
+  const segments = edl.segments.map((s) => {
+    const k = Math.round(s.start * fps);
+    const n = Math.max(1, Math.round(s.end * fps) - k);
+    const g = Number(s.gap_before) > 0 ? Math.round(Number(s.gap_before) * fps) : 0;
+    t += g;
+    const seg = { src_start: r4(k / fps), src_end: r4((k + n) / fps), out_start: r4(t / fps), out_end: r4((t + n) / fps), gap_before: r4(g / fps) };
+    t += n;
     return seg;
   });
-  return { fps: edl.fps ?? 30, duration: t, segments };
+  return { fps, duration: r4(t / fps), segments };
 }
 
 /** Content revision of a file: short sha1 of its bytes (null when missing). */
@@ -165,6 +174,11 @@ export function checkEdl(input: unknown): { edl: Edl | null; errors: Issue[] } {
       else seg.gain_db = Math.round(v * 10) / 10;
     }
     if (o.mute_audio === true || o.mute_audio === 1 || o.mute_audio === '1' || o.mute_audio === 'true') seg.mute_audio = true;
+    if (o.gap_before !== undefined && o.gap_before !== null && Number(o.gap_before) !== 0) {
+      const v = Number(o.gap_before);
+      if (!Number.isFinite(v) || v < 0 || v > 3600) errors.push({ path: `segments[${i}].gap_before`, msg: 'gap_before must be seconds of empty edit time before the piece, 0..3600' });
+      else if (Math.round(v * 1000) > 0) seg.gap_before = Math.round(v * 1000) / 1000;
+    }
     if (o.suggested === 'remove') seg.suggested = 'remove';
     if (typeof o.note === 'string' && o.note.trim()) seg.note = o.note.trim().slice(0, 120);
     return seg;

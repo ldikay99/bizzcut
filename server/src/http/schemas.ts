@@ -46,7 +46,15 @@ export const S = {
       segments: {
         type: 'array',
         description: 'kept ranges of the SOURCE video (seconds, source time)',
-        items: { type: 'object', properties: { start: { type: 'number' }, end: { type: 'number' } }, required: ['start', 'end'] },
+        items: {
+          type: 'object',
+          properties: {
+            start: { type: 'number', description: 'source seconds where the piece starts (its "in")' },
+            end: { type: 'number', description: 'source seconds where the piece ends (its "out")' },
+            gap_before: { type: 'number', description: 'empty edit time (s) before the piece: black and silence' },
+          },
+          required: ['start', 'end'],
+        },
       },
       fps: { type: 'number' },
       audio: { type: 'string', description: 'voice (clean up the voice) | none (keep the original sound)' },

@@ -34,6 +34,8 @@ export interface Segment {
   audio_offset?: number;
   gain_db?: number;
   mute_audio?: boolean;
+  /** empty edit time (s) before this piece: black picture and silence, left by a lift or a plain trim */
+  gap_before?: number;
   /** the analysis proposes removing this piece (dead air, long pause); nothing is removed until the user or the
    *  editing agent deletes it */
   suggested?: 'remove';
@@ -61,6 +63,8 @@ export interface TimelineSegment {
   out_start: number;
   out_end: number;
   frames?: [number, number];
+  /** empty edit time before this piece (s) */
+  gap_before?: number;
 }
 
 export interface Timeline {

@@ -3,7 +3,8 @@
 usage: python -m studio.cut <video> <edl.json> <out.mp4> [--no-audio-fx] [--audio '{"denoise":0.8}'] [--json]
 
 edl.json: {"segments": [{"start": 0.0, "end": 6.8}, ...], "fps": 30, "audio": "voice" | "none"}
-  per segment (optional): audio_offset, gain_db, mute_audio, j_cut (s: its sound starts that much before its picture),
+  per segment (optional): gap_before (s of empty edit time before the piece: black picture and silence, left by a lift
+  or a plain trim in the editor), audio_offset, gain_db, mute_audio, j_cut (s: its sound starts that much before its picture),
   l_cut (s: its sound runs on that much under the next picture). Joins are equal-power crossfades centred on the
   audio edit point, plan.audio.crossfade_ms long (default 20).
 Voice settings: --audio JSON, else the "audio" dict of plan.json next to the edl, else the defaults.
@@ -13,7 +14,7 @@ Writes next to the output:
   <out>.voice.json      the settings the cut's audio was processed with
 The video is encoded while the audio is processed (in parallel), then both are muxed.
 """
-import argparse, json, subprocess, threading, time
+import argparse, json, math, subprocess, threading, time
 from pathlib import Path
 
 import numpy as np
@@ -25,20 +26,32 @@ XFADE_MS = 20.0  # default crossfade at each join (cut_audio)
 SEG_AUDIO_KEYS = ('audio_offset', 'gain_db', 'mute_audio', 'j_cut', 'l_cut')
 
 
+def frame_of(t, fps):
+    """whole frame of a time, rounding half up (the editor's Math.round: both lay the edit out on the same frames)"""
+    return int(math.floor(t * fps + 0.5))
+
+
 def edl_segments(edl, dur):
     """The kept pieces in EDIT order (the editor can move pieces: the order of edl.json is the order of the cut),
-    clamped to the source, empty ones dropped."""
-    segs = ({'start': max(0.0, float(s['start'])), 'end': min(dur, float(s['end'])), **{k: s[k] for k in SEG_AUDIO_KEYS if k in s}}
-            for s in edl['segments'])
-    return [s for s in segs if s['end'] > s['start']]
+    clamped to the source, empty ones dropped (a dropped piece's gap goes to the next piece)."""
+    out, carry = [], 0.0
+    for s in edl['segments']:
+        gap = carry + max(0.0, float(s.get('gap_before', 0) or 0))
+        seg = {'start': max(0.0, float(s['start'])), 'end': min(dur, float(s['end'])), **{k: s[k] for k in SEG_AUDIO_KEYS if k in s}}
+        if seg['end'] <= seg['start']: carry = gap; continue
+        if gap > 0: seg['gap_before'] = gap
+        out.append(seg); carry = 0.0
+    return out
 
 
 def build_timeline(segs, fps):
-    """Segment map in output time. Everything is snapped to whole frames of the CFR stream, so video and audio match exactly."""
+    """Segment map in output time. Everything is snapped to whole frames of the CFR stream, so video and audio match
+    exactly. A piece's `gap_before` is empty edit time (whole frames) before it: its out_start comes that much later."""
     out, t = [], 0
     for s in segs:
-        k = round(s['start'] * fps); n = max(1, round(s['end'] * fps) - k)
-        out.append({'src_start': round(k / fps, 4), 'src_end': round((k + n) / fps, 4),
+        k = frame_of(s['start'], fps); n = max(1, frame_of(s['end'], fps) - k)
+        g = max(0, frame_of(float(s.get('gap_before', 0) or 0), fps)); t += g
+        out.append({'src_start': round(k / fps, 4), 'src_end': round((k + n) / fps, 4), 'gap_before': round(g / fps, 4),
                     'out_start': round(t / fps, 4), 'out_end': round((t + n) / fps, 4), 'frames': [k, k + n],
                     # voice unlinked from the picture: +offset = the voice plays later; per-piece gain / mute
                     'audio_offset': float(s.get('audio_offset', 0) or 0), 'gain_db': float(s.get('gain_db', 0) or 0),
@@ -48,6 +61,15 @@ def build_timeline(segs, fps):
         t += n
     t /= fps
     return {'fps': fps, 'duration': round(t, 4), 'segments': out, 'cuts': [s['out_start'] for s in out[1:]]}
+
+
+def gaps_of(tl):
+    """[(out_start, frames)] of the empty stretches of the edit (black picture, silence)"""
+    fps = float(tl.get('fps') or 30); out = []
+    for s in tl['segments']:
+        g = frame_of(float(s.get('gap_before', 0) or 0), fps)
+        if g > 0: out.append((round(float(s['out_start']) - g / fps, 4), g))
+    return out
 
 
 def src_to_out(timeline, t):
@@ -71,12 +93,53 @@ def audio_graph(tl, src_has_audio=True):
     return ';'.join(parts) + ';' + ''.join(labels) + f'concat=n={len(labels)}:v=0:a=1[acat]'
 
 
+def _select_runs(frames):
+    """select expression keeping source-ordered frame ranges (touching ones joined; a balanced sum: ffmpeg cannot
+    parse a flat chain of ~150 terms - "Cannot allocate memory" - a tree is fine)"""
+    runs = []
+    for a, b in frames:
+        if runs and a <= runs[-1][1]: runs[-1][1] = max(runs[-1][1], b)
+        else: runs.append([a, b])
+    terms = [f"between(n,{a},{b - 1})" for a, b in runs]
+    while len(terms) > 1: terms = [f'({terms[i]}+{terms[i + 1]})' if i + 1 < len(terms) else terms[i] for i in range(0, len(terms), 2)]
+    return terms[0]
+
+
+def _gap_graph(tl, fps, head):
+    """Pieces with gaps between them: each block of touching pieces is one select (source order) or its pieces' trims,
+    each gap is black frames (the first frame of the stream, filled black, looped) - concatenated in edit order."""
+    items, blocks = [], []
+    for s in tl['segments']:
+        g = frame_of(float(s.get('gap_before', 0) or 0), fps)
+        if g > 0 or not blocks: blocks.append({'gap': g, 'frames': []})
+        blocks[-1]['frames'].append(list(s['frames']))
+    for b in blocks:
+        if b['gap'] > 0:
+            items.append(f"trim=start_frame=0:end_frame=1,setpts=PTS-STARTPTS,loop=loop={b['gap'] - 1}:size=1:start=0,"
+                         f"setpts=N/({fps:g}*TB),drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill")
+        fr = b['frames']
+        if all(fr[i][1] <= fr[i + 1][0] for i in range(len(fr) - 1)):
+            items.append(f"select='{_select_runs(fr)}',setpts=N/({fps:g}*TB)")
+        else:
+            joined = []
+            for a, c in fr:
+                if joined and a == joined[-1][1]: joined[-1][1] = c
+                else: joined.append([a, c])
+            items += [f"trim=start_frame={a}:end_frame={c},setpts=PTS-STARTPTS" for a, c in joined]
+    n = len(items); split = f"{head},format=yuv420p,split={n}" + ''.join(f'[s{i}]' for i in range(n))
+    parts = [f"[s{i}]{x}[v{i}]" for i, x in enumerate(items)]
+    return ';'.join([split] + parts) + ';' + ''.join(f'[v{i}]' for i in range(n)) + f'concat=n={n}:v=1:a=0,format=yuv420p[vout]'
+
+
 def video_graph(tl, fps, pre=''):
     """Make the stream CFR and keep the pieces. In source order: one select pass, no buffering. Reordered or repeated
-    pieces (moved in the editor): trim each piece and concatenate. `pre`: source clean-up filters (common.source_filters:
-    deinterlace, square pixels, HDR to SDR, even size) applied before the frame-rate conversion."""
+    pieces (moved in the editor): trim each piece and concatenate. Gaps (gap_before): black frames between the blocks.
+    `pre`: source clean-up filters (common.source_filters: deinterlace, square pixels, HDR to SDR, even size) applied
+    before the frame-rate conversion."""
     frames = [s['frames'] for s in tl['segments']]
     head = f"[0:v]{pre + ',' if pre else ''}fps={fps:g}:start_time=0"
+    if any(frame_of(float(s.get('gap_before', 0) or 0), fps) > 0 for s in tl['segments']):
+        return _gap_graph(tl, fps, head)
     if all(frames[i][1] <= frames[i + 1][0] for i in range(len(frames) - 1)):
         # back-to-back pieces (a whole video split at its suggested cut lines: hundreds of them on a long talk) are one
         # range for the picture

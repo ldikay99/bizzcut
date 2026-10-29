@@ -8,7 +8,7 @@ import type { Studio } from '../services/studio.js';
 import { listPieces, trimEdit, type TrimRequest } from '../services/trim.js';
 import type { JobInfo } from '../types.js';
 
-export const TRIM_TOOL_NAMES = ['list_pieces', 'split_at', 'delete_range', 'ripple_delete_pieces', 'trim_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'];
+export const TRIM_TOOL_NAMES = ['list_pieces', 'split_at', 'delete_range', 'ripple_delete_pieces', 'lift_pieces', 'trim_piece', 'set_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'];
 
 type Extra = { signal: AbortSignal };
 
@@ -31,6 +31,7 @@ const rows = z
 
 const COMMON = 'One call = one revision = one undo step (plan + edl + words together); the source video is never modified (only edl.json / plan.json / words_out.json, then the re-cut job).';
 const RIPPLE = 'Ripple: clips and words after the change move with the footage exactly like in the editor (clips on locked rows keep their times; words that were cut away are dropped).';
+const LIFT = 'Lift (no ripple): like the editor\'s selection tool, only that footage goes and a GAP stays (gap_before of the next piece: black picture and silence in the cut and the export); nothing else moves - every other moment stays at its time, clips and words included (words of the removed footage are dropped). close_gaps with rows ["footage"] closes gaps later.';
 
 async function finish(studio: Studio, r: Awaited<ReturnType<typeof trimEdit>>, doWait: boolean | undefined, extra: Extra) {
   let job: JobInfo | null = r.job;
@@ -53,7 +54,8 @@ export function registerTrimTools(server: McpServer, studio: Studio, safe: Scope
     {
       title: 'Footage pieces of the cut',
       description:
-        'The kept pieces of the raw source in edit order: index (0-based, used by the trim tools), edit start / end / duration, source start / end, ' +
+        'The kept pieces of the raw source in edit order: index (0-based, used by the trim tools), start / end / duration = where the piece is on the TIMELINE (edit seconds), ' +
+        'in / out (= source_start / source_end) = which part of the source FILE it shows, gap_before (empty timeline before it) and "gaps", ' +
         'suggested_remove (dead air the analysis proposes cutting; nothing is removed until you do it) and the words said in each. Read it before trimming.',
       inputSchema: { id: projectId, words: z.boolean().optional().describe('include the text said in each piece (default true)') },
     },
@@ -79,14 +81,14 @@ export function registerTrimTools(server: McpServer, studio: Studio, safe: Scope
       title: 'Delete a time range',
       description:
         `Remove start..end (${TIME}). ripple true (default): the footage in that range is removed and everything after moves left (closes the gap). ${RIPPLE} ` +
-        'ripple false (lift): only effect clips leave the range (removed, trimmed or split; rows limits it to some rows); the footage stays, since the video cannot have a hole. ' +
+        `ripple false (lift): what is in the range on the chosen rows goes (effect clips removed, trimmed or split; with "footage" or "all" the video too) and a gap stays. ${LIFT} ` +
         COMMON,
       inputSchema: {
         id: projectId,
         start: z.number().describe(TIME),
         end: z.number().describe(TIME),
-        ripple: z.boolean().optional().describe('true (default) = remove the footage and close the gap; false = lift effect clips only'),
-        rows: rows.describe('lift only: which rows to clear ("all" default, or row ids)'),
+        ripple: z.boolean().optional().describe('true (default) = remove the footage and close the gap; false = lift: leave a gap, move nothing'),
+        rows: rows.describe('lift only: which rows to clear ("all" default = the footage and every row; or "footage" / row ids)'),
         remove_orphans: removeOrphans,
         dry_run: dryRun,
         base_rev: baseRev,
@@ -107,18 +109,56 @@ export function registerTrimTools(server: McpServer, studio: Studio, safe: Scope
   );
 
   server.registerTool(
+    'lift_pieces',
+    {
+      title: 'Lift footage pieces (leave a gap)',
+      description: `Remove whole footage pieces by index (list_pieces) and leave a gap of their length where they were. ${LIFT} At least one piece must stay. ${COMMON}`,
+      inputSchema: { id: projectId, pieces: z.array(z.number().int()).min(1).describe('0-based piece indexes'), dry_run: dryRun, base_rev: baseRev, wait },
+    },
+    run('lift_pieces'),
+  );
+
+  server.registerTool(
+    'set_piece',
+    {
+      title: 'Place a piece: which part of the file, where on the timeline',
+      description:
+        'Set a footage piece explicitly: in / out = the part of the source FILE it shows (source seconds), start = where it starts on the TIMELINE (edit seconds). ' +
+        'Example: show seconds 12.0-15.5 of the file at 30.0 s on the timeline -> {piece, in: 12, out: 15.5, start: 30}. Any of them may be left out (they keep their value). ' +
+        'Default (ripple false): nothing else moves - the piece must fit between the end of the piece before it and the start of the piece after it (the space around it becomes gap); ' +
+        'ripple true: the pieces after it move with its new end. Errors explain the valid ranges (out past the end of the file, a part of the file another piece already shows, no room). ' +
+        `Snapped to frames. ${COMMON}`,
+      inputSchema: {
+        id: projectId,
+        piece: z.number().int().describe('0-based piece index (list_pieces)'),
+        in: z.number().optional().describe('source seconds where it starts showing the file'),
+        out: z.number().optional().describe('source seconds where it stops'),
+        start: z.number().optional().describe(`${TIME} where the piece starts on the timeline`),
+        ripple: z.boolean().optional().describe('default false = move nothing else; true = the pieces after follow its end'),
+        remove_orphans: removeOrphans,
+        dry_run: dryRun,
+        base_rev: baseRev,
+        wait,
+      },
+    },
+    run('set_piece'),
+  );
+
+  server.registerTool(
     'trim_piece',
     {
       title: 'Trim a piece edge',
       description:
-        'Move the start or end edge of a footage piece (ripple). Either delta (seconds: start +0.5 drops its first half second, end -0.5 its last; start -x / end +x bring back ' +
-        `source footage) or to (the ${TIME} the edge goes to: start to=2.0 cuts the piece from its start up to 2.0). Snapped to frames; limits (source start / end, footage another piece already shows) are explained in the error. ${RIPPLE} ${COMMON}`,
+        'Move the start or end edge of a footage piece. Either delta (seconds: start +0.5 drops its first half second, end -0.5 its last; start -x / end +x bring back ' +
+        `source footage) or to (the ${TIME} the edge goes to: start to=2.0 cuts the piece from its start up to 2.0). Snapped to frames; limits (source start / end, footage another piece already shows) are explained in the error. ` +
+        `ripple true (default): ${RIPPLE} ripple false: ${LIFT} (an edge then only grows into a gap next to it). ${COMMON}`,
       inputSchema: {
         id: projectId,
         piece: z.number().int().describe('0-based piece index (list_pieces)'),
         edge: z.enum(['start', 'end']),
         delta: z.number().optional().describe('seconds the edge moves (+ = later)'),
         to: z.number().optional().describe(`${TIME} the edge moves to`),
+        ripple: z.boolean().optional().describe('true (default) = the pieces after follow; false = leave a gap, move nothing'),
         remove_orphans: removeOrphans,
         dry_run: dryRun,
         base_rev: baseRev,
@@ -141,12 +181,20 @@ export function registerTrimTools(server: McpServer, studio: Studio, safe: Scope
   server.registerTool(
     'close_gaps',
     {
-      title: 'Close gaps between clips',
+      title: 'Close gaps',
       description:
         'Pull the effect clips of rows left so no empty space remains between them: each clip starts where the previous clip of its row ends (+ gap); the first clip of a row stays, ' +
-        'time params move with the clip. rows: row ids, or "all" (every unlocked row except transitions, which sit on cuts, and captions, which follow the words; name them to include captions). ' +
-        `The footage never has gaps (its pieces always play back to back): this does not touch the video. ${COMMON}`,
-      inputSchema: { id: projectId, rows: z.union([z.literal('all'), z.array(z.string()).min(1)]).describe('row ids (list_rows) or "all"'), gap: z.number().min(0).optional().describe('seconds left between clips (default 0)'), dry_run: dryRun },
+        'time params move with the clip. rows: row ids, "footage" (the gaps between the video pieces, left by lifts and plain trims: closed with ripple - the pieces, clips and words after them move left; ' +
+        'pieces limits it to the gaps before those pieces), or "all" (the footage and every unlocked row except transitions, which sit on cuts, and captions, which follow the words; name them to include captions). ' +
+        COMMON,
+      inputSchema: {
+        id: projectId,
+        rows: z.union([z.literal('all'), z.array(z.string()).min(1)]).describe('row ids (list_rows), "footage", or "all"'),
+        gap: z.number().min(0).optional().describe('seconds left between clips (default 0; not for the footage)'),
+        pieces: z.array(z.number().int()).optional().describe('footage only: close just the gaps before these pieces'),
+        remove_orphans: removeOrphans,
+        dry_run: dryRun,
+      },
     },
     run('close_gaps'),
   );
