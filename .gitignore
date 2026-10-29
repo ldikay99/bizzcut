@@ -29,3 +29,6 @@ vendor/models/*.onnx
 
 # local backups of the state volume (scripts/update)
 backups/
+
+# agent worktrees (temporary)
+.claude/worktrees/
