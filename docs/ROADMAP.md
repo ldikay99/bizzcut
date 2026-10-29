@@ -420,8 +420,50 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   bóveda, límites, bóveda sin datos personales, render real con la CLI y CLI que rechaza red / otro origen); falla solo
   la de entorno conocida (biblioteca de música).
 - Pendiente: render en el servidor con workers aislados (docs/SCENES.md 6), capa alfa que el motor pueda superponer
-  (hoy lee rgb24), driver canvas probado con plantillas propias, eventos de sonido de la escena (whoosh / pop en los
-  beats), plantillas con fondo transparente para superponer sobre el video.
+  (hoy lee rgb24), driver canvas probado con plantillas propias, plantillas con fondo transparente para superponer
+  sobre el video. (Los eventos de sonido de la escena ya están: ver "Sonido" abajo.)
+
+### Sonido: banco propio, motor del dueño, eventos de escena y paquetes privados (rama `sound-bank`, 2026-10-29)
+- **Motor del kit del dueño** traído y generalizado en `studio/sound/` (solo numpy + ffmpeg, sin librosa / pedalboard /
+  scipy): presets evento -> sonido con silencios a propósito, perfil por tipo (nivel, prioridad, bus, separación),
+  raleo (separación mínima, fatiga -1 dB por repetición hasta -4, enmascarado -6 dB por prioridad a < 90 ms, flicks
+  descartados a < 150 ms de algo más importante, máximo 3 golpes cada 300 ms, tramos de tecleo unidos), buses, ganancia
+  fija +20 dB, compresión 2:1, techo -1,5 dBTP; controles sin oír (seco, un solo golpe, graves, > 15 kHz, fundidos, DC,
+  flick, silbido, pico real, LUFS de 3 s, densidad, sincronía) y muestrario con índice + `veto` / `unveto`.
+- **Banco propio: 145 archivos, 31 tipos, 4,5 MB** (48 kHz mono 16 bits) en `studio/sound/bank/`: 29 tipos
+  sintetizados x 5 variaciones (impact / sub_drop / riser x 3) + 5 teclas y 1 cama de tecleo grabadas (CC0, registro de
+  licencia interno en `studio/sound/cc0/LICENCES.json`, 0,3 MB). Síntesis por capas: transitorio + cuerpo + cola corta,
+  modos resonantes (clics, toques, tarjetas, sellos), FM (campanas, notificaciones, timbre, éxito), barridos de ruido
+  coloreado (whoosh / swish / whip / swoosh / scan), sala sintética difusa (60-200 ms), saturación suave,
+  micro-variaciones por semilla. Se regenera igual byte por byte: `python -m studio sound build` 2,5 s, `verify` 2,5 s.
+  **Nada de Boom Library ni Epic Stock Media** (ni copiado, ni remuestreado, ni analizado).
+- **Calidad (`python -m studio sound check`, 3,1 s): 145 / 145 sin problemas.** Pico real -5,8 a -15,3 dBTP; > 15 kHz
+  -15,8 dB como máximo (límite -15); cola a -50 dB <= 437 ms en los one-shots (límite 450); 0 ecos; graves dentro de
+  su límite por tipo; whooshes con tono <= 24,6 dB (límite 25); duración de los one-shots 37-473 ms (mediana 143 ms);
+  cambio de tono con remuestreo de banda limitada: imágenes a -121 dB (lineal daba -30 / -40).
+- **Vocabulario único**: 52 eventos (8 en silencio a propósito) + 28 alias, el mismo de las recetas
+  (knowledge/recipes/README.md, tabla ampliada) y de las plantillas; `studio/sound/events.json`.
+- **Eventos de escena -> sonido en el proyecto**: el runtime de escenas tiene `S(evento, t)`; el servidor corre
+  scene.js en un `vm` de Node con un DOM de mentira para sacar los eventos sin navegador; `build_scene` devuelve
+  `sounds` y guarda `<nombre>.sounds.json`; `scene_sound {id, clipId, scene}` los pone en el clip (`scene_sounds`, en
+  segundos del archivo) y el motor los mezcla como sfx de esa toma (siguen al clip si se mueve, recorta o acelera; el
+  editor los oye en la pista del reproductor). Medido en las 4 plantillas: 10-18 eventos, 2-6 cambios de raleo,
+  -22,7 a -23,8 LUFS (máx. 3 s -22,0), pico real -7,4 a -9,6 dBTP, 100 % de los golpes dentro de un cuadro (máx.
+  2,6 ms); mezcla de una escena de 10,5 s: 0,49 s.
+- **Efectos del motor con el banco**: `"sfx_bank": true` (o `set_settings`) hace que los sonidos automáticos de efectos y
+  transiciones salgan del banco en su momento clave (apagado por defecto hasta que el dueño apruebe el banco de oído).
+  `plan.audio.sounds` acepta `{"t", "event"}`.
+- **Paquetes de sonido privados**: `sound_pack_add` (desde un asset del proyecto, hasta 25 MB / 30 s), `list_sound_packs`,
+  `sound_pack_assign`, `sound_pack_remove`, `set_sound_pack`; en `<proyecto>.studio/sounds/<pack>/`; ganan al banco en
+  los eventos que cubren; nunca visibles ni usables desde otro proyecto, nunca al banco ni a la bóveda.
+- **Muestrario**: `/home/dikay/Vídeos/reel-studio - muestrario de sonidos.mp4` (217 s, 2,6 MB: 145 sonidos, 52
+  eventos, una escena de prueba) + índice `.txt` (segundo -> número -> sonido -> eventos -> origen). Vetar: `python -m
+  studio sound veto pop_3`.
+- Pruebas: motor 201 (+24), servidor 300 + 5 omitidas (+12; falla solo la de entorno de la biblioteca de música), web 373
+  (+1 plan de prueba con sonidos de escena en el espejo del motor).
+- Pendiente: aprobación de oído del muestrario (y vetos), luego `sfx_bank` por defecto; la capa instantánea del editor
+  no tiene muestras del banco (mientras llega la pista nueva esos sonidos callan un momento); nombres libres de la
+  biblioteca de ideas sin equivalente (`ambient_bed`, `record_scratch`, ...); paquetes por usuario (fase 4).
 
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).

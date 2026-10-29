@@ -80,23 +80,40 @@ gets built; a recipe is what to build and why it works.
   answered. Abstract shapes only when the idea itself is abstract.
 
 ### Sound events
-Scenes emit semantic events; the engine maps them to its own synthesised sounds with thinning rules. Use these names:
+Scenes emit semantic events; the engine maps them to its own sound bank (studio/sound: synthesised one-shots, CC0
+typing recordings) with thinning rules. Use these names (the full list with aliases: `studio/sound/events.json`;
+`python -m studio sound events`):
 
 | Event | Use for | Engine sound |
 |---|---|---|
-| `message_in` / `message_out` | a bubble arrives / is sent | bubble, notify |
-| `typing` | text being typed (one event per run, with its duration) | typing |
-| `click` / `tap` | cursor click / finger tap | click |
-| `card_land` | a card, tile or photo settles | thump (light), paper |
+| `message_in` / `message_out` | a bubble arrives / is sent | bubble, send |
+| `typing` | text being typed (one event per run, with its duration) | typing (CC0 recording) |
+| `click` / `tap` | cursor click / finger tap | click, tap |
+| `card_land` | a card, tile or photo settles | card |
 | `pop` | a small element pops in (badge, chip, icon) | pop |
-| `whoosh` / `swoosh_up` / `swoosh_down` | a fast move or scene change | whoosh, swoosh |
+| `whoosh` / `swoosh_up` / `swoosh_down` | a fast move or scene change | whoosh, swoosh_up, swoosh_down |
 | `tick` | a checkbox, a counter step, a clock digit | tick |
-| `success` | the payoff: booked, done, won | ding |
+| `success` | the payoff: booked, done, won | success |
 | `notify` | a notification banner | notify |
-| `call_ring` / `call_answer` | a phone rings / is answered | notify motif, click |
-| `impact` / `sub_drop` | a big number or title lands (one per video) | impact, sub drop |
-| `riser` | tension before a reveal (0.6-1.2 s) | riser |
+| `call_ring` / `call_answer` | a phone rings (one event per ring) / is answered | ring, answer |
+| `impact` / `sub_drop` | a big number or title lands (one per video) | impact, sub_drop |
+| `riser` | tension before a reveal (0.6-1.2 s; the event is the end of the rise) | riser |
 | `shutter` / `paper` | a photo appears / a page turns | shutter, paper |
+| `swish` / `whip` | a short airy move (a panel slides) / a very short one (app switch, big zoom) | swish, whip |
+| `double_click` / `right_click` | a double / secondary click | click |
+| `key` / `enter` / `shortcut` | one key, the Enter key, a two-key shortcut | key (CC0 recording) |
+| `toggle_on` / `toggle_off` | a switch turns on / off | toggle_on, toggle_off |
+| `counter_tick` | a counter climbing (a designed series, never thinned) | tick |
+| `check` | an item ticked in a list | tick |
+| `pick_up` / `drop` | an item is picked up / lands in its slot (the drag between is silent) | pick, drop |
+| `stamp` | a stamp or seal lands | stamp |
+| `scan` | a scan line passes, text is analysed | scan |
+| `reveal` | a soft reveal or a light-up (no hit) | reveal |
+| `error` | something goes wrong (soft, never an alarm) | error |
+| `highlight` / `strike` | a phrase highlighted / a line struck out | swish |
+| `camera_push` | a camera push or a slow zoom (barely there) | whoosh, low |
+| `transition_zoom` / `transition_whoosh` / `transition_flash` / `transition_blur` | transitions | whip, whoosh, reveal, swish |
+| `transition_cut` / `hover` / `drag` / `scroll` / `spinner` / `menu` / `select` / `close` | silent by design: the click or what arrives next carries it | silence |
 
 - At most 3 events per second; the same event at least 0.12 s apart; after the third repeat of an event the rest are
   thinned. One `impact` per video. Sound effects sit 8-12 dB under the voice.

@@ -304,6 +304,48 @@ The clip lands on a video row over exactly 11.2-18.2 s (its length is the brief'
 captions still draw over it, in the band the brief named. To change it, change params and build again (a new
 watermark, a new file), render, `import_asset` the new file and `set_media_range` / `update_clip {params: {src}}`.
 
+## Sound (scene events, the bank, private packs)
+
+Sound effects are EVENTS: you say what happens (`message_in`, `tap`, `card_land`, `success` ...) and when; the engine
+picks the sound from the product's own bank, thins what would sound like a machine gun (spacing, fatigue, masking, at
+most 3 one-shots per 300 ms), lands each hit on its exact sample and keeps the whole bus under -1.5 dBTP with a fixed
+gain (docs/CONTRACT.md "Sound bank and sound events"; the names: `studio/sound/events.json`). Silence is part of the
+design: hovers, drags, scrolls and spinners have no sound on purpose.
+
+| tool | params | returns |
+|---|---|---|
+| `build_scene` | (as above) | also `scene` (its name), `sounds` [{t, event, gain_db?, pan?, dur?, serie?}] in LOCAL seconds (= seconds of the rendered file), stored as `scenes/<name>.sounds.json` |
+| `scene_sound` | `id`, `clipId`, `scene?` (build_scene's name) or `sounds?` (your own list, file seconds, max 400), `gain_db?`, `off?` | the clip's `scene_sounds` written (one undo-able edit); the clip's start / in / speed place them, trimmed parts stay silent |
+| `list_sound_packs` | `id` | `{packs: [{name, sounds: [{name, event, duration}]}], active}` |
+| `sound_pack_add` | `id`, `pack`, `asset` (a sound already in the project: `import_asset` / upload), `name?`, `event?` | the sound added to the pack (wav/mp3/flac/ogg/m4a, at most 25 MB and 30 s) |
+| `sound_pack_assign` | `id`, `pack`, `sound`, `event` (`""` = a free sound, placed as `pack:<sound>`) | the sound with its event |
+| `sound_pack_remove` | `id`, `pack`, `sound?` | removes one sound, or the whole pack (the plan stops using it) |
+| `set_sound_pack` | `id`, `pack` or `null` | the plan's `sound_pack` (one revision); its sounds win over the bank for the events they cover |
+
+REST: `POST /api/projects/:id/scenes/sound`, `GET /api/projects/:id/sound-packs`,
+`POST /api/projects/:id/sound-packs/:pack/sounds`, `PATCH .../sound-packs/:pack/sounds/:sound`,
+`DELETE .../sound-packs/:pack[/sounds/:sound]`, `PUT /api/projects/:id/sound-pack`.
+
+After placing a scene take: `scene_sound {id, clipId, scene: "<name from build_scene>"}`. That is all: the export, the
+renders and the editor's soundtrack mix those events as that take's sound effects, and they follow the clip when it is
+moved, trimmed or sped up. For a scene you wrote yourself, send `sounds` directly. Rules that keep it professional: one
+event per thing the eye follows, a beat 0.1-0.2 s before the word, nothing in the last 1 s unless it is the payoff,
+one `impact` per video at most, `counter_tick` with `serie: true` for a designed counter, `typing` once per run with
+its `dur`. Free placements outside scenes: `plan.audio.sounds` entries `{"t": 3.2, "event": "notify"}`
+(`set_settings` / `update_plan`). `"sfx_bank": true` (set_settings) makes the effects' automatic sounds use the bank
+too.
+
+Private packs belong to the project (later: to the user) and never leave it: another project cannot list, assign,
+activate or play them, they are never copied into the shared bank and never written to the idea vault. Use them for
+sounds the user owns; the shared bank never takes sounds from commercial libraries.
+
+```json
+{"tool": "import_asset", "arguments": {"id": "P", "data": "<base64 of my_pop.wav>", "name": "my_pop.wav"}}
+{"tool": "sound_pack_add", "arguments": {"id": "P", "pack": "brand", "asset": "my_pop.wav", "event": "pop"}}
+{"tool": "set_sound_pack", "arguments": {"id": "P", "pack": "brand"}}
+{"tool": "scene_sound", "arguments": {"id": "P", "clipId": "c_91ab", "scene": "node-graph_11.20-18.20"}}
+```
+
 ## What the AI can and cannot do with media (boundary; the full model: "MCP security model" below)
 
 Every tool edits **one project's edit** - nothing else. The MCP server and the REST API have no tool or route that

@@ -75,6 +75,7 @@ Runtime API inside a template:
 | `T(s)` | `s` scaled from the template's base duration to this scene's |
 | `P` / `C` | params (defaults filled) / colours: `bg0..bg3, bubbleIn, accent, accentSoft, accentDeep, accent2, accent2Soft, ink, ok` |
 | `el(tag, cls, html, parent)`, `esc(s)`, `icon(name, colour, stroke)`, `rgba(hex, a)`, `drawLine(tl, path, t, d)` | helpers; every client text goes through `esc` or `textContent` |
+| `S(event, t, opts?)` | a sound event at local time `t` (the same expression as the tween it marks); `opts`: `gain_db`, `pan`, `dur` (typing / riser), `serie`. In the browser it only records into `window.__sceneSounds[id]`; the server runs scene.js in a Node `vm` with a stub DOM (`services/sceneSounds.ts`, 500 ms limit) to get the list without a browser |
 
 Rules that keep a render frame-exact (the gotchas):
 
@@ -110,6 +111,19 @@ any colour) the background at 5 % lightness. Fallback accent: the project's capt
 
 Timing: every param time is local; put a beat 0.1-0.2 s before the word it illustrates (scene_brief words). The scene
 length is fixed by the brief (`frames = round((end - start) * fps)`) so the clip replaces exactly that stretch.
+
+Sound: every template calls `S()` next to the tweens whose moment it marks (names: `studio/sound/events.json`). Sound
+what the eye follows, leave hovers / drags / folding away / ambient loops silent, about 3 events per second at most
+(two things landing 0.06 s apart are ONE sound), nothing in the last 1 s unless it is the payoff, no `impact` in a
+support take. `build_scene` returns the list (`sounds`, local s) and stores `<name>.sounds.json`; `scene_sound` puts it
+on the placed clip (`scene_sounds`) and the engine mixes it as that take's sfx with thinning (docs/CONTRACT.md "Sound
+bank and sound events"). Today: voice-agent `call_ring` per call, `reveal`, `message_in`, `call_answer` + 2 `tick`;
+lead-priority `message_in`, `scan`, `pop` per tag, 3 `tick` (serie), `card_land`, `success`; omnichannel-booking `pop`
+per channel, `message_in` per row, `check`, `swish`, `message_out`, `typing` (dur), `message_in` x2, `pop`, `highlight`,
+`tap`, `message_out`, `success`; node-graph `message_in`, `pop`, `strike`, `swoosh_up`, `pop` per row of modules,
+`reveal` per group, `success`. Measured through the engine at the typical durations: 10-18 events, 2-6 thinning
+changes (voice-agent: 6 rings 0.3 s apart -> 3 kept, the ring needs 0.45 s), -22.7 to -23.8 LUFS, short-term max -22.0
+to -22.5 LUFS, true peak -7.4 to -9.6 dBTP, 100 % of the hits within a frame (max 2.6 ms off).
 
 Review loop: stills at the beats and both ends (`--fotos ... --carpeta`), read `hoja.jpg`, fix params, build again.
 
