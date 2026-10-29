@@ -237,7 +237,7 @@ async function main() {
           const tr = ok(await api('POST', `/api/projects/${newId}/transcribe`, {}), 'transcribe');
           let ms = 0;
           if (tr.job?.id) ms = (await jobDone(tr.job.id, 20 * 60000, 'transcribe')).ms;
-          const words = ok(await api('GET', `/api/projects/${newId}/words`), 'words');
+          const words = ok(await api('GET', `/api/projects/${newId}/transcript`), 'transcript');
           const list = Array.isArray(words) ? words : (words.words ?? []);
           step('transcribe', { ms, wall_ms: Date.now() - t, words: list.length, sample: list.slice(0, 6).map((w) => w.w).join(' '), word_events: await evalv(`window.__ev.filter(e => e.type === 'project' && e.id === ${JSON.stringify(newId)} && e.changed === 'words').length`) });
         }
@@ -247,7 +247,15 @@ async function main() {
   } finally {
     killTree(browser);
     await sleep(500);
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    // Chrome can hold its profile a moment after being killed: cleanup must never hide the result
+    for (let i = 0; i < 20; i++) {
+      try {
+        rmSync(profile, { recursive: true, force: true });
+        break;
+      } catch {
+        await sleep(500);
+      }
+    }
     writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
     console.log(`report: ${path.join(out, 'report.json')}`);
   }
