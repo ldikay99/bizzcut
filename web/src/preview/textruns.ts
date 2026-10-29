@@ -222,6 +222,27 @@ export function wordLayout(words: readonly string[], widths: readonly number[], 
   return [xs, x];
 }
 
+/** words of a caption chunk on one line or, wrapping, on lines within maxW: textlayout.word_lines */
+export function wordLines(words: readonly string[], widths: readonly number[], space: number, maxW: number, wrap = false): [number[], number[], number][] {
+  let groups: number[][] = [words.map((_, i) => i)];
+  if (wrap && words.length > 1) {
+    groups = [];
+    let cur: number[] = [];
+    words.forEach((_, j) => {
+      const cand = [...cur, j];
+      if (cur.length && wordLayout(cand.map((i) => words[i]), cand.map((i) => widths[i]), space)[1] > maxW) {
+        groups.push(cur);
+        cur = [j];
+      } else cur = cand;
+    });
+    groups.push(cur);
+  }
+  return groups.map((g) => {
+    const [xs, w] = wordLayout(g.map((i) => words[i]), g.map((i) => widths[i]), space);
+    return [g, xs, w];
+  });
+}
+
 const BREAK_AFTER = new Set('.,?!:;。、！？，：；،؛؟।॥');
 
 export function wordWeight(w: string): number {

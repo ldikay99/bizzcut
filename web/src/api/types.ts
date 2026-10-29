@@ -97,7 +97,8 @@ export interface TrackEntry {
   gain_db?: number;
 }
 
-export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'bool' | 'time' | 'media' | 'words' | 'comments';
+/** `font`: a bundled kind (one of `options`), a catalogue family ref ("Roboto:700i") or a project font ("user:<name>") */
+export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'font' | 'bool' | 'time' | 'media' | 'words' | 'comments';
 
 export interface ParamSpec {
   key: string;
@@ -109,6 +110,8 @@ export interface ParamSpec {
   label?: string;
   help?: string;
   options?: string[];
+  /** 'w': a fraction of the frame width (editors show it as px at 1080 wide, model/units.ts) */
+  unit?: string;
   multiline?: boolean;
   /** time params: a "|" separated list of times (e.g. kinetic `times`, todo `ticks`). */
   multiple?: boolean;
@@ -445,4 +448,64 @@ export interface AssetMedia {
   peaks?: string | null;
   progress?: number;
   error?: string;
+}
+
+// ---------- fonts (Phase 9: the free catalogue and the project's own fonts) ----------
+export type FontCategory = 'Sans Serif' | 'Serif' | 'Display' | 'Handwriting' | 'Monospace';
+
+/** one family of the free font catalogue (GET /api/fonts) */
+export interface FontFamily {
+  family: string;
+  category: FontCategory | string;
+  /** subsets: latin, cyrillic, greek, arabic, hebrew, devanagari, thai, japanese, korean, chinese-simplified, ... */
+  scripts: string[];
+  /** '400', '700', '400i' */
+  styles: string[];
+  weights: number[];
+  /** weights that have an italic */
+  italics: number[];
+  axes?: unknown;
+  popularity?: number;
+  ref_example?: string;
+}
+
+export interface FontList {
+  total: number;
+  families: FontFamily[];
+}
+
+/** catalogue search: category sans|serif|display|handwriting|mono; script a subset name or an alias (russian, hindi...) */
+export interface FontQuery {
+  q?: string;
+  category?: string;
+  script?: string;
+  weight?: number;
+  italic?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+/** a font file uploaded to a project (used as "user:<name>") */
+export interface UserFont {
+  name: string;
+  family: string;
+  style?: string;
+  weight?: number;
+  italic?: boolean;
+  build?: string;
+  scripts?: string[];
+  bytes?: number;
+  file?: string;
+  added?: string | number;
+}
+
+/** GET /api/fonts/file: the TTF of one style */
+export interface FontFile {
+  data: ArrayBuffer;
+  /** canonical ref (X-Reel-Font-Ref) */
+  ref: string;
+  weight: number | null;
+  italic: boolean;
+  /** the family could not be downloaded: this file is a stand-in (X-Reel-Font-Substitute) */
+  substitute: string | null;
 }

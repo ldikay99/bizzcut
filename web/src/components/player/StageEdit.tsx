@@ -66,6 +66,8 @@ interface Drag {
 }
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
+/** the clip's catalog spec (its param ranges bound what a gesture may write) */
+const specOf = (c: Clip) => useEditor.getState().catalog.get(c.fx);
 
 function boxOf(d: PreviewDrawn, id: string): { box: Box; corners: [number, number][] } | null {
   const b = d.boxes.get(id);
@@ -412,7 +414,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     if (d.id === VIDEO) {
       stageBus.setDraft({ framing: d.framing });
     } else if (d.clip && !d.estimated) {
-      if (d.caps.live) stageBus.setDraft({ id: d.id, patch: writeGesture(d.clip, d.g, d.ctx, d.box) });
+      if (d.caps.live) stageBus.setDraft({ id: d.id, patch: writeGesture(d.clip, d.g, d.ctx, d.box, specOf(d.clip)) });
       else {
         const W = d.ctx.W;
         const H = d.ctx.H;
@@ -517,7 +519,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       d.g = { ...IDENTITY, rot: deg, pivot: c };
       snapped.current = { x: [], y: [] };
     }
-    if (d.clip) d.g = limitGesture(d.clip, d.g, d.ctx);
+    if (d.clip) d.g = limitGesture(d.clip, d.g, d.ctx, specOf(d.clip));
     preview(d);
   };
 
@@ -544,7 +546,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
           sealHistory();
         }
       } else if (d.clip) {
-        const patch = writeGesture(d.clip, d.g, d.ctx, d.box);
+        const patch = writeGesture(d.clip, d.g, d.ctx, d.box, specOf(d.clip));
         if (Object.keys(patch).length) {
           const verb = d.kind === 'move' ? 'Moved' : d.kind === 'scale' ? 'Scaled' : 'Rotated';
           commitPlan((p) => ops.updateClip(p, d.id, patch), `${verb} ${clipsLabel([d.id])} on the picture`, { coalesce: `stage:${d.id}` });
@@ -755,7 +757,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     e.stopPropagation();
     const sh = shapeOf(c);
     const ctx = ctxFor(c)!;
-    const patch = writeGesture(c, moveGesture(dx, dy), ctx, sh?.box ?? null);
+    const patch = writeGesture(c, moveGesture(dx, dy), ctx, sh?.box ?? null, specOf(c));
     if (Object.keys(patch).length) commitPlan((p) => ops.updateClip(p, c.id, patch), `Nudged ${clipName(c, useEditor.getState().catalog.get(c.fx))}`, { coalesce: `stage-nudge:${c.id}` });
   };
 

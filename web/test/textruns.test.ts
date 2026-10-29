@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Build, Dir } from '../src/preview/textruns';
 import vectors from './fixtures/textruns.json';
-import { breakUnits, chars, chunkWords, clusters, wrapLine, direction, fallbackRefs, hanFamily, noSpace, paraDir, resolveDirs, visualOrder, wordLayout } from '../src/preview/textruns';
+import { breakUnits, wordLines, chars, chunkWords, clusters, wrapLine, direction, fallbackRefs, hanFamily, noSpace, paraDir, resolveDirs, visualOrder, wordLayout } from '../src/preview/textruns';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const V = vectors as any;
@@ -39,6 +39,9 @@ describe('text layout matches the engine', () => {
     for (const [s, want] of Object.entries(V.breakUnits)) expect(breakUnits(s)).toEqual(want);
     // the engine measures len(text) * 10 (code points)
     for (const [s, w, want] of V.wrap) expect(wrapLine(s, (t) => 10 * chars(t).length, w)).toEqual(want);
+  });
+  it('caption lines (fit: wrap)', () => {
+    for (const [ws, widths, sp, m, want] of V.wordLines) expect(wordLines(ws, widths, sp, m, true)).toEqual(want);
   });
   it('fallback refs', () => {
     for (const [w, it_, b, cp, han, want] of V.fallbackRefs) expect(fallbackRefs(w, it_, b as Build, cp, han)).toEqual(want);

@@ -4,8 +4,10 @@
 import type { Api, ConnectionState, EventChannel } from '../api/api';
 import type {
   Asset, Clip, CutTimeline, Edl, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, ServerEvent,
-  UploadCreate, VersionItem, Word,
+  UploadCreate, UserFont, VersionItem, Word,
 } from '../api/types';
+import { checkFontFile, filterFonts, fontNameOf, parseFontRef } from '../api/fontRef';
+import { fontCatalog } from './fixtures/fonts';
 import { NotSupportedError } from '../api/api';
 import { tabVersion } from '../api/tabVersion';
 import { ApiError } from '../api/http';
@@ -35,6 +37,7 @@ interface MockProject {
   edl?: Edl | null;
   versions?: { active: string; items: VersionItem[]; plans: Record<string, Plan> };
   assets?: Asset[];
+  fonts?: UserFont[];
 }
 
 /** Versions as in a real project: A (the fixture edit, final rendered) and B (an editorial variant, active). */
@@ -191,6 +194,8 @@ export function createMockApi(): Api {
   })();
   const blobs: Record<string, Blob[]> = {};
   const saveUploads = () => localStorage.setItem(UP_KEY, JSON.stringify(uploads));
+  /** uploaded font files, `<project>/<name>` (memory only: after a reload the entries stay, their files do not) */
+  const fontBlobs = new Map<string, Blob>();
   let jobSeq = 1;
 
   const persist = () => {
@@ -619,6 +624,54 @@ export function createMockApi(): Api {
     },
     async assets(id) {
       return clone(need(id).assets ?? []);
+    },
+    async fonts(q, signal) {
+      await sleep(120);
+      if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+      return clone(filterFonts(fontCatalog, q));
+    },
+    async fontFile(ref, project) {
+      // the catalogue files are not in mock mode (the picker shows names in the UI font); uploaded ones are, in memory
+      const name = parseFontRef(ref);
+      const blob = name.kind === 'user' && project ? fontBlobs.get(`${project}/${name.name}`) : undefined;
+      if (!blob) return null;
+      return { data: await blob.arrayBuffer(), ref, weight: null, italic: false, substitute: null };
+    },
+    async projectFonts(id) {
+      await sleep(60);
+      return clone(need(id).fonts ?? []);
+    },
+    async uploadFont(id, file, name, onProgress, signal) {
+      const p = need(id);
+      const bad = checkFontFile(name.includes('.') ? name : `${name}.ttf`, file.size);
+      if (bad) throw new ApiError(400, bad);
+      const key = fontNameOf(name);
+      for (let k = 1; k <= 5; k++) {
+        if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
+        await sleep(90);
+        onProgress((file.size * k) / 5, file.size);
+      }
+      const style = /black|heavy/i.test(key) ? 900 : /extra\s*bold/i.test(key) ? 800 : /semi\s*bold/i.test(key) ? 600 : /bold/i.test(key) ? 700 : /medium/i.test(key) ? 500 : /light/i.test(key) ? 300 : 400;
+      const italic = /italic|oblique/i.test(key);
+      const family = key.replace(/[-_ ]*(regular|italic|oblique|bold|black|heavy|medium|light|semi\s*bold|extra\s*bold)+$/i, '').replace(/[-_]+/g, ' ').trim() || key;
+      const font: UserFont = {
+        name: key, family, style: `${style}${italic ? 'i' : ''}`, weight: style, italic, build: 'static', scripts: ['latin'], bytes: file.size,
+        file: `fonts/${name}`, added: new Date().toISOString(),
+      };
+      p.fonts = [...(p.fonts ?? []).filter((f) => f.name !== key), font];
+      fontBlobs.set(`${id}/${key}`, file);
+      persist();
+      events.emit({ type: 'fonts', id });
+      return clone(font);
+    },
+    async deleteFont(id, name) {
+      const p = need(id);
+      await sleep(60);
+      if (!(p.fonts ?? []).some((f) => f.name === name)) throw new ApiError(404, `no font ${name} in this project`);
+      p.fonts = (p.fonts ?? []).filter((f) => f.name !== name);
+      fontBlobs.delete(`${id}/${name}`);
+      persist();
+      events.emit({ type: 'fonts', id });
     },
     events,
   };

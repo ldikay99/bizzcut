@@ -3,7 +3,7 @@
 import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
 import type { FontKind } from '../fonts';
 import { F } from '../fonts';
-import { chunkWords, wordLayout } from '../textruns';
+import { chunkWords, wordLines } from '../textruns';
 import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, blurImg, css, fitText } from '../raster';
@@ -48,23 +48,30 @@ register({
       const tx = words.map((w) => w.w);
       const kind = String(e.o.font || 'uib') as FontKind;
       let f = F(kind, S);
-      // words in order of reading: right-to-left chunks run from the right, CJK / Thai words touch (wordLayout)
-      const line = () => wordLayout(tx, tx.map((x) => f.getlength(x)), f.getlength(' '));
-      while (line()[1] > W * 0.86 && S > 20) {
+      // words in order of reading: right-to-left chunks run from the right, CJK / Thai words touch; fit wrap: more
+      // lines at the asked size instead of a smaller one (wordLines)
+      const wrap = String(e.o.fit || 'shrink') === 'wrap';
+      const lines = () => wordLines(tx, tx.map((x) => f.getlength(x)), f.getlength(' '), W * 0.86, wrap);
+      while (Math.max(...lines().map((l) => l[2])) > W * 0.86 && S > 20) {
         S *= 0.92;
         f = F(kind, S);
       }
-      const [xs, tw0] = line();
-      const tw = Math.trunc(tw0);
-      const th = Math.trunc(S * 1.35);
+      const ls = lines();
+      const tw = Math.trunc(Math.max(...ls.map((l) => l[2])));
+      const lh = Math.trunc(S * 1.2);
+      const th = Math.trunc(S * 1.35) + lh * (ls.length - 1);
       const pad = Math.trunc(S * 0.35);
       const lay = new RImg(tw + 2 * pad, th + 2 * pad);
       const sh = new RImg(lay.w, lay.h);
       const sw = Math.max(2, Math.trunc(S * 0.045));
-      tx.forEach((wd, j) => {
-        const x = pad + xs[j];
-        f.draw(sh.g, x, pad + S * 0.06, wd, 'rgba(0,0,0,0.6667)');
-        f.draw(lay.g, x, pad, wd, css(j === act ? [...accent, 255] : [255, 255, 255, 255]), 'la', sw, css([20, 20, 22, 255]));
+      ls.forEach(([idx, xs, lw], li) => {
+        idx.forEach((j, k) => {
+          const x = ls.length > 1 ? pad + (tw - lw) / 2 + xs[k] : pad + xs[k];
+          const y = pad + li * lh;
+          const wd = tx[j];
+          f.draw(sh.g, x, y + S * 0.06, wd, 'rgba(0,0,0,0.6667)');
+          f.draw(lay.g, x, y, wd, css(j === act ? [...accent, 255] : [255, 255, 255, 255]), 'la', sw, css([20, 20, 22, 255]));
+        });
       });
       const out = blurImg(sh, S * 0.09);
       const o2 = out === sh ? sh : out;

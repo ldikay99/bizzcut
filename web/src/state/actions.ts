@@ -11,6 +11,7 @@ import { quantize, r4 } from '../model/time';
 import { playback } from './playback';
 import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
+import { withNewClipDefaults } from '../model/newClip';
 import { flushSave, serverStep } from './sync';
 import { noteEdit } from './changeLog';
 import { splitPieceAtPlayhead } from './pieces';
@@ -232,7 +233,9 @@ export function wordsPath(): string {
   return (existing?.words as string | undefined) ?? s.project?.paths?.words_out ?? 'words_out.json';
 }
 
-function fillRequired(clip: Clip): Clip {
+function fillRequired(added: Clip): Clip {
+  // new text-like clips wrap long lines (fit: wrap) instead of shrinking
+  const clip = withNewClipDefaults(added, useEditor.getState().catalog.get(added.fx));
   if (clip.fx === 'captions' && !clip.words) {
     // captions need the words: a project not transcribed yet starts it now (the captions fill in as they arrive)
     if (!getDoc().words.length) void transcribe(true);

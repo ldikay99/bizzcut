@@ -637,6 +637,25 @@ def word_layout(words, widths, space):
     return xs, x
 
 
+def word_lines(words, widths, space, max_w, wrap=False):
+    """Words of a caption chunk on one line, or (wrap) on as many lines as keep each within max_w, breaking between
+    words in reading order: [(indices, xs, width)] with xs relative to the line's left end (word_layout per line)."""
+    groups = [list(range(len(words)))]
+    if wrap and len(words) > 1:
+        groups, cur = [], []
+        for j in range(len(words)):
+            cand = cur + [j]
+            if cur and word_layout([words[i] for i in cand], [widths[i] for i in cand], space)[1] > max_w:
+                groups.append(cur); cur = [j]
+            else:
+                cur = cand
+        groups.append(cur)
+    out = []
+    for g in groups:
+        xs, w = word_layout([words[i] for i in g], [widths[i] for i in g], space); out.append((g, xs, w))
+    return out
+
+
 BREAK_AFTER = set('.,?!:;。、！？，：；،؛؟।॥')
 
 

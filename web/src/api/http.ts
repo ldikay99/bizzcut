@@ -3,9 +3,10 @@ import { NotSupportedError } from './api';
 import { isUnreachable, onReconnect, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
 import { versionHeader } from './tabVersion';
 import type {
-  Asset, Catalog, DeletePreview, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult,
-  TrashEntry, UploadStatus, VersionItem, VersionList,
+  Asset, Catalog, DeletePreview, ExportPreset, FontFamily, FontList, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult,
+  TrashEntry, UploadStatus, UserFont, VersionItem, VersionList,
 } from './types';
+import { fontQueryString } from './fontRef';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) {
@@ -174,6 +175,19 @@ function asUploadStatus(x: unknown, fallbackId: string, headerOffset: number | n
     asset: asset ?? (purpose !== 'project' && typeof o.path === 'string' ? { name: String(o.name ?? o.path), path: o.path, url: (o.url as string) ?? null } : null),
     dest: typeof o.dest === 'string' ? o.dest : null,
   };
+}
+
+/** GET /api/fonts answer: {total, families} (or a bare list) */
+export function asFontList(x: unknown): FontList {
+  const families = asList<FontFamily>(x, 'families').map((f) => ({
+    ...f,
+    scripts: Array.isArray(f.scripts) ? f.scripts : [],
+    styles: Array.isArray(f.styles) ? f.styles : [],
+    weights: Array.isArray(f.weights) && f.weights.length ? f.weights : [400],
+    italics: Array.isArray(f.italics) ? f.italics : [],
+  }));
+  const total = x && typeof x === 'object' && typeof (x as { total?: unknown }).total === 'number' ? (x as { total: number }).total : families.length;
+  return { total, families };
 }
 
 /** <video src> and WebSocket cannot send headers: the server also accepts ?token= (REEL_TOKEN). */
@@ -496,6 +510,64 @@ export function createHttpApi(base = ''): Api {
         return [];
       }
     },
+    fonts: (q, signal) => maybe('The font catalogue', async () => asFontList(await req('GET', `${base}/api/fonts${fontQueryString(q)}`, undefined, signal))),
+    fontFile: async (ref, project, signal) => {
+      const url =
+        project && ref.toLowerCase().startsWith('user:')
+          ? `${base}/api/projects/${enc(project)}/fonts/file?ref=${enc(ref)}`
+          : `${base}/api/fonts/file?ref=${enc(ref)}`;
+      const res = await fetch(url, { headers: headers(false), signal });
+      if (!res.ok) return null;
+      const w = res.headers.get('X-Reel-Font-Weight');
+      const it = (res.headers.get('X-Reel-Font-Italic') ?? '').toLowerCase();
+      return {
+        data: await res.arrayBuffer(),
+        ref: res.headers.get('X-Reel-Font-Ref') ?? ref,
+        weight: w && Number.isFinite(Number(w)) ? Number(w) : null,
+        italic: it === '1' || it === 'true' || it === 'yes',
+        substitute: res.headers.get('X-Reel-Font-Substitute') || null,
+      };
+    },
+    projectFonts: async (id) => {
+      try {
+        return asList<UserFont>(await req('GET', `${base}/api/projects/${enc(id)}/fonts`), 'fonts');
+      } catch (e) {
+        if (!missing(e)) throw e;
+        return [];
+      }
+    },
+    uploadFont: (id, file, name, onProgress, signal) =>
+      new Promise<UserFont>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${base}/api/projects/${enc(id)}/fonts?name=${enc(name)}`);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.upload.onprogress = (e) => onProgress(e.loaded, e.lengthComputable ? e.total : file.size);
+        xhr.onload = () => {
+          let body: unknown = null;
+          try {
+            body = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+          } catch {
+            body = null;
+          }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            reportOk();
+            const o = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+            resolve(((o.font && typeof o.font === 'object' ? o.font : o) as UserFont) ?? { name, family: name });
+          } else if (xhr.status === 404 || xhr.status === 405 || xhr.status === 501) reject(new NotSupportedError('Project fonts'));
+          else if (xhr.status === 413) reject(new ApiError(413, 'The font is too big (up to 20 MB)', body));
+          else reject(new ApiError(xhr.status, (body as { error?: string })?.error ?? `font upload failed (${xhr.status})`, body));
+        };
+        xhr.onerror = () => {
+          reportNetworkError();
+          reject(new TypeError('network error'));
+        };
+        xhr.onabort = () => reject(new DOMException('aborted', 'AbortError'));
+        signal?.addEventListener('abort', () => xhr.abort(), { once: true });
+        xhr.send(file);
+      }),
+    deleteFont: (id, name) => maybe('Project fonts', async () => void (await req('DELETE', `${base}/api/projects/${enc(id)}/fonts/${enc(name)}`))),
     events: new SocketChannel(wsUrl),
   };
 }

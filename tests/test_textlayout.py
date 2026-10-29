@@ -33,6 +33,7 @@ def vectors():
                              (700, False, 'mono', 0x0915, None), (640, False, 'sans', 0x4E16, 'Noto Sans JP'), (500, False, 'sans', 0x1F600, None),
                              (900, False, 'sans', 0x2605, None), (300, False, 'sans', 0x0E01, None)]]}
     out['breakUnits'] = {s: TL.break_units(s) for s in WRAP}
+    out['wordLines'] = [[ws, [10 * (i + 1) for i in range(len(ws))], 5, m, [list(x) for x in TL.word_lines(ws, [10 * (i + 1) for i in range(len(ws))], 5, m, True)]] for ws in WORDS for m in (25, 40)]
     out['wrap'] = [[s, w, TL.wrap(s, lambda t: 10 * len(t), w)] for s in WRAP for w in (60, 120, 250)]
     return json.loads(json.dumps(out, ensure_ascii=False))
 

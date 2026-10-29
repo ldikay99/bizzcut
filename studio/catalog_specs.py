@@ -253,7 +253,7 @@ SPECS = {s['name']: s for s in [
     S('flash', 'Flash', 'transition', 'transitions', 'soft white flash on a cut', 0.25, [at(), f('amount', 0.85, 0.1, 1, 'Amount'), f('glow', 0.6, 0, 1.5, 'Bloom', 'the highlights glow out before the frame whitens (0 = flat flash)', 0.05)]),
     S('captions', 'Captions', 'captions', 'captions', 'short animated captions, the spoken word highlighted', 3.0,
       [p('words', 'words', '', 'Words', 'JSON file of words in edit time [{w,s,e}] (words_out.json)'), i('max', 3, 1, 8, 'Words per chunk'), f('size', 0.074, 0.03, 0.2, 'Size', 'x frame width', 0.002),
-       f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight'), fnt('font', 'uib', BASE_FONTS)]),
+       f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight'), fnt('font', 'uib', BASE_FONTS), e('fit', 'shrink', ['shrink', 'wrap'], 'Fit', FIT_HELP)]),
 
     # ---------- filters (grade lane) ----------
     grade_spec('adjust', 'Adjust', 'basic colour correction in one pass: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance',
