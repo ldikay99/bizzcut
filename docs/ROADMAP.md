@@ -222,10 +222,23 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   Hacer que el motor use las palabras del proyecto siempre.
 - **Etiquetas de texto con `pos=custom`**: `x` es el centro y el texto largo se sale del cuadro; el lower third
   recorta títulos largos. Ajustar al ancho real del texto.
-- **Versión activa compartida (bug, 2026-10-28):** abrir el editor con `?version=a` cambia la versión activa del
-  proyecto para todos; las ediciones por API/MCP van a la versión activa, así que pueden caer en otra versión
-  (pasó con IMG_9749: 3 guardados de la D cayeron en la A; se restauró desde el historial). Arreglo: que la API/MCP
-  editen una versión explícita (`version` en cada llamada) y que abrir una URL no cambie la versión de otros clientes.
+- **Corregido (2026-10-29): versión activa compartida.** Antes abrir el editor con `?version=a` cambiaba la versión
+  activa para todos y las ediciones por API/MCP caían en otra versión (IMG_9749: 3 guardados de la D en la A). Ahora
+  cada cliente trabaja en la versión que nombra: la pestaña del editor manda `X-Reel-Version` en cada llamada (URL
+  `?version=` y el selector cambian solo esa pestaña), REST acepta `?version=` / `X-Reel-Version`, las 51 herramientas
+  MCP de proyecto (de 68) aceptan `version`, el CLI `--version`. Sin versión: la versión por defecto del proyecto (lo de antes,
+  `active` en versions.json); el selector tiene "Set as default version" y el inicio la muestra como "default".
+  Historial: deshacer/rehacer propio por versión (el historial viejo se separa por versión al primer uso), y deshacer
+  un cambio del plan de una versión ya no revierte un corte hecho después en otra. Render / export / still / preview /
+  sonido en vivo fijan su versión al encolarse (render de B = `<nombre>_B_FINAL.mp4` aunque el default sea otro;
+  renders de A y B ya no se juntan, previews de A y B no se cancelan, stills por versión). Medido: 16 guardados
+  simultáneos A/B sin cruces; Chrome headless con dos pestañas sobre una copia de laura_02 (A y B abiertas, default C):
+  cada pestaña guardó solo en su versión, C y plan.json intactos, recargar con `?version=a` y pasar la otra pestaña a C
+  no cambiaron nada más, y el deshacer del servidor en A solo tocó A; render real de B con C por defecto: 8 min 21 s,
+  `laura_02_B_FINAL.mp4` (65,8 MB) registrado solo en B. Pruebas: servidor 11 nuevas (246 en total; las 2
+  que fallan antes y después son de entorno: biblioteca de música y subida por socket), editor 3 nuevas (310), motor 156.
+  Pendiente: un recorte del corte (compartido) mueve los clips solo de la versión que lo hizo; las otras versiones
+  quedan con tiempos del corte anterior.
 - Transcripción: el modo rápido omite algunas muletillas ("o sea", "eso"); 95-96 % de las palabras con tiempo dentro
   de 0,2 s. Decidir: rápido (actual) o cuidadoso (CPU, ~2x más lento).
 - Copia reproducible que empiece a reproducirse mientras se escribe (aún no).

@@ -21,7 +21,7 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
 | `analysis.json`, `words.json`, `sheets/` | engine (`analyze`) | transcript (source time), shots, silences, contact sheets |
 | `words_out.json` | engine / AI | corrected words in **edit time** `[{w,s,e}]` - captions read this |
 | `history/NNNNNN.json` | server | every saved revision of plan.json (server-side safety net; undo/redo itself is client-side) |
-| `renders/preview.mp4`, `renders/still_<t>.png` | engine | draft preview video, still frames |
+| `renders/preview_<version>.mp4`, `renders/still_<version>_<t>.png` | engine | draft preview video, still frames (one per version; `renders/preview.mp4` = older previews) |
 | `cut.studio/` | engine | caches for the cut (tracking chunks, render chunk cache, refs) - never edit |
 | final deliverable | engine | `<source folder>/<name>_editado_FINAL.mp4` (one file, overwritten) |
 
@@ -243,15 +243,35 @@ A project can hold many versions (A, B, "short cut", "client v2"...). Same sourc
 <stem>.studio/versions.json        {"active": "b", "items": [{"id": "a", "name": "Version A - urban", "created", "updated",
                                      "final": "<abs path of its last final render or null>", "thumb": "versions/a.jpg"}]}
 <stem>.studio/versions/<id>.json   the full plan of each version
-<stem>.studio/plan.json            ALWAYS the active version's plan (kept for the engine and for AI file edits)
+<stem>.studio/plan.json            ALWAYS the default version's plan (kept for the engine and for AI file edits)
 ```
-Server rules: saving writes `plan.json` AND `versions/<active>.json`; switching saves the current one, then copies
-the target into `plan.json` and updates `active` (+ a history entry). Duplicate = copy a version under a new id.
+`active` in versions.json is the project's DEFAULT version: what opens when no version is named (home page cards,
+links without `?version=`, API calls without a version). It is not "what everybody edits":
+- Every client names the version it works on. REST: `?version=<id>` or the `X-Reel-Version` header (or a string
+  `version` in a JSON body) on any `/api/projects/:id/...` call; MCP: the optional `version` argument of every tool
+  that takes a project id; CLI: `--version <id>`. Without one: the default version.
+- The editor keeps its version per tab (its URL `?version=` and the switcher): opening or switching a version in
+  one tab never changes what another tab, person or the AI edits.
+- Plan reads / saves (`PUT /plan`, clip and settings edits, `edits`), undo / redo / revert / history, stills,
+  previews, renders, exports and the live soundtrack all work on the named version. A render or export fixes its
+  version when it is queued: render of B = `<name>_B_FINAL.mp4`, export = `exports/<name>_B_<preset>.<ext>`, whatever
+  anyone opens meanwhile.
+- `POST /versions/:vid/activate` = "set as default": plan.json becomes its plan; no history entry; nobody's open
+  version changes.
+
+Server rules: saving version X writes `versions/<X>.json` (and `plan.json` too when X is the default). History:
+revision numbers are shared, but each version has its own undo / redo (`history/index.json` `lanes`; the top-level
+cursor/undo/redo mirror the default version's lane for older servers; a history from before lanes is split per
+version on first use). Undo / redo restore edl.json / words_out.json only for revisions that changed them (the cut
+and the words are shared by every version). Events `{type:"project"}` carry `version` (whose plan and rev they are)
+and `default`; an editor on another version takes only what all versions share (edl, words, cut, media).
+A file edit of plan.json is an edit of the default version (other versions' files are not watched).
+Duplicate = copy a version under a new id (nobody is switched to it).
 Final renders: `<name>_<VERSION ID UPPERCASE>_FINAL.mp4` next to the source (e.g. bruto_C_FINAL.mp4); exports
 `<name>_<ID>_<preset>.<ext>` in the exports folder.
 A project without versions.json is migrated on first read: plan.json becomes version "a".
-Deleting: any version can be deleted, broken ones included (missing or invalid plan file). The active one: the first
-other readable version becomes active. The only one: the project starts over with an empty plan under a new id (cut,
+Deleting: any version can be deleted, broken ones included (missing or invalid plan file). The default one: the first
+other readable version becomes the default; an editor open on a deleted version opens the default one. The only one: the project starts over with an empty plan under a new id (cut,
 transcript and history stay). Deleted ids go to `retired` in versions.json and are never handed out again; finals stay.
 
 ### Uploads (works locally and on a VPS - never ask users to type paths)
@@ -441,6 +461,8 @@ Jobs: one queue; renders of the same project coalesce (a new preview request can
 File watcher: an external write to plan.json/words_out.json/edl.json broadcasts `{type:"project"}`.
 Saves may send `X-Reel-Source` (editor, cli, ...) and `X-Reel-Client` (one id per editor tab); the change event
 carries them back as `origin` / `client`, so a tab ignores the echo of its own save and shows only outside changes.
+`X-Reel-Version` (or `?version=`) names the version a call works on (see Versions); the event's `version` says
+whose plan it carries.
 
 ### `reel` CLI (server package bin) - for the AI and power users
 ```
