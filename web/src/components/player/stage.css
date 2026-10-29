@@ -115,3 +115,18 @@
   fill: #fff;
   stroke: var(--accent);
 }
+/* push / split layouts: the handle on the divider sizes the panel */
+.stage-edit .se-div {
+  fill: #fff;
+  stroke: var(--accent-fg);
+  stroke-width: 1;
+  pointer-events: all;
+  cursor: ns-resize;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6));
+}
+.stage-edit .se-div.vert {
+  cursor: ew-resize;
+}
+.stage-edit .se-div:hover {
+  fill: var(--accent);
+}

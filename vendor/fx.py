@@ -972,6 +972,13 @@ def shift(c, dy):
     c.m = cv2.warpAffine(c.m, M, (c.W, c.H), flags=cv2.INTER_LINEAR); c.fy += dy
 
 
+def push_into(c, e, area, k):
+    """Move the footage into `area` (x0, y0, x1, y1 px) at animation k, making room for a panel. reel-studio replaces
+    this with studio.pushframe.push (the person framed inside the area, frame_x / frame_y / frame_zoom); alone it slides
+    the picture down by the panel."""
+    shift(c, area[1] * k)
+
+
 def thumb_grid(cards, cols, rows, cell, gap, i0=0, look=True):
     im = Image.new('RGBA', (cols * cell + (cols - 1) * gap, rows * int(cell * 1.25) + (rows - 1) * gap), (0, 0, 0, 0))
     ch = int(cell * 1.25)
@@ -1050,7 +1057,7 @@ def fx_red_collage(c, e):
 def fx_split_headline(c, e):
     k = ease_out(c.lt / 0.38) * clamp((e.d - c.lt) / 0.25)
     ch = c.H * float(e.o.get('height', 0.36))
-    shift(c, ch * float(e.o.get('push', 0.72)) * k)
+    push_into(c, e, (0, ch, c.W, c.H), k)
     top = ch * k; W = c.W; col = rgb(e.o.get('color'), GREEN)
     lay = Image.new('RGBA', (W, int(ch)), (244, 242, 236, 255)); d = ImageDraw.Draw(lay)
     lines = e.o.get('text', 'Studio|edits my|reels.').split('|'); hl = e.o.get('hl', 'edits')
@@ -1277,15 +1284,16 @@ def fx_tier_list(c, e):
 @effect('broll-split', 'split screen: b-roll on top with a price-tag sticker, you on the bottom')
 def fx_broll_split(c, e):
     W, H = c.W, c.H; k = ease_out(c.lt / 0.3) * clamp((e.d - c.lt) / 0.2); al = fade(c, e)
-    shift(c, (H * 0.72 - c.fy) * k)
-    sh = int(H * 0.5 * k)
+    hb = H * clamp(float(e.o.get('height', 0.5)), 0.2, 0.8)               # reel-studio: the b-roll's share of the frame
+    push_into(c, e, (0, hb, W, H), k)
+    sh = int(hb * k); hi = int(hb)
     if sh > 2:
         src = e.cards[int(e.o.get('pick', 0)) % len(e.cards)].convert('RGB')
-        z = 1.0 + 0.06 * clamp(c.lt / e.d); tw, th = int(W * z), int(H * 0.5 * z)
+        z = 1.0 + 0.06 * clamp(c.lt / e.d); tw, th = int(W * z), int(hb * z)
         s = max(tw / src.width, th / src.height); im = src.resize((int(src.width * s) + 1, int(src.height * s) + 1), Image.BILINEAR)
-        l, t = (im.width - W) // 2, int((im.height - H * 0.5) * 0.35); im = im.crop((l, t, l + W, t + int(H * 0.5)))
+        l, t = (im.width - W) // 2, int((im.height - hb) * 0.35); im = im.crop((l, t, l + W, t + hi))
         top = np.asarray(im, np.float32) / 255
-        c.img[:sh] = top[int(H * 0.5) - sh:]; c.m[:sh] = 0
+        c.img[:sh] = top[hi - sh:]; c.m[:sh] = 0
         c.img[max(0, sh - 3):sh + 3] = 1.0
     tag = cached(e, 'tag', lambda: text_img(e.o.get('text', '4 hrs  →  4 min'), W * 0.06, 'uib', (16, 16, 18)))
     tw, th = int(tag.width + W * 0.11), int(tag.height * 1.25)
@@ -1293,7 +1301,7 @@ def fx_broll_split(c, e):
     d.polygon([(0, th / 2), (n, 0), (tw, 0), (tw, th), (n, th)], fill=(255, 255, 255, 255))
     d.ellipse([n * 0.55, th / 2 - n * 0.16, n * 0.87, th / 2 + n * 0.16], fill=(200, 200, 205, 255))
     st.alpha_composite(tag, (int(n * 1.05), (th - tag.height) // 2))
-    place(c, shadowed(st, 12, 6, 110), W * 0.66, H * 0.39 * k + H * 0.0, 0.5 + 0.5 * pop(c, 0.3), 8, al * clamp((c.lt - 0.3) / 0.08))
+    place(c, shadowed(st, 12, 6, 110), W * 0.66, hb * 0.78 * k, 0.5 + 0.5 * pop(c, 0.3), 8, al * clamp((c.lt - 0.3) / 0.08))
 
 
 @effect('phone-fan', 'your reels fan out like a hand of phones in front of you, under a two-line headline')

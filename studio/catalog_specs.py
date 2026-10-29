@@ -93,6 +93,14 @@ def aim(default='face'):
 
 
 AIM = aim()
+
+
+def framing(where='the space the layout leaves you'):
+    """the footage inside a push / split layout (studio.pushframe): 0 / 0 / 1 = the automatic framing on the person"""
+    return [f('frame_x', 0.0, -0.5, 0.5, 'Footage X', f'moves the video sideways inside {where} (fraction of the frame width; 0 = face centred)', 0.005),
+            f('frame_y', 0.0, -0.5, 0.5, 'Footage Y', f'moves the video up (-) or down (+) inside {where} (fraction of the frame height; '
+              '0 = automatic: eyes on the upper third, head and chin inside)', 0.005),
+            f('frame_zoom', 1.0, 0.5, 2.5, 'Footage zoom', 'scales the video inside it (1 = automatic: fills it; below 1 a blurred fill shows around it)', 0.01)]
 SLOW = e('ease', 'smooth', ['smooth', 'linear', 'inout'], 'Easing', 'smooth = steady with soft ends')
 
 
@@ -111,14 +119,15 @@ SPECS = {s['name']: s for s in [
     S('place-in-grid', 'Place in Grid', 'cards', 'overlay', 'you shrink into the centre tile of your 3x3 profile grid while 8 reels pop in around you', 2.5,
       [media(slots=8, slot_labels='views'), lines('views', '2.4M|847K|1.2M|312K|3.4M|596K|268K|1.8M|3.1M', 'View counts', 'one per tile (picture i), the 9th is yours')]),
     S('broll-split', 'B-roll Split', 'cards', 'overlay', 'split screen: b-roll on top with a price-tag sticker, you on the bottom', 3.0,
-      [media(slots=1), t('text', '4 hrs  →  4 min', 'Sticker'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)')]),
+      [media(slots=1), t('text', '4 hrs  →  4 min', 'Sticker'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)'),
+       f('height', 0.5, 0.2, 0.8, 'B-roll height', 'fraction of the frame the b-roll takes at the top', 0.01), *framing('the bottom part')]),
     S('check-pills', 'Check Pills', 'social', 'overlay', 'grid-paper room, your reels pinned behind you and blue pills that get clicked', 3.0,
       [media(slots=9), lines('text', 'Hook|Captions|Cuts|B-roll', 'Pills'), t('handle', '@yourhandle', 'Board 1'), t('board', 'Reels  ·  22 effects', 'Board 2')]),
     S('refs', 'References', 'cards', 'overlay', 'example cards pop into the empty space, or the video slides down under a panel of them', 2.5,
       [media(slots=3, slot_labels='labels'), lines('labels', '', 'Labels', 'caption pill under each card: line i = picture i'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
-       e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel')]),
+       e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel'), *framing('the space under the panel (push mode)')]),
     S('zoom-in', 'Zoom In', 'transition', 'transitions', 'the shot rushes in, the next one lands from close up', 0.4, [at(), f('amount', 0.7, 0.2, 1.5, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
     S('zoom-out', 'Zoom Out', 'transition', 'transitions', 'the shot pulls away into the frame, the next one grows back', 0.4, [at(), f('amount', 0.45, 0.1, 1, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
     S('zoom-through', 'Zoom In / Out', 'transition', 'transitions', 'punches into the shot, the next one arrives pulling back out', 0.45, [at(), f('amount', 0.8, 0.2, 1.5, 'Zoom'), *AIM]),
@@ -141,7 +150,7 @@ SPECS = {s['name']: s for s in [
        f('crop_r', 0.0, 0, 0.95, 'Crop right', step=0.005), f('crop_b', 0.0, 0, 0.95, 'Crop bottom', step=0.005),
        f('radius', 0.0, 0, 0.5, 'Corner radius', 'fraction of the short side', 0.005), f('border', 0.0, 0, 80, 'Border', 'px at 1080 wide', 0.5),
        col('border_color', '#FFFFFF', 'Border colour'), f('shadow', 0.0, 0, 1, 'Shadow', step=0.05), col('bg', '#00000000', 'Background', 'fills the box behind a contained picture'),
-       b('push', True, 'Make room', 'split layouts: the main video moves into the other half'),
+       b('push', True, 'Make room', 'split layouts: the main video moves into the other half, framed on the person'), *framing('the other half (split layouts with Make room)'),
        f('volume', 0.0, -40, 12, 'Volume (dB)', '0 = as loud as the voice (with Match)', 0.5), b('mute', False, 'Mute'),
        b('match', True, 'Match the voice', 'level the clip sound to the voice before the volume'),
        b('sync', False, 'Follow the edit', 'file time = source time of the edit + offset (a second camera of the same moment)'),
@@ -163,7 +172,7 @@ SPECS = {s['name']: s for s in [
     S('headline-box', 'Headline Box', 'text', 'text', 'a punch-in with a clean two-line headline, the second line in a white box', 3.0, [lines('text', 'How I edit|my reels in minutes.'), f('zoom', 1.2, 1, 1.6, 'Zoom')]),
     S('split-headline', 'Split Headline', 'text', 'text', 'a headline card slides down and pushes you into the bottom of the frame', 3.0,
       [lines('text', 'Studio|edits my|reels.'), t('hl', 'edits', 'Highlighted word'), col('color', '#22C55E', 'Accent'), t('pill', 'in seconds →', 'Pill'),
-       f('height', 0.36, 0.2, 0.5, 'Card height'), f('push', 0.72, 0, 1, 'Push down')]),
+       f('height', 0.36, 0.2, 0.5, 'Card height', 'fraction of the frame the headline card takes at the top', 0.01), *framing('the space under the card')]),
     S('led-sign', 'LED Sign', 'text', 'text', 'the lights drop and a glowing LED sign types itself out behind you', 3.0, [lines('text', 'STUDIO'), col('color', '#FF9230', 'Colour'), f('push', 1.08, 1, 1.4, 'Push-in')]),
     S('red-collage', 'Red Collage', 'text', 'text', 'black and white you, a giant red word behind, kinetic type stacked beside you', 3.0,
       [t('text', 'EDIT', 'Word'), lines('lines', 'ONE CLIP.|22 EFFECTS.|ZERO APPS.', 'Lines'), t('tag', 'REC  ·  RED COLLAGE', 'Tag'), col('color', '#EE2222', 'Colour')]),
@@ -318,7 +327,7 @@ SPECS = {s['name']: s for s in [
     S('split-screen', 'Split Screen', 'cards', 'overlay', 'split screen: a reference (photo, frame or live clip) and you, top/bottom or side by side', 3.0,
       [media(slots=1), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
        f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)'),
-       f('zoom', 1.15, 1, 2, 'Zoom on me', step=0.05), lines('labels', '', 'Labels', 'reference|me'), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
+       *framing('your pane'), lines('labels', '', 'Labels', 'reference|me'), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
        col('bg', '#0C0C0E', 'Background')]),
     S('zoom-point', 'Zoom to Point', 'camera', 'camera', 'push in on a point (or your face), hold, and ease back out', 2.0,
       [f('zoom', 1.6, 1, 4, 'Zoom', step=0.05), e('target', 'point', ['point', 'face'], 'Target'), f('x', 0.5, 0, 1, 'X', step=0.01), f('y', 0.5, 0, 1, 'Y', step=0.01),

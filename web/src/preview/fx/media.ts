@@ -8,8 +8,9 @@ import { num } from '../anim';
 import type { Frame, State, Tex } from '../frame';
 import { register } from '../frame';
 import { parseColour } from '../../model/colour';
-import { fileTime, geometry, isSynced, matteClip, mediaKind, pushShift, shadowParams, shapeOpaque } from '../../model/mediaClip';
+import { fileTime, geometry, isSynced, matteClip, mediaKind, pushArea, shadowParams, shapeOpaque } from '../../model/mediaClip';
 import { mediaSource } from '../mediaSources';
+import { pushInto } from './push';
 
 const MEDIA = `
 uniform sampler2D u_src;
@@ -115,8 +116,8 @@ function draw(C: Frame, e: Fx, st: State) {
     return;
   }
   const { W, H } = C;
-  const [dx, dy] = pushShift(o, W, H, C.fx, C.fy);
-  if (dx || dy) C.warp([1, 0, dx, 0, 1, dy], 1);
+  const area = pushArea(o, W, H);
+  if (area) pushInto(C, e, st, area, 1);
   const bg = colour(o.bg, [0, 0, 0, 0]);
   const g = geometry(o, W, H, tex.w, tex.h, bg[3]);
   const bc = colour(o.border_color, [255, 255, 255, 255]);

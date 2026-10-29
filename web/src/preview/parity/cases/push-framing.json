@@ -1,0 +1,11 @@
+[
+  { "fx": "refs", "mode": "push", "height": 0.3, "images": "@20.0|@30.0|@40.0", "dur": 3 },
+  { "fx": "split-headline", "text": "Creamos|nuestro propio|editor.", "hl": "editor", "dur": 3 },
+  { "fx": "split-headline", "frame_y": -0.04, "frame_zoom": 1.15, "dur": 3 },
+  { "fx": "split-headline", "frame_zoom": 0.7, "dur": 3 },
+  { "fx": "broll-split", "images": "@12.0", "dur": 3 },
+  { "fx": "broll-split", "images": "@12.0", "height": 0.4, "frame_x": 0.05, "dur": 3 },
+  { "fx": "split-screen", "images": "@12.0", "dur": 3 },
+  { "fx": "split-screen", "images": "@12.0", "layout": "left-right", "me": "first", "ratio": 0.4, "dur": 3 },
+  { "fx": "split-screen", "images": "@12.0", "frame_zoom": 0.75, "frame_y": 0.03, "dur": 3 }
+]

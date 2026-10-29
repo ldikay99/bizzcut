@@ -78,6 +78,19 @@ What a drag on the editor's player writes; the engine renders exactly the same (
   `layer_y` (default 0) scale everything the effect composites about the frame centre, then move it by fractions of
   the frame (`p' = s * (p - centre) + centre + (x W, y H)`). Camera moves and full-frame looks the effect applies stay
   in place; glass panels sample the frame where they land. Keyframes work on them like on any param.
+- Push / split layouts (`refs` mode=push, `split-headline`, `broll-split`, `split-screen`, `media` split layouts with
+  `push`; studio/pushframe.py, same maths in web/src/model/pushFrame.ts and server/src/services/pushframe.ts): the video
+  is framed on the person inside the area the layout leaves it. Automatic: it covers the area (shrinks over a blurred
+  fill only when the head would not fit, never below 0.6 x cover), the face centred, the eye line at 36 % of the area,
+  the head under the panel and the chin inside (the chin wins), from the clip's whole stretch of the shot (median face,
+  10 % highest head top, 90 % lowest chin: steady, no jitter). On top: `frame_x` / `frame_y` (fractions of the frame,
+  -0.5..0.5, + = right / down) and `frame_zoom` (x, 0.5..2.5); the video always keeps covering the area (or stays
+  inside it when smaller). The panel size is `height` (refs, split-headline, broll-split: fraction of the frame at the
+  top) or `ratio` (split-screen: the reference's share). Stage: drag inside the area = frame_x / frame_y, its corners =
+  frame_zoom, the handle on the divider = height / ratio. Render warnings (`kind: "framing"`) and `check_edit` flag a
+  layout whose face ends up cut off (the chin within 2 % of the bottom of the area), with its centre below 85 % of the
+  frame height, or with the eyes under the panel. `split-headline` `push` and `split-screen` `zoom` are replaced by
+  these (an older `zoom` still reads as `frame_zoom = zoom / 1.15`).
 ### Rows (tracks): several rows per kind, stacking order
 The timeline is a multi-track editor: every clip sits on a **row** (`clip.track` = the row id) and a project can have
 as many rows of a kind as it needs. Rows, their names, order and switches live in `plan.tracks` (a map keyed by row id):

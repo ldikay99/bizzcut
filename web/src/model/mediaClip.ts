@@ -151,18 +151,12 @@ export function shadowParams(o: Record<string, unknown>, W: number): [number, nu
   return [s * 0.6, 0.03 * W, 0.012 * W];
 }
 
-/** integer (dx, dy) the main picture moves by in a split layout with push (into the other half, face centred) */
-export function pushShift(o: Record<string, unknown>, W: number, H: number, fx: number, fy: number): [number, number] {
+/** the rect (px) the main picture is framed into in a split layout with push (the other half), else null (media_clip.push_area) */
+export function pushArea(o: Record<string, unknown>, W: number, H: number): [number, number, number, number] | null {
   const lay = layoutOf(o);
-  if (!SPLITS.includes(lay) || !on(o.push, true)) return [0, 0];
-  if (lay === 'top' || lay === 'bottom') {
-    const oh = H / 2;
-    const ocy = lay === 'top' ? H * 0.75 : H * 0.25;
-    return [0, rnd(ocy - Math.min(Math.max(fy, oh / 2), H - oh / 2))];
-  }
-  const ow = W / 2;
-  const ocx = lay === 'left' ? W * 0.75 : W * 0.25;
-  return [rnd(ocx - Math.min(Math.max(fx, ow / 2), W - ow / 2)), 0];
+  if (!SPLITS.includes(lay) || !on(o.push, true)) return null;
+  const R: Record<string, [number, number, number, number]> = { top: [0, H / 2, W, H], bottom: [0, 0, W, H / 2], left: [W / 2, 0, W, H], right: [0, 0, W / 2, H] };
+  return R[lay];
 }
 
 /** the clip's shape hides what is under it completely (only then does it change the person matte) */

@@ -41,7 +41,10 @@ GUIDE_RULES = {
                 'x/y, callout target=point + x/y, captions y, lower-third y/side, highlight-box x/y/w/h, tap x/y); x/y are fractions '
                 'of the frame, 0,0 = top-left, 1,1 = bottom-right; (2) the layer transform layer_x / layer_y (fractions of the frame, '
                 '+ = right / down) and layer_scale (1 = as designed) on face-anchored graphics; (3) automatic: most graphics follow '
-                'the tracked face. plan.framing {zoom, x, y} reframes the whole base video before any effect.',
+                'the tracked face. plan.framing {zoom, x, y} reframes the whole base video before any effect. Push / split layouts '
+                '(refs mode=push, split-headline, broll-split, split-screen, media split layouts) frame the video on the person inside '
+                'the space they leave; frame_x / frame_y (fractions of the frame, + = right / down) and frame_zoom (x, 1 = fills the '
+                'space) adjust it, and height / ratio set how much of the frame the panel takes.',
     'lanes': 'Lanes (clip.track): camera (moves the frame), grade (colour/filters, stack in order), overlay (graphics, cards), '
              'text (titles), captions, transitions (on a cut), audio. Render order: camera, grade, overlay/text/captions in plan '
              'order, transitions last. Use the effect\'s own lane (the catalog `track`).',
@@ -62,6 +65,11 @@ GUIDE_RULES = {
         'sticker text, tap) must never sit behind the person: put them in empty space (use still / grab_frame to see where it is).',
         'References go where the person leaves empty space (above the head, beside them, over a desk); pushing the video down to make '
         'room (refs mode=push, split-headline) works well.',
+        'When a layout pushes or splits the video (refs mode=push, split-headline, broll-split, split-screen, media top/bottom/left/right), '
+        'check that the face stays well framed in the space left: the whole head visible, eyes around the upper third, the chin '
+        'inside, the face not below ~85 % of the frame height. The framing is automatic (frame_x = frame_y = 0, frame_zoom = 1); on '
+        'a close-up shot look at a still, and if the face is cut or too low, raise it with a negative frame_y (e.g. -0.05), shrink it '
+        'with frame_zoom (e.g. 0.85) or make the panel smaller (height / ratio). check_edit and render warnings flag cut faces.',
         'Graphics must fit the context literally (what is being said at that moment), not be a gimmick. Illustrative messages are fine; '
         'real numbers only when the user gives them.',
         'Check the result: render a still at the middle of every new clip and look at it before calling the edit done.',
@@ -146,8 +154,9 @@ EFFECTS = {
     'kinetic': G('Big words slam in behind the person, one line per spoken beat.', 'a spoken line of 2-4 short beats; the hook', 'long lines (they get split by the head)', 'kinetic text, words, behind head, typography, texto detras',
                  status='recommended', depth='behind', duration=(1.5, 2.5, 5.0)),
     'headline-box': G('Punch-in with a clean two-line headline, the second line in a white box.', 'the topic of the video, a claim', '', 'headline, title, box, claim, titular', depth='front', duration=(2.0, 3.0, 5.0)),
-    'split-headline': G('A headline card slides down and pushes the video into the bottom of the frame.', 'opening a section with a headline while the speaker keeps talking', '',
-                        'headline, split, push down, card, titular', status='recommended', depth='full-frame', duration=(2.0, 3.0, 6.0)),
+    'split-headline': G('A headline card slides down and pushes the video into the bottom of the frame, framed on the person.', 'opening a section with a headline while the speaker keeps talking', '',
+                        'headline, split, push down, card, titular', status='recommended', depth='full-frame', duration=(2.0, 3.0, 6.0),
+                        position='height = how much of the frame the card takes; frame_x / frame_y / frame_zoom move / scale the video under it (0 / 0 / 1 = automatic, face framed)'),
     'backdrop-word': G('A giant word drops in behind the person.', 'one big keyword', 'more than one word', 'big word, backdrop, behind, keyword, palabra', depth='behind', duration=(1.5, 2.5, 4.0)),
     'spotlight': G('Lights go down, the person stays lit, a title behind the head (look=sparkle: golden rays).', 'a reveal: "my tip", "the secret"', '', 'spotlight, reveal, tip, title behind, foco, revelar',
                    status='recommended', depth='behind', duration=(2.0, 3.0, 5.0)),
@@ -166,7 +175,8 @@ EFFECTS = {
     # ---------- cards / references ----------
     'refs': G('Reference cards pop into the empty space, or the video slides down under a panel of them.', 'the hook (examples of what is coming); showing examples, sources, other clips',
               'more than 6 cards; over the face', 'references, examples, cards, clips, b-roll, referencias, ejemplos', status='recommended', depth='front',
-              position='mode=space puts cards in the empty zone (zone auto|top|left|right); mode=push slides the video down under a panel; layer_x/layer_y/layer_scale move the cards', duration=(2.0, 2.5, 6.0)),
+              position='mode=space puts cards in the empty zone (zone auto|top|left|right); mode=push slides the video down under a panel (height = panel size; '
+                       'frame_x / frame_y / frame_zoom move / scale the video under it, 0 / 0 / 1 = automatic, face framed); layer_x/layer_y/layer_scale move the cards', duration=(2.0, 2.5, 6.0)),
     'orbit': G('Cards circle the head: in front at the bottom, behind at the top.', 'the hook: showing many examples at once', 'serious topics', 'orbit, cards, examples, hook, circle, orbita',
                status='recommended', depth='mixed', duration=(2.0, 3.0, 5.0)),
     'noise': G('Cards pile up behind the head, one every quarter second.', '"so much content / noise" lines', '', 'pile, cards, noise, overload, saturation', depth='behind', duration=(2.0, 3.0, 4.0)),
@@ -175,9 +185,11 @@ EFFECTS = {
     'phone-fan': G('Phones fan out in front of the person under a two-line headline.', 'showing several reels / app screens', '', 'phones, fan, screens, apps, telefonos', depth='front', duration=(2.0, 3.0, 5.0)),
     'profile-wall': G('A profile grid fills the wall behind while a counter ticks up.', 'showing a creator profile and its numbers', '', 'profile, grid, followers, views, perfil', depth='behind', duration=(2.0, 3.0, 5.0)),
     'place-in-grid': G('The person shrinks into the centre tile of a 3x3 grid while 8 cards pop in around.', 'showing a feed or a body of work around the speaker', '', 'grid, feed, profile, cuadricula', depth='full-frame', duration=(2.0, 2.5, 4.0)),
-    'broll-split': G('Split screen: B-roll on top with a sticker, the person on the bottom.', 'showing an example while still talking', '', 'split, b-roll, example, pantalla dividida', depth='full-frame', duration=(2.0, 3.0, 6.0)),
+    'broll-split': G('Split screen: B-roll on top with a sticker, the person on the bottom (framed on the face).', 'showing an example while still talking', '', 'split, b-roll, example, pantalla dividida', depth='full-frame', duration=(2.0, 3.0, 6.0),
+                     position='height = how much of the frame the b-roll takes; frame_x / frame_y / frame_zoom move / scale the video in the bottom part'),
     'split-screen': G('Split screen: a reference (photo, frame or live clip) and the person, top/bottom or side by side.', 'before/after, showing what is talked about while talking', 'when a thin divider line would bother (set divider=0)',
-                      'split screen, side by side, before after, comparison, pantalla dividida', depth='full-frame', duration=(2.0, 3.0, 10.0)),
+                      'split screen, side by side, before after, comparison, pantalla dividida', depth='full-frame', duration=(2.0, 3.0, 10.0),
+                      position='layout top-bottom | left-right, me first | second, ratio = the reference share; frame_x / frame_y / frame_zoom move / scale the video in your pane'),
     'cutaway': G('Full-frame B-roll: a clip or image covers the shot while the voice keeps going.', 'showing the thing being talked about; hiding a jump cut', 'covering the speaker for too long (> 4 s)',
                  'b-roll, cutaway, insert, footage, clip, image, recurso, inserto', status='recommended', depth='full-frame', duration=(1.0, 2.0, 6.0)),
     'media': G('Another video, photo or sound of the project on a Video row: a face cam in a corner over a screen recording, a split, side by side, or a full-frame cutaway.',
@@ -186,7 +198,8 @@ EFFECTS = {
                'media, video, clip, picture in picture, pip, face cam, webcam, screen recording, screen, split, side by side, second camera, angle, b-roll, '
                'camara, pantalla, grabacion de pantalla, dividida, otro video', status='recommended', depth='front', duration=(1.0, 5.0, 3600.0),
                position='layout = full | pip-br | pip-bl | pip-tr | pip-tl | top | bottom | left | right (the box follows the picture shape), '
-                        'or layout custom + x / y (centre) and w / h (size), fractions of the frame; crop_* trims the file first'),
+                        'or layout custom + x / y (centre) and w / h (size), fractions of the frame; crop_* trims the file first; split layouts with push: '
+                        'frame_x / frame_y / frame_zoom move / scale the main video in the other half'),
     'check-pills': G('Grid-paper room, cards pinned behind, blue pills that get clicked.', 'a feature list for a product or a workflow', '', 'pills, features, checklist, buttons', depth='mixed', duration=(2.0, 3.0, 5.0)),
     # ---------- social / data ----------
     'comment-box': G('A comments sheet above the head types a comment, posts it, gets a heart and a reply.', 'answering a viewer comment; "comment X to get Y" calls to action', '', 'comment, reply, viewer, cta, comentario, responder',
@@ -280,6 +293,9 @@ PARAMS = {
     ('refs', 'mode'): dict(option_help=REFS_MODE, role='position'),
     ('refs', 'zone'): dict(role='position', help='space mode: where the cards go (auto = the emptiest zone)'),
     ('refs', 'labels'): dict(help='one short label per card, separated by | (same order as images)'),
+    ('*', 'frame_x'): dict(role='position', unit='fraction of the frame width (+ = right; 0 = face centred)'),
+    ('*', 'frame_y'): dict(role='position', unit='fraction of the frame height (+ = down, - = up; 0 = automatic framing)'),
+    ('*', 'frame_zoom'): dict(role='position', unit='x the automatic size (1 = fills the space; < 1 shows a blurred fill around)'),
     ('refs', 'live'): dict(help='1 = each card plays its clip from its @time (needs @t or clip.mp4@t items); 0 = still frames'),
     ('captions', 'words'): dict(help='leave empty: captions read the project\'s corrected words (words_out.json, edit time); set_words fixes spelling or timing', role='content'),
     ('captions', 'y'): dict(role='position', help='vertical position of the caption line (0 = top, 1 = bottom)'),
@@ -327,7 +343,7 @@ PARAMS = {
 }
 
 # keys that position an effect on screen (besides the ones written above)
-POSITION_KEYS = {'x', 'y', 'w', 'h', 'pos', 'anchor', 'side', 'zone', 'label_x', 'label_side', 'layer_x', 'layer_y', 'layer_scale', 'align', 'layout', 'me', 'lines_y', 'right_y'}
+POSITION_KEYS = {'frame_x', 'frame_y', 'frame_zoom', 'ratio', 'x', 'y', 'w', 'h', 'pos', 'anchor', 'side', 'zone', 'label_x', 'label_side', 'layer_x', 'layer_y', 'layer_scale', 'align', 'layout', 'me', 'lines_y', 'right_y'}
 STYLE_HINTS = {'font', 'color', 'accent', 'bg', 'look', 'style', 'grade', 'anim', 'out', 'shape', 'icon'}
 DURATION_KEYS = {'fade_in', 'fade_out', 'fade', 'stagger', 'in', 'out', 'delay', 'count_for', 'draw_time', 'out_time', 'gap', 'hold'}
 

@@ -184,6 +184,17 @@ class Scene:
             out = reframe(out, self.framing, dst=self.fr); return out, out
         return out, nat
 
+    def face_at(self, i):
+        """face of frame i (fx, fy, fw) in output px, through the plan's framing"""
+        fxn, fyn, fwn = self.trk['face'][min(max(0, i), len(self.trk['face']) - 1)]
+        fx, fy, fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
+        if self.framing:
+            M = framing_matrix(self.framing, self.W, self.H); fx, fy, fw = M[0, 0] * fx + M[0, 2], M[1, 1] * fy + M[1, 2], fw * M[0, 0]
+        return fx, fy, fw
+
+    def shot_at(self, i):
+        return int(self.trk['shot'][min(max(0, i), len(self.trk['shot']) - 1)])
+
     def grade_at(self, i, rgb):
         """Colour-grade a camera frame of this video with its shot's LUT (studio.grade)."""
         if not self.grade: return rgb
@@ -203,9 +214,8 @@ class Scene:
         cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY, dst=self.buf.g)
         if matte: c.m = person_mask(self.buf.g, gsm, conf, self.buf, self.m, **MATTE)
         else: self.m.fill(0); c.m = self.m                       # only colour filters active: no matte needed
-        fxn, fyn, fwn = self.trk['face'][ci]; c.fx, c.fy, c.fw = float(fxn) * self.W, float(fyn) * self.H, max(float(fwn) * self.W, self.W * 0.05)
-        if self.framing:
-            M = framing_matrix(self.framing, self.W, self.H); c.fx, c.fy, c.fw = M[0, 0] * c.fx + M[0, 2], M[1, 1] * c.fy + M[1, 2], c.fw * M[0, 0]
+        c.fx, c.fy, c.fw = self.face_at(ci)
+        c.face_at, c.shot_at, c.n = self.face_at, self.shot_at, len(self.trk['face'])   # the whole track (steady push framing)
         c.reframe = (lambda im, fr=self.framing: reframe(im, fr)) if self.framing else None   # other frames of this video (transition sides)
         c.shot = int(self.trk['shot'][ci]); c.frame = i; c.src = self.src; c.grade_at = self.grade_at; c.warnings = self.warnings
         return c
@@ -421,15 +431,31 @@ def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
     return 'pass', a, b, time.perf_counter() - t0, []
 
 
+FRAMING_TEXT = {'cut': 'cuts the face off at the bottom', 'low': 'leaves the face too low in the frame', 'hidden': 'puts the face under the panel'}
+
+
 def summarize_warnings(ws, log=_log):
-    """One line per effect whose small elements ended up mostly hidden behind the person (unreadable)."""
+    """One line per effect whose small elements ended up mostly hidden behind the person (unreadable), and per push /
+    split layout that cuts the face off, leaves it below 85 % of the frame height or under its panel
+    (studio.pushframe.check)."""
     out = {}
     for w in ws:
-        o = out.setdefault(w['fx'], {'fx': w['fx'], 'from': w['t'], 'to': w['t'], 'max_hidden': 0.0, 'frames': 0})
-        o['from'] = min(o['from'], w['t']); o['to'] = max(o['to'], w['t']); o['max_hidden'] = max(o['max_hidden'], w['hidden']); o['frames'] += 1
+        if w.get('kind') == 'framing':
+            o = out.setdefault(('framing', w['fx']), {'kind': 'framing', 'fx': w['fx'], 'issue': w['issue'], 'from': w['t'], 'to': w['t'],
+                                                       'face_y': w['face_y'], 'max_cut': 0.0, 'frames': 0})
+            o['face_y'] = max(o['face_y'], w['face_y']); o['max_cut'] = max(o['max_cut'], w.get('cut', 0.0))
+            if w['issue'] == 'cut': o['issue'] = 'cut'
+        else:
+            o = out.setdefault(('legibility', w['fx']), {'kind': 'legibility', 'fx': w['fx'], 'from': w['t'], 'to': w['t'], 'max_hidden': 0.0, 'frames': 0})
+            o['max_hidden'] = max(o['max_hidden'], w['hidden'])
+        o['from'] = min(o['from'], w['t']); o['to'] = max(o['to'], w['t']); o['frames'] += 1
     for o in out.values():
-        log(f"  WARNING legibility: '{o['fx']}' is up to {o['max_hidden']:.0%} hidden behind the person at {o['from']:.2f}-{o['to']:.2f}s")
-        emit('warning', kind='legibility', **o)
+        if o['kind'] == 'framing':
+            log(f"  WARNING framing: '{o['fx']}' {FRAMING_TEXT.get(o['issue'], o['issue'])} at {o['from']:.2f}-{o['to']:.2f}s "
+                f"(face centre at {o['face_y']:.0%} of the height): move it with frame_y / frame_zoom")
+        else:
+            log(f"  WARNING legibility: '{o['fx']}' is up to {o['max_hidden']:.0%} hidden behind the person at {o['from']:.2f}-{o['to']:.2f}s")
+        emit('warning', **o)
     return list(out.values())
 
 

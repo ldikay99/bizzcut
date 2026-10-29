@@ -10,6 +10,8 @@ import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, alphaComposite, rrect, shadowed, textImg, wordImg } from '../raster';
 import { INK } from './util';
+import { footageIn, pushInto, settled, splitVis } from './push';
+import { needsFill, xfAt } from '../../model/pushFrame';
 
 type Item = { kind: 'own'; t: number; raw: string } | { kind: 'clip'; src: string; t: number; raw: string } | { kind: 'path'; path: string; raw: string };
 
@@ -246,16 +248,6 @@ register({
     if (kind === 'push') {
       const ph = H * num(e, 'height', 0.4);
       const k0 = Math.round(e.start * C.fps);
-      let dyFull = st.get('dy') as number | undefined;
-      if (dyFull === undefined) {
-        const m = C.S.meta;
-        const kk = Math.max(0, Math.min(m.n - 1, k0)) * 3;
-        const fy = m.face[kk + 1] * H;
-        const fw = Math.max(m.face[kk + 2] * W, W * 0.05);
-        const need = ph + H * 0.02 - (fy - fw * 1.35);
-        dyFull = need > 0 ? clamp(need, 0, H * 0.82 - fy) : 0;
-        st.set('dy', dyFull);
-      }
       // panel background: the clip's first frame, blurred and darkened (or a solid brand panel)
       let bg = st.get('bg') as Target | undefined;
       const solid = txt(e, 'panel', 'blur') === 'solid';
@@ -279,7 +271,7 @@ register({
         );
         st.set('bg', (bg = out));
       }
-      C.shift(dyFull * k);
+      pushInto(C, e, st, [0, ph, W, H], k);
       const top = ph * k - ph;
       if (bg) C.filter(C.gl.fx('refspanel', PANEL), { u_bg: bg.tex, u_top: top, u_ph: ph, u_edge: Math.max(2, Math.trunc(4 * u)), u_acc: [accent[0] / 255, accent[1] / 255, accent[2] / 255] });
       box = [W * 0.05, top + ph * (title ? 0.24 : 0.08), W * 0.95, top + ph * 0.97];
@@ -379,44 +371,13 @@ register({
     const mRect: [number, number] = vert ? [0, meFirst ? sh_ : 0] : [meFirst ? sw_ : 0, 0];
     const sRect: [number, number] = vert ? [0, meFirst ? 0 : mh] : [meFirst ? 0 : mw, 0];
     const src = C.snapshot();
-    const asp = sw_ / sh_;
-    const zoom = num(e, 'zoom', 1.15);
-    let ch_ = Math.min(H, asp <= W / H ? H / zoom : W / asp / zoom);
-    let cw_ = Math.min(W, ch_ * asp);
-    if (cw_ >= W) {
-      cw_ = W;
-      ch_ = cw_ / asp;
-    }
-    const cx = clamp(C.fx, cw_ / 2, W - cw_ / 2);
-    const cy = clamp(C.fy + ch_ * 0.12, ch_ / 2, H - ch_ / 2);
-    const [fx0, fy0, fx1, fy1] = [cx - cw_ / 2, cy - ch_ / 2, cx + cw_ / 2, cy + ch_ / 2];
-    const sx0 = fx0 * k;
-    const sy0 = fy0 * k;
-    const sx1 = W + (fx1 - W) * k;
-    const sy1 = H + (fy1 - H) * k;
-    const dx0 = sRect[0] * k;
-    const dy0 = sRect[1] * k;
-    const dw = Math.round(W + (sw_ - W) * k);
-    const dh = Math.round(H + (sh_ - H) * k);
+    // you: the footage framed on the person inside your pane (push.ts / pushframe), from the full frame to the pane
+    const area: [number, number, number, number] = [sRect[0], sRect[1], sRect[0] + sw_, sRect[1] + sh_];
+    const xf = settled(C, e, st, area);
+    const vis = splitVis(W, H, area, k);
     const bgc = col(e, 'bg', [12, 12, 14]);
     if (k < 0.999 || !media) C.fill(0, 0, W, H, bgc);
-    const ix = Math.trunc(dx0);
-    const iy = Math.trunc(dy0);
-    const X0 = Math.trunc(sx0);
-    const Y0 = Math.trunc(sy0);
-    const X1 = Math.trunc(sx1);
-    const Y1 = Math.trunc(sy1);
-    if (X1 > X0 && Y1 > Y0) {
-      C.quad({ tex: src.tex, w: W, h: H }, [dw, 0, ix, 0, dh, iy], { UV: [(X1 - X0) / W, 0, X0 / W, 0, (Y1 - Y0) / H, Y0 / H] });
-      // the matte follows the pane: current -> source px, nothing outside it
-      const sc = dw / Math.max(1, sx1 - sx0);
-      const Fwd: Mat3 = [dw / (X1 - X0), 0, ix - (X0 * dw) / (X1 - X0), 0, dh / (Y1 - Y0), iy - (Y0 * dh) / (Y1 - Y0)];
-      C.moveMatte(Fwd);
-      C.matte.rect = [Math.max(ix, C.matte.rect[0]), Math.max(iy, C.matte.rect[1]), Math.min(ix + dw, W, C.matte.rect[2]), Math.min(iy + dh, H, C.matte.rect[3])];
-      C.fx = ix + (C.fx - sx0) * sc;
-      C.fy = iy + (C.fy - sy0) * sc;
-      C.fw *= sc;
-    }
+    footageIn(C, src, xfAt(xf, k), vis, needsFill(W, H, area, xf[0]));
     C.release(src);
     if (media) {
       const [u0, v0, du, dv] = coverUV(media.tex.w, media.tex.h, mw, mh, 0.35);

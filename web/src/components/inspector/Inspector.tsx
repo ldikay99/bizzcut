@@ -11,6 +11,7 @@ import { useEditor, usePlan, useSingleSelection } from '../../state/store';
 import { Field, TimeControl, Toggle } from '../fields/Controls';
 import { ParamField } from './ParamField';
 import { MediaClipPanel } from './MediaClipPanel';
+import { PushFraming } from './PushFraming';
 import { AnimationSection, PieceInspector } from './Animation';
 import { Select } from '../fields/Select';
 import { MultiInspector } from './MultiInspector';
@@ -127,6 +128,7 @@ function SingleClip({ clip }: { clip: Clip }) {
       </div>
       {clip.fx === 'media' && <MediaClipPanel clip={clip} />}
       <AnimationSection c={clip} spec={spec} />
+      <PushFraming clip={clip} />
       {spec && spec.params.length > 0 && <h4 className="form-sub">Effect</h4>}
       {spec?.params.map((p) => (
         <ParamField key={p.key} clip={clip} spec={p} />

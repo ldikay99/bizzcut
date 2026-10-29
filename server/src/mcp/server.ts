@@ -535,7 +535,8 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       title: 'Check the edit',
       description:
         'Check every clip of the plan against the catalog and the editorial rules: invalid params, transitions off a cut, two graphics at once, captions over text, rejected effects, clips past the end, ' +
-        'cuts without a transition, a hook without examples. Run it after editing, then look at stills.',
+        'cuts without a transition, a hook without examples, push / split layouts (refs mode=push, split-headline, broll-split, split-screen, media splits) that leave the face cut off, ' +
+        'below 85 % of the height or under the panel (fix with frame_y / frame_zoom / the panel size). Run it after editing, then look at stills.',
       inputSchema: { id: projectId },
     },
     safe(async ({ id }: { id: string }) => json(await lintProject(studio, id))),

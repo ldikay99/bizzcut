@@ -122,7 +122,12 @@ describe('port_c', () => {
 
   it('split-headline', () => {
     const c = run('split-headline');
-    expect(c.some((x) => x[0] === 'shift')).toBe(true);
+    // push framing: the footage moves (and scales) into the space under the card, framed on the face
+    const w = c.filter((x) => x[0] === 'warp');
+    expect(w.length).toBeGreaterThan(3);
+    const last = w[w.length - 2][1] as number[];
+    expect(last[0]).toBeGreaterThanOrEqual(1 - 1e-9);
+    expect(last[5]).toBeGreaterThan(0);
     expect(c.filter((x) => x[0] === 'fill').length).toBeGreaterThan(4);
     run('split-headline', { text: 'Big.|words here', hl: 'words', color: '#3366ff80', height: 0.5, push: 0.2, pill: 'go' });
   });

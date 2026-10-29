@@ -97,6 +97,20 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - Seguridad MCP (26 pruebas de ataque): proyectos por conexión, rutas solo dentro de las carpetas del editor,
   descargas sin direcciones internas, borrar = papelera sin tocar originales, ninguna salida sobre un original.
 
+- Encuadre en efectos que empujan / dividen el video (rama `push-framing`): refs push, split-headline, broll-split,
+  split-screen y media dividido encuadran a la persona en el espacio que dejan (cubre el espacio, la cara centrada, los
+  ojos al 36 % del espacio, la cabeza bajo el panel y el mentón adentro; se achica con fondo desenfocado solo si la
+  cabeza no cabe). Estable: se calcula con toda la toma del clip (antes se medía en un solo cuadro: en IMG_9749 el
+  cuadro 0 tenía la cabeza arriba y el resto del clip quedó con el mentón en el borde). Encima: `frame_x`, `frame_y`,
+  `frame_zoom` y el tamaño del panel (`height` / `ratio`), en el Inspector (deslizadores + "Reset to automatic framing")
+  y arrastrando en el reproductor (el video, sus esquinas, la manija del divisor; flechas). Aviso en render, en el
+  Inspector y en `check_edit` si la cara queda cortada, debajo del 85 % o bajo el panel. Medido en IMG_9749 (primer
+  plano): con el plano 1,7x más cerrado el push viejo sacaba a la persona del cuadro y el nuevo deja la cabeza
+  entera en los 4 efectos; paridad (`parity:sweep --clips cases/push-framing.json`, 9 casos): todos en vivo, MAD
+  3,7-4,4 dentro del efecto, igual a la diferencia del video sin efecto en ese proyecto HEVC (1,4-3,9);
+  `parity:all` 102 efectos, 101 exactos, 0 fallando.
+  Pruebas: motor 14 nuevas, editor 13 nuevas (274 en total), servidor 4 nuevas (230 en total), motor 149 en total.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -111,7 +125,7 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
 
 | Tema | Estado |
 |---|---|
-| Encuadre en efectos que empujan / dividen el video (refs push, split-headline, split-screen...) | Pausado. La persona queda fuera de cuadro; se agrega encuadre automático por la cara + `frame_x`, `frame_y`, `frame_zoom`, tamaño del panel, arrastre en el reproductor y aviso si la cara queda cortada. |
+| Encuadre en efectos que empujan / dividen el video (refs push, split-headline, broll-split, split-screen, media dividido) | Hecho (rama `push-framing`, ver 2). |
 | Música y efectos de sonido en el reproductor | Pausado (sin empezar el código). Hoy el reproductor solo reproduce la voz; música y SFX solo suenan al exportar. |
 | Video de Dayan (IMG_9749) | B y C (agente): rechazadas, "horribles", sin pulir. Prueba de los 3 chasquidos (28,38 / 29,74 / 31,32 s): no la pasó. Versión D (edición propia) en curso con estas correcciones pendientes: gancho "CONSTRUYENDO / SOLUCIONES" detrás de la cabeza y la última línea amarilla al frente abajo; usar el promocional en otras partes, no en los chasquidos; quitar "contenido en volumen"; chasquidos mucho más limpios (estilo reels en tendencia); el cambio de fondo deja recortes en la mano. |
 

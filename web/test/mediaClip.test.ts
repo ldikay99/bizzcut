@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip } from '../src/api/types';
 import {
-  cropOf, customBox, fileTime, geometry, layoutBox, layoutPatch, matteClip, newMediaParams, pushShift, rebaseMedia, shapeOpaque, sourceAt,
+  cropOf, customBox, fileTime, geometry, layoutBox, layoutPatch, matteClip, newMediaParams, pushArea, rebaseMedia, shapeOpaque, sourceAt,
 } from '../src/model/mediaClip';
 import { splitClips, trimClip } from '../src/model/ops';
 import { IDENTITY, stageCaps, writeCrop, writeGesture } from '../src/model/stageMap';
@@ -53,12 +53,11 @@ describe('geometry (same numbers as the engine)', () => {
     expect(geometry({ border: 10, radius: 0.2, w: 0.5, h: 0.25 }, W, H, 1280, 720).bw).toBeCloseTo((10 * W) / 1080);
   });
 
-  it('a split moves the main picture into the other half, centred on the face', () => {
-    expect(pushShift({ layout: 'top' }, W, H, W / 2, H * 0.3)).toEqual([0, Math.floor(H * 0.75 - H * 0.3 + 0.5)]);
-    expect(pushShift({ layout: 'top', push: '0' }, W, H, W / 2, H * 0.3)).toEqual([0, 0]);
-    expect(pushShift({ layout: 'pip-br' }, W, H, W / 2, H * 0.3)).toEqual([0, 0]);
-    const [dx] = pushShift({ layout: 'left' }, 1920, 1080, 960, 540);
-    expect(dx).toBe(480);
+  it('a split frames the main picture in the other half (push framing)', () => {
+    expect(pushArea({ layout: 'top' }, W, H)).toEqual([0, H / 2, W, H]);
+    expect(pushArea({ layout: 'top', push: '0' }, W, H)).toBeNull();
+    expect(pushArea({ layout: 'pip-br' }, W, H)).toBeNull();
+    expect(pushArea({ layout: 'left' }, 1920, 1080)).toEqual([960, 0, 1920, 1080]);
   });
 
   it('the person matte: cleared under a full frame or a band, kept under a picture in picture', () => {

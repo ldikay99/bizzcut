@@ -12,7 +12,8 @@ References:
   refs       picture cards of examples (frames of this video `@12.5`, other clips `clip.mp4@3`, or a folder)
              pop into the empty space around the person, or the video slides down and they fill a panel on top.
              images, labels (with |), title, mode=auto|space|push, zone=auto|top|left|right, accent (hex), stagger,
-             live=1 -> each card PLAYS its clip from its @time (support video) instead of a still
+             live=1 -> each card PLAYS its clip from its @time (support video) instead of a still;
+             push: height (panel), frame_x / frame_y / frame_zoom (the footage in the space left, studio.pushframe)
 """
 import math
 
@@ -20,11 +21,13 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from . import pushframe as PF
 from .common import fx
 
 F = fx()
 effect, clamp, ease_out, ease_back, ease_inout = F.effect, F.clamp, F.ease_out, F.ease_back, F.ease_inout
 F.PRO_CARD_FX = ('refs',)
+F.push_into = PF.push           # split-headline / broll-split frame the person in the space they leave
 
 
 def best_spot(c, w, h, cands, margin=0.03):
@@ -179,12 +182,8 @@ def fx_refs(c, e):
     title = e.o.get('title', '')
     if kind == 'push':
         ph = H * float(e.o.get('height', 0.40))
-        if 'dy' not in e.state:   # slide just enough that the whole head stays below the panel
-            need = ph + H * 0.02 - (c.fy - c.fw * 1.35)
-            e.state['dy'] = clamp(need, 0, H * 0.82 - c.fy) if need > 0 else 0.0
-        dy = e.state['dy'] * k
         bg_src = c.img.copy() if 'bg' not in e.state else None
-        F.shift(c, dy)
+        PF.push(c, e, (0, ph, W, H), k)   # the footage framed on the person under the panel (frame_x / frame_y / frame_zoom)
         top = ph * k - ph
         if 'bg' not in e.state:
             if e.o.get('panel', 'blur') == 'solid':   # brand panel: deep charcoal with a soft accent glow at the bottom edge

@@ -10,7 +10,8 @@ draw after the camera and grade rows and under the graphics, a row with a higher
   crop_*     fractions of the file cut from each side before fitting
   look       radius (fraction of the short side), border (px at 1080 wide) + border_color, shadow (0-1), bg (colour
              behind a contained picture), and the generic opacity / fade_in / fade_out / keyframes
-  push       split layouts (top / bottom / left / right): the main video moves into the other half, centred on the face
+  push       split layouts (top / bottom / left / right): the main video is framed on the person in the other half
+             (studio.pushframe; frame_x / frame_y / frame_zoom adjust it)
   sound      volume (dB), mute, match (level the clip's sound to the voice first), fades follow fade_in / fade_out
   sync       1 = the clip follows the edit like the main video: file time = source time of the edit + offset (a second
              camera of the same moment cut along with the main one; jump cuts stay in sync)
@@ -24,6 +25,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from . import pushframe as PF
 from .common import fx
 
 F = fx()
@@ -134,15 +136,13 @@ def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
 
 
-def push_shift(o, W, H, fx_, fy_):
-    """integer (dx, dy) the main picture moves by in a split layout with push (into the other half, face centred)"""
+def push_area(o, W, H):
+    """the rect (px) the main picture is framed into in a split layout with push (the other half), else None; the
+    person is framed inside it like the other push layouts (studio.pushframe: steady, chin kept, frame_x / frame_y /
+    frame_zoom)"""
     lay = str(o.get('layout') or 'custom')
-    if lay not in SPLITS or not on(o.get('push'), True): return 0, 0
-    if lay in ('top', 'bottom'):
-        oh = H / 2; ocy = H * 0.75 if lay == 'top' else H * 0.25
-        return 0, rnd(ocy - min(max(fy_, oh / 2), H - oh / 2))
-    ow = W / 2; ocx = W * 0.75 if lay == 'left' else W * 0.25
-    return rnd(ocx - min(max(fx_, ow / 2), W - ow / 2)), 0
+    if lay not in SPLITS or not on(o.get('push'), True): return None
+    return {'top': (0, H / 2, W, H), 'bottom': (0, 0, W, H / 2), 'left': (W / 2, 0, W, H), 'right': (0, 0, W / 2, H)}[lay]
 
 
 def shape_opaque(g, o, pic_opaque):
@@ -354,16 +354,6 @@ def draw(c, e, img, opaque=True):
         c.m = mm
 
 
-def _shift(c, dx, dy):
-    """move the picture, the matte and the face by whole pixels (edges repeat; the matte is empty outside)"""
-    W, H = c.W, c.H
-    M = np.float32([[1, 0, dx], [0, 1, dy]])
-    c.img = cv2.warpAffine(c.img, M, (W, H), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
-    if getattr(c, 'm', None) is not None:
-        c.m = cv2.warpAffine(c.m, M, (W, H), flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    c.fx, c.fy = c.fx + dx, c.fy + dy
-
-
 @F.effect(NAME, 'media clip: another video, photo or sound of the project on a Video row - picture in picture, split, side by side or full frame')
 def fx_media(c, e):
     o = e.o; src = str(o.get('src') or '').strip()
@@ -387,8 +377,8 @@ def fx_media(c, e):
         img = s[1].get(max(0.0, ft))
         if img is None: return
         opaque = True
-    dx, dy = push_shift(o, c.W, c.H, c.fx, c.fy)
-    if dx or dy: _shift(c, dx, dy)
+    area = push_area(o, c.W, c.H)
+    if area: PF.push(c, e, area, 1.0)
     draw(c, e, img, opaque)
 
 
