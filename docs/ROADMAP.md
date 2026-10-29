@@ -4,7 +4,7 @@ Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con 
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo).
+Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante).
 
 ---
 
@@ -186,6 +186,42 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   0,1/255), voz 25 de 25 (correlación >= 0,99).
 - Pruebas: editor 329 (+23), motor 168 (+6), servidor (+9: huecos, `set_piece`, `set_media_range`, corte viejo).
 
+### Clips de apoyo al instante (rama `broll-speed`, 2026-10-29)
+- Síntoma: en vivo los B-roll (`cutaway` con `archivo.mp4@t`) no aparecían nunca o tardaban minutos; la exportación sí
+  los mostraba. Medido en Chrome con `laura_02` versión C (3 cutaways del video de BidFlow: 152 MB, 14 Mbps, un
+  cuadro clave cada 2 s; velocidades 1,6x, 1,8x y 1x).
+- Causa 1 (VPS): una ruta de archivo que empieza con `/` (`/host/extra/...` en Linux) se tomaba como URL de la página:
+  el navegador pedía el B-roll al propio sitio y nunca a `/preview/file`. Ahora toda ruta del plan pasa por el servidor.
+- Causa 2 (local y VPS): el video de apoyo corría a la velocidad del reproductor (1x) y no a la del clip (1,6x); se
+  atrasaba, se re-buscaba cada 0,3 s y cada búsqueda cancelaba la anterior. Con un archivo pesado o una red lenta
+  ninguna terminaba: 0 de 59 y 0 de 99 cuadros correctos a 20 Mbps. Ahora corre a velocidad x clip, nunca busca
+  encima de otra búsqueda, salta a donde estará el cabezal al terminar (tiempo de búsqueda medido) y, si el
+  reproductor se traba, espera en vez de volver atrás.
+- Causa 3: al arrastrar el cabezal cada cuadro reiniciaba la búsqueda (1 de 36 cuadros con imagen). Ahora las
+  búsquedas se encadenan y se ven cuadros durante el arrastre.
+- Copia liviana por archivo (720 px, cuadro clave cada 0,5 s, ~2 Mbps, faststart): 152 MB -> 22,6 MB, 9-16 s en la
+  laptop, una vez, en segundo plano al abrir el proyecto (`<proyecto>/cut.studio/preview/clips/`). La vista previa la
+  usa en cuanto existe; render y exportación siguen con el original. El navegador la guarda en su Cache API (solo con
+  el editor quieto) y al volver a entrar no descarga nada.
+- Los clips que empiezan pronto (reproduciendo 2,5 s, en pausa 3 s) dejan su video en el primer cuadro antes de
+  llegar: cutaway, refs en vivo, split-screen en vivo y clips de medio.
+- HEAD en `/preview/file` (antes 404), ETag fuerte (rangos reanudables), copia inmutable (`max-age` 1 año).
+- Medido (`pnpm check:broll`, Chrome sin GPU, local y con red limitada a 20 Mbps / 60 ms):
+
+  | | Antes | Después |
+  |---|---|---|
+  | Primer cuadro al llegar reproduciendo, local | 333-1410 ms | 0-19 ms (ya cargado) |
+  | Primer cuadro al llegar reproduciendo, 20 Mbps | nunca (1,6x y 1,8x), 1,8 s (1x) | 0-19 ms |
+  | Cuadros correctos reproduciendo, local | 5-56 % | 91-100 % |
+  | Cuadros correctos reproduciendo, 20 Mbps | 0 % (1,6x y 1,8x), 5 % (1x) | 80-100 % (36 % una vez: primer play mientras carga el corte) |
+  | Buscar dentro del clip, local / 20 Mbps | 268-386 ms / 0,2-4,2 s | 99-195 ms / 107-213 ms |
+  | Descarga del B-roll por sesión | 55-190 MB | ~41 MB la primera vez, 0 al volver a entrar |
+
+- Sin copia (los segundos mientras se crea la primera vez) y a 20 Mbps, el clip a 1,6x del original sigue sin poder
+  verse en sincronía: necesita 14 x 1,6 = 22 Mbps. Por eso la copia liviana.
+- Pruebas: editor 346 (+14: sincronía sin tormentas de búsqueda, rutas posix / Windows, copias guardadas), servidor
+  (+4: HEAD, rangos, ETag, una sola copia por archivo, nombre nuevo si el archivo cambia).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -210,7 +246,8 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
 - Reel Studio en el VPS `bidflow` (Hostinger KVM 8: 8 vCPU, 32 GB): `https://reelstudio.179.236.81.177.nip.io`,
   Docker en `/opt/reel-studio` (app, media, assets), detrás del Traefik compartido (ruta y usuario/clave en
   `/opt/stack/traefik/dynamic.yml`, respaldo guardado). Datos de acceso fuera del repo
-  (`%LOCALAPPDATA%eel-studiops-access.txt`).
+  (`%LOCALAPPDATA%
+eel-studiops-access.txt`).
 - Solo el proyecto `laura_02` (versiones A/B/C, finales, y el video de BidFlow que usa como B-roll).
 - Verificado desde afuera: sin clave 401; editor y versiones en Chrome sin errores; subir, exportar (reels-1080 de
   30 s en 164-169 s, vs 350-521 s en la laptop) y descargar con nombre real (206); huecos sin ripple en seco.
@@ -278,9 +315,9 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
     Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
   - **Tiempo de aparición de efectos** en el reproductor.
-  - **Los clips de apoyo (B-roll, cutaway, media clips) tardan mucho en verse** en el reproductor, local y en el
-    VPS, como si se re-importaran cada vez: medir qué se descarga o procesa (archivo completo vs rangos, cuadros
-    extraídos en el servidor, proxies), preparar una copia liviana y miniaturas una sola vez y mostrarlos al instante.
+  - **Corregido (2026-10-29, rama `broll-speed`, ver 2):** los clips de apoyo (B-roll, cutaway, media clips) no se
+    veían o tardaban minutos en el reproductor, local y en el VPS. Ahora aparecen al llegar el cabezal (0-19 ms) y al
+    volver a entrar no se descarga nada. Falta: miniaturas de esos clips en la línea de tiempo con la misma copia.
   - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): video,
     clips de apoyo, audios, textos, labels, subtítulos, transcripción, miniaturas, sonido, matte. Aunque ya estaba
     todo listo, se vuelve a preparar y tarda en aparecer. Guardar y reutilizar todo lo ya cargado para que el
