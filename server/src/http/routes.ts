@@ -9,6 +9,7 @@ import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, ti
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
+import { registerSoundtrackRoutes } from './soundtrackRoutes.js';
 import { assertJobInScope, jobsInScope, OWNER_ACTOR } from '../services/scope.js';
 import { promises as fs } from 'node:fs';
 import { registerMediaRoutes } from './mediaRoutes.js';
@@ -72,6 +73,7 @@ const clipParams = {
 export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   registerUploads(app, studio);
   registerTrimRoutes(app, studio);
+  registerSoundtrackRoutes(app, studio);
   const def = (d: Def, handler: Handler) =>
     app.route({
       method: d.method,

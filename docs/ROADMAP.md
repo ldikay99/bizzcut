@@ -4,7 +4,7 @@ Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con 
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-28.
+Última actualización: 2026-10-28 (sonido en el reproductor).
 
 ---
 
@@ -59,6 +59,34 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   en 101 efectos, 100 idénticos, 0 fallando. Proyectos viejos sin filas se ven y exportan igual que antes.
   IA: `list_rows`, `add_row`, `update_row`, `remove_row`, `track: "new"`; dos gráficos apilados a propósito en filas
   propias ya no dan la advertencia "two graphics at once". Contrato en `docs/CONTRACT.md` "Rows".
+
+### Sonido en el reproductor (rama `live-audio`)
+- El reproductor suena como la exportación mientras se edita: música (arreglo, ducking bajo la voz, carve, hits /
+  drops / final), efectos de sonido automáticos en cada animación y transición, sonido de los clips de video / audio,
+  volumen y mute de Voz / Música / SFX, filas silenciadas / ocultas / solo, `sfx: off` por clip, loudness y techo.
+- Cómo: el servidor arma por detrás un "stem" (música + SFX + sonido de clips, sin la voz) con la MISMA cadena que la
+  exportación (`studio/soundtrack.py`): cada parte recibe exactamente la ganancia del master (glue + nivel + limitador),
+  así que voz + stem = el audio exportado (error máximo < 0,0001 en la prueba). Trozos FLAC de 10 s, 4 canales; el
+  navegador decodifica solo los trozos alrededor del cursor (memoria acotada: 64 MB decodificados + 32 MB bajados, sin
+  importar el largo del video). La voz es la del `<video>`, con la curva de ganancia de la exportación (cada 10 ms).
+- Instantáneo: mover / agregar / borrar un clip con sonido suena en el lugar nuevo en 3-7 ms (capa instantánea: los
+  mismos eventos del motor portados al navegador, 18 planes / 176 eventos idénticos al motor, con un banco de
+  sonidos); mute / volumen de Música, SFX o Voz se oye en 1-2 ms. Mientras se arma el stem nuevo sigue sonando el
+  anterior (indicador "sound" discreto, no bloquea nada).
+- Stem nuevo audible tras una edición: 5,5 s (laura_02, 30 s) y 7,1-8,0 s (IMG_9749, 42 s), con la máquina al 100 %
+  de CPU por otros procesos. Trabajador del motor caliente (sin imports por edición); clave por contenido: editar solo
+  la imagen no rehace nada, deshacer / rehacer reusan el stem del disco (0,4-0,6 s hasta oírse).
+- Medido en Chrome headless (grabando la salida real del AudioContext) contra la exportación:
+  IMG_9749 (versión d): voz vs música/SFX -2,1 ms, loudness -10,20 vs -10,11 LUFS (diferencia -0,09), pico -1,2 dBFS;
+  laura_02: 0,0 ms, -10,01 vs -10,00 LUFS, pico -1,2 dBFS. Nunca sobre 0 dB (limitador look-ahead en el hilo de audio,
+  techo -1,2 dBFS). Deriva sonido / imagen: mediana 0 ms (p95 1,4-1,8 ms) a 1x, 6-11 ms a 2x, 0 ms tras saltar y en
+  bucle. J/K/L, velocidad, bucle, scrub (trocito de 80 ms al mover el cursor en pausa) y el volumen del reproductor
+  sobre toda la mezcla.
+- La exportación ahora aplica también el volumen / mute de la Voz (antes solo Música y SFX).
+- Verificación: `node web/src/preview/parity/audio.mjs --project <id> --export <archivo>` y
+  `python -m studio.soundtrack <cut> x <stem> --parity <export> [--capture <wav> --t0 <s>]`.
+- API: `POST /api/projects/:id/soundtrack {plan?}` (estado + url del stem), `GET .../soundtrack/:key/:archivo`,
+  banco `POST /api/soundtrack/bank`. Pruebas nuevas: motor 6, servidor 5, editor 33.
 
 ### Importación y transcripción
 - Subir -> editable en segundos: 1 min HEVC de iPhone 101 s -> 4,5 s; 11 min nunca terminaba -> 3,5-5,1 s.
@@ -126,7 +154,7 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
 | Tema | Estado |
 |---|---|
 | Encuadre en efectos que empujan / dividen el video (refs push, split-headline, broll-split, split-screen, media dividido) | Hecho (rama `push-framing`, ver 2). |
-| Música y efectos de sonido en el reproductor | Pausado (sin empezar el código). Hoy el reproductor solo reproduce la voz; música y SFX solo suenan al exportar. |
+| Música y efectos de sonido en el reproductor | Hecho (rama `live-audio`, ver sección 2 "Sonido en el reproductor"). |
 | Video de Dayan (IMG_9749) | B y C (agente): rechazadas, "horribles", sin pulir. Prueba de los 3 chasquidos (28,38 / 29,74 / 31,32 s): no la pasó. Versión D (edición propia) en curso con estas correcciones pendientes: gancho "CONSTRUYENDO / SOLUCIONES" detrás de la cabeza y la última línea amarilla al frente abajo; usar el promocional en otras partes, no en los chasquidos; quitar "contenido en volumen"; chasquidos mucho más limpios (estilo reels en tendencia); el cambio de fondo deja recortes en la mano. |
 
 ---
@@ -193,6 +221,9 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   de 0,2 s. Decidir: rápido (actual) o cuidadoso (CPU, ~2x más lento).
 - Copia reproducible que empiece a reproducirse mientras se escribe (aún no).
 - Mientras se reproduce el video original (antes de que esté el corte), el audio es el original sin procesar.
+- Sonido en el reproductor: mientras el corte se rearma (piezas editadas) la voz usa la ganancia media, no la curva;
+  el stem nuevo tarda 5-8 s en videos de 30-45 s (el limitador del master es lo más lento): para videos largos
+  conviene rehacer solo los trozos tocados. A 2x la música va 6-11 ms detrás de la imagen.
 - Orbit: verificar en el reproductor real (en el compositor coincide con la exportación).
 - `text anim=glitch`: los primeros 0,45 s se desplazan ~20 px vs la exportación.
 - `grain`: usa otro generador aleatorio que el motor (MAD 20,5).

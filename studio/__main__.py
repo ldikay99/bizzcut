@@ -9,6 +9,7 @@ Commands (each also works on its own: python -m studio.<command> --help)
   voice    <in> <out>         voice clean-up only: neural denoise, EQ, de-ess, leveler (presets: natural|broadcast|warm|bright)
   music    rank <folder>      score tracks for a voice-over;  music arrange <track> <out.wav> --duration --hit
   sfx      --demo out.wav     audition the sound library
+  soundtrack <cut> <plan> <dir>  the editor's live music + sound design stem (same chain as the export; --serve, --parity)
   track    <video>            person matte + face (normally automatic during render)
   hw       [--force]          measure this machine (workers, encoder, matting speed)
   thumbs   [--sample <cut>]   looping previews of every effect for the editor (cached per machine, incremental)
@@ -17,7 +18,7 @@ Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --s
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs']
 
 
 def doctor():

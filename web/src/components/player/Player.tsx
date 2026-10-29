@@ -29,6 +29,8 @@ import { ScrubBar } from './ScrubBar';
 import { Transport } from './Transport';
 import { useMediaUrl } from './useMediaUrl';
 import { VolumeControl } from './VolumeControl';
+import { setVoiceMode, soundtrack, startSoundtrack } from '../../preview/audio/controller';
+import { SoundtrackBadge } from '../../preview/audio/SoundtrackBadge';
 import { DND_ASSET } from '../../lib/uploads';
 import { dropAsset } from '../left/mediaActions';
 
@@ -298,8 +300,8 @@ export function Player() {
     videoRef.current = el;
     if (el) {
       const { volume: vol, muted: m } = usePlayerUi.getState();
-      el.volume = vol;
-      el.muted = m;
+      el.volume = soundtrack.owns(el) ? 1 : vol;
+      el.muted = soundtrack.owns(el) ? false : m;
       // the media map must be in place before the element is attached (attaching seeks it to the playhead)
       playback.setMap(liveUrl.current && el.getAttribute('src') === liveUrl.current ? mapRef.current : null);
       playback.attach(el);
@@ -314,12 +316,17 @@ export function Player() {
   const applyVolume = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
-    v.volume = volume;
-    v.muted = muted;
+    // routed through the live soundtrack: the volume is applied to the whole mix there (voice + music + effects)
+    v.volume = soundtrack.owns(v) ? 1 : volume;
+    v.muted = soundtrack.owns(v) ? false : muted;
   }, [volume, muted]);
   useEffect(applyVolume, [applyVolume, url, isPreview]);
 
   useFollower(origRef, needOriginalVideo, fps);
+
+  // live soundtrack: music, sound design and media sound with the export's mix, on the playback clock
+  useEffect(() => startSoundtrack(), []);
+  useEffect(() => setVoiceMode(isPreview ? 'preview' : liveSource ? 'mapped' : 'cut'), [isPreview, liveSource]);
 
   // fullscreen: button, F key (window event) and Esc (native)
   useEffect(() => {
@@ -435,6 +442,7 @@ export function Player() {
             </div>
           )}
           <div className={`stage-badges ${splitOn ? 'below' : ''}`}>
+            <SoundtrackBadge />
             {showOriginal && <span className="badge badge-ok">original</span>}
             {isPreview && !showOriginal && (
               <span className={`badge badge-soft ${stale ? 'badge-warn' : ''}`} title="The player shows the last draft render; choose Live edit to see changes as you make them">

@@ -178,18 +178,20 @@ def process(x, audio=None, log=print, info=None):
     return y
 
 
-def level(y, target, ceiling, release_db_s=40.0, info=None, two_stage=False):
+def level(y, target, ceiling, release_db_s=40.0, info=None, two_stage=False, keep_gain=False):
     """Gain to `target` LUFS and true-peak limit at `ceiling` dBTP, re-correcting for the loudness the limiter
-    takes. two_stage: slow + fast limiter (for loud masters where the limiter has real work to do)."""
+    takes. two_stage: slow + fast limiter (for loud masters where the limiter has real work to do).
+    keep_gain: info['gain'] = the per-sample gain applied (output = y * gain), for stems that follow the master."""
     g = target - D.loudness(y); env = D.tp_env(y)                                   # the envelope scales with the gain
     for _ in range(4):
-        k = 10 ** (g / 20); inf = {}
+        k = 10 ** (g / 20); inf = {'keep_gain': True} if keep_gain else {}
         if two_stage: z = D.two_stage_limit(y * k, env * k, ceiling, info=inf)
         else: z = D.limiter(y * k, ceiling, release_db_s=release_db_s, info=inf, env=env * k)
         lu = D.loudness(z)
         if abs(lu - target) < 0.08: break
         g += target - lu
     # true peak of the result = envelope x applied gain (the gain is smooth), no second oversampling pass
+    if info is not None and keep_gain: info['gain'] = (inf.pop('gain') * np.float32(k)) if 'gain' in inf else np.full(len(y), k, np.float32)
     if info is not None: info.update(lufs=round(lu, 2), true_peak=inf.get('tp_est', round(20 * np.log10(env.max() * k + 1e-12), 2)), limiter=inf)
     return z
 

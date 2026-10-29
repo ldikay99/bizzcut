@@ -20,6 +20,7 @@ import { FxThumbs } from './fxthumbs.js';
 import { versionThumbRel } from './versions.js';
 import { SelfWrites } from './selfwrites.js';
 import { Waveforms } from './waveform.js';
+import { Soundtracks } from './soundtrack.js';
 import { listAssets, Uploads } from './uploads.js';
 import { AssetMediaService } from './media.js';
 import { assertSafeOutput } from './scope.js';
@@ -109,6 +110,8 @@ export class Studio {
   private music: { key: string; tracks: MusicTrack[] } | null = null;
   private musicRun: Promise<MusicTrack[]> | null = null;
   readonly waveforms = new Waveforms();
+  /** the player's live soundtrack (music + sound design stems, services/soundtrack.ts) */
+  readonly soundtracks: Soundtracks;
   readonly cutThumbs: CutThumbs;
   /** looping effect previews for the Effects library / Styles panel (generated in the background when idle) */
   readonly fxThumbs: FxThumbs;
@@ -140,6 +143,11 @@ export class Studio {
     this.uploads = new Uploads(this);
     this.media = new AssetMediaService(this);
     this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
+    this.soundtracks = new Soundtracks({ cfg, bus: this.bus });
+    // a rebuilt cut (or new media) changes the sound under the last plan the player asked for
+    this.bus.on((e) => {
+      if (e.type === 'project' && (e.changed === 'timeline' || e.changed === 'media')) void this.soundtracks.mediaChanged(e.id);
+    });
   }
 
   onProjectRemoval(fn: (dir: string) => void | Promise<void>): () => void {
@@ -1126,6 +1134,7 @@ export class Studio {
   }
 
   async close() {
+    this.soundtracks.close();
     this.uploads.stop();
     this.trash.stop();
     await this.fxThumbs.stop();

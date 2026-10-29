@@ -151,6 +151,10 @@ beds (mute / gain only), not rows.
   their own order (an added row, a reordered group) do not raise "two graphics at once". Each call is one revision.
 - Engine: clips on a muted, hidden (or, while any row is soloed, not soloed) row are not rendered; audio rows and the
   beds apply mute / gain in the mix. `lock` is UI-only.
+- Live soundtrack (the player, `studio/soundtrack.py`, `POST /api/projects/:id/soundtrack`): the same rules - the beds'
+  mute / gain (Voice included, also in the export), clips of muted / hidden / not-soloed rows silent, `sfx: "off"` per
+  clip. The stem is the export's music + sound design + media sound with the master's gains; the player adds the cut's
+  voice with the export's voice gain curve, so what plays while editing is the exported audio.
 ### Media clips (several videos, photos and sounds in one project)
 A media clip is the `media` effect on a video row (`video-2`, `video-3` ...; catalog row kind `video`; `track: "video"` =
 the lowest video row). It shows a file of the project (`src`: a file in `<stem>.studio/assets/`, or the project's own
