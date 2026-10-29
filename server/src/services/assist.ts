@@ -33,6 +33,7 @@ import type { Studio } from './studio.js';
 import { makeThumb } from './thumbs.js';
 import { safeName, uniquePath } from './uploads.js';
 import { fetchPublic } from './netguard.js';
+import { ISSUE_HINT, ISSUE_TEXT, PUSH_FX, clipIssue, readFaceTrack } from './pushframe.js';
 import { assetSource, OWNER_ACTOR, type Actor } from './scope.js';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -448,6 +449,27 @@ export async function lintProject(studio: Studio, id: string) {
     problems.push(...r.errors.map((p) => ({ clipId: c.id, fx: c.fx, ...p })));
     warnings.push(...r.warnings.map((p) => ({ clipId: c.id, fx: c.fx, ...p })), ...overlapWarnings(c, plan, ctx.catalog).map((p) => ({ clipId: c.id, fx: c.fx, ...p })));
   }
+  // push / split layouts: is the face still well framed in the space they leave? (the project's face track)
+  const pushes = plan.effects.filter((c) => isEnabled(c) && PUSH_FX.has(c.fx));
+  let framingChecked: boolean | null = null;
+  if (pushes.length) {
+    const track = await readFaceTrack(ref.dir).catch(() => null);
+    framingChecked = !!track;
+    if (track) {
+      const fr = (plan as { framing?: { zoom?: number; x?: number; y?: number } }).framing ?? null;
+      for (const c of pushes) {
+        const it = clipIssue(c.fx, c as unknown as Record<string, unknown>, c.start, c.end, track, fr);
+        if (it)
+          warnings.push({
+            clipId: c.id,
+            fx: c.fx,
+            path: 'params.frame_y',
+            msg: `${ISSUE_TEXT[it.issue]} at ${it.from.toFixed(2)}-${it.to.toFixed(2)} s (face centre at ${Math.round(it.face_y * 100)} % of the height)`,
+            hint: ISSUE_HINT[it.issue],
+          });
+      }
+    }
+  }
   const isTr = (c: Clip) => {
     const s = idx.get(c.fx);
     return isEnabled(c) && (s ? s.category === 'transition' || s.track === 'transitions' : rowKind(c.track) === 'transitions');
@@ -460,6 +482,7 @@ export async function lintProject(studio: Studio, id: string) {
   if ((ctx.duration ?? 0) > 8 && !hook.some((c) => ['cards'].includes(idx.get(c.fx)?.category ?? ''))) {
     suggestions.push('the hook (first 6 s) shows no examples: add refs (mode push, live 1) or orbit with "@t" frames of later shots');
   }
+  if (framingChecked === false) suggestions.push('push / split layouts: the face framing could not be checked yet (no face track: open the project in the editor once, or render a still and look at it)');
   if (!plan.effects.some((c) => c.fx === 'captions' && isEnabled(c))) suggestions.push('no captions: add captions over talking stretches where nothing else is on screen');
   return {
     ok: problems.length === 0,
