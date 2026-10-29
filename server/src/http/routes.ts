@@ -11,11 +11,12 @@ import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
 import { assertJobInScope, jobsInScope, OWNER_ACTOR } from '../services/scope.js';
 import { promises as fs } from 'node:fs';
+import { registerMediaRoutes } from './mediaRoutes.js';
 import path from 'node:path';
 
-type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
+export type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
 
-interface Def {
+export interface Def {
   method: HTTPMethods | HTTPMethods[];
   url: string;
   summary: string;
@@ -629,6 +630,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
     },
     (req) => studio.listAssets(P(req).id!),
   );
+  registerMediaRoutes(def, studio);
 
   // ---------- versions ----------
   const versionParams = {

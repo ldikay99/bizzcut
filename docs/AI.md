@@ -144,7 +144,11 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`cut_silences`**, **`cut_phrase`** | pauses between words / a phrase that is said: `mode: "suggest"` (default, writes nothing) or `"apply"` |
 | `close_gaps` | pull the effect clips of rows together (the footage never has gaps) |
 | **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
-| **`add_asset`**, **`list_assets`** | copy an image / clip / LUT (base64, a public url or a file in the media folders) into the project, get the path for params |
+| **`add_asset`**, **`list_assets`** | put an image / clip / LUT (base64, public url, or a file of the server's media folders) into the project, get the path for params; list_assets gives each video / photo / sound its kind, length, size, sound and state |
+| **`import_asset`** | the same import, waiting until the file is probed (kind, length, size): ready for place_media |
+| **`place_media`** | a video / photo / sound of the project on a video row with a layout (PiP corners, split, side by side, full) or a box, look, sound; `sync` lines a second recording up by sound |
+| **`sync_media`** | offset of a recording against the main video by sound (file time = source time + offset); applies it to a media clip |
+| **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
 | `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
@@ -204,6 +208,48 @@ ripple_delete_pieces {id, pieces: [2, 5]}                -> after list_pieces sh
 trim_piece   {id, piece: 0, edge: "start", to: 1.2}      -> start the video 1.2 s later
 ```
 
+
+## Several videos in one project (media clips)
+
+A project can hold many recordings, photos and sounds; each is a **media clip** on a video row (`video-2`, `video-3` -
+a higher row draws on top; docs/CONTRACT.md "Media clips" has every param).
+
+1. `list_assets` (or `import_asset {path | url | data}`) - the files, with kind, length, size and sound.
+2. `place_media {asset, start, end, layout}` - `pip-br` (default: rounded, soft shadow), `full` (a cutaway), `top` /
+   `bottom` (a split: the main video moves into the other half), `left` / `right`, or `custom` + `x`, `y`, `w`, `h`.
+   Then `update_clip` for `crop_*`, `radius`, `border`, `shadow`, `volume`, `mute`, `in`, `speed`.
+3. Two recordings of the same moment (face cam + screen recording): `place_media {asset, sync: true}` or
+   `sync_media {clipId}` - the offset comes from the sound (confidence 0-1; under 0.25 it is not applied); the clip then
+   follows the edit through every jump cut, its sound muted (the main video has the voice). Nudge by hand with
+   `update_clip {params: {offset}}` (one frame = 1/30 s).
+4. Switch the main picture: `switch_source {start, end, to: "screen.mp4"}` shows the other recording full frame there;
+   `to: "main"` goes back. The main video itself can also be a media clip (the main camera in a corner over the screen).
+5. `still` at the middle of each new clip and look at it.
+
+```json
+{"tool": "import_asset", "arguments": {"id": "P", "path": "D:/media/screen-recording.mp4"}}
+{"tool": "place_media", "arguments": {"id": "P", "asset": "screen-recording.mp4", "layout": "full", "sync": true}}
+{"tool": "place_media", "arguments": {"id": "P", "asset": "/abs/.../laura_02.mp4", "layout": "pip-br", "sync": true, "offset": 0, "row": "video-3"}}
+{"tool": "switch_source", "arguments": {"id": "P", "start": 12.4, "end": 18, "to": "main"}}
+```
+
+## What the AI can and cannot do with media (boundary; the full model: "MCP security model" below)
+
+Every tool edits **one project's edit** - nothing else. The MCP server and the REST API have no tool or route that
+changes the app itself: no code, no settings or configuration of the server, no other user's or other project's data,
+no access to the editor's interface. In particular:
+- Edits go through the same validated save path as the editor (`ProjectStore.updatePlan`: lock, checks, a history
+  revision, the active version, live editors): every change can be undone, reverted or compared.
+- Media clips only show files **of that project** (`<stem>.studio/assets/`, or its own source video). Every save -
+  `edit_clips`, `place_media`, `set_plan`, the editor's own - refuses a clip whose file is elsewhere.
+- Importing copies a file **into the project**: from base64 data, from a **public** http(s) url (no private, local or
+  link-local addresses - checked when connecting and on every redirect - ports 80 / 443 / 8080 / 8443, size and time
+  capped), or from a file of the **server's media folders** that belongs to no other project (never inside another
+  `<stem>.studio`, never another project's source video, never anything outside MEDIA_ROOTS / the uploads folder).
+- Originals are never modified or deleted by these tools: sync, trims, speed, crop and layout are clip params; the
+  waveform, filmstrip and proxy are new files beside the copy in the project.
+- What runs on the server is fixed: the engine's own commands (probe, waveform, filmstrip, proxy, sync, renders) on the
+  project's files. Clients cannot pass commands, code or paths for it to run.
 ## MCP security model
 
 A connected model edits projects; it never changes an original video, another project, the app, accounts, settings
@@ -252,6 +298,10 @@ GET  /api/projects/:id/timeline                  get_timeline
 GET  /api/projects/:id/find?q=&max=              find_phrase
 POST /api/projects/:id/frames {times, width?}    [{t, ref, url}] JPEG frames without effects
 POST /api/projects/:id/assets {name?, data | url | path}   {name, path, url, kind, use}
+POST /api/projects/:id/assets/import {name?, data | url | path}   the same, waiting until probed (+ media)
+POST /api/projects/:id/media {asset, start?, end?, layout?, row?, sync?, offset?, params?}   place_media
+POST /api/projects/:id/media/sync {clipId | asset, apply?}        sync_media
+POST /api/projects/:id/media/switch {start, end, to}               switch_source
 ```
 
 ## reel CLI

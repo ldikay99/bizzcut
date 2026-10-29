@@ -15,7 +15,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ReconnectingScreen } from '../components/Reconnecting';
 import { onReconnect, useConnection } from '../state/connection';
 import { DropLayer } from '../components/upload/DropLayer';
-import { addFiles } from '../lib/uploads';
+import { addMediaFiles } from '../lib/mediaAdd';
 import { computeLayout, useViewportSize } from '../state/layout';
 
 const ExportDialog = lazy(() => import('../components/ExportDialog'));
@@ -94,10 +94,13 @@ export default function Editor({ id }: { id: string }) {
     >
       <DropLayer
         title="Drop to add to this project's media"
-        hint="Images, B-roll, music, LUTs. Drop on a field in the inspector to use a file there."
-        onFiles={(p) => {
-          addFiles(p.files, { purpose: 'asset', project: id, handles: p.handles });
-          set({ leftTab: 'media' });
+        hint="Videos, photos, sounds, LUTs. Drop on the player or the timeline to put them in the edit at the playhead, on a field in the inspector to use a file there."
+        onFiles={(p, at) => {
+          // on the picture or the timeline: straight into the edit (it plays at once, while it uploads)
+          const el = document.elementFromPoint(at.x, at.y);
+          const place = !!el?.closest('.player, .timeline');
+          addMediaFiles(p.files, id, { place, handles: p.handles });
+          if (!place) set({ leftTab: 'media' });
         }}
       />
       <ErrorBoundary name="Top bar">

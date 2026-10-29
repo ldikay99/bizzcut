@@ -11,6 +11,7 @@ import type { RowUi } from './TrackHeader';
 import { TrackHeader } from './TrackHeader';
 import { LaneIcon } from './laneIcons';
 import { HEADER_W, LANE_PAD, ROW_H } from './viewport';
+import { MediaClipArt } from './MediaClipArt';
 
 export function laneHeight(rows: number) {
   return Math.max(1, rows) * ROW_H + LANE_PAD * 2;
@@ -50,6 +51,7 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, lo
         fi || fo ? `\nfade in ${fi.toFixed(2)} s, fade out ${fo.toFixed(2)} s` : ''
       }${keyTimes.length ? `\n${keyTimes.length} keyframe time(s)` : ''}`}
     >
+      {c.fx === 'media' && <MediaClipArt c={c} pps={pps} width={width} />}
       {fi > 0 && <div className="clip-fade in" style={{ width: fi * pps }} />}
       {fo > 0 && <div className="clip-fade out" style={{ width: fo * pps }} />}
       {!locked && <div className="clip-h l" data-edge="start" style={{ width: handle }} />}

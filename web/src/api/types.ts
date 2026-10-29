@@ -403,6 +403,8 @@ export interface UploadStatus {
   job?: Job | null;
   /** purpose asset: where it was stored (a path usable in params) */
   asset?: Asset | null;
+  /** purpose asset: the path the file will have once complete (known when the upload starts) */
+  dest?: string | null;
 }
 
 export interface Asset {
@@ -412,4 +414,28 @@ export interface Asset {
   url?: string | null;
   type?: string;
   size?: number;
+  kind?: string;
+  /** videos, images, sounds: what the server prepared for the editor (server/src/services/media.ts) */
+  media?: AssetMedia | null;
+}
+
+/** A file of the project made ready for the editor: probed at once, then waveform, filmstrip and (if needed) a proxy. */
+export interface AssetMedia {
+  state: 'pending' | 'probed' | 'proxy' | 'ready' | 'failed';
+  kind?: 'video' | 'image' | 'audio';
+  duration?: number | null;
+  w?: number | null;
+  h?: number | null;
+  fps?: number | null;
+  has_audio?: boolean;
+  /** a browser plays the file itself */
+  web?: boolean;
+  alpha?: boolean;
+  /** what the editor plays (the file or its proxy); null while a proxy is made */
+  play?: string | null;
+  proxy?: string | null;
+  strip?: { url: string; n: number; fw: number; fh: number } | null;
+  peaks?: string | null;
+  progress?: number;
+  error?: string;
 }

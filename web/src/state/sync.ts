@@ -15,6 +15,7 @@ import { clearPending, loadPending, savePending } from './pendingEdits';
 import { playback } from './playback';
 import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
+import { applyAssetEvent, feedMedia } from './media';
 
 const SAVE_DELAY = 800;
 let saveTimer: number | undefined;
@@ -268,6 +269,7 @@ export async function refreshAssets(id: string) {
     const known = useEditor.getState().project?.assets ?? [];
     const merged = [...list, ...known.filter((a) => !list.some((b) => b.path === a.path))];
     useEditor.setState({ assets: merged });
+    feedMedia(id, merged);
   } catch {
     /* keep */
   }
@@ -606,6 +608,7 @@ async function onEvent(id: string, e: ServerEvent) {
     if (job.state === 'done' && (job.project === id || !job.project)) void onJobDone(id, job);
     return;
   }
+  if (e.type === 'assets' && (e as { id?: string }).id === id) return applyAssetEvent(id, e as { path?: unknown; media?: unknown });
   if (e.type !== 'project' || (e as { id?: string }).id !== id) return;
   const ev = e as { plan?: unknown; words?: unknown; edl?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown; client?: string; origin?: string };
   const st = useEditor.getState();

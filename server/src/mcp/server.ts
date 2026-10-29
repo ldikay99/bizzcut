@@ -11,6 +11,7 @@ import { rowsView } from '../services/rows.js';
 import { assertInScope, assertJobInScope, inScope, mcpActorFor, mediaScope, openTarget, type Actor } from '../services/scope.js';
 import { describeEffect, didYouMean, findSpec, presetsOf, searchEffects } from '../services/fxcheck.js';
 import { GUIDE, INSTRUCTIONS } from './guide.js';
+import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 
@@ -824,9 +825,16 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
 
   server.registerTool(
     'list_assets',
-    { title: 'Project assets', description: "Files in the project's assets (uploaded images, clips, music, LUTs) with the path to use in media params.", inputSchema: { id: projectId } },
+    {
+      title: 'Project assets',
+      description:
+        "Files in the project's assets (uploaded videos, images, sounds, LUTs) with the path to use in media params and, for videos / images / sounds, media: kind, duration, w, h, fps, " +
+        'has_audio, state (pending -> probed -> ready). place_media puts one on the timeline.',
+      inputSchema: { id: projectId },
+    },
     safe(async ({ id }: { id: string }) => json(await studio.listAssets(id))),
   );
+  registerMediaTools(server, studio, { safe: safe as never, json, projectId, actor });
 
   server.registerTool(
     'export',
@@ -1049,7 +1057,7 @@ export const TOOL_NAMES = [
   'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan',
   'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'list_rows', 'add_row', 'update_row', 'remove_row', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
   'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
-  'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets',
+  'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets', ...MEDIA_TOOL_NAMES,
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',

@@ -317,7 +317,7 @@ def fx_kinetic(c, e):
 
 
 # image filters (grade lane) and motion graphics register themselves into the same library
-from . import filters, motion  # noqa: E402,F401
+from . import filters, media_clip, motion  # noqa: E402,F401
 
 
 # ---------- B-roll cutaway ----------

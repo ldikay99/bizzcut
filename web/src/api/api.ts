@@ -84,6 +84,8 @@ export interface Api {
   uploadAbort(id: string): Promise<void>;
   /** assets of a project (uploaded B-roll, images, music, LUTs) */
   assets(id: string): Promise<Asset[]>;
+  /** offset of a file of the project against the main video, from their sound (file time = source time + offset) */
+  syncMedia?(id: string, body: { asset: string }): Promise<{ offset: number; confidence: number }>;
   events: EventChannel;
 }
 

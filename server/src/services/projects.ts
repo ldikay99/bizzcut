@@ -8,6 +8,7 @@ import { isInside, readJson, sha1, slashPath, statOrNull, stripBom, toJsonText, 
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { formatList, playableByName, SOURCE_EXT } from './formats.js';
+import { foreignMedia } from './media.js';
 import { History, type RevisionInfo } from './history.js';
 import { checkPlan, diffSummary, planKey, type Issue } from './plan.js';
 import type { SnapshotKind } from './history.js';
@@ -229,6 +230,16 @@ export interface CutSaved {
 
 interface Lock {
   tail: Promise<unknown>;
+}
+
+/** a media clip may only show a file of its own project (CONTRACT "Media clips") */
+function refuseForeignMedia(plan: Plan, prev: Plan | null, dir: string, source?: string | null) {
+  const bad = foreignMedia(plan, prev, dir, source);
+  if (bad.length) {
+    throw new HttpError(400, `media clips can only use files of this project; import ${bad.map((b) => path.basename(b)).join(', ')} first (it is copied into the project's assets)`, {
+      errors: bad.map((b) => ({ path: 'src', msg: `${b} is not a file of this project` })),
+    });
+  }
 }
 
 export class ProjectStore {
@@ -641,6 +652,7 @@ export class ProjectStore {
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(input, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      refuseForeignMedia(chk.plan, await this.readPlan(ref).catch(() => null), ref.dir, ref.source);
       const plan = chk.plan;
       const prevRaw = await this.readRawPlan(ref).catch(() => undefined);
       const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog, ids: 'derived' }).plan;
@@ -901,6 +913,7 @@ export class ProjectStore {
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(next, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
       const rawPrev = await this.readRawPlan(ref).catch(() => undefined);
       const rev = await this.commitPlan(ref, chk.plan, {
         summary: summary ?? diffSummary(before, chk.plan),

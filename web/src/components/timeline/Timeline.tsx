@@ -16,6 +16,8 @@ import * as A from '../../state/actions';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor, usePlan, useWords } from '../../state/store';
 import { DND_FX, DND_TEMPLATE } from '../left/EffectsLibrary';
+import { DND_ASSET } from '../../lib/uploads';
+import { dropAsset } from '../left/mediaActions';
 import { Lane, laneHeight } from './Lane';
 import { Ruler } from './Ruler';
 import { ContextMenu } from './ContextMenu';
@@ -708,7 +710,7 @@ export function Timeline() {
   // ---------- drag & drop from the library ----------
   const onDragOver = (e: React.DragEvent) => {
     const types = e.dataTransfer.types;
-    if (!types.includes(DND_FX) && !types.includes(DND_TEMPLATE)) return;
+    if (!types.includes(DND_FX) && !types.includes(DND_TEMPLATE) && !types.includes(DND_ASSET)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     measure();
@@ -732,12 +734,14 @@ export function Timeline() {
   const onDrop = (e: React.DragEvent) => {
     const fx = e.dataTransfer.getData(DND_FX);
     const tpl = e.dataTransfer.getData(DND_TEMPLATE);
+    const asset = e.dataTransfer.getData(DND_ASSET);
     setDrop(null);
     showRowLine(null);
-    if (!fx && !tpl) return;
+    if (!fx && !tpl && !asset) return;
     e.preventDefault();
     measure();
     const t = snapTime(targetsFor(new Set()), Math.max(0, timeAt(e.clientX)), SNAP_PX / pps).t;
+    if (asset) return void dropAsset(asset, t, dropPlace('media', hitAt(e.clientY)));
     if (tpl) {
       const template = useEditor.getState().templates.find((x) => x.name === tpl);
       if (template) A.insertTemplate(template, t);

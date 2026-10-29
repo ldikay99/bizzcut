@@ -102,3 +102,16 @@
   flex: none;
   color: var(--accent);
 }
+/* media clips: crop bars on the middle of each edge */
+.stage-edit .se-crop {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 1;
+  pointer-events: all;
+  cursor: crosshair;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.6));
+}
+.stage-edit .se-crop:hover {
+  fill: #fff;
+  stroke: var(--accent);
+}
