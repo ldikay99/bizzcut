@@ -54,6 +54,8 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
   frame"), se deja como está y se sigue. Cuando pide "variantes", varían diseño, composición y movimiento, no solo los
   colores; nada de franjas o degradados oscuros pegados detrás de los subtítulos.
 - **Antes de trabajar:** `git fetch` (en 2026-10-29 la copia local estaba 6 commits atrás de `origin`).
+- **Uso de la cuenta:** cuando el usuario dice "hazlo tú", se hace en la sesión principal, sin lanzar agentes (cada
+  agente gasta uso aparte). No lanzar agentes nuevos sin que lo pida si el uso diario está alto.
 - **Siempre revisar uno mismo** el trabajo de los agentes (hojas de contacto, cuadros, pruebas) antes de entregarlo o
   unirlo.
 
