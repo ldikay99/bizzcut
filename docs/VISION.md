@@ -18,6 +18,15 @@ que cualquier IA trabaje mejor con cada versión.
 qué ritmo y qué efectos lleva, o qué instrucciones (skills) le dio un editor a su IA para lograrlo. Aprender de esos
 patrones es como se entrena cualquier modelo. Aquí entrenamos el producto, sin copiar el contenido de nadie.
 
+**El idioma no importa (decisión del dueño, 2026-10-29).** La IA del usuario entiende cualquier idioma: la
+plataforma no traduce ni adivina, presenta su catálogo y la IA elige.
+- Todo el conocimiento interno (recetas, ideas, guías, skills, descripciones de herramientas) va en inglés, sin
+  diccionarios ni intenciones en otros idiomas.
+- El catálogo se navega: títulos y una descripción breve de cada receta e idea, por categoría. La IA abre las que
+  sirven para lo que pide el usuario y puede combinar varias.
+- El resultado sale en el idioma que pida el usuario (subtítulos, textos de escenas, transcripción): si quiere su
+  video en ruso, lo tiene en ruso. Las fuentes y la transcripción deben cubrir cualquier alfabeto.
+
 ## 2. Cualquier IA controla toda la plataforma
 
 - Todo lo que se puede hacer en el editor se puede hacer por MCP / CLI / REST:

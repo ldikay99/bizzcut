@@ -44,8 +44,9 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - **Visión del producto en [VISION.md](VISION.md) y fases en [PHASES.md](PHASES.md)**: leerlos antes de diseñar.
 - **Sin créditos a nadie** (ni IA, ni autores, ni proveedores); los avisos legales de licencias de librerías se
   mantienen en THIRD_PARTY_NOTICES.md.
-- **Skills, agentes, guías para IAs, recetas e ideas: en inglés** (las IAs los entienden mejor). Lo que lee el
-  usuario (ROADMAP, este archivo, VISION.md, respuestas en el chat) en español.
+- **Skills, agentes, guías para IAs, recetas e ideas: en inglés** (las IAs los entienden mejor), sin diccionarios ni
+  intenciones en otros idiomas: la IA del usuario traduce. Los videos salen en el idioma que pida el usuario. Lo que
+  lee el dueño (ROADMAP, este archivo, VISION.md, respuestas en el chat) en español.
 - **Calidad primero, sin riesgo legal ni de seguridad.**
 - **Respuestas al usuario:** listas numeradas o con viñetas, sin tablas; corto, con los números, sin ocultar nada. Avisar
   de cada tarea larga qué se está haciendo.
