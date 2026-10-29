@@ -117,10 +117,7 @@ runtime para clonar la plataforma. Por eso se entrega lo mínimo para cada tarea
   - **Copias de marcas** (claude.ai, Google, VS Code, mascotas): solo para uso propio, nunca en las plantillas que
     se entregan.
 
-## 8. Orden propuesto
+## 8. Fases
 
-1. Inventario de todo lo que hace el editor contra lo que hace la IA, y cubrir los faltantes, con pruebas de recetas
-   reales.
-2. Aislamiento y seguridad entre usuarios (sección 4).
-3. Render de escenas en el servidor (sección 3).
-4. La bóveda de ideas crece desde el registro de escenas (sección 6).
+El plan detallado, con lo que entrega cada fase y cuándo está terminada, está en [PHASES.md](PHASES.md) (en inglés,
+porque lo leen los agentes de IA).
