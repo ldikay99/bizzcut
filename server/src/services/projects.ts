@@ -1045,7 +1045,12 @@ export class ProjectStore {
     const plan = await this.readPlan(ref, t.id).catch(() => null);
     if (!plan) return;
     const versions = await this.ensureVersions(ref);
-    await this.history(ref).record(plan, {
+    const h = this.history(ref);
+    // the version's first revision: its state before the edit comes first, so undoing the edit has a step to go to
+    if ((await h.state(laneOf(t))).cursor === null) {
+      await h.record(plan, { summary: 'before the first edit', source: 'file', version: t.id, def: versions.active, ...(before != null ? { files: { [kind]: before } } : {}), separate: true });
+    }
+    await h.record(plan, {
       summary: meta.summary ?? (kind === 'edl' ? 'edited the cut' : 'edited the transcript'),
       source: meta.source ?? 'api',
       version: t.id,

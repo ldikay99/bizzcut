@@ -1089,7 +1089,9 @@ function scopeToolsToVersions(server: McpServer): void {
       } catch (err) {
         return fail(err);
       }
-      return withVersion(version, () => cb(args, extra));
+      // the tool body never sees it (some spread their args into the plan, e.g. set_settings)
+      const { version: _v, ...rest } = (args ?? {}) as Record<string, unknown>;
+      return withVersion(version, () => cb(rest, extra));
     };
     return register(name, { ...config, inputSchema: { ...schema, version: versionArg } }, scoped);
   };
