@@ -11,6 +11,7 @@
 **/*.mp4
 **/*.mov
 **/*.wav
+!studio/sound/bank/*.wav
 **/*.mp3
 vendor/models/*
 !vendor/models/yunet.onnx

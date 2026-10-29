@@ -1,0 +1,275 @@
+{
+ "events": {
+  "message_in": {
+   "use": "a chat bubble arrives",
+   "sound": "bubble"
+  },
+  "message_out": {
+   "use": "a message or prompt is sent",
+   "sound": "send"
+  },
+  "typing": {
+   "use": "text being typed: one event per run, with its duration (dur)",
+   "sound": "typing"
+  },
+  "click": {
+   "use": "a cursor click",
+   "sound": "click"
+  },
+  "tap": {
+   "use": "a finger tap on a phone or a button",
+   "sound": "tap"
+  },
+  "card_land": {
+   "use": "a card, tile or photo settles",
+   "sound": "card"
+  },
+  "pop": {
+   "use": "a small element pops in (badge, chip, icon, answer)",
+   "sound": "pop"
+  },
+  "whoosh": {
+   "use": "a fast move or scene change",
+   "sound": "whoosh"
+  },
+  "swoosh_up": {
+   "use": "a rising tonal move into something",
+   "sound": "swoosh_up"
+  },
+  "swoosh_down": {
+   "use": "a falling tonal move away",
+   "sound": "swoosh_down"
+  },
+  "tick": {
+   "use": "a checkbox, a counter step, a clock digit",
+   "sound": "tick"
+  },
+  "success": {
+   "use": "the payoff: booked, done, won",
+   "sound": "success"
+  },
+  "notify": {
+   "use": "a notification banner",
+   "sound": "notify"
+  },
+  "call_ring": {
+   "use": "a phone rings (one event per ring)",
+   "sound": "ring"
+  },
+  "call_answer": {
+   "use": "a call is answered",
+   "sound": "answer"
+  },
+  "impact": {
+   "use": "a big number or title lands (one per video)",
+   "sound": "impact"
+  },
+  "sub_drop": {
+   "use": "a low drop under a reveal (one per video)",
+   "sound": "sub_drop"
+  },
+  "riser": {
+   "use": "tension before a reveal: the event is the END of the rise (0.6-1.2 s long)",
+   "sound": "riser"
+  },
+  "shutter": {
+   "use": "a photo is taken or appears",
+   "sound": "shutter"
+  },
+  "paper": {
+   "use": "a page turns, a sheet slides",
+   "sound": "paper"
+  },
+  "double_click": {
+   "use": "a double click",
+   "sound": "click + click"
+  },
+  "right_click": {
+   "use": "a secondary click",
+   "sound": "click"
+  },
+  "key": {
+   "use": "a single key (one key, not a run)",
+   "sound": "key"
+  },
+  "enter": {
+   "use": "the Enter key",
+   "sound": "key"
+  },
+  "shortcut": {
+   "use": "a two-key shortcut (copy, paste)",
+   "sound": "key + key"
+  },
+  "toggle_on": {
+   "use": "a switch turns on",
+   "sound": "toggle_on"
+  },
+  "toggle_off": {
+   "use": "a switch turns off",
+   "sound": "toggle_off"
+  },
+  "counter_tick": {
+   "use": "a counter climbing: a designed series, never thinned",
+   "sound": "tick"
+  },
+  "check": {
+   "use": "an item ticked in a list",
+   "sound": "tick"
+  },
+  "pick_up": {
+   "use": "an item is picked up to drag",
+   "sound": "pick"
+  },
+  "drop": {
+   "use": "an item lands in its slot (the drag itself is silent)",
+   "sound": "drop"
+  },
+  "stamp": {
+   "use": "a stamp or seal lands",
+   "sound": "stamp"
+  },
+  "scan": {
+   "use": "a scan line passes, text is analysed",
+   "sound": "scan"
+  },
+  "reveal": {
+   "use": "a soft reveal or a light-up (no hit)",
+   "sound": "reveal"
+  },
+  "error": {
+   "use": "something goes wrong (soft, never an alarm)",
+   "sound": "error"
+  },
+  "swish": {
+   "use": "a short airy move (a panel slides)",
+   "sound": "swish"
+  },
+  "whip": {
+   "use": "a very short move (an app switch, a big zoom)",
+   "sound": "whip"
+  },
+  "camera_push": {
+   "use": "a camera push or a slow zoom: barely there",
+   "sound": "whoosh"
+  },
+  "transition_zoom": {
+   "use": "a zoom transition",
+   "sound": "whip"
+  },
+  "transition_whoosh": {
+   "use": "a fast cut transition",
+   "sound": "whoosh"
+  },
+  "transition_flash": {
+   "use": "a flash transition",
+   "sound": "reveal"
+  },
+  "transition_blur": {
+   "use": "a blur dissolve",
+   "sound": "swish"
+  },
+  "transition_cut": {
+   "use": "a plain cut",
+   "sound": null
+  },
+  "highlight": {
+   "use": "a phrase highlighted (a marker pass)",
+   "sound": "swish"
+  },
+  "strike": {
+   "use": "a line struck out",
+   "sound": "swish"
+  },
+  "hover": {
+   "use": "the cursor passes over something",
+   "sound": null
+  },
+  "drag": {
+   "use": "the drag between pick_up and drop",
+   "sound": null
+  },
+  "scroll": {
+   "use": "a list scrolls",
+   "sound": null
+  },
+  "spinner": {
+   "use": "thinking / loading: silence, what arrives next sounds",
+   "sound": null
+  },
+  "menu": {
+   "use": "a menu opens: the click carries it",
+   "sound": null
+  },
+  "select": {
+   "use": "a row or icon is selected: the click carries it",
+   "sound": null
+  },
+  "close": {
+   "use": "something closes: the click carries it",
+   "sound": null
+  }
+ },
+ "aliases": {
+  "notification": "notify",
+  "page_turn": "paper",
+  "message": "message_in",
+  "send": "message_out",
+  "ring": "call_ring",
+  "answer": "call_answer",
+  "card": "card_land",
+  "keypress": "key",
+  "toggle": "toggle_on",
+  "soft_whoosh": "whoosh",
+  "rising_tone": "swoosh_up",
+  "sub_boom": "sub_drop",
+  "bass_drop": "sub_drop",
+  "bass_hit": "impact",
+  "beat_drop": "impact",
+  "type_click": "key",
+  "paper_rustle": "paper",
+  "paper_flip": "paper",
+  "page_flip": "paper",
+  "pin_drop": "drop",
+  "tile_snap": "drop",
+  "tick_fast": "counter_tick",
+  "scroll_tick": "tick",
+  "swatch_tick": "tick",
+  "construct_tick": "tick",
+  "pen_scribble": "highlight",
+  "water_drop": "pop",
+  "bit_blip": "pop"
+ },
+ "types": [
+  "answer",
+  "bubble",
+  "card",
+  "click",
+  "drop",
+  "error",
+  "impact",
+  "key",
+  "notify",
+  "paper",
+  "pick",
+  "pop",
+  "reveal",
+  "ring",
+  "riser",
+  "scan",
+  "send",
+  "shutter",
+  "stamp",
+  "sub_drop",
+  "success",
+  "swish",
+  "swoosh_down",
+  "swoosh_up",
+  "tap",
+  "tick",
+  "toggle_off",
+  "toggle_on",
+  "typing",
+  "whip",
+  "whoosh"
+ ]
+}

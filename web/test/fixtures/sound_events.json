@@ -1310,6 +1310,167 @@
   ]
  },
  {
+  "name": "scene-sounds",
+  "plan": {
+   "version": 2,
+   "effects": [
+    {
+     "fx": "media",
+     "start": 2,
+     "end": 6,
+     "src": "take.mp4",
+     "track": "video-2",
+     "scene_sounds": [
+      {
+       "t": 0.4,
+       "event": "message_in"
+      },
+      {
+       "t": 1.2,
+       "event": "typing",
+       "dur": 0.8,
+       "gain_db": -2
+      },
+      {
+       "t": 2.5,
+       "event": "counter_tick",
+       "serie": true,
+       "pan": 0.3
+      },
+      {
+       "t": 9,
+       "event": "success"
+      },
+      {
+       "t": 1,
+       "nope": 1
+      }
+     ]
+    },
+    {
+     "fx": "media",
+     "start": 8,
+     "end": 10,
+     "src": "take2.mp4",
+     "track": "video-2",
+     "in": 1.0,
+     "speed": 2,
+     "sfx_gain": -3,
+     "scene_sounds": "[{\"t\": 0.5, \"event\": \"pop\"}, {\"t\": 2.0, \"event\": \"tick\"}, {\"t\": 4.5, \"event\": \"whoosh\"}, {\"t\": 6, \"event\": \"success\"}]"
+    },
+    {
+     "fx": "media",
+     "start": 11,
+     "end": 12,
+     "src": "take3.mp4",
+     "track": "video-2",
+     "sfx": "off",
+     "scene_sounds": [
+      {
+       "t": 0.2,
+       "event": "pop"
+      }
+     ]
+    },
+    {
+     "fx": "media",
+     "start": 13,
+     "end": 14,
+     "src": "take4.mp4",
+     "track": "video-2",
+     "scene_sounds": "not json"
+    }
+   ],
+   "audio": {
+    "sounds": [
+     {
+      "t": 1.5,
+      "event": "notify",
+      "gain_db": -3
+     },
+     {
+      "at": 3,
+      "event": "call_ring",
+      "pan": "-0.4"
+     },
+     {
+      "t": 4,
+      "event": "pop",
+      "sound": "pop"
+     }
+    ]
+   }
+  },
+  "events": [
+   [
+    1.5,
+    "bank",
+    {
+     "event": "notify"
+    },
+    -3.0
+   ],
+   [
+    2.4,
+    "bank",
+    {
+     "event": "message_in"
+    },
+    0.0
+   ],
+   [
+    3.0,
+    "bank",
+    {
+     "event": "call_ring",
+     "pan": -0.4
+    },
+    0.0
+   ],
+   [
+    3.2,
+    "bank",
+    {
+     "event": "typing",
+     "dur": 0.8
+    },
+    -2.0
+   ],
+   [
+    4.0,
+    "pop",
+    {},
+    -6.0
+   ],
+   [
+    4.5,
+    "bank",
+    {
+     "event": "counter_tick",
+     "pan": 0.3,
+     "serie": 1
+    },
+    0.0
+   ],
+   [
+    8.5,
+    "bank",
+    {
+     "event": "tick"
+    },
+    -3.0
+   ],
+   [
+    9.75,
+    "bank",
+    {
+     "event": "whoosh"
+    },
+    -3.0
+   ]
+  ]
+ },
+ {
   "name": "ties",
   "plan": {
    "version": 2,

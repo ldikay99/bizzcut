@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from studio.render import load_plan, plan_meta, sound_parts  # noqa: E402
 
-KEEP = {'id', 'fx', 'start', 'end', 'at', 'track', 'enabled', 'sfx', 'sfx_gain', 'dir', 'labels', 'images', 'text', 'ticks', 'times', 'stagger', 'speed'}
+KEEP = {'id', 'fx', 'start', 'end', 'at', 'track', 'enabled', 'sfx', 'sfx_gain', 'dir', 'labels', 'images', 'text', 'ticks', 'times', 'stagger', 'speed', 'in', 'scene_sounds'}
 
 
 def t(fx, start, end=None, **kw):
@@ -54,6 +54,14 @@ PLANS = {
     'riser': {'music': {'file': 'song.mp3', 'riser': True}, 'effects': [t('flash', 3, 3.4, at=3.2, track='transitions'), t('spotlight', 3.6, 5, track='text'), t('spotlight', 8, 9, track='text')]},
     'riser-hits': {'music': {'file': 'song.mp3', 'riser': 'yes', 'hits': [2.5]}, 'effects': [t('flash', 3, 3.4, at=3.2, track='transitions')]},
     'riser-music-muted': {'music': {'file': 'song.mp3', 'riser': True}, 'tracks': {'music': {'mute': True}}, 'effects': [t('flash', 3, 3.4, at=3.2, track='transitions')]},
+    'scene-sounds': {'effects': [
+        t('media', 2, 6, src='take.mp4', track='video-2', scene_sounds=[{'t': 0.4, 'event': 'message_in'}, {'t': 1.2, 'event': 'typing', 'dur': 0.8, 'gain_db': -2},
+                                                                         {'t': 2.5, 'event': 'counter_tick', 'serie': True, 'pan': 0.3}, {'t': 9, 'event': 'success'}, {'t': 1, 'nope': 1}]),
+        t('media', 8, 10, src='take2.mp4', track='video-2', **{'in': 1.0}, speed=2, sfx_gain=-3,
+          scene_sounds='[{"t": 0.5, "event": "pop"}, {"t": 2.0, "event": "tick"}, {"t": 4.5, "event": "whoosh"}, {"t": 6, "event": "success"}]'),
+        t('media', 11, 12, src='take3.mp4', track='video-2', sfx='off', scene_sounds=[{'t': 0.2, 'event': 'pop'}]),
+        t('media', 13, 14, src='take4.mp4', track='video-2', scene_sounds='not json')],
+        'audio': {'sounds': [{'t': 1.5, 'event': 'notify', 'gain_db': -3}, {'at': 3, 'event': 'call_ring', 'pan': '-0.4'}, {'t': 4, 'event': 'pop', 'sound': 'pop'}]}},
     'ties': {'effects': [t('kinetic', 2, 3, times='2.5', track='text'), t('punch-in', 2.5, 3, track='camera'), t('speed-ramp', 1, 3, at=2.5, track='camera'),
                          t('flash', 2.3, 2.7, at=3.3, track='transitions')]},
 }

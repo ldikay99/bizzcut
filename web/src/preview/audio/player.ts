@@ -289,6 +289,7 @@ export class SoundtrackPlayer {
     if (!this.bankLoader || !this.ctx) return;
     const want = new Map<string, [string, Record<string, unknown>]>();
     for (const e of events) {
+      if (e[1] === 'bank') continue; // sound-bank events are mixed into the stem only (no instant-layer sample)
       const k = soundKey(e[1], e[2]);
       if (!this.bank.has(k)) want.set(k, [e[1], Object.fromEntries(Object.entries(e[2]).filter(([p]) => p !== 'seed' && p !== 'vary'))]);
     }

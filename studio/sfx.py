@@ -24,6 +24,11 @@ Every sound has `peak` and `seed`; repeats get seeded variations (pitch, length,
 `events(plan)` maps each effect to sounds at the frame its animation happens. `render_track(..., sample_dir=)`
 uses real samples named `<sound>*.wav` from a folder when present (pick seeded per event, aligned on the onset or,
 for swells, on the peak), synthesis otherwise. `mix_filter` builds the ffmpeg graph: voice + SFX (+ ducked music).
+
+Sound bank (studio/sound): 'bank' event tuples - a media clip's `scene_sounds` (the events of the scene it shows),
+`plan.audio.sounds` entries with `event`, and with `bank=True` (plan "sfx_bank") every sound above that the bank has
+(BANK_FOR) - are mixed by studio/sound/engine.py (presets, thinning, peak-anchored placement, fixed-gain master) into
+the same bus, with an optional private sound pack winning over the bank.
 """
 import argparse, functools, math, os, wave, zlib
 from pathlib import Path
@@ -757,8 +762,52 @@ def events(plan):
             ev.append(_on(at(e), 'whoosh', {'dur': 0.6, 'f0': 200, 'f1': 1400, 'pan': (0, 0)}, -15))
         elif n == 'punch-in':
             ev.append((s, 'thump', {'dur': 0.3, 'f0': 140, 'f1': 70}, -13))
+        elif n == 'media' and e.get('scene_sounds'):                       # a scene's own events, mixed from the bank
+            ev += scene_events(e)
     settle()
     return sorted(ev, key=lambda x: x[0])
+
+
+BANK = 'bank'                     # event tuples (t, 'bank', {'event': ...}, gain_db): mixed by studio/sound/engine.py
+BANK_KEYS = ('event', 'pan', 'dur', 'serie')
+
+
+def _bank_kw(it):
+    kw = {'event': str(it.get('event', '')).strip()}
+    for k in ('pan', 'dur'):
+        if it.get(k) is not None:
+            try: kw[k] = float(it[k])
+            except (TypeError, ValueError): pass
+    if str(it.get('serie', '')).lower() in ('1', 'true', 'yes', '1.0'): kw['serie'] = 1
+    return kw
+
+
+def scene_events(e):
+    """A media clip's `scene_sounds` (events of the scene it shows, times in the FILE: seconds of the rendered take)
+    -> bank event tuples at edit time: start + (file time - in) / speed; events in trimmed parts are skipped."""
+    items = e.get('scene_sounds')
+    if isinstance(items, str):
+        import json
+        try: items = json.loads(items)
+        except ValueError: return []
+    if not isinstance(items, list): return []
+    try:
+        s, end = float(e['start']), float(e['end'])
+        i0 = float(e.get('in', 0) or 0); sp = max(0.05, float(e.get('speed', 1) or 1))
+    except (KeyError, TypeError, ValueError):
+        return []
+    out = []
+    for it in items[:2000]:
+        if not isinstance(it, dict) or not it.get('event'): continue
+        try:
+            t = s + (float(it.get('t', 0)) - i0) / sp; g = float(it.get('gain_db', 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        if not (s - 1e-6 <= t < end): continue
+        kw = _bank_kw(it)
+        if 'dur' in kw: kw['dur'] = round(kw['dur'] / sp, 4)
+        out.append((round(t, 6), BANK, kw, g))
+    return out
 
 
 def _param(v, default):
@@ -771,10 +820,15 @@ def _param(v, default):
 def placed(items):
     """Free sound placements (plan.audio.sounds): [{"t": 3.2, "sound": "shutter", "gain_db": -6,
     "align": "moment"|"start", ...synth params}] -> events. align "moment" (default) lands the sound's key moment
-    (swell peak, pass, hit) on t; "start" starts it at t. Unknown sounds are skipped."""
+    (swell peak, pass, hit) on t; "start" starts it at t. Unknown sounds are skipped.
+    {"t": 3.2, "event": "message_in", "gain_db"?, "pan"?, "dur"?} places a bank event (its peak on t)."""
     ev = []
     for it in items or []:
         if not isinstance(it, dict): continue
+        if it.get('event') and not it.get('sound'):                         # a bank event: its peak lands on t
+            try: ev.append((float(it.get('t', it.get('at', 0))), BANK, _bank_kw(it), float(it.get('gain_db', 0) or 0)))
+            except (TypeError, ValueError): pass
+            continue
         name = str(it.get('sound', '')).strip().replace('-', '_')
         if name not in SOUNDS: continue
         d = _defaults(name)
@@ -831,13 +885,44 @@ def _sample(name, kw, seed, sample_dir):
     return x, off
 
 
-def render_track(ev, duration, path, bus_db=0.0, sample_dir=None):
-    """Write the SFX bus as a 48 kHz stereo WAV. sample_dir: optional folder of `<sound>*.wav` samples to use instead."""
+# synthesised sound -> bank event, for `bank=True` (plan "sfx_bank": true): the effects' sounds come from the bank
+BANK_FOR = {'click': 'click', 'pop': 'pop', 'bubble': 'message_in', 'tick': 'tick', 'ding': 'notify', 'notify': 'notify',
+            'whoosh': 'whoosh', 'swish': 'swish', 'sweep': 'swoosh_down', 'swoosh_up': 'swoosh_up', 'swoosh_down': 'swoosh_down',
+            'typing': 'typing', 'paper': 'paper', 'shutter': 'shutter', 'impact': 'impact', 'sub_drop': 'sub_drop', 'riser': 'riser',
+            'thump': 'card_land'}
+
+
+def bank_events(ev, bank=False):
+    """Split event tuples into (synth events, bank cues for studio/sound/engine.mix). With bank=True the synthesised
+    sounds that have a bank counterpart (BANK_FOR) become bank cues at their key moment, level kept relative to the
+    effect's default (-6 dB)."""
+    synth, cues = [], []
+    for t, name, kw, g in ev:
+        if name == BANK:
+            cues.append({**{k: kw[k] for k in BANK_KEYS if k in kw}, 't': t, 'gain_db': g}); continue
+        if bank and name in BANK_FOR and str((kw or {}).get('vary', '1')).lower() not in ('0', 'false', 'no', 'off'):
+            k = {kk: v for kk, v in (kw or {}).items() if kk in _defaults(name)}
+            c = {'t': t + moment(name, k), 'event': BANK_FOR[name], 'gain_db': max(-12.0, min(6.0, float(g) + 6.0))}
+            if name == 'typing': c['dur'] = float(k.get('dur', _defaults('typing')['dur']))
+            cues.append(c); continue
+        synth.append((t, name, kw, g))
+    return synth, cues
+
+
+def render_track(ev, duration, path, bus_db=0.0, sample_dir=None, bank=False, pack=None):
     """Write the SFX bus as a 48 kHz stereo 24-bit WAV. sample_dir: optional folder of `<sound>*.wav` samples to use
     instead. Repeats of a sound cycle through 4 seeded variations (event kw "seed" fixes one, "vary": "0" keeps the
     exact sound); a variation's key moment stays where the event put it. A look-ahead peak limiter keeps the bus
-    under -1 dBFS where sounds pile up, instead of turning the whole bus down."""
+    under -1 dBFS where sounds pile up, instead of turning the whole bus down.
+    Bank events ('bank' tuples: scene sounds, plan.audio.sounds {"event"}, and with bank=True every effect sound the
+    bank has) go through studio/sound/engine.mix - presets, thinning, peak-anchored placement, fixed-gain master -
+    with `pack` (a studio.sound.packs.Pack) winning over the bank for the events it covers."""
     out = np.zeros((int(duration * SR) + 2 * SR, 2), np.float32); seen = {}
+    ev, cues = bank_events(ev, bank)
+    if cues:
+        from .sound import engine as SE
+        st, _ = SE.mix(cues, duration, pack=pack)
+        m = min(len(st), len(out)); out[:m] += st[:m] * np.float32(10 ** (bus_db / 20))
     for j, (t, name, kw, g) in enumerate(ev):
         if name not in SOUNDS: continue
         kw = dict(kw); k = seen.get(name, 0); seen[name] = k + 1
