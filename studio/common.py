@@ -5,6 +5,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+# logs and results in any script: stdout / stderr as UTF-8 whatever the console or pipe defaults to (Windows: cp1252)
+for _s in (sys.stdout, sys.stderr):
+    if _s is not None and hasattr(_s, 'reconfigure') and (getattr(_s, 'encoding', '') or '').lower().replace('-', '') != 'utf8':
+        try: _s.reconfigure(encoding='utf-8', errors='replace')
+        except (ValueError, OSError): pass
+
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / 'vendor'
 FONTS = VENDOR / 'fonts'

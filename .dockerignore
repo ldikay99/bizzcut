@@ -13,6 +13,8 @@
 **/*.wav
 **/*.mp3
 vendor/models/*
+# fallback fonts fetched at setup: the image fetches its own (python -m studio.fonts setup)
+vendor/fonts/cache
 !vendor/models/yunet.onnx
 !vendor/models/selfie_segmenter.tflite
 !vendor/models/NOTICE.md

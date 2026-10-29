@@ -12,6 +12,8 @@ import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.dirname(os.path.abspath(__file__))  # reel-studio: fonts/ and models/ live next to this file
+if ROOT not in sys.path: sys.path.insert(0, ROOT)
+import textlayout as TL  # noqa: E402  (fonts for any script: fallback per script, shaping, right-to-left)
 FONT = {k: os.path.join(ROOT, 'fonts', v) for k, v in {
     'bold': 'ArchivoBlack-Regular.ttf', 'serif': 'InstrumentSerif-Italic.ttf', 'mono': 'SpaceMono-Bold.ttf',
     'hand': 'PermanentMarker-Regular.ttf', 'ui': 'Inter.ttf', 'uim': 'Inter.ttf', 'uib': 'Inter.ttf',
@@ -205,16 +207,11 @@ def draw_text(im, pos, s, f, fill, stroke=0, stroke_fill=None, **kw):
     im.alpha_composite(lay); return im
 
 
-_fc = {}
 def font(kind, size):
-    k = (kind, int(size))
-    if k not in _fc:
-        f = ImageFont.truetype(FONT[kind], max(6, int(size)))
-        if kind in WGHT:
-            try: f.set_variation_by_axes(list(WGHT[kind]))
-            except Exception: pass
-        _fc[k] = f
-    return _fc[k]
+    """A font for any script (vendor/textlayout.py): `kind` is a bundled kind, a catalogue family ('Roboto:700') or
+    a font the user uploaded ('user:<name>'); characters it lacks fall back glyph by glyph to the font of their
+    script, and Arabic, Hebrew, Indic and Thai text is shaped. Plain text it covers draws exactly as before."""
+    return TL.chain(kind if kind else 'uib', size)
 
 
 def text_img(s, size, kind='bold', fill=(255, 255, 255), stroke=0, stroke_fill=INK, shadow=0, glow=None):

@@ -77,7 +77,8 @@ LABEL org.opencontainers.image.title="Reel Studio" \
 # ffmpeg (encoders measured at start: libx264 everywhere, h264_nvenc with an NVIDIA GPU, VAAPI / QSV on Intel),
 # tini as PID 1 (the engine spawns process pools: signals and zombies are handled)
 RUN set -eux; apt-get update; \
-    apt-get install -y --no-install-recommends ffmpeg tini ca-certificates; \
+    # libfribidi0: Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text with it (right-to-left needs it)
+    apt-get install -y --no-install-recommends ffmpeg tini ca-certificates libfribidi0; \
     # Mesa's software OpenGL (LLVM + Gallium, ~195 MB) comes in through ffplay's SDL / GLX: neither ffmpeg nor the
     # engine loads it (only libGLX_mesa links it); NVENC, VAAPI and QSV do not need it either
     dpkg -r --force-depends libllvm19 mesa-libgallium libz3-4; \
@@ -107,7 +108,12 @@ RUN set -eux; sed -i 's/\r$//' /usr/local/bin/reel-entrypoint; chmod 0755 /usr/l
     mkdir -p /media /home/reel/.reel-studio /home/reel/.cache /app/library/music; \
     chown reel:reel /media /home/reel/.reel-studio /home/reel/.cache /app/library/music /app/vendor/models; \
     ln -s /app/server/bin/reel.js /usr/local/bin/reel; chmod 0755 /app/server/bin/reel.js; \
-    /opt/venv/bin/python -m compileall -q /app/studio /app/vendor/fx.py >/dev/null || true
+    /opt/venv/bin/python -m compileall -q /app/studio /app/vendor/fx.py /app/vendor/textlayout.py /app/vendor/fontfetch.py >/dev/null || true
+# fonts for every script: the fallback fonts (Noto, OFL, with their licences; ~33 MB) fetched once into the image, and
+# shaping checked; other catalogue fonts download on first use into the state volume (REEL_STATE_DIR/fonts)
+RUN set -eux; /opt/venv/bin/python -m studio.fonts setup --dest /app/vendor/fonts/cache; \
+    /opt/venv/bin/python -c "from PIL import features; assert features.check('raqm'), 'Pillow cannot shape text (libraqm / fribidi)'"; \
+    chown -R reel:reel /app/vendor/fonts/cache
 
 ENV PATH=/opt/venv/bin:$PATH \
     REEL_VARIANT=${VARIANT} \

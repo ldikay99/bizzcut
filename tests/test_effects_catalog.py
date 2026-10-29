@@ -19,7 +19,7 @@ from studio.templates import instantiate, list_templates  # noqa: E402
 F = fx()
 CATEGORIES = {'motion', 'text', 'cards', 'camera', 'grade', 'transition', 'social', 'data', 'captions', 'background', 'media'}
 LANES = {'camera', 'overlay', 'text', 'captions', 'transitions', 'grade', 'audio', 'video'}
-TYPES = {'int', 'float', 'text', 'color', 'enum', 'bool', 'time', 'media', 'words', 'comments'}
+TYPES = {'int', 'float', 'text', 'color', 'enum', 'font', 'bool', 'time', 'media', 'words', 'comments'}
 RESERVED = {'id', 'fx', 'start', 'end', 'enabled', 'track'}      # plan keys that must never be effect params
 W, H = 432, 768                                                   # small 9:16 frame: fast, same code paths
 
@@ -62,7 +62,7 @@ class CatalogTest(unittest.TestCase):
                 self.assertFalse(set(keys) & RESERVED, 'param collides with a plan key')
                 for p in s['params']:
                     self.assertIn(p['type'], TYPES, p['key'])
-                    if p['type'] == 'enum': self.assertIn(p['default'], p['options'], p['key'])
+                    if p['type'] in ('enum', 'font'): self.assertIn(p['default'], p['options'], p['key'])
                     if p['type'] in ('int', 'float') and p['default'] is not None and 'min' in p:
                         self.assertTrue(p['min'] <= p['default'] <= p['max'], f"{p['key']} default outside its range")
                     if p['type'] == 'color' and p['default']: F.rgb(p['default'], (0, 0, 0))
@@ -142,6 +142,7 @@ class PresetTest(unittest.TestCase):
                         if p['type'] in ('text', 'words', 'media', 'time', 'comments'): self.assertIn((name, k), self.CONTENT_OK, f'{k}: presets never touch content')
                         if v is None: continue
                         if p['type'] == 'enum': self.assertIn(v, p['options'])
+                        if p['type'] == 'font': self.assertIsNotNone(F.TL.parse_ref(v), v)
                         if p['type'] in ('int', 'float'):
                             self.assertIsInstance(v, (int, float))
                             if 'min' in p: self.assertTrue(p['min'] <= v <= p['max'], f'{k}={v} outside its range')

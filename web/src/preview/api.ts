@@ -41,6 +41,8 @@ export interface PreviewInputs {
   playing: boolean;
   /** playback rate (aux videos follow it) */
   rate?: number;
+  /** the transcript's language (analysis.language): picks the Han fallback font like the engine (plan.lang wins) */
+  lang?: string | null;
   /** absolute path of words_out.json: a captions clip whose `words` param points elsewhere is fetched */
   wordsPath?: string | null;
   /**

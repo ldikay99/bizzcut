@@ -45,6 +45,12 @@ FONTS = {'montb': 'montb', 'anton': 'anton', 'inter': 'uib', 'uib': 'uib', 'arch
 F.PRO_CARD_FX = tuple(dict.fromkeys(getattr(F, 'PRO_CARD_FX', ()) + ('split-screen',)))
 
 
+def font_ref(v):
+    """A font param: the effect's aliases ('inter', 'archivo', 'didone') to bundled kinds; catalogue families and user
+    fonts ('Roboto:700', 'user:<name>') pass through to fx.font."""
+    return FONTS.get(v, v) or 'montb'
+
+
 def txt(e, k, d=''):
     v = e.o.get(k, d); return d if v is None else str(v)
 
@@ -90,8 +96,15 @@ def word_img(s, size, kind, fill, stroke=0, stroke_fill=INK, shadow=0):
 
 class Block:
     """Lines of words laid out once: each word knows its box inside the block (x, y = text origin)."""
-    def __init__(self, lines, size, kind, max_w, align='center', lh=1.16):
+    def __init__(self, lines, size, kind, max_w, align='center', lh=1.16, fit='shrink'):
+        """fit: shrink = the size drops until the longest line fits max_w; wrap = lines break between words (clusters
+        for scripts without spaces, textlayout.wrap) at the asked size, which drops only for a word wider than max_w."""
         self.kind = kind
+        if fit == 'wrap':
+            src = lines
+            def lay(size): f = F.font(kind, size); return [l for line in src for l in F.TL.wrap(line, f.getlength, max_w)]
+            lines = lay(size)
+            while size > 12 and max(F.font(kind, size).getlength(l) for l in lines) > max_w: size = int(size * 0.94); lines = lay(size)
         while size > 12 and max(F.font(kind, size).getlength(l) for l in lines) > max_w: size = int(size * 0.94)
         self.size = size; f = F.font(kind, size); sp = f.getlength(' ')
         asc, desc = f.getmetrics(); self.lh = int(size * lh); self.asc = asc
@@ -101,6 +114,11 @@ class Block:
         for li, line in enumerate(lines):
             x = {'left': 0, 'right': self.w - widths[li]}.get(align, (self.w - widths[li]) / 2); y = li * self.lh
             self.lines.append((x, y, widths[li], line))
+            if F.TL.has_rtl(line):                                     # right-to-left: words run from the right
+                ws = [wd for wd in line.split(' ') if wd]
+                xs, _ = F.TL.word_layout(ws, [f.getlength(wd) for wd in ws], sp)
+                for wd, wx in zip(ws, xs): self.words.append(dict(s=wd, x=x + wx, y=y, w=f.getlength(wd), line=li))
+                continue
             for wd in line.split(' '):
                 if wd: self.words.append(dict(s=wd, x=x, y=y, w=f.getlength(wd), line=li))
                 x += f.getlength(wd) + sp
@@ -144,10 +162,10 @@ def fx_text(c, e):
     W, H = c.W, c.H; u = W / 1080
     lines = [l.strip() for l in txt(e, 'text', 'Your title here').split('|') if l.strip()] or [' ']
     if flag(e, 'upper', False): lines = [l.upper() for l in lines]
-    kind = FONTS.get(txt(e, 'font', 'montb'), 'montb'); anim = txt(e, 'anim', 'pop'); out = txt(e, 'out', 'fade')
+    kind = font_ref(txt(e, 'font', 'montb')); anim = txt(e, 'anim', 'pop'); out = txt(e, 'out', 'fade')
     fill, acc = col(e, 'color', WHITE), col(e, 'accent', (255, 214, 10)); bg = txt(e, 'bg', 'none')
     if 'blk' not in e.state:
-        b = Block(lines, int(num(e, 'size', 0.095) * W), kind, W * 0.86, txt(e, 'align', 'center'))
+        b = Block(lines, int(num(e, 'size', 0.095) * W), kind, W * 0.86, txt(e, 'align', 'center'), fit=txt(e, 'fit', 'shrink'))
         sh = 0 if bg in ('box', 'pill') else max(2, int(b.size * 0.13)); st = max(0, int(num(e, 'stroke', 0) * b.size))
         hl_col = col(e, 'hl_text', INK)
         for w in b.words:
@@ -173,7 +191,7 @@ def fx_text(c, e):
             if anim == 'typewriter':                                     # the box grows with the typed text
                 n = min(len(line), max(0, typed - sum(len(l[3]) for l in b.lines[:li])))
                 if n <= 0: continue
-                pw = f.getlength(line[:n]) + S * 0.55; k = 1.0
+                pw = f.getlength(line[:n]) + S * 0.55; k = 1.0; rtl_tw = F.TL.para_dir(line) == 'R'
             else:
                 pw = lw + S * 0.55
                 t0 = 0.09 * li if anim == 'slide' else starts[min(len(starts) - 1, sum(1 for w in b.words if w['line'] < li))] if anim in ('pop', 'bounce', 'spring') else 0.04 * li
@@ -187,7 +205,8 @@ def fx_text(c, e):
                 if len(e.state) > 300: [e.state.pop(k_) for k_ in [k_ for k_ in e.state if isinstance(k_, tuple) and k_[0] == 'bg']]
                 e.state[key] = F.rrect(pw, ph, r, F.ink(bgc, int(255 * bga)))        # box colour alpha x box opacity
             im = e.state[key]
-            x = bx + lx - S * 0.275 + pw / 2 if anim in ('typewriter', 'reveal') else bx + lx + lw / 2
+            if anim == 'typewriter' and rtl_tw: x = bx + lx + lw + S * 0.275 - pw / 2
+            else: x = bx + lx - S * 0.275 + pw / 2 if anim in ('typewriter', 'reveal') else bx + lx + lw / 2
             if sx < 1: im = im.resize((max(1, int(im.width * sx)), im.height), Image.BILINEAR)
             F.place(c, im, x, by + ly + (b.top + b.bot) / 2 + S * 0.02, 1, 0, k, behind, guard)
     if anim in ('reveal', 'glitch', 'fade', 'slide') or anim == 'typewriter':
@@ -263,8 +282,10 @@ def _text_block(c, e, b, anim, out, bx, by, q_out, behind, guard, acc):
             if key not in e.state:
                 e.state[key] = word_img(line[:k], S, b.kind, col(e, 'color', WHITE), 0, INK, max(2, int(S * 0.09)) if txt(e, 'bg', 'none') == 'none' else 0)
             im, ox, oy = e.state[key]
-            F.place(c, im, bx + lx - ox + im.width / 2, by + ly - oy + im.height / 2, 1, 0, al, behind, guard)
-            caret = (bx + lx + f.getlength(line[:k]) + S * 0.06, by + ly)
+            rtl = F.TL.para_dir(line) == 'R'                            # right-to-left text is typed from the right
+            tx = bx + lx + (lw - f.getlength(line[:k]) if rtl else 0)
+            F.place(c, im, tx - ox + im.width / 2, by + ly - oy + im.height / 2, 1, 0, al, behind, guard)
+            caret = (tx - S * 0.06 - max(3, int(S * 0.07)) if rtl else tx + f.getlength(line[:k]) + S * 0.06, by + ly)
         if caret and (int(lt * 2.4) % 2 == 0 or n < sum(len(l[3]) for l in b.lines)):
             cw = max(3, int(S * 0.07)); im = F.rrect(cw, b.asc * 1.05, cw / 2, F.ink(acc))
             F.place(c, im, caret[0] + cw / 2, caret[1] + b.asc * 0.55, 1, 0, al, behind, guard)
@@ -878,7 +899,7 @@ def fx_counter(c, e):
     k_in = ease_back(lt / 0.3); k_out = clamp((e.d - lt) / 0.22); al = clamp(lt / 0.08) * k_out
     punch = 1 + 0.08 * math.sin(math.pi * clamp((lt - delay - dur) / 0.22)) if lt > delay + dur else 1
     behind = flag(e, 'behind', style == 'big'); size = num(e, 'size', 0.24 if style == 'big' else 0.13) * W
-    kind = FONTS.get(txt(e, 'font', 'anton'), 'anton')
+    kind = font_ref(txt(e, 'font', 'anton'))
     final = _fmt(b, suf, dp, sep, prefix); f = F.font(kind, size)
     while size > 20 and f.getlength(final) > W * 0.86: size *= 0.93; f = F.font(kind, size)
     bwid, bht = f.getlength(final), size * (1.3 if label else 1.0)

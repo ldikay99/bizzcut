@@ -26,6 +26,8 @@ def p(key, type, default=None, label=None, help=None, **kw):
     if help: d['help'] = help
     if type == 'text' and isinstance(default, str) and '|' in default: d.setdefault('multiline', True)
     if type == 'color': d['alpha'] = True                            # every colour may be semi-transparent
+    # sizes and positions in fractions of the frame width: editors show them as pixels at 1080 wide (0.095 = 103 px)
+    if help and ('x frame width' in help or 'fraction of the frame width' in help): d['unit'] = 'w'
     d.update(kw); return d
 
 
@@ -39,6 +41,20 @@ def i(key, default, lo, hi, label=None, help=None):
 
 def e(key, default, options, label=None, help=None):
     return p(key, 'enum', default, label, help, options=options)
+
+
+FONT_HELP = ('a bundled font (the options), any family of the free catalogue ("Roboto", "Roboto:700", "Playfair Display:700i"; '
+             'search_fonts) or a font uploaded to the project ("user:<name>"); characters it lacks fall back to a font of their script')
+
+
+FIT_HELP = ('a line wider than the frame: shrink = the whole text gets smaller until it fits; wrap = keep the size and break '
+            'into more lines between words (between characters for scripts written without spaces), shrinking only when '
+            'one word alone does not fit. New clips use wrap')
+
+
+def fnt(key, default, options, label='Font', help=FONT_HELP):
+    """A font: one of the bundled options, a catalogue family or a user font (vendor/textlayout.py)."""
+    return p(key, 'font', default, label, help, options=options)
 
 
 def t(key, default='', label=None, help=None, multiline=None):
@@ -163,11 +179,11 @@ SPECS = {s['name']: s for s in [
     S('over-the-shoulder-zoom', 'Over the Shoulder Zoom', 'camera', 'camera', 'the camera pushes into one corner, a glass graph pops beside your head, then the other corner with a second graph', 5.0,
       [f('zoom', 2.0, 1.2, 2.5, 'Zoom'), lines('text', 'Views · this reel|Top reels · total', 'Graph labels'), t('to', '197K|672K', 'Graph values', 'two values separated by |')]),
     # ---------- base: text ----------
-    S('backdrop-word', 'Backdrop Word', 'text', 'text', 'a giant word drops in behind you', 2.5, [t('text', 'STUDIO', 'Word'), e('font', 'bold', BASE_FONTS, 'Font'), col('color', '#F4E9D8', 'Colour')]),
+    S('backdrop-word', 'Backdrop Word', 'text', 'text', 'a giant word drops in behind you', 2.5, [t('text', 'STUDIO', 'Word'), fnt('font', 'bold', BASE_FONTS), col('color', '#F4E9D8', 'Colour')]),
     S('spotlight', 'Spotlight', 'text', 'text', 'kill the lights, keep you lit (look=sparkle: golden rays and a gold word)', 3.0,
-      [t('text', '', 'Word'), e('look', '', ['', 'sparkle'], 'Look'), col('color', '#FFB7A5', 'Colour'), f('push', 1.1, 1, 1.5, 'Push-in'), e('font', 'serif', BASE_FONTS, 'Font')]),
+      [t('text', '', 'Word'), e('look', '', ['', 'sparkle'], 'Look'), col('color', '#FFB7A5', 'Colour'), f('push', 1.1, 1, 1.5, 'Push-in'), fnt('font', 'serif', BASE_FONTS)]),
     S('kinetic', 'Kinetic Text', 'text', 'text', 'big words slam in behind the person, one line per spoken beat, tucked behind the head', 2.5,
-      [lines('text', 'BIG|IDEA'), times('times', 'when each line lands'), e('font', 'anton', BASE_FONTS, 'Font'), col('color', '#FFFAF0', 'Colour'), col('accent', '#FFD60A', 'Last line'),
+      [lines('text', 'BIG|IDEA'), times('times', 'when each line lands'), fnt('font', 'anton', BASE_FONTS), col('color', '#FFFAF0', 'Colour'), col('accent', '#FFD60A', 'Last line'),
        f('overlap', 0.45, 0, 1.5, 'Tuck behind head', 'x face width')]),
     S('headline-box', 'Headline Box', 'text', 'text', 'a punch-in with a clean two-line headline, the second line in a white box', 3.0, [lines('text', 'How I edit|my reels in minutes.'), f('zoom', 1.2, 1, 1.6, 'Zoom')]),
     S('split-headline', 'Split Headline', 'text', 'text', 'a headline card slides down and pushes you into the bottom of the frame', 3.0,
@@ -236,8 +252,8 @@ SPECS = {s['name']: s for s in [
     S('zoom-blur', 'Zoom Blur', 'transition', 'transitions', 'punch-in zoom with radial blur through a cut', 0.3, [at(), f('amount', 0.45, 0.1, 1.2, 'Amount')]),
     S('flash', 'Flash', 'transition', 'transitions', 'soft white flash on a cut', 0.25, [at(), f('amount', 0.85, 0.1, 1, 'Amount'), f('glow', 0.6, 0, 1.5, 'Bloom', 'the highlights glow out before the frame whitens (0 = flat flash)', 0.05)]),
     S('captions', 'Captions', 'captions', 'captions', 'short animated captions, the spoken word highlighted', 3.0,
-      [p('words', 'words', '', 'Words', 'JSON file of words in edit time [{w,s,e}] (words_out.json)'), i('max', 3, 1, 8, 'Words per chunk'), f('size', 0.074, 0.03, 0.14, 'Size', 'x frame width', 0.002),
-       f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight')]),
+      [p('words', 'words', '', 'Words', 'JSON file of words in edit time [{w,s,e}] (words_out.json)'), i('max', 3, 1, 8, 'Words per chunk'), f('size', 0.074, 0.03, 0.2, 'Size', 'x frame width', 0.002),
+       f('y', 0.76, 0.1, 0.95, 'Height'), col('accent', '#FFD60A', 'Highlight'), fnt('font', 'uib', BASE_FONTS)]),
 
     # ---------- filters (grade lane) ----------
     grade_spec('adjust', 'Adjust', 'basic colour correction in one pass: exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, saturation, vibrance',
@@ -283,7 +299,8 @@ SPECS = {s['name']: s for s in [
     S('text', 'Animated Text', 'text', 'text', 'animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes', 3.0,
       [lines('text', 'Your title here'), e('anim', 'pop', ['pop', 'spring', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade', 'none'], 'Animation', 'none = static, no entrance'),
        e('out', 'fade', ['fade', 'slide', 'pop', 'glitch', 'none'], 'Exit'), f('out_time', 0.24, 0.05, 1, 'Exit time (s)'),
-       e('font', 'montb', FONTS, 'Font'), f('size', 0.095, 0.03, 0.3, 'Size', 'x frame width', 0.005), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
+       fnt('font', 'montb', FONTS), f('size', 0.095, 0.03, 0.5, 'Size', 'x frame width', 0.005),
+       e('fit', 'shrink', ['shrink', 'wrap'], 'Fit', FIT_HELP), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
        col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent', 'highlight box / caret / reveal bar'), col('hl_text', '#121214', 'Highlighted word colour'), f('stroke', 0.0, 0, 0.12, 'Outline', 'x size', 0.01),
        e('bg', 'none', ['none', 'box', 'pill'], 'Line boxes'), col('bg_color', '#101012', 'Box colour'), f('bg_opacity', 0.92, 0, 1, 'Box opacity', step=0.05),
        e('pos', 'auto', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'Position'), f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01),
@@ -294,7 +311,7 @@ SPECS = {s['name']: s for s in [
        e('side', 'left', ['left', 'right'], 'Side'), f('y', 0.80, 0.5, 0.95, 'Height', step=0.01)]),
     S('counter', 'Number Counter', 'data', 'text', 'a number counts up (or down) with a punch at the end: big, pill or rolling odometer digits', 3.0,
       [t('from', '0', 'From'), t('to', '10K', 'To', 'e.g. 250K, $1.2M, 97%, 4.8'), t('prefix', '', 'Prefix', 'e.g. $ (taken from "To" when written there)'), t('caption', '', 'Caption'),
-       e('style', 'big', ['big', 'pill', 'roll'], 'Style'), e('font', 'anton', FONTS, 'Font'), p('size', 'float', None, 'Size', 'x frame width (default 0.24 big, 0.13 pill/roll)', min=0.04, max=0.4, step=0.01),
+       e('style', 'big', ['big', 'pill', 'roll'], 'Style'), fnt('font', 'anton', FONTS), p('size', 'float', None, 'Size', 'x frame width (default 0.24 big, 0.13 pill/roll)', min=0.04, max=0.6, step=0.01),
        col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent'), f('count_for', 0, 0, 10, 'Count time (s)', '0 = auto'), f('delay', 0.15, 0, 3, 'Delay (s)'),
        e('ease', 'out', ['out', 'inout', 'linear'], 'Easing'), b('separator', True, 'Thousands separator'), b('panel', True, 'Dark panel (roll)'),
        p('behind', 'bool', None, 'Behind me', 'default: on for big, off otherwise'),

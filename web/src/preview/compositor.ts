@@ -5,7 +5,7 @@ import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from 
 
 /** render.KEEP_STATE: per-clip state that does not depend on animated params */
 const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
-import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, takeFallbackUse } from './fonts';
+import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, setFontContext, takeFallbackUse } from './fonts';
 import type { Target } from './gl';
 import { GL, I3, apply, inv, mul } from './gl';
 import type { Meta } from './media';
@@ -174,6 +174,8 @@ class Compositor implements Preview {
   setInputs(p: Partial<PreviewInputs>) {
     const prev = this.inputs;
     this.inputs = { ...prev, ...p };
+    // fonts: the project's own (user:<name>) and its language (render.text_context: plan.lang, else the transcript's)
+    setFontContext(this.inputs.projectId, String(this.inputs.plan.lang ?? '') || this.inputs.lang || null);
     const look = String(this.inputs.plan.grade ?? 'creator');
     const key = `${this.inputs.projectId}|${look}|${this.inputs.cutUrl}`;
     if (key !== this.metaKey) {

@@ -54,6 +54,24 @@ def row_order(tracks, track):
 
 
 # ---------- plan ----------
+def project_dir(plan, video):
+    """The <stem>.studio folder of a render: the plan's (versions live inside it) or the video's."""
+    for p in ([Path(plan)] if isinstance(plan, (str, Path)) else []) + [Path(video)]:
+        for d in [p.resolve().parent, *p.resolve().parent.parents][:4]:
+            if d.name.endswith('.studio'): return d
+    return workdir(video)
+
+
+def text_context(plan, video, meta):
+    """Fonts for the render's texts: the project (its user fonts) and the language (plan.lang, else the transcript's),
+    which picks the Han fallback (vendor/textlayout.py); in the environment, so every worker sees them."""
+    d = project_dir(plan, video); lang = meta.get('lang')
+    if not lang:
+        try: lang = json.loads((d / 'analysis.json').read_text(encoding='utf-8')).get('language')
+        except (OSError, ValueError): lang = None
+    fx().TL.set_context(d, lang)
+
+
 def plan_meta(path_or_obj):
     """Top-level plan options: grade (creator|cinematic|natural|none), sfx (true/false), music (path), music_db."""
     p = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
@@ -489,7 +507,7 @@ def plan_jobs(n, fps, plan, workers, shot=None):
     return jobs, int(active.sum())
 
 
-VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py')
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py', '../vendor/textlayout.py')
 AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py')
 _CODE_VER = {}
 def code_version(files=VIDEO_CODE):
@@ -503,6 +521,20 @@ def code_version(files=VIDEO_CODE):
     return _CODE_VER[files]
 
 
+def font_sig(fxs):
+    """The files the chunk's font params draw with (a substitute while offline, a replaced user font: new key).
+    Resolving here also downloads a catalogue font once, before the workers start."""
+    out = []
+    for d in fxs:
+        v = d.get('font')
+        if not isinstance(v, str) or not v or v in fx().TL.KINDS: continue
+        r = fx().TL.resolve(v)
+        if r:
+            try: st = os.stat(r[0]); out.append([v, r[0], st.st_size, int(st.st_mtime), r[5]])
+            except OSError: out.append([v, r[0], r[5]])
+    return out
+
+
 def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig, framing=None):
     """Content key of one rendered chunk: everything that can change its pixels."""
     t0, t1 = a / fps, b / fps
@@ -510,7 +542,8 @@ def chunk_key(kind, a, b, fps, plan, W, H, encoder, grade, trk, vid_sig, framing
     shots = sorted({int(x) for x in trk['shot'][a:b]})
     g = None if not grade else [grade['look'], grade['sat']] + [grade['luts'][min(s_, len(grade['luts']) - 1)].tobytes().hex()[:64] for s_ in shots]
     face = np.round(trk['face'][a:b], 4).tobytes().hex() if kind == 'fx' else ''
-    blob = json.dumps([code_version(), vid_sig, kind, a, b, W, H, encoder, g, fxs, hashlib.sha1(face.encode()).hexdigest()] + ([list(framing)] if framing else []),
+    blob = json.dumps([code_version(), vid_sig, kind, a, b, W, H, encoder, g, fxs, hashlib.sha1(face.encode()).hexdigest()] + ([list(framing)] if framing else [])
+                      + ([fs] if (fs := font_sig(fxs)) else []),
                       sort_keys=True, default=str)
     return hashlib.sha1(blob.encode()).hexdigest()[:20]
 
@@ -625,7 +658,8 @@ class Run:
         info = probe(video); fps = self.fps = info['fps']
         if fps > 31: sys.exit('Source above 30 fps: run it through `studio.cut` first (it outputs CFR 30).')
         W, H = self.W, self.H = out_size(info['w'], info['h'], width)
-        self.meta = plan_meta(plan); plan = self.plan = resolve_refs(load_plan(plan), video, fps)
+        self.meta = plan_meta(plan); text_context(plan, video, self.meta)
+        plan = self.plan = resolve_refs(load_plan(plan), video, fps)
         from . import media_clip as MC
         MC.attach(plan, video)                                   # synced media clips get the cut's timeline, files their stamp
         need = set()                                             # only frames inside effect windows need tracking

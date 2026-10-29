@@ -21,6 +21,12 @@ import importlib, os, shutil, subprocess, sys
 COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs']
 
 
+SHAPING_HINT = {'lin': 'install FriBiDi (Debian / Ubuntu: sudo apt install libfribidi0; Fedora: sudo dnf install fribidi), then restart',
+                'dar': 'brew install fribidi, then restart',
+                'win': 'Pillow needs fribidi-0.dll next to it (MSYS2: pacman -S mingw-w64-x86_64-fribidi, copy libfribidi-0.dll as '
+                       'fribidi-0.dll into the venv\'s Lib/site-packages/PIL); without it right-to-left and Indic text is drawn unshaped'}
+
+
 def doctor():
     from .common import emit, json_cli
     as_json = json_cli(); ok = True; checks = []
@@ -43,6 +49,16 @@ def doctor():
     fm = _ilu.module_from_spec(spec); spec.loader.exec_module(fm)
     for name, m in _j.load(open(os.path.join(root, 'models.json'), encoding='utf-8'))['models'].items():
         if m.get('required', True): line(fm.installed(m), f"model {name} ({m.get('licence')})", 'run: python tools/fetch_models.py')
+    # text in any script: shaping (libraqm + FriBiDi through Pillow) and the fallback fonts per script
+    try:
+        from PIL import features as _pf
+        raqm = bool(_pf.check('raqm'))
+    except Exception: raqm = False
+    line(raqm, 'text shaping (libraqm): Arabic, Hebrew, Indic, Thai', SHAPING_HINT.get(sys.platform[:3], SHAPING_HINT['lin']))
+    sys.path.insert(0, os.path.join(root, 'vendor')); import textlayout as _tl
+    miss = [r for r in ('Noto Sans:900', 'Noto Sans Arabic:900', 'Noto Sans Devanagari:900', 'Noto Sans JP:900')
+            if not any(os.path.isfile(os.path.join(d, _tl.file_name(_tl.canonical(r)))) for d in _tl.cache_dirs())]
+    line(not miss, 'fallback fonts for every script' + (f' (missing {", ".join(miss)})' if miss else ''), 'run: python -m studio.fonts setup (or they download on first use)')
     from .hw import CACHE
     line(CACHE.exists(), f'hardware profile {CACHE.name}', 'run: python -m studio hw')
     if CACHE.exists():
