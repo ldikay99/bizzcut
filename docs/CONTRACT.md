@@ -405,9 +405,11 @@ A bundled kind: its static preview instance, `max-age=86400`. A user font: `priv
 
 Sizes: `size` of text-like effects and every param whose help says `x frame width` (spec `unit: "w"`) is a fraction of
 the frame WIDTH: `size 0.1` = 108 px on a 1080-wide frame (0.095 = 103 px). describe_effect / get_clip add
-`px_at_1080`, `px_range_at_1080` and `px_note`; the stored value stays the fraction. `fit` (text, kinetic, captions,
-lower-third, backdrop-word): `shrink` (default: the text shrinks until it fits) | `wrap` (more lines at word boundaries,
-or between clusters for scripts without spaces, keeping the size; it shrinks only when one word alone does not fit).
+`px_at_1080`, `px_range_at_1080` and `px_note`; the stored value stays the fraction. `fit` (text and captions):
+`shrink` (default, old projects render the same: the text shrinks until its longest line fits 0.86 x the width) |
+`wrap` (more lines at word boundaries, or between clusters for scripts without spaces, keeping the size; it shrinks
+only when one word alone does not fit; captions break between words). The editor writes `fit: "wrap"` on new clips.
+Size maxima: text 0.5, captions 0.2, counter 0.6 (fractions of the width).
 
 Caption files: `GET /api/projects/:id/captions.srt` | `.vtt` (`?max=` words per chunk, default the captions clip's,
 else 3; `?download=1`), `POST /api/projects/:id/captions {format, max?}` saves `<name>_<VERSION>_captions.<fmt>` next
