@@ -5,12 +5,13 @@ import type { Target } from '../gl';
 import type { Frame, State, Tex } from '../frame';
 import { shotAt } from '../media';
 import type { Area, FootageXf, HeadStats } from '../../model/pushFrame';
-import { fit, frameParams, needsFill, rebase, stats, windowFaces, xfAt } from '../../model/pushFrame';
+import { check, fit, frameParams, needsFill, rebase, stats, windowFaces, xfAt } from '../../model/pushFrame';
 
 /** the clip's steady head (frame-start px, per shot), moved like the face moved since: pushframe.ctx_stats */
 export function headStats(C: Frame, e: Fx, st: State): HeadStats | null {
   const m = C.S.meta;
   const n = m.n;
+  if (!n || !m.shot || !C.faceOf) return stats([[C.fx, C.fy, C.fw]]); // no track (tests, stills): this frame's face
   const i = Math.max(0, Math.min(n - 1, C.i));
   const key = `pf:${shotAt(m, i)}`;
   let s = st.get(key) as HeadStats | null | undefined;
@@ -24,7 +25,9 @@ export function headStats(C: Frame, e: Fx, st: State): HeadStats | null {
 /** the settled transform of a clip's footage into `area` (smart framing + frame_x / frame_y / frame_zoom) */
 export function settled(C: Frame, e: Fx, st: State, area: Area): FootageXf {
   const [x, y, z] = frameParams(e.o, e.name);
-  return fit(C.W, C.H, area, headStats(C, e, st), x, y, z);
+  const xf = fit(C.W, C.H, area, headStats(C, e, st), x, y, z);
+  C.pushed?.set(e.id, { area, xf, problem: check(C.W, C.H, area, xf, [C.fx, C.fy, C.fw]) });
+  return xf;
 }
 
 const DARK = `uniform sampler2D u_src; void main() { o = vec4(clamp(texture(u_src, v_uv).rgb * 0.5, 0.0, 1.0), 1.0); }`;

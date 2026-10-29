@@ -26,6 +26,7 @@ import './stage.css';
 import { geometry } from '../../model/mediaClip';
 import { paramsAt } from '../../preview/anim';
 import { mediaSource } from '../../preview/mediaSources';
+import { dividerHandle, dividerPatch, panPatch, pushHit, zoomPatch } from '../../model/stagePush';
 
 const VIDEO = '__video';
 /** css px: how close a box edge / centre must come to a guide to snap */
@@ -37,7 +38,10 @@ const HANDLE = 8;
 type Corner = 0 | 1 | 2 | 3;
 
 interface Drag {
-  kind: 'move' | 'scale' | 'rotate' | 'crop';
+  /** pan / zoom / divider: the footage of a push / split layout inside its area (model/stagePush.ts) */
+  kind: 'move' | 'scale' | 'rotate' | 'crop' | 'pan' | 'zoom' | 'divider';
+  /** pan / zoom / divider: the area the footage went into when the gesture began (fractions) */
+  push?: Box;
   /** crop: the edge dragged (0 left, 1 top, 2 right, 3 bottom) */
   edge?: 0 | 1 | 2 | 3;
   /** crop: the clip's patch so far */
@@ -154,6 +158,16 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     return est ? { box: est, corners: boxCorners(est), estimated: true } : null;
   };
 
+  /** the area a push / split layout put the footage into on the frame shown (fractions), or null (media clips keep
+   *  their own box gestures) */
+  const pushOf = (c: Clip | null): Box | null => {
+    if (!c || c.fx === 'media') return null;
+    const d = stageBus.drawn;
+    const p = d?.push?.get(c.id);
+    if (!d || !p) return null;
+    return { x0: p.area[0] / d.W, y0: p.area[1] / d.H, x1: p.area[2] / d.W, y1: p.area[3] / d.H };
+  };
+
   /** the clip under a point (fractions): the selected one first (it can be dragged from under another), then the
    *  topmost; `top` = only the topmost (a click selects what is on top); null = the video */
   const hitTest = (x: number, y: number, top = false): Clip | null => {
@@ -165,6 +179,9 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     const order = clips.slice().reverse();
     const ranked = [...order.filter((c) => sel.has(c.id)), ...order.filter((c) => !sel.has(c.id))];
     for (const c of ranked) {
+      // a push / split layout: its footage area is the clip (drag it to reframe the video inside)
+      const pa = pushOf(c);
+      if (pa && inside(pa, pad)) return c;
       const sh = shapeOf(c);
       if (!sh || !inside(sh.box, pad)) continue;
       const caps = stageCaps(c, useEditor.getState().catalog.get(c.fx));
@@ -189,6 +206,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     const crops = el.querySelectorAll<SVGRectElement>('.se-crop');
     const rot = q('.se-rot');
     const stem = q('.se-stem');
+    const divEl = q('.se-div');
+    let divider: { x: number; y: number; axis: 'x' | 'y' } | null = null;
     const plan = getDoc().plan;
     const byId = (id: string | null) => (id ? plan.effects.find((c) => c.id === id) ?? null : null);
     const dr = drag.current;
@@ -214,7 +233,13 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       const c = byId(selIds[0]);
       if (c && c.start <= playback.time + 1e-6 && playback.time < c.end) {
         const sh = shapeOf(c);
-        if (sh) {
+        const pa = pushOf(c);
+        if (pa) {
+          // push / split layout: the footage area, corners zoom the footage, the divider handle sizes the panel
+          corners = boxCorners(pa);
+          const d = stageBus.drawn!;
+          divider = dividerHandle(c.fx, paramsAt(c, playback.time - c.start), pa, d.W, d.H);
+        } else if (sh) {
           const caps = stageCaps(c, useEditor.getState().catalog.get(c.fx));
           corners = caps.rotate ? sh.corners : boxCorners(sh.box);
           rotatable = caps.rotate;
@@ -228,7 +253,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       selP.style.display = '';
       selP.classList.toggle('fixed', fixed);
       selP.classList.toggle('estimated', dashed);
-      const scalable = !fixed && (videoSel.current || canScale(selIds[0]));
+      const scalable = !fixed && (videoSel.current || canScale(selIds[0]) || !!pushOf(byId(selIds[0])));
       // handles stay inside the stage (a zoomed-in video's corners are off screen)
       handles.forEach((hd, k) => {
         const [x, y] = corners![k];
@@ -276,10 +301,22 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     } else {
       selP.style.display = 'none';
       handles.forEach((hd) => (hd.style.display = 'none'));
+      divider = null;
       crops.forEach((cb) => (cb.style.display = 'none'));
       rot.style.display = 'none';
       stem.style.display = 'none';
     }
+    if (divider) {
+      const L = 28;
+      const T = 6;
+      const vert = divider.axis === 'x';
+      divEl.setAttribute('x', (divider.x * w - (vert ? T : L) / 2).toFixed(1));
+      divEl.setAttribute('y', (divider.y * h - (vert ? L : T) / 2).toFixed(1));
+      divEl.setAttribute('width', String(vert ? T : L));
+      divEl.setAttribute('height', String(vert ? L : T));
+      divEl.classList.toggle('vert', vert);
+      divEl.style.display = '';
+    } else divEl.style.display = 'none';
     // snap guides
     const gl = el.querySelectorAll<SVGLineElement>('.se-guide');
     const lines = [...snapped.current.x.map((v) => ['x', v] as const), ...snapped.current.y.map((v) => ['y', v] as const)];
@@ -367,7 +404,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   };
 
   const preview = (d: Drag) => {
-    if (d.kind === 'crop') {
+    if (d.kind === 'crop' || d.push) {
       stageBus.setDraft({ id: d.id, patch: d.patch ?? {} });
       if (!stageBus.live) paint();
       return;
@@ -388,6 +425,19 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   const update = (d: Drag, e: PointerEvent | React.PointerEvent) => {
     const [x, y] = frac(e);
     const free = e.altKey;
+    if (d.push && d.clip) {
+      const o = paramsAt(d.clip, d.ctx.lt);
+      const ar = size.current.w / Math.max(1, size.current.h);
+      d.patch =
+        d.kind === 'zoom'
+          ? zoomPatch(d.clip.fx, o, d.push, [d.x0, d.y0], [x, y], ar)
+          : d.kind === 'divider'
+            ? dividerPatch(d.clip.fx, o, x - d.x0, y - d.y0)
+            : panPatch(d.clip.fx, o, x - d.x0, y - d.y0);
+      snapped.current = { x: [], y: [] };
+      preview(d);
+      return;
+    }
     if (d.id === VIDEO) {
       const f0 = d.framing0;
       let f: Framing;
@@ -479,6 +529,14 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         const f = normFraming(d.framing);
         updateSettings({ framing: f ? { zoom: r4(f.zoom), x: r4(f.x), y: r4(f.y) } : undefined }, framingLabel(d), 'stage:framing');
         sealHistory();
+      } else if (d.clip && d.push) {
+        if (d.patch && Object.keys(d.patch).length) {
+          const patch = d.patch;
+          const name = clipsLabel([d.id]);
+          const what = d.kind === 'divider' ? `Resized the panel of ${name}` : d.kind === 'zoom' ? `Zoomed the video in ${name}` : `Reframed the video in ${name}`;
+          commitPlan((p) => ops.updateClip(p, d.id, patch), what, { coalesce: `stage-push:${d.id}` });
+          sealHistory();
+        }
       } else if (d.clip && d.kind === 'crop') {
         if (d.patch && Object.keys(d.patch).length) {
           const patch = d.patch;
@@ -522,6 +580,15 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         if (!already || useEditor.getState().selection.length !== 1) select([clip.id]);
         videoSel.current = false;
         id = clip.id;
+        const pa = pushOf(clip);
+        if (pa) {
+          const d = stageBus.drawn!;
+          const tol: [number, number] = [10 / Math.max(1, size.current.w), 10 / Math.max(1, size.current.h)];
+          const hit = pushHit(clip.fx, paramsAt(clip, playback.time - clip.start), pa, d.W, d.H, x, y, tol);
+          if (hit) startPush(e, hit, clip, pa);
+          else paint(); // the panel: selected, nothing to drag there
+          return;
+        }
       } else {
         // the selected effect is fixed (a transition, a grade, a camera move): say why it did not move, once
         const sel = useEditor.getState().selection;
@@ -548,6 +615,11 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         id = sel[0];
         clip = getDoc().plan.effects.find((c) => c.id === id) ?? null;
         if (!clip) return;
+        const pa = kind === 'scale' ? pushOf(clip) : null;
+        if (pa) {
+          startPush(e, 'zoom', clip, pa);
+          return;
+        }
       }
     }
     e.stopPropagation();
@@ -581,12 +653,34 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     paint();
   };
 
+  /** a gesture on the footage of a selected push / split layout */
+  const startPush = (e: React.PointerEvent, kind: 'pan' | 'zoom' | 'divider', clip: Clip, area: Box) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const [x, y] = frac(e);
+    const f0 = framingOf(getDoc().plan) ?? NO_FRAMING;
+    drag.current = {
+      kind, id: clip.id, clip, caps: stageCaps(clip, useEditor.getState().catalog.get(clip.fx)), box: area, corners: boxCorners(area), corner: 0,
+      ctx: ctxFor(clip)!, x0: x, y0: y, started: false, g: IDENTITY, framing0: f0, framing: f0, estimated: false, clamped: false, push: area, patch: {},
+    };
+    capturePointer(root.current!, e.pointerId);
+    paint();
+  };
+
+  const dividerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const sel = useEditor.getState().selection;
+    const clip = sel.length === 1 ? getDoc().plan.effects.find((c) => c.id === sel[0]) ?? null : null;
+    const pa = pushOf(clip);
+    if (clip && pa) startPush(e, 'divider', clip, pa);
+  };
+
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (d) {
       if (!d.started) {
         const [x, y] = frac(e);
-        if (Math.hypot((x - d.x0) * size.current.w, (y - d.y0) * size.current.h) < DRAG_PX && d.kind === 'move') return;
+        if (Math.hypot((x - d.x0) * size.current.w, (y - d.y0) * size.current.h) < DRAG_PX && (d.kind === 'move' || d.kind === 'pan')) return;
         d.started = true;
         // dragging pauses playback, like scrubbing: the gesture edits the frame being shown
         if (playback.playing) playback.pause();
@@ -598,7 +692,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     const c = hitTest(x, y);
     const next = c ? c.id : VIDEO;
     const el = root.current!;
-    el.classList.toggle('over-clip', !!c && stageCaps(c, useEditor.getState().catalog.get(c.fx)).move);
+    el.classList.toggle('over-clip', !!c && (stageCaps(c, useEditor.getState().catalog.get(c.fx)).move || !!pushOf(c)));
     if (next !== hover.current) {
       hover.current = next;
       paint();
@@ -647,6 +741,14 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     if (sel.length !== 1) return;
     const c = getDoc().plan.effects.find((x) => x.id === sel[0]);
     if (!c || !(c.start <= playback.time + 1e-6 && playback.time < c.end)) return;
+    if (pushOf(c)) {
+      // a push / split layout: the arrows move the footage inside its area
+      e.preventDefault();
+      e.stopPropagation();
+      const patch = panPatch(c.fx, paramsAt(c, playback.time - c.start), dx, dy);
+      commitPlan((p) => ops.updateClip(p, c.id, patch), `Reframed the video in ${clipName(c, useEditor.getState().catalog.get(c.fx))}`, { coalesce: `stage-nudge:${c.id}` });
+      return;
+    }
     const caps = stageCaps(c, useEditor.getState().catalog.get(c.fx));
     if (!caps.move) return;
     e.preventDefault();
@@ -700,6 +802,9 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
             onPointerDown={handleDown(k)}
           />
         ))}
+        <rect className="se-div" rx={3} style={{ display: 'none' }} onPointerDown={dividerDown}>
+          <title>Drag to resize the panel</title>
+        </rect>
         {([0, 1, 2, 3] as const).map((k) => (
           <rect key={`crop${k}`} className="se-crop" rx={2} style={{ display: 'none' }} onPointerDown={cropDown(k)}>
             <title>Drag to crop</title>

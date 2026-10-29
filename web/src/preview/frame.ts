@@ -6,6 +6,7 @@ import type { Mat3, Target, U } from './gl';
 import { GL, I3, apply, inv, mul } from './gl';
 import type { Img } from './raster';
 import type { Fx } from './anim';
+import type { PushDrawn } from './api';
 import type { Meta } from './media';
 import { faceAt } from './media';
 
@@ -146,6 +147,8 @@ export class Frame {
    * (pushFrame). The compositor sets it; the default reads the meta without framing.
    */
   faceOf: (j: number) => [number, number, number];
+  /** push / split layouts drawn on this frame, per clip id (reported to the stage) */
+  pushed = new Map<string, PushDrawn>();
 
   constructor(
     readonly gl: GL,

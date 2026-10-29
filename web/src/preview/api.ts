@@ -11,6 +11,7 @@
 //
 // Driving it: the player owns the clock (state/playback). The compositor is imperative - drawFrame(t) never
 // touches React; PreviewCanvas wires it to playback.onTime / requestVideoFrameCallback.
+import type { FramingProblem } from '../model/pushFrame';
 import type { Clip, CutTimeline, EffectSpec, Plan, Word } from '../api/types';
 
 export interface PreviewInputs {
@@ -78,6 +79,15 @@ export interface PreviewDrawn {
   boxes: Map<string, { x0: number; y0: number; x1: number; y1: number; main: number[] }>;
   /** the framing the base video was drawn with */
   framing: Framing | null;
+  /** push / split layouts on this frame (model/pushFrame.ts): per clip id, the area the footage went into, its settled
+   *  transform (engine px) and what is wrong with the face, if anything */
+  push?: Map<string, PushDrawn>;
+}
+
+export interface PushDrawn {
+  area: [number, number, number, number];
+  xf: [number, number, number];
+  problem: FramingProblem | null;
 }
 
 export interface PreviewMediaMap {
