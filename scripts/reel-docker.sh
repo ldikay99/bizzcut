@@ -21,6 +21,8 @@ compose_run() {
   [ -f "$ENV_FILE" ] && set -- --env-file "$ENV_FILE" "$@"
   [ "$TRAEFIK" = 1 ] && set -- -f "$ROOT/docker-compose.traefik.yml" "$@"
   [ "$GPU" = 1 ] && set -- -f "$ROOT/docker-compose.gpu.yml" "$@"
+  # REEL_COMPOSE_EXTRA in .env: more override files of this checkout, e.g. docker-compose.vps.yml (comma-separated)
+  for x in $(env_value REEL_COMPOSE_EXTRA "" | tr ',;' '  '); do set -- -f "$ROOT/$x" "$@"; done
   docker compose --project-directory "$ROOT" -f "$ROOT/docker-compose.yml" "$@"
 }
 

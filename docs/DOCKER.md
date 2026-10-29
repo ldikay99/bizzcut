@@ -264,6 +264,17 @@ OpenVINO provider is a separate package). Worth it only if the laptop has to run
 4. `scripts/up.sh --seed-models=... ` is optional: without it the models download on the first start (192 MB).
 5. Stop the Windows editor from writing the same projects while they are being moved.
 
+### Deploying updates from a checkout
+
+`scripts/deploy-vps.sh [--host=bidflow] [--dir=/opt/reel-studio/app]` deploys the committed HEAD (only tracked
+files: `git archive`), never the working tree. On the server the code goes to `<dir>.new`, the server's own files
+(`.env`, `docker-compose.vps.yml`, `backups/`; more with `--keep=a,b`) are copied in, the folders are swapped
+(`<dir>` -> `<dir>.prev`) and `scripts/update.sh` runs there (state backup, rebuild, health wait, the previous image
+back if the new one is not healthy within 5 min). If the update fails the previous code folder comes back as well.
+Then it checks `/api/health` and the editor page from the server itself. `--dry-run` only checks the target.
+Extra compose files the server needs (the VPS joins the shared Traefik network with `docker-compose.vps.yml`) are
+listed in its `.env` as `REEL_COMPOSE_EXTRA=docker-compose.vps.yml`, so `up.sh` / `update.sh` / `logs.sh` use them.
+
 ## VPS behind Traefik
 
 `docker-compose.traefik.yml` puts the service behind Traefik v3 (HTTPS + basic auth) and removes the host port:

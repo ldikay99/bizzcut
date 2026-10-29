@@ -68,9 +68,13 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
   `http://reel-studio:5178` en `/opt/stack/traefik/dynamic.yml` (se guardan respaldos `dynamic.yml.bak-*`).
 - `.env` del VPS: rutas de arriba, `REEL_PATH_MAP` (C:/Users/Jonathan Paredes/Videos=/media; library; Documents=/host/extra),
   `REEL_CPUS=6`, `REEL_MEMORY=12g`, `REEL_PUBLIC_URL` / `REEL_ALLOWED_ORIGINS` / `REEL_ALLOWED_HOSTS` con el dominio.
-- Actualizar: subir el código (`git archive HEAD | ssh bidflow 'tar -x -C /opt/reel-studio/app'`, conservando `.env`
-  y `docker-compose.vps.yml`), luego en el VPS `docker compose -f docker-compose.yml -f docker-compose.vps.yml build`
-  y `up -d`; esperar `healthy`; probar desde afuera (sin clave 401, editor abre, exportar y descargar).
+- Actualizar: `scripts/deploy-vps.sh` desde un checkout con todo confirmado (sube solo HEAD, conserva `.env`,
+  `docker-compose.vps.yml` y `backups/`, respalda el estado, reconstruye, espera `healthy` y vuelve a la imagen y al
+  código anterior si algo falla; el `.env` del VPS tiene `REEL_COMPOSE_EXTRA=docker-compose.vps.yml`). Después probar
+  desde afuera (sin clave 401, editor abre, exportar y descargar). La versión desplegada queda en `app/REVISION`.
+- MCP del VPS sin contraseña desde una PC con la llave SSH: túnel `ssh -N -L 5179:127.0.0.1:5178 bidflow` (en la PC
+  Linux es el servicio de usuario `reel-vps-tunnel`) y `http://127.0.0.1:5179/mcp`. Proyecto de prueba para la IA:
+  `/media/mcp-test` (id `laura-02-45258bfc`), nunca el original.
 - Solo está el proyecto `laura_02` (versiones A/B/C, finales y el B-roll de BidFlow). Desde 2026-10-29 es una copia
   separada de la de la PC original: lo que se edite en uno no llega solo al otro.
 - Medido en el VPS: exportar 30 s en Reels 1080 = 164-169 s (en la laptop 350-521 s).
