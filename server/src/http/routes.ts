@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods } from 'fastify';
 import type { Studio } from '../services/studio.js';
 import { HttpError } from '../types.js';
-import { resolveMediaPath, sendFile } from './media.js';
+import { resolveMediaPath, sendFile, versionedCache } from './media.js';
 import { idParams, obj, S } from './schemas.js';
 import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
 import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats.js';
@@ -884,12 +884,13 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       if (m) {
         const vid = m[2];
         if (vid !== undefined && !isVersionId(vid)) throw new HttpError(400, 'bad version id');
-        if (m[1] === 'final') return sendFile(req, reply, await studio.projects.finalFile(ref, vid));
+        // the URLs the server hands out name the file's version (?v=mtime): those never change, the browser keeps them
+        if (m[1] === 'final') return sendFile(req, reply, await studio.projects.finalFile(ref, vid), versionedCache(req));
         if (!vid) throw new HttpError(400, `use @${m[1]}/<version id>`);
-        if (m[1] === 'sheet') return sendFile(req, reply, await studio.sheetFile(ref, vid));
-        return sendFile(req, reply, await studio.thumbFile(ref, vid));
+        if (m[1] === 'sheet') return sendFile(req, reply, await studio.sheetFile(ref, vid), versionedCache(req));
+        return sendFile(req, reply, await studio.thumbFile(ref, vid), versionedCache(req));
       }
-      return sendFile(req, reply, resolveMediaPath(ref, rel));
+      return sendFile(req, reply, resolveMediaPath(ref, rel), versionedCache(req));
     },
   );
 }

@@ -1,4 +1,4 @@
-import { createReadStream, promises as fs, type ReadStream } from 'node:fs';
+import { createReadStream, promises as fs, type ReadStream, type Stats } from 'node:fs';
 import path from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ProjectRef } from '../types.js';
@@ -146,9 +146,38 @@ export function attachmentHeader(file: string): string {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
 }
 
-/** Send a file with ETag / Last-Modified / Range support (video scrubbing); `?download=1` makes it a download. */
-export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: string, cacheControl = 'no-cache'): Promise<FastifyReply> {
-  let st: import('node:fs').Stats;
+/** a response that never changes under its URL (its name or `?v=` changes with the content) */
+export const IMMUTABLE = 'private, max-age=31536000, immutable';
+/** a file written this recently may still be being written: it is not declared immutable yet */
+const SETTLE_MS = 2000;
+
+/** the `?v=` media URLs carry (rounded mtime in ms, see services/projects.ts) */
+export function fileVersion(st: Pick<Stats, 'mtimeMs'>): string {
+  return String(Math.round(st.mtimeMs));
+}
+
+/**
+ * Cache-Control for a URL with a content version: immutable when `?v=` names the file as it is now (and the file is
+ * settled), so re-opening a project or reloading the page reads it from the browser's cache without even asking;
+ * revalidated (`no-cache` + ETag -> 304) otherwise (an old link, or a file that changed since).
+ */
+export function versionedCache(req: FastifyRequest, fallback = 'no-cache'): (st: Stats) => string {
+  const v = (req.query as Record<string, unknown> | undefined)?.v;
+  return (st) => (typeof v === 'string' && v === fileVersion(st) && Date.now() - st.mtimeMs > SETTLE_MS ? IMMUTABLE : fallback);
+}
+
+/**
+ * Send a file with ETag / Last-Modified / Range support (video scrubbing); `?download=1` makes it a download.
+ * `cacheControl` may depend on the file's stats (versionedCache); `type` overrides the type its extension gives.
+ */
+export async function sendFile(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  file: string,
+  cacheControl: string | ((st: Stats) => string) = 'no-cache',
+  opts: { type?: string } = {},
+): Promise<FastifyReply> {
+  let st: Stats;
   try {
     st = await fs.stat(file);
   } catch {
@@ -162,8 +191,8 @@ export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: s
   reply.header('Accept-Ranges', 'bytes');
   reply.header('ETag', etag);
   reply.header('Last-Modified', lastModified);
-  reply.header('Cache-Control', cacheControl);
-  reply.header('Content-Type', mimeFor(file));
+  reply.header('Cache-Control', typeof cacheControl === 'function' ? cacheControl(st) : cacheControl);
+  reply.header('Content-Type', opts.type ?? mimeFor(file));
   reply.header('X-Content-Type-Options', 'nosniff');
   const dl = (req.query as Record<string, unknown> | undefined)?.download;
   if (dl === '1' || dl === 'true') reply.header('Content-Disposition', attachmentHeader(file));
