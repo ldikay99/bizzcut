@@ -224,7 +224,11 @@ again (new driver, new limits).
   Desktop with WSL2 and a current driver is enough
 - check: `docker exec <c> nvidia-smi`, `docker exec <c> python -c "import onnxruntime as o; print(o.get_available_providers())"`
   (expect `CUDAExecutionProvider`), then `python -m studio.hw --force` (expect `h264_nvenc` and a CUDA ONNX timing)
-- not verified on this laptop (no NVIDIA GPU); the CPU image runs unchanged on a GPU machine.
+- verified here as far as possible without an NVIDIA GPU: the CUDA stage builds (16 min, mostly downloads), the
+  venv is 4.2 GB (cuDNN 9.27, cuBLAS 12.9, cuFFT, cuRAND, NVRTC in `site-packages/nvidia/*/lib`, the folders the
+  entrypoint adds to `LD_LIBRARY_PATH`), and ONNX Runtime 1.24.4 lists `CUDAExecutionProvider`. Expect an image of
+  about 5.5 GB. Not yet run on a GPU: first thing to do on the GPU PC / VPS is `python -m studio.hw --force`.
+- the CPU image also runs unchanged on a GPU machine (CPU only).
 
 **Intel GPU in WSL2 (this laptop) - optional, not set up.** DirectML (what the Windows app uses here) does not
 exist in Linux containers. WSL2 exposes the GPU as `/dev/dxg` with user-space libraries in `/usr/lib/wsl`; OpenVINO
