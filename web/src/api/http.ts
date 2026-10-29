@@ -487,6 +487,7 @@ export function createHttpApi(base = ''): Api {
       }
     },
     syncMedia: async (id, body) => (await req('POST', `${base}/api/projects/${enc(id)}/media/sync`, { ...body, apply: false })) as { offset: number; confidence: number },
+    importAsset: async (id, body) => (await req('POST', `${base}/api/projects/${enc(id)}/assets/import`, body)) as Asset,
     assets: async (id) => {
       try {
         return asList<Asset>(await req('GET', `${base}/api/projects/${enc(id)}/assets`), 'assets');

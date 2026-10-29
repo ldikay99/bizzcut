@@ -86,6 +86,8 @@ export interface Api {
   assets(id: string): Promise<Asset[]>;
   /** offset of a file of the project against the main video, from their sound (file time = source time + offset) */
   syncMedia?(id: string, body: { asset: string }): Promise<{ offset: number; confidence: number }>;
+  /** copy a file the server can read (outside the project) into the project's assets; resolves with the new asset */
+  importAsset?(id: string, body: { path: string }): Promise<Asset>;
   events: EventChannel;
 }
 

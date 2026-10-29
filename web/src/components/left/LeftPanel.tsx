@@ -24,8 +24,9 @@ const TABS: { id: LeftTab; label: string; icon: React.ReactNode }[] = [
 ];
 
 const INSPECTOR_TAB = { id: 'inspector' as LeftTab, label: 'Inspector', icon: <SlidersHorizontal size={16} /> };
-/** tabs that are only browsing: picking a clip there opens its looks (Styles) */
-const BROWSING: LeftTab[] = ['effects', 'templates', 'media', 'styles'];
+/** tabs that are only browsing: picking a clip there opens its looks (Styles). The Media bin is not one of them:
+ *  picking an entry there selects its clips and the panel stays on the bin. */
+const BROWSING: LeftTab[] = ['effects', 'templates', 'styles'];
 
 /** Library tabs; in the compact layout it also hosts the inspector (as a tab, selected when a clip is picked). */
 export function LeftPanel({ withInspector = false }: { withInspector?: boolean }) {

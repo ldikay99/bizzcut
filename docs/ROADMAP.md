@@ -186,6 +186,26 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   0,1/255), voz 25 de 25 (correlación >= 0,99).
 - Pruebas: editor 329 (+23), motor 168 (+6), servidor (+9: huecos, `set_piece`, `set_media_range`, corte viejo).
 
+### Pestaña Media = el bin del proyecto (rama `media-bin`, 2026-10-29)
+- Antes la pestaña Media solo mostraba el video subido y los archivos subidos. Ahora es el bin del proyecto, como el
+  panel Project de Premiere: lista TODO lo que contiene la edición, calculado del plan en memoria (`model/bin.ts`).
+- Secciones plegables con contador y buscador: Video (el video principal con "main", cada video que usa algún clip:
+  clips de medio, `images` / `source` / `file` de los efectos, también archivos FUERA de la carpeta del proyecto, más lo
+  subido que aún no se usa, marcado "unused"), Audio (la música de `plan.music.file`, sonidos), Images, Text (cada clip de
+  texto con sus palabras; los subtítulos con las palabras dichas en su rango), Effects (por fila, como el timeline),
+  Transitions, Grade y Other files (LUT, carpetas).
+- Cada entrada: miniatura (tira del servidor o primer cuadro del archivo, sin procesar nada nuevo), nombre, "used in 3
+  clips: 10.7 s, 14.5 s, 29.2 s" y los `@t` usados; clic = selecciona los clips y lleva el cabezal (otro clic = el
+  siguiente uso); "dónde se usa" despliega cada uso; acciones: imagen en imagen, pantalla completa, sincronizar, usar
+  en el clip elegido, arrastrar al timeline. Un archivo de fuera del proyecto se copia a los assets antes de ponerlo
+  (los clips de medio solo aceptan archivos del proyecto).
+- Rápido: lista virtualizada (solo las filas en pantalla). Medido: plan de 3000 clips con 20000 palabras -> 3061
+  entradas en 33 ms; laura_02 (29 clips): 33 entradas, 21 filas montadas.
+- Verificado en Chrome (servidor propio, copia de laura_02): el video BidFlow (3 usos: 10.7 / 14.5 / 29.2 s, `@9` `@24`
+  `@76`), la música, los 11 textos, 9 efectos, 6 transiciones y 2 de grade; el clic en BidFlow selecciona los 3 clips y
+  pone el cabezal en 10.7 s. Seleccionar en Media ya no salta a la pestaña Styles.
+- Pruebas: editor 347 (+15: todos los tipos de clip, `@t`, listas, rutas externas, sin usar, velocidad).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -210,7 +230,8 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
 - Reel Studio en el VPS `bidflow` (Hostinger KVM 8: 8 vCPU, 32 GB): `https://reelstudio.179.236.81.177.nip.io`,
   Docker en `/opt/reel-studio` (app, media, assets), detrás del Traefik compartido (ruta y usuario/clave en
   `/opt/stack/traefik/dynamic.yml`, respaldo guardado). Datos de acceso fuera del repo
-  (`%LOCALAPPDATA%eel-studiops-access.txt`).
+  (`%LOCALAPPDATA%
+eel-studiops-access.txt`).
 - Solo el proyecto `laura_02` (versiones A/B/C, finales, y el video de BidFlow que usa como B-roll).
 - Verificado desde afuera: sin clave 401; editor y versiones en Chrome sin errores; subir, exportar (reels-1080 de
   30 s en 164-169 s, vs 350-521 s en la laptop) y descargar con nombre real (206); huecos sin ripple en seco.
