@@ -14,6 +14,7 @@ import { faceChip } from './social';
 import { arrowPts } from './draw';
 import { PyRandom } from '../pyrandom';
 import { items } from './cards';
+import { pushInto } from './push';
 
 const CREAM = [244, 233, 216] as const;
 const NAMES = ['The Noise', 'The Lineup', 'Locked On', 'Orbit', 'Lean-In', 'Backdrop Word', 'Spotlight', 'The Bill',
@@ -365,8 +366,10 @@ register({
     const { W, H } = C;
     const k = easeOut(C.lt / 0.3) * clamp((e.d - C.lt) / 0.2);
     const al = clamp((e.d - C.lt) / 0.2);
-    C.shift((H * 0.72 - C.fy) * k);
-    const sh = Math.trunc(H * 0.5 * k);
+    const hb = H * clamp(num(e, 'height', 0.5), 0.2, 0.8);
+    pushInto(C, e, st, [0, hb, W, H], k);
+    const sh = Math.trunc(hb * k);
+    const half = Math.trunc(hb);
     if (sh > 2) {
       let pic = st.get('pic') as Img | undefined;
       if (!pic) {
@@ -381,13 +384,12 @@ register({
       if (pic) {
         const z = 1.0 + 0.06 * clamp(C.lt / e.d);
         const tw = Math.trunc(W * z);
-        const th = Math.trunc(H * 0.5 * z);
+        const th = Math.trunc(hb * z);
         const s = Math.max(tw / pic.w, th / pic.h);
         const iw = Math.trunc(pic.w * s) + 1;
         const ih = Math.trunc(pic.h * s) + 1;
         const l = Math.trunc((iw - W) / 2);
-        const t = Math.trunc((ih - H * 0.5) * 0.35);
-        const half = Math.trunc(H * 0.5);
+        const t = Math.trunc((ih - hb) * 0.35);
         // the bottom `sh` rows of the half-frame crop slide in from the top
         C.quad(C.S.texOf(pic), [W, 0, 0, 0, sh, 0], { UV: [W / iw, 0, l / iw, 0, sh / ih, (t + half - sh) / ih] });
       }
@@ -397,7 +399,7 @@ register({
     }
     let tag = st.get('tag') as Img | undefined;
     if (!tag) st.set('tag', (tag = priceTag(e.o.text !== undefined && e.o.text !== null ? String(e.o.text) : '4 hrs  →  4 min', W)));
-    C.place(tag, W * 0.66, H * 0.39 * k, 0.5 + 0.5 * pop(C, 0.3), 8, al * clamp((C.lt - 0.3) / 0.08));
+    C.place(tag, W * 0.66, hb * 0.78 * k, 0.5 + 0.5 * pop(C, 0.3), 8, al * clamp((C.lt - 0.3) / 0.08));
   },
 });
 

@@ -783,6 +783,11 @@ class Compositor implements Preview {
       C.moveMatte(Fm);
       [C.fx, C.fy] = apply(Fm, C.fx, C.fy);
       C.fw *= fr!.zoom;
+      C.faceOf = (j) => {
+        const [x, y, w] = faceAt(m, j);
+        const [X, Y] = apply(Fm, x, y);
+        return [X, Y, w * fr!.zoom];
+      };
     }
     const face: [number, number, number] = [C.fx, C.fy, C.fw];
     const boxes = new Map<string, DrawnBox>();

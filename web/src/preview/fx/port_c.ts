@@ -11,6 +11,7 @@ import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, roun
 import { faceChip } from './social';
 import { NpRandom, PyRandom } from '../pyrandom';
 import { INK } from './util';
+import { pushInto } from './push';
 
 const GREEN = [34, 197, 94] as const;
 const CREAM = [244, 233, 216] as const;
@@ -77,7 +78,7 @@ register({
     const lt = C.lt;
     const k = easeOut(lt / 0.38) * clamp((e.d - lt) / 0.25);
     const ch = C.H * num(e, 'height', 0.36);
-    C.shift(ch * num(e, 'push', 0.72) * k);
+    pushInto(C, e, st, [0, ch, C.W, C.H], k);
     const top = ch * k;
     const W = C.W;
     const colr = rgb(e.o.color, [...GREEN] as [number, number, number]);

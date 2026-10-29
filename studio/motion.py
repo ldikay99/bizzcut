@@ -34,6 +34,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 from .common import fx
+from . import pushframe as PF
 from .filters import buf, flag, frame, num
 
 F = fx()
@@ -1162,6 +1163,13 @@ def _cover(rgb, w, h, fy=0.4):
     x0 = (r.shape[1] - w) // 2; y0 = int((r.shape[0] - h) * fy); return r[y0:y0 + h, x0:x0 + w]
 
 
+def split_vis(W, H, area, k):
+    """the visible rect of your pane at animation k (int px): from the full frame to the pane"""
+    ax0, ay0, ax1, ay1 = area
+    x0, y0 = int(ax0 * k), int(ay0 * k)
+    return x0, y0, min(W, x0 + int(round(W + (ax1 - ax0 - W) * k))), min(H, y0 + int(round(H + (ay1 - ay0 - H) * k)))
+
+
 @effect('split-screen', 'split screen: a reference (photo, frame or live clip) and you, top/bottom or side by side')
 def fx_split_screen(c, e):
     W, H = c.W, c.H; u = W / 1080; layout = txt(e, 'layout', 'top-bottom'); ratio = clamp(num(e, 'ratio', 0.5), 0.2, 0.8)
@@ -1189,27 +1197,19 @@ def fx_split_screen(c, e):
     if vert: m_rect = (0, sh_ if me_first else 0); s_rect = (0, 0 if me_first else mh)
     else: m_rect = (sw_ if me_first else 0, 0); s_rect = (0 if me_first else mw, 0)
     img = frame(c); src = buf('ss_src', img.shape); np.copyto(src, img)
-    msrc = getattr(c, 'm', None)
-    # you: cover-crop around the face, animated from the full frame to the pane
-    asp = sw_ / sh_; zoom = num(e, 'zoom', 1.15)
-    ch_ = min(H, H / zoom if asp <= W / H else W / asp / zoom * 1.0); cw_ = min(W, ch_ * asp)
-    if cw_ >= W: cw_ = W; ch_ = cw_ / asp
-    cx = clamp(c.fx, cw_ / 2, W - cw_ / 2); cy = clamp(c.fy + ch_ * 0.12, ch_ / 2, H - ch_ / 2)
-    fx0, fy0, fx1, fy1 = cx - cw_ / 2, cy - ch_ / 2, cx + cw_ / 2, cy + ch_ / 2
-    sx0, sy0, sx1, sy1 = [0 + (t_ - 0) * k for t_ in (fx0, fy0)] + [W + (fx1 - W) * k, H + (fy1 - H) * k]
-    dx0, dy0 = s_rect[0] * k, s_rect[1] * k; dw, dh = int(round(W + (sw_ - W) * k)), int(round(H + (sh_ - H) * k))
-    crop = src[int(sy0):int(sy1), int(sx0):int(sx1)]
-    if crop.size == 0: return
+    # you: the footage framed on the person inside your pane (studio.pushframe: steady, never cuts the chin; frame_x /
+    # frame_y / frame_zoom on top), animated from the full frame; the pane itself grows from the full frame to its rect
+    area = (s_rect[0], s_rect[1], s_rect[0] + sw_, s_rect[1] + sh_)
+    fx_, fy_, fz = PF.params(e.o)
+    if e.o.get('frame_zoom') in (None, '') and e.o.get('zoom') not in (None, ''): fz = num(e, 'zoom', 1.15) / 1.15   # older plans
+    xf = PF.fit(W, H, area, PF.ctx_stats(c, e), fx_, fy_, fz)
+    if k >= 0.999: PF.warn(c, e, area, xf)
+    vis = split_vis(W, H, area, k)
     bgcol = col(e, 'bg', (12, 12, 14)); bgc = np.float32(bgcol) / 255; ba = F.alpha_of(bgcol) / 255
     if k < 0.999 or media is None:                                                   # panes cover the whole frame once they are in
         if ba >= 1: img[:] = bgc
         else: img *= np.float32(1 - ba); img += bgc * np.float32(ba)              # see-through background: the shot shows through
-    pane = cv2.resize(crop, (dw, dh), interpolation=cv2.INTER_LINEAR); ix, iy = int(dx0), int(dy0)
-    img[iy:iy + dh, ix:ix + dw] = pane[:H - iy, :W - ix]
-    if msrc is not None:
-        mc = cv2.resize(msrc[int(sy0):int(sy1), int(sx0):int(sx1)], (dw, dh), interpolation=cv2.INTER_LINEAR)
-        mm = buf('ss_m', msrc.shape); mm.fill(0); mm[iy:iy + dh, ix:ix + dw] = mc[:H - iy, :W - ix]; c.m = mm
-    sc = dw / max(1, sx1 - sx0); c.fx, c.fy, c.fw = ix + (c.fx - sx0) * sc, iy + (c.fy - sy0) * sc, c.fw * sc
+    PF.footage_in(c, src, PF.at(xf, k), vis, PF.needs_fill(W, H, area, xf[0]))
     # media pane slides in from its edge
     if media is not None:
         key = ('mp', mw, mh, id(media) if not flag(e, 'live', False) else 0)

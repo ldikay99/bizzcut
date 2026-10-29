@@ -7,6 +7,7 @@ import { GL, I3, apply, inv, mul } from './gl';
 import type { Img } from './raster';
 import type { Fx } from './anim';
 import type { Meta } from './media';
+import { faceAt } from './media';
 
 export interface Tex {
   tex: WebGLTexture;
@@ -129,6 +130,12 @@ export class Frame {
   matteTex: WebGLTexture | null = null;
   private matteBuilt = false;
 
+  /**
+   * face of frame j of the cut (engine px, through the plan's framing): the whole track, for steady layouts
+   * (pushFrame). The compositor sets it; the default reads the meta without framing.
+   */
+  faceOf: (j: number) => [number, number, number];
+
   constructor(
     readonly gl: GL,
     readonly S: Services,
@@ -145,6 +152,7 @@ export class Frame {
     this.fps = S.meta.fps;
     this.t = i / this.fps;
     [this.fx, this.fy, this.fw] = face;
+    this.faceOf = (j) => faceAt(S.meta, j);
     this.matte = { M: I3, rect: [0, 0, this.W, this.H], gain: 1, wrap: [0, 0] };
   }
 
