@@ -78,6 +78,49 @@ def validate(path, out=None, max_mb=20):
             'chars': len(cm), 'scripts': scripts, 'bytes': len(data), 'ext': ext, 'variable_axes': variable}
 
 
+WEIGHT_RANGE = {400: '1 549', 700: '550 749', 900: '750 1000'}     # textlayout.bucket as CSS font-weight ranges
+
+
+def scene_faces(text, lang=None, primaries=None):
+    """Fallback faces for a scene's texts (scenes are HTML: the browser falls back glyph by glyph through a font stack):
+    the characters the kit's faces lack, grouped by the font textlayout would draw them with, each font subset to
+    the text's characters it has (WOFF2, inline; its neighbours too, so joining and shaping work), at the three
+    fallback weights. -> {css, stacks: {kit face: [families]}, bytes, fonts}. Scripts the text does not use cost nothing."""
+    import base64
+    from fontTools import subset as fts
+    TL.set_context(None, lang)
+    primaries = primaries or {'ui': 'sans', 'display': 'serif'}
+    kit = {'ui': 'Inter.ttf', 'display': 'PlayfairDisplay.ttf'}
+    css, stacks, total, used, han, done = [], {}, 0, [], TL.han_family(text), set()
+    for face, build in primaries.items():
+        cm = TL.cmap(os.path.join(TL.FONT_DIR, kit.get(face, 'Inter.ttf')))
+        need = sorted({ord(ch) for ch in text if ord(ch) not in cm and not ch.isspace() and not TL.IGNORABLE.match(ch)})
+        groups = {}                                                        # family -> {weight: [ref, code points]}
+        for w in (400, 700, 900):
+            for cp in need:
+                for ref in TL.fallback_refs(w, False, build, cp, han):
+                    r = TL.resolve(ref)
+                    if not r or r[5] or cp not in TL.cmap(r[0]): continue
+                    groups.setdefault(ref.split(':')[0], {}).setdefault(w, [ref, set()])[1].add(cp)
+                    break
+        fams = []
+        for fam, by_w in groups.items():
+            name = f'RSF {fam}'; fams.append(name)
+            for w, (ref, cps) in sorted(by_w.items()):
+                if (name, w) in done: continue
+                done.add((name, w))
+                path = TL.resolve(ref)[0]; fcm = TL.cmap(path)
+                opts = fts.Options(); opts.flavor = 'woff2'; opts.layout_features = ['*']; opts.name_IDs = []; opts.notdef_outline = True
+                f = fts.load_font(path, opts); sub = fts.Subsetter(opts)
+                sub.populate(unicodes=sorted(cps | {ord(ch) for ch in text if ord(ch) in fcm and not ch.isspace()}))
+                sub.subset(f); buf = io.BytesIO(); fts.save_font(f, buf, opts); data = buf.getvalue(); total += len(data)
+                css.append(f"@font-face{{font-family:'{name}';src:url(data:font/woff2;base64,{base64.b64encode(data).decode()}) format('woff2');"
+                           f"font-weight:{WEIGHT_RANGE[w]};font-display:block}}")
+                used.append({'ref': ref, 'chars': len(cps), 'bytes': len(data)})
+        stacks[face] = fams
+    return {'css': ''.join(css), 'stacks': stacks, 'bytes': total, 'fonts': used}
+
+
 def gen_ts(out):
     rows = [[name, [[a, b] for a, b in rs], fams, flags] for name, rs, fams, flags in TL.SCRIPTS]
     body = {'scripts': rows, 'hanByLang': TL.HAN_BY_LANG, 'emoji': TL.EMOJI_FAMILY,
@@ -97,6 +140,8 @@ def main(argv=None):
     c = sub.add_parser('setup'); c.add_argument('--cjk', default='900'); c.add_argument('--dest', default=str(VENDOR / 'fonts' / 'cache'))
     sub.add_parser('catalog-refresh')
     c = sub.add_parser('gen-ts'); c.add_argument('out')
+    c = sub.add_parser('scene-faces'); c.add_argument('--text-file', required=True); c.add_argument('--lang')
+    c.add_argument('--primary', action='append', default=[], help='face=build pairs of the kit faces (default ui=sans, display=serif)')
     for p in sub.choices.values(): p.add_argument('--json', action='store_true')
     a = ap.parse_args(argv)
     if a.json: set_json(True)
@@ -123,6 +168,10 @@ def main(argv=None):
             emit('result', ok=not failed, fonts=len(got), bytes=total, failed=failed, shaping=TL.HAVE_RAQM)
         elif a.cmd == 'catalog-refresh':
             n = fontfetch.refresh_catalog(); print(f'fonts: {n} families'); emit('result', ok=True, families=n)
+        elif a.cmd == 'scene-faces':
+            text = Path(a.text_file).read_text(encoding='utf-8')
+            r = scene_faces(text, a.lang, dict(x.split('=', 1) for x in a.primary) or None)
+            emit('result', ok=True, **r)
         elif a.cmd == 'gen-ts':
             gen_ts(a.out); emit('result', ok=True, out=a.out)
     except Exception as ex:
