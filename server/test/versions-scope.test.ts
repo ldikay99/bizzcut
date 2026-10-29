@@ -124,7 +124,7 @@ describe('versions per client', () => {
     expect((await readJ(f('versions/a.json'))).grade).toBe('cinematic');
     // documented on every project route
     const doc = (await app.inject({ url: '/api/openapi.json' })).json();
-    for (const [p, m] of [['/api/projects/{id}/plan', 'put'], ['/api/projects/{id}/export', 'post'], ['/api/projects/{id}/undo', 'post']]) {
+    for (const [p, m] of [['/api/projects/{id}/plan', 'put'], ['/api/projects/{id}/export', 'post'], ['/api/projects/{id}/undo', 'post']] as const) {
       expect(doc.paths[p][m].parameters.some((x: { name: string; in: string }) => x.name === 'version' && x.in === 'query'), p).toBe(true);
     }
   });
