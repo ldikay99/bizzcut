@@ -1,0 +1,71 @@
+# Reel Studio as a service: editor + API + MCP on one port, the engine inside the same container.
+#   scripts/up.ps1 (Windows) or scripts/up.sh      build + start        docs/DOCKER.md for everything else
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d   NVIDIA GPU
+# Settings come from .env (copy .env.example). Defaults below are safe for a single-user laptop.
+name: ${REEL_PROJECT:-reel-studio}
+
+services:
+  reel-studio:
+    image: reel-studio:${REEL_IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: runtime
+      args:
+        VARIANT: cpu
+        WITH_OPENVINO: ${REEL_WITH_OPENVINO:-1}
+        UID: ${REEL_UID:-1000}
+        GID: ${REEL_GID:-1000}
+    # fixed hostname: the machine profile (~/.reel-studio/hw-<hostname>.json) survives container re-creation
+    hostname: ${REEL_HOSTNAME:-reel-studio}
+    restart: unless-stopped
+    ports:
+      # loopback only by default; a VPS behind a reverse proxy keeps it that way (docs/DOCKER.md)
+      - "${REEL_BIND:-127.0.0.1}:${REEL_PORT:-5178}:5178"
+    environment:
+      MEDIA_ROOTS: /media
+      REEL_PATH_MAP: ${REEL_PATH_MAP:-}
+      REEL_TOKEN: ${REEL_TOKEN:-}
+      REEL_MCP_TOKENS: ${REEL_MCP_TOKENS:-}
+      REEL_MCP_PROJECTS: ${REEL_MCP_PROJECTS:-}
+      REEL_FX_THUMBS: ${REEL_FX_THUMBS:-1}
+      # bind mounts from Windows / macOS raise no inotify events for edits made on the host: poll (ms)
+      REEL_WATCH_POLL: ${REEL_WATCH_POLL:-1000}
+      REEL_ALLOWED_HOSTS: ${REEL_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}
+      # public deployment (behind a reverse proxy): https://reel.example.com - browser calls from other origins are refused
+      REEL_ALLOWED_ORIGINS: ${REEL_ALLOWED_ORIGINS:-}
+      REEL_PUBLIC_URL: ${REEL_PUBLIC_URL:-}
+      UPLOAD_MAX: ${UPLOAD_MAX:-20GB}
+      # the engine sizes its process pools from os.cpu_count(): make it see the CPU limit, not the whole VM
+      PYTHON_CPU_COUNT: ${REEL_CPUS:-8}
+      REEL_FETCH_MODELS: ${REEL_FETCH_MODELS:-1}
+      REEL_FETCH_MUSIC: ${REEL_FETCH_MUSIC:-1}
+      TZ: ${TZ:-UTC}
+    volumes:
+      # the videos: projects are <video>.studio folders next to them (read-write)
+      - ${REEL_MEDIA_DIR:-./media}:/media
+      # optional extra folder plans reference (B-roll, screenshots), read-only; add it to REEL_PATH_MAP too
+      - ${REEL_EXTRA_DIR:-./docker/empty}:/host/extra:ro
+      # server state + engine machine profile + compiled kernels + fx thumbnails (~/.reel-studio)
+      - state:/home/reel/.reel-studio
+      # whisper models (Hugging Face cache), downloaded on the first transcription
+      - cache:/home/reel/.cache
+      # matting / face / voice models (models.json): a volume filled on first start, or a host folder
+      - ${REEL_MODELS:-models}:/app/vendor/models
+      # music library (downloaded on first start; add your own tracks here)
+      - ${REEL_MUSIC:-music}:/app/library/music
+    cpus: ${REEL_CPUS:-8}
+    mem_limit: ${REEL_MEMORY:-10g}
+    memswap_limit: ${REEL_MEMORY:-10g}
+    pids_limit: 4096
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  state:
+  cache:
+  models:
+  music:

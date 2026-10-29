@@ -1,0 +1,23 @@
+# keep the build context small: sources only (models, music and media come in as volumes)
+**/node_modules
+**/dist
+**/.vite
+**/*.tsbuildinfo
+.git
+.venv
+**/__pycache__
+**/*.pyc
+*.studio
+**/*.mp4
+**/*.mov
+**/*.wav
+**/*.mp3
+vendor/models/*
+!vendor/models/yunet.onnx
+!vendor/models/selfie_segmenter.tflite
+!vendor/models/NOTICE.md
+library/music/**/*.mp3
+.env
+docker-compose*.yml
+scripts
+docs

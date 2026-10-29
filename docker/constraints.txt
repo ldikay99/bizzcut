@@ -1,0 +1,54 @@
+# Exact versions for the container image (pip install -c). Taken from the working Windows venv (Python 3.13),
+# with the per-machine packages swapped for their Linux builds:
+#   onnxruntime-directml -> onnxruntime (CPU image) / onnxruntime-gpu (VARIANT=cuda)
+#   opencv-python + opencv-contrib-python -> opencv-contrib-python-headless (same cv2 + contrib, no X11/Qt libs)
+# Update: pip freeze in a working venv, then rebuild (scripts/update.ps1 -Rebuild).
+absl-py==2.5.1
+anyio==4.15.1
+av==19.0.2
+certifi==2026.10.23
+cffi==2.1.1
+click==8.5.0
+contourpy==1.4.0
+ctranslate2==4.8.4
+cycler==0.12.1
+faster-whisper==1.2.1
+filelock==4.2.4
+flatbuffers==25.12.19
+fonttools==4.68.0
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.7.0
+httpcore2==2.16.0
+httpx2==2.16.0
+huggingface_hub==2.3.0
+idna==3.20
+kiwisolver==1.5.1
+matplotlib==3.11.2
+mediapipe==1.1.1
+ml_dtypes==0.6.0
+mpmath==1.3.0
+numpy==2.5.4
+onnx==1.23.2
+onnxruntime==1.24.4
+onnxruntime-gpu==1.24.4
+opencv-contrib-python-headless==5.0.0.93
+openvino==2026.4.1
+openvino-genai==2026.4.1.0
+openvino-telemetry==2025.2.0
+openvino-tokenizers==2026.4.1.0
+packaging==26.3
+pillow==13.0.0
+protobuf==7.36.2
+pycparser==3.12
+pyparsing==3.3.3
+python-dateutil==3.0.0
+PyYAML==6.0.3
+six==1.17.0
+sounddevice==0.5.6
+sympy==1.14.0
+tokenizers==0.23.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
+tzdata==2026.5

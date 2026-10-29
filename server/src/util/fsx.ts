@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathMap } from './pathmap.js';
 
 const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES', 'ENOTEMPTY']);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -39,9 +40,9 @@ export async function writeFileAtomic(file: string, data: string | Buffer): Prom
   }
 }
 
-/** Same JSON layout the engine writes (indent 1, UTF-8, non-ASCII kept). */
+/** Same JSON layout the engine writes (indent 1, UTF-8, non-ASCII kept); paths in their stored form (REEL_PATH_MAP). */
 export function toJsonText(value: unknown): string {
-  return JSON.stringify(value, null, 1) + '\n';
+  return JSON.stringify(pathMap().toStore(value), null, 1) + '\n';
 }
 
 export async function writeJsonAtomic(file: string, value: unknown): Promise<string> {
@@ -58,7 +59,12 @@ export async function readJson<T = unknown>(file: string): Promise<T | undefined
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw err;
   }
-  return JSON.parse(stripBom(text)) as T;
+  return parseJsonText<T>(text);
+}
+
+/** JSON text from disk: BOM dropped, paths in this machine's form (REEL_PATH_MAP). */
+export function parseJsonText<T = unknown>(text: string): T {
+  return pathMap().toLocal(JSON.parse(stripBom(text)) as T);
 }
 
 export function stripBom(text: string): string {

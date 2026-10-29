@@ -7,7 +7,7 @@ import { cancelJob, trackJob } from '../state/actions';
 import { flushSave } from '../state/sync';
 import { activeVersionName, toast, useEditor } from '../state/store';
 import { Select } from './fields/Select';
-import { baseName } from '../lib/uploads';
+import { baseName, downloadHref } from '../lib/uploads';
 
 const CODECS: ExportOptions['codec'][] = ['h264', 'hevc', 'prores', 'vp9', 'av1'];
 const REFRAME: ExportOptions['reframe'][] = ['fit', 'fill-blur', 'face-crop'];
@@ -175,7 +175,7 @@ export default function ExportDialog() {
                     <a className="btn btn-small" href={url} target="_blank" rel="noreferrer">
                       <ExternalLink size={13} /> Open
                     </a>
-                    <a className="btn btn-small btn-primary" href={url} download>
+                    <a className="btn btn-small btn-primary" href={downloadHref(url)} download={out ? baseName(out) : true}>
                       <Download size={13} /> Download
                     </a>
                   </>

@@ -197,12 +197,16 @@ def workdir(video):
 
 
 def load_json(path, default=None):
+    """Project JSON from disk, paths in this machine's form (REEL_PATH_MAP, studio/pathmap.py)."""
+    from .pathmap import to_local
     p = Path(path)
-    return json.loads(p.read_text(encoding='utf-8')) if p.exists() else default
+    return to_local(json.loads(p.read_text(encoding='utf-8'))) if p.exists() else default
 
 
 def save_json(path, obj):
-    Path(path).write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding='utf-8')
+    """Project JSON to disk, paths in their stored form (REEL_PATH_MAP)."""
+    from .pathmap import to_store
+    Path(path).write_text(json.dumps(to_store(obj), ensure_ascii=False, indent=1), encoding='utf-8')
 
 
 _fx = None

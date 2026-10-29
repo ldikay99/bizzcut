@@ -35,6 +35,13 @@ reel open <video>                 # from anywhere: open/create a project, prints
 AI clients: MCP over stdio (`reel mcp`) or HTTP (`http://127.0.0.1:5178/mcp`), or REST with
 `/api/openapi.json`. See `docs/CONTRACT.md`.
 
+## Run in Docker (a service instead of terminals)
+```
+scripts\up.ps1                    # Windows: build + start on http://127.0.0.1:5178 (settings in .env)
+scripts/up.sh                     # Linux / VPS (--gpu for NVIDIA, --traefik behind Traefik)
+```
+Existing projects keep working (`REEL_PATH_MAP` translates their Windows paths). See `docs/DOCKER.md`.
+
 ## Engine quick reference
 ```
 python -m studio analyze <video>

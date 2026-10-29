@@ -1,0 +1,24 @@
+# NVIDIA GPU override (needs the NVIDIA driver + NVIDIA Container Toolkit; Docker Desktop on Windows: WSL2 + a
+# current NVIDIA driver is enough). Builds the CUDA variant (onnxruntime-gpu + cuBLAS / cuDNN for whisper) and
+# hands every GPU to the container: compute (matting, transcription) and video (NVENC encoding).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#   scripts/up.ps1 -Gpu   |   scripts/up.sh --gpu
+# The engine measures what really works on the first start (python -m studio.hw): CUDA provider, h264_nvenc,
+# the cuda transcription backend. Without a GPU this image still runs on the CPU.
+services:
+  reel-studio:
+    image: reel-studio:${REEL_IMAGE_TAG_GPU:-cuda}
+    build:
+      args:
+        VARIANT: cuda
+    hostname: ${REEL_HOSTNAME:-reel-studio}-gpu
+    environment:
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, video, utility]

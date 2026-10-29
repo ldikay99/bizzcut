@@ -8,7 +8,7 @@ import type { Job, ProjectSummary, VersionList } from '../../api/types';
 import { aspectOf, backgroundLabel, clock, hasFinal, projectStatus, relTime, versionChip, type HomeView } from '../../lib/dashboard';
 import { jobElapsed } from '../../lib/jobs';
 import { linkProps } from '../../lib/router';
-import { baseName } from '../../lib/uploads';
+import { baseName, downloadHref } from '../../lib/uploads';
 import { toast } from '../../state/store';
 import { useTicker } from '../upload/UploadCard';
 import { activeVersion, errText, listVersions, media, versionHref } from './common';
@@ -76,7 +76,7 @@ function useCardMenu(p: ProjectSummary, vl: VersionList | null, openable: boolea
           })
           .catch((e) => toast(`Failed: ${errText(e)}`, 'error')),
     });
-  if (active?.finalUrl) items.push({ label: 'Download final video', icon: <Download size={14} />, href: media(p.id, active.finalUrl)!, download: '' });
+  if (active?.finalUrl) items.push({ label: 'Download final video', icon: <Download size={14} />, href: downloadHref(media(p.id, active.finalUrl)!), download: '' });
   if (st === 'failed' || st === 'incomplete') items.push({ label: 'Analyse again', icon: <RotateCcw size={14} />, run: retry, disabled: !p.source });
   items.push({ label: 'Versions and details', icon: <PanelRight size={14} />, run: () => a.onDetails(p) });
   items.push('sep');

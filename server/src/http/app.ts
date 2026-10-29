@@ -56,6 +56,31 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
     return reply.code(500).send({ error: fe.message || 'internal error' });
   });
 
+  // browser calls from another site (REEL_ALLOWED_ORIGINS): refused before anything else. Behind a proxy with basic
+  // auth the browser sends the credentials on its own, so a page elsewhere must not be able to drive the API or open
+  // the events socket. Requests without an Origin header (curl, MCP clients, same-origin GETs) are not affected.
+  const origins = new Set(studio.cfg.allowedOrigins ?? []);
+  if (origins.size) {
+    app.addHook('onRequest', async (req, reply) => {
+      const origin = req.headers.origin;
+      if (typeof origin !== 'string' || !origin) return;
+      const url = req.url.split('?')[0]!;
+      if (!/^\/(api|media|mcp)(\/|$)/.test(url)) return;
+      if (origins.has(origin.toLowerCase())) return;
+      // the editor's own page: same host as the request (directly, or the public host the proxy forwards)
+      const fwd = req.headers['x-forwarded-host'];
+      const host = ((typeof fwd === 'string' && fwd.split(',')[0]!.trim()) || req.headers.host || '').toLowerCase();
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host.toLowerCase();
+      } catch {
+        /* "null" or garbage: refused */
+      }
+      if (originHost && originHost === host) return;
+      return reply.code(403).send({ error: `origin ${origin} is not allowed (REEL_ALLOWED_ORIGINS)` });
+    });
+  }
+
   // optional bearer token for REST, media, WebSocket and MCP (the editor's static files stay public)
   const mcpTokens = studio.cfg.mcpTokens ?? new Map<string, string>();
   app.addHook('onRequest', async (req, reply) => {
@@ -105,8 +130,11 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
   const mcp = registerMcpHttp(app, studio);
 
   app.get('/api/openapi.json', { config: { openapi: { hidden: true } } }, async (req) => {
-    const host = req.headers.host ?? `${studio.cfg.host}:${studio.cfg.port}`;
-    return buildOpenApi(routes, { version: VERSION, serverUrl: `http://${host}`, auth: !!token });
+    // behind a proxy: REEL_PUBLIC_URL, else the forwarded scheme / host
+    const first = (v: unknown) => (typeof v === 'string' ? v.split(',')[0]!.trim() : '');
+    const host = first(req.headers['x-forwarded-host']) || req.headers.host || `${studio.cfg.host}:${studio.cfg.port}`;
+    const proto = first(req.headers['x-forwarded-proto']) || 'http';
+    return buildOpenApi(routes, { version: VERSION, serverUrl: studio.cfg.publicUrl ?? `${proto}://${host}`, auth: !!token });
   });
 
   // the built editor (web/dist), checked per request so a build made while the server runs is picked up

@@ -4,7 +4,7 @@ Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con 
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-28 (sonido en el reproductor).
+Última actualización: 2026-10-29 (Reel Studio en Docker).
 
 ---
 
@@ -139,6 +139,24 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   `parity:all` 102 efectos, 101 exactos, 0 fallando.
   Pruebas: motor 14 nuevas, editor 13 nuevas (274 en total), servidor 4 nuevas (230 en total), motor 149 en total.
 
+### Docker (rama `docker`)
+- Reel Studio corre como servicio en Docker: una imagen (editor + API + MCP + motor), `scripts/up|down|logs|update`
+  (PowerShell y sh), reinicio automático, logs rotados, salud en `/api/health`. Detalle: [DOCKER.md](DOCKER.md).
+- Imagen CPU: 2,38 GB en disco / 587 MB comprimida. Construcción en frío 751 s; tras un cambio de código 30 s.
+  Arranque hasta "healthy": 16,7 s la primera vez (modelos + medición de la máquina), 6,8-8,3 s después.
+- Proyectos existentes: `REEL_PATH_MAP` traduce las rutas de Windows al leer y las vuelve a guardar en formato
+  Windows; el mismo id de proyecto en Windows y en Docker (`laura-02-4f6207ef`); cachés de matting reutilizadas.
+  Pruebas: servidor 13 + 5 (proxy), motor 10, también dentro de Linux (`docker build --target test`).
+- Arreglado en Linux: los pools del motor usaban `fork` y un render se colgaba (0 % CPU); ahora `spawn` como en Windows.
+- Detrás de Traefik (HTTPS + usuario/clave), probado de punta a punta en Chrome: abrir proyecto, vista previa en vivo,
+  versiones A/B/C, descargas con nombre real y rangos (206), cuadro fijo, exportación con progreso por `wss`,
+  subida de 76 MB en 10 partes, análisis y transcripción. Origen ajeno: 403 (HTTP y WebSocket); sin clave: 401.
+- Velocidad en esta laptop (CPU del contenedor vs app de Windows): cuadro fijo 23,8 s vs 25,0 s; exportación 30 s
+  reels-1080 521 s vs 350 s (2 vs 4 procesos de render; el matting en Windows usa DirectML, 52 ms vs 315-495 ms por
+  cuadro). Transcripción en CPU: 1,9x tiempo real.
+- Pendiente: probar la imagen NVIDIA (`-Gpu`) en una máquina con GPU; GPU Intel en WSL2 (`/dev/dxg`) documentada,
+  no montada; workers del motor en contenedores separados (plan en DOCKER.md).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -187,9 +205,9 @@ herramientas de recorte para la IA). Pruebas: editor 261, servidor 226, motor 13
    preview, assets, música y motor; los planes guardan referencias, no rutas absolutas.
 3. Identidad del que llama en toda la capa de servicios (`projects.resolve(id, principal)`), dueño en trabajos,
    papelera y subidas.
-4. Autenticación: token obligatorio fuera de localhost; revisar Host/Origin en `/api`, `/media` y el WebSocket (hoy
-   cualquier página abierta en el navegador puede leer los planes por `ws://127.0.0.1:5178` si no hay token);
-   cookie + URLs firmadas en vez de `?token=`.
+4. Autenticación: token obligatorio fuera de localhost; cookie + URLs firmadas en vez de `?token=`. Revisión de
+   Origin en `/api`, `/media`, `/mcp` y el WebSocket: hecha y opcional (`REEL_ALLOWED_ORIGINS`, activa detrás de
+   Traefik); falta activarla por defecto también en local sin romper el proxy de Vite.
 5. No devolver rutas absolutas del servidor en ninguna respuesta.
 6. Eventos por proyecto abierto (hoy cada evento va a todos los sockets con el documento entero).
 7. Vistas previas de efectos desde un clip de muestra incluido, no desde el corte de un usuario.

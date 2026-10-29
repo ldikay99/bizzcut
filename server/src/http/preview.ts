@@ -14,6 +14,7 @@ import type { Studio } from '../services/studio.js';
 import type { ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
 import { isInside, statOrNull } from '../util/fsx.js';
+import { localPath } from '../util/pathmap.js';
 import { sendFile } from './media.js';
 
 const FONT_KINDS = new Set(['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei']);
@@ -227,7 +228,7 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     const ref = await studio.projects.resolve(P(req).id!);
     const want = Q(req).path;
     if (!want || want.includes('\0')) throw new HttpError(400, 'path required');
-    const abs = path.resolve(want);
+    const abs = path.resolve(localPath(want));
     const roots = [ref.dir, ...studio.cfg.mediaRoots];
     let ok = roots.some((r) => isInside(r, abs));
     if (!ok) {

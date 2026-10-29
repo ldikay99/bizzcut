@@ -136,7 +136,17 @@ export function resolveMediaPath(ref: ProjectRef, rel: string): string {
   return file;
 }
 
-/** Send a file with ETag / Last-Modified / Range support (video scrubbing). */
+/**
+ * `Content-Disposition: attachment` with the file's own name (ASCII fallback + RFC 8187 UTF-8 name): the editor's
+ * download links add `?download=1`, so finals and exports save under their real name, also through a proxy.
+ */
+export function attachmentHeader(file: string): string {
+  const name = path.basename(file);
+  const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;
+}
+
+/** Send a file with ETag / Last-Modified / Range support (video scrubbing); `?download=1` makes it a download. */
 export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: string, cacheControl = 'no-cache'): Promise<FastifyReply> {
   let st: import('node:fs').Stats;
   try {
@@ -154,6 +164,8 @@ export async function sendFile(req: FastifyRequest, reply: FastifyReply, file: s
   reply.header('Cache-Control', cacheControl);
   reply.header('Content-Type', mimeFor(file));
   reply.header('X-Content-Type-Options', 'nosniff');
+  const dl = (req.query as Record<string, unknown> | undefined)?.download;
+  if (dl === '1' || dl === 'true') reply.header('Content-Disposition', attachmentHeader(file));
 
   const inm = req.headers['if-none-match'];
   if (inm && inm.split(',').map((s) => s.trim()).includes(etag)) return reply.code(304).send();
