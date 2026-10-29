@@ -35,7 +35,34 @@ which version your calls edit. Pieces of the cut (edl) and the transcript are sh
   Media must be in the project: add_asset copies a file in first (paths outside the project, urls and ".." are refused).
 - Position: x / y are fractions of the frame (0,0 top-left, 1,1 bottom-right). text and counter: pos=custom + x/y;
   sticker: anchor=custom + x/y; callout: target=point + x/y; captions: y; face-anchored graphics: layer_x / layer_y
-  (fractions, + = right/down) and layer_scale. plan.framing {zoom, x, y} (set_settings) reframes the base video.
+  (fractions, + = right/down) and layer_scale. set_framing {zoom, x, y} reframes the base video of the whole edit.
+
+## Animation (keyframes, opacity, fades)
+- Every clip takes opacity (0-1), fade_in / fade_out (s) through update_clip params.
+- Any numeric param of a clip (zoom, amount, size, x, y, w, h, layer_x / layer_y / layer_scale, frame_zoom...) and
+  opacity can be animated: list_keyframes {clipId} shows what can be keyed with its range; set_keyframe {clipId,
+  param, t, value, ease} adds or changes one key, set_keyframes {clipId, tracks: {param: [{t, value, ease}]}} sets
+  whole tracks, move_keyframe / remove_keyframes edit them. t counts from the clip start (time: "timeline" takes edit
+  time). ease = how the curve leaves the key: linear, in, out, inout, hold. Values are checked against the range;
+  each call is one undo step.
+
+## Files in and out
+- Small files: add_asset / import_asset (base64 up to 40 MB, a public url up to 500 MB). Any size: start_upload
+  {id, name, size} -> a signed url your HTTP client PATCHes chunks to (Content-Range, 8 MB, resumable: HEAD gives the
+  offset; no other auth), or upload_chunk {upload_id, offset, data: base64} (16 MB per call) if you can only call
+  tools. purpose: "project" makes a new project from a video.
+- Results: render (final of a version) / export {preset} (list_export_presets), wait for the job, then
+  list_downloads {id, job_id} -> a signed url (1 h by default) any HTTP client can GET.
+
+## Looks you can reuse
+- Catalog presets: list_presets {fx}, apply_preset. A look you built: save_preset {clipId, name} -> "my-<name>",
+  then apply_preset on any clip of that effect in the project; list_user_presets, delete_preset.
+
+## Sound
+- set_audio_beds {voice | music | sfx: {mute, gain_db}}; set_voice_audio (denoise, voice_preset, deess, ... key by
+  key); set_music {file, under_voice, duck, carve, hits, drops, ending, ...} merges into the music; set_piece_audio
+  {piece, gain_db, mute_audio, audio_offset} for the voice of one footage piece. Per clip: sfx ("off" or a sound name),
+  sfx_gain (dB).
 
 ## Rows (several per kind) and stacking
 - Every clip sits on a row (\`track\`): the original rows camera, overlay, text, captions, transitions, grade, audio,
@@ -57,7 +84,8 @@ which version your calls edit. Pieces of the cut (edl) and the transcript are sh
 3. Edit: edit_clips {ops: [...]} - one batch = one undo step, validated (unknown effect or param -> "did you mean",
    out of range -> the allowed range, wrong lane, a transition off a cut -> the nearest cut; snap: true moves it
    there). Errors save nothing; warnings (overlaps, rejected effects, unusual durations) come back with the result.
-   add_clip / update_clip / move_clip / remove_clip / swap_effect / apply_preset are single-op shortcuts.
+   add_clip / update_clip / move_clip / remove_clip / swap_effect / apply_preset are single-op shortcuts;
+   duplicate_clips copies clips (params, keyframes) to another time.
 4. Verify: check_edit lists problems, cuts without a transition and missing basics; still t=<middle of a clip>
    returns the finished frame as an image - look at it. Fix and repeat. preview renders the whole draft.
 
@@ -85,7 +113,7 @@ then cut_phrase with occurrence (or all) and mode "apply". There is no clip spee
 - Real numbers only when the user gives them.
 
 ## Examples
-Add a caption line over a sentence (captions read the corrected words; set_words fixes them):
+Add a caption line over a sentence (captions read the corrected words; edit_words fixes single words, set_words replaces all):
   find_phrase {id, text: "the real problem"} -> start 12.40, end 13.85
   edit_clips {id, ops: [{op: "add", fx: "captions", start: 12.4, end: 18.0}]}
 

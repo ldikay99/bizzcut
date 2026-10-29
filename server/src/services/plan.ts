@@ -205,7 +205,8 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
       if (CLIP_KEYS.has(k) || isUiKey(k)) continue;
       // params are strings or numbers; booleans are written "1"/"0"
       if (typeof v === 'boolean') clip[k] = v ? '1' : '0';
-      else if (v !== null && typeof v === 'object') warnings.push({ path: `${p}.${k}`, msg: 'effect params are normally strings or numbers' });
+      // keyframes is the one object-valued key every clip may carry (CONTRACT "Clip animation")
+      else if (v !== null && typeof v === 'object' && k !== 'keyframes') warnings.push({ path: `${p}.${k}`, msg: 'effect params are normally strings or numbers' });
     }
     if (raw.id !== undefined) {
       if (typeof raw.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(raw.id)) {

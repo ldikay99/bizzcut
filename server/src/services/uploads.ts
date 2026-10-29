@@ -29,6 +29,8 @@ interface UploadMeta {
   updated: string;
   /** asset uploads: where the file will be (known at once, so the editor can place it while it uploads) */
   dest?: string;
+  /** the tenant that started it (scope.ts); a connected model only reaches uploads of its owner and projects */
+  owner?: string;
 }
 
 export interface UploadStatus {
@@ -155,7 +157,7 @@ export class Uploads {
     if (this.timer) clearInterval(this.timer);
   }
 
-  async create(input: { name?: unknown; size?: unknown; type?: unknown; purpose?: unknown; project?: unknown; sha256?: unknown }): Promise<UploadStatus> {
+  async create(input: { name?: unknown; size?: unknown; type?: unknown; purpose?: unknown; project?: unknown; sha256?: unknown }, opts: { owner?: string } = {}): Promise<UploadStatus> {
     const purpose = input.purpose === 'asset' ? 'asset' : input.purpose === 'project' || input.purpose === undefined ? 'project' : null;
     if (!purpose) throw new HttpError(400, 'purpose must be "project" or "asset"');
     const size = Number(input.size);
@@ -185,7 +187,7 @@ export class Uploads {
     }
     const sha256 = typeof input.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(input.sha256) ? input.sha256.toLowerCase() : null;
     const now = new Date().toISOString();
-    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now };
+    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now, ...(opts.owner ? { owner: opts.owner } : {}) };
     if (purpose === 'asset') {
       const ref = await this.studio.projects.resolve(project!);
       meta.dest = await this.reserve(path.join(ref.dir, 'assets'), name);
@@ -224,6 +226,16 @@ export class Uploads {
     if (!meta) throw new HttpError(404, 'upload not found (finished, aborted or expired)');
     return meta;
   }
+
+  /** Who an upload belongs to (purpose, project, owner): the scope check of a connected model. */
+  async ownerOf(id: string): Promise<{ purpose: Purpose; project: string | null; owner: string | null }> {
+    const done = this.finished.get(id);
+    if (done) return { purpose: done.purpose, project: done.project, owner: this.finishedOwner.get(id) ?? null };
+    const meta = await this.load(id);
+    return { purpose: meta.purpose, project: meta.project, owner: meta.owner ?? null };
+  }
+
+  private finishedOwner = new Map<string, string>();
 
   async status(id: string): Promise<UploadStatus> {
     const done = this.finished.get(id);
@@ -323,7 +335,12 @@ export class Uploads {
     await fs.rm(this.metaFile(meta.id), { force: true });
     const done: UploadStatus = { ...this.statusOf(meta, meta.size), complete: true, result };
     this.finished.set(meta.id, done);
-    if (this.finished.size > 200) this.finished.delete(this.finished.keys().next().value!);
+    if (meta.owner) this.finishedOwner.set(meta.id, meta.owner);
+    if (this.finished.size > 200) {
+      const old = this.finished.keys().next().value!;
+      this.finished.delete(old);
+      this.finishedOwner.delete(old);
+    }
     return done;
   }
 

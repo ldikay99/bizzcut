@@ -34,7 +34,8 @@ import { makeThumb } from './thumbs.js';
 import { safeName, uniquePath } from './uploads.js';
 import { fetchPublic } from './netguard.js';
 import { ISSUE_HINT, ISSUE_TEXT, PUSH_FX, clipIssue, readFaceTrack } from './pushframe.js';
-import { assetSource, OWNER_ACTOR, type Actor } from './scope.js';
+import { assetSource, DEFAULT_OWNER, OWNER_ACTOR, type Actor } from './scope.js';
+import { withUserPresets } from './userPresets.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // edits
@@ -88,8 +89,10 @@ interface EditResult {
 export async function checkContext(studio: Studio, ref: ProjectRef, catalog?: Catalog | null): Promise<CheckContext> {
   const tl = await studio.projects.readTimeline(ref);
   const a = tl ? null : await studio.projects.readAnalysis(ref);
+  const cat = catalog === undefined ? await studio.catalog.get().catch(() => null) : catalog;
   return {
-    catalog: catalog === undefined ? await studio.catalog.get().catch(() => null) : catalog,
+    // the project's user presets work like catalog presets in preset / swap ops (userPresets.ts)
+    catalog: cat ? await withUserPresets(cat, ref, DEFAULT_OWNER) : cat,
     duration: tl?.duration ?? (typeof a?.duration_after === 'number' ? a.duration_after : null),
     cuts: (tl?.cuts ?? []).map((c) => Math.round(c * 1000) / 1000),
     dir: ref.dir,

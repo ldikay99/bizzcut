@@ -63,10 +63,19 @@ output
   still <id> <t>                                  one finished frame at edit time t -> PNG path
   frame <id> <t ...>                              frames of the video without effects -> JPEG urls and "@t" refs
   asset <id> <file | url> [--name N]              add an image / clip / LUT to the project's assets -> path for params
+  upload <id> <file> [--name N]                   any size, resumable chunks (8 MB) into the project's assets
+  upload new <file>                               a new project from a video / audio file of any size
+  downloads <id>                                  finals and exports with signed download links (1 h)
+  download <id> [file | final] [--out DIR]        save a final (of --version) or an export
   export <id> <preset> [k=v ...] [--wait]         reels-1080 reels-4k youtube-1080 youtube-4k square-1080
                                                   master-prores web-small audio-wav audio-mp3
   presets                                         export presets
   job <jobId> [--wait] | cancel <jobId>           job status / cancel
+
+any MCP tool (every editing feature: keyframes, presets, rows, trims, media, sound...; docs/AI.md)
+  tools                                           list the MCP tools
+  tool <name> ['{json}' | k=v ...]                call one, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2
+                                                  (values are JSON when they parse: numbers, true, [..], {..})
 
 <id> may also be a video or .studio path. Environment: REEL_URL (default http://127.0.0.1:${DEFAULT_PORT}), REEL_TOKEN.
 `;
@@ -87,7 +96,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version', 'out']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -221,6 +230,56 @@ const warnLines = (r: { warnings: Issue[] }) => r.warnings.map((w) => `\n  warni
 
 const NL = '\n';
 const fmt = (t: unknown) => (typeof t === 'number' ? t.toFixed(2) : String(t));
+
+/** One MCP session with the running server (every tool, also the ones without a command of their own). */
+async function mcp<T>(o: Opts, fn: (c: import('@modelcontextprotocol/sdk/client/index.js').Client) => Promise<T>): Promise<T> {
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js');
+  const transport = new StreamableHTTPClientTransport(new URL(`${o.url}/mcp`), { requestInit: o.token ? { headers: { authorization: `Bearer ${o.token}` } } : undefined });
+  const client = new Client({ name: 'reel-cli', version: '1' });
+  try {
+    await client.connect(transport);
+  } catch (err) {
+    throw new CliError(`cannot open the MCP endpoint at ${o.url}/mcp (${(err as Error).message}) - is the server running (reel serve)?`);
+  }
+  try {
+    return await fn(client);
+  } finally {
+    await client.close().catch(() => undefined);
+  }
+}
+
+/** A local file through the resumable upload, in the chunks the server suggests (8 MB). */
+async function upload(o: Opts, id: string | null, file: string) {
+  const st = await fs.stat(file).catch(() => null);
+  if (!st?.isFile()) throw new CliError(`no file ${file}`);
+  const name = typeof o.flags.get('name') === 'string' ? (o.flags.get('name') as string) : path.basename(file);
+  const s = await api<{ id: string; offset: number; chunk: number }>(o, 'POST', '/api/uploads', { name, size: st.size, purpose: id ? 'asset' : 'project', ...(id ? { project: id } : {}) });
+  const handle = await fs.open(file, 'r');
+  let offset = s.offset;
+  let last: Record<string, unknown> = {};
+  try {
+    while (offset < st.size) {
+      const len = Math.min(s.chunk, st.size - offset);
+      const buf = Buffer.alloc(len);
+      await handle.read(buf, 0, len, offset);
+      const res = await fetch(`${o.url}/api/uploads/${s.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/octet-stream', 'content-range': `bytes ${offset}-${offset + len - 1}/${st.size}`, ...(o.token ? { authorization: `Bearer ${o.token}` } : {}) },
+        body: buf,
+      });
+      last = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) throw new CliError(`${res.status}: ${String(last.error ?? res.statusText)} (upload ${s.id})`);
+      offset = Number(last.offset ?? offset + len);
+      if (process.stderr.isTTY) process.stderr.write(`\r${name} ${Math.round((offset / st.size) * 100)}%`);
+    }
+  } finally {
+    await handle.close();
+    if (process.stderr.isTTY) process.stderr.write('\n');
+  }
+  const result = last.result as { path?: string; project?: string } | undefined;
+  return print(o, last, () => (result?.project && !id ? `project ${result.project}` : `${result?.path ?? ''}${NL}use: place_media {asset: "${result?.path ?? ''}"}`));
+}
 
 async function main(argv: string[]) {
   const o = parse(argv);
@@ -549,6 +608,56 @@ ${o.url}/?project=${r.id}`);
     case 'cancel': {
       const [jid] = need(o, 1, 'cancel <jobId>');
       return print(o, await api(o, 'POST', `/api/jobs/${jid}/cancel`));
+    }
+    case 'upload': {
+      const [idp, file] = need(o, 2, 'upload <id> <file> [--name N]   |   upload new <file>');
+      return upload(o, idp === 'new' ? null : await projectIdOf(o, idp!), file!);
+    }
+    case 'downloads': {
+      const [idp] = need(o, 1, 'downloads <id>');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ downloads: { kind: string; name: string; version: string | null; size: number; url: string }[]; note: string }>(o, 'GET', `/api/projects/${id}/downloads`);
+      return print(o, r, () => (r.downloads.length ? r.downloads.map((d) => `${d.kind.padEnd(7)} ${(d.version ?? '-').padEnd(3)} ${(d.size / 1024 ** 2).toFixed(1).padStart(8)} MB  ${d.name}${NL}        ${d.url}`).join(NL) : r.note));
+    }
+    case 'download': {
+      const [idp, name] = need(o, 1, 'download <id> [file name | final] [--out DIR]');
+      const id = await projectIdOf(o, idp!);
+      const r = await api<{ downloads: { kind: string; name: string; version: string | null; path: string }[] }>(o, 'GET', `/api/projects/${id}/downloads`);
+      const pick = name === 'final' || !name ? r.downloads.find((d) => d.kind === 'final' && (!o.version || d.version === o.version)) ?? r.downloads[0] : r.downloads.find((d) => d.name === name);
+      if (!pick) throw new CliError(name ? `no file "${name}" (reel downloads ${idp})` : 'nothing to download yet: render or export first');
+      const dest = path.join(typeof o.flags.get('out') === 'string' ? (o.flags.get('out') as string) : '.', pick.name);
+      const res = await fetch(o.url + pick.path);
+      if (!res.ok || !res.body) throw new CliError(`download failed: ${res.status}`);
+      const { Readable } = await import('node:stream');
+      const { pipeline } = await import('node:stream/promises');
+      const { createWriteStream } = await import('node:fs');
+      await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest));
+      return print(o, { file: path.resolve(dest) }, () => path.resolve(dest));
+    }
+    case 'tools': {
+      const tools = await mcp(o, async (c) => (await c.listTools()).tools);
+      return print(o, tools.map((t) => ({ name: t.name, title: t.title })), () => tools.map((t) => `${t.name.padEnd(22)} ${t.title ?? ''}`).join(NL));
+    }
+    case 'tool': {
+      const [name, ...rest] = need(o, 1, "tool <name> ['{json args}' | k=v ...]");
+      const args: Record<string, unknown> = rest.length && rest[0]!.trim().startsWith('{') ? JSON.parse(rest.join(' ')) : {};
+      if (!rest.length || !rest[0]!.trim().startsWith('{')) {
+        for (const [k, v] of Object.entries(kv(rest))) {
+          try {
+            args[k] = JSON.parse(v);
+          } catch {
+            args[k] = v;
+          }
+        }
+      }
+      if (o.version && args.version === undefined) args.version = o.version;
+      const r = await mcp(o, (c) => c.callTool({ name: name!, arguments: args }));
+      const content = (r.content ?? []) as { type: string; text?: string }[];
+      const text = content.filter((x) => x.type === 'text').map((x) => x.text).join(NL);
+      const images = content.filter((x) => x.type === 'image').length;
+      if (r.isError) process.exitCode = 1;
+      process.stdout.write(`${text}${images ? `${NL}(${images} image${images === 1 ? '' : 's'})` : ''}${NL}`);
+      return;
     }
     default:
       throw new CliError(`unknown command "${cmd}" (reel help)`);

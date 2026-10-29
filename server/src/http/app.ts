@@ -9,12 +9,16 @@ import { HttpError } from '../types.js';
 import { registerMcpHttp } from '../mcp/http.js';
 import { isInside, statOrNull } from '../util/fsx.js';
 import { bearerOf, matchToken } from '../services/scope.js';
+import { verifySigned } from '../services/signed.js';
 import { sendFile } from './media.js';
 import { registerJsonEtags } from './etag.js';
 import { buildOpenApi, collectRoutes } from './openapi.js';
 import { registerRoutes } from './routes.js';
 import { registerPreview } from './preview.js';
 import { scopeProjectRoutes } from './versionRoutes.js';
+
+/** paths a signed link may open: one resumable upload, a final render or an export of a project */
+const SIGNABLE = /^\/(api\/uploads\/u_[0-9a-f]{24}|media\/[a-z0-9-]+\/@(final\/[a-z0-9]+|exports\/[^/]+))$/;
 
 export interface AppOptions {
   logger?: boolean;
@@ -89,6 +93,8 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
     const url = req.url.split('?')[0]!;
     const guarded = url.startsWith('/api') || url.startsWith('/mcp') || url.startsWith('/media');
     if (!guarded) return;
+    // a signed link (services/signed.ts) opens its one upload or file, for its methods, until it expires
+    if (SIGNABLE.test(url) && verifySigned(studio.cfg, req.method, req.url)) return;
     // a project-bound MCP token (REEL_MCP_TOKENS) opens /mcp and nothing else: no REST, no media, no events
     if (mcpTokens.size && matchToken(bearerOf(req), mcpTokens.keys())) {
       if (url === '/mcp') return;

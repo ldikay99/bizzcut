@@ -15,6 +15,7 @@ import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
+import { COVERAGE_TOOL_NAMES, registerCoverageTools } from './coverage.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -52,8 +53,8 @@ const safeTool =
 const projectId = z.string().describe('project id from list_projects / open_project');
 const clipId = z.string().describe('clip id (every clip in get_plan has an "id")');
 const params = z
-  .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
-  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0")');
+  .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null(), z.record(z.string(), z.array(z.array(z.union([z.number(), z.string()]))))]))
+  .describe('effect params as key -> value (see list_effects for each effect\'s params; times inside params are also edit-time seconds; booleans are stored as "1"/"0"); keyframes = {"param": [[t, value, ease], ...]} (or use set_keyframes)');
 const baseRev = z
   .number()
   .int()
@@ -287,8 +288,10 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   };
   const one = async (id: string, op: EditOp, o: { force?: boolean; snap?: boolean; base_rev?: number | null }) => {
     const r = await applyEdits(studio, id, [op], { force: o.force, snap: o.snap, base_rev: o.base_rev, media: await mediaRule(id) });
-    const clip = r.clips.find((c) => c.id === r.results[0]?.clipId) ?? null;
-    return { clip, rev: r.rev ?? null, result: r.results[0] ?? null, warnings: r.warnings };
+    // track "new" adds a row first: the clip's result is the one with a clip id
+    const res = r.results.find((x) => x.clipId) ?? r.results[0];
+    const clip = r.clips.find((c) => c.id === res?.clipId) ?? null;
+    return { clip, rev: r.rev ?? null, result: res ?? null, warnings: r.warnings };
   };
   const opSchema = z
     .object({
@@ -983,6 +986,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   );
 
   registerTrimTools(server, studio, safe);
+  registerCoverageTools(server, studio, { safe, actor });
 
   // ---------- history ----------
   server.registerTool(
@@ -1131,4 +1135,5 @@ export const TOOL_NAMES = [
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',
   ...TRIM_TOOL_NAMES,
+  ...COVERAGE_TOOL_NAMES,
 ];

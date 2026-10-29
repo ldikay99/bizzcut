@@ -99,6 +99,10 @@ src/cli/index.ts         reel CLI
   chunk keeps what arrived. Names are reduced to a safe base name (no folders, reserved or control characters,
   unique in the target). `project` uploads move to `UPLOAD_ROOT` and start analyze + default cut;
   `asset` uploads go to `<project>/assets/` (listed by `GET /api/projects/:id/assets`).
+- **Signed links** (`services/signed.ts`): `?use=upload|get&exp=&sig=` opens one upload (`/api/uploads/u_...`) or one
+  final / export (`/media/:id/@final/:v`, `@exports/:file`) without the bearer token until it expires (also for a
+  token that only opens /mcp). MCP `start_upload` and `list_downloads` / `GET /api/projects/:id/downloads` hand them
+  out; the key is `<REEL_STATE_DIR>/signing.key`.
 - **Engine compatibility**: `--json`/`--draft` are dropped automatically (once per command) when the engine rejects
   them (`--draft` falls back to `--width 540|960`); without `--json` stdout lines become job logs and `N/M jobs` lines
   become progress. Missing `catalog` falls back to a list parsed from the effect sources; missing `export` falls back
@@ -130,6 +134,10 @@ GET    /api/projects/:id/waveform      POST /api/projects/:id/still {t, width?, 
 GET    /api/projects/:id/versions      POST /api/projects/:id/versions {name?, from?}
 PATCH  /api/projects/:id/versions/:vid {name}   POST .../versions/:vid/activate   DELETE .../versions/:vid
 GET    /api/projects/:id/assets        POST /api/uploads   PATCH|HEAD|GET|DELETE /api/uploads/:uploadId
+GET|POST /api/projects/:id/clips/:clipId/keyframes            POST /api/projects/:id/clips/duplicate
+GET|POST /api/projects/:id/presets     DELETE .../presets/:presetId      GET /api/projects/:id/downloads[?job=&ttl=]
+POST   /api/projects/:id/audio/beds    PATCH .../audio/voice   PATCH .../music   POST .../pieces/audio
+POST   /api/projects/:id/framing       PATCH /api/projects/:id/words {changes}
 GET    /media/:id/*                    WS   /api/events                   POST|GET|DELETE /mcp
 ```
 
@@ -142,7 +150,10 @@ Send `{type:"ping"}` for a `{type:"pong"}`.
 Tools: `list_projects, open_project, get_project, get_plan, set_plan, add_clip, update_clip, move_clip, remove_clip,
 set_settings, list_effects, list_templates, apply_template, list_music, get_transcript, set_words, set_edl, preview,
 render, still (image content), export, job_status, cancel_job, list_versions, create_version, activate_version,
-rename_version, delete_version, history, revert, undo, redo`.
+rename_version, delete_version, history, revert, undo, redo` and the editing tools of docs/AI.md (92 tools in all;
+`src/mcp/coverage.ts` registers the ones that close the gaps with the editor UI: uploads, keyframes, user presets,
+sound, framing, words, duplicates, downloads - docs/COVERAGE.md). `reel tool <name> [json | k=v ...]` calls any of
+them from the terminal.
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`.
 Job tools return a job id at once; pass `wait: true` to block until done with MCP progress notifications.
 
