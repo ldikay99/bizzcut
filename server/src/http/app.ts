@@ -63,7 +63,18 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
       if (typeof origin !== 'string' || !origin) return;
       const url = req.url.split('?')[0]!;
       if (!/^\/(api|media|mcp)(\/|$)/.test(url)) return;
-      if (!origins.has(origin.toLowerCase())) return reply.code(403).send({ error: `origin ${origin} is not allowed (REEL_ALLOWED_ORIGINS)` });
+      if (origins.has(origin.toLowerCase())) return;
+      // the editor's own page: same host as the request (directly, or the public host the proxy forwards)
+      const fwd = req.headers['x-forwarded-host'];
+      const host = ((typeof fwd === 'string' && fwd.split(',')[0]!.trim()) || req.headers.host || '').toLowerCase();
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host.toLowerCase();
+      } catch {
+        /* "null" or garbage: refused */
+      }
+      if (originHost && originHost === host) return;
+      return reply.code(403).send({ error: `origin ${origin} is not allowed (REEL_ALLOWED_ORIGINS)` });
     });
   }
 

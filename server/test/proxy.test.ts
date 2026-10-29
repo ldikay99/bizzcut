@@ -11,7 +11,7 @@ import { makeFixture, type Fixture } from './helpers.js';
 
 describe('config for a public host name', () => {
   it('origins are normalised; their hosts join REEL_ALLOWED_HOSTS', () => {
-    expect(parseOrigins(' https://Reel.Example.com/ , http://x:8080/path, nonsense')).toEqual(['https://reel.example.com', 'http://x:8080']);
+    expect(parseOrigins(' https://Reel.Example.com/ , http://x:8080/path, nonsense, SELF')).toEqual(['https://reel.example.com', 'http://x:8080', 'self']);
     const cfg = loadConfig({}, { REEL_ALLOWED_HOSTS: 'localhost', REEL_ALLOWED_ORIGINS: 'https://reel.example.com', REEL_PUBLIC_URL: 'https://edit.example.com/' });
     expect(cfg.allowedHosts).toEqual(['localhost', 'reel.example.com', 'edit.example.com']);
     expect(cfg.publicUrl).toBe('https://edit.example.com');
@@ -63,6 +63,10 @@ describe('downloads and Origin checks through a proxy', () => {
     const bad = await app.inject({ method: 'POST', url: `/api/projects/${id}/clips`, headers: { origin: 'https://evil.example' }, payload: { fx: 'flash', start: 1, end: 1.2 } });
     expect(bad.statusCode).toBe(403);
     expect((await app.inject({ url: `/media/${id}/cut.mp4`, headers: { origin: 'https://evil.example' } })).statusCode).toBe(403);
+    // the page's own host passes without being listed (direct access, or the public host forwarded by the proxy)
+    expect((await app.inject({ url: '/api/projects', headers: { origin: 'http://localhost:5180', host: 'localhost:5180' } })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/api/projects', headers: { origin: 'https://edit.example.com', host: 'reel-studio:5178', 'x-forwarded-host': 'edit.example.com' } })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/api/projects', headers: { origin: 'null' } })).statusCode).toBe(403);
     // the editor's static files are never blocked
     expect((await app.inject({ url: '/', headers: { origin: 'https://evil.example' } })).statusCode).not.toBe(403);
   });

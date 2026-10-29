@@ -27,7 +27,8 @@ export interface Config {
    * every interface but is only published on loopback (a container). Empty: only checked on a loopback bind. */
   allowedHosts: string[];
   /** Origins allowed to call the API, media, events and MCP from a browser (REEL_ALLOWED_ORIGINS, comma-separated,
-   * e.g. https://reel.example.com). Requests with any other Origin header are refused (CSRF / cross-site WebSocket
+   * e.g. https://reel.example.com, or "self"). When set, a browser request must come from the page's own host
+   * (Origin host = Host / X-Forwarded-Host) or one of these; anything else is refused (CSRF / cross-site WebSocket
    * protection behind a proxy with basic auth). Empty: no Origin check (local use, the Vite dev proxy). */
   allowedOrigins: string[];
   /** Public base URL behind a reverse proxy (REEL_PUBLIC_URL, e.g. https://reel.example.com): used in openapi.json. */
@@ -61,6 +62,10 @@ export function parseOrigins(value: string | undefined): string[] {
   for (const part of (value ?? '').split(',')) {
     const t = part.trim();
     if (!t) continue;
+    if (t.toLowerCase() === 'self') {
+      out.push('self');
+      continue;
+    }
     try {
       out.push(new URL(t).origin.toLowerCase());
     } catch {
