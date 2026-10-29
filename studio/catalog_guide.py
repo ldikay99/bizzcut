@@ -357,6 +357,7 @@ def _unit(fx, p):
     if ty == 'color': return 'colour #RRGGBB or #RRGGBBAA'
     if ty == 'bool': return '"1" / "0"'
     if ty == 'enum': return 'one of the options'
+    if ty == 'font': return 'font: a bundled option, a catalogue family "Family:700" (search_fonts) or user:<name>'
     if ty == 'media': return 'media items separated by |'
     if ty == 'words': return 'JSON words file'
     if ty == 'comments': return 'JSON list of {name, handle, avatar, text, image}, or Name::text lines'
@@ -390,7 +391,7 @@ def _role(fx, p, spec):
     if ty == 'words': return 'content'
     if k in POSITION_KEYS and k not in ('align',): return 'position'
     if ty == 'text': return 'content'
-    if k in STYLE_HINTS or ty in ('color', 'enum'): return 'style'
+    if k in STYLE_HINTS or ty in ('color', 'enum', 'font'): return 'style'
     return 'style' if ty in ('float', 'int', 'bool') else 'content'
 
 
