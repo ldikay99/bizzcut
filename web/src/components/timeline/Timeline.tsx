@@ -29,7 +29,7 @@ import { trackStates } from '../../model/trackState';
 import { deleteRowWithClips, isBaseId, moveRowTo } from '../../state/pieces';
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { RowUi } from './TrackHeader';
-import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport } from './viewport';
+import { HEADER_W, LANE_PAD, ROW_H, RULER_H, Viewport, revealRowsScroll } from './viewport';
 import { layoutEdl } from '../../model/edl';
 import { clickSelect } from '../../state/selection';
 import { razorAt, trackForwardAt, trimClipWithTool, useTool } from '../../state/tools';
@@ -222,6 +222,24 @@ export function Timeline() {
     vp.set({ pps, scrollLeft: el.scrollLeft });
     updateWin();
   }, [pps, vp, updateWin]);
+
+  // the video rows (V2... and V1) show without scrolling when a project opens and when a media clip is added; a
+  // timeline the user already scrolled keeps its place on open
+  const mediaClips = plan.effects.filter((c) => c.fx === 'media').length;
+  const revealed = useRef(-1);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const count = videoLanes.length;
+    const prev = revealed.current;
+    revealed.current = count === 0 ? 0 : count + mediaClips;
+    if (!el || count === 0) return;
+    if (prev === -1 ? el.scrollTop > 0 : revealed.current <= prev) return;
+    const tops = laneTops.tops.filter((t) => t.group === 'video');
+    const top = Math.min(...tops.map((t) => t.top));
+    const bottom = hasEdl ? laneTops.baseTop + VIDEO_H : Math.max(...tops.map((t) => t.top + t.h));
+    const y = revealRowsScroll(el.scrollTop, el.clientHeight, top, bottom);
+    if (y !== null) el.scrollTop = y;
+  }, [videoLanes.length, mediaClips, laneTops, hasEdl]);
 
   const onScroll = () => {
     const el = scrollRef.current;

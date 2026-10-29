@@ -172,6 +172,16 @@
   color: var(--accent);
   border-bottom-color: var(--accent);
 }
+/* Media holds the project's videos, photos and audio: its icon always carries the accent so it is easy to find */
+.tab-media:not(.active) svg {
+  color: var(--accent);
+}
+.tab-media:not(.active) span {
+  color: var(--fg-2);
+}
+.tab span {
+  white-space: nowrap;
+}
 
 .lib-group {
   padding: 0 8px 8px;
@@ -1684,13 +1694,17 @@
   container-type: inline-size;
   container-name: side;
 }
-@container side (max-width: 310px) {
-  .tab span {
-    display: none;
+/* narrow side panel: the tabs wrap into a grid of four per row so every name stays readable (never icons only) */
+@container side (max-width: 380px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    overflow: visible;
   }
   .tab {
-    min-width: 36px;
-    padding: 9px 2px;
+    min-width: 0;
+    padding: 6px 2px 5px;
+    border-bottom-width: 2px;
   }
 }
 
@@ -1976,14 +1990,22 @@
   pointer-events: none;
 }
 
-/* seven tabs (compact layout, inspector included) need more room for labels */
-@container side (max-width: 430px) {
-  .tabs.many .tab span {
-    display: none;
+@container side (max-width: 250px) {
+  .tab {
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* eight tabs (compact layout, inspector included) need more room for one row */
+@container side (min-width: 381px) and (max-width: 430px) {
+  .tabs.many {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    overflow: visible;
   }
   .tabs.many .tab {
-    min-width: 36px;
-    padding: 9px 2px;
+    min-width: 0;
   }
 }
 

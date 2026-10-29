@@ -352,9 +352,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   general; el arreglo debe cubrir todos los elementos del mismo tipo de problema.
   - **Transcripción más rápida y mejor:** investigar opciones (servicios en la nube rápidos, modelos más nuevos,
     GPU en el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
-- **Pestaña Media difícil de encontrar (2026-10-29):** con el panel angosto los nombres de las pestañas se ocultan
-  y el usuario no encontró dónde están los assets / videos del proyecto. Mostrar nombres o un acceso visible
-  ("Media" / "Agregar video") y que la fila V2 se vea sin bajar el scroll.
+- **Corregido (2026-10-29):** pestaña Media difícil de encontrar. Con el panel angosto (220-380 px) las pestañas se
+  mostraban solo con ícono; ahora se acomodan en una grilla de 4 por fila (2 filas) y SIEMPRE llevan el nombre
+  (a 220 px: 55 px por pestaña; a 260 px: 65 px); en una sola fila desde 381 px (7 pestañas) o 431 px (8, con el
+  inspector). El ícono de Media va siempre en el color de acento, con tooltip "Media - your videos, photos and audio".
+  Timeline: al abrir un proyecto y al agregar un clip de medio, las filas de video (V2... y V1) quedan a la vista sin
+  bajar el scroll (960x560: antes V2 a 75 px debajo del borde, ahora visible); si el usuario ya movió el scroll, al
+  abrir no se toca. Pruebas: editor 365 (+4).
 - **Corregido (2026-10-29):** el corte reordenaba las piezas por tiempo de origen e ignoraba el orden del editor
   (mover una pieza no llegaba a la exportación). Ahora respeta el orden de `edl.json`.
 - **Subtítulos puestos por plan sin `words`** no dibujan nada en la exportación; solo `edit_clips` los completa.
