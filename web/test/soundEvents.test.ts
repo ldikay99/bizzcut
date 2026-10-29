@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Plan } from '../src/api/types';
+import fixture from './fixtures/sound_events.json';
 import { moment, numKey, sameEvents, soundEvents, soundKey, type SoundEvent } from '../src/preview/audio/events';
 
 // written by the engine: tools/sound_events_fixture.py (every mapping, overrides, rows, beds, placements, risers,
 // and the scratch copies of real projects reduced to their sound keys)
-const FIXTURE = JSON.parse(readFileSync(path.join(__dirname, 'fixtures', 'sound_events.json'), 'utf8')) as { name: string; plan: Plan; events: SoundEvent[] }[];
+const FIXTURE = fixture as unknown as { name: string; plan: Plan; events: SoundEvent[] }[];
 
 describe('sound design events (port of studio/sfx.py events + render.sound_parts)', () => {
   for (const f of FIXTURE) {
