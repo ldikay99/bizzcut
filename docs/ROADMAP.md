@@ -5,7 +5,7 @@ Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con 
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante).
+Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante; exportación más rápida).
 
 ---
 
@@ -223,6 +223,66 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - Pruebas: editor 346 (+14: sincronía sin tormentas de búsqueda, rutas posix / Windows, copias guardadas), servidor
   (+4: HEAD, rangos, ETag, una sola copia por archivo, nombre nuevo si el archivo cambia).
 
+### Exportación más rápida (rama `export-speed`, 2026-10-29)
+- Medido con `tools/bench_export.py` (tiempo por etapa, CPU de todos los procesos, comparación cuadro a cuadro y de
+  loudness) en una PC Linux de 8 hilos y 16 GB compartida con otros procesos (carga 6-30 durante las pruebas: comparar
+  proporciones y CPU), `laura_02` versión C (30,5 s, 914 cuadros, preset `reels-1080`; el matte del corte ya estaba).
+- Antes, por etapa (primera exportación, 3 corridas): preparación 12-18 s; render de 16 trozos en 1 proceso 294-441 s
+  (efectos en Python ~250 ms de CPU por cuadro + una codificación intermedia x264 medium ~325 ms); mezcla y master
+  5-6 s recién después del render; segunda codificación del video entero (x264 slow, ~470 ms por cuadro) 88-122 s,
+  sola, después de todo; unión < 1 s. Total 405-574 s, 1036-1084 s de CPU. El video se codificaba dos veces y se
+  decodificaba una vez de más; la codificación final no se guardaba: repetir la exportación = 135 s (122 s de
+  recodificar) y cambiar un texto = 132 s (2 trozos + recodificar todo).
+- Encontrado además: los B-roll acelerados (cutaway a 1,6x) buscaban (seek) el cuadro en cada cuadro: 0,25 s cada
+  uno (9,0 s vs 1,5 s cada 60 cuadros, mismos píxeles); el grade releía cuadros en cada render (1,7-2,7 s); el perfil
+  de la máquina eligió 1 proceso de render en 8 hilos (medido en un momento ocupado); la caché de render y la de la
+  mezcla guardaban solo la última versión. El arranque de Python aquí es 0,3-0,5 s (no es un costo en Linux).
+- Ahora:
+  - Los cuadros van de los efectos directo al encuadre y al códec del preset, por segmentos de 4 s (2 trozos de la
+    misma grilla) en todos los procesos de render: una sola compresión, sin video intermedio y sin la etapa final de
+    recodificación. VP9 / AV1 siguen con los trozos + una codificación.
+  - Segmentos guardados por contenido (`cut.studio/export_cache/`): la clave son las claves de sus trozos (plan, corte,
+    matte, grade, código) + los ajustes del preset. Repetir = solo unir archivos; un cambio rehace solo sus segmentos;
+    un segmento guardado no necesita renderizar sus trozos.
+  - La mezcla y el master corren en paralelo con los cuadros; el AAC del master (ya verificado en true peak) se copia
+    cuando el preset pide AAC 256k, en vez de recodificarlo.
+  - Lectura de cuadros: saltos cortos hacia adelante se decodifican en vez de buscar, y el mismo cuadro pedido dos
+    veces se reutiliza (B-roll, split-screen, clips de medio, cutaways).
+  - LUTs del grade en caché (`cut.studio/grade/`, por video, look, tomas y si hay persona). Efectos que empiezan en el
+    mismo cuadro comparten su decodificación y matte al calentarse.
+  - Procesos de render: al menos 1 por cada 4 hilos (según RAM, ~2,5 GB cada uno); la medición toma lo mejor de 2.
+    Medido en un clip de 16 s con la PC cargada: 1 proceso 118-121 s, 2 = 97-104 s, 3 = 106 s, 4 = 93 s (+0,85 GB
+    de RAM por proceso). Aquí pasa de 1 a 2.
+  - Cachés de render / mezcla / exportación guardan las últimas 3 / 4 / 3 corridas (`recent.json`): versiones y presets
+    no se borran entre sí.
+
+  | laura_02 C, reels-1080 (esta PC) | Antes | Ahora |
+  |---|---|---|
+  | Primera exportación | 405-574 s (CPU 1036-1084 s) | 201-215 s (CPU 678-738 s) |
+  | Repetir la misma exportación | 135 s | 0,8 s (1,6 s por el servidor) |
+  | Después de cambiar un texto | 132 s | 45-65 s (2 de 8 segmentos) |
+  | Por el servidor (trabajo completo / motor) | - | 209,7 s / 208,9 s (el envoltorio suma 0,8 s) |
+
+- Etapas ahora (primera): preparación 0,1 s, grade 1,7-2,7 s (luego 0), segmentos (efectos + codificación final a la
+  vez) 197-213 s, mezcla 6-9 s en paralelo (0 s de espera), unión 0,3 s.
+- Salida: frente a una referencia sin pérdida (los mismos cuadros sin comprimir) antes 44,48 dB (peor cuadro 42,17 dB,
+  diferencia máxima 61/255), ahora 45,32 dB (43,35 dB, 52/255): más cerca del original porque se comprime una vez.
+  Antes vs ahora 45,1 dB. Repetir = el mismo archivo byte a byte; exportación con segmentos guardados = idéntica a una
+  desde cero (prueba). Render final (`_FINAL.mp4`) idéntico cuadro a cuadro al de antes. Loudness -10,1 -> -10,0 LUFS
+  (el valor exacto del master), true peak -1,1 dBTP en ambos. Archivo 37,1 -> 41,4 MB (+12 %: el grano del film-look
+  sobrevive a una sola compresión; mismo CRF 18); un cuadro clave cada 4 s. Probados también youtube-1080, square-1080
+  (face-crop), HEVC, ProRes, VP9 y WAV.
+- Efectos que fijan su primer cuadro (match-cut, pause-point): los segmentos empiezan cada 120 cuadros en vez de 60,
+  así que coinciden con una exportación continua en más casos (no empeora).
+- Lo que queda (con 2 procesos): efectos en Python ~250 ms de CPU por cuadro y x264 slow ~470 ms por cuadro (la misma
+  exportación con compresión sin pérdida tarda 100 s: la mitad del tiempo es comprimir). Con GPU: NVENC / QuickSync
+  quitan casi toda la compresión, y el matting en GPU (52 ms vs 290 ms por cuadro en CPU) quita lo más lento de un
+  video nuevo: un clip de 16 s sin matte tardó 374 s la primera vez (1349 s de CPU, casi todo matting). El render
+  final no comparte trozos con la exportación (otro tamaño: 1080x1936 vs 1070x1918 en este video, y otro códec).
+- Pruebas: motor 177 (+5: segmentos reusados solo con los mismos trozos, ajustes y corte; repetir = mismo archivo;
+  parcial = desde cero; grade en caché; cachés con las últimas corridas; piso de procesos; saltos de cuadro =
+  búsqueda). Servidor sin cambios: 268 + 3 omitidas; `ids.test.ts` (ruta de Windows) falla en Linux antes y después.
+
 ### Pestaña Media = el bin del proyecto (rama `media-bin`, 2026-10-29)
 - Antes la pestaña Media solo mostraba el video subido y los archivos subidos. Ahora es el bin del proyecto, como el
   panel Project de Premiere: lista TODO lo que contiene la edición, calculado del plan en memoria (`model/bin.ts`).
@@ -332,9 +392,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   - **Recarga al entrar y salir del editor:** al volver a la página de inicio y abrir otra vez el proyecto, se
     descarga y prepara todo de nuevo (video, matte, fuentes, miniaturas, sonido). Es un bug real de rendimiento:
     mantener en caché del navegador (memoria + IndexedDB / Cache API) lo ya cargado y reutilizarlo.
-  - **Exportación lenta:** para un video de unos segundos pasa por varias etapas y tarda demasiado. Medido:
-    `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
-    Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
+  - **Exportación lenta - mejorada (2026-10-29, rama `export-speed`, ver 2):** antes `laura_02` versión B (30 s) =
+    8 min 21 s en la laptop y la clase Dia_01 (5:29) = 7 min 13 s. Medido por etapa en una PC Linux de 8 hilos
+    (versión C, 30 s): primera exportación 405-574 s -> 201-215 s, repetirla 135 s -> 0,8 s, después de cambiar un texto
+    132 s -> 45-65 s (sin doble compresión, segmentos guardados, mezcla en paralelo, B-roll sin búsquedas por cuadro).
+    Falta: medir en el VPS y en Windows; lo que queda es efectos en Python (~250 ms por cuadro) + x264 slow (~470 ms):
+    con GPU, NVENC y matting en GPU. Decidir si el preset x264 pasa de `slow` a `medium` (la mitad de la compresión,
+    cambia tamaño / calidad). Un video nuevo paga el matting en CPU la primera vez (16 s = 374 s aquí).
   - **Tiempo de aparición de efectos** en el reproductor.
   - **Corregido (2026-10-29, rama `broll-speed`, ver 2):** los clips de apoyo (B-roll, cutaway, media clips) no se
     veían o tardaban minutos en el reproductor, local y en el VPS. Ahora aparecen al llegar el cabezal (0-19 ms) y al
