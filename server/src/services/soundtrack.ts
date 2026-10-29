@@ -282,8 +282,9 @@ export class Soundtracks {
     if (this.running?.ref.id === ref.id && this.running.key === key && !this.running.canceled) return { project: ref.id, key, state: 'building' };
     if (this.running?.ref.id === ref.id) this.cancelRunning();
     this.queue.set(ref.id, { id: `st${++this.seq}`, ref, key, plan, t0: Date.now(), canceled: false });
+    const busy = !!this.running;
     void this.pump();
-    return { project: ref.id, key, state: this.running ? 'queued' : 'building' };
+    return { project: ref.id, key, state: busy ? 'queued' : 'building' };
   }
 
   private cancelRunning() {

@@ -10,7 +10,7 @@ export function SoundtrackBadge() {
   if (state === 'building')
     return (
       <span className="badge badge-soft soundtrack-badge" role="status" title={live ? 'Sound effects already play at their new place; the full soundtrack (music, levels) is being refreshed' : 'The soundtrack is being refreshed; the previous one keeps playing'}>
-        <Loader2 size={11} className="spin" /> sound
+        <Loader2 size={11} className="spin" /> updating sound
       </span>
     );
   if (state === 'error')
