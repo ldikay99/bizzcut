@@ -59,5 +59,5 @@ $t0 = $sw.Elapsed.TotalSeconds
 & docker @compose up -d
 if ($LASTEXITCODE -ne 0) { throw 'docker compose up failed' }
 $ready = Wait-Healthy $compose
-$port = Get-EnvValue $EnvFile 'REEL_PORT' '5178'
-Write-Host ("ready in {0:n1} s - editor: http://127.0.0.1:{1}" -f $ready, $port)
+$url = if ($Traefik) { 'https://' + (Get-EnvValue $EnvFile 'REEL_DOMAIN' '<REEL_DOMAIN>') } else { 'http://127.0.0.1:' + (Get-EnvValue $EnvFile 'REEL_PORT' '5178') }
+Write-Host ("ready in {0:n1} s - editor: {1}" -f $ready, $url)

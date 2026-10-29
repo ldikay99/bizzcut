@@ -21,4 +21,5 @@ seed "${PROJECT}_models" /app/vendor/models "$SEED_MODELS"
 seed "${PROJECT}_music" /app/library/music "$SEED_MUSIC"
 compose_run up -d
 t=$(wait_healthy 300)
-echo "ready in ${t}s - editor: http://127.0.0.1:$(env_value REEL_PORT 5178)"
+if [ "$TRAEFIK" = 1 ]; then url="https://$(env_value REEL_DOMAIN '<REEL_DOMAIN>')"; else url="http://127.0.0.1:$(env_value REEL_PORT 5178)"; fi
+echo "ready in ${t}s - editor: $url"
