@@ -148,6 +148,9 @@ runtime para clonar la plataforma. Por eso se entrega lo mínimo para cada tarea
 - **Lo que cada usuario crea** (ideas, assets, presets, efectos, plantillas propias) se queda en su catálogo privado.
   Nosotros revisamos la bóveda y vamos integrando lo mejor al catálogo común, para que más usuarios tengan más ideas,
   diseños y reels profesionales.
+- **Referencias:** el usuario le pasa a su IA un video, una URL o una imagen de referencia, y la plataforma le da
+  todo para entenderla (estructura, ritmo, cortes, textos, paleta, composición, sonido) y adaptar la idea a la marca de
+  quien la pide, sin reutilizar el material de la referencia. No solo reels: un equipo completo para cualquier idea.
 - **Sin atarse a una IA ni a un plan:** la plataforma tiene que dar resultados profesionales y rápidos con cualquier
   IA y cualquier membresía (de 30 USD, de 100 USD o más). Las herramientas hacen el trabajo pesado; la IA decide.
 

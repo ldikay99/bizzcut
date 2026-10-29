@@ -182,6 +182,24 @@ From the market research (docs/RESEARCH.md, P1-P2): stock B-roll and photo searc
 stored with it), text-to-speech with word timings (local model first), generated clips through the user's own provider
 key with a cost estimate shown before running. Never our keys, never a third party's terms broken.
 
+## Phase 13 - Reference analysis and adaptation (owner decision, 2026-10-29)
+Users will hand their AI a reference (a video file, a URL, an image or a screenshot) and ask for "this, but for my
+brand". The platform gives the AI everything to understand any reference and adapt the idea - never to reuse the
+reference's footage, music, characters or texts:
+- `analyze_reference {asset | url | data}`: duration, aspect, fps; shots with their cut times and transitions; pacing
+  (cuts per minute, average shot length); a contact sheet and keyframes per shot (the AI looks at them: layout, on-screen
+  text, typography feel, characters, UI); transcript with language and word times; on-screen text timing when it can be
+  read from frames; palette per shot; motion energy per shot; audio: voice / music / effects presence, loudness, beat
+  grid, the times of sound hits; a suggested structure (hook, sections, close) with timestamps.
+- `reference_frames {id, times}` for more frames on demand; images: palette, layout regions, text areas.
+- Adaptation: a prompt and a recipe that map the reference's structure onto our recipes and scenes with the client's
+  brand kit, language and market, plus a checklist of what must change (no copied assets, texts or characters).
+- URLs: public direct media links are fetched with the existing safe downloader; for social platforms whose terms forbid
+  downloading, the user uploads the file (the tool says so). Everything stays in the user's project; the idea vault keeps
+  the structure, not the media.
+- Done when: given the clinic insert and the "four bots" reference used on 2026-10-29, the tool returns a structure and a
+  frame set from which an AI builds an adapted, brand-specific piece without manual analysis.
+
 ## Next from the research (P1, build next)
 1. Brand kit (`set_brand_kit` / `get_brand_kit`: palette, fonts, logo, banned defaults) read by every scene tool.
 2. Scene lint (`lint_scene`: overflow, safe zones, caption clash, contrast, with fix hints).
