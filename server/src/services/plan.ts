@@ -112,6 +112,11 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
     } else errors.push({ path: 'music', msg: 'music must be an object {file, under_voice, duck, carve}, a path, or null' });
   }
   if (src.audio !== undefined && src.audio !== null && !isObj(src.audio)) errors.push({ path: 'audio', msg: 'audio must be an object' });
+  // the private sound pack the engine uses for this plan: a name of a pack of this project (never a path)
+  if (src.sound_pack === null || src.sound_pack === '') delete plan.sound_pack;
+  else if (src.sound_pack !== undefined && (typeof src.sound_pack !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,39}$/.test(src.sound_pack))) {
+    errors.push({ path: 'sound_pack', msg: 'sound_pack must be the name of a sound pack of this project (list_sound_packs) or null' });
+  }
   // framing: the base video scaled about the frame centre by zoom, then moved by x / y fractions of the frame
   if (src.framing === null) delete plan.framing;
   else if (src.framing !== undefined) {

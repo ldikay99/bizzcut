@@ -1,4 +1,4 @@
-({ root, tl, el, icon, esc, P, C, A, gsap }) => {
+({ root, tl, el, icon, esc, P, C, A, S, gsap }) => {
   // [[phrase]] -> a highlight span (numbered in reading order)
   let hn = 0;
   const marks = (s) => esc(s).replace(/\[\[(.+?)\]\]/g, (_, x) => `<span class="hl h${++hn}">${x}</span>`);
@@ -19,18 +19,27 @@
   // beat 0: the conversation and the scan; the marked phrases light up one after the other
   tl.fromTo(conv, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out' }, A(0, 0.0));
   conv.querySelectorAll('.list > .b').forEach((b, i) => tl.fromTo(b, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.3 }, A(0, 0.1 + i * 0.16)));
+  // one sound for the conversation (its three bubbles arrive as one idea)
+  S('message_in', A(0, 0.1), { gain_db: -4 });
   tl.fromTo(scan, { autoAlpha: 0, scale: 0.85 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: 'back.out(2)' }, A(0, 0.35));
   const beam = conv.querySelector('.beam');
   tl.fromTo(beam, { top: -150, autoAlpha: 1 }, { top: conv.offsetHeight, duration: 1.4, ease: 'power1.inOut' }, A(0, 0.55)).set(beam, { autoAlpha: 0 }, A(0, 1.95));
+  // the scan carries the highlights it passes over (they stay silent)
+  S('scan', A(0, 0.55));
   conv.querySelectorAll('.hl').forEach((h, i) => tl.to(h, { backgroundSize: '100% 100%', duration: 0.35, ease: 'power2.out' }, A(0, 1.0 + i * 0.4)));
   tl.to(scan, { autoAlpha: 0, duration: 0.3 }, A(1, 2.5));
 
   // beat 1: the phrases become tags of the profile
   tl.fromTo(prof, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out' }, A(1, 2.45));
-  ['.t1', '.t2', '.t3'].forEach((s, i) => tl.fromTo(prof.querySelector(s), { autoAlpha: 0, y: -90, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, A(1, 2.7 + i * 0.22)));
+  ['.t1', '.t2', '.t3'].forEach((s, i) => {
+    tl.fromTo(prof.querySelector(s), { autoAlpha: 0, y: -90, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, A(1, 2.7 + i * 0.22));
+    S('pop', A(1, 2.7 + i * 0.22));
+  });
 
   // beat 2: the priority fills
   tl.to(prof.querySelector('.fill'), { width: `${Math.round(P.priority * 100)}%`, duration: 0.7, ease: 'power2.out' }, A(2, 3.9));
+  // the fill climbs in three ticks (a designed series)
+  [0.05, 0.25, 0.45].forEach((d) => S('tick', A(2, 3.9 + d), { serie: true, gain_db: -3 }));
   tl.fromTo(prof.querySelector('.vl'), { autoAlpha: 0, x: 20 }, { autoAlpha: 1, x: 0, duration: 0.3 }, A(2, 4.3));
   tl.to(prof, { boxShadow: `0 30px 80px rgba(0,0,0,.45), 0 0 0 3px ${C.accentSoft}99, 0 0 70px ${C.accent}73`, duration: 0.3 }, A(2, 4.3));
 
@@ -42,4 +51,7 @@
   lead.style.width = target.offsetWidth + 'px';
   tl.set(lead, { autoAlpha: 0 }, 0).fromTo(lead, { left: 398, top: 760, scale: 0.6, autoAlpha: 0 }, { left: tx, top: ty, scale: 1, autoAlpha: 1, duration: 0.65, ease: 'power3.inOut', immediateRender: false }, A(3, 4.75));
   tl.to(hot, { boxShadow: `0 0 0 3px ${C.accentSoft}b3, 0 0 60px ${C.accent}73`, duration: 0.3, yoyo: true, repeat: 1 }, A(3, 5.35));
+  // the flight is silent; the lead lands, then the column glows: the payoff
+  S('card_land', A(3, 5.35));
+  S('success', A(3, 5.6));
 }
