@@ -80,6 +80,36 @@ describe('MCP server (in-memory transport)', () => {
     expect(r.isError).toBe(true);
     expect(text(r)).toContain('not found');
   });
+
+  it('set_edl keeps gaps and per-piece voice settings', async () => {
+    const id = JSON.parse(text(await client.callTool({ name: 'list_projects', arguments: {} })))[0].id as string;
+    const segments = [
+      { start: 0, end: 1.5, gain_db: -3 },
+      { start: 2, end: 3, gap_before: 0.5, audio_offset: 0.04, mute_audio: true },
+    ];
+    const r = await client.callTool({ name: 'set_edl', arguments: { id, segments } });
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse(text(r)).edl.segments).toEqual(segments);
+    expect((await studio.projects.readEdl(await studio.projects.resolve(id)))?.segments).toEqual(segments);
+  });
+
+  it('job_status takes wait as seconds or true', async () => {
+    const id = JSON.parse(text(await client.callTool({ name: 'list_projects', arguments: {} })))[0].id as string;
+    const job = studio.jobs.submit({ kind: 'still', project: id, run: async () => ({ ok: true }) });
+    for (const wait of [true, 5]) {
+      const r = await client.callTool({ name: 'job_status', arguments: { jobId: job.id, wait } });
+      expect(r.isError).toBeFalsy();
+      expect(JSON.parse(text(r)).state).toBe('done');
+    }
+  });
+
+  it('retry_project refuses a project whose analysis finished', async () => {
+    const id = JSON.parse(text(await client.callTool({ name: 'list_projects', arguments: {} })))[0].id as string;
+    const r = await client.callTool({ name: 'retry_project', arguments: { id } });
+    expect(r.isError).toBe(true);
+    expect(text(r)).toContain('only for a "failed" or "incomplete" analysis');
+    expect(studio.jobs.list({ project: id, active: true }).filter((j) => j.kind === 'analyze')).toHaveLength(0);
+  });
 });
 
 describe('MCP over Streamable HTTP (/mcp)', () => {

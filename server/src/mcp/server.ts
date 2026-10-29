@@ -187,6 +187,11 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       inputSchema: { id: projectId, wait },
     },
     safe(async ({ id, wait: w }: { id: string; wait?: boolean }, extra) => {
+      // a retry cancels the project's running cut / transcription: only for an analysis that did not finish
+      const p = (await studio.listProjects()).find((x) => x.id === id);
+      if (p && (p.state === 'ready' || p.state === 'processing')) {
+        throw new Error(`project ${id} is ${p.state}: retry_project is only for a "failed" or "incomplete" analysis (nothing was changed)`);
+      }
       const r = await studio.retryProject(id);
       return json({ id: r.id, job: jobView(await track(studio, r.job, extra, w)) });
     }),
@@ -729,11 +734,26 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     {
       title: 'Change the cut',
       description:
-        'Set which parts of the RAW SOURCE video are kept (seconds in SOURCE time, not edit time) and re-cut the video (a job). ' +
-        'Clip times of the plan are edit time, so after a re-cut check them against the new transcript.',
+        'Set which parts of the RAW SOURCE video are kept (seconds in SOURCE time, not edit time), in edit order, and re-cut the video (a job). ' +
+        'Every segment replaces the whole edl: send back gap_before / audio_offset / gain_db / mute_audio of the pieces that have them (list_pieces) or they are lost. ' +
+        'Clip times of the plan are edit time, so after a re-cut check them against the new transcript. To change a few pieces prefer the trim tools.',
       inputSchema: {
         id: projectId,
-        segments: z.array(z.object({ start: z.number().min(0), end: z.number() })).min(1).describe('kept ranges in source seconds'),
+        segments: z
+          .array(
+            z
+              .object({
+                start: z.number().min(0),
+                end: z.number(),
+                gap_before: z.number().min(0).optional().describe('empty edit time (black, silence) before this piece, s'),
+                audio_offset: z.number().optional().describe('voice against the picture, s (+ = later)'),
+                gain_db: z.number().optional().describe('voice gain of this piece, dB'),
+                mute_audio: z.boolean().optional().describe('silence the voice of this piece'),
+              })
+              .passthrough(),
+          )
+          .min(1)
+          .describe('kept ranges in source seconds, in edit order'),
         fps: z.number().optional(),
         audio: z.enum(['voice', 'none']).optional().describe('voice = clean up the voice (default); none = keep the original sound'),
         base_rev: fileBaseRev('edl'),
@@ -881,9 +901,13 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     {
       title: 'Job status',
       description: 'State of a job (queued, running, done, error, cancelled), its progress (fraction 0..1, stage, message) and its result (e.g. the video url).',
-      inputSchema: { jobId: z.string(), wait: z.number().min(0).max(600).optional().describe('seconds to wait for it to finish') },
+      inputSchema: {
+        jobId: z.string(),
+        wait: z.union([z.boolean(), z.number().min(0).max(600)]).optional().describe('seconds to wait for it to finish (true = up to 600)'),
+      },
     },
-    safe(async ({ jobId, wait: w }: { jobId: string; wait?: number }) => {
+    safe(async ({ jobId, wait: wv }: { jobId: string; wait?: number | boolean }) => {
+      const w = wv === true ? 600 : wv || 0;
       let j = studio.job(jobId);
       assertJobInScope(actor, j);
       if (w && j.state !== 'done' && j.state !== 'error') {

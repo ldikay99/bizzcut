@@ -138,7 +138,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | `get_transcript` | sentences and words with edit-time start / end |
 | **`find_phrase`** | when a word or phrase is said (accents, case and near spellings tolerated) |
 | **`get_timeline`** | cuts with their transition, shots, sentences, clips per row, the rows, free stretches |
-| `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
+| `set_words`, `set_edl` | correct caption words; replace the whole cut (source time, edit order, a job: send back each piece's `gap_before` / `audio_offset` / `gain_db` / `mute_audio` or they are lost; for a few pieces use the trim tools) |
 | **`list_pieces`** | the footage pieces of the cut: index, edit and source start / end, suggested_remove, the words said in each |
 | **`split_at`**, **`delete_range`**, **`ripple_delete_pieces`**, **`lift_pieces`**, **`trim_piece`**, **`set_piece`**, **`move_piece`**, **`keep_only`** | cut the video like an editor (edit time; ripple or lift; one undo step each; `dry_run`) - see "Trimming the cut" |
 | **`cut_silences`**, **`cut_phrase`** | pauses between words / a phrase that is said: `mode: "suggest"` (default, writes nothing) or `"apply"` |

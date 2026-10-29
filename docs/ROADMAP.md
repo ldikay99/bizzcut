@@ -274,6 +274,21 @@ eel-studiops-access.txt`).
   30 s en 164-169 s, vs 350-521 s en la laptop) y descargar con nombre real (206); huecos sin ripple en seco.
 - El proyecto en el VPS y el de la PC son copias separadas desde 2026-10-29.
 
+### MCP probado de punta a punta en el VPS (2026-10-29)
+- Las 71 herramientas MCP, llamadas por el túnel SSH (`127.0.0.1:5179/mcp`, sin pasar por Traefik) sobre una copia de
+  `laura_02` (`/media/mcp-test`, id `laura-02-45258bfc`; el original no se tocó): lectura 23/23, versiones + clips +
+  medios + recortes + trabajos 75/76, papelera 4/4, preview / exportación / render 3/3. Incluye 13 rechazos que deben
+  fallar y fallan (parámetro o efecto desconocido, transición fuera de corte, clip más allá del final, `/etc/passwd`,
+  fuente de otro proyecto, SSRF a 127.0.0.1 y 169.254.169.254, carpeta fuera de las raíces, recorte más allá del origen).
+- Resultados: sincronía por sonido de un trozo que empieza en 5 s -> offset -5,000 s, confianza 0,978, 0,64 s;
+  `close_gaps` quitó exactamente el hueco + la pieza levantada (7,2 s); 6 deshacer devolvieron las 7 piezas originales.
+  En el VPS: `still` 9,6-16,7 s, `grab_frame` (3 cuadros) 5,6 s, preview 126 s, exportación reels-1080 144,5 s,
+  render final 88,3 s (no reusó ningún trozo de la exportación previa: 0 de 16, ver 4.5).
+- Corregido: `set_edl` descartaba `gap_before`, `audio_offset`, `gain_db` y `mute_audio` (reescribir el corte borraba
+  huecos y ajustes de voz); `job_status` acepta `wait: true` como las demás herramientas; `retry_project` sobre un
+  proyecto listo se niega (antes relanzaba el análisis y cancelaba el corte / la transcripción en curso).
+  Pruebas: servidor 271 (+3).
+
 ## 4. Pendiente
 
 ### 4.1 Límites y cuotas (hoy)
