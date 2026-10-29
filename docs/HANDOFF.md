@@ -41,6 +41,31 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - El roadmap se actualiza con cada entrega, **siempre con números** (tiempos, tamaños, límites). Resúmenes al usuario
   cortos y claros, con los números, sin ocultar información.
 - No culpar al hardware del usuario por la lentitud.
+- **Visión del producto en [VISION.md](VISION.md) y fases en [PHASES.md](PHASES.md)**: leerlos antes de diseñar.
+- **Sin créditos a nadie** (ni IA, ni autores, ni proveedores); los avisos legales de licencias de librerías se
+  mantienen en THIRD_PARTY_NOTICES.md.
+- **Skills, agentes, guías para IAs, recetas e ideas: en inglés** (las IAs los entienden mejor). Lo que lee el
+  usuario (ROADMAP, este archivo, VISION.md, respuestas en el chat) en español.
+- **Calidad primero, sin riesgo legal ni de seguridad.**
+- **Respuestas al usuario:** listas numeradas o con viñetas, sin tablas; corto, con los números, sin ocultar nada. Avisar
+  de cada tarea larga qué se está haciendo.
+- **Entregar solo lo pedido.** Cuando dice que algo ya está bien ("no quiero perder más tiempo re-editando un
+  frame"), se deja como está y se sigue. Cuando pide "variantes", varían diseño, composición y movimiento, no solo los
+  colores; nada de franjas o degradados oscuros pegados detrás de los subtítulos.
+- **Antes de trabajar:** `git fetch` (en 2026-10-29 la copia local estaba 6 commits atrás de `origin`).
+- **Siempre revisar uno mismo** el trabajo de los agentes (hojas de contacto, cuadros, pruebas) antes de entregarlo o
+  unirlo.
+
+## 1b. PC Linux (desde 2026-10-29)
+
+- Repo en `/home/dikay/Documentos/reel-studio`; `python3 setup_env.py` ya corrido (`.venv`, modelos, música, node).
+  En esta PC pip tiene `user = true` global: anteponer `PIP_USER=0 PIP_CONFIG_FILE=/dev/null` a pip y a `setup_env.py`.
+- 16 GB de RAM con `earlyoom`, que mata procesos grandes con menos de 5 % libre: pocos procesos pesados a la vez.
+- GPU AMD RX 560: Chrome solo con Vulkan (`--use-angle=vulkan`); GL-EGL la cuelga. Video H.264 nivel 4.0 BT.709.
+  No abrir videos en reproductores para revisarlos: sacar cuadros con ffmpeg.
+- Puede haber otra sesión de Claude trabajando en la misma carpeta: nunca `git add -A` en la raíz, no tocar sus
+  archivos ni procesos. Los worktrees de agentes viven en `.claude/worktrees/` (ignorados por git).
+- `pkill -f` con un patrón que aparece en la propia línea de comando mata la propia shell: matar por PID.
 
 ## 2. Estructura y comandos
 

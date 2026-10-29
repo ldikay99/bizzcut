@@ -108,14 +108,30 @@ runtime para clonar la plataforma. Por eso se entrega lo mínimo para cada tarea
   - el sonido por eventos;
   - un índice de ideas.
 - **Límites de licencia:**
-  - **Banco de sonidos del kit:** 62 de 68 sonidos vienen de librerías comerciales. No se incluyen; solo las ideas
-    del motor de sonido, con los sonidos sintetizados de `studio/sfx.py` y los 6 CC0.
-  - **Prompts de `awesome-opus5-5-videos`:** son de sus autores (la licencia MIT cubre la recopilación). Solo se
-    indexan metadatos y enlaces.
+  - **Sonidos:** el banco del kit (62 de 68 sonidos) se hizo con librerías compradas (Boom Library, Epic Stock
+    Media; `kit/sonido/banco/ORIGEN.json`), igual que los paquetes de `/media/dikay/Archivos/Sounds` y
+    `Samples & Pressets`. Usarlos para crear sonidos y meterlos en producciones propias es legal y normal. Lo que sus
+    licencias prohíben es armar una librería con ellos o integrarlos en software que usan otros, aunque estén
+    procesados, y usarlos para entrenar IA. Por eso:
+    - el producto lleva un banco propio sintetizado desde cero (capas, resonancias, variaciones; que suene
+      profesional, no robótico) más los sonidos CC0;
+    - el código del motor de sonido del kit es del dueño y sí se integra;
+    - cada usuario puede subir su paquete de sonidos privado, que solo usan sus proyectos. Ahí el dueño usa los que
+      creó con sus librerías, sin que lleguen a otros usuarios.
+  - **Ideas de `awesome-opus5-5-videos` (decisión del dueño, 2026-10-29):** las 703 se adaptaron y reescribieron desde
+    cero como ideas propias de la plataforma (`knowledge/ideas/ideas.jsonl`): sin autores, enlaces ni menciones del
+    origen, y sin frases copiadas (verificado con un control de secuencias de 6 palabras contra cada original). Los
+    textos originales no entran al repo.
   - **GSAP:** gratis para uso comercial pero no es código abierto. Va empaquetado local y anotado en
     THIRD_PARTY_NOTICES.md.
   - **Copias de marcas** (claude.ai, Google, VS Code, mascotas): solo para uso propio, nunca en las plantillas que
     se entregan.
+
+- **Sin créditos a nadie:** el repo, las ideas y todo lo construido es nuestro. No se nombra a autores, asistentes ni
+  proveedores en código, documentos, UI ni commits. Solo se mantienen los avisos de licencia que la ley exige para las
+  librerías de código y fuentes (THIRD_PARTY_NOTICES.md): son condición de uso, no créditos.
+- **Calidad primero, sin riesgo legal ni de seguridad:** se busca la mejor calidad posible, pero todo lo que entra al
+  producto es nuestro o de licencia libre, y nada expone datos de un usuario a otro.
 
 ## 8. Fases
 
