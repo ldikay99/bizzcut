@@ -25,8 +25,13 @@ export interface Services {
   texOf(im: Img, ephemeral?: boolean): Tex;
   /** graded cut frame `idx` at engine size (transition sides, refs backgrounds, face chips); null until loaded */
   cutFrame(idx: number): Target | null;
-  /** a helper video at media time t (live cards, B-roll): its texture, or the last one while it seeks */
-  video(key: string, url: string, t: number, fps?: number): (Tex & { fresh: boolean }) | null;
+  /**
+   * a helper video at media time t (live cards, B-roll): its texture, or the last one while it seeks. `speed`: media
+   * seconds per clip second (a B-roll at 1.6x): playing, the element runs at the player's rate times that
+   */
+  video(key: string, url: string, t: number, fps?: number, speed?: number): (Tex & { fresh: boolean }) | null;
+  /** a helper video put on media time t ahead of its clip (paused): no load / seek wait when the clip begins */
+  videoWarm?(key: string, url: string, t: number, fps?: number): void;
   /** grade a texture with the base grade of shot `shot` (frames of this video used as cards) */
   graded(src: Tex, shot: number): Target;
   /** a still image (frame grab of a video at t, or an image file) as a texture; null until loaded */
@@ -35,13 +40,15 @@ export interface Services {
   bitmap(key: string, url: string, t?: number): ImageBitmap | null;
   /** the still `key` could not be read (missing file, bad time): it stays null, nothing to wait for */
   imageFailed?(key: string): boolean;
-  /** URL for a media path of the plan (absolute path or project file) */
+  /** URL for a media path of the plan (absolute path or project file): its light copy when there is one */
   mediaUrl(path: string): string | null;
+  /** the light streaming copy of a video path, when the server made one (null: none) */
+  lite?(path: string): string | null;
   /**
    * a media clip's video at file time t (the last frame at or before t, as the engine reads it), mipmapped; a volume
    * (0-1) makes it heard while playing; null until it shows that frame
    */
-  media?(key: string, url: string, t: number, volume: number | null): (Tex & { fresh: boolean }) | null;
+  media?(key: string, url: string, t: number, volume: number | null, speed?: number): (Tex & { fresh: boolean }) | null;
   /** a media clip's element put on t ahead of its start (playback: no stall when the clip begins) */
   mediaWarm?(key: string, url: string, t: number): void;
   /** source time shown at edit time t (media clips that follow the edit) */
@@ -543,7 +550,10 @@ export interface EffectImpl {
    */
   approx?: boolean | ((o: Record<string, unknown>) => boolean);
   draw(C: Frame, e: Fx, st: State): void;
-  /** called while playing for a clip that starts within the next second: start slow work (workers, fetches) early */
+  /**
+   * called for a clip that starts soon (playing: within the next 2.5 s; paused: within 3 s of the playhead): start
+   * slow work early (workers, fetches, putting its videos on their first frame)
+   */
   prepare?(C: Frame, e: Fx, st: State): void;
 }
 
