@@ -225,7 +225,9 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     clips de apoyo, audios, textos, labels, subtítulos, transcripción, miniaturas, sonido, matte. Aunque ya estaba
     todo listo, se vuelve a preparar y tarda en aparecer. Guardar y reutilizar todo lo ya cargado para que el
     proyecto abra al instante como quedó.
-- **Panel Media = todo lo que hay en el proyecto (pedido del usuario):** hoy solo muestra los archivos subidos.
+- **Panel Media = todo lo que hay en el proyecto (pedido del usuario):** hoy, en proyectos como `laura_02`, muestra
+  solo la info del video principal; los archivos que usan los clips desde fuera de la carpeta del proyecto (p. ej. el
+  video de BidFlow en Documents) ni siquiera aparecen. Debe ser un "bin" de proyecto como el de Premiere.
   Debe mostrar todo lo que se usa en la edición: clips de video y de apoyo, audios, imágenes, textos/labels,
   subtítulos y efectos colocados, agrupados y con miniatura, para encontrarlos, reutilizarlos y saltar a ellos.
 - **Regla al leer los pedidos del usuario:** cuando nombra un ejemplo (subtítulos, un clip, un label) habla en
