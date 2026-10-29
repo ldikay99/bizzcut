@@ -165,6 +165,14 @@ export interface Preview {
   capture(t: number, opts?: { only?: (c: Clip) => boolean; timeoutMs?: number }): Promise<HTMLCanvasElement>;
   /** engine render size (W x H) once known */
   readonly size: { W: number; H: number } | null;
+  /**
+   * Set aside (true) while no player shows it - the editor was left, the same project may open again - and back (false).
+   * Set aside it draws nothing and lets go of what is quick to make again (grabbed frames, the oldest drawings); its
+   * context, programs, matte, drawings, helper videos and media stay.
+   */
+  suspend(on: boolean): void;
+  /** its drawing context is gone (a lost WebGL context): it cannot be used again */
+  readonly lost: boolean;
   dispose(): void;
 }
 

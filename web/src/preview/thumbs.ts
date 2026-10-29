@@ -16,6 +16,7 @@ import type { Meta } from './media';
 import type { Img } from './raster';
 import type { Services, State, Tex } from './frame';
 import { EFFECTS, Frame } from './frame';
+import { thumbsHeld } from './priority';
 import './fx';
 
 /** engine width of every thumbnail scene; the height follows the card (4:5) or the project's frame */
@@ -527,10 +528,21 @@ class ThumbRenderer {
     this.raf = requestAnimationFrame(this.tick);
   }
 
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
+
   private tick = (now: number) => {
     this.raf = 0;
     const visible = [...this.entries.values()].filter((e) => e.visible && !e.failed);
     if (!visible.length) return;
+    // the player's frame is still being made (a project opening, a seek): wait, then go on (priority.ts)
+    const held = thumbsHeld();
+    if (held > 0) {
+      if (!this.holdTimer) this.holdTimer = setTimeout(() => {
+        this.holdTimer = null;
+        this.kick();
+      }, Math.min(held, 250));
+      return;
+    }
     const animate = !this.paused && !this.reduced && !document.hidden;
     if (now - this.last < TICK_MS - 2 && visible.every((e) => e.drawn)) {
       if (animate) this.kick();

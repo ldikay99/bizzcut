@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan } from '../src/api/types';
 import type { LiteStore } from '../src/preview/liteClips';
-import { LiteClips, mediaFileUrl, planVideoPaths } from '../src/preview/liteClips';
+import { BlobUrls, LiteClips, mediaFileUrl, planVideoPaths } from '../src/preview/liteClips';
 
 const BIDFLOW = 'C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4';
 const VPS = '/host/extra/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4';
@@ -69,9 +69,11 @@ describe('light copies (LiteClips)', () => {
     const { m, store } = fakeStore();
     let changes = 0;
     let busy = true;
-    const lc = new LiteClips('', () => changes++, fetcher, async () => store, () => 'blob:copy-1', () => busy);
-    // short polls in tests
-    (lc as unknown as { wait: number }).wait = 0.01;
+    const page = new BlobUrls();
+    const lc = new LiteClips('', () => changes++, fetcher, async () => store, () => 'blob:copy-1', () => busy, page);
+    // short polls in tests (update() starts every round of polls at pollFirst: setting the running interval itself
+    // was undone by it, and on a timer as precise as Linux's the copy was asked for again only after the loop gave up)
+    lc.pollFirst = 0.01;
     const p = plan([{ id: 'b1', fx: 'cutaway', start: 10.7, end: 13.1, images: `${BIDFLOW}@9.0` }]);
     lc.update('p', p);
     await tick();
@@ -94,7 +96,20 @@ describe('light copies (LiteClips)', () => {
     expect(lc.url(BIDFLOW.replace(/\//g, '\\'))).toBe('blob:copy-1');
     lc.dispose();
 
-    // a new session (re-opening the project): the copy comes from the browser cache, never downloaded again
+    // the editor left and the project opened again in the same tab: the same blob: URL at once, nothing read again
+    let reads = 0;
+    const counted: LiteStore = { ...store, match: async (u) => (reads++, store.match(u)) };
+    const again = new LiteClips('', () => {}, (async () => new Response(JSON.stringify({ clips: [{ path: BIDFLOW, state: 'ready', url: '/api/projects/p/preview/clip/0123456789abcdef0123.mp4' }] }), { status: 200 })) as unknown as typeof fetch, async () => counted, () => 'blob:copy-x', () => false, page);
+    again.update('p', p);
+    // (in the browser the copies a project played are remembered in localStorage: known before the server answers)
+    for (let i = 0; i < 50 && !again.url(BIDFLOW); i++) await new Promise((r) => setTimeout(r, 5));
+    expect(again.url(BIDFLOW)).toBe('blob:copy-1');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(again.url(BIDFLOW)).toBe('blob:copy-1');
+    expect(reads).toBe(0);
+    again.dispose();
+
+    // a new page (a reload): the copy comes from the browser cache, never downloaded again
     const calls2: string[] = [];
     const lc2 = new LiteClips(
       '',
@@ -105,6 +120,8 @@ describe('light copies (LiteClips)', () => {
       }) as unknown as typeof fetch,
       async () => store,
       () => 'blob:copy-2',
+      () => false,
+      new BlobUrls(),
     );
     lc2.update('p', p);
     for (let i = 0; i < 100 && lc2.url(BIDFLOW) !== 'blob:copy-2'; i++) await new Promise((r) => setTimeout(r, 10));
@@ -124,5 +141,18 @@ describe('light copies (LiteClips)', () => {
     for (let i = 0; i < 50 && !lc.url(VPS); i++) await new Promise((r) => setTimeout(r, 5));
     expect(lc.url(VPS)).toBe('http://srv/api/projects/p/preview/clip/aaaaaaaaaaaaaaaaaaaa.mp4');
     lc.dispose();
+  });
+
+  it('the page keeps a bounded number of copies; the oldest URL is let go', () => {
+    const b = new BlobUrls(2);
+    b.set('a', 'blob:a');
+    b.set('b', 'blob:b');
+    expect(b.get('a')).toBe('blob:a');
+    b.set('c', 'blob:c');
+    // 'b' was the least recently used
+    expect(b.get('b')).toBeUndefined();
+    expect(b.get('a')).toBe('blob:a');
+    expect(b.get('c')).toBe('blob:c');
+    expect(b.size).toBe(2);
   });
 });

@@ -9,7 +9,7 @@ import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFo
 import type { Target } from './gl';
 import { GL, I3, apply, inv, mul } from './gl';
 import type { Meta } from './media';
-import { MatteStore, VideoPool, faceAt, loadMeta, shotAt } from './media';
+import { MatteStore, VideoPool, cachedMeta, faceAt, loadMeta, shotAt } from './media';
 import { LiteClips, mediaFileUrl } from './liteClips';
 import type { Img } from './raster';
 import type { DrawnBox, Services, State, Tex } from './frame';
@@ -111,7 +111,8 @@ class Compositor implements Preview {
   private states = new Map<string, { sig: string; keyed: string; st: State }>();
   private cutFrames = new Map<string, Target>();
   private grabQueue: { key: string; url: string; t: number; shot: number | null; engine: boolean }[] = [];
-  private images = new Map<string, (Tex & { bmp: ImageBitmap }) | 'loading' | 'error'>();
+  /** decoded images (photos, card stills); `tag`: the file's validator when it was fetched (checked on resume) */
+  private images = new Map<string, (Tex & { bmp: ImageBitmap; url?: string; tag?: string | null }) | 'loading' | 'error'>();
   private listeners = new Map<string, Set<(e: unknown) => void>>();
   private cssW = 0;
   private dpr = 1;
@@ -200,7 +201,10 @@ class Compositor implements Preview {
     return framingOf(this.inputs.plan);
   }
 
-  /** refetch the meta (e.g. after the cut or the tracking changed) */
+  /**
+   * refetch the meta (e.g. after the cut or the tracking changed). Re-entering a project: the meta this tab parsed last
+   * time draws at once, and it is replaced only if the server's answer differs.
+   */
   private async reloadMeta(look: string) {
     this.metaAbort?.abort();
     const id = this.inputs.projectId;
@@ -210,48 +214,54 @@ class Compositor implements Preview {
     }
     const ac = new AbortController();
     this.metaAbort = ac;
+    const kept = cachedMeta(BASE, id, look);
+    if (kept && kept !== this.meta) this.applyMeta(kept, id);
     try {
       const m = await loadMeta(BASE, id, look, ac.signal);
       if (ac.signal.aborted || this.disposed) return;
-      this.meta = m;
-      this.size = { W: m.W, H: m.H };
-      if (this.gl) {
-        this.gl.W = m.W;
-        this.gl.H = m.H;
-        this.gl.deleteTex(this.lutTex);
-        this.lutTex = null;
-        if (m.grade) {
-          this.lutTex = this.gl.texFromPixels(256, m.grade.shots * 3, m.grade.luts, 'r8');
-          const g = this.gl.gl;
-          g.bindTexture(g.TEXTURE_2D, this.lutTex);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
-          g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
-        }
-      }
-      this.matte?.dispose();
-      for (const t of this.matteTex.values()) this.gl?.deleteTex(t);
-      this.matteTex.clear();
-      this.matte = new MatteStore(BASE, id, m, () => this.requestRedraw());
-      // upload each atlas as it arrives (prefetched around the playhead), not in the middle of a seek
-      this.matte.onChunk = (c) => {
-        const gl = this.gl;
-        if (!gl || gl.lost || this.matteTex.has(c.a)) return;
-        this.matteTex.set(c.a, gl.texFromPixels(c.bw, c.bh, c.data, 'r8'));
-        this.dropMattes();
-      };
-      this.matte.prefetch(Math.round(this.lastT * m.fps));
-      for (const s of this.states.values()) this.disposeState(s.st);
-      this.states.clear();
-      for (const s of this.stash.values()) this.disposeState(s.st);
-      this.stash.clear();
-      for (const t of this.cutFrames.values()) this.gl?.release(t);
-      this.cutFrames.clear();
-      this.applySize();
-      this.emit('ready', { meta: true, fonts: fontEpoch() > 0, matte: m.matte.chunks.length > 0 });
-      this.requestRedraw();
+      if (m !== this.meta) this.applyMeta(m, id);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') this.emit('error', { message: (e as Error).message });
     }
+  }
+
+  private applyMeta(m: Meta, id: string) {
+    this.meta = m;
+    this.size = { W: m.W, H: m.H };
+    if (this.gl) {
+      this.gl.W = m.W;
+      this.gl.H = m.H;
+      this.gl.deleteTex(this.lutTex);
+      this.lutTex = null;
+      if (m.grade) {
+        this.lutTex = this.gl.texFromPixels(256, m.grade.shots * 3, m.grade.luts, 'r8');
+        const g = this.gl.gl;
+        g.bindTexture(g.TEXTURE_2D, this.lutTex);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST);
+      }
+    }
+    this.matte?.dispose();
+    for (const t of this.matteTex.values()) this.gl?.deleteTex(t);
+    this.matteTex.clear();
+    this.matte = new MatteStore(BASE, id, m, () => this.requestRedraw());
+    // upload each atlas as it arrives (prefetched around the playhead), not in the middle of a seek
+    this.matte.onChunk = (c) => {
+      const gl = this.gl;
+      if (!gl || gl.lost || this.matteTex.has(c.a)) return;
+      this.matteTex.set(c.a, gl.texFromPixels(c.bw, c.bh, c.data, 'r8'));
+      this.dropMattes();
+    };
+    this.matte.prefetch(Math.round(this.lastT * m.fps));
+    for (const s of this.states.values()) this.disposeState(s.st);
+    this.states.clear();
+    for (const s of this.stash.values()) this.disposeState(s.st);
+    this.stash.clear();
+    for (const t of this.cutFrames.values()) this.gl?.release(t);
+    this.cutFrames.clear();
+    this.applySize();
+    this.emit('ready', { meta: true, fonts: fontEpoch() > 0, matte: m.matte.chunks.length > 0 });
+    this.requestRedraw();
   }
 
   // ---------- coverage ----------
@@ -329,6 +339,70 @@ class Compositor implements Preview {
     e.used = this.frameCount;
     return e;
   };
+
+  private suspended = false;
+
+  suspend(on: boolean) {
+    if (on === this.suspended) return;
+    this.suspended = on;
+    if (!on) return this.resume();
+    cancelAnimationFrame(this.redrawRaf);
+    this.redrawRaf = 0;
+    this.grabQueue = [];
+    for (const t of this.cutFrames.values()) this.gl?.release(t);
+    this.cutFrames.clear();
+    this.dropBase();
+    // the oldest drawings go down to a quarter of the budget (the recent ones are what shows again)
+    const gl = this.gl;
+    if (!gl) return;
+    for (const [id, e] of [...this.texes.entries()].sort((a, b) => a[1].used - b[1].used)) {
+      if (this.texBytes <= TEX_BUDGET / 4) break;
+      gl.deleteTex(e.tex);
+      this.texBytes -= e.bytes;
+      this.texes.delete(id);
+    }
+  }
+
+  /**
+   * back on screen: what a fresh player would ask the server for is asked again (the meta revalidates - the same
+   * object when unchanged -, matte chunks that failed, the light copies, images and caption files), the rest stays
+   */
+  private resume() {
+    this.metaKey = '';
+    this.matte?.retry();
+    this.lite.refresh();
+    this.wordsCache.clear();
+    for (const [k, e] of this.images) if (e === 'error') this.images.delete(k);
+    void this.recheckImages();
+    this.requestRedraw();
+  }
+
+  /** images whose file changed while the player was away are decoded again (and what was drawn with them redrawn) */
+  private async recheckImages() {
+    let changed = false;
+    await Promise.all(
+      [...this.images.entries()].map(async ([k, e]) => {
+        if (typeof e !== 'object' || !e.url || !e.tag) return;
+        // revalidated by the browser (a 304 when unchanged): the validator tells whether it is still the same file
+        const tag = await fetch(e.url).then((r) => (r.ok ? r.headers.get('etag') : null), () => e.tag);
+        if (tag === e.tag || this.disposed || this.images.get(k) !== e) return;
+        this.gl?.deleteTex(e.tex);
+        e.bmp.close();
+        this.images.delete(k);
+        changed = true;
+      }),
+    );
+    if (!changed || this.disposed) return;
+    for (const s of this.states.values()) this.disposeState(s.st);
+    this.states.clear();
+    for (const s of this.stash.values()) this.disposeState(s.st);
+    this.stash.clear();
+    this.requestRedraw();
+  }
+
+  get lost(): boolean {
+    return !!this.gl?.lost;
+  }
 
   private evictTextures() {
     for (const [id, e] of this.texes) {
@@ -550,6 +624,7 @@ class Compositor implements Preview {
     void (async () => {
       try {
         let bmp: ImageBitmap;
+        let tag: string | null = null;
         if (t !== undefined) {
           // a frame of a video (cards from clips): a one-off muted element
           const v = document.createElement('video');
@@ -570,10 +645,11 @@ class Compositor implements Preview {
         } else {
           const r = await fetch(url);
           if (!r.ok) throw new Error(String(r.status));
+          tag = r.headers.get('etag');
           bmp = await createImageBitmap(await r.blob());
         }
         const tex = this.gl!.upload(null, bmp, { mips: true });
-        this.images.set(key, { tex, w: bmp.width, h: bmp.height, bmp });
+        this.images.set(key, { tex, w: bmp.width, h: bmp.height, bmp, url, tag });
       } catch {
         this.images.set(key, 'error');
       }
@@ -744,7 +820,7 @@ class Compositor implements Preview {
   }
 
   requestRedraw() {
-    if (this.redrawRaf || this.disposed) return;
+    if (this.redrawRaf || this.disposed || this.suspended) return;
     this.redrawRaf = requestAnimationFrame(() => {
       this.redrawRaf = 0;
       if (!this.inputs.playing) this.drawFrame(this.lastT);
@@ -752,7 +828,7 @@ class Compositor implements Preview {
   }
 
   drawFrame(t: number) {
-    if (this.disposed) return;
+    if (this.disposed || this.suspended) return;
     this.lastT = t;
     const t0 = performance.now();
     this.frameCount++;

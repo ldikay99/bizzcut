@@ -28,6 +28,7 @@ import { FULLSCREEN_EVENT, usePlayerUi } from './playerUi';
 import { ScrubBar } from './ScrubBar';
 import { Transport } from './Transport';
 import { useMediaUrl } from './useMediaUrl';
+import { KeptVideo } from './KeptVideo';
 import { VolumeControl } from './VolumeControl';
 import { setVoiceMode, soundtrack, startSoundtrack } from '../../preview/audio/controller';
 import { SoundtrackBadge } from '../../preview/audio/SoundtrackBadge';
@@ -350,17 +351,14 @@ export function Player() {
       ? { clipPath: `inset(0 0 0 ${split * 100}%)` }
       : {};
 
+  // kept a little while when the player goes away: re-opening the project gets it back loaded (KeptVideo)
   const mainVideo = url ? (
-    <video
+    <KeptVideo
       key={url}
-      ref={attachMain}
+      onRef={attachMain}
       className="layer"
       src={url}
-      preload="auto"
-      playsInline
-      crossOrigin="anonymous"
-      onLoadedMetadata={(e) => {
-        const v = e.currentTarget;
+      onLoadedMetadata={(v) => {
         if (v.videoWidth && v.videoHeight) setAr(v.videoWidth / v.videoHeight);
         // the source (or a cut that is being rebuilt) does not have the edit's length
         if (!cutStale && Number.isFinite(v.duration) && v.duration > duration + 0.05) useEditor.setState({ duration: v.duration });
