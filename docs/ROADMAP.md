@@ -171,6 +171,10 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Filas de trabajos globales con 1 lugar -> por usuario / pool.
 
 ### 4.5 Editor - conocido y pendiente
+- **Versión activa compartida (bug, 2026-10-28):** abrir el editor con `?version=a` cambia la versión activa del
+  proyecto para todos; las ediciones por API/MCP van a la versión activa, así que pueden caer en otra versión
+  (pasó con IMG_9749: 3 guardados de la D cayeron en la A; se restauró desde el historial). Arreglo: que la API/MCP
+  editen una versión explícita (`version` en cada llamada) y que abrir una URL no cambie la versión de otros clientes.
 - Transcripción: el modo rápido omite algunas muletillas ("o sea", "eso"); 95-96 % de las palabras con tiempo dentro
   de 0,2 s. Decidir: rápido (actual) o cuidadoso (CPU, ~2x más lento).
 - Copia reproducible que empiece a reproducirse mientras se escribe (aún no).
