@@ -382,6 +382,23 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   soltado, espera de Styles con tope, copias por página), servidor (+5: `?v=` inmutable solo si coincide y el archivo
   está quieto, matte inmutable / 304 / versión nueva con tracking nuevo, ETag de JSON).
 
+### Ideas y recetas propias para cualquier IA (2026-10-29)
+- `knowledge/ideas/ideas.jsonl`: 703 ideas adaptadas y reescritas desde cero para la plataforma (producto 180,
+  explicativas 131, ganchos 100, fondos 42, procesos 40, transiciones 36, loops 34, datos 29, prueba social 26,
+  pantallas de clase 23, 3D 20, overlays 18, tipografía 15, cierres 9). Control anticopia: ninguna comparte una
+  secuencia de 6 palabras con su original (las 2 que la tenían se reescribieron), sin autores ni enlaces.
+- `knowledge/recipes/`: 55 recetas de diseño (intención en inglés y español, beats con tiempos, layout 9:16 y 16:9,
+  movimiento, paleta, tipografía, eventos de sonido, 3 variaciones, errores comunes).
+- MCP / REST `search_ideas` (lo que pide el usuario, en cualquier idioma, con filtros de categoría, formato y
+  duración) y `get_recipe`: como máximo 5 ideas y 3 recetas por pedido, 60 llamadas por hora por token; nunca la
+  biblioteca entera. Ranking TF-IDF por campos (intenciones > título > etiquetas > descripción) con un diccionario
+  español-inglés del vocabulario de video. Cada búsqueda va a la bóveda con lo que se pidió y lo que se encontró; una
+  búsqueda sin resultados queda marcada como hueco del catálogo.
+- Medido a mano: las recetas salen bien en todas las búsquedas de prueba (gancho con número -> `stat-punch`,
+  antes / después -> `before-after`, llamadas -> `calls-answered`, cuenta regresiva -> `countdown`); las ideas son
+  más irregulares en pedidos muy específicos ("demo para una clínica"): ahí falta contenido, y los huecos de la
+  bóveda dirán cuál crear. Pruebas: servidor 298 (+7).
+
 ### Escenas: tomas de apoyo animadas con código (rama `scene-engine`, 2026-10-29)
 - Una IA conectada por MCP puede hacer tomas de apoyo / motion graphics (HTML + GSAP) para un tramo del video y traerlas
   al proyecto. El servidor NO corre navegador: prepara y arma; el render es en la máquina del cliente

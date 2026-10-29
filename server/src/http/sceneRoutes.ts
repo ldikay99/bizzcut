@@ -26,6 +26,24 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
   );
   def(
+    {
+      method: 'GET',
+      url: '/api/knowledge/ideas',
+      summary: 'The best few ideas and recipes for what the user wants (search_ideas): q, category, format, max_duration, limit (1-5)',
+      tags: ['scenes'],
+      operationId: 'searchIdeas',
+      query: obj({ q: { type: 'string' }, category: { type: 'string' }, format: { type: 'string' }, max_duration: { type: 'string' }, limit: { type: 'string' } }),
+    },
+    (req) => {
+      const q = req.query as Record<string, string>;
+      return studio.knowledge.search(OWNER_ACTOR, { query: q.q ?? '', category: q.category || undefined, format: q.format || undefined, max_duration: q.max_duration ? Number(q.max_duration) : undefined, limit: q.limit ? Number(q.limit) : undefined });
+    },
+  );
+  def(
+    { method: 'GET', url: '/api/knowledge/recipes/:name', summary: 'One recipe in full (get_recipe)', tags: ['scenes'], operationId: 'getRecipe', params: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
+    (req) => studio.knowledge.recipe(OWNER_ACTOR, P(req).name!),
+  );
+  def(
     { method: 'GET', url: '/api/scenes/templates', summary: 'Scene templates: purpose, when to use, duration, beats, parameter schema (no source)', tags: ['scenes'], operationId: 'listSceneTemplates' },
     () => studio.scenes.listTemplates(OWNER_ACTOR),
   );

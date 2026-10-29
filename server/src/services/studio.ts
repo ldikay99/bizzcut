@@ -26,6 +26,7 @@ import { listAssets, Uploads } from './uploads.js';
 import { AssetMediaService } from './media.js';
 import { assertSafeOutput } from './scope.js';
 import { SceneService } from './scenes.js';
+import { KnowledgeService } from './knowledge.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -123,6 +124,8 @@ export class Studio {
   readonly media: AssetMediaService;
   /** code-animated scenes: briefs, templates (descriptions), builds, limits, the idea vault (services/scenes.ts) */
   readonly scenes: SceneService;
+  /** the idea and recipe libraries, searched a few results at a time (services/knowledge.ts) */
+  readonly knowledge: KnowledgeService;
   /** called before a project folder moves to the trash (the watcher lets go of it) */
   private removalHooks = new Set<(dir: string) => void | Promise<void>>();
 
@@ -147,6 +150,7 @@ export class Studio {
     this.uploads = new Uploads(this);
     this.media = new AssetMediaService(this);
     this.scenes = new SceneService(this);
+    this.knowledge = new KnowledgeService(this);
     this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
     this.soundtracks = new Soundtracks({ cfg, bus: this.bus });
     // a rebuilt cut (or new media) changes the sound under the last plan the player asked for
