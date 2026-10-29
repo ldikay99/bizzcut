@@ -1,0 +1,13 @@
+{
+  "name": "@reel-studio/scene-render",
+  "version": "0.1.0",
+  "description": "Renders a Reel Studio scene HTML to video with the local Chrome (client-side tool, not used by the server)",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "bin": { "scene-render": "./render.mjs" },
+  "engines": { "node": ">=20.11" },
+  "dependencies": {
+    "puppeteer-core": "25.16.0"
+  }
+}
