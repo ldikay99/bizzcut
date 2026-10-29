@@ -119,7 +119,7 @@ describe('knowledge (ideas and recipes)', () => {
     const p1 = await studio.knowledge.listIdeas(OWNER_ACTOR, { category: 'hook', page: 1, page_size: 20 });
     expect(p1.categories.hook).toBeGreaterThan(20);
     expect(p1.ideas).toHaveLength(20);
-    expect(p1.pages).toBe(Math.ceil(p1.categories.hook / 20));
+    expect(p1.pages).toBe(Math.ceil(p1.categories.hook! / 20));
     for (const i of p1.ideas) {
       expect(i.category).toBe('hook');
       expect(i.summary.length).toBeLessThanOrEqual(160);

@@ -21,6 +21,7 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
 | `analysis.json`, `words.json`, `sheets/` | engine (`analyze`) | transcript (source time), shots, silences, contact sheets |
 | `words_out.json` | engine / AI | corrected words in **edit time** `[{w,s,e}]` - captions read this |
 | `history/NNNNNN.json` | server | every saved revision of plan.json (server-side safety net; undo/redo itself is client-side) |
+| `presets.json` | server | user presets of this project (looks saved with `save_preset`; see "Style presets") |
 | `renders/preview_<version>.mp4`, `renders/still_<version>_<t>.png` | engine | draft preview video, still frames (one per version; `renders/preview.mp4` = older previews) |
 | `cut.studio/` | engine | caches for the cut (tracking chunks, render chunk cache, refs) - never edit |
 | final deliverable | engine | `<source folder>/<name>_editado_FINAL.mp4` (one file, overwritten) |
@@ -61,6 +62,8 @@ Generic clip keys, applied by the engine to ANY effect and mirrored by the edito
 - `keyframes`: `{"<param or opacity>": [[t, value, ease], ...]}` - t in seconds RELATIVE to the clip start, ease =
   `linear|in|out|inout|hold` (how the curve leaves that key). Numeric params are interpolated every frame; text
   params switch at keys (hold). Example: `{"opacity": [[0,0,"out"],[0.4,1,"linear"]], "zoom": [[0,1,"inout"],[2,1.3,"hold"]]}`.
+  Editing clients check every key value against the range of the param it animates (opacity 0-1) and refuse keys of
+  params the effect does not have; the keyframe tools (docs/AI.md "Keyframes") also keep t inside the clip.
 ### Stage transforms (moving things on the player)
 What a drag on the editor's player writes; the engine renders exactly the same (live preview: web/src/model/stageXf.ts).
 - `plan.framing = {"zoom": 1.2, "x": 0.05, "y": -0.02}` (optional, whole video): the base video is scaled by `zoom`
@@ -322,6 +325,11 @@ editor's Transcribe / adding captions) starts a `transcribe` job; the words fill
 changed:"words", origin:"transcribe", no history entries) and then the cut lines follow the pauses between words, with
 the same first-cut rule. Nothing is ever removed. `purpose: asset` stores into `<stem>.studio/assets/` (B-roll, images, music, LUTs)
 and returns a path usable in params (`images`, `source`, `file`). `DELETE /api/uploads/:id` aborts.
+Signed links (server/src/services/signed.ts): `<path>?use=upload|get&exp=<unix s>&sig=<base64url HMAC-SHA256 of
+"use\npath\nexp">` opens that one path without the bearer token until `exp` - `use=upload`: HEAD / GET / PATCH /
+DELETE of `/api/uploads/u_<24 hex>` (MCP `start_upload`, 24 h); `use=get`: GET / HEAD of `/media/<id>/@final/<v>` or
+`/media/<id>/@exports/<file>` (`GET /api/projects/:id/downloads`, MCP `list_downloads`, 1 h by default, 7 days max).
+The key is `<REEL_STATE_DIR>/signing.key` (32 random bytes, hex, mode 0600), made on first use.
 The editor offers drag & drop anywhere + an "Open file" button; typing a server path stays only as an
 advanced option for local use.
 Formats (`GET /api/formats`; one list in server/src/services/formats.ts, mirrored by web/src/lib/formats.ts): every
@@ -438,7 +446,11 @@ Named looks of an effect, shown in the editor's Styles panel as live thumbnails 
 ```
 Applying a preset sets exactly its `params` on the clip (`null` removes the key: back to the effect default) and
 drops keyframe tracks of those keys; the clip keeps its id, lane, timing and content (text, words, media, times).
-Presets never set content params. Groups (sections): `Looks` (everything at once), `Animations`, `Styles`,
+Presets never set content params. User presets (MCP `save_preset`, `POST /api/projects/:id/presets`) live in
+`<stem>.studio/presets.json` `{"version": 1, "items": [{id: "my-<slug>", label, group: "Mine", fx, params, created,
+updated, scope: "project"}]}`: a clip's style params (and `opacity`; `include_position` adds the position ones), the ones
+at their default as `null` unless `exact: false`; they apply like catalog presets in every preset / swap op of that
+project (a per-user store replaces the file in Phase 4). Groups (sections): `Looks` (everything at once), `Animations`, `Styles`,
 `Colours`, `Fonts`, plus `Drawings`, `Shapes`, `Directions`, `Layout`, `Sizes`, `Labels` where they apply, so a
 client can mix them (an animation, then a palette). Swapping a clip to another effect of its lane (e.g. a
 transition for another; titles and overlays can also turn into each other) keeps id, timing, `enabled`, `_` keys,
@@ -548,6 +560,11 @@ Any AI or program must be able to do everything a person can do in the editor.
   `build_scene`, `get_scene_guide` (see "Scenes"); resource `guide://editing`, prompt `edit_video`. The
   catalog explains every effect (purpose, use_when, avoid_when, status, depth, position, duration, media, example;
   param unit, role, option_help) - studio/catalog_guide.py.
+  Coverage of every editor feature (docs/COVERAGE.md): big uploads (`start_upload`, `upload_chunk`, `upload_status`,
+  `cancel_upload`), keyframes (`list_keyframes`, `set_keyframe`, `set_keyframes`, `move_keyframe`, `remove_keyframes`),
+  user presets (`save_preset`, `list_user_presets`, `delete_preset`), sound (`set_audio_beds`, `set_voice_audio`,
+  `set_music`, `set_piece_audio`), `set_framing`, `edit_words`, `duplicate_clips`, `list_downloads` (signed links),
+  `list_export_presets`.
 - **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
   any provider with function calling or any HTTP client can drive it without MCP.
 - Optional auth: `REEL_TOKEN` env -> required `Authorization: Bearer` on REST/MCP-HTTP when set (local default: off,

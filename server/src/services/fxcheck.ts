@@ -7,6 +7,7 @@ import type { Catalog, Clip, EffectSpec, ParamSpec, Plan } from '../types.js';
 import { isInside } from '../util/fsx.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 import { defaultRow, isKind, kindOf, planRows, resolveTrack, rowForKind, rowOrder } from './rows.js';
+import { checkTrack, keyframeable } from './keyframes.js';
 
 export interface Problem {
   /** where: "params.amount", "start", "fx", ... */
@@ -326,10 +327,13 @@ function checkKeyframes(spec: EffectSpec, value: unknown, out: { errors: Problem
   }
   const keys = new Set([...spec.params.map((p) => p.key), 'opacity']);
   for (const [k, track] of Object.entries(value)) {
-    if (!keys.has(k)) out.errors.push({ path: `params.keyframes.${k}`, msg: `keyframes for unknown param "${k}"${mean(didYouMean(k, keys))}` });
+    if (!keys.has(k)) out.errors.push({ path: `params.keyframes.${k}`, msg: `keyframes for unknown param "${k}"${mean(didYouMean(k, keys))}`, hint: `animatable params of ${spec.name}: ${keyframeable(spec).map((p) => p.key).join(', ')}` });
     if (!Array.isArray(track) || !track.every((kf) => Array.isArray(kf) && kf.length >= 2 && num(kf[0]) !== undefined && (kf[2] === undefined || EASES.includes(String(kf[2]))))) {
       out.errors.push({ path: `params.keyframes.${k}`, msg: `keyframes.${k} must be [[t, value, ease], ...] with t in seconds from the clip start and ease one of ${EASES.join(', ')}` });
+      continue;
     }
+    // values inside the range of the param they animate (keyframes.ts)
+    if (keys.has(k)) out.errors.push(...checkTrack(k === 'opacity' ? GENERIC_PARAMS.opacity : spec.params.find((x) => x.key === k), k, track, null).errors);
   }
 }
 
