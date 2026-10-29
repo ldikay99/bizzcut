@@ -11,7 +11,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from studio import effects_pro  # noqa: E402,F401  (registers every effect)
-from studio import media, media_clip as MC  # noqa: E402
+from studio import media, media_clip as MC, pushframe as PF  # noqa: E402
 from studio.common import fx  # noqa: E402
 
 F = fx()
@@ -116,9 +116,13 @@ class Drawing(unittest.TestCase):
         F.EFFECTS['media'][0](c, clip(src=self.red, layout='top'))
         self.assertTrue(np.allclose(c.img[: H // 2], [1, 0, 0], atol=1e-3))
         line = int(np.argmax(c.img[H // 2:, 10, 1])) + H // 2                     # the face moved into the bottom half
-        self.assertEqual(line, int(round(H * 0.3)) + MC.push_shift({'layout': 'top'}, W, H, W / 2, H * 0.3)[1])
+        self.assertAlmostEqual(line, c.fy, delta=1.5)                             # the picture moved with the face
         self.assertEqual(float(c.m[: H // 2].max()), 0.0); self.assertEqual(float(c.m[H // 2 + 10:].min()), 1.0)
-        self.assertAlmostEqual(c.fy, H * 0.75, delta=0.5)                         # whole-pixel moves
+        eyes = c.fy - PF.EYES * c.fw                                              # framed: eye line at EYE_AT of the half
+        self.assertAlmostEqual(eyes, H / 2 + PF.EYE_AT * H / 2, delta=1.0)
+        self.assertLess(c.fy + PF.CHIN * c.fw, H)                                # the chin inside
+        self.assertEqual(MC.push_area({'layout': 'top', 'push': '0'}, W, H), None)
+        self.assertEqual(MC.push_area({'layout': 'left'}, W, H), (W / 2, 0, W, H))
 
     def test_missing_file_draws_nothing(self):
         c = ctx(); F.EFFECTS['media'][0](c, clip(src='C:/nope/none.mp4', layout='full'))

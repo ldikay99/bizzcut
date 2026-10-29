@@ -6,6 +6,8 @@
 // its stretch of the shot (median centre, the 10 % highest head top, the 90 % lowest chin), so nothing jitters.
 // Used by the live preview ports, the stage (drag the footage / its corners / the divider) and the inspector.
 
+import { pushArea as mediaPushArea } from './mediaClip';
+
 export const TOP = 1.0;
 export const EYES = 0.12;
 export const CHIN = 0.72;
@@ -165,7 +167,7 @@ export const PROBLEM_TEXT: Record<FramingProblem['issue'], string> = {
 const num = pnum;
 
 /** effects whose footage is framed into an area (the push / split layouts) */
-export const PUSH_FX = new Set(['refs', 'split-headline', 'broll-split', 'split-screen']);
+export const PUSH_FX = new Set(['refs', 'split-headline', 'broll-split', 'split-screen', 'media']);
 
 /**
  * The area the footage goes into for a clip's params (px), or null when this clip does not push (refs in space mode).
@@ -179,6 +181,7 @@ export function pushArea(fx: string, o: Record<string, unknown>, W: number, H: n
     if (mode === 'space' || !push) return null;
     return [0, H * num(o.height, 0.4), W, H];
   }
+  if (fx === 'media') return mediaPushArea(o, W, H);
   if (fx === 'split-headline') return [0, H * num(o.height, 0.36), W, H];
   if (fx === 'broll-split') return [0, H * clamp(num(o.height, 0.5), 0.2, 0.8), W, H];
   if (fx === 'split-screen') {
