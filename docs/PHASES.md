@@ -31,6 +31,8 @@ Code-animated clips (support takes, motion graphics, class screens) built from o
   tests prove no template or runtime source is reachable.
 
 ## Phase 2 - Full platform control through MCP (coverage)
+Status (branch `mcp-coverage`): [COVERAGE.md](COVERAGE.md) - 90 UI features, 86 ok, 4 partial (reachable in two
+calls), 0 missing; recipes in server/test/recipes.test.ts pass.
 Everything the editor UI can do, an AI can do, parameter by parameter.
 - Inventory of every UI feature and every parameter (effects, presets, rows, keyframes on any numeric param, eases, opacity
   and fades, stage transforms, framing, media clips and their two ranges, cuts and gaps, audio beds, music, sfx, captions

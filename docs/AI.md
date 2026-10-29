@@ -32,7 +32,7 @@ redo, revert and versions work the same for edits made here.
   their own: `text` / `counter` `pos=custom` + `x`/`y`; `sticker` `anchor=custom` + `x`/`y`; `callout`
   `target=point` + `x`/`y`; `tap` `x`/`y`; `captions` `y`; `lower-third` `y` + `side`; `highlight-box`
   `x`/`y`/`w`/`h`. Face-anchored graphics (kinetic, messages, comment-box, refs, todo, ...) take the layer transform
-  `layer_x`, `layer_y` (fractions, + = right / down) and `layer_scale`. `plan.framing {zoom, x, y}` (set_settings)
+  `layer_x`, `layer_y` (fractions, + = right / down) and `layer_scale`. `plan.framing {zoom, x, y}` (`set_framing`)
   reframes the whole base video. Every effect's `position` in the catalog says which model it uses.
 
 ## The self-describing catalog
@@ -154,9 +154,77 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
 | `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
 | `history`, `revert`, `undo`, `redo` | revisions |
+| **`start_upload`**, **`upload_chunk`**, `upload_status`, `cancel_upload` | files of any size into the project's assets (or a new project): a signed url the client PATCHes chunks to, or base64 chunks of 16 MB through the tool - see "Big files and downloads" |
+| **`list_keyframes`**, **`set_keyframe`**, **`set_keyframes`**, `move_keyframe`, `remove_keyframes` | keyframes on any numeric param of a clip and on opacity, with eases, range-checked, one undo step per call - see "Keyframes" |
+| **`save_preset`**, `list_user_presets`, `delete_preset` | save a clip's look as a named preset (`my-<name>`) and reuse it with `apply_preset`; stored per project for now |
+| `set_audio_beds` | mute / gain of the Voice, Music and SFX beds |
+| `set_voice_audio` | voice processing and mix settings (plan.audio), key by key, checked |
+| `set_music` | the music and its arrangement (plan.music), key by key, checked; `remove: true` |
+| `set_piece_audio` | gain / mute / offset of the voice of footage pieces (one edl revision + re-cut) |
+| `set_framing` | reframe the whole video (plan.framing zoom / x / y), checked, warns when black would show |
+| `edit_words` | correct single caption words by index (text and timing), without sending the whole list |
+| `duplicate_clips` | copy clips (params, keyframes, name) right after them, at a time or by an offset |
+| **`list_downloads`** | finals and exports of a project with signed download links; `job_id` gives the file of a finished render / export |
+| `list_export_presets` | the export presets |
+
+Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
+
+## Keyframes
+
+`clip.keyframes = {"<param>|opacity": [[t, value, ease], ...]}` (docs/CONTRACT.md "Clip animation"): t in seconds from
+the clip start, ease = how the curve LEAVES that key (`linear`, `in` = starts slow, `out` = ends slow, `inout`, `hold`
+= keeps the value and jumps at the next key). Before the first key a param has the first key's value, after the last
+the last one; with keys the keys win over the plain value. The tools mirror the editor's diamonds and lanes
+(web/src/model/keyframes.ts):
+
+| tool | params | what it does |
+| --- | --- | --- |
+| `list_keyframes` | `clipId` | the tracks (each key with `t`, `at` = edit time, `value`, `ease`) and `animatable`: every numeric param of the effect and opacity, with min / max / default / unit / current value |
+| `set_keyframe` | `clipId`, `param`, `t`, `value?`, `ease?`, `time?` | add a key, or change the key at t (value and / or ease; without value only the ease) |
+| `set_keyframes` | `clipId`, `tracks: {param: [{t, value, ease?} or [t, value, ease]]}` | replace whole tracks (`[]` removes one); other params keep their keys |
+| `move_keyframe` | `clipId`, `param`, `from`, `to` | move a key (a key already at `to` is replaced) |
+| `remove_keyframes` | `clipId`, `param?`, `t?` | the key at t, the whole track, every key at t, or every keyframe of the clip |
+
+`time: "timeline"` takes edit-time seconds and converts them. Every call is ONE revision (one undo step) of the
+version named by `version`; `dry_run` checks only. Errors save nothing and say how to fix: a value out of range
+(`zoom = 9 is out of range: allowed 1 to 2, default 1.45`), a time outside the clip (`use 0 to 3.2 s from the clip
+start`), a param that cannot be keyed (with "did you mean" and the animatable list), a key that is not there (with the
+times of the keys that are). `edit_clips` / `update_clip` also take `params.keyframes` and check the values the same way.
+REST: `GET /api/projects/:id/clips/:clipId/keyframes`, `POST` the same path with `{ops: [{op: "set" | "remove" | "move" |
+"track", ...}], time?, dry_run?, base_rev?}`.
+
+```json
+{"tool": "set_keyframes", "arguments": {"id": "P", "clipId": "c_lean", "tracks": {"zoom": [{"t": 0, "value": 1, "ease": "inout"}, {"t": 2.5, "value": 1.3}]}}}
+{"tool": "set_keyframe", "arguments": {"id": "P", "clipId": "c_title", "param": "opacity", "t": 0, "value": 0, "ease": "out"}}
+{"tool": "set_keyframe", "arguments": {"id": "P", "clipId": "c_title", "param": "opacity", "t": 0.4, "value": 1}}
+```
+
+## Big files and downloads
+
+- **Small files**: `add_asset` / `import_asset` with `data` (base64, up to 40 MB), `url` (public http(s), up to 500 MB,
+  60 s) or `path` (a file of the server's media folders).
+- **Any size**: `start_upload {id, name, size, type?, sha256?, purpose?}` reserves a resumable upload (the editor's
+  `/api/uploads`, same checks: extension, size limit, a free name in the project's assets) and returns `upload_id`,
+  `dest` (the path the file will have) and a **signed url** valid for 24 h. The client's own HTTP code sends the bytes in
+  order: `PATCH <url>` with `Content-Range: bytes <first>-<last>/<size>` and the raw bytes (8 MB chunks suggested, 64 MB
+  max); `HEAD <url>` answers `Upload-Offset` to resume; `DELETE <url>` aborts. The url needs no other auth, so it also
+  works with a token that only opens /mcp. Clients that can only call tools send the same chunks as base64 with
+  `upload_chunk {upload_id, offset, data}` (16 MB each; a wrong offset is refused with the one expected). The last
+  chunk returns the asset path (for `place_media` and media params), or with `purpose: "project"` the new project id
+  (sessions bound to projects cannot create projects). `upload_status` / `cancel_upload` reach only uploads of the
+  session's projects. Measured locally: 20 MB in 0.13 s over the signed url (3 PATCH of 8 MB).
+- **Downloads**: after `render` / `export` (wait for the job), `list_downloads {id, job_id?, ttl_minutes?}` lists the
+  final of every version and every export with name, version, size and a signed `url` (default 1 h, max 7 days) that
+  any HTTP client can GET without other auth (it saves under the file name). With `job_id` the file of that job comes
+  first in `file`.
+- **Signed links** (server/src/services/signed.ts): HMAC-SHA256 over the use (`upload` = HEAD / GET / PATCH / DELETE of
+  one upload, `get` = GET / HEAD of one file), the exact path and the expiry, with a random key kept in the server state
+  dir (mode 0600). A link opens only its own upload or file (`/api/uploads/u_...`, `/media/<id>/@final/<v>`,
+  `/media/<id>/@exports/<file>`), only for its methods, until it expires; tampering, another path or another method
+  answers 401.
 
 ## Trimming the cut (MCP tools and REST)
 
@@ -293,6 +361,11 @@ outside the project or arbitrary server files. The rules live in `server/src/ser
   state; `url` only public http(s): every address the name resolves to is checked (loopback, private, CGNAT,
   link-local and cloud metadata, multicast, reserved, IPv4 inside IPv6), the connection is pinned to the checked
   address, each redirect is checked again (at most 5), up to 500 MB, a media content type, 60 s.
+- **Big uploads and download links.** `start_upload` only for a project in scope (asset) or, for a session that may
+  create projects, a new project; `upload_chunk` / `upload_status` / `cancel_upload` only reach uploads of the
+  session's projects (other ids answer "not found"). The signed links it and `list_downloads` hand out open exactly
+  one upload or one final / export of that project, for their methods, until they expire (services/signed.ts).
+- **User presets** live in the project (`presets.json`) and are listed only to sessions that reach it.
 - **Outputs.** Cuts, previews, stills and frames are written inside the project; finals next to it and exports in
   its `exports/` folder - never over a file that is a project's original video (also through a link).
 - The editor UI, the REST API and the `reel` CLI act as the owner (`OWNER_ACTOR`): same service code, no media rule,
@@ -315,6 +388,19 @@ POST /api/projects/:id/media {asset, start?, end?, in?, out?, layout?, row?, syn
 POST /api/projects/:id/media/range {clipId, start?, end?, in?, out?}   set_media_range
 POST /api/projects/:id/media/sync {clipId | asset, apply?}        sync_media
 POST /api/projects/:id/media/switch {start, end, to}               switch_source
+GET  /api/projects/:id/clips/:clipId/keyframes                     list_keyframes
+POST /api/projects/:id/clips/:clipId/keyframes {ops, time?, dry_run?}   set_keyframe / set_keyframes / move / remove
+GET  /api/projects/:id/presets?fx=                                 list_user_presets
+POST /api/projects/:id/presets {clipId, name, keys?, include_position?, exact?, replace?}   save_preset
+DELETE /api/projects/:id/presets/:presetId                         delete_preset
+POST /api/projects/:id/audio/beds {voice?, music?, sfx?}           set_audio_beds
+PATCH /api/projects/:id/audio/voice {...}                          set_voice_audio
+PATCH /api/projects/:id/music {..., remove?}                       set_music
+POST /api/projects/:id/pieces/audio {piece | pieces, gain_db?, mute_audio?, audio_offset?}   set_piece_audio
+POST /api/projects/:id/framing {zoom?, x?, y?, reset?}             set_framing
+PATCH /api/projects/:id/words {changes: [{index, w?, s?, e?, remove?}]}   edit_words
+POST /api/projects/:id/clips/duplicate {clipIds, at? | offset?, track?}   duplicate_clips
+GET  /api/projects/:id/downloads?job=&ttl=                         list_downloads (signed links)
 ```
 
 ## reel CLI
@@ -326,6 +412,9 @@ reel timeline <id>      reel find <id> <phrase ...>      reel frame <id> <t ...>
 reel add <id> <fx> <start> [end] [k=v ...] [--force] [--snap]      reel set <id> <clipId> k=v ...
 reel edit <id> ops.json [--dry-run] [--force] [--snap]             reel check <id>
 reel asset <id> <file | url> [--name N]
+reel upload <id> <file> [--name N]      reel upload new <file>      (any size, 8 MB resumable chunks)
+reel downloads <id>                     reel download <id> [file | final] [--out DIR] [--version V]
+reel tools                              reel tool <name> ['{json}' | k=v ...]   (any MCP tool, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2)
 ```
 
 ## Examples of common requests
@@ -375,3 +464,9 @@ The server tests run a session purely through MCP against a scratch project and 
 timeline, put a transition on every cut chosen by context, add captions where nothing else is on screen, show a
 list of comments, use frames of the video as hook cards, restyle and swap, fix a refused edit from the error it
 returned, undo a whole batch in one step, and finish with `check_edit` clean.
+
+Recipes (server/test/recipes.test.ts) run real reel requests end to end through MCP only, without the engine (a
+stand-in writes the renders): a hook with a title, a crash zoom on the first cut and a keyframed slow zoom; captions
+restyled, moved, a word corrected and the look saved as a preset and reused; B-roll uploaded in chunks, placed as a PiP
+with fades and keyframed opacity; export, render and the download links (also with a token that only opens /mcp);
+the beds, voice, music arrangement, framing and the voice of a piece.

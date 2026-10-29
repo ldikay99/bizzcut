@@ -1,0 +1,175 @@
+# Reel Studio - UI vs MCP / REST / CLI coverage
+
+Phase 2 of [PHASES.md](PHASES.md): everything the editor UI can do, any connected AI can do through MCP (the product
+for AIs), REST and the `reel` CLI, parameter by parameter. This is the inventory of every user-facing feature of the
+editor (web/src/components, web/src/state/actions.ts, web/src/model) and where each one is reachable. How the tools
+work: [AI.md](AI.md). Formats: [CONTRACT.md](CONTRACT.md).
+
+Status: **ok** = MCP and REST change every parameter the UI changes, one validated revision per call; **partial** =
+reachable but only through a whole-document call, a multi-step workaround or with parameters missing; **missing** = no
+MCP door. "before" is `main` before this work (71 MCP tools), "now" is this branch (92 MCP tools).
+
+CLI: a dedicated command where there is one; every MCP tool is also reachable from the CLI with
+`reel tool <name> [json | k=v ...]` (an MCP session with the running server), written `tool` below.
+
+How the editor saves: every edit is a local commit and the debounced save sends `PUT /api/projects/:id/plan`,
+`PUT .../edl` or `PUT .../words` (with `X-Reel-Version`, `If-Match`, `X-Reel-Summary`). So every UI edit is reachable
+over REST through those whole-document routes; the matrix lists the specific routes / tools that change one thing.
+
+## Matrix
+
+| # | feature | UI location | MCP | REST | CLI | before | now | notes |
+|---|---|---|---|---|---|---|---|---|
+| **Projects and files** |
+| 1 | list projects | home | `list_projects` | `GET /api/projects` | `ls` | ok | ok | |
+| 2 | open / create from a server video | project picker | `open_project` | `POST /api/projects` | `open` | ok | ok | media roots and uploads only for a model |
+| 3 | upload a project video (any size, resumable) | home upload tile | `start_upload {purpose: "project"}` + signed url, or `upload_chunk` | `POST` / `PATCH` / `HEAD` / `DELETE /api/uploads` | `upload new <file>` | partial | ok | before: REST only; a session bound to projects cannot create one |
+| 4 | upload an asset of any size (resumable) | media panel drop | `start_upload` -> signed url PATCH, `upload_chunk` (16 MB), `upload_status`, `cancel_upload` | `/api/uploads` (purpose asset) | `upload <id> <file>` | partial | ok | before: MCP only `add_asset` base64 <= 40 MB; the signed url works with a token that only opens /mcp |
+| 5 | import an asset (base64, public url, server file) | media bin | `add_asset`, `import_asset` | `POST .../assets`, `.../assets/import` | `asset` | ok | ok | url: public http(s) only, 500 MB, 60 s |
+| 6 | list assets with media state | media panel | `list_assets` | `GET .../assets` | `tool list_assets` | ok | ok | |
+| 7 | delete a project (trash) | home | `delete_project` | `DELETE /api/projects/:id` | `delete` | ok | ok | deleting the source / finals stays owner-only (by design) |
+| 8 | trash: list, restore | home | `list_trash`, `restore_project` | `GET /api/trash`, `POST .../restore` | `trash`, `restore` | ok | ok | purge for good: owner-only (by design, not counted) |
+| 9 | retry a failed analysis | home | `retry_project` | `POST .../retry` | `retry` | ok | ok | |
+| 10 | transcribe | transcript panel, adding captions | `transcribe` | `POST .../transcribe` | `tool transcribe` | ok | ok | |
+| **Effect clips** |
+| 11 | add an effect (library, add menu, drop) | left panel, Ctrl+I | `add_clip`, `edit_clips` add | `POST .../clips`, `POST .../edits` | `add`, `edit` | ok | ok | transitions centred on `at`, `snap` |
+| 12 | change any param (inspector field) | inspector | `update_clip`, `edit_clips` update | `PATCH .../clips/:clipId`, `.../edits` | `set` | ok | ok | ranges, enums, colours, media checked |
+| 13 | custom params, per-clip `sfx` / `sfx_gain` | inspector "Other params" | `update_clip params` | same | `set` | ok | ok | |
+| 14 | clip name, enabled, row | inspector, E key | `update_clip` `_label` / `enabled` / `track` | same | `set` | ok | ok | `track: "new"` = a new row on top |
+| 15 | move / trim times, nudge | timeline drag, Alt+arrows | `move_clip`, `update_clip` start / end | `.../clips/:clipId/move` | `mv`, `set` | ok | ok | time params move along |
+| 16 | delete a clip | Del | `remove_clip` | `DELETE .../clips/:clipId` | `rm` | ok | ok | |
+| 17 | split a clip at the playhead | S, Ctrl+K, razor | `split_at {rows}` | `POST .../trim/split_at` | `tool split_at` | ok | ok | keys rebased like the editor |
+| 18 | duplicate / copy + paste clips | Ctrl+D, Alt+drag, Ctrl+C/V | `duplicate_clips` | `POST .../clips/duplicate` | `tool duplicate_clips` | partial | ok | before: re-add by hand, and keyframes could not be sent over MCP |
+| 19 | edit a param on several clips at once | multi-inspector | `edit_clips` (one op per clip) | `.../edits` | `edit` | ok | ok | one undo step |
+| 20 | ripple delete clips (Shift+Del) | timeline | `remove_clip` + `close_gaps` | same | `tool` | partial | partial | two calls, two undo steps |
+| 21 | ripple / roll trim of effect clips (B, N) | timeline tools | `update_clip` times per clip | `.../edits` | `edit` | partial | partial | the neighbours are not moved for you |
+| 22 | swap the effect | Styles "Swap ..." cards | `swap_effect`, `edit_clips` swap | `.../edits` | `edit` | ok | ok | editor swap rules |
+| 23 | apply a catalog preset | Styles panel, multi "Style" | `apply_preset`, `list_presets` | `.../edits` preset op, `GET /api/catalog` | `edit` | ok | ok | |
+| 24 | save a clip's look as a preset | none yet (new) | `save_preset` | `POST .../presets` | `tool save_preset` | missing | ok | stored per project; per-user store and UI in Phase 4 |
+| 25 | list / delete own presets, apply them | none yet | `list_user_presets`, `delete_preset`, `apply_preset "my-..."` | `GET` / `DELETE .../presets` | `tool` | missing | ok | apply works in every preset / swap op |
+| 26 | insert a template | templates panel | `apply_template`, `list_templates` | `POST .../template` | `tool apply_template` | ok | ok | |
+| 27 | read a clip with every param | inspector | `get_clip` | `GET .../plan` | `plan --get` | ok | ok | value, default, unit, range |
+| **Animation** |
+| 28 | opacity | inspector Animation | `update_clip {opacity}` | `.../clips/:clipId` | `set` | ok | ok | |
+| 29 | fade in / fade out (also the handles on clips) | inspector, timeline | `update_clip {fade_in, fade_out}` | same | `set` | ok | ok | |
+| 30 | add / change a keyframe (diamond, lane) | inspector field diamond, keyframe lanes | `set_keyframe` | `POST .../clips/:clipId/keyframes` | `tool set_keyframe` | missing | ok | before: the MCP params schema refused the keyframes object; REST `/edits` took it whole and did not check values |
+| 31 | ease of a key (linear, in, out, inout, hold) | key context menu | `set_keyframe {ease}` | same | `tool` | missing | ok | |
+| 32 | move a key | drag a diamond | `move_keyframe` | same (`op: move`) | `tool` | missing | ok | |
+| 33 | delete a key / a track / all | key menu, Del | `remove_keyframes` | same (`op: remove`) | `tool` | missing | ok | |
+| 34 | keys on any numeric param (zoom, size, layer_x/y/scale, frame_*, w, h, amount...) | keyframe lanes | `list_keyframes` (what can be keyed, ranges), `set_keyframes` (whole tracks) | `GET` / `POST .../keyframes` | `tool` | missing | ok | values checked against the catalog range, also in `edit_clips` |
+| 35 | copy / paste keys of a row | key menu, Ctrl+C/V | `list_keyframes` + `set_keyframes` | same | `tool` | missing | ok | |
+| **Moving things on the player (stage)** |
+| 36 | move / scale positioned effects (text, sticker, callout, tap, captions, lower-third, highlight-box...) | player drag, arrows | `update_clip` x / y / size / pos / anchor / target / side / w / h / angle | `.../clips/:clipId` | `set` | ok | ok | describe_effect `position` names the params |
+| 37 | layer transform of face-anchored graphics | player drag | `update_clip` layer_x / layer_y / layer_scale | same | `set` | ok | ok | |
+| 38 | media clip box and crop handles | player drag | `update_clip` x / y / w / h / crop_* | same | `set` | ok | ok | |
+| 39 | push / split framing (pan, corners, divider) | player drag | `update_clip` frame_x / frame_y / frame_zoom / height / ratio | same | `set` | ok | ok | `check_edit` flags a cut-off face |
+| 40 | reframe the whole video (plan.framing) | video piece inspector, background drag | `set_framing` | `POST .../framing` | `tool set_framing` | partial | ok | before: `set_settings` dropped `framing` (not in its schema); REST `PUT .../settings` took it unchecked |
+| 41 | reset automatic framing of a layout | inspector "Reset to automatic" | `update_clip {frame_x: null, ...}` | same | `set k=` | ok | ok | |
+| **Rows** |
+| 42 | add a row | "+ Row" | `add_row`, `edit_clips` add_row | `.../edits` | `edit` | ok | ok | |
+| 43 | rename / reorder a row | row menu, F2, Alt+arrows | `update_row {name, to}` | `.../edits` | `edit` | ok | ok | |
+| 44 | hide / lock / mute / solo a row | row header | `update_row` | `.../edits` | `edit` | ok | ok | |
+| 45 | delete a row with its clips | row menu | `remove_row {delete_clips}` | `.../edits` | `edit` | ok | ok | |
+| 46 | gain of an audio row | row header | `update_row {gain_db}` | `.../edits` | `edit` | ok | ok | |
+| 47 | mute / gain of the beds (Voice, Music, SFX) | bed lane headers | `set_audio_beds` | `POST .../audio/beds` | `tool set_audio_beds` | missing | ok | before: `update_row` refused "voice" / "music" / "sfx" |
+| **Footage pieces (V1 / A1)** |
+| 48 | split a piece | S on V1 | `split_at` | `.../trim/split_at` | `tool` | ok | ok | |
+| 49 | trim a piece edge (lift or ripple) | V / B tools, Q / W | `trim_piece` | `.../trim/trim_piece` | `tool` | ok | ok | |
+| 50 | lift / ripple delete pieces | Del, Shift+Del | `lift_pieces`, `ripple_delete_pieces`, `delete_range` | `.../trim/*` | `tool` | ok | ok | |
+| 51 | reorder / slide a piece into a gap | drag | `move_piece`, `set_piece` | `.../trim/*` | `tool` | ok | ok | |
+| 52 | place a piece by both ranges, slip (Y) | piece inspector, slip tool | `set_piece {in, out, start}` | `.../trim/set_piece` | `tool` | ok | ok | |
+| 53 | roll edit (N) | roll tool | two `trim_piece` | `.../trim/trim_piece` | `tool` | partial | partial | two calls, two undo steps |
+| 54 | close one gap / all gaps | gap menu, Del on a gap | `close_gaps {rows: ["footage"]}` | `.../trim/close_gaps` | `tool` | ok | ok | |
+| 55 | remove the suggested dead air | V1 header badge | `list_pieces` + `ripple_delete_pieces` | `GET .../pieces` + trim | `tool` | ok | ok | |
+| 56 | voice of a piece: gain, mute, offset | Voice piece inspector, unlinked drag | `set_piece_audio` | `POST .../pieces/audio` | `tool set_piece_audio` | partial | ok | before: only `set_edl` with every piece sent back |
+| 57 | replace the whole cut | (edl save) | `set_edl` | `PUT .../edl` | `edl --set` | ok | ok | |
+| **Media clips (several videos, photos, sounds)** |
+| 58 | place a file with a layout | media panel, drops | `place_media` | `POST .../media` | `tool place_media` | ok | ok | |
+| 59 | both ranges (timeline / file) | range fields | `set_media_range` | `POST .../media/range` | `tool` | ok | ok | |
+| 60 | sync by sound, nudge the offset | media panel | `sync_media`, `update_clip {offset}` | `POST .../media/sync` | `tool` | ok | ok | |
+| 61 | switch the main picture / main video in a corner | bin actions | `switch_source`, `place_media` (the source) | `POST .../media/switch` | `tool` | ok | ok | |
+| 62 | look and sound of a media clip | media inspector | `update_clip` radius / border / shadow / crop / fit / bg / volume / mute / match / speed | `.../clips/:clipId` | `set` | ok | ok | |
+| **Captions and words** |
+| 63 | add captions | add menu, transcript panel | `add_clip {fx: "captions"}` | `.../clips` | `add` | ok | ok | |
+| 64 | caption style | inspector, Styles | `update_clip`, `apply_preset`, `save_preset` | `.../edits`, `.../presets` | `set` | ok | ok | |
+| 65 | caption position and size | player drag | `update_clip {y, size}` | same | `set` | ok | ok | |
+| 66 | correct a word (text, timing) | transcript panel | `edit_words` | `PATCH .../words` | `tool edit_words` | partial | ok | before: `set_words` with the whole list |
+| 67 | words to a kinetic / text clip | transcript panel | `get_transcript` + `add_clip {text, times}` | same | `add` | ok | ok | |
+| **Sound and look of the whole video** |
+| 68 | colour grade | audio panel | `set_settings {grade}` | `PUT .../settings` | `settings grade=` | ok | ok | |
+| 69 | loudness, ceiling | audio panel | `set_settings` | same | `settings` | ok | ok | |
+| 70 | automatic sound design on / off | audio panel | `set_settings {sfx}` | same | `settings sfx=` | ok | ok | |
+| 71 | choose the music | audio panel | `list_music`, `set_music {file}` (or `set_settings music`) | `GET /api/music`, `PATCH .../music` | `settings music=` | ok | ok | |
+| 72 | music arrangement (under_voice, duck, carve, hits, drops, ending; engine keys duck_*, build(s), stops, riser) | audio panel | `set_music` (key by key, checked) | `PATCH .../music` | `tool set_music` | partial | ok | before: `set_settings music` replaced the whole object, nothing checked |
+| 73 | voice processing (preset, denoise, de-reverb, de-ess, de-plosive, mud, compress, pauses, hpf, de-click, voice LUFS / ceiling) | audio panel | `set_voice_audio` | `PATCH .../audio/voice` | `tool set_voice_audio` | partial | ok | before: `set_settings audio` replaced the whole object, unchecked |
+| 74 | voice looks (`voice_fx`), free sounds (`sounds`), rider, room tone, crossfade | none (engine only) | `set_voice_audio` | same | `tool` | partial | ok | more than the UI offers |
+| **Versions and history** |
+| 75 | list versions | version switcher | `list_versions` | `GET .../versions` | `versions` | ok | ok | |
+| 76 | duplicate a version | switcher | `create_version {from}` | `POST .../versions` | `versions new` | ok | ok | |
+| 77 | rename | switcher | `rename_version` | `PATCH .../versions/:v` | `versions rename` | ok | ok | |
+| 78 | set as default | switcher | `activate_version` | `POST .../activate` | `versions use` | ok | ok | |
+| 79 | delete | home | `delete_version` | `DELETE .../versions/:v` | `versions rm` | ok | ok | |
+| 80 | work on a version | switcher (per tab) | `version` arg on every tool | `?version=`, `X-Reel-Version` | `--version` | ok | ok | |
+| 81 | undo / redo | Ctrl+Z / Ctrl+Y | `undo`, `redo` | `POST .../undo`, `.../redo` | `undo`, `redo` | ok | ok | |
+| 82 | history list, restore a revision | history panel | `history`, `revert` | `GET .../history`, `POST .../revert` | `history`, `revert` | ok | ok | |
+| **Output** |
+| 83 | exact frame | player, export menu | `still` | `POST .../still` | `still` | ok | ok | |
+| 84 | draft preview | export menu | `preview` | `POST .../preview` | `preview` | ok | ok | |
+| 85 | final render of a version | export dialog | `render` | `POST .../render` | `render` | ok | ok | |
+| 86 | export with a preset / custom options | export dialog | `export {preset, options}` | `POST .../export` | `export` | ok | ok | |
+| 87 | list export presets | export dialog | `list_export_presets` | `GET /api/export/presets` | `presets` | partial | ok | before: MCP only listed the names inside the `export` description |
+| 88 | download finals and exports | export dialog, jobs popover, version cards | `list_downloads {job_id}` -> signed url | `GET .../downloads`, signed `/media/...` | `downloads`, `download` | missing | ok | before: relative urls that need the bearer token; a token that only opens /mcp could not download at all |
+| 89 | job status, cancel | jobs popover | `job_status`, `cancel_job` | `GET` / `DELETE /api/jobs/:id` | `job`, `cancel` | ok | ok | |
+| 90 | list recent jobs | jobs popover | none (`job_status` by id) | `GET /api/jobs` | none | partial | partial | the ids come back from the tool that started the job |
+
+Not counted (no user-facing edit, or kept off MCP on purpose):
+- UI-local state: selection, snapping and the snap targets, timeline zoom / follow, loop in / out, playback, the voice
+  link / unlink switch (relinking writes `audio_offset: 0`, item 56), the save badge.
+- Player internals the AI does not need: live soundtrack manifest, preview meta / matte / clips, waveform, filmstrips,
+  effect thumbnails (the AI looks with `still`, `grab_frame` and `preview`).
+- Owner-only by design (VISION 4, AI.md "MCP security model"): deleting the source video or the finals, purging the
+  trash, opening any server path, app settings.
+- Not in the UI either: project rename, transcription language, segment `j_cut` / `l_cut` (the contract describes them,
+  but `checkEdl` drops them on save today), markers.
+
+Tools only an AI needs (no UI counterpart): `get_timeline`, `find_phrase`, `grab_frame`, `check_edit`, `list_effects`
+search, `describe_effect`, `get_guide`, `list_pieces`, `cut_silences`, `cut_phrase`, `keep_only`.
+
+## Counts
+
+| | ok | partial | missing | total |
+|---|---|---|---|---|
+| before (main, 71 tools) | 66 | 14 | 10 | 90 |
+| now (this branch, 92 tools) | 86 | 4 | 0 | 90 |
+
+What is still partial, and why:
+- 20 ripple delete of effect clips and 21 ripple / roll trims of effect clips: possible with `remove_clip` /
+  `update_clip` + `close_gaps`, but in two calls (two undo steps) and the caller computes the neighbours. A
+  `ripple_delete_clips` / `roll_clips` op is the next step.
+- 53 roll edit of footage pieces: two `trim_piece` calls (two undo steps).
+- 90 list recent jobs: no MCP tool; every job id is returned by the tool that started it (`job_status`).
+
+Also open: user presets are not shown in the editor's Styles panel yet (Phase 4 adds the per-user store and the UI);
+`j_cut` / `l_cut` exist in the contract but are not editable anywhere.
+
+## New in this phase (21 MCP tools, 13 REST routes, 5 CLI commands)
+
+| area | MCP | REST | CLI |
+|---|---|---|---|
+| big uploads | `start_upload`, `upload_chunk`, `upload_status`, `cancel_upload` | signed `PATCH` / `HEAD` / `GET` / `DELETE /api/uploads/:id?use=upload&exp=&sig=` | `upload` |
+| keyframes | `list_keyframes`, `set_keyframe`, `set_keyframes`, `move_keyframe`, `remove_keyframes` | `GET` / `POST /api/projects/:id/clips/:clipId/keyframes` | `tool` |
+| user presets | `save_preset`, `list_user_presets`, `delete_preset` | `GET` / `POST /api/projects/:id/presets`, `DELETE .../presets/:presetId` | `tool` |
+| sound | `set_audio_beds`, `set_voice_audio`, `set_music`, `set_piece_audio` | `POST .../audio/beds`, `PATCH .../audio/voice`, `PATCH .../music`, `POST .../pieces/audio` | `tool` |
+| editing | `set_framing`, `edit_words`, `duplicate_clips` | `POST .../framing`, `PATCH .../words`, `POST .../clips/duplicate` | `tool` |
+| output | `list_downloads`, `list_export_presets` | `GET .../downloads`, signed `GET /media/:id/@final/:v` / `@exports/:file` | `downloads`, `download` |
+| any tool | | | `tools`, `tool <name>` |
+
+Also: `edit_clips` / `add_clip` / `update_clip` params accept the `keyframes` object, and keyframe values are checked
+against the param range everywhere (`edit_clips`, `/edits`, `set_plan`); `add_clip` / `update_clip` with
+`track: "new"` return the clip (they returned null).
+
+Recipe tests (server/test/recipes.test.ts, MCP only, no engine): a hook with a title, a crash zoom on the first cut and
+a keyframed slow zoom (plus duplicating the crash zoom onto the next cut); captions restyled, moved, a word corrected,
+the look saved and reused on a second row; B-roll uploaded in chunks, placed as a PiP with fades, a keyframed opacity
+and a growing box; export, render and download links (with a token that only opens /mcp, the signed links open their
+one file or upload and nothing else); sound and picture (beds, voice, music arrangement, framing, the voice of a piece).

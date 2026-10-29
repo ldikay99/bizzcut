@@ -382,6 +382,52 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   soltado, espera de Styles con tope, copias por página), servidor (+5: `?v=` inmutable solo si coincide y el archivo
   está quieto, matte inmutable / 304 / versión nueva con tracking nuevo, ETag de JSON).
 
+### Todo el editor por MCP (fase 2, rama `mcp-coverage`, 2026-10-29)
+- Inventario de cada función del editor y cada parámetro contra MCP / REST / CLI: [COVERAGE.md](COVERAGE.md)
+  (90 funciones, en inglés porque lo leen las IA).
+
+  | | ok | parcial | falta |
+  |---|---|---|---|
+  | Antes (`main`, 71 herramientas MCP) | 66 | 14 | 10 |
+  | Ahora (92 herramientas MCP) | 86 | 4 | 0 |
+
+- 21 herramientas MCP nuevas, en módulos propios (`server/src/mcp/coverage.ts` y los que registra; `server.ts` solo
+  suma una línea de registro):
+  - Archivos grandes: `start_upload` devuelve un link firmado (24 h) al que el cliente manda los pedazos con PATCH
+    (8 MB, reanudable con HEAD) sin otra clave, así funciona también con un token que solo abre /mcp;
+    `upload_chunk` (base64, 16 MB por llamada) para clientes que solo llaman herramientas; `upload_status`,
+    `cancel_upload`. Antes: base64 de 40 MB como máximo. Medido local: 20 MB en 0,13 s por el link firmado
+    (3 PATCH de 8 MB); `reel upload` 20 MB en 0,48 s contando el arranque de la CLI.
+  - Keyframes: `list_keyframes` (qué se puede animar, con rango), `set_keyframe`, `set_keyframes`, `move_keyframe`,
+    `remove_keyframes`, con las curvas del editor (linear, in, out, inout, hold), cualquier parámetro numérico y la
+    opacidad, valores revisados contra el rango del catálogo, una revisión (un deshacer) por llamada. Antes no se podía:
+    el esquema de `edit_clips` rechazaba el objeto keyframes.
+  - Presets propios: `save_preset` (el look de un clip con nombre, `my-<nombre>`), `list_user_presets`,
+    `delete_preset`; se aplican con `apply_preset` y en todo op de preset / swap. Hoy se guardan por proyecto
+    (`presets.json`); la interfaz `PresetStore` deja pasarlos a un almacén por usuario en la fase 4.
+  - Descargas: `list_downloads` da los finales de cada versión y las exportaciones con links firmados (1 h por
+    defecto, máximo 7 días; con `job_id` el archivo de ese trabajo); `list_export_presets`.
+  - Sonido: `set_audio_beds` (voz / música / sfx: mute y ganancia; antes `update_row` los rechazaba),
+    `set_voice_audio` y `set_music` (clave por clave y revisados; antes `set_settings` reemplazaba el objeto entero sin
+    revisar), `set_piece_audio` (ganancia / mute / desfase de la voz de un pedazo; antes solo `set_edl` entero).
+  - Edición: `set_framing` (antes `set_settings` descartaba `framing`), `edit_words` (corregir palabras sueltas),
+    `duplicate_clips` (con keyframes; los parámetros de tiempo se mueven con la copia).
+- Links firmados (`server/src/services/signed.ts`): HMAC-SHA256 del uso, la ruta exacta y el vencimiento, clave al azar
+  en el directorio de estado (0600). Abren solo su subida o su archivo, solo con sus métodos, hasta que vencen.
+- REST: 13 rutas nuevas (gemelas de las herramientas, en el OpenAPI). CLI: `reel upload`, `downloads`, `download`,
+  `tools` y `reel tool <nombre>`, que llama cualquier herramienta MCP (la CLI llega a todo).
+- Arreglos de paso: `add_clip` / `update_clip` con `track: "new"` devolvían `clip: null`; guardar keyframes daba el
+  aviso "effect params are normally strings or numbers".
+- Pruebas del servidor: 289 pasan (+10), 3 omitidas, 1 falla conocida (`api.test.ts`, falta la música en esta
+  máquina). Recetas solo por MCP sin el motor (`server/test/recipes.test.ts`): hook con título + crash zoom en el
+  primer corte + zoom con keyframes; subtítulos con estilo, movidos, una palabra corregida y el look guardado y
+  reusado; B-roll subido en pedazos como PiP con fundidos y opacidad animada; exportar, render y links de descarga
+  (con un token que solo abre /mcp); camas de audio, voz, música, encuadre y la voz de un pedazo. Más
+  `coverage.test.ts`: rutas REST, alcance (una sesión no ve subidas ni proyectos ajenos) y firmas.
+- Queda parcial (ver COVERAGE.md): borrar clips con ripple y trims ripple / roll de clips de efecto (dos llamadas),
+  roll de pedazos (dos `trim_piece`), listar trabajos recientes por MCP. Los presets propios aún no se ven en el panel
+  Styles del editor (fase 4); `j_cut` / `l_cut` están en el contrato pero no se editan en ningún lado.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
