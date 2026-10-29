@@ -219,6 +219,7 @@ class Playback {
         if (this.map?.gapAt(this.t)) {
           // starting in a gap: the clock runs, the video waits for the next piece
           this.inGap = true;
+          this.piece = this.map.pieceAt(this.t);
           v.pause();
         } else v.play().catch(() => this.patch({ playing: false }));
       } else v.pause();

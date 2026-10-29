@@ -383,19 +383,21 @@ async function main() {
       const t0 = Date.now();
       while (Date.now() - t0 < (until - from) * 1000 + 4000) {
         const clip = await stageClip();
+        // the picture is from somewhere between the clock before and after the screenshot
+        const t0 = await ev('window.__reel.playback.time');
         const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip });
         const t = await ev('window.__reel.playback.time');
         const f = path.join(work, `p${++shot}.jpg`);
         writeFileSync(f, Buffer.from(r.data, 'base64'));
-        seen.push({ t, lum: mean(signature(f)) });
+        seen.push({ t0, t, lum: mean(signature(f)) });
         if (t >= until) break;
       }
       await ev('window.__reel.playback.pause(), true');
       const covers = await ev(`window.__reel.getDoc().plan.effects.filter((c) => c.enabled !== false && /^(overlay|video-)/.test(String(c.track))).map((c) => [c.start, c.end])`);
       const covered = (t) => covers.some(([a, b]) => t >= a - 0.1 && t < b + 0.1);
-      const inGap = seen.filter((s) => s.t > gap[0] + 0.15 && s.t < gap[1] - 0.15 && !covered(s.t));
+      const inGap = seen.filter((s) => s.t0 > gap[0] + 0.1 && s.t < gap[1] - 0.1 && !covered(s.t0) && !covered(s.t));
       const lit = inGap.filter((s) => s.lum > 28);
-      const after = seen.filter((s) => s.t > gap[1] + 0.3);
+      const after = seen.filter((s) => s.t0 > gap[1] + 0.3);
       const back = after.filter((s) => s.lum > 28);
       const mono = seen.every((s, i) => i === 0 || s.t >= seen[i - 1].t - 1e-3);
       log(`  [${label}] played ${from.toFixed(2)} -> ${seen.at(-1)?.t.toFixed(2)} s: ${inGap.length} frames in the gap (${lit.length} not black), ${after.length} after it (${back.length} with picture), clock ${mono ? 'monotonic' : 'JUMPED'}`);

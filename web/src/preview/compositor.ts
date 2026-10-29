@@ -29,6 +29,15 @@ interface TexEntry extends Tex {
 
 const TEX_BUDGET = 192 * 1024 * 1024;
 
+/** edit time t is in a gap of the cut (empty time before a piece: cut.timeline.json gap_before) */
+function timelineGap(tl: { segments?: { out_start: number; out_end: number }[] } | null | undefined, t: number): boolean {
+  for (const s of tl?.segments ?? []) {
+    if (t < s.out_start - 1e-6) return true;
+    if (t < s.out_end - 1e-6) return false;
+  }
+  return false;
+}
+
 /** plan.framing: the graded native frame moved / scaled (render.reframe), black outside the moved picture */
 const FRAMING = `
 uniform sampler2D u_src;
@@ -743,8 +752,9 @@ class Compositor implements Preview {
     }
     if (this.gl.lost) return;
     const gl = this.gl;
-    // a gap of the edited footage: black picture (the video waits on the next piece's first frame)
-    const gap = !!map?.gapAt?.(te);
+    // a gap of the footage (the edited pieces played from the source, or the cut's timeline): black picture, not
+    // graded - the engine renders it black too (live, the video waits on the next piece's first frame)
+    const gap = map ? !!map.gapAt?.(te) : timelineGap(this.inputs.timeline, te);
     const atFrame = gap || this.baseAt(v, i, fps);
     if (!atFrame) this.stale++;
     if (v.readyState < 2) {
