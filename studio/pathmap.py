@@ -129,3 +129,41 @@ def to_store(v): return current().to_store(v)
 
 
 def local_path(p): return current().local_path(p)
+
+
+# ---------- one-time migration (optional): python -m studio.pathmap rewrite <media root> [--dry-run] ----------
+def rewrite(root, value=None, dry_run=False, log=print):
+    """Rewrite the JSON files of every <stem>.studio project under `root` with their paths in local form (REEL_PATH_MAP
+    applied for good), for a server that will not share the folder with the old machine again. Only files whose
+    content changes are written (atomically). Stop the server first: it would see the rewrites as outside edits."""
+    from pathlib import Path
+    m = PathMap(os.environ.get('REEL_PATH_MAP') if value is None else value)
+    if m.empty: raise SystemExit('REEL_PATH_MAP is empty: nothing to rewrite')
+    changed = scanned = 0
+    for proj in sorted(Path(root).rglob('*.studio')):
+        if not proj.is_dir(): continue
+        for f in sorted(proj.rglob('*.json')):
+            if 'node_modules' in f.parts: continue
+            scanned += 1
+            try: raw = f.read_text(encoding='utf-8-sig'); doc = json.loads(raw)
+            except (OSError, ValueError): continue
+            new = m.to_local(doc)
+            if new is doc: continue
+            changed += 1; log(f'  {"would rewrite" if dry_run else "rewrote"} {f}')
+            if not dry_run:
+                tmp = f.with_name(f'.{f.name}.pathmap.tmp')
+                tmp.write_text(json.dumps(new, ensure_ascii=False, indent=1) + '\n', encoding='utf-8'); os.replace(tmp, f)
+    log(f'{changed} of {scanned} JSON files {"to rewrite" if dry_run else "rewritten"}')
+    return changed
+
+
+if __name__ == '__main__':
+    import argparse
+    ap = argparse.ArgumentParser(description='REEL_PATH_MAP tools')
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    r = sub.add_parser('rewrite', help='store every project path in local form (one-time migration)')
+    r.add_argument('root'); r.add_argument('--dry-run', action='store_true'); r.add_argument('--map', help='instead of REEL_PATH_MAP')
+    t = sub.add_parser('show', help='how one path maps'); t.add_argument('path')
+    a = ap.parse_args()
+    if a.cmd == 'rewrite': rewrite(a.root, a.map, a.dry_run)
+    else: print(f'local: {local_path(a.path)}\nstore: {current().store_path(a.path)}')

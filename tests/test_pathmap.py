@@ -102,6 +102,16 @@ class EngineBoundary(unittest.TestCase):
         self.assertEqual(R.plan_meta(str(p))['music']['file'], f'{self.tmp.as_posix()}/song.mp3')
         self.assertEqual(R.load_plan(str(p))[0]['words'], f'{self.tmp.as_posix()}/clip.studio/words_out.json')
 
+    def test_rewrite_migration(self):
+        proj = self.tmp / 'clip.studio'; (proj / 'versions').mkdir(parents=True)
+        (proj / 'plan.json').write_text(json.dumps({'effects': [{'fx': 'captions', 'words': 'Z:/Old PC/Videos/clip.studio/words_out.json'}]}), encoding='utf-8')
+        (proj / 'versions' / 'a.json').write_text(json.dumps({'effects': [{'fx': 'text', 'text': 'hi'}]}), encoding='utf-8')
+        self.assertEqual(PM.rewrite(self.tmp, dry_run=True, log=lambda *_: None), 1)
+        self.assertIn('Z:/Old PC', (proj / 'plan.json').read_text(encoding='utf-8'))
+        self.assertEqual(PM.rewrite(self.tmp, log=lambda *_: None), 1)
+        self.assertEqual(json.loads((proj / 'plan.json').read_text(encoding='utf-8'))['effects'][0]['words'], f'{self.tmp.as_posix()}/clip.studio/words_out.json')
+        self.assertEqual(PM.rewrite(self.tmp, log=lambda *_: None), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

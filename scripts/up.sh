@@ -12,8 +12,9 @@ start=$(date +%s)
 if [ "$BUILD" = 1 ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   compose_run build; echo "build: $(( $(date +%s) - start )) s"
 fi
-seed() {  # seed <volume> <target> <from>
+seed() {  # seed <volume> <target> <from>   (volume created with compose's labels so `up` adopts it)
   [ -n "$3" ] || return 0
+  docker volume inspect "$1" >/dev/null 2>&1 || docker volume create --label "com.docker.compose.project=$PROJECT"     --label "com.docker.compose.volume=${1#"$PROJECT"_}" "$1" >/dev/null
   docker run --rm --entrypoint sh -v "$1:$2" -v "$3:/seed:ro" "$IMAGE" -c "cp -rn /seed/. $2/"
 }
 seed "${PROJECT}_models" /app/vendor/models "$SEED_MODELS"

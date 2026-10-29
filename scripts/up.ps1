@@ -44,7 +44,12 @@ function Seed-Volume([string]$Volume, [string]$Target, [string]$From) {
   if (-not $From) { return }
   if (-not (Test-Path $From)) { throw "not found: $From" }
   Write-Host "seeding $Volume from $From"
-  docker run --rm --entrypoint sh -v "${Volume}:${Target}" -v "${From}:/seed:ro" $image -c "cp -rn /seed/. $Target/ && ls $Target | head -20"
+  # created with compose's labels, so `docker compose up` adopts it as its own volume
+  docker volume inspect $Volume *> $null
+  if ($LASTEXITCODE -ne 0) {
+    docker volume create --label "com.docker.compose.project=$project" --label "com.docker.compose.volume=$($Volume.Substring($project.Length + 1))" $Volume | Out-Null
+  }
+  docker run --rm --entrypoint sh -v "${Volume}:${Target}" -v "${From}:/seed:ro" $image -c "cp -rn /seed/. $Target/ && du -sh $Target"
   if ($LASTEXITCODE -ne 0) { throw "seeding $Volume failed" }
 }
 Seed-Volume "${project}_models" '/app/vendor/models' $SeedModels

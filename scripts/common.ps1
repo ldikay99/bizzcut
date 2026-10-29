@@ -1,5 +1,7 @@
 # Shared by up / down / logs / update (dot-sourced). Builds the docker compose command line for this checkout.
-$ErrorActionPreference = 'Stop'
+# Continue: docker prints warnings on stderr, which Windows PowerShell 5.1 would turn into terminating errors;
+# every native call checks $LASTEXITCODE instead
+$ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 
 function Get-ComposeArgs {
