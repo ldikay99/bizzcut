@@ -94,7 +94,10 @@ async function main() {
     sessionId = (await send('Target.attachToTarget', { targetId, flatten: true }, null)).sessionId;
     await send('Runtime.enable');
     await send('Page.enable');
-    if (user) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*' }] });
+    // only the page itself is intercepted: its basic-auth challenge is answered once and Chrome then sends the cached
+    // credentials with every request (fetch, media, the socket), as for a person who typed them in the dialog.
+    // Intercepting everything would copy each 8 MB upload chunk into a CDP event.
+    if (user) await send('Fetch.enable', { handleAuthRequests: true, patterns: [{ urlPattern: '*', resourceType: 'Document' }] });
     const evalv = async (expr) => {
       const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
