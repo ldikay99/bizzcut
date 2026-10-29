@@ -7,6 +7,8 @@ import type {
   UploadCreate, VersionItem, Word,
 } from '../api/types';
 import { NotSupportedError } from '../api/api';
+import { tabVersion } from '../api/tabVersion';
+import { ApiError } from '../api/http';
 import { layoutEdl } from '../model/edl';
 import { catalog } from './fixtures/catalog';
 import planFixture from './fixtures/plan.json';
@@ -337,11 +339,17 @@ export function createMockApi(): Api {
     async getProject(id) {
       await sleep(80);
       const p = need(id);
+      // like the server: the tab's version (X-Reel-Version), else the default one
+      const vs = ensureVersions(p);
+      const v = tabVersion(id);
+      if (v && !vs.plans[v]) throw new ApiError(404, `version ${v} not found`);
+      const version = v ?? vs.active;
       return {
         id: p.id,
         name: p.name,
         source: p.source,
-        plan: clone(p.plan),
+        version,
+        plan: clone(version === vs.active ? p.plan : vs.plans[version]),
         words: clone(p.words),
         timeline: p.timeline,
         edl: id === 'long-demo' ? null : clone(p.edl ?? (edlFixture as Edl)),
@@ -355,14 +363,15 @@ export function createMockApi(): Api {
       await sleep(120);
       const p = need(id);
       const saved = ensureIds(clone(plan));
-      p.plan = saved;
-      p.updated = Date.now();
       const vs = ensureVersions(p);
-      vs.plans[vs.active] = clone(saved);
-      const item = vs.items.find((v) => v.id === vs.active);
+      const version = tabVersion(id) ?? vs.active;
+      if (version === vs.active) p.plan = saved;
+      p.updated = Date.now();
+      vs.plans[version] = clone(saved);
+      const item = vs.items.find((v) => v.id === version);
       if (item) item.updated = Date.now();
       const rev = record(p, meta?.summary ?? `${saved.effects.length} clips`, 'editor');
-      events.emit({ type: 'project', id, plan: clone(saved), source: 'api', rev });
+      events.emit({ type: 'project', id, plan: clone(saved), source: 'api', rev, version });
       return { plan: clone(saved), rev };
     },
     async putEdl(id, edl, meta) {
@@ -410,7 +419,10 @@ export function createMockApi(): Api {
     },
     async getPlan(id) {
       await sleep(30);
-      return clone(need(id).plan);
+      const p = need(id);
+      const vs = ensureVersions(p);
+      const v = tabVersion(id);
+      return clone(v && v !== vs.active && vs.plans[v] ? vs.plans[v] : p.plan);
     },
     async putWords(id, words, meta) {
       await sleep(80);
@@ -480,7 +492,7 @@ export function createMockApi(): Api {
     async versions(id) {
       await sleep(60);
       const vs = ensureVersions(need(id));
-      return { active: vs.active, items: clone(vs.items), writable: true };
+      return { active: vs.active, default: vs.active, items: clone(vs.items), writable: true };
     },
     async duplicateVersion(id, from, name) {
       await sleep(120);
@@ -532,13 +544,12 @@ export function createMockApi(): Api {
       const vs = ensureVersions(p);
       if (!vs.plans[v]) throw new Error('no such version');
       if (vs.active === v) return;
+      // set as default: nobody's open version changes, no plan changes
       vs.plans[vs.active] = clone(p.plan);
       vs.active = v;
       p.plan = clone(vs.plans[v]);
-      const rev = nextRev(p);
-      p.revisions.push({ rev, at: Date.now(), summary: `switched to version ${v}`, plan: clone(p.plan) });
       persist();
-      events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', rev, changed: 'version', version: v });
+      events.emit({ type: 'project', id, plan: clone(p.plan), source: 'api', changed: 'versions', version: v, versions: { active: v, default: v, items: clone(vs.items) } });
     },
     async uploadCreate(meta) {
       await sleep(60);

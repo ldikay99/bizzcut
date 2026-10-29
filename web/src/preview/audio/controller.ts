@@ -3,6 +3,7 @@
 // Nothing here blocks the UI: requests and decoding are async, the indicator only shows that a newer stem is coming.
 import { create } from 'zustand';
 import { api } from '../../api';
+import { versionHeader } from '../../api/tabVersion';
 import type { Plan } from '../../api/types';
 import { trackForFx } from '../../model/tracks';
 import { usePlayerUi } from '../../components/player/playerUi';
@@ -73,7 +74,8 @@ async function request() {
   try {
     const target = url(`/api/projects/${enc(id)}/soundtrack`);
     if (!target) return;
-    const r = await fetch(target, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan }) });
+    // the tab's version: its own build queue on the server (other versions' players never cancel it)
+    const r = await fetch(target, { method: 'POST', headers: { 'Content-Type': 'application/json', ...versionHeader(target) }, body: JSON.stringify({ plan }) });
     const st = (await r.json().catch(() => ({}))) as { key?: string; state?: string; url?: string; error?: string };
     if (my !== seq || id !== projectId) return;
     if (!r.ok) return useSoundtrackUi.setState({ state: 'error', error: st.error ?? `HTTP ${r.status}` });

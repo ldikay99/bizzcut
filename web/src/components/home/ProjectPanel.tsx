@@ -99,7 +99,7 @@ function VersionRow({ projectId, projectName, v, active, list, onChanged, onDele
         )}
         <div className="vrow-meta small">
           <span className="muted">{relTime(v.updated ?? v.created)}</span>
-          {active && <span className="badge badge-accent">active</span>}
+          {active && <span className="badge badge-accent" title="Opens when the project is opened without a version">default</span>}
           {hasFinal(v) && <span className="badge badge-final">final rendered</span>}
         </div>
         <div className="vrow-actions">
@@ -169,7 +169,7 @@ function VersionRow({ projectId, projectName, v, active, list, onChanged, onDele
               </p>
               {active && next && (
                 <p>
-                  It is the active version: <strong>{next.name}</strong> becomes the active one.
+                  It is the default version: <strong>{next.name}</strong> becomes the default one.
                 </p>
               )}
             </>

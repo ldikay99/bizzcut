@@ -1,6 +1,7 @@
 import type { Api, ConnectionState, EventChannel } from './api';
 import { NotSupportedError } from './api';
 import { isUnreachable, onReconnect, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
+import { versionHeader } from './tabVersion';
 import type {
   Asset, Catalog, DeletePreview, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult,
   TrashEntry, UploadStatus, VersionItem, VersionList,
@@ -34,7 +35,8 @@ async function req<T>(method: string, path: string, body?: unknown, signal?: Abo
     const json = body !== undefined ? JSON.stringify(body) : undefined;
     res = await fetch(path, {
       method,
-      headers: { ...(headers(body !== undefined) as Record<string, string>), ...(extra ?? {}) },
+      // the open project's calls name this tab's version (saves, undo, stills, renders, exports)
+      headers: { ...(headers(body !== undefined) as Record<string, string>), ...versionHeader(path), ...(extra ?? {}) },
       body: json,
       signal,
       keepalive: unloading && (json?.length ?? 0) < 60000,
@@ -144,7 +146,9 @@ export function asVersionList(x: unknown, writable: boolean): VersionList | null
     thumb: ((v.thumbUrl ?? v.thumb_url ?? v.thumb) as string | null) ?? null,
     sheet: ((v.sheetUrl ?? v.sheet_url) as string | null) ?? null,
   }));
-  return { active: String(o.active ?? items[0].id), items, writable };
+  // `active` is the project's default version as the server sends it; the editor puts its tab's version there
+  const def = String(o.default ?? o.active ?? items[0].id);
+  return { active: String(o.active ?? def), default: def, items, writable };
 }
 
 function asUploadStatus(x: unknown, fallbackId: string, headerOffset: number | null): UploadStatus {

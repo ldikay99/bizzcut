@@ -290,6 +290,8 @@ export interface Job {
   error?: string | null;
   created?: number | string;
   started?: number | string | null;
+  /** the version a render / preview / still / export works on */
+  version?: string;
 }
 
 export interface RevisionInfo {
@@ -376,7 +378,10 @@ export interface VersionItem {
 }
 
 export interface VersionList {
+  /** in the editor: the version this tab works on; from the server: the project's default version */
   active: string;
+  /** the project's default version (what opens without ?version=; "set as default" changes it) */
+  default?: string;
   items: VersionItem[];
   /** false when the server has no version endpoints yet (read-only, from versions.json) */
   writable: boolean;

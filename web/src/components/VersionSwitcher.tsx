@@ -1,8 +1,9 @@
-// Top-bar version switcher: the active version, the others to switch to, duplicate as a new version, rename.
+// Top-bar version switcher: the version this tab edits, the others to open here, duplicate as a new version, rename,
+// make it the project default. Switching only changes this tab: other tabs, people and the AI keep their version.
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Layers3, Loader2, Pencil } from 'lucide-react';
+import { Check, ChevronDown, Copy, Home, Layers3, Loader2, Pencil } from 'lucide-react';
 import { linkProps, pickerHref } from '../lib/router';
-import { duplicateAsNewVersion, renameActiveVersion, switchVersion } from '../state/sync';
+import { duplicateAsNewVersion, renameActiveVersion, setDefaultVersion, switchVersion } from '../state/sync';
 import { useEditor } from '../state/store';
 
 function ago(u: string | number | undefined) {
@@ -42,6 +43,7 @@ export function VersionSwitcher() {
   }, [open]);
   if (!versions) return null;
   const active = versions.items.find((v) => v.id === versions.active);
+  const def = versions.default ?? versions.active;
   const ro = !versions.writable;
   const roTitle = 'Needs the server update for versions';
   return (
@@ -53,7 +55,7 @@ export function VersionSwitcher() {
       </button>
       {open && (
         <div className="popover vs-pop" role="menu">
-          <div className="vs-head muted small">Versions</div>
+          <div className="vs-head muted small" title="Switching opens another version in this tab only">Versions</div>
           {versions.items.map((v) => (
             <button
               key={v.id}
@@ -69,6 +71,9 @@ export function VersionSwitcher() {
             >
               <span className="vs-check">{v.id === versions.active && <Check size={13} />}</span>
               <span className="grow vs-name">{v.name}</span>
+              {v.id === def && versions.items.length > 1 && (
+                <span className="badge" title="Opens by default (home page, links without a version)">default</span>
+              )}
               {(v.final || v.finalUrl) && <span className="badge badge-final">final</span>}
               <span className="muted small vs-time">{ago(v.updated)}</span>
             </button>
@@ -114,6 +119,23 @@ export function VersionSwitcher() {
                 </span>
                 <span className="grow">Rename this version</span>
               </button>
+              {versions.active !== def && (
+                <button
+                  className="vs-item"
+                  role="menuitem"
+                  disabled={ro || switching}
+                  title={ro ? roTitle : 'Open this version when the project is opened without one (home page). Nobody else changes version.'}
+                  onClick={() => {
+                    setOpen(false);
+                    void setDefaultVersion();
+                  }}
+                >
+                  <span className="vs-check">
+                    <Home size={13} />
+                  </span>
+                  <span className="grow">Set as default version</span>
+                </button>
+              )}
               <a className="vs-item" role="menuitem" {...linkProps(pickerHref())}>
                 <span className="vs-check" />
                 <span className="grow">All projects and versions</span>

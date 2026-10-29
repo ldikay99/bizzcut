@@ -72,7 +72,7 @@ export interface Api {
   renameVersion(id: string, version: string, name: string): Promise<void>;
   /** any version; the only one: the project starts over with an empty edit (`reset`) */
   deleteVersion(id: string, version: string): Promise<{ reset?: boolean } | void>;
-  /** make a version active: the server saves the current one and copies the target into plan.json */
+  /** make a version the project default (what opens without ?version=); no open editor changes version */
   activateVersion(id: string, version: string): Promise<void>;
 
   // resumable uploads

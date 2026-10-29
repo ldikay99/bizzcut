@@ -3,7 +3,8 @@
 // undo / redo beyond the session stack, and unsaved edits mirrored to IndexedDB so nothing is lost on reload.
 import { api } from '../api';
 import { ApiError, asVersionList, CLIENT_ID, historyOf, setUnloading } from '../api/http';
-import type { Edl, Job, Plan, Project, ServerEvent, Word } from '../api/types';
+import { setTabVersion, tabVersion } from '../api/tabVersion';
+import type { Edl, Job, Plan, Project, ServerEvent, VersionList, Word } from '../api/types';
 import * as H from '../model/history';
 import { mergePlans } from '../model/merge';
 import { canonical, normalizePlan, normalizeWords, planEnd, samePlan, sameWords, serializePlan } from '../model/plan';
@@ -83,32 +84,40 @@ function metaOf(p: Project) {
   return meta;
 }
 
-/** `version`: open that version (it becomes the active one on the server). */
+/**
+ * `version`: open that version in this tab (?version= of the URL). It is this tab's only: the project's default
+ * version and every other tab, person or AI stay on theirs. Without one: the project's default version.
+ */
 export async function loadProject(id: string, version?: string | null) {
   const seq = ++loadSeq;
   closeProject();
   knownRev = undefined;
   stash.clear();
+  // the first requests already name the version (X-Reel-Version)
+  setTabVersion(id, version || null);
   useEditor.setState({ status: 'loading', error: null, projectId: id, versions: null, assets: [] });
   try {
-    // catalog, versions and the project in parallel (one round trip instead of three in a row); the project is
-    // fetched again only when another version has to be activated first
+    // catalog, versions and the project in parallel (one round trip instead of three in a row)
     const catalog = ensureCatalog();
     const versionsP = api().versions(id).catch(() => null);
     const projectP = api().getProject(id);
     projectP.catch(() => {});
     await catalog;
-    let versions = await versionsP;
-    let switched = false;
-    if (version && versions && versions.active !== version && versions.items.some((v) => v.id === version)) {
-      if (versions.writable) {
-        await api().activateVersion(id, version);
-        versions = { ...versions, active: version };
-        switched = true;
-      } else toast('This server cannot switch versions yet: opening the active one', 'error');
+    const list = await versionsP;
+    let p: Project;
+    try {
+      p = await projectP;
+    } catch (e) {
+      // a link to a version that is gone: open the default one
+      if (!version || !(e instanceof ApiError) || e.status !== 404 || list?.items.some((v) => v.id === version) !== false) throw e;
+      toast(`Version ${version.toUpperCase()} is not in this project anymore: opening the default one`, 'error');
+      setTabVersion(id, null);
+      p = await api().getProject(id);
     }
-    const p = switched ? await api().getProject(id) : await projectP;
     if (seq !== loadSeq) return;
+    const served = servedVersion(p, list);
+    setTabVersion(id, served);
+    const versions = forTab(list, served);
     const hist = historyOf(p);
     knownRev = hist ? hist.cursor : undefined;
     const doc = docOf(p);
@@ -172,6 +181,23 @@ async function restorePending(id: string, server: Doc) {
 /** undo history per version (`project:version`), so switching back restores it */
 const stash = new Map<string, { history: H.History<Doc>; base: Doc }>();
 
+/** The version a project detail is of (servers before per-tab versions: their single active one). */
+function servedVersion(p: Project, list: VersionList | null): string | null {
+  const v = (p as { version?: unknown }).version;
+  return typeof v === 'string' && v ? v : (list?.default ?? list?.active ?? null);
+}
+
+/** The server's version list as this tab sees it: `active` = the tab's version, `default` = the project's. */
+export function forTab(list: VersionList | null, tab: string | null): VersionList | null {
+  if (!list) return null;
+  const def = list.default ?? list.active;
+  return { ...list, default: def, active: tab && list.items.some((v) => v.id === tab) ? tab : def };
+}
+
+async function fetchVersions(id: string): Promise<VersionList | null> {
+  return forTab(await api().versions(id).catch(() => useEditor.getState().versions), tabVersion(id));
+}
+
 function syncVersionInUrl() {
   const v = useEditor.getState().versions?.active;
   const u = new URL(location.href);
@@ -181,13 +207,16 @@ function syncVersionInUrl() {
   }
 }
 
+/** Load the tab's version (tabVersion) in place of the one open (`prevVersion`, whose undo history is kept). */
 async function reloadDoc(id: string, label: string, prevVersion: string | null) {
   const s0 = useEditor.getState();
   if (prevVersion) stash.set(`${id}:${prevVersion}`, { history: s0.history, base: s0.base });
-  const [p, versions] = await Promise.all([api().getProject(id), api().versions(id).catch(() => s0.versions)]);
+  const [p, list] = await Promise.all([api().getProject(id), api().versions(id).catch(() => s0.versions)]);
   const hist = historyOf(p);
   const doc = docOf(p);
-  const target = versions?.active ?? null;
+  const target = servedVersion(p, list);
+  setTabVersion(id, target);
+  const versions = forTab(list, target);
   const saved = target ? stash.get(`${id}:${target}`) : undefined;
   let history: H.History<Doc>;
   if (saved && sameDoc(H.current(saved.history), doc)) history = saved.history;
@@ -210,7 +239,10 @@ async function reloadDoc(id: string, label: string, prevVersion: string | null) 
   await restorePending(id, doc);
 }
 
-/** Switch the active version: save this one, activate the other, reload (undo history kept per version). */
+/**
+ * Open another version in this tab: save this one, then load the other (undo history kept per version). Only this
+ * tab changes: the project's default version and every other tab, person or AI keep theirs.
+ */
 export async function switchVersion(version: string) {
   const s = useEditor.getState();
   const id = s.projectId;
@@ -220,21 +252,22 @@ export async function switchVersion(version: string) {
     return;
   }
   useEditor.setState({ switchingVersion: true });
+  const prev = s.versions.active;
   try {
     await flushSave();
-    const prev = s.versions.active;
-    await api().activateVersion(id, version);
+    setTabVersion(id, version);
     const name = s.versions.items.find((v) => v.id === version)?.name ?? version;
     await reloadDoc(id, `Opened ${name}`, prev);
     toast(`Now editing ${name}`, 'success');
   } catch (e) {
+    setTabVersion(id, prev);
     toast(`Could not switch version: ${(e as Error).message}`, 'error');
   } finally {
     useEditor.setState({ switchingVersion: false });
   }
 }
 
-/** Copy the active version under a new id and switch to it. */
+/** Copy this tab's version under a new id and open the copy here. */
 export async function duplicateAsNewVersion(name?: string) {
   const s = useEditor.getState();
   const id = s.projectId;
@@ -243,8 +276,7 @@ export async function duplicateAsNewVersion(name?: string) {
     await flushSave();
     const cur = s.versions.items.find((v) => v.id === s.versions!.active);
     const item = await api().duplicateVersion(id, s.versions.active, name ?? `${cur?.name ?? 'Version'} (copy)`);
-    const versions = await api().versions(id);
-    useEditor.setState({ versions });
+    useEditor.setState({ versions: await fetchVersions(id) });
     if (item?.id) await switchVersion(item.id);
   } catch (e) {
     toast(`Could not duplicate: ${(e as Error).message}`, 'error');
@@ -256,9 +288,25 @@ export async function renameActiveVersion(name: string) {
   if (!s.projectId || !s.versions) return;
   try {
     await api().renameVersion(s.projectId, s.versions.active, name);
-    useEditor.setState({ versions: await api().versions(s.projectId) });
+    useEditor.setState({ versions: await fetchVersions(s.projectId) });
   } catch (e) {
     toast(`Could not rename: ${(e as Error).message}`, 'error');
+  }
+}
+
+/** Make this tab's version the project default (home page, links without a version). Nobody's open version changes. */
+export async function setDefaultVersion() {
+  const s = useEditor.getState();
+  const id = s.projectId;
+  if (!id || !s.versions || s.versions.default === s.versions.active) return;
+  try {
+    await flushSave();
+    await api().activateVersion(id, s.versions.active);
+    useEditor.setState({ versions: await fetchVersions(id) });
+    const name = s.versions.items.find((v) => v.id === s.versions!.active)?.name ?? s.versions.active;
+    toast(`${name} opens by default now`, 'success');
+  } catch (e) {
+    toast(`Could not set the default version: ${(e as Error).message}`, 'error');
   }
 }
 
@@ -277,6 +325,7 @@ export async function refreshAssets(id: string) {
 
 // ---------- saving ----------
 export function closeProject() {
+  setTabVersion(null, null);
   window.clearTimeout(saveTimer);
   window.clearTimeout(pendingTimer);
   unsubEvents?.();
@@ -586,6 +635,14 @@ export function grownTranscript(words: Word[], old: Word[], remote: Word[]): Wor
   return more.length ? [...words, ...more] : words;
 }
 
+/**
+ * Does a project event's plan belong to the version open in this tab? An event names the version whose plan (and
+ * plan revision) it carries; older servers name none (their single active version).
+ */
+export function eventIsForVersion(ev: { version?: string }, tab: string | null | undefined): boolean {
+  return !ev.version || !tab || ev.version === tab;
+}
+
 /** Is a project event the server's echo of a save made by this editor tab? */
 export function isOwnEcho(ev: { client?: string }): boolean {
   return !!ev.client && ev.client === CLIENT_ID;
@@ -613,36 +670,40 @@ async function onEvent(id: string, e: ServerEvent) {
   const ev = e as { plan?: unknown; words?: unknown; edl?: unknown; source?: string; changed?: string; rev?: number | null; version?: string; versions?: unknown; client?: string; origin?: string };
   const st = useEditor.getState();
   if (st.switchingVersion || stepping) return; // our own switch / undo: the caller reloads the state itself
-  // renamed / created / deleted / new final: refresh the list (an active change is handled below)
-  if (ev.versions && (!ev.version || ev.version === st.versions?.active)) {
+  const tab = st.versions?.active ?? null;
+  // renamed / created / deleted / new default / new final: refresh the list (this tab stays on its version)
+  if (ev.versions) {
     const list = asVersionList(ev.versions, true);
-    if (list) useEditor.setState({ versions: list });
+    if (list && tab && !list.items.some((v) => v.id === tab)) {
+      // this tab's version was deleted elsewhere: open the default one
+      useEditor.setState({ switchingVersion: true });
+      try {
+        setTabVersion(id, null);
+        await reloadDoc(id, 'Version deleted elsewhere', null);
+        toast(`The version open here was deleted elsewhere: now editing ${activeVersionNameOf(useEditor.getState().versions)}`, 'error');
+      } finally {
+        useEditor.setState({ switchingVersion: false });
+      }
+      return;
+    }
+    if (list) useEditor.setState({ versions: forTab(list, tab) });
     if (ev.changed === 'versions') return;
   }
-  if (ev.version && st.versions && ev.version !== st.versions.active) {
-    // another editor / the AI switched versions: follow it
-    const prev = st.versions?.active ?? null;
-    useEditor.setState({ switchingVersion: true });
-    try {
-      await reloadDoc(id, 'Version switched elsewhere', prev);
-      toast(`Switched to ${useEditor.getState().versions?.items.find((v) => v.id === useEditor.getState().versions?.active)?.name ?? 'another version'} (changed elsewhere)`);
-    } finally {
-      useEditor.setState({ switchingVersion: false });
-    }
-    return;
-  }
+  // the plan and plan revision of an event are its version's: another version's edit changes nothing here but what
+  // every version shares (the cut pieces, the words, the media)
+  const mine = eventIsForVersion(ev, tab);
   // media / cut changes (new preview, re-cut, new project files): refresh the project metadata
   if (ev.changed && ['media', 'timeline', 'edl', 'created'].includes(ev.changed)) void refreshMeta(id);
   const { catalog } = useEditor.getState();
   let remotePlan: Plan | null = null;
   // an event older than a revision we already saved on top of would roll our save back in the editor
-  const stale = typeof ev.rev === 'number' && typeof knownRev === 'number' && ev.rev <= knownRev;
-  if (typeof ev.rev === 'number' && !stale) knownRev = ev.rev;
+  const stale = mine && typeof ev.rev === 'number' && typeof knownRev === 'number' && ev.rev <= knownRev;
+  if (mine && typeof ev.rev === 'number' && !stale) knownRev = ev.rev;
   // the echo of this tab's own save (the server may have normalised it - snapped piece edges, filled-in fps - so
   // comparing contents is not enough): never an outside change
   if (isOwnEcho(ev)) return;
   if (ev.changed === 'words' && ev.origin === 'transcribe' && Array.isArray(ev.words)) return adoptTranscript(normalizeWords(ev.words));
-  if (ev.plan && !stale) {
+  if (mine && ev.plan && !stale) {
     const raw = serializePlan(normalizePlan(ev.plan, catalog));
     if (!sentPlans.includes(canonical(raw))) remotePlan = normalizePlan(ev.plan, catalog); // not an echo of our save
   }
@@ -651,6 +712,10 @@ async function onEvent(id: string, e: ServerEvent) {
   const remoteEdl = evEdl !== undefined && evEdl !== null && sentEdls.includes(edlKey(evEdl)) ? undefined : evEdl; // our own save
   if (!remotePlan && !remoteWords && remoteEdl === undefined) return;
   applyExternal({ plan: remotePlan, words: remoteWords, edl: remoteEdl }, ev.source ?? 'file', ev.changed, ev.origin);
+}
+
+function activeVersionNameOf(v: VersionList | null): string {
+  return v?.items.find((x) => x.id === v.active)?.name ?? 'the default version';
 }
 
 async function refreshMeta(id: string) {
@@ -670,7 +735,9 @@ async function refreshMeta(id: string) {
 async function onJobDone(id: string, job: Job) {
   if (job.kind === 'preview' || job.kind === 'render' || job.kind === 'cut' || job.kind === 'scan' || job.kind === 'transcribe') {
     await refreshMeta(id);
-    if (job.kind === 'preview') {
+    // a draft of another version (another tab or person) is not this tab's to show
+    const other = !!job.version && !!useEditor.getState().versions && job.version !== useEditor.getState().versions!.active;
+    if (job.kind === 'preview' && !other) {
       // the user asked for it: show it (the player menu switches back to the live edit)
       useEditor.setState({ previewSource: 'preview' });
       toast('Draft render ready: the player shows it now', 'success');

@@ -22,7 +22,7 @@ export interface CardActions {
   onChanged(): void;
 }
 
-/** Version chips: each opens that version; the active one is outlined, a dot marks a rendered final. */
+/** Version chips: each opens that version (in that tab only); the default one is outlined, a dot marks a rendered final. */
 function VersionChips({ p, vl, max }: { p: ProjectSummary; vl: VersionList; max: number }) {
   const shown = vl.items.slice(0, max);
   const more = vl.items.length - shown.length;
@@ -34,7 +34,7 @@ function VersionChips({ p, vl, max }: { p: ProjectSummary; vl: VersionList; max:
           role="listitem"
           className={`vchip ${v.id === vl.active ? 'active' : ''} ${hasFinal(v) ? 'final' : ''}`}
           {...linkProps(versionHref(p.id, v.id))}
-          title={`${v.name}${v.id === vl.active ? ' (active)' : ''}${hasFinal(v) ? ' - final rendered' : ''}`}
+          title={`${v.name}${v.id === vl.active ? ' (default)' : ''}${hasFinal(v) ? ' - final rendered' : ''}`}
           aria-label={`Open ${v.name}`}
           tabIndex={-1}
         >
@@ -59,7 +59,7 @@ function useCardMenu(p: ProjectSummary, vl: VersionList | null, openable: boolea
   if (openable && vl && vl.items.length > 1) {
     items.push({ heading: 'Open version' });
     for (const v of vl.items)
-      items.push({ label: v.name, icon: <span className="menu-letter">{versionChip(v)}</span>, href: versionHref(p.id, v.id), hint: hasFinal(v) ? 'Final' : v.id === vl.active ? 'Active' : undefined, title: v.name });
+      items.push({ label: v.name, icon: <span className="menu-letter">{versionChip(v)}</span>, href: versionHref(p.id, v.id), hint: hasFinal(v) ? 'Final' : v.id === vl.active ? 'Default' : undefined, title: v.name });
     items.push('sep');
   }
   if (openable && active)
@@ -135,7 +135,7 @@ export const ProjectCard = memo(function ProjectCard({ p, job, view, index, acti
           </span>
         )}
         {state === 'ready' && active && hasFinal(active) && (
-          <span className="pbadge final" title="The active version has a final render">
+          <span className="pbadge final" title="The default version has a final render">
             Final
           </span>
         )}
