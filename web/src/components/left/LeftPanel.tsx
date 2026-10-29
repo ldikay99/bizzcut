@@ -23,6 +23,8 @@ const TABS: { id: LeftTab; label: string; icon: React.ReactNode }[] = [
   { id: 'history', label: 'History', icon: <History size={16} /> },
 ];
 
+const TIPS: Partial<Record<LeftTab, string>> = { media: 'Media - your videos, photos and audio' };
+
 const INSPECTOR_TAB = { id: 'inspector' as LeftTab, label: 'Inspector', icon: <SlidersHorizontal size={16} /> };
 /** tabs that are only browsing: picking a clip there opens its looks (Styles). The Media bin is not one of them:
  *  picking an entry there selects its clips and the panel stays on the bin. */
@@ -58,9 +60,9 @@ export function LeftPanel({ withInspector = false }: { withInspector?: boolean }
             key={t.id}
             role="tab"
             aria-selected={tab === t.id}
-            className={`tab ${tab === t.id ? 'active' : ''}`}
+            className={`tab ${tab === t.id ? 'active' : ''} ${t.id === 'media' ? 'tab-media' : ''}`}
             onClick={() => set({ leftTab: t.id })}
-            title={t.label}
+            title={TIPS[t.id] ?? t.label}
           >
             {t.icon}
             <span>{t.label}</span>

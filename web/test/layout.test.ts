@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BREAKPOINT_COMPACT, PLAYER_MIN_H, PLAYER_MIN_W, SPLIT, TOPBAR_H, computeLayout } from '../src/state/layout';
+import { revealRowsScroll } from '../src/components/timeline/viewport';
 
 const sizes = [
   [1024, 768],
@@ -23,5 +24,21 @@ describe('responsive layout', () => {
   it('keeps the user sizes when there is room', () => {
     const r = computeLayout({ width: 1920, height: 1080, leftW: 300, rightW: 320, timelineH: 300 });
     expect(r).toMatchObject({ leftW: 300, rightW: 320, timelineH: 300 });
+  });
+});
+
+describe('revealRowsScroll', () => {
+  it('leaves the scroll alone when the rows already show', () => {
+    expect(revealRowsScroll(0, 300, 40, 200)).toBeNull();
+    expect(revealRowsScroll(100, 300, 150, 380)).toBeNull();
+  });
+  it('scrolls the least that brings the rows into view', () => {
+    expect(revealRowsScroll(0, 300, 350, 430)).toBe(130);
+  });
+  it('keeps the top row in view when the rows are taller than the view', () => {
+    expect(revealRowsScroll(0, 200, 300, 600)).toBe(270);
+  });
+  it('scrolls back up when the rows are above the view', () => {
+    expect(revealRowsScroll(400, 300, 100, 180)).toBe(0);
   });
 });
