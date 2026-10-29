@@ -16,8 +16,8 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
 | file | owner | meaning |
 |---|---|---|
 | `plan.json` | editor / AI | **the project document** (below). Saved by the server; AI may edit it directly. |
-| `edl.json` | editor / AI | kept segments of the source: `{"segments":[{"start","end"}], "fps":30, "audio":"voice"}` |
-| `cut.mp4`, `cut.timeline.json` | engine (`cut`) | edited base video (CFR 30) + map source->edit time, `cuts` (edit-time cut points) |
+| `edl.json` | editor / AI | kept segments of the source in edit order: `{"segments":[{"start","end","gap_before"?}], "fps":30, "audio":"voice"}` |
+| `cut.mp4`, `cut.timeline.json` | engine (`cut`) | edited base video (CFR 30, gaps black and silent) + map source->edit time per piece (`src_start/src_end/out_start/out_end/frames/gap_before`), `cuts` (edit-time cut points) |
 | `analysis.json`, `words.json`, `sheets/` | engine (`analyze`) | transcript (source time), shots, silences, contact sheets |
 | `words_out.json` | engine / AI | corrected words in **edit time** `[{w,s,e}]` - captions read this |
 | `history/NNNNNN.json` | server | every saved revision of plan.json (server-side safety net; undo/redo itself is client-side) |
@@ -160,7 +160,12 @@ A media clip is the `media` effect on a video row (`video-2`, `video-3` ...; cat
 the lowest video row). It shows a file of the project (`src`: a file in `<stem>.studio/assets/`, or the project's own
 source video) - engine: studio/media_clip.py, live preview: web/src/preview/fx/media.ts with the same geometry
 (web/src/model/mediaClip.ts). Params (all optional but `src`):
-- timing: `in` (file time at the clip start, s), `speed` (0.25-4); or `sync: "1"` + `offset`: the clip follows the edit
+- timing: `start` / `end` = where it is on the TIMELINE (edit seconds); `in` (file time at the clip start, s) and
+  `speed` (0.25-4) = which part of the FILE it shows: its out (derived, never stored) = `in + (end - start) * speed`.
+  Setting an out changes the clip's end and keeps the speed (`end = start + (out - in) / speed`); a new `in` keeps the
+  start and the out (the end follows); a new start moves the clip keeping its length (MCP `set_media_range`, the
+  inspector's "On the timeline" / "From the file" fields). Example: seconds 12.0-15.5 of the file at 30.0 s ->
+  `start: 30, end: 33.5, in: 12`. Or `sync: "1"` + `offset`: the clip follows the edit
   like a second camera of the same moment - file time = source time of the edit (cut.timeline.json) + `offset`, so jump
   cuts stay in sync. Trimming the clip's head or splitting it moves `in` (the same moment stays where it was).
 - box: `layout` = `full` | `pip-br` | `pip-bl` | `pip-tr` | `pip-tl` | `top` | `bottom` | `left` | `right` | `custom`.
@@ -195,10 +200,38 @@ editor places the clip and plays the browser's own copy of the file at once whil
 peak): other time = reference time + offset, with a confidence 0-1.
 
 ### Base video and audio as editable pieces
-EDL segments are the "Video" and "Voice" clips of the timeline: trimming/moving/splitting/deleting them edits
-`edl.json` (source in/out, order) and re-cuts. Optional per segment: `audio_offset` (s, +later), `gain_db`,
-`mute_audio` - the voice can be unlinked from the picture to fix sync. Effect times are in EDIT time; when a segment
-before them changes length the editor shifts later clips (ripple) unless they are locked.
+EDL segments are the "Video" and "Voice" clips of the timeline (V1 / A1): trimming/moving/splitting/deleting them edits
+`edl.json` and re-cuts. Every piece has BOTH ranges:
+- which part of the source FILE it shows: `start` / `end` of the segment (source seconds; "in" / "out"),
+- where it is on the TIMELINE: it starts `gap_before` seconds (default 0: empty edit time - black picture and silence)
+  after the end of the piece before it (or after 0), and lasts `end - start`. The order of the segments is the order
+  of the edit. Layout on whole frames of the edit's fps, half-up rounding, the same in the editor
+  (web/src/model/edl.ts layoutEdl), the server (services/trim.ts) and the cut (studio/cut.py build_timeline).
+- Example: show seconds 12.0-15.5 of the file at 30.0 s on the timeline, after a piece that ends at 26.0 s:
+  `{"start": 12.0, "end": 15.5, "gap_before": 4.0}` (MCP: `set_piece {piece, in: 12, out: 15.5, start: 30}`).
+An edl.json without `gap_before` plays back to back, as before.
+
+Edits like an NLE (Premiere):
+- razor / split (C, Ctrl+K, S): nothing moves - both halves show exactly the same frames at the same times.
+- a plain trim (the selection tool V dragging an edge; `trim_piece ripple: false`): only the trimmed footage goes and a
+  gap stays where it was; every other piece and every effect clip keeps its time. An edge only grows into an adjacent
+  gap (the last piece's end into the rest of the source).
+- lift (Delete; `lift_pieces`, `delete_range ripple: false`): the pieces go, a gap of their length stays, nothing
+  moves (no gap is kept at the very end: the edit just ends earlier).
+- ripple (only when asked): the ripple tool (B) dragging an edge, Q / W, Shift+Delete (ripple delete), selecting a gap
+  and pressing Delete (or "Close gap" / "Close all gaps"; `close_gaps rows: ["footage"]`), the AI's ripple ops
+  (`ripple_delete_pieces`, `delete_range`, `trim_piece` default, `keep_only`, `cut_silences`, `cut_phrase`,
+  "Remove suggested"): the pieces after close up and the effects / words after move with their footage (locked rows
+  keep their times).
+- dropping a piece in its own place slides it in time into the gap next to it; past a neighbour it reorders (a gap
+  before a moved piece stays where it was). The rolling edit needs touching pieces.
+- words of removed footage are dropped; effect clips on a lifted or trimmed stretch stay where they are (over the gap).
+Optional per segment also: `audio_offset` (s, +later), `gain_db`, `mute_audio` - the voice can be unlinked from the
+picture to fix sync. Effect times are in EDIT time.
+Gaps everywhere: the cut renders a gap as black frames (the stream's size and format) and digital silence (each side
+of a gap fades over 5 ms instead of crossfading), so cut.mp4, the soundtrack, renders and exports carry them; the live
+player plays the source through the pieces while the re-cut runs and shows black and silence there too (the clock
+runs across a gap, the video waits on the next piece's first frame).
 
 ### plan.audio (voice processing, applied when it differs from the cut's settings)
 `{"denoise": 0.8, "dereverb": 0, "voice_preset": "broadcast"|"natural"|"warm"|"bright"|"flat", "deess": 0.5,
