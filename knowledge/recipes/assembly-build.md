@@ -4,8 +4,7 @@ The parts of something go in one at a time, each with its label and quantity, un
 makes a product or a package feel made with care: you see what is inside before you see the result.
 
 ## Intent
-- en: "what's inside", "ingredients", "how it's made", "what the package includes", "step by step build", "recipe"
-- es: "qué tiene", "ingredientes", "cómo se hace", "qué incluye el paquete", "armado paso a paso", "la receta"
+- "what's inside", "ingredients", "how it's made", "what the package includes", "step by step build", "recipe"
 
 ## Use when / avoid
 - Use for food and drinks (ingredients into a bowl, a glass, a box), cosmetics (actives into a bottle), a treatment

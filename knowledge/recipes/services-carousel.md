@@ -5,9 +5,7 @@ centre; its neighbours wait smaller and dimmer at the sides. Each time the speak
 glides one card over.
 
 ## Intent
-- en: "our services", "what we offer", "show the services", "carousel", "menu of services", "we also do"
-- es: "nuestros servicios", "lo que ofrecemos", "muestra los servicios", "carrusel", "menú de servicios",
-  "también hacemos"
+- "our services", "what we offer", "show the services", "carousel", "menu of services", "we also do"
 
 ## Use when / avoid
 - Use when the speaker lists 3-6 services or products by name, one after the other, with one short phrase each.

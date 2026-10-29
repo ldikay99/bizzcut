@@ -4,8 +4,7 @@ One real number, said by the speaker, lands huge on its word, then one short lin
 make a claim feel solid.
 
 ## Intent
-- en: "show the number", "big stat", "make the number pop", "the 80 %", "highlight the figure"
-- es: "muestra el número", "dato grande", "que resalte la cifra", "el 80 %", "destaca el dato"
+- "show the number", "big stat", "make the number pop", "the 80 %", "highlight the figure"
 
 ## Use when / avoid
 - Use when the speaker says a figure the user can stand behind: clients served, years, hours saved, a percentage from a

@@ -4,8 +4,7 @@ A list of rows with empty checkboxes; each one is ticked on the word that says i
 the list ends with an "all done" stamp. The satisfaction of ticking things off, timed to the voice.
 
 ## Intent
-- en: "checklist", "tick them off", "before you launch", "what you need", "requirements", "all done"
-- es: "checklist", "lista de chequeo", "márcalos", "antes de lanzar", "lo que necesitas", "requisitos", "listo todo"
+- "checklist", "tick them off", "before you launch", "what you need", "requirements", "all done"
 
 ## Use when / avoid
 - Use when the speaker lists things to have, do or check (documents for an appointment, a pre-launch list, what the

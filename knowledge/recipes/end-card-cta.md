@@ -4,8 +4,7 @@ The last 3-5 seconds: the brand, ONE action the viewer can take now, and where t
 twice on the spoken call to action, and everything sits clear of the platform's own buttons.
 
 ## Intent
-- en: "call to action", "end card", "ending", "tell them to comment", "book now at the end", "closing screen"
-- es: "llamado a la acción", "cierre", "pantalla final", "que comenten", "agenda al final", "cómo contactarnos"
+- "call to action", "end card", "ending", "tell them to comment", "book now at the end", "closing screen"
 
 ## Use when / avoid
 - Use at the end of every ad and most reels, when the speaker says the action ("comment PLAN", "book at...",

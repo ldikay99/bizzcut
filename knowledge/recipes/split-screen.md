@@ -4,8 +4,7 @@ The person stays on screen in one part of the frame while the thing they explain
 product, a graphic, a second take. The viewer keeps the face and gets the proof at the same time.
 
 ## Intent
-- en: "split screen", "me and the screen at the same time", "show what I'm explaining next to me", "half and half"
-- es: "pantalla dividida", "yo y la pantalla a la vez", "mostrar lo que explico al lado", "mitad y mitad"
+- "split screen", "me and the screen at the same time", "show what I'm explaining next to me", "half and half"
 
 ## Use when / avoid
 - Use for tutorials, demos and reactions where the face carries trust and the other half carries the content: a screen

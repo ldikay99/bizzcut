@@ -24,7 +24,7 @@ gets built; a recipe is what to build and why it works.
 
 ## Recipe template (every file follows it)
 
-`# Name` and a one-line summary, then: **Intent** (words the user may say, English and Spanish) - **Use when / avoid** -
+`# Name` and a one-line summary, then: **Intent** (short English phrases of what a user may ask for; the client AI translates any language) - **Use when / avoid** -
 **Duration** - **Beats** (timed) - **Layout** (9:16 first, 16:9 when useful) - **Motion** - **Palette** - **Typography**
 - **Sound events** - **Variations** (three) - **Common mistakes**. Concrete numbers, not adjectives.
 

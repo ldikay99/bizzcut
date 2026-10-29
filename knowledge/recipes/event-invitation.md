@@ -4,8 +4,7 @@ An invitation in four answers: what it is, when, where and how to sign up. The d
 on a ticket-shaped card with a perforation line, a small drawn map shows the place, and the take ends on the sign-up.
 
 ## Intent
-- en: "invite people", "event", "workshop", "you are invited", "save the date", "sign up", "join us"
-- es: "invitar", "evento", "taller", "estás invitado", "reserva la fecha", "inscríbete", "te esperamos"
+- "invite people", "event", "workshop", "you are invited", "save the date", "sign up", "join us"
 
 ## Use when / avoid
 - Use for workshops, open days, launches, talks, classes, tastings, community meetings, live sessions online.

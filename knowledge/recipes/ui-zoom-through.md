@@ -5,8 +5,7 @@ detail, and pulls back out to the whole. Each dive lands on a word; everything o
 viewer always knows where to look.
 
 ## Intent
-- en: "zoom into the dashboard", "dive into the interface", "go inside the app", "show the detail", "zoom in on it"
-- es: "acercarse al panel", "entrar en la interfaz", "meterse dentro de la app", "mostrar el detalle", "hacer zoom ahí"
+- "zoom into the dashboard", "dive into the interface", "go inside the app", "show the detail", "zoom in on it"
 
 ## Use when / avoid
 - Use when the product has one screen with depth (a dashboard, an admin panel, a report) and the speaker names 2-3

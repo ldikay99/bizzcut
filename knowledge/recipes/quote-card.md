@@ -5,8 +5,7 @@ correctly, with the attribution always on the card. A serif, generous space and 
 a screenshot.
 
 ## Intent
-- en: "quote", "make that line a card", "put the phrase on screen", "famous quote", "the sentence that sums it up"
-- es: "frase", "cita", "pon la frase en pantalla", "una frase célebre", "la frase que lo resume", "tarjeta con la frase"
+- "quote", "make that line a card", "put the phrase on screen", "famous quote", "the sentence that sums it up"
 
 ## Use when / avoid
 - Use for the line the speaker says that sums up the video (find it with `find_phrase`), or a quote the user gives

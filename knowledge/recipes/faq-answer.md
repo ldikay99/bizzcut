@@ -4,8 +4,7 @@ A question appears the way people really ask it (typed into a search bar or sent
 like an accordion with up to three short points, the keyword highlighted.
 
 ## Intent
-- en: "frequently asked questions", "FAQ", "people always ask me", "a question I get a lot", "answer this question"
-- es: "preguntas frecuentes", "FAQ", "siempre me preguntan", "una pregunta que me hacen mucho", "responde esta pregunta"
+- "frequently asked questions", "FAQ", "people always ask me", "a question I get a lot", "answer this question"
 
 ## Use when / avoid
 - Use when the speaker reads or paraphrases a question and answers it in 1-3 points (prices policy, schedules, how

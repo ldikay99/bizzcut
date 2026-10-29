@@ -5,8 +5,7 @@ chip into a lead card, a score ring fills, and the card travels across the sales
 "notify sales" banner drops.
 
 ## Intent
-- en: "qualify leads", "sales pipeline", "CRM", "the lead goes to sales", "score the leads", "follow up every client"
-- es: "calificar prospectos", "embudo de ventas", "CRM", "el lead pasa a ventas", "puntuar los leads", "seguimiento"
+- "qualify leads", "sales pipeline", "CRM", "the lead goes to sales", "score the leads", "follow up every client"
 
 ## Use when / avoid
 - Use when the product reads conversations and sorts leads, or when a sales team works a pipeline: agencies, real

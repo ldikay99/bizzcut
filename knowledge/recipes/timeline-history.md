@@ -4,8 +4,7 @@ The story of a business, a product or a topic as dates on a line. The camera tra
 year; each stop shows the year as a huge numeral and one event card, with a real photo when the user has one.
 
 ## Intent
-- en: "our history", "timeline", "how it started", "year by year", "the story so far", "milestones"
-- es: "nuestra historia", "línea de tiempo", "cómo empezó", "año por año", "la historia hasta hoy", "hitos"
+- "our history", "timeline", "how it started", "year by year", "the story so far", "milestones"
 
 ## Use when / avoid
 - Use when the speaker tells 3-6 dated moments: the founding, a first client, a new branch, a turning point, today.

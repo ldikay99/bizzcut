@@ -4,8 +4,7 @@ The brand mark builds itself from its own parts: strokes draw, shapes fold or sl
 and a soft light settles on the finished logo. It signs the video in 2-4 s without saying anything new.
 
 ## Intent
-- en: "logo reveal", "logo animation", "animate my logo", "brand intro", "logo at the start", "logo sting"
-- es: "revelado de logo", "animar el logo", "intro con el logo", "que aparezca la marca", "logo al inicio", "cortinilla"
+- "logo reveal", "logo animation", "animate my logo", "brand intro", "logo at the start", "logo sting"
 
 ## Use when / avoid
 - Use as a brand intro (first 2-3 s of a standalone ad), as the bridge before `end-card-cta`, or once inside a long

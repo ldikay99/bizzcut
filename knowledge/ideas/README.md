@@ -10,7 +10,7 @@ request (minimum disclosure, see docs/VISION.md section 5).
 | `id` | `idea-0001` ... `idea-0703` |
 | `title` | short name |
 | `category` | hook, product, explainer, data, social-proof, process, transition, overlay, background, end-card, class-screen, loop, typography, 3d-depth |
-| `intents` | words a user may say (English and Spanish) |
+| `intents` | short English phrases of what a user may ask for (the client AI translates any language) |
 | `formats` | `9:16`, `16:9`, `1:1` |
 | `duration` | `[min, max]` seconds |
 | `brief` | what to build: timed beats, 9:16 layout keeping the caption band clear, motion, palette from the user's footage / brand, captions |

@@ -4,8 +4,7 @@ Two or three options side by side, compared one row at a time with checks and cr
 words and, at the end, the winning column lifts and lights up. It compares ways of doing things, never attacks a rival.
 
 ## Intent
-- en: "compare", "comparison table", "us vs the usual way", "which plan", "side by side", "pros and cons"
-- es: "comparar", "tabla comparativa", "nosotros vs lo de siempre", "qué plan", "lado a lado", "pros y contras"
+- "compare", "comparison table", "us vs the usual way", "which plan", "side by side", "pros and cons"
 
 ## Use when / avoid
 - Use when the speaker contrasts the product with "the usual way" (a spreadsheet, doing it by hand, a generic tool) on

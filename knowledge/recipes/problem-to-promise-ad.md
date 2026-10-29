@@ -4,8 +4,7 @@ A full short ad built by chaining other recipes: the pain, the pain made worse, 
 works, proof if it is real, the offer and one call to action. One line per beat; every beat earns the next.
 
 ## Intent
-- en: "make an ad", "a full ad", "sales video", "promo reel", "commercial for my business", "an ad that sells"
-- es: "hazme un anuncio", "un comercial", "video de ventas", "reel promocional", "un anuncio que venda"
+- "make an ad", "a full ad", "sales video", "promo reel", "commercial for my business", "an ad that sells"
 
 ## Use when / avoid
 - Use when the user wants one standalone piece that sells a product or service in 20-45 s, with or without a talking

@@ -4,8 +4,7 @@ Four to six features build up one by one as a stack of cards or rows, each with 
 The newest item is bright, the ones before it dim, so the eye always knows which feature is being said.
 
 ## Intent
-- en: "list the features", "what it includes", "everything it does", "the benefits", "show the features one by one"
-- es: "lista de funciones", "qué incluye", "todo lo que hace", "los beneficios", "muestra las funciones una por una"
+- "list the features", "what it includes", "everything it does", "the benefits", "show the features one by one"
 
 ## Use when / avoid
 - Use when the speaker names 4-6 things the product does or includes, each in a few words, within 5-15 s.

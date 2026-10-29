@@ -5,8 +5,7 @@ handle, a flip card or a hard cut with labels. The framing is identical in both,
 result.
 
 ## Intent
-- en: "before and after", "show the result", "slider", "the transformation", "how it looked vs how it looks now"
-- es: "antes y después", "muestra el resultado", "el deslizador", "la transformación", "cómo estaba y cómo quedó"
+- "before and after", "show the result", "slider", "the transformation", "how it looked vs how it looks now"
 
 ## Use when / avoid
 - Use when the user has two real photos (or two frames of their footage) of the same subject from the same angle: a

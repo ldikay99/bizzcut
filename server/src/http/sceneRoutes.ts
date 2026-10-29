@@ -40,8 +40,37 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
   );
   def(
+    { method: 'GET', url: '/api/knowledge/recipes', summary: 'The recipe catalogue: name, title, one-line summary, duration (list_recipes)', tags: ['scenes'], operationId: 'listRecipes' },
+    () => studio.knowledge.listRecipes(OWNER_ACTOR),
+  );
+  def(
     { method: 'GET', url: '/api/knowledge/recipes/:name', summary: 'One recipe in full (get_recipe)', tags: ['scenes'], operationId: 'getRecipe', params: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
     (req) => studio.knowledge.recipe(OWNER_ACTOR, P(req).name!),
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/knowledge/catalog',
+      summary: 'The idea catalogue a page at a time: id, title, category, formats, one-line summary; counts per category (list_ideas)',
+      tags: ['scenes'],
+      operationId: 'listIdeas',
+      query: obj({ category: { type: 'string' }, page: { type: 'string' }, page_size: { type: 'string' } }),
+    },
+    (req) => {
+      const q = req.query as Record<string, string>;
+      return studio.knowledge.listIdeas(OWNER_ACTOR, { category: q.category || undefined, page: q.page ? Number(q.page) : undefined, page_size: q.page_size ? Number(q.page_size) : undefined });
+    },
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/knowledge/ideas/:ids',
+      summary: 'Up to 5 ideas in full, comma-separated ids (get_idea)',
+      tags: ['scenes'],
+      operationId: 'getIdeas',
+      params: { type: 'object', properties: { ids: { type: 'string' } }, required: ['ids'] },
+    },
+    (req) => studio.knowledge.getIdeas(OWNER_ACTOR, P(req).ids!.split(',')),
   );
   def(
     { method: 'GET', url: '/api/scenes/templates', summary: 'Scene templates: purpose, when to use, duration, beats, parameter schema (no source)', tags: ['scenes'], operationId: 'listSceneTemplates' },

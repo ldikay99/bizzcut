@@ -4,8 +4,7 @@ Banners pile in from the top of a phone faster and faster, a badge counter climb
 (a toggle, an agent switching on) collapses the whole pile into a single calm summary card. Overload, then control.
 
 ## Intent
-- en: "too many messages", "notifications everywhere", "overwhelmed", "can't keep up", "the phone never stops"
-- es: "demasiados mensajes", "notificaciones por todos lados", "colapsado", "no doy abasto", "el celular no para"
+- "too many messages", "notifications everywhere", "overwhelmed", "can't keep up", "the phone never stops"
 
 ## Use when / avoid
 - Use when the speaker describes the pain of volume (messages, orders, calls, emails) before the product handles it;

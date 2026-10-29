@@ -4,9 +4,7 @@ One real client quote, 12-25 words, set as a card with big quote marks, the clie
 highlighted. Its strength is that it is true: real words, a real person, a real photo or none at all.
 
 ## Intent
-- en: "testimonial", "client review", "what my clients say", "social proof", "a happy customer", "put the quote"
-- es: "testimonio", "reseña de un cliente", "lo que dicen mis clientes", "prueba social", "cliente feliz",
-  "pon la frase"
+- "testimonial", "client review", "what my clients say", "social proof", "a happy customer", "put the quote"
 
 ## Use when / avoid
 - Use when the user gives a real quote (a message, a review, a recorded sentence) with the client's name or initials,

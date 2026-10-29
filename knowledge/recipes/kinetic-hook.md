@@ -4,8 +4,7 @@ The first 2-4 seconds: the most important line of the video becomes moving type,
 timing, so the viewer stops scrolling before they decide to.
 
 ## Intent
-- en: "hook", "grab attention", "first seconds", "make the opening strong", "title at the start", "stop the scroll"
-- es: "gancho", "que enganche", "primeros segundos", "un inicio fuerte", "título al inicio", "que no deslicen"
+- "hook", "grab attention", "first seconds", "make the opening strong", "title at the start", "stop the scroll"
 
 ## Use when / avoid
 - Use on the line that states a pain, a surprise or a promise ("You are losing patients at 11 at night").

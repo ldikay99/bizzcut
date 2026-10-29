@@ -33,8 +33,16 @@ interface Recipe {
 
 export const IDEA_CATEGORIES = ['hook', 'product', 'explainer', 'data', 'social-proof', 'process', 'transition', 'overlay', 'background', 'end-card', 'class-screen', 'loop', 'typography', '3d-depth'] as const;
 export const MAX_RESULTS = 5;
+/** ideas per page of list_ideas */
+export const PAGE_MAX = 50;
 
-/** lower case, no accents, words of 2+ letters */
+/** the first sentence of a brief, at most 160 characters */
+export function oneLine(t: string): string {
+  const first = t.split(/(?<=[.!?])\s/)[0]!.trim();
+  return first.length > 160 ? first.slice(0, 157).replace(/\s+\S*$/, '') + '...' : first;
+}
+
+/** lower case, accents folded, words of 2+ letters */
 export function words(s: string): string[] {
   return s
     .toLowerCase()
@@ -44,24 +52,7 @@ export function words(s: string): string[] {
     .filter((w) => w.length > 1);
 }
 
-/** Spanish words of video requests -> the English words most ideas use (both are searched) */
-const ES: Record<string, string[]> = {
-  gancho: ['hook'], numero: ['number', 'stat'], grande: ['big'], cifra: ['number', 'stat'], dato: ['stat', 'data'], datos: ['data', 'stat'],
-  antes: ['before'], despues: ['after'], transicion: ['transition'], producto: ['product'], demo: ['demo'], clinica: ['clinic'],
-  estetica: ['aesthetic', 'beauty'], llamadas: ['calls', 'phone'], llamada: ['call', 'phone'], cita: ['booking', 'appointment'],
-  citas: ['booking', 'appointments'], agendar: ['booking', 'schedule'], testimonio: ['testimonial', 'review'], resena: ['review'],
-  comentario: ['comment'], comentarios: ['comments'], pasos: ['steps', 'process'], proceso: ['process'], lista: ['list'],
-  comparacion: ['comparison'], logo: ['logo'], cierre: ['end', 'cta'], llamado: ['cta'], oferta: ['offer'], precio: ['price'],
-  mapa: ['map'], ubicacion: ['location', 'map'], historia: ['history', 'timeline'], cuenta: ['countdown'], regresiva: ['countdown'],
-  evento: ['event'], invitacion: ['invitation'], servicios: ['services'], clase: ['class', 'lesson'], tutorial: ['tutorial'],
-  explicar: ['explainer'], explicacion: ['explainer'], concepto: ['concept'], fondo: ['background'], superposicion: ['overlay'],
-  texto: ['text', 'typography'], titulo: ['title'], tipografia: ['typography'], celular: ['phone'], telefono: ['phone'],
-  mensajes: ['messages', 'chat'], chat: ['chat'], whatsapp: ['whatsapp'], agente: ['agent'], ventas: ['sales'], equipo: ['team'],
-  grafico: ['chart'], graficos: ['charts'], resultados: ['results'], tablero: ['dashboard'], notificaciones: ['notifications'],
-  pantalla: ['screen'], dividida: ['split'], bucle: ['loop'], zoom: ['zoom'], app: ['app'], aplicacion: ['app'], negocio: ['business'],
-};
-
-const STOP = new Set(['the', 'and', 'for', 'with', 'una', 'uno', 'que', 'del', 'los', 'las', 'para', 'con', 'por', 'como', 'video', 'of', 'to', 'in', 'on', 'el', 'la', 'de', 'en', 'un', 'y', 'a']);
+const STOP = new Set(['the', 'and', 'for', 'with', 'video', 'of', 'to', 'in', 'on', 'an', 'a', 'my', 'our', 'that', 'this', 'some']);
 
 export function parseRecipe(name: string, md: string): Recipe {
   const title = (md.match(/^#\s+(.+)$/m)?.[1] ?? name).trim();
@@ -161,13 +152,13 @@ export class KnowledgeService {
   ): Promise<{ ideas: Omit<Idea, 'tags'>[]; recipes: { name: string; title: string; summary: string; duration: string }[]; note?: string }> {
     await this.studio.scenes.gate(actor, 'search_ideas');
     const q0 = [...new Set(words(o.query ?? '').filter((w) => !STOP.has(w)))];
-    if (!q0.length) throw new HttpError(400, 'query: describe what the user wants to show (e.g. "product demo for a clinic", "hook with a big number")');
+    if (!q0.length) throw new HttpError(400, 'query: English keywords of what to show (e.g. "product demo", "hook big number"); or browse list_recipes / list_ideas');
     if (o.category && !(IDEA_CATEGORIES as readonly string[]).includes(o.category)) {
       throw new HttpError(400, `category: one of ${IDEA_CATEGORIES.join(', ')}`);
     }
-    // each concept asked for = a word and its translations; it scores by the rarest matching form (TF-IDF style), so
-    // "number" or "testimonial" weigh more than words most entries contain ("product", "hook", "clinic")
-    const concepts = q0.map((w) => [w, ...(ES[w] ?? [])]);
+    // each word scores by its rarity in the library (TF-IDF style): "number" or "testimonial" weigh more than words most
+    // entries contain ("product", "hook"). Queries are English keywords: the client AI translates the user's words.
+    const concepts = q0.map((w) => [w]);
     const limit = Math.max(1, Math.min(MAX_RESULTS, Math.round(o.limit ?? 3)));
     const idx = await this.ideaIndex();
     const ideas = idx.docs
@@ -197,15 +188,60 @@ export class KnowledgeService {
     return { ideas, recipes, ...(!ideas.length && !recipes.length ? { note: 'nothing matched: describe it with other words, or design it from the scene guide (get_scene_guide)' } : {}) };
   }
 
+  /** The recipe catalogue: name, title and one-line summary of every recipe (the client AI picks, then get_recipe). */
+  async listRecipes(actor: Actor) {
+    await this.studio.scenes.gate(actor, 'list_recipes');
+    return [...(await this.loadRecipes()).values()].map((r) => ({ name: r.name, title: r.title, summary: r.summary, duration: r.duration }));
+  }
+
+  /** The idea catalogue by category, a page at a time: id, title and a one-line summary (then get_idea). */
+  async listIdeas(actor: Actor, o: { category?: string; page?: number; page_size?: number }) {
+    await this.studio.scenes.gate(actor, 'list_ideas');
+    if (o.category && !(IDEA_CATEGORIES as readonly string[]).includes(o.category)) throw new HttpError(400, `category: one of ${IDEA_CATEGORIES.join(', ')}`);
+    const all = await this.loadIdeas();
+    const counts = Object.fromEntries(IDEA_CATEGORIES.map((c) => [c, all.filter((i) => i.category === c).length]));
+    const list = o.category ? all.filter((i) => i.category === o.category) : all;
+    const size = Math.max(1, Math.min(PAGE_MAX, Math.round(o.page_size ?? PAGE_MAX)));
+    const pages = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.max(1, Math.min(pages, Math.round(o.page ?? 1)));
+    return {
+      categories: counts,
+      category: o.category ?? null,
+      page,
+      pages,
+      ideas: list.slice((page - 1) * size, page * size).map((i) => ({ id: i.id, title: i.title, category: i.category, formats: i.formats, summary: oneLine(i.brief) })),
+    };
+  }
+
+  /** Up to 5 ideas in full (to adapt one, or combine several). */
+  async getIdeas(actor: Actor, ids: string[]) {
+    await this.studio.scenes.gate(actor, 'get_idea');
+    const want = [...new Set(ids.map(String))].slice(0, MAX_RESULTS);
+    const all = await this.loadIdeas();
+    const found = want.map((id) => all.find((i) => i.id === id)).filter((i): i is Idea => !!i);
+    const missing = want.filter((id) => !found.some((i) => i.id === id));
+    if (!found.length) throw new HttpError(404, `no idea ${missing.join(', ')}: ids look like idea-0042 (list_ideas)`);
+    await this.studio.scenes.vault.write({ time: new Date().toISOString(), tenant: actor.owner, actor: actor.key ?? (actor.kind === 'owner' ? 'owner' : 'mcp'), kind: actor.kind, tool: 'get_idea', ok: true, params: { ids: found.map((i) => i.id) } });
+    return { ideas: found.map(({ tags: _t, ...i }) => i), ...(missing.length ? { missing } : {}) };
+  }
+
   /** One recipe in full (the design: beats, layout, motion, palette, sound events, variations, mistakes). */
-  async recipe(actor: Actor, name: string): Promise<{ name: string; recipe: string }> {
+  async getRecipes(actor: Actor, names: string[]): Promise<{ recipes: { name: string; recipe: string }[] }> {
+    const want = [...new Set(names.map(String))].slice(0, 3);
+    if (!want.length) throw new HttpError(400, 'names: one to three recipe names (list_recipes)');
+    const out: { name: string; recipe: string }[] = [];
+    for (const n of want) out.push(await this.recipe(actor, n, want.length > 1 ? want : undefined));
+    return { recipes: out };
+  }
+
+  async recipe(actor: Actor, name: string, combined?: string[]): Promise<{ name: string; recipe: string }> {
     await this.studio.scenes.gate(actor, 'get_recipe');
     const r = (await this.loadRecipes()).get(String(name));
     if (!r) {
       const near = [...(await this.loadRecipes()).keys()].filter((k) => k.includes(String(name)) || String(name).includes(k)).slice(0, 5);
-      throw new HttpError(404, `no recipe "${name}"${near.length ? `; did you mean ${near.join(', ')}?` : ''} (search_ideas lists recipes for what you want)`);
+      throw new HttpError(404, `no recipe "${name}"${near.length ? `; did you mean ${near.join(', ')}?` : ''} (list_recipes has them all)`);
     }
-    await this.studio.scenes.vault.write({ time: new Date().toISOString(), tenant: actor.owner, actor: actor.key ?? (actor.kind === 'owner' ? 'owner' : 'mcp'), kind: actor.kind, tool: 'get_recipe', ok: true, template: r.name });
+    await this.studio.scenes.vault.write({ time: new Date().toISOString(), tenant: actor.owner, actor: actor.key ?? (actor.kind === 'owner' ? 'owner' : 'mcp'), kind: actor.kind, tool: 'get_recipe', ok: true, template: r.name, ...(combined ? { params: { combined } } : {}) });
     return { name: r.name, recipe: r.text };
   }
 }

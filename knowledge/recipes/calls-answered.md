@@ -5,8 +5,7 @@ call log fills with "answered" on every row, the missed-calls counter stays at 0
 summary card.
 
 ## Intent
-- en: "voice agent", "answers the phone", "never miss a call", "AI receptionist", "calls answered 24/7", "phone bot"
-- es: "agente de voz", "contesta el teléfono", "no perder ninguna llamada", "recepcionista virtual", "atiende llamadas"
+- "voice agent", "answers the phone", "never miss a call", "AI receptionist", "calls answered 24/7", "phone bot"
 
 ## Use when / avoid
 - Use when the product answers calls (a voice agent, a call service) and the speaker says "calls", "phone", "answer",

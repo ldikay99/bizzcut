@@ -5,8 +5,7 @@ and pulses travelling along the edges. In 9:16 it floats over or beside a talkin
 fills the frame and the person sits in a corner. It makes "the system behind it" visible without a generic AI image.
 
 ## Intent
-- en: "network", "neural network", "show how the AI works", "system diagram", "nodes and connections", "data flowing"
-- es: "red de nodos", "red neuronal", "cómo funciona la IA", "diagrama del sistema", "conexiones", "datos fluyendo"
+- "network", "neural network", "show how the AI works", "system diagram", "nodes and connections", "data flowing"
 
 ## Use when / avoid
 - Use when the speaker explains a system, an automation, a model or a pipeline: things come in, get processed, a

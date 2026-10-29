@@ -389,15 +389,18 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   secuencia de 6 palabras con su original (las 2 que la tenían se reescribieron), sin autores ni enlaces.
 - `knowledge/recipes/`: 55 recetas de diseño (intención en inglés y español, beats con tiempos, layout 9:16 y 16:9,
   movimiento, paleta, tipografía, eventos de sonido, 3 variaciones, errores comunes).
-- MCP / REST `search_ideas` (lo que pide el usuario, en cualquier idioma, con filtros de categoría, formato y
-  duración) y `get_recipe`: como máximo 5 ideas y 3 recetas por pedido, 60 llamadas por hora por token; nunca la
-  biblioteca entera. Ranking TF-IDF por campos (intenciones > título > etiquetas > descripción) con un diccionario
-  español-inglés del vocabulario de video. Cada búsqueda va a la bóveda con lo que se pidió y lo que se encontró; una
-  búsqueda sin resultados queda marcada como hueco del catálogo.
+- Todo en inglés, sin diccionarios ni intenciones en otros idiomas (decisión del dueño: la IA del usuario traduce, y
+  el video sale en el idioma que pida el usuario). Se quitaron 1.046 intenciones en español de las ideas y las líneas en
+  español de las 55 recetas.
+- MCP / REST para navegar el catálogo: `list_recipes` (las 55: nombre, título, resumen de una línea, duración),
+  `list_ideas` (por categoría, de a 50 por página, con el conteo por categoría), `get_recipe` (1 a 3 para combinarlas)
+  y `get_idea` (hasta 5). `search_ideas` queda como atajo opcional por palabras en inglés (TF-IDF por campos).
+  Límites por token y hora; nunca la biblioteca entera de una vez. La bóveda registra qué se abre, qué recetas se
+  combinan y las búsquedas sin resultados (huecos del catálogo).
 - Medido a mano: las recetas salen bien en todas las búsquedas de prueba (gancho con número -> `stat-punch`,
   antes / después -> `before-after`, llamadas -> `calls-answered`, cuenta regresiva -> `countdown`); las ideas son
   más irregulares en pedidos muy específicos ("demo para una clínica"): ahí falta contenido, y los huecos de la
-  bóveda dirán cuál crear. Pruebas: servidor 298 (+7).
+  bóveda dirán cuál crear. Pruebas: servidor 299 (+8).
 
 ### Escenas: tomas de apoyo animadas con código (rama `scene-engine`, 2026-10-29)
 - Una IA conectada por MCP puede hacer tomas de apoyo / motion graphics (HTML + GSAP) para un tramo del video y traerlas

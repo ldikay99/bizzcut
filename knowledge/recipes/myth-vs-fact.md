@@ -4,8 +4,7 @@ A common belief appears on a card tagged "MYTH", a line strikes through it, and 
 reveal only works if the fact is true and backed: the user gives the source, the scene shows it.
 
 ## Intent
-- en: "myth vs fact", "myth vs reality", "people think...", "that's a lie", "debunk", "the truth is"
-- es: "mito vs realidad", "mito o verdad", "la gente cree que...", "eso es mentira", "desmentir", "la verdad es"
+- "myth vs fact", "myth vs reality", "people think...", "that's a lie", "debunk", "the truth is"
 
 ## Use when / avoid
 - Use when the speaker states a belief and then corrects it: "everyone says you need X; actually...".

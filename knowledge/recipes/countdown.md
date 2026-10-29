@@ -4,8 +4,7 @@ Days, hours and minutes to a launch, an event or the end of an offer, as flip di
 card with the deadline in the local date and time format. The tension is the units falling, the payoff is the date.
 
 ## Intent
-- en: "countdown", "days left", "launching in", "only until", "last chance", "time left"
-- es: "cuenta regresiva", "faltan días", "lanzamos en", "solo hasta", "última oportunidad", "quedan pocas horas"
+- "countdown", "days left", "launching in", "only until", "last chance", "time left"
 
 ## Use when / avoid
 - Use when the speaker names a real deadline: a launch date, an event start, the last day of an offer or enrolment.

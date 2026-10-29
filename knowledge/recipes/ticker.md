@@ -4,9 +4,7 @@ A band of items moving across the frame at a constant speed: services, cities, s
 in opposite directions, tilted slightly, make a frame feel busy and alive without asking the viewer to read much.
 
 ## Intent
-- en: "ticker", "marquee", "moving text band", "scrolling list", "the cities we work in", "all our services moving"
-- es: "cinta de texto", "texto en movimiento", "banda que corre", "las ciudades donde estamos", "todos los servicios
-  pasando"
+- "ticker", "marquee", "moving text band", "scrolling list", "the cities we work in", "all our services moving"
 
 ## Use when / avoid
 - Use when the speaker lists many things quickly ("we work with clinics, gyms, shops, schools...") or says "and many

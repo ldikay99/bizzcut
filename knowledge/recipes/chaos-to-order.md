@@ -5,8 +5,7 @@ turning word they fly into a clean grid sorted by category, labels appear, and t
 the system.
 
 ## Intent
-- en: "from chaos to order", "organise everything", "get organised", "all in one place", "from mess to system"
-- es: "del caos al orden", "organizar todo", "ponerse en orden", "todo en un solo lugar", "de desorden a sistema"
+- "from chaos to order", "organise everything", "get organised", "all in one place", "from mess to system"
 
 ## Use when / avoid
 - Use when the speaker describes a mess the product or method fixes (orders on paper, chats everywhere, scattered

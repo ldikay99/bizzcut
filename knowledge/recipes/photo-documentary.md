@@ -5,9 +5,7 @@ shifts from one to the next, small typed labels give the place and the year, and
 of a document that matters. The look of evidence, not of decoration.
 
 ## Intent
-- en: "documentary style", "old photos", "archive", "show the documents", "like a history video", "evidence"
-- es: "estilo documental", "fotos antiguas", "archivo", "muestra los documentos", "como un video de historia",
-  "pruebas"
+- "documentary style", "old photos", "archive", "show the documents", "like a history video", "evidence"
 
 ## Use when / avoid
 - Use when the user has real photos, scans, letters, receipts, newspaper cuttings, permits or public-domain archive

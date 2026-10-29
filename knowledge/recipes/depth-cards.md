@@ -5,8 +5,7 @@ is sharp and the ones behind are soft, and focus pulls from card to card on the 
 a sense of place and order.
 
 ## Intent
-- en: "3D cards", "floating cards", "depth", "parallax", "cinematic cards", "cards in space"
-- es: "tarjetas en 3D", "tarjetas flotando", "profundidad", "paralaje", "tarjetas cinematográficas"
+- "3D cards", "floating cards", "depth", "parallax", "cinematic cards", "cards in space"
 
 ## Use when / avoid
 - Use for 3-5 related items the speaker names in order (services, features, steps, screens of an app), when a flat

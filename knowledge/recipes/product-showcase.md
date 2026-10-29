@@ -4,8 +4,7 @@ A physical product presented from its own cut-out photos: it turns on a surface 
 two or three details are called out with leader lines, and it settles on its hero angle with its name and one line.
 
 ## Intent
-- en: "show the product", "product video", "make my product look premium", "turn it around", "show the details"
-- es: "muestra el producto", "video de producto", "que se vea premium", "que gire", "muestra los detalles"
+- "show the product", "product video", "make my product look premium", "turn it around", "show the details"
 
 ## Use when / avoid
 - Use when the user gives 2-5 photos of the real product on a plain background (front, three-quarter, side, a detail)

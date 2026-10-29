@@ -4,8 +4,7 @@ Short labels with thin leader lines appear beside a talking head on its key word
 holds. One or two at a time, in the empty space of the frame, each on its word, each gone before the next idea.
 
 ## Intent
-- en: "callouts", "labels next to me", "point at the product", "highlight key words on the side", "annotations"
-- es: "etiquetas", "palabras clave al lado", "señala el producto", "anotaciones", "flechitas con texto"
+- "callouts", "labels next to me", "point at the product", "highlight key words on the side", "annotations"
 
 ## Use when / avoid
 - Use when the speaker names parts, benefits or ingredients one by one, or holds a product and points at its parts.

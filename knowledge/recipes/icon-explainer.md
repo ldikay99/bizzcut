@@ -4,8 +4,7 @@ A concept told with 3-5 drawn icons joined by arrows, in one flow from left to r
 one stroke width, one idea per icon, each drawn on its spoken word. No faces, no photos: the drawing is the explanation.
 
 ## Intent
-- en: "explain with icons", "simple diagram", "how it works with drawings", "flow chart", "explainer graphic"
-- es: "explicar con íconos", "diagrama simple", "cómo funciona con dibujos", "diagrama de flujo", "gráfico explicativo"
+- "explain with icons", "simple diagram", "how it works with drawings", "flow chart", "explainer graphic"
 
 ## Use when / avoid
 - Use when the speaker describes a flow or a cause and effect in 3-5 parts: "the client writes, the agent answers, the

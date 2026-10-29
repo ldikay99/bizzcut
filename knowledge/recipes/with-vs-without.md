@@ -4,8 +4,7 @@ The same job raced twice on one screen: the slow way on top, the product's way b
 the gap between them is the argument.
 
 ## Intent
-- en: "with vs without", "with AI vs without AI", "the old way vs the new way", "race", "who finishes first", "show the time it saves"
-- es: "con vs sin", "con IA vs sin IA", "antes lo hacías así", "carrera", "quién termina primero", "muestra cuánto tiempo ahorra"
+- "with vs without", "with AI vs without AI", "the old way vs the new way", "race", "who finishes first", "show the time it saves"
 
 ## Use when / avoid
 - Use when the product saves time, steps or effort on a task the audience already does, and the task can be listed as

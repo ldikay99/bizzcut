@@ -5,8 +5,7 @@ viewer is ("2 of 5"). Every chapter uses the same card, so the structure becomes
 they have come.
 
 ## Intent
-- en: "chapter titles", "section breaks", "divide the class into parts", "part one, part two", "topic card"
-- es: "títulos de capítulo", "separadores", "dividir la clase en partes", "parte uno", "cortinilla de sección"
+- "chapter titles", "section breaks", "divide the class into parts", "part one, part two", "topic card"
 
 ## Use when / avoid
 - Use in videos over 3 minutes and in classes (skill `class-video`: one card at the start of each block after the

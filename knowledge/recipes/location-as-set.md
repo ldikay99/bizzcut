@@ -5,8 +5,7 @@ in brightness and matched in white balance, with frosted cards floating in it. T
 business, not on a generic background. This is the Place look, generalised for any recipe.
 
 ## Intent
-- en: "use our space as the background", "keep the place", "graphics in the clinic", "blur the background", "same set"
-- es: "usa el local de fondo", "que se vea el lugar", "gráficos en el consultorio", "fondo desenfocado", "el mismo set"
+- "use our space as the background", "keep the place", "graphics in the clinic", "blur the background", "same set"
 
 ## Use when / avoid
 - Use when the footage shows a place worth seeing (reception, shop, workshop, kitchen, office) and the take should feel

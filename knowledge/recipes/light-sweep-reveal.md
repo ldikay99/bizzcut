@@ -5,8 +5,7 @@ Where the band passes, the subject appears through a mask, and a brighter specul
 on glass or metal.
 
 ## Intent
-- en: "light sweep", "shine effect", "reveal with light", "premium reveal", "glint on the logo", "light passing over"
-- es: "barrido de luz", "brillo que pasa", "revelar con luz", "efecto premium", "destello sobre el logo"
+- "light sweep", "shine effect", "reveal with light", "premium reveal", "glint on the logo", "light passing over"
 
 ## Use when / avoid
 - Use for one premium moment: a product name, a launch title, the logo in `logo-reveal` or the end of a hook.

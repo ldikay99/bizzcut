@@ -5,8 +5,7 @@ video with an open loop that people want to close, and points to where they can 
 platform's own buttons.
 
 ## Intent
-- en: "ask the audience", "poll", "which one would you choose", "comment A or B", "tell me in the comments"
-- es: "pregúntale a la audiencia", "encuesta", "cuál escogerías", "comenta A o B", "dime en los comentarios"
+- "ask the audience", "poll", "which one would you choose", "comment A or B", "tell me in the comments"
 
 ## Use when / avoid
 - Use when the speaker asks a choice question with 2-3 clear options, usually in the last 3-6 s of a reel.

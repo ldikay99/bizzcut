@@ -4,9 +4,7 @@ A real rating builds into a trust card: the stars fill to the exact value, the r
 short real review snippets slide in, and a source label says where the numbers come from.
 
 ## Intent
-- en: "show our rating", "our reviews", "4.9 stars", "rated by clients", "trust", "what people say online"
-- es: "muestra la calificación", "nuestras reseñas", "4,9 estrellas", "calificado por clientes", "confianza",
-  "lo que dice la gente"
+- "show our rating", "our reviews", "4.9 stars", "rated by clients", "trust", "what people say online"
 
 ## Use when / avoid
 - Use when the user gives a real rating, the number of reviews and where they are published (a map listing, a

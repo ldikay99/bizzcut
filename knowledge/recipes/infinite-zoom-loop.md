@@ -5,8 +5,7 @@ dives into the portal and the new scene is already there. The last scene holds t
 first frame and the reel loops forever.
 
 ## Intent
-- en: "infinite zoom", "endless loop", "zoom into the screen", "it keeps going", "story that loops"
-- es: "zoom infinito", "bucle", "loop perfecto", "entrar en la pantalla", "una historia que se repite"
+- "infinite zoom", "endless loop", "zoom into the screen", "it keeps going", "story that loops"
 
 ## Use when / avoid
 - Use for a small story of 3-5 moments that live inside each other: idea at night -> phone note -> plan -> launch ->

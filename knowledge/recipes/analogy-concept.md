@@ -4,8 +4,7 @@ A hard idea explained through one everyday object. The concept sits on one side,
 lines join their matching parts, and at the end the analogy morphs into the concept so the viewer keeps the picture.
 
 ## Intent
-- en: "explain it with an analogy", "make it simple", "it's like...", "concept in one minute", "explain for beginners"
-- es: "explícalo con una analogía", "hazlo simple", "es como...", "el concepto en un minuto", "para principiantes"
+- "explain it with an analogy", "make it simple", "it's like...", "concept in one minute", "explain for beginners"
 
 ## Use when / avoid
 - Use in classes and educational reels when the speaker says "it's like..." (block 3 of skill `class-video`): an API

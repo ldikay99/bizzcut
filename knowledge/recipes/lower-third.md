@@ -4,8 +4,7 @@ The name and role of the person on screen, set in the empty space of the frame f
 role rise from it, then everything leaves the way it came. It introduces without covering the face or the captions.
 
 ## Intent
-- en: "lower third", "name tag", "put my name and title", "who is speaking", "name and role on screen"
-- es: "rótulo", "cintillo con el nombre", "poner mi nombre y cargo", "quién habla", "nombre y profesión en pantalla"
+- "lower third", "name tag", "put my name and title", "who is speaking", "name and role on screen"
 
 ## Use when / avoid
 - Use the first time a person speaks on camera (usually 2-6 s into the video, after the hook), and once for each new

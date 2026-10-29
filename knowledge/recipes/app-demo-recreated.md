@@ -4,8 +4,7 @@ An app or SaaS demo where the interface is rebuilt as a scene in the brand's own
 states with the user's real data. It reads as their product by its layout and style, without a single real screenshot.
 
 ## Intent
-- en: "demo of my app", "show the software", "how the platform works", "SaaS demo", "product walkthrough"
-- es: "demo de mi app", "muestra el software", "cómo funciona la plataforma", "demo del SaaS", "recorrido del producto"
+- "demo of my app", "show the software", "how the platform works", "SaaS demo", "product walkthrough"
 
 ## Use when / avoid
 - Use when the user gives screens of their product (screenshots, a screen recording, their website) and the real data

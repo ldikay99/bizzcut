@@ -151,7 +151,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`sync_media`** | offset of a recording against the main video by sound (file time = source time + offset); applies it to a media clip |
 | **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
 | **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, a palette from the footage, `@t` refs |
-| **`search_ideas`**, `get_recipe` | before designing: describe what the user wants (any language) and get the best few ideas (timed brief, formats, duration, platform pieces, sound events) and recipes; read one recipe in full. At most 5 ideas and 3 recipes per call, rate limited; adapt them to the user video |
+| **`list_recipes`**, **`get_recipe`**, **`list_ideas`**, **`get_idea`**, `search_ideas` | the platform's catalogue, in English: browse titles and one-line summaries (recipes all at once, ideas by category a page at a time), open the ones that fit what the user asks for (any language: the client AI translates) - up to 3 recipes / 5 ideas at once to combine them - and adapt them to the video; `search_ideas` is an optional English keyword shortcut. Rate limited per token |
 | **`list_scene_templates`**, **`build_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine; the short guide by topic - see "Scenes" |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
@@ -376,7 +376,10 @@ POST /api/projects/:id/media/range {clipId, start?, end?, in?, out?}   set_media
 POST /api/projects/:id/media/sync {clipId | asset, apply?}        sync_media
 POST /api/projects/:id/media/switch {start, end, to}               switch_source
 GET  /api/knowledge/ideas?q=&category=&format=&max_duration=&limit=  search_ideas
+GET  /api/knowledge/recipes                                         list_recipes
 GET  /api/knowledge/recipes/:name                                   get_recipe
+GET  /api/knowledge/catalog?category=&page=&page_size=              list_ideas
+GET  /api/knowledge/ideas/:ids                                      get_idea (comma-separated, up to 5)
 GET  /api/scenes/guide?topics=render,place                          get_scene_guide
 GET  /api/scenes/templates                                          list_scene_templates
 POST /api/projects/:id/scenes/brief {start, end}                    scene_brief

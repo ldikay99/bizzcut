@@ -4,8 +4,7 @@ From a request to a confirmed appointment: the question arrives, a week calendar
 is chosen, and a confirmation card lands with its reminder. The take always ends on the success, never on the calendar.
 
 ## Intent
-- en: "show the booking", "schedule appointments", "the agenda fills itself", "book a slot", "online booking"
-- es: "muestra cómo se agenda", "agendar citas", "la agenda se llena sola", "reservar un turno", "reservas en línea"
+- "show the booking", "schedule appointments", "the agenda fills itself", "book a slot", "online booking"
 
 ## Use when / avoid
 - Use when the business books time: clinics, salons, consultants, gyms, restaurants, classes; and the speaker says

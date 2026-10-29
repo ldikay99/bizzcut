@@ -4,8 +4,7 @@ Where to find the business, drawn: a simplified map in the brand palette, a pin 
 draws from a known landmark, and an address card with the hours. The viewer should be able to picture the walk there.
 
 ## Intent
-- en: "show where we are", "location", "map", "how to get here", "our address", "find us", "new branch"
-- es: "muestra dónde estamos", "ubicación", "mapa", "cómo llegar", "nuestra dirección", "encuéntranos", "nueva sede"
+- "show where we are", "location", "map", "how to get here", "our address", "find us", "new branch"
 
 ## Use when / avoid
 - Use when the speaker says the address, the neighbourhood, a landmark ("in front of the park") or opens a new branch.

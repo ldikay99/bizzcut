@@ -4,9 +4,7 @@ A report card for one period: a dated header, three or four KPI tiles that count
 sparkline, and one metric lifted above the rest because it is the point of the sentence.
 
 ## Intent
-- en: "weekly results", "monthly report", "show the numbers of the week", "dashboard", "how we did this month", "KPIs"
-- es: "resultados de la semana", "reporte del mes", "muestra los números", "tablero", "cómo nos fue este mes",
-  "indicadores"
+- "weekly results", "monthly report", "show the numbers of the week", "dashboard", "how we did this month", "KPIs"
 
 ## Use when / avoid
 - Use when the speaker reports a period with 3-4 real figures (appointments, orders, replies, new clients, hours

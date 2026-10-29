@@ -4,8 +4,7 @@ An offer shown without prices: what is included, under what condition, until whe
 the items, not in a big number, and the urgency is only the deadline the business really set.
 
 ## Intent
-- en: "promo", "special offer", "what's included", "this month only", "first visit offer", "package"
-- es: "promoción", "oferta especial", "qué incluye", "solo este mes", "primera visita", "paquete"
+- "promo", "special offer", "what's included", "this month only", "first visit offer", "package"
 
 ## Use when / avoid
 - Use when the speaker describes a package, a welcome offer, a seasonal promotion or a bundle, and the user gives the

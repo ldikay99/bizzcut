@@ -5,9 +5,7 @@ ties the speaker to the comment, then the answer's key point lands under it. It 
 into the reason for the video.
 
 ## Intent
-- en: "reply to this comment", "answering your comments", "someone asked", "a follower asked me", "you asked"
-- es: "respondo este comentario", "respondiendo sus comentarios", "alguien preguntó", "un seguidor me preguntó",
-  "me preguntaron"
+- "reply to this comment", "answering your comments", "someone asked", "a follower asked me", "you asked"
 
 ## Use when / avoid
 - Use when the video opens with or is built around a comment the user really received, and the user has permission

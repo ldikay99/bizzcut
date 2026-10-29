@@ -4,8 +4,7 @@
 on. Each item gets a short title, a progress indicator shows how many are left, and the speaker's own timing paces it.
 
 ## Intent
-- en: "3 tips", "5 mistakes", "top 5", "the list", "number them", "tip number one"
-- es: "3 consejos", "5 errores", "top 5", "la lista", "numéralos", "consejo número uno"
+- "3 tips", "5 mistakes", "top 5", "the list", "number them", "tip number one"
 
 ## Use when / avoid
 - Use over a talking head when the video is built as a list and the speaker says the number ("first", "number two",

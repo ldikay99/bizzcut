@@ -4,8 +4,7 @@ A terminal window on screen: a command is typed, its output streams line by line
 tech videos and classes, it turns "I ran this" into something the viewer sees happen.
 
 ## Intent
-- en: "terminal", "show the command", "command line", "run the script on screen", "code moment", "console output"
-- es: "terminal", "muestra el comando", "línea de comandos", "correr el script en pantalla", "consola"
+- "terminal", "show the command", "command line", "run the script on screen", "code moment", "console output"
 
 ## Use when / avoid
 - Use in classes (skill `class-video`) and developer content when the speaker runs a command and the result matters:

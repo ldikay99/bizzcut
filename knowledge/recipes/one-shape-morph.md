@@ -5,8 +5,7 @@ grows into a card, shrinks into a toggle, stretches into a tab bar, turns into a
 the pill it started as. No cuts; the shape itself is the edit.
 
 ## Intent
-- en: "one continuous shot", "everything morphs", "fluid UI animation", "no cuts", "smooth product animation", "loop"
-- es: "todo en una sola toma", "que todo se transforme", "animación fluida de interfaz", "sin cortes", "en bucle"
+- "one continuous shot", "everything morphs", "fluid UI animation", "no cuts", "smooth product animation", "loop"
 
 ## Use when / avoid
 - Use for an app, a feature launch or a brand reel where the product has 8-12 small states that can each be said in

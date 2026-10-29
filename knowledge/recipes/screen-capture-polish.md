@@ -5,9 +5,7 @@ the cursor, clicks ripple, the thing that matters gets a highlight, private data
 cut. The recording stays true; only the viewing changes.
 
 ## Intent
-- en: "polish my screen recording", "make the tutorial look professional", "zoom where I click", "screen demo"
-- es: "mejora mi grabación de pantalla", "que el tutorial se vea profesional", "zoom donde hago clic", "demo de
-  pantalla"
+- "polish my screen recording", "make the tutorial look professional", "zoom where I click", "screen demo"
 
 ## Use when / avoid
 - Use when the user has a real recording of their product, a tutorial step or a setup flow, at 1080p or more, and

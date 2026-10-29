@@ -4,9 +4,7 @@ Messages from every channel the business uses travel into one inbox and each one
 ends on a real outcome (an appointment, an order), not on the inbox.
 
 ## Intent
-- en: "omnichannel", "all channels in one place", "answers WhatsApp and Instagram", "24/7 agent", "never miss a message"
-- es: "omnicanal", "todos los canales en un solo lugar", "responde WhatsApp e Instagram", "agente 24/7",
-  "no se pierde ningún mensaje", "atiende de noche"
+- "omnichannel", "all channels in one place", "answers WhatsApp and Instagram", "24/7 agent", "never miss a message"
 
 ## Use when / avoid
 - Use when the speaker names channels or says the business answers at all hours, for clinics, shops, coaches, agencies.

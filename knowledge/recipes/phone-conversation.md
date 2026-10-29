@@ -5,8 +5,7 @@ typing dots, the reply, the read ticks, the outcome. It shows the conversation t
 of the speaker.
 
 ## Intent
-- en: "show the chat", "a WhatsApp conversation", "how it replies", "the messages", "show the client asking"
-- es: "muestra el chat", "una conversación de WhatsApp", "cómo responde", "los mensajes", "el cliente preguntando"
+- "show the chat", "a WhatsApp conversation", "how it replies", "the messages", "show the client asking"
 
 ## Use when / avoid
 - Use when the speaker describes an exchange with a client ("she writes at night asking for a price, and it answers

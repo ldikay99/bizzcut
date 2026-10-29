@@ -4,8 +4,7 @@ How it works, told as three numbered nodes on one path. Each step lands on the w
 a 2-4 word label, a progress line grows from node to node, and the path ends on the result, not on step three.
 
 ## Intent
-- en: "how it works", "three steps", "step by step", "the process", "it's this simple", "1, 2, 3"
-- es: "cómo funciona", "tres pasos", "paso a paso", "el proceso", "así de fácil", "1, 2, 3"
+- "how it works", "three steps", "step by step", "the process", "it's this simple", "1, 2, 3"
 
 ## Use when / avoid
 - Use when the speaker lists a sequence the client goes through: "you write, we schedule, you get your reminder".

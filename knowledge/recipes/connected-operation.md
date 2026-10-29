@@ -5,8 +5,7 @@ cards on a grid, lines draw between them from edge to edge, pulses of data trave
 whole thing resolves into a single outcome card.
 
 ## Intent
-- en: "everything connected", "automation", "integrations", "the whole operation in one system", "it all talks"
-- es: "todo conectado", "automatización", "integraciones", "toda la operación en un sistema", "todo se habla"
+- "everything connected", "automation", "integrations", "the whole operation in one system", "it all talks"
 
 ## Use when / avoid
 - Use when the product links tools or automates a process across them, and the speaker lists the parts or says

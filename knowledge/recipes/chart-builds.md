@@ -4,9 +4,7 @@ A bar, line or donut chart that draws itself while the speaker explains it: axis
 each value label setting when its mark settles. The one mark the speaker talks about stays lit; the rest step back.
 
 ## Intent
-- en: "show it as a chart", "bar chart", "graph that grows", "line going up", "pie chart", "show the trend"
-- es: "muéstralo en una gráfica", "gráfico de barras", "que crezcan las barras", "la línea que sube",
-  "gráfico de torta", "muestra la tendencia"
+- "show it as a chart", "bar chart", "graph that grows", "line going up", "pie chart", "show the trend"
 
 ## Use when / avoid
 - Use when the speaker compares 3-7 real values (months, channels, branches, before and after) or describes a trend,
