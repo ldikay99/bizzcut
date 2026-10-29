@@ -48,6 +48,28 @@ export interface Config {
   sceneLimits?: Record<string, number>;
 }
 
+/** Where the engine downloads catalogue fonts and the server serves them from (REEL_FONT_CACHE, default
+ * <state dir>/fonts); the engine also reads the read-only setup cache vendor/fonts/cache. */
+export function fontCacheDir(cfg: Pick<Config, 'stateDir'>): string {
+  return path.resolve(process.env.REEL_FONT_CACHE || path.join(cfg.stateDir, 'fonts'));
+}
+
+/** Largest user font file in bytes (REEL_FONT_MAX, e.g. "20MB"; default 20 MB). */
+export function fontMax(): number {
+  return parseSize(process.env.REEL_FONT_MAX, 20 * 1024 ** 2);
+}
+
+/** Environment of an engine process: UTF-8 in and out, and the font cache the server serves from. */
+export function engineEnv(cfg: Pick<Config, 'stateDir'> | null | undefined, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    PYTHONIOENCODING: 'utf-8',
+    PYTHONUTF8: '1',
+    ...(cfg?.stateDir ? { REEL_FONT_CACHE: fontCacheDir(cfg) } : {}),
+    ...extra,
+  };
+}
+
 /** "tokA=proj-1,proj-2;tokB=*" -> token -> scope */
 export function parseMcpTokens(value: string | undefined): Map<string, string> {
   const out = new Map<string, string>();

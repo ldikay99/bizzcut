@@ -3,6 +3,7 @@
 import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeBounce, easeInout, easeOut, flag, num, txt } from '../anim';
 import { F } from '../fonts';
+import { paraDir } from '../textruns';
 import type { Frame, State } from '../frame';
 import type { Target } from '../gl';
 import { register } from '../frame';
@@ -14,8 +15,12 @@ import { spring } from './cine';
 
 const same = (a: readonly number[], b: readonly number[]) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
+/** Python len / s[:k] work on code points (an emoji is one, not two UTF-16 units) */
+const cpLen = (s: string) => Array.from(s).length;
+const cpSlice = (s: string, k: number) => Array.from(s).slice(0, k).join('');
+
 function cps(e: Fx, b: Block): number {
-  return num(e, 'cps', 0) || Math.max(12.0, b.lines.reduce((s, l) => s + l[3].length, 0) / Math.max(0.4, e.d * 0.6));
+  return num(e, 'cps', 0) || Math.max(12.0, b.lines.reduce((s, l) => s + cpLen(l[3]), 0) / Math.max(0.4, e.d * 0.6));
 }
 
 function lineImg(st: State, b: Block, li: number, which: 'im' | 'acc' = 'im'): [Img, number, number] {
@@ -98,20 +103,23 @@ function textBlock(C: Frame, e: Fx, st: State, b: Block, anim: string, out: stri
     let shown = 0;
     const f = F(b.kind, S);
     let caret: [number, number] | null = null;
-    const total = b.lines.reduce((s, l) => s + l[3].length, 0);
+    const total = b.lines.reduce((s, l) => s + cpLen(l[3]), 0);
     for (let li = 0; li < b.lines.length; li++) {
-      const [lx, ly, , line] = b.lines[li];
-      const k = Math.min(line.length, Math.max(0, n - shown));
-      shown += line.length;
+      const [lx, ly, lw, line] = b.lines[li];
+      const k = Math.min(cpLen(line), Math.max(0, n - shown));
+      shown += cpLen(line);
       if (k <= 0) break;
       const key = `tw:${li}:${k}`;
       let w = st.get(key) as Word | undefined;
       if (!w) {
-        w = wordImg(line.slice(0, k), S, b.kind, col(e, 'color', [...WHITE]), 0, INK, txt(e, 'bg', 'none') === 'none' ? Math.max(2, Math.trunc(S * 0.09)) : 0);
+        w = wordImg(cpSlice(line, k), S, b.kind, col(e, 'color', [...WHITE]), 0, INK, txt(e, 'bg', 'none') === 'none' ? Math.max(2, Math.trunc(S * 0.09)) : 0);
         st.set(key, w);
       }
-      C.place(w.im, bx + lx - w.ox + w.im.w / 2, by + ly - w.oy + w.im.h / 2, 1, 0, al, behind, guard);
-      caret = [bx + lx + f.getlength(line.slice(0, k)) + S * 0.06, by + ly];
+      // right-to-left text is typed from the right (motion._text_block)
+      const rtl = paraDir(line) === 'R';
+      const tx = bx + lx + (rtl ? lw - f.getlength(cpSlice(line, k)) : 0);
+      C.place(w.im, tx - w.ox + w.im.w / 2, by + ly - w.oy + w.im.h / 2, 1, 0, al, behind, guard);
+      caret = [rtl ? tx - S * 0.06 - Math.max(3, Math.trunc(S * 0.07)) : tx + f.getlength(cpSlice(line, k)) + S * 0.06, by + ly];
     }
     if (caret && (Math.trunc(lt * 2.4) % 2 === 0 || n < total)) {
       const cw = Math.max(3, Math.trunc(S * 0.07));
@@ -196,7 +204,7 @@ register({
     const bg = txt(e, 'bg', 'none');
     let b = st.get('blk') as Block | undefined;
     if (!b) {
-      b = new Block(lines, Math.trunc(num(e, 'size', 0.095) * W), kind, W * 0.86, txt(e, 'align', 'center'));
+      b = new Block(lines, Math.trunc(num(e, 'size', 0.095) * W), kind, W * 0.86, txt(e, 'align', 'center'), 1.16, txt(e, 'fit', 'shrink'));
       const sh = bg === 'box' || bg === 'pill' ? 0 : Math.max(2, Math.trunc(b.size * 0.13));
       const stroke = Math.max(0, Math.trunc(num(e, 'stroke', 0) * b.size));
       const hl = col(e, 'hl_text', [...INK]);
@@ -234,9 +242,9 @@ register({
         let pw: number;
         let k: number;
         if (anim === 'typewriter') {
-          const nn = Math.min(line.length, Math.max(0, typed - b!.lines.slice(0, li).reduce((s, l) => s + l[3].length, 0)));
+          const nn = Math.min(cpLen(line), Math.max(0, typed - b!.lines.slice(0, li).reduce((s, l) => s + cpLen(l[3]), 0)));
           if (nn <= 0) return;
-          pw = f.getlength(line.slice(0, nn)) + S * 0.55;
+          pw = f.getlength(cpSlice(line, nn)) + S * 0.55;
           k = 1.0;
         } else {
           pw = lw + S * 0.55;
@@ -253,7 +261,12 @@ register({
           if (st.size > 300) for (const kk of [...st.keys()]) if (kk.startsWith('bg:')) st.delete(kk);
           st.set(key, (im = rrect(pw, ph, r, [bgc[0], bgc[1], bgc[2], Math.trunc(255 * bga)])));
         }
-        const x = anim === 'typewriter' || anim === 'reveal' ? bx + lx - S * 0.275 + pw / 2 : bx + lx + lw / 2;
+        const x =
+          anim === 'typewriter' && paraDir(line) === 'R'
+            ? bx + lx + lw + S * 0.275 - pw / 2
+            : anim === 'typewriter' || anim === 'reveal'
+              ? bx + lx - S * 0.275 + pw / 2
+              : bx + lx + lw / 2;
         if (sx < 1) {
           const rk = `bgs:${li}:${Math.trunc(pw)}:${Math.max(1, Math.trunc(im.w * sx))}`;
           let rs = st.get(rk) as Img | undefined;

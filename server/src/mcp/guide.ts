@@ -36,6 +36,13 @@ which version your calls edit. Pieces of the cut (edl) and the transcript are sh
 - Position: x / y are fractions of the frame (0,0 top-left, 1,1 bottom-right). text and counter: pos=custom + x/y;
   sticker: anchor=custom + x/y; callout: target=point + x/y; captions: y; face-anchored graphics: layer_x / layer_y
   (fractions, + = right/down) and layer_scale. set_framing {zoom, x, y} reframes the base video of the whole edit.
+- Sizes (size of text, captions, counter...) are fractions of the frame WIDTH: size 0.1 = 108 px on a 1080-wide
+  frame. describe_effect and get_clip show the pixel equivalent at 1080 wide ("px_at_1080"); store the fraction.
+- Fonts: any font param takes a bundled quick pick (its options), any family of the free catalogue ("Roboto",
+  "Roboto:700", "Playfair Display:700i"; search_fonts finds them by name, category, script or language) or a font the
+  user added to the project ("user:<name>"; list_project_fonts, add_project_font). Any language and script works:
+  characters a font lacks fall back to a font of their script (Arabic, Hebrew, Devanagari, Thai, CJK, emoji), with
+  shaping and right-to-left. Texts stay in the language of the video. export_captions gives SRT / WebVTT files.
 
 ## Animation (keyframes, opacity, fades)
 - Every clip takes opacity (0-1), fade_in / fade_out (s) through update_clip params.

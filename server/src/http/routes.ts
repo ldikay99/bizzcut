@@ -17,6 +17,7 @@ import { registerSceneRoutes } from './sceneRoutes.js';
 import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
+import { registerFontRoutes } from './fontRoutes.js';
 import path from 'node:path';
 
 export type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
@@ -641,6 +642,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   registerReferenceRoutes(def, studio);
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
+  registerFontRoutes(app, def, studio);
 
   // ---------- versions ----------
   const versionParams = {

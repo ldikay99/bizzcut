@@ -3,7 +3,12 @@
 // real catalog comes from GET /api/catalog (`python -m studio catalog --json`).
 import type { Catalog, EffectSpec, ParamSpec, Template, TrackKind } from '../../api/types';
 
-const FONTS = ['anton', 'bold', 'serif', 'mono', 'hand', 'ui', 'mont', 'didone'];
+// studio/catalog_specs.py BASE_FONTS: the bundled quick picks of a `font` param (any catalogue family or project font works too)
+const FONTS = ['bold', 'anton', 'serif', 'ui', 'uib', 'mont', 'montb', 'didone', 'didoneb', 'hand', 'mono'];
+/** studio/catalog_specs.py FONTS: the quick picks of the text / counter effects */
+const TEXT_FONTS = ['montb', 'anton', 'inter', 'archivo', 'serif', 'didone', 'hand', 'mono'];
+const FONT_HELP =
+  'a bundled font (the options), any family of the free catalogue ("Roboto", "Roboto:700", "Playfair Display:700i") or a font uploaded to the project ("user:<name>"); characters it lacks fall back to a font of their script';
 
 const int = (key: string, def: number, min: number, max: number, label?: string, help?: string): ParamSpec => ({
   key, type: 'int', default: def, min, max, step: 1, label, help,
@@ -19,6 +24,13 @@ const color = (key: string, def: string, label?: string): ParamSpec => ({ key, t
 const choice = (key: string, options: string[], def: string, label?: string, help?: string): ParamSpec => ({
   key, type: 'enum', options, default: def, label, help,
 });
+const font = (key: string, def: string, options = FONTS, label = 'Font'): ParamSpec => ({ key, type: 'font', options, default: def, label, help: FONT_HELP });
+/** a size in fractions of the frame width (the inspector shows px at 1080 wide) */
+const wsize = (key: string, def: number, min: number, max: number, label: string, step = 0.005, help = 'x frame width'): ParamSpec => ({
+  key, type: 'float', default: def, min, max, step, label, help, unit: 'w',
+});
+const FIT_HELP = 'a line wider than the frame: shrink = the whole text gets smaller until it fits; wrap = keep the size and break the line';
+const fit = (): ParamSpec => ({ key: 'fit', type: 'enum', options: ['shrink', 'wrap'], default: 'shrink', label: 'Fit', help: FIT_HELP });
 const bool = (key: string, def: boolean, label?: string, help?: string): ParamSpec => ({ key, type: 'bool', default: def, label, help });
 const time = (key: string, label?: string, help?: string): ParamSpec => ({ key, type: 'time', default: null, label, help });
 const times = (key: string, label?: string, help?: string): ParamSpec => ({
@@ -66,17 +78,33 @@ export const effects: EffectSpec[] = [
   // captions
   fx('captions', 'Captions', 'captions', 'captions', 'short animated captions, the spoken word highlighted', [
     { key: 'words', type: 'words', default: '', label: 'Words', help: 'words_out.json (edit time)' },
-    int('max', 3, 1, 6, 'Words per chunk'), float('size', 0.074, 0.03, 0.15, 'Size (x width)', undefined, 0.001),
-    float('y', 0.76, 0, 1, 'Vertical position'), color('accent', '#FFD60A', 'Active word'),
+    int('max', 3, 1, 8, 'Words per chunk'), wsize('size', 0.074, 0.03, 0.2, 'Size', 0.002),
+    float('y', 0.76, 0.1, 0.95, 'Height'), color('accent', '#FFD60A', 'Active word'), font('font', 'uib'), fit(),
   ], 3),
   // text
+  fx('text', 'Animated Text', 'text', 'text', 'animated title: pop, typewriter, word highlight, slide-up, bar reveal, bounce, glitch or fade, with optional boxes', [
+    lines('text', 'Your title here', 'Text'),
+    choice('anim', ['pop', 'spring', 'typewriter', 'highlight', 'slide', 'reveal', 'bounce', 'glitch', 'fade', 'none'], 'pop', 'Animation', 'none = static, no entrance'),
+    font('font', 'montb', TEXT_FONTS), wsize('size', 0.095, 0.03, 0.5, 'Size', 0.005), fit(), bool('upper', false, 'Uppercase'),
+    choice('align', ['center', 'left', 'right'], 'center', 'Align'), color('color', '#FFFFFF', 'Colour'), color('accent', '#FFD60A', 'Accent'),
+    choice('pos', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'auto', 'Position'),
+    float('x', 0.5, 0, 1, 'X (custom)', undefined, 0.01), float('y', 0.5, 0, 1, 'Y (custom)', undefined, 0.01),
+  ], 3),
+  fx('counter', 'Number Counter', 'data', 'text', 'a number counts up (or down) with a punch at the end: big, pill or rolling odometer digits', [
+    text('from', '0', 'From'), text('to', '10K', 'To', 'e.g. 250K, $1.2M, 97%, 4.8'), choice('style', ['big', 'pill', 'roll'], 'big', 'Style'),
+    font('font', 'anton', TEXT_FONTS),
+    { key: 'size', type: 'float', default: null, min: 0.04, max: 0.6, step: 0.01, label: 'Size', help: 'x frame width (default 0.24 big, 0.13 pill/roll)', unit: 'w' },
+    color('color', '#FFFFFF', 'Colour'), color('accent', '#FFD60A', 'Accent'),
+    choice('pos', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'auto', 'Position'),
+    float('x', 0.5, 0, 1, 'X (custom)', undefined, 0.01), float('y', 0.5, 0, 1, 'Y (custom)', undefined, 0.01),
+  ], 3),
   fx('kinetic', 'Kinetic Text', 'text', 'text', 'big words slam in behind the person, one line per spoken beat, tucked behind the head', [
     lines('text', 'BIG|IDEA', 'Lines'), times('times', 'Line times', 'edit-time seconds each line lands (default: evenly)'),
-    choice('font', FONTS, 'anton', 'Font'), color('color', '#FFFAF0', 'Color'), color('accent', '#FFD60A', 'Last line'),
-    float('overlap', 0.45, 0, 1.5, 'Tuck behind head'),
+    font('font', 'anton'), color('color', '#FFFAF0', 'Color'), color('accent', '#FFD60A', 'Last line'),
+    float('overlap', 0.45, 0, 1.5, 'Tuck behind head', 'x face width'),
   ], 2.2),
   fx('backdrop-word', 'Backdrop Word', 'text', 'text', 'a giant word drops in behind you', [
-    text('text', 'STUDIO', 'Word'), choice('font', FONTS, 'bold', 'Font'), color('color', '#FFFFFF', 'Color'),
+    text('text', 'STUDIO', 'Word'), font('font', 'bold'), color('color', '#FFFFFF', 'Color'),
   ]),
   fx('split-headline', 'Split Headline', 'text', 'text', 'a clean headline card slides down and pushes you into the bottom of the frame', [
     lines('text', 'Studio|edits my|reels.', 'Headline'), text('hl', 'edits', 'Highlight word'), text('pill', 'in seconds', 'Pill'),
@@ -137,11 +165,11 @@ export const effects: EffectSpec[] = [
     int('count', 6, 1, 12, 'Cards'), float('size', 0.2, 0.05, 0.5, 'Card size'), float('speed', 1.9, 0.2, 5, 'Speed'), media(),
   ]),
   fx('noise', 'The Noise', 'motion', 'overlay', 'reels pile up behind your head, one every quarter second', [
-    float('size', 0.34, 0.1, 0.6, 'Card size'), media(),
+    wsize('size', 0.34, 0.15, 0.6, 'Card size', 0.01, 'fraction of the frame width'), media(),
   ]),
   fx('lineup', 'The Lineup', 'motion', 'overlay', 'numbered tiles fan out in an arc above your head', [lines('text', '', 'Tiles')]),
   fx('spotlight', 'Spotlight', 'motion', 'overlay', 'kill the lights, keep you lit', [
-    look(['sparkle']), text('text', '', 'Text'), choice('font', FONTS, 'serif', 'Font'), color('color', '#FFFFFF', 'Text color'),
+    look(['sparkle']), text('text', '', 'Text'), font('font', 'serif'), color('color', '#FFFFFF', 'Text color'),
     float('push', 1.1, 1, 1.5, 'Push-in'),
   ], 1.5),
   fx('pause-point', 'Pause & Point', 'motion', 'overlay', 'freeze the frame and point at something with a hand-drawn arrow', [

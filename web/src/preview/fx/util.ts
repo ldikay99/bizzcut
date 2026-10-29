@@ -3,6 +3,7 @@ import type { Fx } from '../anim';
 import { num, txt } from '../anim';
 import type { FontKind } from '../fonts';
 import { F } from '../fonts';
+import { hasRtl, wordLayout, wrapLine } from '../textruns';
 import type { Mat3 } from '../gl';
 import { mul as mulM } from '../gl';
 import type { Frame } from '../frame';
@@ -14,7 +15,9 @@ export const FONTS: Record<string, FontKind> = {
   montb: 'montb', anton: 'anton', inter: 'uib', uib: 'uib', archivo: 'bold', bold: 'bold', serif: 'serif',
   didone: 'didoneb', didoneb: 'didoneb', hand: 'hand', mono: 'mono', mont: 'mont',
 };
-export const fontOf = (e: Fx, d = 'montb'): FontKind => FONTS[txt(e, 'font', d)] ?? 'montb';
+/** motion.font_ref: the effect's aliases to bundled kinds; catalogue families and user fonts pass through */
+export const fontRef = (v: string): FontKind => FONTS[v] ?? (v || 'montb');
+export const fontOf = (e: Fx, d = 'montb'): FontKind => fontRef(txt(e, 'font', d));
 
 export interface BWord {
   s: string;
@@ -38,7 +41,20 @@ export class Block {
   h: number;
   words: BWord[] = [];
   lines: [number, number, number, string][] = [];
-  constructor(lines: string[], size: number, readonly kind: FontKind, maxW: number, align = 'center', lh = 1.16) {
+  constructor(lines: string[], size: number, readonly kind: FontKind, maxW: number, align = 'center', lh = 1.16, fit = 'shrink') {
+    // fit wrap: lines break between words at the asked size, which drops only for a word wider than maxW (motion.Block)
+    if (fit === 'wrap') {
+      const src = lines;
+      const lay = (sz: number) => {
+        const f = F(kind, sz);
+        return src.flatMap((l) => wrapLine(l, (s) => f.getlength(s), maxW));
+      };
+      lines = lay(size);
+      while (size > 12 && Math.max(...lines.map((l) => F(kind, size).getlength(l))) > maxW) {
+        size = Math.trunc(size * 0.94);
+        lines = lay(size);
+      }
+    }
     while (size > 12 && Math.max(...lines.map((l) => F(kind, size).getlength(l))) > maxW) size = Math.trunc(size * 0.94);
     this.size = size;
     const f = F(kind, size);
@@ -56,6 +72,13 @@ export class Block {
       let x = align === 'left' ? 0 : align === 'right' ? this.w - widths[li] : (this.w - widths[li]) / 2;
       const y = li * this.lh;
       this.lines.push([x, y, widths[li], line]);
+      if (hasRtl(line)) {
+        // right-to-left: words run from the right (textlayout.word_layout)
+        const ws = line.split(' ').filter((wd) => wd);
+        const [xs] = wordLayout(ws, ws.map((wd) => f.getlength(wd)), sp);
+        ws.forEach((wd, j) => this.words.push({ s: wd, x: x + xs[j], y, w: f.getlength(wd), line: li, i: 0 }));
+        return;
+      }
       for (const wd of line.split(' ')) {
         if (wd) this.words.push({ s: wd, x, y, w: f.getlength(wd), line: li, i: 0 });
         x += f.getlength(wd) + sp;

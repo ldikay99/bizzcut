@@ -7,6 +7,8 @@ import { sealHistory, updateClipParams, wordsPath } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { ColorControl, Field, NumberControl, SelectControl, TimeControl, Toggle } from '../fields/Controls';
 import { Select } from '../fields/Select';
+import { FONT_FIELD_HELP, FontPicker } from '../fields/FontPicker';
+import { numberView, pxHelp } from '../../model/units';
 import { CommentsEditor } from './CommentsEditor';
 import { MediaListEditor } from './MediaList';
 import { clipName } from '../../model/plan';
@@ -207,20 +209,27 @@ function AnimatedNumberField({ clip, spec, id, label, onPlain }: { clip: Clip; s
   const baseNum = Number(raw ?? def ?? 0);
   const base = Number.isFinite(baseNum) ? baseNum : 0;
   const anim = useAnimated(clip, spec.key, base, label);
+  // sizes in fractions of the frame width are edited as whole px at 1080 wide
+  const view = numberView(spec);
+  const rawNum = raw === undefined || raw === null || raw === '' ? null : Number(raw);
+  const defNum = typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null;
+  const shownRaw = view.px && rawNum !== null && Number.isFinite(rawNum) ? view.show(rawNum) : raw;
+  const help = anim.keyed ? 'animated: editing sets the key at the playhead' : view.px ? pxHelp(spec.help) : spec.help;
   return (
-    <Field label={label} help={anim.keyed ? 'animated: editing sets the key at the playhead' : spec.help} htmlFor={id}>
+    <Field label={view.px ? `${label} (px)` : label} help={help} htmlFor={id}>
       <div className="row">
         <div className="grow">
           <NumberControl
             id={id}
-            value={anim.keyed ? Math.round(anim.value * 1000) / 1000 : raw}
-            placeholder={typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null}
-            min={spec.min}
-            max={spec.max}
-            step={spec.step}
-            int={spec.type === 'int'}
+            value={anim.keyed ? (view.px ? view.show(anim.value) : Math.round(anim.value * 1000) / 1000) : shownRaw}
+            placeholder={defNum !== null && Number.isFinite(defNum) ? view.show(defNum) : null}
+            min={view.min}
+            max={view.max}
+            step={view.step}
+            int={view.int}
             onChange={(n) => {
-              if (!anim.set(n, `param:${clip.id}:${spec.key}`)) onPlain(n);
+              const v = n === null ? null : view.store(n);
+              if (!anim.set(v, `param:${clip.id}:${spec.key}`)) onPlain(v);
             }}
           />
         </div>
@@ -254,6 +263,12 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
       return (
         <Field label={label} help={spec.help} htmlFor={id}>
           <SelectControl id={id} value={v} options={spec.options ?? []} placeholder={def ? String(def) : null} onChange={(s) => set(s, false)} />
+        </Field>
+      );
+    case 'font':
+      return (
+        <Field label={label} help={FONT_FIELD_HELP} htmlFor={id}>
+          <FontPicker id={id} value={v} options={spec.options ?? []} defaultValue={def} onChange={(s) => set(s, false)} />
         </Field>
       );
     case 'bool': {

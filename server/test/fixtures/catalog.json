@@ -1006,7 +1006,7 @@
     },
     {
      "key": "font",
-     "type": "enum",
+     "type": "font",
      "default": "anton",
      "label": "Font",
      "options": [
@@ -1020,7 +1020,7 @@
       "mono"
      ],
      "role": "style",
-     "unit": "one of the options",
+     "unit": "a bundled font, a catalogue family or user:<name>",
      "help": "Font; one of \"montb\", \"anton\", \"inter\", \"archivo\", \"serif\", \"didone\", \"hand\", \"mono\"; default \"anton\""
     },
     {
@@ -3380,7 +3380,7 @@
      "key": "font",
      "label": "Font",
      "default": "anton",
-     "type": "enum",
+     "type": "font",
      "options": [
       "bold",
       "anton",
@@ -3395,7 +3395,7 @@
       "mono"
      ],
      "role": "style",
-     "unit": "one of the options",
+     "unit": "a bundled font, a catalogue family or user:<name>",
      "help": "Font; one of \"bold\", \"anton\", \"serif\", \"ui\", \"uib\", \"mont\", \"montb\", \"didone\", \"didoneb\", \"hand\", \"mono\"; default \"anton\""
     },
     {
@@ -4373,7 +4373,7 @@
      "key": "font",
      "label": "Font",
      "default": "serif",
-     "type": "enum",
+     "type": "font",
      "options": [
       "bold",
       "anton",
@@ -4388,7 +4388,7 @@
       "mono"
      ],
      "role": "style",
-     "unit": "one of the options",
+     "unit": "a bundled font, a catalogue family or user:<name>",
      "help": "Font; one of \"bold\", \"anton\", \"serif\", \"ui\", \"uib\", \"mont\", \"montb\", \"didone\", \"didoneb\", \"hand\", \"mono\"; default \"serif\""
     },
     {
@@ -4543,7 +4543,7 @@
     },
     {
      "key": "font",
-     "type": "enum",
+     "type": "font",
      "default": "montb",
      "label": "Font",
      "options": [
@@ -4557,7 +4557,7 @@
       "mono"
      ],
      "role": "style",
-     "unit": "one of the options",
+     "unit": "a bundled font, a catalogue family or user:<name>",
      "help": "Font; one of \"montb\", \"anton\", \"inter\", \"archivo\", \"serif\", \"didone\", \"hand\", \"mono\"; default \"montb\""
     },
     {

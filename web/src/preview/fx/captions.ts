@@ -3,6 +3,7 @@
 import { clamp, easeBack, easeOut, num, rgb, txt } from '../anim';
 import type { FontKind } from '../fonts';
 import { F } from '../fonts';
+import { chunkWords, wordLines } from '../textruns';
 import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, blurImg, css, fitText } from '../raster';
@@ -12,28 +13,14 @@ type Chunk = [number, number, W[]];
 
 const chunkCache = new WeakMap<W[], Map<number, Chunk[]>>();
 
-/** effects_pro._chunks: break on punctuation, pauses (> gap) or max_words; a chunk holds until the next starts */
+/** effects_pro._chunks (textlayout.chunk_words): break on punctuation of any script, pauses (> gap) or max_words
+ * (words written without spaces count a third per cluster); a chunk holds until the next starts */
 export function chunks(ws: W[], maxWords = 3, gap = 0.35): Chunk[] {
   let byMax = chunkCache.get(ws);
   if (!byMax) chunkCache.set(ws, (byMax = new Map()));
   const hit = byMax.get(maxWords);
   if (hit) return hit;
-  const groups: W[][] = [];
-  let cur: W[] = [];
-  ws.forEach((w, i) => {
-    cur.push(w);
-    const nxt = i + 1 < ws.length ? ws[i + 1] : null;
-    const last = w.w.slice(-1);
-    if (cur.length >= maxWords || '.,?!:;'.includes(last) || !nxt || nxt.s - w.e > gap) {
-      groups.push(cur);
-      cur = [];
-    }
-  });
-  const out: Chunk[] = groups.map((ch, k) => {
-    let end = ch[ch.length - 1].e + 0.45;
-    if (k + 1 < groups.length) end = Math.min(end, groups[k + 1][0].s - 0.06);
-    return [ch[0].s - 0.06, end, ch];
-  });
+  const out = chunkWords(ws, maxWords, gap);
   byMax.set(maxWords, out);
   return out;
 }
@@ -59,24 +46,32 @@ register({
       let S = num(e, 'size', 0.074) * W;
       const accent = rgb(e.o.accent, [255, 214, 10]);
       const tx = words.map((w) => w.w);
-      let f = F('uib', S);
-      const total = () => tx.reduce((s, x) => s + f.getlength(x), 0) + f.getlength(' ') * (tx.length - 1);
-      while (total() > W * 0.86 && S > 20) {
+      const kind = String(e.o.font || 'uib') as FontKind;
+      let f = F(kind, S);
+      // words in order of reading: right-to-left chunks run from the right, CJK / Thai words touch; fit wrap: more
+      // lines at the asked size instead of a smaller one (wordLines)
+      const wrap = String(e.o.fit || 'shrink') === 'wrap';
+      const lines = () => wordLines(tx, tx.map((x) => f.getlength(x)), f.getlength(' '), W * 0.86, wrap);
+      while (Math.max(...lines().map((l) => l[2])) > W * 0.86 && S > 20) {
         S *= 0.92;
-        f = F('uib', S);
+        f = F(kind, S);
       }
-      const sp = f.getlength(' ');
-      const tw = Math.trunc(tx.reduce((s, x) => s + f.getlength(x), 0) + sp * (tx.length - 1));
-      const th = Math.trunc(S * 1.35);
+      const ls = lines();
+      const tw = Math.trunc(Math.max(...ls.map((l) => l[2])));
+      const lh = Math.trunc(S * 1.2);
+      const th = Math.trunc(S * 1.35) + lh * (ls.length - 1);
       const pad = Math.trunc(S * 0.35);
       const lay = new RImg(tw + 2 * pad, th + 2 * pad);
       const sh = new RImg(lay.w, lay.h);
-      let x = pad;
       const sw = Math.max(2, Math.trunc(S * 0.045));
-      tx.forEach((wd, j) => {
-        f.draw(sh.g, x, pad + S * 0.06, wd, 'rgba(0,0,0,0.6667)');
-        f.draw(lay.g, x, pad, wd, css(j === act ? [...accent, 255] : [255, 255, 255, 255]), 'la', sw, css([20, 20, 22, 255]));
-        x += f.getlength(wd) + sp;
+      ls.forEach(([idx, xs, lw], li) => {
+        idx.forEach((j, k) => {
+          const x = ls.length > 1 ? pad + (tw - lw) / 2 + xs[k] : pad + xs[k];
+          const y = pad + li * lh;
+          const wd = tx[j];
+          f.draw(sh.g, x, y + S * 0.06, wd, 'rgba(0,0,0,0.6667)');
+          f.draw(lay.g, x, y, wd, css(j === act ? [...accent, 255] : [255, 255, 255, 255]), 'la', sw, css([20, 20, 22, 255]));
+        });
       });
       const out = blurImg(sh, S * 0.09);
       const o2 = out === sh ? sh : out;

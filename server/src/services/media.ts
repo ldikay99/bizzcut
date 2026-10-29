@@ -7,6 +7,7 @@
 // Also: lining up a second recording with the main video by sound (`python -m studio.media sync`).
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { engineEnv } from '../config.js';
 import { HttpError, type ProjectRef } from '../types.js';
 import { promises as fs } from 'node:fs';
 import { isInside, readJson, slashPath, statOrNull, writeFileAtomic } from '../util/fsx.js';
@@ -196,11 +197,12 @@ export class AssetMediaService {
       const child = spawn(this.studio.cfg.python, ['-m', 'studio.media', 'prepare', file, dir, '--json'], {
         cwd: this.studio.cfg.repoRoot,
         windowsHide: true,
-        env: { ...process.env, PYTHONIOENCODING: 'utf-8', RS_JSON: '1' },
+        env: engineEnv(this.studio.cfg, { RS_JSON: '1' }),
       });
       let buf = '';
-      child.stdout.on('data', (d: Buffer) => {
-        buf += d.toString();
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (d: string) => {
+        buf += d;
         let i: number;
         while ((i = buf.indexOf('\n')) >= 0) {
           const line = buf.slice(0, i).trim();
@@ -258,7 +260,8 @@ export function quickProbe(file: string): Promise<Partial<MetaFile> | null> {
   return new Promise((resolve) => {
     const p = spawn('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { windowsHide: true });
     let out = '';
-    p.stdout.on('data', (d: Buffer) => (out += d.toString()));
+    p.stdout.setEncoding('utf8');
+    p.stdout.on('data', (d: string) => (out += d));
     p.on('error', () => resolve(null));
     p.on('close', (code) => {
       if (code !== 0) return resolve(null);
@@ -296,11 +299,13 @@ export function quickProbe(file: string): Promise<Partial<MetaFile> | null> {
 /** `python <args> --json`: the result event (or the error). */
 function runEngine(studio: Studio, args: string[]): Promise<{ ok: boolean; error: string | null; result: Record<string, unknown> }> {
   return new Promise((resolve) => {
-    const child = spawn(studio.cfg.python, args, { cwd: studio.cfg.repoRoot, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', RS_JSON: '1' } });
+    const child = spawn(studio.cfg.python, args, { cwd: studio.cfg.repoRoot, windowsHide: true, env: engineEnv(studio.cfg, { RS_JSON: '1' }) });
     let out = '';
     let err = '';
-    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-    child.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-4000)));
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (d: string) => (out += d));
+    child.stderr.on('data', (d: string) => (err = (err + d).slice(-4000)));
     child.on('error', (e) => resolve({ ok: false, error: e.message, result: {} }));
     child.on('close', (code) => {
       let result: Record<string, unknown> = {};

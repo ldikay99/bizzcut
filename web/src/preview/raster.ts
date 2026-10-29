@@ -5,7 +5,7 @@
 // Pixel-centre convention: Pillow puts shape vertices on pixel centres, canvas on pixel corners, so geometric
 // primitives here add 0.5 px; text origins are corners in both (FreeType), so text is not shifted.
 import type { FontKind, PFont } from './fonts';
-import { F } from './fonts';
+import { F, fontEpoch } from './fonts';
 
 export type RGBA = readonly [number, number, number, number];
 
@@ -264,7 +264,7 @@ const WORD_CACHE_PIXELS = 12e6;
 /** motion.word_img: a word as RGBA plus the offset of its text origin (left, ascender) inside the image */
 export function wordImg(s: string, size: number, kind: FontKind, fill: readonly number[], stroke = 0, strokeFill: readonly number[] = [18, 18, 20], shadow = 0): Word {
   const f: PFont = F(kind, size);
-  const key = `${f.css}|${size}|${s}|${fill.join(',')}|${stroke}|${strokeFill.join(',')}|${shadow}`;
+  const key = `${f.css}|${fontEpoch()}|${size}|${s}|${fill.join(',')}|${stroke}|${strokeFill.join(',')}|${shadow}`;
   const hit = wordCache.get(key);
   if (hit) {
     wordCache.delete(key);

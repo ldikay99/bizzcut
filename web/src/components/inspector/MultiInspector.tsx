@@ -12,6 +12,8 @@ import { isPieceId, pieceIndex } from '../../state/pieces';
 import { useDoc, useEditor } from '../../state/store';
 import { ColorControl, Field, NumberControl, SelectControl, Toggle } from '../fields/Controls';
 import { Select } from '../fields/Select';
+import { FONT_FIELD_HELP, FontPicker } from '../fields/FontPicker';
+import { numberView, pxHelp } from '../../model/units';
 
 const MIXED = 'mixed';
 
@@ -33,20 +35,25 @@ function CommonField({ clips, spec }: { clips: Clip[]; spec: ParamSpec }) {
   const def = spec.default;
   switch (spec.type) {
     case 'int':
-    case 'float':
+    case 'float': {
+      // sizes in fractions of the frame width: whole px at 1080 wide
+      const view = numberView(spec);
+      const n = value === undefined || value === null || value === '' ? null : Number(value);
+      const d = typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null;
       return (
-        <Field label={label} help={help}>
+        <Field label={view.px ? `${label} (px)` : label} help={view.px && !mixed ? pxHelp(spec.help) : help}>
           <NumberControl
-            value={value}
-            placeholder={typeof def === 'number' ? def : def != null && def !== '' ? Number(def) : null}
-            min={spec.min}
-            max={spec.max}
-            step={spec.step}
-            int={spec.type === 'int'}
-            onChange={(n) => set(n)}
+            value={view.px && n !== null && Number.isFinite(n) ? view.show(n) : value}
+            placeholder={d !== null && Number.isFinite(d) ? view.show(d) : null}
+            min={view.min}
+            max={view.max}
+            step={view.step}
+            int={view.int}
+            onChange={(x) => set(x === null ? null : view.store(x))}
           />
         </Field>
       );
+    }
     case 'color':
       return (
         <Field label={label} help={help}>
@@ -57,6 +64,12 @@ function CommonField({ clips, spec }: { clips: Clip[]; spec: ParamSpec }) {
       return (
         <Field label={label} help={help}>
           <SelectControl value={value} options={spec.options ?? []} placeholder={mixed ? MIXED : def ? String(def) : null} onChange={(s) => set(s, false)} />
+        </Field>
+      );
+    case 'font':
+      return (
+        <Field label={label} help={mixed ? help : FONT_FIELD_HELP}>
+          <FontPicker value={value} mixed={mixed} options={spec.options ?? []} defaultValue={def} onChange={(s) => set(s, false)} />
         </Field>
       );
     case 'bool': {
@@ -126,7 +139,7 @@ export function MultiInspector({ ids }: { ids: string[] }) {
   const what = [clips.length ? `${clips.length} clip${clips.length === 1 ? '' : 's'}` : '', pieces.length ? `${pieces.length} video piece${pieces.length === 1 ? '' : 's'}` : '']
     .filter(Boolean)
     .join(' and ');
-  const commonParams = oneFx?.params.filter((p) => ['int', 'float', 'color', 'enum', 'bool', 'text'].includes(p.type) && !(p.type === 'text' && p.multiline)) ?? [];
+  const commonParams = oneFx?.params.filter((p) => ['int', 'float', 'color', 'enum', 'font', 'bool', 'text'].includes(p.type) && !(p.type === 'text' && p.multiline)) ?? [];
   return (
     <div className="form inspector-form">
       <h3 className="form-title">{what} selected</h3>

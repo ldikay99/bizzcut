@@ -158,8 +158,9 @@ class StemWorker {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    child.stdout!.on('data', (d: Buffer) => {
-      this.buf += d.toString('utf8');
+    child.stdout!.setEncoding('utf8');
+    child.stdout!.on('data', (d: string) => {
+      this.buf += d;
       const lines = this.buf.split(/\r?\n/);
       this.buf = lines.pop() ?? '';
       for (const l of lines) {

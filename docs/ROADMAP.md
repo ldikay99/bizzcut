@@ -582,6 +582,79 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   como límites de escena; separar música de voz (hoy una cama bajo la voz se infiere de los silencios); la UI del
   editor para referencias (hoy solo MCP / REST / CLI).
 
+### Cualquier idioma y cualquier alfabeto (fase 9, rama `any-script`, 2026-10-29)
+- **Catálogo de fuentes completo:** 1.959 familias de Google Fonts (OFL / Apache / UFL; 722 sans, 474 display,
+  358 manuscritas, 354 serif, 51 mono) en `vendor/fonts/catalog.json` (285 KB, solo metadatos: busca sin red;
+  `python -m studio.fonts catalog-refresh` lo rehace). Se eligen en el editor (selector con búsqueda, categoría,
+  alfabeto, peso e itálica, cada familia dibujada en su fuente) y por MCP (`search_fonts`) / REST / CLI. El parámetro
+  `font` acepta un tipo propio (`anton`...), `"Roboto:700"`, `"Playfair Display:700i"` o `user:<nombre>`.
+- **Una sola copia por estilo:** cada estilo se baja la primera vez (`studio.fonts`, instancia estática de Google
+  Fonts) con su licencia al lado; se rechaza lo que no sea OFL / Apache / UFL. El mismo archivo lo usan el motor
+  (PIL), la vista en vivo (canvas) y las escenas. Sin red: el motor y la vista usan el tipo propio de la misma
+  categoría y peso (`X-Reel-Font-Substitute`) y el render queda marcado para rehacerse cuando llegue la fuente.
+- **Fuentes propias del usuario:** ttf / otf / woff / woff2 hasta 20 MB, validadas con fontTools (woff2 pasa a ttf),
+  en `<proyecto>/fonts/` (listo para pasar a un almacén por usuario en la fase 4); solo ese proyecto las lista y las
+  usa (probado con un token de otro proyecto); nunca van a la caché compartida, al catálogo ni al baúl de ideas.
+- **Respaldo letra por letra:** el texto se parte en racimos; cada uno usa la fuente pedida si tiene la letra, si no
+  la Noto de su alfabeto al mismo peso (400 / 700 / 900), luego Noto Sans / Serif / Mono, luego Noto Emoji. Anton y
+  Archivo Black caen en Noto Sans ExtraCondensed Black para el cirílico. El chino, japonés y coreano salen del idioma
+  del proyecto (o del texto: kana = japonés, hangul = coreano). 27 alfabetos con su Noto (árabe, hebreo, siríaco,
+  devanagari, bengalí, tamil, telugu, tailandés, lao, jemer, birmano, georgiano, armenio, etíope, CJK...).
+- **Forma y derecha a izquierda:** las corridas en árabe, hebreo, índicos, tailandés, emoji y marcas combinadas se
+  dibujan con libraqm (HarfBuzz + FriBiDi) y en el navegador con su propio HarfBuzz; las palabras de un subtítulo o un
+  título en árabe / hebreo van de derecha a izquierda; la máquina de escribir escribe desde la derecha. Sin libraqm
+  (Windows sin fribidi) se dibuja sin formas y `studio doctor` / `setup_env.py` lo avisan con el arreglo.
+- **Subtítulos por alfabeto:** en chino, japonés, tailandés, lao, jemer y birmano las palabras se juntan sin espacio y
+  cuentan un tercio por racimo para cortar el bloque; se corta también tras `。、！？，：；`, `،؛؟` y `।॥`. Mismo
+  algoritmo en motor y vista (vectores compartidos: `web/test/fixtures/textruns.json`, pruebas en Python y TS).
+- **Fuentes de respaldo en el equipo:** `setup_env.py` (paso 4) y la imagen Docker bajan 35 archivos, 34,6 MB
+  (Noto Sans / Serif / Mono, árabe, hebreo, devanagari, tailandés y emoji a 400 / 700 / 900; chino, japonés y coreano
+  a 900); con los tres pesos de CJK serían 79,4 MB. Medido: 41 archivos en 32 s. Tamaños por estilo: árabe 192 KB,
+  hebreo 46 KB, devanagari 215 KB, tailandés 46 KB, Noto Sans 556 KB, emoji 885 KB, japonés 5,7 MB, coreano 6,2 MB,
+  chino 10,5 MB. El resto se baja la primera vez que un texto lo necesita.
+- **Escenas:** `build_scene` agrega solo los caracteres que le faltan a Inter / Playfair, como subconjuntos WOFF2 de
+  la Noto de cada alfabeto en línea: ~3 KB por alfabeto y peso; ruso + árabe + japonés + hindi + un emoji = 26 KB; un
+  texto en latín = 0 bytes.
+- **Tamaños en píxeles y `fit`:** los tamaños (fracción del ancho) se ven y se escriben en px a 1080 de ancho
+  (0,095 = 103 px), también en keyframes; MCP (`describe_effect`, `get_clip`) da el equivalente en px. Máximos:
+  texto 0,5 (540 px, antes 0,3), subtítulos 0,2 (antes 0,14), contador 0,6 (antes 0,4); los gestos del reproductor
+  siguen al catálogo. `fit: wrap` (texto y subtítulos) mantiene el tamaño y parte en más líneas entre palabras (o
+  entre racimos en CJK / tailandés); `shrink` sigue siendo el valor por defecto, así los proyectos viejos salen
+  igual; los clips nuevos del editor llevan `wrap`.
+- **UTF-8 de punta a punta:** la salida del motor se partía a mitad de un carácter entre dos lecturas (8 lectores:
+  motor, vista previa, medios, exportación, miniaturas, forma de onda, banda sonora): ahora se decodifica como flujo;
+  ids de proyecto legibles en cualquier alfabeto (`привет-мир-<hash>`, solo emoji = `project-<hash>`; los ids ASCII no
+  cambian y los viejos siguen abriendo); links firmados con ids codificados; CLI y JSON con los caracteres reales;
+  stdout / stderr del motor en UTF-8 aunque la consola sea cp1252; nombres de escenas con letras no latinas.
+  Subtítulos SRT / VTT nuevos (REST, MCP `export_captions`, CLI `reel captions`). Probado con un video llamado
+  `Мир مرحبا 世界 नमस्ते.mp4`: subida, análisis, corte, plan y palabras por REST, editor y vista en vivo.
+- **Rendimiento:** medir un texto plano cuesta 0,6 µs (memoria por cadena; antes 158 µs por llamada); dibujar una
+  palabra a 64 px con borde: 3,9 ms en latín, 8,1 ms en árabe, 6,6 ms en japonés.
+- **Hallazgo en Linux:** con libraqm instalado, Pillow usaba por defecto el diseño con kerning, distinto del que copia
+  la vista en vivo (el de Windows). Ahora el texto plano usa siempre el diseño básico en todas las máquinas: en Linux
+  y Docker el latín ya no lleva kerning y coincide con la vista y con Windows.
+- **Paridad vista en vivo vs motor** (Chrome headless con SwiftShader: con Vulkan de la RX 560 el Chrome headless no
+  decodifica el video; diferencia media 0-255 dentro del efecto y % de píxeles > 40; un cuadro por alfabeto):
+  - kinetic: ruso 7,8 (6,7 %), árabe 4,1 (3,6 %), japonés 22,2 (16,1 %: bordes de letras CJK a 186 px, hinting de
+    FreeType contra Skia; posiciones y anchos iguales), hindi 2,6 (2,4 %);
+  - texto: ruso 1,0 (0,4 %), árabe 1,4 (0,9 %), japonés 1,3 (0,6 %), hindi 1,9 (1,4 %);
+  - subtítulos: ruso 16,5 (11 %), árabe 13,6 (9,6 %), japonés 2,1 (1,2 %), hindi 4,7 (3,3 %); base en latín en la
+    misma máquina 15,5 / 5,4 / 3,9 (diferencias de 1-2 px de avance que ya existían en Inter);
+  - texto con `fit: wrap` a 0,08 / 0,15 / 0,25: ruso 3,8 / 1,9 / 1,3, árabe 2,9 / 1,5 / 2,6, japonés 2,5 / 2,0 /
+    1,1, hindi 1,6 / 2,5 / 1,2.
+  - Antes del arreglo de captura la vista se fotografiaba antes de que llegara la fuente de respaldo (diferencia ~78):
+    ahora un cuadro con una fuente provisional (también dentro de rásters guardados) no es final hasta que llega.
+- **Transcripción** (whisper small en CPU, frases generadas con un TTS en línea solo para la prueba): ruso 13 / 13
+  palabras exactas; árabe 12 / 13 (المالة por المال, sin puntuación); japonés correcto salvo 早く por 速く, en 24
+  piezas de 1-3 caracteres (el corte por racimos las agrupa); hindi 14 / 20 (ये, परीक्षन, रड़, कहर्च, इसलिये, है).
+  Tiempos de palabra coherentes (la primera palabra en 0,0-0,78 s en árabe).
+- Pruebas: motor 187 (+10), servidor 325 + 3 omitidas (+16; 1 falla conocida: falta la música en esta máquina), web
+  406 (+34).
+- Queda: emoji a color (hoy Noto Emoji monocromo, del color del texto, igual en motor y vista); Windows sin FriBiDi no
+  da forma al árabe / índicos (se avisa); el corte de líneas en tailandés es entre racimos, sin diccionario; las
+  fuentes de usuario son por proyecto hasta la fase 4; la imagen Docker no se construyó en esta máquina (estimado
+  +35 MB por las fuentes, +0,2 MB `libfribidi0`, +5 MB `brotli`).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

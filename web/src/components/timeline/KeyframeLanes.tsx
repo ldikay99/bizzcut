@@ -9,6 +9,7 @@ import type { Ease, Key } from '../../model/keyframes';
 import { EASES, copyKeys, getKeys, keyValue, moveKey, pasteKeys, removeKey, setEase, setKey } from '../../model/keyframes';
 import { clipName, paramValue } from '../../model/plan';
 import { r4 } from '../../model/time';
+import { isWidthUnit, toPx } from '../../model/units';
 import { capturePointer } from '../../lib/pointer';
 import { commitPlan, sealHistory } from '../../state/actions';
 import { playback } from '../../state/playback';
@@ -27,6 +28,8 @@ export interface KeyRow {
   min?: number;
   max?: number;
   base: number;
+  /** a fraction of the frame width: values read as px at 1080 wide */
+  px?: boolean;
 }
 
 /** opacity + numeric params (catalog spec), plus any keyed prop the spec does not list */
@@ -35,7 +38,7 @@ export function keyRows(c: Clip, spec: EffectSpec | undefined): KeyRow[] {
   const num = (p: ParamSpec) => p.type === 'int' || p.type === 'float';
   for (const p of spec?.params.filter(num) ?? []) {
     const v = Number(paramValue(c[p.key]) ?? p.default ?? 0);
-    rows.push({ prop: p.key, label: p.label ?? p.key, min: p.min, max: p.max, base: Number.isFinite(v) ? v : 0 });
+    rows.push({ prop: p.key, label: p.label ?? p.key, min: p.min, max: p.max, base: Number.isFinite(v) ? v : 0, px: isWidthUnit(p) });
   }
   const kf = c.keyframes && typeof c.keyframes === 'object' ? Object.keys(c.keyframes) : [];
   for (const k of kf) if (!rows.some((r) => r.prop === k)) rows.push({ prop: k, label: k, base: 0 });
@@ -86,7 +89,8 @@ export function pasteKeysAtPlayhead(clipId: string): boolean {
   return true;
 }
 
-function fmt(v: number | string) {
+function fmt(v: number | string, px = false) {
+  if (px && typeof v === 'number') return `${toPx(v)} px`;
   return typeof v === 'number' ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)) : String(v);
 }
 
@@ -118,7 +122,7 @@ const KeyRowView = memo(function KeyRowView({ c, row, pps, width, name, sel }: {
       playback.onTime((t) => {
         const lt = t - c.start;
         const v = keys.length ? keyValue(keys, Math.max(0, Math.min(c.end - c.start, lt))) : row.base;
-        if (readout.current) readout.current.textContent = fmt(v);
+        if (readout.current) readout.current.textContent = fmt(v, row.px);
       }),
     [c, keys, row.base],
   );
@@ -196,7 +200,7 @@ const KeyRowView = memo(function KeyRowView({ c, row, pps, width, name, sel }: {
               key={k[0]}
               className={`kf-key ease-${k[2] ?? 'linear'} ${sel && sel.prop === row.prop && Math.abs(sel.t - k[0]) < 1e-3 ? 'selected' : ''}`}
               style={{ left: k[0] * pps }}
-              title={`${row.label} = ${fmt(k[1])} at ${(c.start + k[0]).toFixed(2)} s · ${k[2] ?? 'linear'} (right-click: easing)`}
+              title={`${row.label} = ${fmt(k[1], row.px)} at ${(c.start + k[0]).toFixed(2)} s · ${k[2] ?? 'linear'} (right-click: easing)`}
               onPointerDown={(e) => onKeyDown(e, k)}
               onPointerMove={onKeyMove}
               onPointerUp={() => {

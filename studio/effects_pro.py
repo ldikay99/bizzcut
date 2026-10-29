@@ -244,21 +244,12 @@ def fx_refs(c, e):
 # ---------- captions ----------
 _WORDS = {}
 def _chunks(path, max_words=3, gap=0.35):
-    """Group timed words into short caption chunks: break on punctuation, pauses or max_words."""
+    """Group timed words into short caption chunks: break on punctuation (any script), pauses or max_words (words
+    written without spaces, CJK or Thai, count a third per character cluster): textlayout.chunk_words."""
     if (path, max_words) not in _WORDS:
         import json
         with open(path, encoding='utf-8') as fh: ws = json.load(fh)
-        groups, cur = [], []
-        for i, w in enumerate(ws):
-            cur.append(w); nxt = ws[i + 1] if i + 1 < len(ws) else None
-            if len(cur) >= max_words or w['w'][-1:] in '.,?!:;' or not nxt or nxt['s'] - w['e'] > gap:
-                groups.append(cur); cur = []
-        out = []
-        for k, ch in enumerate(groups):   # a chunk stays until the next one starts, or a short hold after its last word
-            end = ch[-1]['e'] + 0.45
-            if k + 1 < len(groups): end = min(end, groups[k + 1][0]['s'] - 0.06)
-            out.append((ch[0]['s'] - 0.06, end, ch))
-        _WORDS[(path, max_words)] = out
+        _WORDS[(path, max_words)] = F.TL.chunk_words(ws, max_words, gap)
     return _WORDS[(path, max_words)]
 
 
@@ -273,16 +264,21 @@ def fx_captions(c, e):
     key = ('cap', k, act)
     if key not in e.state:
         W = c.W; S = float(e.o.get('size', 0.074)) * W; accent = F.rgb(e.o.get('accent'), (255, 214, 10))
-        txt = [w['w'] for w in words]; f = F.font('uib', S)
-        while sum(f.getlength(x) for x in txt) + f.getlength(' ') * (len(txt) - 1) > W * 0.86 and S > 20:
-            S *= 0.92; f = F.font('uib', S)
-        sp = f.getlength(' '); tw = int(sum(f.getlength(x) for x in txt) + sp * (len(txt) - 1)); th = int(S * 1.35); pad = int(S * 0.35)
+        txt = [w['w'] for w in words]; kind = str(e.o.get('font') or 'uib'); f = F.font(kind, S)
+        # words in order of reading: right-to-left chunks run from the right, CJK / Thai words touch; fit wrap: more
+        # lines at the asked size instead of a smaller one (textlayout.word_lines)
+        wrap = str(e.o.get('fit') or 'shrink') == 'wrap'
+        def lines(f): return F.TL.word_lines(txt, [f.getlength(x) for x in txt], f.getlength(' '), W * 0.86, wrap)
+        while max(w for _, _, w in lines(f)) > W * 0.86 and S > 20:
+            S *= 0.92; f = F.font(kind, S)
+        ls = lines(f); tw = int(max(w for _, _, w in ls)); lh = int(S * 1.2); th = int(S * 1.35) + lh * (len(ls) - 1); pad = int(S * 0.35)
         lay = Image.new('RGBA', (tw + 2 * pad, th + 2 * pad), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-        sh = Image.new('RGBA', lay.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(sh); x = pad
-        for j, wd in enumerate(txt):
-            ds.text((x, pad + S * 0.06), wd, font=f, fill=(0, 0, 0, 170))
-            F.draw_text(lay, (x, pad), wd, f, accent if j == act else (255, 255, 255), max(2, int(S * 0.045)), (20, 20, 22, 255))
-            x += f.getlength(wd) + sp
+        sh = Image.new('RGBA', lay.size, (0, 0, 0, 0)); ds = ImageDraw.Draw(sh)
+        for li, (idx, xs, lw) in enumerate(ls):
+            for j, x0 in zip(idx, xs):
+                x = pad + (tw - lw) / 2 + x0 if len(ls) > 1 else pad + x0; y = pad + li * lh; wd = txt[j]
+                ds.text((x, y + S * 0.06), wd, font=f, fill=(0, 0, 0, 170))
+                F.draw_text(lay, (x, y), wd, f, accent if j == act else (255, 255, 255), max(2, int(S * 0.045)), (20, 20, 22, 255))
         out = sh.filter(ImageFilter.GaussianBlur(S * 0.09)); out.alpha_composite(lay); e.state[key] = out
     im = e.state[key]; pk = ease_back(clamp((t - a) / 0.14))
     F.place(c, im, c.W / 2, c.H * float(e.o.get('y', 0.76)), 0.88 + 0.12 * pk, 0,

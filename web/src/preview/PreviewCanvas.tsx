@@ -140,6 +140,7 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
         cutUrl,
         timeline: s.project?.timeline ?? null,
         wordsPath: s.project?.paths?.words_out ?? null,
+        lang: ((s.project?.analysis as { language?: string } | null | undefined)?.language ?? null) || null,
       });
     };
 

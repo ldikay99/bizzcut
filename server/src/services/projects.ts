@@ -6,7 +6,7 @@ import { HttpError } from '../types.js';
 import type { Edl, Plan, ProjectRef, ProjectSummary, Revs, Segment, Timeline, Word } from '../types.js';
 import { isInside, parseJsonText, readJson, sha1, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { localPath } from '../util/pathmap.js';
-import { isProjectId, normPath, projectId } from '../util/ids.js';
+import { isProjectId, legacyProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { formatList, playableByName, SOURCE_EXT } from './formats.js';
 import { foreignMedia } from './media.js';
@@ -299,6 +299,8 @@ function refuseForeignMedia(plan: Plan, prev: Plan | null, dir: string, source?:
 
 export class ProjectStore {
   private refs = new Map<string, ProjectRef>();
+  /** ids from before non-Latin letters were kept in ids (old id -> current id), so old links still open */
+  private legacy = new Map<string, string>();
   private extra = new Set<string>();
   private extraLoaded = false;
   private locks = new Map<string, Lock>();
@@ -359,6 +361,8 @@ export class ProjectStore {
     }
     const ref: ProjectRef = { id: projectId(abs), dir: abs, source, stem };
     this.refs.set(ref.id, ref);
+    const old = legacyProjectId(abs);
+    if (old !== ref.id) this.legacy.set(old, ref.id);
     return ref;
   }
 
@@ -390,11 +394,14 @@ export class ProjectStore {
 
   /** Project by id (rescans once when unknown). */
   async resolve(id: string): Promise<ProjectRef> {
+    // a client may send a decomposed (NFD) form of a non-Latin id
+    if (typeof id === 'string') id = id.normalize('NFC');
     if (!isProjectId(id)) throw new HttpError(400, 'invalid project id');
-    let ref = this.refs.get(id);
+    const find = () => this.refs.get(id) ?? this.refs.get(this.legacy.get(id) ?? '');
+    let ref = find();
     if (!ref && Date.now() - this.lastScan > 500) {
       await this.scan();
-      ref = this.refs.get(id);
+      ref = find();
     }
     if (!ref) throw new HttpError(404, `project ${id} not found`);
     return ref;

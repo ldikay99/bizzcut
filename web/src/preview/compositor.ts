@@ -5,7 +5,7 @@ import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from 
 
 /** render.KEEP_STATE: per-clip state that does not depend on animated params */
 const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
-import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, takeFallbackUse } from './fonts';
+import { onFontsChanged, fontEpoch, fontsPending, NotReady, prefetchFonts, setFontBase, setFontContext, takeFallbackUse } from './fonts';
 import type { Target } from './gl';
 import { GL, I3, apply, inv, mul } from './gl';
 import type { Meta } from './media';
@@ -174,6 +174,8 @@ class Compositor implements Preview {
   setInputs(p: Partial<PreviewInputs>) {
     const prev = this.inputs;
     this.inputs = { ...prev, ...p };
+    // fonts: the project's own (user:<name>) and its language (render.text_context: plan.lang, else the transcript's)
+    setFontContext(this.inputs.projectId, String(this.inputs.plan.lang ?? '') || this.inputs.lang || null);
     const look = String(this.inputs.plan.grade ?? 'creator');
     const key = `${this.inputs.projectId}|${look}|${this.inputs.cutUrl}`;
     if (key !== this.metaKey) {
@@ -1028,8 +1030,10 @@ class Compositor implements Preview {
     // media clips that left the frame stop at once (their sound too); their decoders go after a few seconds
     this.mediaPool.idle(performance.now() - 250);
     this.mediaPool.dropIdle(performance.now() - 4000);
-    // text drawn with a stand-in font: the frame is not final until the engine font is there (its arrival redraws)
-    if (takeFallbackUse() && fontsPending()) this.pendingWhat.push('font');
+    // text drawn with a stand-in font (now, or into a raster an effect keeps): the frame is not final until the
+    // font is there (its arrival throws the rasters away and redraws)
+    takeFallbackUse();
+    if (fontsPending()) this.pendingWhat.push('font');
     if (!this.fontsQueued) {
       this.fontsQueued = true;
       const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;

@@ -8,6 +8,7 @@ import { isInside } from '../util/fsx.js';
 import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 import { defaultRow, isKind, kindOf, planRows, resolveTrack, rowForKind, rowOrder } from './rows.js';
 import { checkTrack, keyframeable } from './keyframes.js';
+import { checkFontValue } from './fonts.js';
 
 export interface Problem {
   /** where: "params.amount", "start", "fx", ... */
@@ -229,6 +230,15 @@ function checkValue(
         err(`${p.key} = "${s}" is not an option${mean(same.length ? same : didYouMean(s, opts.filter(Boolean)))}`, `options: ${opts.map((o) => `"${o}"`).join(', ')}${dflt}${help}`);
       }
       return s;
+    }
+    case 'font': {
+      // a bundled quick pick (the options), any catalogue family (canonical spelling) or user:<name> of this project
+      const r = checkFontValue(value, (Array.isArray(p.options) ? p.options : []).map(String), ctx.dir);
+      if (r.error) {
+        err(`${p.key}: ${r.error}`, r.hint);
+        return value;
+      }
+      return r.value;
     }
     case 'color': {
       if (value === '' || value === null) return value;
@@ -785,6 +795,38 @@ export function searchEffects(cat: Catalog, q: EffectQuery) {
     .map(({ e, score }) => ({ ...effectSummary(e), score }));
 }
 
+/** the frame width sizes and positions are measured against when shown as pixels */
+export const PX_WIDTH = 1080;
+const WIDTH_UNIT = /x frame width|fraction of (the )?(frame )?width/i;
+
+/** Is this param a fraction of the frame width (sizes: text 0.095 = 103 px at 1080 wide)? */
+export function isWidthFraction(p: ParamSpec): boolean {
+  if (p.type !== 'float' && p.type !== 'int') return false;
+  return p.unit === 'w' || [p.unit, p.help, p.label].some((x) => typeof x === 'string' && WIDTH_UNIT.test(x));
+}
+
+const toPx = (v: unknown): number | null => {
+  const n = num(v);
+  return n === undefined ? null : Math.round(n * PX_WIDTH);
+};
+
+/**
+ * Pixel equivalents at 1080 wide of a width-fraction param (the value, or the default, and the range), so a model or a
+ * person reasons in pixels; the stored value stays the fraction. {} for any other param.
+ */
+export function pxFields(p: ParamSpec, value?: unknown): Record<string, unknown> {
+  if (!isWidthFraction(p)) return {};
+  const v = toPx(value !== undefined ? value : p.default);
+  const lo = toPx(p.min);
+  const hi = toPx(p.max);
+  const shown = value !== undefined ? value : p.default;
+  return {
+    ...(v !== null ? { px_at_1080: v } : {}),
+    ...(lo !== null && hi !== null ? { px_range_at_1080: [lo, hi] } : {}),
+    px_note: `${v !== null ? `${v} px at ${PX_WIDTH} wide (stored as ${shown}, a fraction of the frame width)` : 'a fraction of the frame width'}${lo !== null && hi !== null ? `; allowed ${lo} to ${hi} px` : ''}; px / ${PX_WIDTH} = the value`,
+  };
+}
+
 /** Everything about one effect: spec, guidance, presets, where it can be swapped to, a working add_clip example. */
 export function describeEffect(cat: Catalog, name: string) {
   const { spec, problem } = findSpec(cat, name);
@@ -796,6 +838,7 @@ export function describeEffect(cat: Catalog, name: string) {
     problem: null,
     effect: {
       ...rest,
+      params: spec.params.map((p) => ({ ...p, ...pxFields(p) })),
       generic_params: Object.values(GENERIC_PARAMS).filter((p) => p.key !== 'label').map((p) => ({ key: p.key, type: p.type, help: p.help })),
       presets: presets.map((p) => ({ id: p.id, label: p.label, group: p.group, params: p.params })),
       preset_groups: groups,

@@ -395,7 +395,9 @@ internal guide; docs/AI.md "Scenes" the tools). Page contract:
   randomness that depend on wall time.
 Storage: `<stem>.studio/scenes/<name>.html` - written by `build_scene` only (clients never write paths or files
 there): one file per build, fonts inlined, with `data-reel-watermark` / `data-reel-project`, `<meta name="reel-scene">`
-and a licence comment for that project. The rendered clip is an ordinary asset (`import_asset` into
+and a licence comment for that project. Texts in other scripts get fallback faces: inline WOFF2 subsets of the Noto
+font of each script (only the characters Inter / Playfair lack, about 3 KB per script and weight; none for Latin text),
+stacked after the kit faces in `--font-ui`, `--font-caption` and `--font-display`. The rendered clip is an ordinary asset (`import_asset` into
 `assets/`, `place_media` on a video row). Delivery format of the client renderer (`tools/scene-render/render.mjs`):
 H.264 High, level 4.0 (5.1 above 8192 macroblocks), yuv420p, BT.709 tags, limited range, `+faststart`, exact frame
 count, ffprobe-checked; `--alfa` adds a PNG-in-MOV RGBA layer (not layerable by the engine yet). The template library
@@ -442,6 +444,73 @@ A reference is a file of the project (`assets/`, copied in by `analyze_reference
   the long side), `preview.jpg` (images, 1024 px), `frames/f_<t>_w<width>.jpg` (reference_frames). Served as project
   media (`/media/<id>/references/...`). Times are seconds of the reference (0 = its first frame); a transition's `t` is
   the first frame of the new shot, `start` where the transition begins (a light leak builds up before the cut).
+### Fonts and any script
+Font params (`type: "font"`: text, kinetic, counter, captions, backdrop-word, spotlight...) take one of:
+- a bundled kind (`bold serif mono hand ui uim uib anton mont monts montb didone didoneb didonei`) or one of the
+  param's `options` (its quick picks, e.g. `inter`, `archivo`);
+- a family of the free catalogue (`vendor/fonts/catalog.json`, about 1,960 Google Fonts families under OFL / Apache):
+  `Family[:weight][i][:w<width>]`, e.g. `Roboto`, `Roboto:700`, `Playfair Display:700i`, `Noto Sans:900:w62.5`. The
+  family matches without case; validation stores the canonical spelling with the style the family really has
+  (`roboto:650` -> `Roboto:600`, `Lobster:700` -> `Lobster:400`). Downloaded on first use into the font cache
+  (`REEL_FONT_CACHE`, default `<REEL_STATE_DIR>/fonts`; read-only setup cache `vendor/fonts/cache`), with its licence;
+  offline, the bundled kind of the same category is drawn instead (the substitute);
+- `user:<name>`: a font the user added to this project (below). Another project's name is an error.
+Characters a font lacks fall back, glyph by glyph, to a font of their script (Noto: Arabic, Hebrew, Devanagari, Thai,
+CJK, emoji...) in the engine, the live preview and scenes; Arabic and Devanagari are shaped, Arabic and Hebrew run right
+to left. A wrong value is refused with the fix (`"Robotto" ... did you mean "Roboto"?`, search_fonts).
+
+User fonts (private to the project): `<stem>.studio/fonts/<name>.ttf|.otf` plus `fonts.json`
+`[{name, family, style, weight, italic, build, scripts, bytes, file, added}]`. Added as TTF, OTF, WOFF or WOFF2 (stored as
+TTF / OTF), at most `REEL_FONT_MAX` (default 20 MB), checked by the engine (`studio.fonts validate`). `name`: letters
+of any script, digits, `_ - .`, up to 80, not starting with `.`; default: the family (and style), `-2`, `-3` when taken.
+Only that project lists, validates and serves them; they never go to the shared font cache, the catalogue, the idea
+vault or logs (the user answers for their licence). A change emits `{type: "fonts", id, fonts}` on `/api/events`.
+
+```
+GET    /api/fonts?q=&category=&script=&weight=&italic=&limit=&offset=
+        -> {total, offset, families: [{family, category, scripts, styles, weights, italics, axes, popularity, ref_example}]}
+        category: sans | serif | display | handwriting | mono; script: a subset (cyrillic, arabic, japanese, devanagari...)
+        or a language (russian, persian, hindi, chinese, ja, ko...); name matches rank exact > prefix > word > substring,
+        then popularity; limit default 30, max 200
+GET    /api/fonts/file?ref=<catalogue ref | bundled kind>      the TTF the engine draws with
+GET    /api/projects/:id/fonts                                 {fonts: [...fonts.json entries + ref "user:<name>"]}
+POST   /api/projects/:id/fonts?name=                           raw body (font/ttf | font/otf | font/woff | font/woff2 |
+                                                               application/octet-stream), or JSON {asset} (a file of the
+                                                               project's assets, e.g. a resumable upload) / {data_base64}
+DELETE /api/projects/:id/fonts/:name
+GET    /api/projects/:id/fonts/file?ref=user:<name>            the user font's file
+```
+Font file headers: `X-Reel-Font-Ref` (canonical ref; percent-encoded UTF-8 when not ASCII), `X-Reel-Font-Weight`,
+`X-Reel-Font-Italic` (`0`|`1`), `X-Reel-Font-Build` (`sans`|`serif`|`mono`|`cond`: picks the fallback fonts). A
+catalogue font: `Cache-Control: public, max-age=31536000, immutable` + ETag. A substitute (offline): the static
+instance of the bundled kind, `X-Reel-Font-Substitute: <kind>`, `Cache-Control: no-store` (asked again a minute later).
+A bundled kind: its static preview instance, `max-age=86400`. A user font: `private, max-age=86400` + ETag. Unknown ref:
+404 saying how to find the family. Only files of `vendor/fonts`, the font caches and the preview instances are served.
+
+Sizes: `size` of text-like effects and every param whose help says `x frame width` (spec `unit: "w"`) is a fraction of
+the frame WIDTH: `size 0.1` = 108 px on a 1080-wide frame (0.095 = 103 px). describe_effect / get_clip add
+`px_at_1080`, `px_range_at_1080` and `px_note`; the stored value stays the fraction. `fit` (text and captions):
+`shrink` (default, old projects render the same: the text shrinks until its longest line fits 0.86 x the width) |
+`wrap` (more lines at word boundaries, or between clusters for scripts without spaces, keeping the size; it shrinks
+only when one word alone does not fit; captions break between words). The editor writes `fit: "wrap"` on new clips.
+Size maxima: text 0.5, captions 0.2, counter 0.6 (fractions of the width).
+
+Caption files: `GET /api/projects/:id/captions.srt` | `.vtt` (`?max=` words per chunk, default the captions clip's,
+else 3; `?download=1`), `POST /api/projects/:id/captions {format, max?}` saves `<name>_<VERSION>_captions.<fmt>` next
+to the exports and returns its signed link. From the edited words (words_out.json, edit time), chunked like the
+captions effect: a chunk ends when its weight reaches `max` (a word counts 1; a word of a script written without spaces
+- CJK, kana, Thai, Lao, Khmer, Myanmar - counts graphemes / 3, at least 1/3), after a word ending in `.,?!:;`,
+`。、！？，：；`, `،؛؟` or `।॥`, or before a pause over 0.35 s. Words join with a space, without one between two no-space
+words. Cue = first word start to last word end + 0.45 s, capped at the next cue's start - 0.06 s. UTF-8 without BOM,
+`\n` line ends; SRT `HH:MM:SS,mmm`, WebVTT `WEBVTT` header and `HH:MM:SS.mmm`.
+
+UTF-8 everywhere: file and project names in any script, JSON (real characters, no `\u` escapes), MCP and REST answers,
+CLI output (UTF-8 into pipes and files; Windows consoles print it through the wide-character API), engine output
+(decoded as a stream, so a character split between two reads stays whole). Project ids keep letters and digits of
+every script (NFKC, lower case: `Привет мир` -> `привет-мир-<hash>`, `こんにちは-<hash>`; emoji and symbols become
+separators, nothing left -> `project-<hash>`); Latin names keep their old ids (`Ñandú Día 1` -> `nandu-dia-1-<hash>`), and
+the ids non-Latin names had before still resolve. URLs carry ids percent-encoded (encodeURIComponent), headers too
+(`X-Reel-Project`).
 
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
@@ -507,7 +576,8 @@ normal priority, in parallel only when the hardware profile has more than one wo
   ]
 }
 ```
-param types: `int | float | text | color | enum | bool | time | media | words | comments`.
+param types: `int | float | text | color | enum | font | bool | time | media | words | comments` (`font`: see "Fonts and any
+script"; its `options` are quick picks, not a closed list).
 `media`: pictures in order, separated by `|`. `@12.5` = the frame of this video at edit time 12.5 s, `clip.mp4@3` = the
 frame of another clip at 3 s (live cards / B-roll play from there), an image file (photo, screenshot; uploaded assets are
 absolute paths in `<project>/assets/`), a video file (its frame at 1 s), or a folder (every image in it, by name). Lists
@@ -611,10 +681,13 @@ POST   /api/projects/:id/media/switch {start, end, to: <file> | "main"}  the mai
 POST   /api/projects/:id/references {asset|url|data|ref, name?, transcribe?, wait?}  analyse a reference (analyze_reference):
                                             the analysis (cached) or 202 {ref, state, job}; social-platform links refused (400)
 GET    /api/projects/:id/references/:ref   a finished analysis        POST .../references/:ref/frames {times|shot, width?} -> [{t, url}]
+GET    /api/fonts, /api/fonts/file         font catalogue and font files (see "Fonts and any script"); user fonts:
+                                            /api/projects/:id/fonts[/file]; captions: /api/projects/:id/captions.srt|.vtt
 WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
-                                            origin?, client?} | {type:"trash", action, id, trashId, name}
+                                            origin?, client?} | {type:"trash", action, id, trashId, name} | {type:"fonts", id, fonts}
 ```
-`:id` = url-safe id of the project folder (base64url of its absolute path, or a short hash mapped in memory).
+`:id` = id of the project folder: a slug of its name (letters of any script) + a short hash of its path; in URLs
+percent-encoded.
 Jobs: one queue; renders of the same project coalesce (a new preview request cancels the running preview).
 File watcher: an external write to plan.json/words_out.json/edl.json broadcasts `{type:"project"}`.
 Saves may send `X-Reel-Source` (editor, cli, ...) and `X-Reel-Client` (one id per editor tab); the change event

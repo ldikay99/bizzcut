@@ -52,6 +52,24 @@ Open a project directly with `/?project=<id>` (the link the server and `reel ope
   The player draws the live preview (`src/preview/`) and only asks the server for an exact still when paused on
   a frame the live preview cannot draw.
 
+## Fonts
+`font` params (text, kinetic, captions, backdrop word, spotlight, counter...) use the font picker
+(`src/components/fields/FontPicker.tsx`): the effect's bundled quick picks ("In this set": Geometric, Condensed, UI Sans,
+Serif...), "Your fonts" (fonts uploaded to the project: upload button or drop .ttf / .otf / .woff / .woff2 up to 20 MB,
+delete with confirm; only that project can use them) and "All fonts" (the free catalogue, `GET /api/fonts`, searched
+with a debounce and filtered by category and script / language, paged and virtualised; each family is drawn in its own
+font, loaded lazily with the FontFace API for the rows in view, three at a time; large CJK families only when
+highlighted). The value written is a ref: a bundled kind (`montb`), a catalogue family (`Roboto`, `Roboto:700`,
+`Playfair Display:700i`) or `user:<name>`; a catalogue family gets a weight / italic control limited to its styles.
+Characters a font lacks fall back to a font of their script (engine and live preview), so any font works in any
+language. Ref helpers and search rules: `src/api/fontRef.ts`; faces, project fonts and the search: `src/state/fonts.ts`.
+Mock mode has a 40-family sample catalogue (`src/mock/fixtures/fonts.ts`); its catalogue files are not served, so names
+show in the UI font there (uploaded fonts do render).
+
+Sizes measured in fractions of the frame width (catalog `unit: 'w'`, or help "x frame width") are shown and typed as
+whole px at 1080 wide (0.095 reads 103 px) and stored as the same fraction (`src/model/units.ts`). New text-like clips
+get `fit: "wrap"` when their effect has that param.
+
 ## History
 Every save sends `X-Reel-Source: editor` and `X-Reel-Summary` (what changed), so the server's revision list
 reads like an edit log. The History panel shows this session's steps and the saved history (who, when, what,

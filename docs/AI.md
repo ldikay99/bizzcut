@@ -170,6 +170,9 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | `duplicate_clips` | copy clips (params, keyframes, name) right after them, at a time or by an offset |
 | **`list_downloads`** | finals and exports of a project with signed download links; `job_id` gives the file of a finished render / export |
 | `list_export_presets` | the export presets |
+| **`search_fonts`** | the free font catalogue (about 1,960 families) by name, category, script / language, weight: the ref to put in a font param - see "Fonts and any language" |
+| `list_project_fonts`, **`add_project_font`**, `remove_project_font` | the user's own fonts of a project (base64 or an uploaded asset; private to the project), used as `user:<name>` |
+| **`export_captions`** | the captions as SRT / WebVTT text (any language), or a signed download link |
 
 Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
@@ -177,6 +180,26 @@ Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
+
+## Fonts and any language
+
+Any language and script works in every text, caption and scene: characters a font lacks are drawn with a font of their
+script automatically (Arabic, Hebrew, Devanagari, Thai, Chinese / Japanese / Korean, emoji), shaped and right to left
+where the script needs it. Keep texts in the language of the video.
+
+- Pick a font: `search_fonts {script: "arabic"}` (or a language: `russian`, `hindi`, `japanese`, `ja`...), with
+  `category` (sans, serif, display, handwriting, mono), `weight`, `q` (name). Put the result's `ref_example`
+  (`"Noto Sans Arabic:700"`, `"Playfair Display:700i"`) in any font param: `update_clip {params: {font: ...}}`. The
+  family is downloaded on first use; a typo is refused with the nearest names.
+- The user's own font: `add_project_font {id, data_base64}` (TTF, OTF, WOFF, WOFF2, up to 20 MB), or `start_upload`
+  the file into the assets and `add_project_font {id, asset}`; use its `ref` (`"user:<name>"`). Only that project sees
+  it. `list_project_fonts`, `remove_project_font`.
+- Sizes are fractions of the frame width: `size 0.1` = 108 px at 1080 wide. describe_effect and get_clip show
+  `px_at_1080` and the range in px; write the fraction (px / 1080). Long titles: `fit: "wrap"` keeps the size and
+  breaks into more lines; `shrink` (default) makes the text smaller to fit.
+- Caption files: `export_captions {id, format: "srt" | "vtt"}` returns the text (UTF-8, chunked like the captions
+  effect; Japanese / Chinese words joined without spaces); `link: true` saves it next to the exports and returns a
+  signed download link.
 
 ## Keyframes
 

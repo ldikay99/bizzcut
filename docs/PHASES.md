@@ -135,6 +135,10 @@ Done when: the MULTITENANT.md "do now" list is closed and covered by attack test
   and private packs pass the isolation tests.
 
 ## Phase 9 - Any language, any script
+Status (branch `any-script`, 2026-10-29): catalogue of 1,959 families selectable in the editor and by MCP, user fonts per
+project, fallback per script (27 scripts) in engine, live preview and scenes, shaping and right-to-left, caption
+chunks per script, `fit: wrap`, UTF-8 fixes, SRT / VTT; parity and transcription numbers in ROADMAP.md. Left: colour
+emoji, shaping on Windows without FriBiDi, dictionary line breaks for Thai, per-user font store (phase 4).
 The user's video comes out in the language they ask for (docs/VISION.md). Measured 2026-10-29 on the bundled fonts
 (`vendor/fonts`):
 - Inter, Montserrat, Playfair Display: Latin, Cyrillic, Greek, Vietnamese;

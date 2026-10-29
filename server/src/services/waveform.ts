@@ -43,8 +43,9 @@ export function computePeaks(file: string, rate = WAVEFORM_RATE): Promise<number
       }
       carry = even < buf.length ? buf.subarray(even) : null;
     });
-    ff.stderr.on('data', (d: Buffer) => {
-      if (err.length < 4000) err += d.toString();
+    ff.stderr.setEncoding('utf8');
+    ff.stderr.on('data', (d: string) => {
+      if (err.length < 4000) err += d;
     });
     ff.on('error', (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
     ff.on('close', (code) => {

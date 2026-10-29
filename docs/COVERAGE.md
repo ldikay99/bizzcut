@@ -95,6 +95,10 @@ over REST through those whole-document routes; the matrix lists the specific rou
 | 65 | caption position and size | player drag | `update_clip {y, size}` | same | `set` | ok | ok | |
 | 66 | correct a word (text, timing) | transcript panel | `edit_words` | `PATCH .../words` | `tool edit_words` | partial | ok | before: `set_words` with the whole list |
 | 67 | words to a kinetic / text clip | transcript panel | `get_transcript` + `add_clip {text, times}` | same | `add` | ok | ok | |
+| 67b | caption file (SRT / VTT, any script) | - | `export_captions {id, format}` | `GET .../captions.srt` / `.vtt`, `POST .../captions` | `captions` | missing | ok | chunks like the captions effect (CJK / Thai words join without spaces) |
+| **Fonts (any language)** |
+| 91 | pick any catalogue font (search by name, category, script, weight) | inspector font field | `search_fonts` + `update_clip {font: "Family:700"}` | `GET /api/fonts`, `GET /api/fonts/file?ref=` | `fonts search` | missing | ok | 1,959 families; fallback per script is automatic |
+| 92 | the project's own fonts (upload, list, remove, use) | font field, Your fonts | `add_project_font`, `list_project_fonts`, `remove_project_font` | `GET` / `POST` / `DELETE .../fonts` | `fonts add` / `fonts rm` | missing | ok | `user:<name>`; ttf / otf / woff / woff2 up to 20 MB, validated |
 | **Sound and look of the whole video** |
 | 68 | colour grade | audio panel | `set_settings {grade}` | `PUT .../settings` | `settings grade=` | ok | ok | |
 | 69 | loudness, ceiling | audio panel | `set_settings` | same | `settings` | ok | ok | |
@@ -163,6 +167,7 @@ Also open: user presets are not shown in the editor's Styles panel yet (Phase 4 
 | editing | `set_framing`, `edit_words`, `duplicate_clips` | `POST .../framing`, `PATCH .../words`, `POST .../clips/duplicate` | `tool` |
 | output | `list_downloads`, `list_export_presets` | `GET .../downloads`, signed `GET /media/:id/@final/:v` / `@exports/:file` | `downloads`, `download` |
 | any tool | | | `tools`, `tool <name>` |
+| fonts and captions (any script) | `search_fonts`, `list_project_fonts`, `add_project_font`, `remove_project_font`, `export_captions` | `GET /api/fonts`, `GET /api/fonts/file`, `GET` / `POST` / `DELETE .../fonts`, `GET .../fonts/file`, `GET .../captions.srt` / `.vtt`, `POST .../captions` | `fonts`, `captions` |
 
 Also: `edit_clips` / `add_clip` / `update_clip` params accept the `keyframes` object, and keyframe values are checked
 against the param range everywhere (`edit_clips`, `/edits`, `set_plan`); `add_clip` / `update_clip` with

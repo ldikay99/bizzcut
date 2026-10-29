@@ -101,7 +101,13 @@ Image layout (`Dockerfile`, multi-stage, cached layers):
 Not in the image: models (192 MB, licences differ per model: `vendor/models/NOTICE.md`), the music library (its
 licence forbids redistributing the files on their own), whisper weights. They live in volumes and are fetched on
 the first start (`REEL_FETCH_MODELS`, `REEL_FETCH_MUSIC`), or seeded from a checkout with `-SeedModels/-SeedMusic`.
-Fonts the engine draws with are vendored in `vendor/fonts` (part of the image).
+Fonts the engine draws with are vendored in `vendor/fonts` (part of the image), plus the fallback fonts for every
+script (Noto, OFL, licences next to each family), fetched at build time by `python -m studio.fonts setup` into
+`/app/vendor/fonts/cache`: 35 files, 34.6 MB (Chinese / Japanese / Korean at weight 900 only; the other weights and
+any catalogue family download on first use into the state volume, `REEL_STATE_DIR/fonts`). `libfribidi0` (~0.2 MB) is
+installed so Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text; the build fails if Pillow cannot
+shape. `brotli` (~5 MB) reads WOFF2 user fonts. Image size change: about +40 MB (not measured on this machine:
+no Docker build was run here). A local `vendor/fonts/cache` is excluded from the build context (.dockerignore).
 
 Scenes (docs/SCENES.md): the image carries the scene kit and templates (`/app/scenes`, ~190 KB, read by the server
 to assemble `build_scene` output, never served) and terser (~4.2 MB of `node_modules`): about +4.4 MB in all. There

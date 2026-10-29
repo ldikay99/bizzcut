@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import type { Config } from '../config.js';
+import { StringDecoder } from 'node:string_decoder';
+import { engineEnv, type Config } from '../config.js';
 
 export interface EngineEvent {
   event: 'stage' | 'progress' | 'log' | 'result' | 'error' | string;
@@ -122,7 +123,7 @@ function textResult(lines: string[]): Record<string, unknown> {
 export class Engine {
   private caps = new Map<string, Caps>();
 
-  constructor(private cfg: Pick<Config, 'python' | 'repoRoot'>) {}
+  constructor(private cfg: Pick<Config, 'python' | 'repoRoot'> & Partial<Pick<Config, 'stateDir'>>) {}
 
   get python(): string {
     return this.cfg.python;
@@ -181,7 +182,7 @@ export class Engine {
       if (opts.signal?.aborted) return reject(new EngineCanceled());
       const child = spawn(this.cfg.python, ['-m', 'studio', cmd, ...argv], {
         cwd: this.cfg.repoRoot,
-        env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+        env: engineEnv(this.cfg.stateDir ? { stateDir: this.cfg.stateDir } : null, { PYTHONUNBUFFERED: '1' }),
         windowsHide: true,
         detached: process.platform !== 'win32',
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -209,14 +210,17 @@ export class Engine {
       };
       const lineReader = (onLine: (l: string) => void) => {
         let buf = '';
+        // a multi-byte character split between two chunks is kept whole until its last byte arrives
+        const dec = new StringDecoder('utf8');
         return {
           data(chunk: Buffer) {
-            buf += chunk.toString('utf8');
+            buf += dec.write(chunk);
             const parts = buf.split(/\r\n|\n|\r/);
             buf = parts.pop() ?? '';
             parts.forEach(onLine);
           },
           end() {
+            buf += dec.end();
             if (buf) onLine(buf);
             buf = '';
           },

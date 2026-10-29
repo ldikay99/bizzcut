@@ -116,15 +116,23 @@ interface Mapping {
   anchor?(o: Record<string, unknown>, ctx: StageCtx, box: Box | null): [number, number];
   /** params for the anchor moved to `a`, scaled by s, turned by rot (clockwise degrees); a key set to undefined is
    *  removed from the clip (back to its default), keys left out stay as they are */
-  write(o: Record<string, unknown>, a: [number, number], g: Gesture, ctx: StageCtx, box: Box | null): Patch;
+  write(o: Record<string, unknown>, a: [number, number], g: Gesture, ctx: StageCtx, box: Box | null, spec?: EffectSpec): Patch;
   /** a box for effects the live preview does not draw (the engine still shows them) */
   estimate?(o: Record<string, unknown>, ctx: StageCtx): Box;
   /** how far a gesture may scale / turn from the current params (their catalog ranges) */
-  limits?(o: Record<string, unknown>): { s?: [number, number]; rot?: [number, number] };
+  limits?(o: Record<string, unknown>, spec?: EffectSpec): { s?: [number, number]; rot?: [number, number] };
+}
+
+/** the catalog range of a param (min / max of the effect spec), else the given fallback */
+export function specRange(spec: EffectSpec | undefined, key: string, lo: number, hi: number): [number, number] {
+  const p = spec?.params.find((x) => x.key === key);
+  const a = typeof p?.min === 'number' && Number.isFinite(p.min) ? p.min : lo;
+  const b = typeof p?.max === 'number' && Number.isFinite(p.max) ? p.max : hi;
+  return b > a ? [a, b] : [lo, hi];
 }
 
 /** scale range of a size param v inside [lo, hi] */
-const sRange = (v: number, lo: number, hi: number): [number, number] => [lo / Math.max(1e-6, v), hi / Math.max(1e-6, v)];
+const sRange = (v: number, [lo, hi]: [number, number]): [number, number] => [lo / Math.max(1e-6, v), hi / Math.max(1e-6, v)];
 
 const caps = (c: Partial<Caps>): Caps => ({ move: true, moveX: true, moveY: true, scale: false, freeAspect: false, rotate: false, ...c });
 
@@ -167,7 +175,7 @@ const bh = (box: Box | null) => (box ? box.y1 - box.y0 : 0.1);
 const centre = (b: Box): [number, number] => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
 
 /** a size param scaled, inside its catalog range */
-function scaled(v: number, s: number, lo: number, hi: number): number {
+function scaled(v: number, s: number, [lo, hi]: [number, number]): number {
   return r4(clamp(v * s, lo, hi));
 }
 
@@ -203,16 +211,17 @@ const MAP: Record<string, Mapping> = {
   },
   text: {
     caps: caps({ scale: true }),
-    limits: (o) => ({ s: sRange(num(o.size, 0.095), 0.03, 0.3) }),
+    limits: (o, spec) => ({ s: sRange(num(o.size, 0.095), specRange(spec, 'size', 0.03, 0.3)) }),
     anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box)),
-    write: (o, a, g) => ({ pos: 'custom', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 0.095), g.s, 0.03, 0.3) }),
+    write: (o, a, g, _ctx, _box, spec) => ({ pos: 'custom', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 0.095), g.s, specRange(spec, 'size', 0.03, 0.3)) }),
   },
   counter: {
     caps: caps({ scale: true }),
     anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box)),
-    write: (o, a, g) => {
+    limits: (o, spec) => ({ s: sRange(num(o.size, String(o.style ?? 'big') === 'big' ? 0.24 : 0.13), specRange(spec, 'size', 0.04, 0.4)) }),
+    write: (o, a, g, _ctx, _box, spec) => {
       const def = String(o.style ?? 'big') === 'big' ? 0.24 : 0.13;
-      return { pos: 'custom', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, def), g.s, 0.04, 0.4) };
+      return { pos: 'custom', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, def), g.s, specRange(spec, 'size', 0.04, 0.4)) };
     },
     estimate: (o, ctx) => {
       const size = num(o.size, String(o.style ?? 'big') === 'big' ? 0.24 : 0.13);
@@ -225,13 +234,13 @@ const MAP: Record<string, Mapping> = {
   sticker: {
     caps: caps({ scale: true, rotate: true }),
     // engine angles turn counter-clockwise: a clockwise turn on screen lowers the angle
-    limits: (o) => ({ s: sRange(num(o.size, 0.2), 0.05, 0.6), rot: [num(o.angle, -6) - 45, num(o.angle, -6) + 45] }),
+    limits: (o, spec) => ({ s: sRange(num(o.size, 0.2), specRange(spec, 'size', 0.05, 0.6)), rot: [num(o.angle, -6) - 45, num(o.angle, -6) + 45] }),
     anchor: (o, ctx) => anchorPoint(o, ctx),
-    write: (o, a, g) => ({
+    write: (o, a, g, _ctx, _box, spec) => ({
       anchor: 'custom',
       x: r4(a[0]),
       y: r4(a[1]),
-      size: scaled(num(o.size, 0.2), g.s, 0.05, 0.6),
+      size: scaled(num(o.size, 0.2), g.s, specRange(spec, 'size', 0.05, 0.6)),
       ...(g.rot ? { angle: r4(clamp(num(o.angle, -6) - g.rot, -45, 45)) } : {}),
     }),
   },
@@ -246,7 +255,7 @@ const MAP: Record<string, Mapping> = {
       // around the face the ring is sized by the face (0.98 x face width); on a point by the frame (0.09 x width)
       const face = String(o.target ?? 'face') !== 'point';
       const k = face ? (0.98 * ctx.face[2]) / 0.09 : 1;
-      return { target: 'point', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 1) * k, g.s, 0.4, 3) };
+      return { target: 'point', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 1) * k, g.s, [0.4, 3]) };
     },
   },
   tap: {
@@ -263,7 +272,11 @@ const MAP: Record<string, Mapping> = {
   captions: {
     caps: caps({ moveX: false, scale: true }),
     anchor: (o) => [0.5, num(o.y, 0.76)],
-    write: (o, a, g) => ({ y: r4(clamp(a[1], 0.1, 0.95)), ...(g.s !== 1 ? { size: scaled(num(o.size, 0.074), g.s, 0.03, 0.14) } : {}) }),
+    limits: (o, spec) => ({ s: sRange(num(o.size, 0.074), specRange(spec, 'size', 0.03, 0.14)) }),
+    write: (o, a, g, _ctx, _box, spec) => {
+      const [y0, y1] = specRange(spec, 'y', 0.1, 0.95);
+      return { y: r4(clamp(a[1], y0, y1)), ...(g.s !== 1 ? { size: scaled(num(o.size, 0.074), g.s, specRange(spec, 'size', 0.03, 0.14)) } : {}) };
+    },
   },
   'lower-third': {
     caps: caps({}),
@@ -371,9 +384,9 @@ export function anchorOf(c: Clip, ctx: StageCtx, box: Box | null): [number, numb
 }
 
 /** the gesture inside what the effect can store (the preview never shows a size or angle the release would undo) */
-export function limitGesture(c: Clip, g: Gesture, ctx: StageCtx): Gesture {
+export function limitGesture(c: Clip, g: Gesture, ctx: StageCtx, spec?: EffectSpec): Gesture {
   const m = MAP[nameOf(c)];
-  const L = m?.limits?.(paramsAt(c, ctx.lt));
+  const L = m?.limits?.(paramsAt(c, ctx.lt), spec);
   if (!L) return g;
   const out = { ...g };
   if (L.s && out.sx === undefined) out.s = clamp(out.s, L.s[0], L.s[1]);
@@ -388,7 +401,7 @@ const RATIO_KEYS = new Set(['size', 'layer_scale', 'w', 'h']);
  * The params of a gesture: the anchor moved through T, sizes scaled. Keyframed params keep their animation: every
  * key moves by the same offset (positions, angles) or ratio (sizes).
  */
-export function writeGesture(c: Clip, g: Gesture, ctx: StageCtx, box: Box | null): Patch {
+export function writeGesture(c: Clip, g: Gesture, ctx: StageCtx, box: Box | null, spec?: EffectSpec): Patch {
   const m = MAP[nameOf(c)];
   if (!m || !m.caps.move) return {};
   const o = paramsAt(c, ctx.lt);
@@ -399,7 +412,7 @@ export function writeGesture(c: Clip, g: Gesture, ctx: StageCtx, box: Box | null
   }
   const a0 = m.anchor ? m.anchor(o, ctx, box) : box ? centre(box) : [0.5, 0.5];
   const a1 = mapPoint(gg, a0[0], a0[1]);
-  const patch = m.write(o, a1, gg, ctx, box);
+  const patch = m.write(o, a1, gg, ctx, box, spec);
   for (const k of Object.keys(patch)) if (patch[k] === undefined && !(k in c)) delete patch[k];
   return keyframed(c, patch, o);
 }

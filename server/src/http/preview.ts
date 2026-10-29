@@ -16,6 +16,8 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { engineEnv } from '../config.js';
+import { BUNDLED_KINDS } from '../services/fonts.js';
 import type { Studio } from '../services/studio.js';
 import type { ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
@@ -23,7 +25,7 @@ import { isInside, statOrNull } from '../util/fsx.js';
 import { localPath } from '../util/pathmap.js';
 import { IMMUTABLE, sendFile } from './media.js';
 
-const FONT_KINDS = new Set(['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei']);
+const FONT_KINDS = new Set(BUNDLED_KINDS);
 const LOOKS = new Set(['creator', 'cinematic', 'natural', 'none']);
 const CHUNK = 90;
 
@@ -43,12 +45,15 @@ function runAssets(studio: Studio, args: string[]): Promise<{ ok: boolean; error
     const child = spawn(studio.cfg.python, ['-m', 'studio.preview_assets', ...args, '--json'], {
       cwd: studio.cfg.repoRoot,
       windowsHide: true,
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8', RS_JSON: '1' },
+      env: engineEnv(studio.cfg, { RS_JSON: '1' }),
     });
     let out = '';
     let err = '';
-    child.stdout.on('data', (d: Buffer) => (out += d.toString()));
-    child.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-4000)));
+    // decoded as a stream: a multi-byte character split between two chunks stays whole (paths in any script)
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (d: string) => (out += d));
+    child.stderr.on('data', (d: string) => (err = (err + d).slice(-4000)));
     child.on('error', (e) => resolve({ ok: false, error: e.message, result: {} }));
     child.on('close', (code) => {
       let result: Record<string, unknown> = {};
@@ -270,6 +275,31 @@ async function buildMissingFonts(studio: Studio, dir: string, newest: number): P
   await once(`fonts:${dir}:background`, () => fontSlot(() => runAssets(studio, ['fonts', dir, ...missing.flatMap((k) => ['--kind', k])]))).catch(() => undefined);
 }
 
+/**
+ * The static preview instance of a bundled font kind (`<state>/preview-fonts/<kind>.ttf`, the engine's font at the
+ * kind's weight), built on first use or when the engine's fonts are newer. Also what /api/fonts/file sends for a
+ * bundled kind and for a catalogue family drawn with a substitute.
+ */
+export async function previewFontFile(studio: Studio, kind: string): Promise<string> {
+  if (!FONT_KINDS.has(kind)) throw new HttpError(404, 'unknown font');
+  const dir = path.join(studio.cfg.stateDir, 'preview-fonts');
+  const file = path.join(dir, `${kind}.ttf`);
+  const newest = await newestVendorFont(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
+  if ((await mtime(file)) < newest) {
+    // first use on this machine: build the requested font alone (a few seconds), then the others in the
+    // background, so the first text does not wait for every instance (the editor shows a stand-in meanwhile)
+    await once(`fonts:${dir}:${kind}`, async () => {
+      const r = await fontSlot(async () =>
+        // built meanwhile (by the background run) while this one waited for a slot?
+        (await mtime(file)) >= newest ? { ok: true, error: null } : runAssets(studio, ['fonts', dir, '--kind', kind]),
+      );
+      if (!r.ok) throw new HttpError(500, r.error ?? 'preview fonts failed');
+    });
+    void buildMissingFonts(studio, dir, newest);
+  }
+  return file;
+}
+
 export function registerPreview(app: FastifyInstance, studio: Studio): void {
   const P = (req: FastifyRequest) => req.params as Record<string, string>;
   const Q = (req: FastifyRequest) => (req.query ?? {}) as Record<string, string>;
@@ -405,18 +435,6 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
       void buildMissingFonts(studio, dir, newest);
       return reply.code(202).header('Retry-After', '10').header('Cache-Control', 'no-store').send({ building: true });
     }
-    if ((await mtime(file)) < newest) {
-      // first use on this machine: build the requested font alone (a few seconds), then the others in the
-      // background, so the first text does not wait for every instance (the editor shows a stand-in meanwhile)
-      await once(`fonts:${dir}:${kind}`, async () => {
-        const r = await fontSlot(async () =>
-          // built meanwhile (by the background run) while this one waited for a slot?
-          (await mtime(file)) >= newest ? { ok: true, error: null } : runAssets(studio, ['fonts', dir, '--kind', kind]),
-        );
-        if (!r.ok) throw new HttpError(500, r.error ?? 'preview fonts failed');
-      });
-      void buildMissingFonts(studio, dir, newest);
-    }
-    return sendFile(req, reply, file, 'public, max-age=86400');
+    return sendFile(req, reply, await previewFontFile(studio, kind), 'public, max-age=86400');
   });
 }

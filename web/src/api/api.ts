@@ -1,5 +1,5 @@
 import type {
-  Asset, Catalog, DeleteOptions, DeletePreview, Edl, ExportOptions, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary,
+  Asset, Catalog, DeleteOptions, DeletePreview, Edl, ExportOptions, FontFile, FontList, FontQuery, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, UserFont,
   RevisionInfo, ServerEvent, TrashEntry, UploadCreate, UploadStatus, VersionItem, VersionList, Word,
 } from './types';
 
@@ -88,6 +88,17 @@ export interface Api {
   syncMedia?(id: string, body: { asset: string }): Promise<{ offset: number; confidence: number }>;
   /** copy a file the server can read (outside the project) into the project's assets; resolves with the new asset */
   importAsset?(id: string, body: { path: string }): Promise<Asset>;
+
+  // fonts (Phase 9): the free catalogue and the project's own fonts
+  /** search the catalogue (GET /api/fonts) */
+  fonts(q: FontQuery, signal?: AbortSignal): Promise<FontList>;
+  /** the TTF of one style of a ref (a bundled kind, a catalogue ref or, with `project`, "user:<name>"); null = none */
+  fontFile(ref: string, project?: string | null, signal?: AbortSignal): Promise<FontFile | null>;
+  /** fonts uploaded to a project */
+  projectFonts(id: string): Promise<UserFont[]>;
+  /** upload a font file (.ttf/.otf/.woff/.woff2, up to 20 MB) to a project; resolves with its entry */
+  uploadFont(id: string, file: Blob, name: string, onProgress: (loaded: number, total: number) => void, signal?: AbortSignal): Promise<UserFont>;
+  deleteFont(id: string, name: string): Promise<void>;
   events: EventChannel;
 }
 

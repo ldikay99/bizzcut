@@ -29,6 +29,7 @@ import { SceneService } from './scenes.js';
 import { KnowledgeService } from './knowledge.js';
 import { ReferenceService } from './references.js';
 import { SoundPacks } from './soundPacks.js';
+import { FontService } from './fonts.js';
 
 export const VERSION = '0.1.0';
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.opus']);
@@ -132,6 +133,8 @@ export class Studio {
   readonly references: ReferenceService;
   /** private sound packs of a project (services/soundPacks.ts; the engine owns their files) */
   readonly soundPacks: SoundPacks;
+  /** the free font catalogue, font refs resolved to files, user fonts of each project (services/fonts.ts) */
+  readonly fonts: FontService;
   /** called before a project folder moves to the trash (the watcher lets go of it) */
   private removalHooks = new Set<(dir: string) => void | Promise<void>>();
 
@@ -159,6 +162,7 @@ export class Studio {
     this.knowledge = new KnowledgeService(this);
     this.references = new ReferenceService(this);
     this.soundPacks = new SoundPacks(this);
+    this.fonts = new FontService(this);
     this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
     this.soundtracks = new Soundtracks({ cfg, bus: this.bus });
     // a rebuilt cut (or new media) changes the sound under the last plan the player asked for
