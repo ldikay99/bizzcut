@@ -186,8 +186,9 @@ key with a cost estimate shown before running. Never our keys, never a third par
 1. Brand kit (`set_brand_kit` / `get_brand_kit`: palette, fonts, logo, banned defaults) read by every scene tool.
 2. Scene lint (`lint_scene`: overflow, safe zones, caption clash, contrast, with fix hints).
 3. One shared beat timeline (named beats from `scene_brief` used by scenes, sound and review).
-4. Skills distribution for every AI client (AGENTS.md, MCP prompts, one-command install for Claude Code, Codex,
-   Gemini CLI, Cursor).
+4. Skills distribution for every AI client: done for this repo (AGENTS.md + CLAUDE.md) and over MCP (prompts
+   `support_takes`, `make_promo`, `class_video`, task-scoped); left: a one-command install of the MCP connection for
+   Claude Code, Codex, Gemini CLI and Cursor users.
 5. One-call shorts (`find_highlights`, `make_short`).
 6. Stock B-roll and TTS (Phase 12).
 

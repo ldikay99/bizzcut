@@ -14,6 +14,7 @@ import { GUIDE, INSTRUCTIONS } from './guide.js';
 import { MEDIA_TOOL_NAMES, registerMediaTools } from './media.js';
 import { registerSceneTools, SCENE_TOOL_NAMES } from './sceneTools.js';
 import { KNOWLEDGE_TOOL_NAMES, registerKnowledgeTools } from './knowledgeTools.js';
+import { registerPrompts } from './prompts.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
@@ -1093,6 +1094,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       ],
     }),
   );
+  registerPrompts(server);
 
   return server;
 }

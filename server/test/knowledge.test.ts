@@ -88,6 +88,12 @@ describe('knowledge (ideas and recipes)', () => {
     await createMcpServer(studio).connect(x);
     const client = new Client({ name: 'test', version: '1' });
     await client.connect(y);
+    const prompts = (await client.listPrompts()).prompts.map((p) => p.name);
+    expect(prompts).toEqual(expect.arrayContaining(['edit_video', 'support_takes', 'make_promo', 'class_video']));
+    const pr = await client.getPrompt({ name: 'support_takes', arguments: { id: 'p1', stretches: '4,10-12,10' } });
+    const ptext = (pr.messages[0]!.content as { text: string }).text;
+    expect(ptext).toContain('seconds,frames');
+    expect(ptext).toContain('scene_brief');
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(['list_recipes', 'get_recipe', 'list_ideas', 'get_idea', 'search_ideas']));
     const cat = JSON.parse(text(await client.callTool({ name: 'list_recipes', arguments: {} })));

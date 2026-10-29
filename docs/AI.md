@@ -172,6 +172,8 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 
 Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
+Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`, `make_promo {request, id?}`, `class_video {topic, id?}` - short, task-scoped workflows.
+
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
 
