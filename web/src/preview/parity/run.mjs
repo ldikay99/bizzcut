@@ -67,6 +67,8 @@ const flags = [
   '--disable-renderer-backgrounding',
   '--window-size=1400,1000',
 ];
+// --angle vulkan: the GL backend (AMD GPUs on Linux hang with the default GL-EGL)
+if (args.angle) flags.push(`--use-angle=${args.angle}`);
 if (!args.headed) flags.push('--headless=new');
 const browser = spawn(exe, [...flags, 'about:blank'], { stdio: 'ignore' });
 

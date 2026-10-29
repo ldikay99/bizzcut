@@ -1030,8 +1030,10 @@ class Compositor implements Preview {
     // media clips that left the frame stop at once (their sound too); their decoders go after a few seconds
     this.mediaPool.idle(performance.now() - 250);
     this.mediaPool.dropIdle(performance.now() - 4000);
-    // text drawn with a stand-in font: the frame is not final until the engine font is there (its arrival redraws)
-    if (takeFallbackUse() && fontsPending()) this.pendingWhat.push('font');
+    // text drawn with a stand-in font (now, or into a raster an effect keeps): the frame is not final until the
+    // font is there (its arrival throws the rasters away and redraws)
+    takeFallbackUse();
+    if (fontsPending()) this.pendingWhat.push('font');
     if (!this.fontsQueued) {
       this.fontsQueued = true;
       const idle = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
