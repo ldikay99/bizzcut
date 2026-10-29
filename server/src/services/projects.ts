@@ -121,6 +121,32 @@ export function edlTimeline(edl: Edl): Timeline {
   return { fps, duration: r4(t / fps), segments };
 }
 
+/**
+ * The cut's timeline already is this edl (same pieces on the same frames, in the same order, with the same gaps):
+ * touching pieces compare as one run (a split, or pieces the cut joined). false = cut.mp4 is stale (e.g. cut before a
+ * reorder, or by an engine that sorted the pieces) and must be cut again before anything reads it.
+ */
+export function timelineIsEdl(tl: Timeline | null | undefined, edl: Edl | null | undefined): boolean {
+  if (!edl?.segments?.length || !tl?.segments?.length) return true;
+  const fps = Number(edl.fps) > 0 ? Number(edl.fps) : tl.fps || 30;
+  const tol = 1.5 / fps;
+  type Run = { a: number; b: number; o: number; e: number };
+  const runs = (list: Run[]) => {
+    const out: Run[] = [];
+    for (const r of list) {
+      const last = out[out.length - 1];
+      if (last && Math.abs(last.b - r.a) <= tol && Math.abs(last.e - r.o) <= tol) {
+        last.b = r.b;
+        last.e = r.e;
+      } else out.push({ ...r });
+    }
+    return out;
+  };
+  const want = runs(edlTimeline(edl).segments.map((s) => ({ a: s.src_start, b: s.src_end, o: s.out_start, e: s.out_end })));
+  const have = runs(tl.segments.map((s) => ({ a: s.src_start, b: s.src_end, o: s.out_start, e: s.out_end })));
+  return want.length === have.length && want.every((r, i) => Math.abs(r.a - have[i]!.a) <= tol && Math.abs(r.b - have[i]!.b) <= tol && Math.abs(r.o - have[i]!.o) <= tol);
+}
+
 /** Content revision of a file: short sha1 of its bytes (null when missing). */
 export async function fileRev(file: string): Promise<string | null> {
   try {

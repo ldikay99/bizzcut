@@ -14,7 +14,7 @@ import { engineExportArgs, EXPORT_PRESETS, extFor, ffmpegExportArgs, fromEngineP
 import { JobQueue, type JobContext } from './jobs.js';
 import { CLIP_KEYS, renderPlan, roundTime } from './plan.js';
 import { moveClipTo } from './fxcheck.js';
-import { checkEdl, emptyPlan, exportsDir, FILES, fileRev, finalPathFor, ProjectStore, wordsToEdit, type EditMeta } from './projects.js';
+import { checkEdl, emptyPlan, exportsDir, FILES, fileRev, finalPathFor, ProjectStore, timelineIsEdl, wordsToEdit, type EditMeta } from './projects.js';
 import { CutThumbs, makeThumb } from './thumbs.js';
 import { FxThumbs } from './fxthumbs.js';
 import { versionThumbRel } from './versions.js';
@@ -332,7 +332,27 @@ export class Studio {
     const ref = await this.projects.resolve(id);
     const d = await this.projects.detail(ref);
     this.resumeBackground(ref, d.analysis);
+    // a cut that is not the edl (made before a reorder was kept, or by an older engine): cut it again now, so the
+    // export never differs from what the editor plays
+    void this.refreshStaleCut(ref).catch(() => undefined);
     return d;
+  }
+
+  /** edl revision a stale-cut re-cut was already started for, per project (never loops on a cut that cannot match) */
+  private staleCutTried = new Map<string, string>();
+
+  /** Re-cut when cut.timeline.json is not the edl and no cut is on its way; true when a re-cut was started. */
+  async refreshStaleCut(ref: ProjectRef): Promise<boolean> {
+    if (!ref.source || !(await statOrNull(path.join(ref.dir, FILES.cut)))) return false;
+    if (this.jobs.list({ project: ref.id, active: true }).some((j) => j.kind === 'cut' || j.kind === 'analyze')) return false;
+    const [edl, tl] = await Promise.all([this.projects.readEdl(ref), this.projects.readTimeline(ref)]);
+    if (!edl || !tl || timelineIsEdl(tl, edl)) return false;
+    // once per edl content: a piece past the end of the source is clamped by the cut and never matches exactly
+    const rev = (await fileRev(path.join(ref.dir, FILES.edl))) ?? '';
+    if (this.staleCutTried.get(ref.id) === rev) return false;
+    this.staleCutTried.set(ref.id, rev);
+    this.recut(ref);
+    return true;
   }
 
   /**
@@ -906,8 +926,12 @@ export class Studio {
   private async requireCut(ref: ProjectRef): Promise<string> {
     const cut = path.join(ref.dir, FILES.cut);
     // a cut on its way is enough (the job that reads it waits for the one that writes it); a project that has
-    // pieces but no cut yet gets it now - it is only made when something needs it or the video was read
-    if (await statOrNull(cut)) return cut;
+    // pieces but no cut yet gets it now - it is only made when something needs it or the video was read; a stale
+    // cut (not the edl) is cut again first, so renders and exports always show the edit the editor plays
+    if (await statOrNull(cut)) {
+      await this.refreshStaleCut(ref);
+      return cut;
+    }
     const active = this.jobs.list({ project: ref.id, active: true });
     if (active.some((j) => j.kind === 'cut' || j.kind === 'analyze')) return cut;
     if (!ref.source || !(await this.projects.readEdl(ref))) throw new HttpError(409, 'this project has no cut yet (open the video or set the edl first)');
