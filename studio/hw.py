@@ -44,12 +44,41 @@ def calibrate_workers(log=print):
     with ProcessPoolExecutor(n_cpu) as ex:
         list(ex.map(_burn, range(n_cpu)))                       # warm the pool (spawn cost)
         for n in counts:
-            t = time.perf_counter(); list(ex.map(_burn, range(n * 3))); res[n] = n * 3 / (time.perf_counter() - t)
+            for _ in range(2):                                  # best of two: a moment of outside load is not the limit
+                t = time.perf_counter(); list(ex.map(_burn, range(n * 3))); res[n] = max(res.get(n, 0), n * 3 / (time.perf_counter() - t))
             best = max(best, res[n])
             if n >= 4 and res[n] < best * 1.03 and res[n] <= max(res[m] for m in res if m < n) * 1.03: break   # stopped scaling
     pick = min(n for n in res if res[n] >= 0.93 * best)
     log('  workers: ' + '  '.join(f'{n}->{v:.1f}/s' for n, v in res.items()) + f'  => {pick}')
     return pick
+
+
+def _ram_gb():
+    """Memory this process may use in GB (the container limit when there is one), or None when unknown."""
+    try:
+        if sys.platform == 'win32':
+            import ctypes
+            class MS(ctypes.Structure):
+                _fields_ = [('len', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(k, ctypes.c_ulonglong) for k in
+                            ('total', 'avail', 'ptotal', 'pavail', 'vtotal', 'vavail', 'xavail')]
+            m = MS(); m.len = ctypes.sizeof(MS)
+            return m.total / 2 ** 30 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)) else None
+        total = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+        lim = Path('/sys/fs/cgroup/memory.max')
+        if lim.exists() and lim.read_text().strip().isdigit(): total = min(total, int(lim.read_text()))
+        return total / 2 ** 30
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def render_workers(prof):
+    """Render processes to use: the measured count, but at least a quarter of the threads (as memory allows, ~2.5 GB
+    per process with its encoder at 1080p). The measurement runs once, and a busy moment makes it pick too few: a
+    loaded 8-thread desktop measured 1, while 2 export ~15-20 % faster on it even under that load (2 still leave
+    the threads that each process's encoder and OpenCV use)."""
+    n = max(1, (os.cpu_count() or 4) // 4); ram = _ram_gb()
+    if ram: n = min(n, max(1, int(ram // 2.5)))
+    return max(int(prof.get('workers') or 1), n)
 
 
 def _encode_ok(enc, n, seconds=1.0):
