@@ -2,7 +2,7 @@
 // line boxes / pills; positions; behind) and lower-third (clean, bar, glass, bold).
 import type { Fx } from '../anim';
 import { clamp, col, easeBack, easeBounce, easeInout, easeOut, flag, num, txt } from '../anim';
-import { F } from '../fonts';
+import { F, type FontKind } from '../fonts';
 import { paraDir } from '../textruns';
 import type { Frame, State } from '../frame';
 import type { Target } from '../gl';
@@ -327,6 +327,20 @@ register({
 });
 
 // ---------- lower third ----------
+/** motion._lt_fit: size of a name / role shrunk until it fits the frame with its bar, box or pill */
+function ltFit(s: string, kind: FontKind, size: number, avail: number, style: string, isName: boolean, u: number): number {
+  while (size > 12) {
+    const f = F(kind, size);
+    const bb = f.getbbox('Hg');
+    const h = bb[3] - bb[1];
+    const extra =
+      style === 'clean' ? Math.max(4, Math.trunc(9 * u)) + 24 * u : style === 'bar' ? h * (isName ? 1.1 : 1.6) : style === 'glass' ? 84 * u : isName ? 0 : h * 1.6;
+    if (f.getlength(s) + extra <= avail) break;
+    size *= 0.94;
+  }
+  return size;
+}
+
 register({
   name: 'lower-third',
   draw(C, e, st) {
@@ -343,9 +357,10 @@ register({
     const mx = W * 0.065;
     const yc = H * num(e, 'y', 0.8);
     const onAcc = acc[0] + acc[1] + acc[2] > 450 ? INK : WHITE;
-    const [nk, ns] = style === 'bold' ? (['anton', 0.085 * W] as const) : (['uib', 0.062 * W] as const);
+    const [nk, ns0] = style === 'bold' ? (['anton', 0.085 * W] as const) : (['uib', 0.062 * W] as const);
     const rk = style === 'glass' ? 'uim' : 'uib';
-    const rs = 0.038 * W;
+    const ns = ltFit(name, nk, ns0, W - 2 * mx, style, true, u);
+    const rs = ltFit(role, rk, 0.038 * W, W - 2 * mx, style, false, u);
     let L = st.get('lt') as [Word, Word] | undefined;
     if (!L) {
       const sh = style === 'clean' ? Math.trunc(5 * u) : 0;

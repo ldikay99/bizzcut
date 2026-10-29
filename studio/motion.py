@@ -129,11 +129,18 @@ class Block:
         p = self.size * pad; return (w['x'] - p, w['y'] + self.top - p * 0.75, w['x'] + w['w'] + p, w['y'] + self.bot + p * 0.25)
 
 
+def keep_inside(v, size, full, m):
+    """Centre v of a block of this size moved so the block stays inside 0..full with margin m (centred if it cannot)."""
+    lo, hi = size / 2 + m, full - size / 2 - m
+    return full / 2 if lo > hi else min(max(v, lo), hi)
+
+
 def text_anchor(c, e, bw, bh, default='auto'):
-    """Centre of a text block: auto (above the head, else the lower part), top, middle, bottom, above-head, custom x/y."""
+    """Centre of a text block: auto (above the head, else the lower part), top, middle, bottom, above-head, custom x/y
+    (the centre; a long block is kept inside the frame)."""
     W, H = c.W, c.H; pos = txt(e, 'pos', default); m = H * 0.06
     if pos == 'custom' or ('x' in e.o and 'y' in e.o and pos == 'auto' and e.o.get('x') not in (None, '')):
-        return num(e, 'x', 0.5) * W, num(e, 'y', 0.5) * H
+        return keep_inside(num(e, 'x', 0.5) * W, bw, W, W * 0.02), keep_inside(num(e, 'y', 0.5) * H, bh, H, H * 0.02)
     head_top = c.fy - c.fw * 1.3
     if pos == 'top': return W / 2, m * 1.6 + bh / 2
     if pos == 'middle': return W / 2, H / 2
@@ -345,6 +352,17 @@ def frosted(c, e, x0, y0, w, h, r, tint=(20, 20, 24), amt=0.18, dark=0.35):
 
 
 # ---------- lower third ----------
+def _lt_fit(s, kind, size, avail, style, is_name, u):
+    """Size of a lower third's name / role shrunk until it fits the frame with its bar, box or pill (avail = W - margins)."""
+    while size > 12:
+        f = F.font(kind, size); bb = f.getbbox('Hg'); h = bb[3] - bb[1]
+        extra = (max(4, int(9 * u)) + 24 * u if style == 'clean' else h * (1.1 if is_name else 1.6) if style == 'bar'
+                 else 84 * u if style == 'glass' else 0 if is_name else h * 1.6)
+        if f.getlength(s) + extra <= avail: break
+        size *= 0.94
+    return size
+
+
 @effect('lower-third', 'name and role title slides in at the bottom: clean, bar, glass or bold style')
 def fx_lower_third(c, e):
     W, H = c.W, c.H; u = W / 1080; style = txt(e, 'style', 'clean'); lt = c.lt
@@ -355,6 +373,7 @@ def fx_lower_third(c, e):
     on_acc = INK if sum(acc) > 450 else WHITE
     nk, ns = ('anton', 0.085 * W) if style == 'bold' else ('uib', 0.062 * W)
     rk, rs = ('uim' if style == 'glass' else 'uib'), 0.038 * W                    # role: bold weight reads over busy shots
+    ns, rs = _lt_fit(name, nk, ns, W - 2 * mx, style, True, u), _lt_fit(role, rk, rs, W - 2 * mx, style, False, u)
     if 'lt' not in e.state:
         sh = int(5 * u) if style == 'clean' else 0
         e.state['lt'] = (word_img(name, ns, nk, on_acc if style == 'bar' else WHITE, 0, INK, sh),

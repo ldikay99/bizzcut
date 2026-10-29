@@ -54,6 +54,15 @@ describe('text', () => {
     near(a[1], 0.06 * 1.6 + 0.05);
     expect(anchorOf(mk('text', 'text', { pos: 'middle' }), ctx, box)).toEqual([0.5, 0.5]);
   });
+  it('a long custom text near an edge is kept inside the frame (motion.keep_inside)', () => {
+    // box 0.4 wide, 0.1 high: the centre can go from 0.22 to 0.78 across, 0.07 to 0.93 down
+    const [x, y] = anchorOf(mk('text', 'text', { pos: 'custom', x: 0.95, y: 0.99 }), ctx, box)!;
+    near(x, 0.78);
+    near(y, 0.93);
+    near(anchorOf(mk('text', 'text', { pos: 'custom', x: 0.01, y: 0.4 }), ctx, box)![0], 0.22);
+    // wider than the frame: centred
+    expect(anchorOf(mk('text', 'text', { pos: 'custom', x: 0.9, y: 0.4 }), ctx, { x0: 0, y0: 0.3, x1: 1, y1: 0.4 })![0]).toBe(0.5);
+  });
   it('moving an automatic text switches it to custom x / y', () => {
     const p = writeGesture(mk('text', 'text', { pos: 'middle' }), moveGesture(0.1, -0.2), ctx, box);
     expect(p).toEqual({ pos: 'custom', x: 0.6, y: 0.3, size: 0.095 });
