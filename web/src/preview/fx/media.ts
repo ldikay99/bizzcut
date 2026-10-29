@@ -82,7 +82,9 @@ function draw(C: Frame, e: Fx, st: State) {
   const S = C.S;
   const known = mediaSource(src);
   const kind = known?.kind ?? mediaKind(src);
-  const url = known ? known.url : S.mediaUrl(src);
+  // a video plays from its light copy once there is one (not while it is a file still on this machine: a blob)
+  const lite = kind === 'video' && !known?.url?.startsWith('blob:') ? (S.lite?.(src) ?? null) : null;
+  const url = lite ?? (known ? known.url : S.mediaUrl(src));
   const ft = fileTime(o, C.lt, C.t, S.sourceAt ?? ((t) => t));
   let key = `media:${e.id}`;
   if (isSynced(o) && S.pieceAt && S.mediaWarm) {
@@ -110,7 +112,7 @@ function draw(C: Frame, e: Fx, st: State) {
     tex = S.image(`media-img:${url}`, url);
     opaque = !known?.alpha;
     if (!tex && S.imageFailed?.(`media-img:${url}`)) return;
-  } else if (S.media) tex = S.media(key, url, Math.max(0, ft), loudness(C, e));
+  } else if (S.media) tex = S.media(key, url, Math.max(0, ft), loudness(C, e), isSynced(o) ? 1 : Math.max(0.05, num(e, 'speed', 1)));
   if (!tex) {
     S.pending('media');
     return;
@@ -152,7 +154,8 @@ register({
     // playing towards the clip: its element is put on its first frame now (no stall when it begins)
     const src = String(e.o.src ?? '').trim();
     const known = src ? mediaSource(src) : undefined;
-    const url = known ? known.url : src ? C.S.mediaUrl(src) : null;
+    const lite = src && !known?.url?.startsWith('blob:') ? (C.S.lite?.(src) ?? null) : null;
+    const url = lite ?? (known ? known.url : src ? C.S.mediaUrl(src) : null);
     if (!url || (known?.kind ?? mediaKind(src)) === 'image' || !C.S.mediaWarm) return;
     const key = isSynced(e.o) && C.S.pieceAt ? `media:${e.id}:${C.S.pieceAt(e.start).i % 2}` : `media:${e.id}`;
     C.S.mediaWarm(key, url, Math.max(0, fileTime(e.o, 0, e.start, C.S.sourceAt ?? ((t) => t))));

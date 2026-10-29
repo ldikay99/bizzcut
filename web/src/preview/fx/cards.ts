@@ -60,7 +60,7 @@ function liveTex(C: Frame, key: string, it: Item, lt: number, speed = 1): { tex:
   const url = urlOf(C, it);
   if (!url || it.kind === 'path') return null;
   const t = it.t + lt * speed;
-  const v = C.S.video(key, url, t, C.fps);
+  const v = C.S.video(key, url, t, C.fps, speed);
   if (!v) return null;
   if (it.kind === 'own') {
     const fi = Math.round(t * C.fps);
@@ -69,6 +69,12 @@ function liveTex(C: Frame, key: string, it: Item, lt: number, speed = 1): { tex:
     return { tex: { tex: g.tex, w: g.w, h: g.h }, graded: g };
   }
   return { tex: v, graded: null };
+}
+
+/** put the element that will play `it` on its first frame now (the clip starts soon) */
+function warmLive(C: Frame, key: string, it: Item) {
+  const url = urlOf(C, it);
+  if (url && it.kind !== 'path') C.S.videoWarm?.(key, url, it.t, C.fps);
 }
 
 /** effects_pro._fit: centre-crop to w:h (a little above centre) -> uv rect [u0, v0, du, dv] */
@@ -334,6 +340,10 @@ register({
       }
     });
   },
+  prepare(C, e) {
+    if (!flag(e, 'live', false)) return;
+    items(e.o.images).forEach((it, j) => warmLive(C, `refs:${e.id}:${j}`, it));
+  },
 });
 
 // ---------- split screen ----------
@@ -431,6 +441,11 @@ register({
       C.place(im, rx + 30 * u + im.w / 2, ry + 40 * u + im.h / 2, 0.7 + 0.3 * easeBack((lt - 0.3 - 0.1 * j) / 0.3), 0, clamp((lt - 0.3) / 0.1) * k);
     });
   },
+  prepare(C, e) {
+    const given = items(e.o.images);
+    if (!flag(e, 'live', false) || !given.length) return;
+    warmLive(C, `split:${e.id}`, given[Math.trunc(num(e, 'pick', 0)) % given.length]);
+  },
 });
 
 // ---------- B-roll cutaway (effects_pro.fx_cutaway) ----------
@@ -519,5 +534,14 @@ register({
     }
     if (media.graded) C.release(media.graded);
     C.matte.gain *= 1 - a;
+  },
+  prepare(C, e) {
+    const it = items(e.o.images)[0];
+    if (!it) return;
+    if (it.kind === 'path' && !isVideo(it.path)) {
+      stillTex(C, it);
+      return;
+    }
+    warmLive(C, `cutaway:${e.id}`, it.kind === 'path' ? { kind: 'clip', src: it.path, t: 0, raw: it.raw } : it);
   },
 });

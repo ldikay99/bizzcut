@@ -285,6 +285,9 @@ function hostEl(): HTMLDivElement {
   return host;
 }
 
+/** the parts of a <video> the pool drives (tests use a stand-in) */
+export type PoolVideo = Pick<HTMLVideoElement, 'currentTime' | 'duration' | 'readyState' | 'seeking' | 'paused' | 'playbackRate' | 'play' | 'pause'>;
+
 export interface Slot {
   key: string;
   url: string;
@@ -297,9 +300,36 @@ export interface Slot {
   /** the frame the texture holds (media time), -1 none */
   texTime: number;
   tex: WebGLTexture | null;
+  /** paused: the element follows `want` exactly (a scrub's seeks are chained, never stacked); playing: it plays along */
+  mode: 'paused' | 'playing';
+  /** when the running seek started (performance.now), 0 none */
+  seekAt: number;
+  /** how long a seek of this element takes (s, smoothed): playing, a jump lands that far ahead of the playhead */
+  seekCost: number;
+  /** when it last jumped while playing (no new jump right after one: the element is still catching up) */
+  jumpedAt: number;
+  /** seeks issued (tests, checks) */
+  seeks: number;
+  /** paused because it ran ahead of the playhead (the player stalled): it waits instead of seeking back */
+  ahead: boolean;
 }
 
-/** Muted helper videos keyed by purpose ("clip:<id>:<j>"), at most `cap` alive (least recently used goes). */
+/** the frame of media time t the engine reads: round(t * fps), Python round (halves go to the even frame) */
+export function engineFrameTime(t: number, fps: number): number {
+  const x = t * fps;
+  let fi = Math.round(x);
+  if (Math.abs(x % 1) === 0.5 && fi % 2 !== 0) fi -= 1;
+  return (fi + 0.25) / fps;
+}
+
+/**
+ * Muted helper videos keyed by purpose ("clip:<id>:<j>"), at most `cap` alive (least recently used goes).
+ *
+ * Seeks are never stacked: a new target while a seek runs is only remembered, and the element goes there when that
+ * seek is done (the next sync after 'seeked') (a scrub shows frames along the way and lands on the last one; before, every redraw restarted the seek
+ * and a big file - or a slow link - never finished one). Playing, the element runs at the player's rate times the
+ * clip's speed, and a jump lands where the playhead will be once the seek is done.
+ */
 export class VideoPool {
   private slots = new Map<string, Slot>();
   constructor(private cap: number, private onFrame: () => void, private freeTex: (t: WebGLTexture | null) => void) {}
@@ -319,9 +349,13 @@ export class VideoPool {
       v.disablePictureInPicture = true;
       v.src = url;
       hostEl().appendChild(v);
-      const slot: Slot = { key, url, v, used: performance.now(), want: -1, ready: false, error: false, texTime: -1, tex: null };
+      const slot = VideoPool.slot(key, url, v);
+      v.addEventListener('loadedmetadata', () => {
+        this.started(slot);
+        this.onFrame();
+      });
       v.addEventListener('seeked', () => {
-        slot.ready = true;
+        this.seeked(slot);
         this.onFrame();
       });
       v.addEventListener('loadeddata', () => this.onFrame());
@@ -342,47 +376,45 @@ export class VideoPool {
     return s;
   }
 
+  /** a fresh slot record (no element events: get() wires those; tests call started / seeked themselves) */
+  static slot(key: string, url: string, v: HTMLVideoElement | PoolVideo): Slot {
+    return { key, url, v: v as HTMLVideoElement, used: performance.now(), want: -1, ready: false, error: false, texTime: -1, tex: null, mode: 'paused', seekAt: 0, seekCost: 0.2, jumpedAt: 0, seeks: 0, ahead: false };
+  }
+
+  private seekTo(s: Slot, t: number) {
+    s.seekAt = performance.now();
+    s.seeks++;
+    s.ready = false;
+    s.v.currentTime = t;
+  }
+
+  /** metadata is in: go where the element was asked to be meanwhile */
+  started(s: Slot) {
+    if (s.want >= 0 && Math.abs(s.v.currentTime - s.want) > 1e-4) this.seekTo(s, s.mode === 'playing' ? s.want + s.seekCost * Math.max(0, s.v.playbackRate || 1) : s.want);
+  }
+
   /**
-   * Put the element on media time `t` (seconds). Paused: an exact seek (ready once 'seeked' fired). Playing:
-   * play along at `rate`, nudging the rate for small drift and jumping for large drift.
-   * Returns true when the element shows (about) that frame.
+   * a seek is done: learn its cost. When the target moved meanwhile (paused), the redraw this triggers shows the frame
+   * that landed and then asks for the next one (sync): a scrub shows frames along the way
+   */
+  seeked(s: Slot) {
+    if (s.seekAt) s.seekCost = Math.max(0.03, Math.min(1.5, 0.6 * s.seekCost + 0.4 * ((performance.now() - s.seekAt) / 1000)));
+    s.seekAt = 0;
+    s.ready = s.mode !== 'paused' || s.want < 0 || Math.abs(s.v.currentTime - s.want) <= 1e-4;
+  }
+
+  /**
+   * Put the element on media time `t` (seconds). Paused: an exact seek (ready once 'seeked' fired). Playing: play
+   * along at `rate` (the player's rate times the clip's speed), nudging the rate for small drift and jumping ahead for
+   * large drift. Returns true when the element shows (about) that frame.
    */
   sync(s: Slot, t: number, playing: boolean, rate = 1, fps = 30): boolean {
     const v = s.v;
     if (s.error) return false;
     const dur = Number.isFinite(v.duration) ? v.duration : Infinity;
     const target = Math.max(0, Math.min(t, dur - 0.5 / fps));
-    if (v.readyState < 1) {
-      s.want = target;
-      return false;
-    }
-    if (playing && rate > 0) {
-      if (v.paused) {
-        // an element put there ahead of time (media clips) starts without a seek
-        if (Math.abs(v.currentTime - target) > 0.05) v.currentTime = target;
-        v.playbackRate = rate;
-        v.play().catch(() => {});
-      }
-      const d = v.currentTime - target;
-      if (Math.abs(d) > 0.3) v.currentTime = target;
-      const want = Math.abs(d) > 0.02 ? rate * (d > 0 ? 0.9 : 1.1) : rate;
-      if (Math.abs(v.playbackRate - want) > 1e-3) v.playbackRate = want;
-      s.want = target;
-      return v.readyState >= 2;
-    }
-    if (!v.paused) v.pause();
-    // the engine reads frame round(t * fps) (Python round: halves go to the even frame)
-    const x = target * fps;
-    let fi = Math.round(x);
-    if (Math.abs(x % 1) === 0.5 && fi % 2 !== 0) fi -= 1;
-    const frameT = (fi + 0.25) / fps;
-    if (Math.abs(s.want - frameT) > 1e-4 || (Math.abs(v.currentTime - frameT) > 0.5 / fps && !v.seeking)) {
-      s.want = frameT;
-      s.ready = false;
-      if (Math.abs(v.currentTime - frameT) > 1e-4) v.currentTime = frameT;
-      else s.ready = true;
-    }
-    return s.ready && !v.seeking && v.readyState >= 2;
+    if (playing && rate > 0) return this.play(s, target, rate, fps);
+    return this.hold(s, Math.min(engineFrameTime(target, fps), Math.max(0, dur - 0.25 / fps)), 0.5 / fps);
   }
 
   /**
@@ -394,20 +426,94 @@ export class VideoPool {
     const v = s.v;
     if (s.error) return false;
     const dur = Number.isFinite(v.duration) ? v.duration : Infinity;
-    const target = Math.max(0, Math.min(t + eps, dur));
     if (playing && rate > 0) return this.sync(s, t, playing, rate);
-    if (v.readyState < 1) {
-      s.want = target;
-      return false;
+    return this.hold(s, Math.max(0, Math.min(t + eps, dur)), 1e-3);
+  }
+
+  /** paused on media time `at`: one seek at a time, the latest target wins */
+  private hold(s: Slot, at: number, tol: number): boolean {
+    const v = s.v;
+    if (s.mode !== 'paused') {
+      s.mode = 'paused';
+      s.want = -1;
+      s.ahead = false;
     }
     if (!v.paused) v.pause();
-    if (Math.abs(s.want - target) > 1e-5 || (Math.abs(v.currentTime - target) > 1e-3 && !v.seeking)) {
-      s.want = target;
+    if (Math.abs(s.want - at) > 1e-5) {
+      s.want = at;
       s.ready = false;
-      if (Math.abs(v.currentTime - target) > 1e-5) v.currentTime = target;
-      else s.ready = true;
     }
-    return s.ready && !v.seeking && v.readyState >= 2;
+    if (v.readyState < 1) return false;
+    if (v.seeking) return false; // 'seeked' goes on to s.want
+    if (Math.abs(v.currentTime - at) > 1e-5) {
+      this.seekTo(s, at);
+      return false;
+    }
+    if (!s.seekAt) s.ready = true;
+    return s.ready && Math.abs(v.currentTime - at) <= tol && v.readyState >= 2;
+  }
+
+  private play(s: Slot, target: number, rate: number, fps: number): boolean {
+    const v = s.v;
+    const now = performance.now();
+    if (s.mode !== 'playing') {
+      s.mode = 'playing';
+      s.jumpedAt = 0;
+      s.want = -1;
+    }
+    // the playhead moved back (a seek while playing): never wait for it, go there
+    const back = s.want >= 0 && target < s.want - 1e-3;
+    s.want = target;
+    if (v.readyState < 1) return false;
+    // a seek on its way: never another one on top of it (it would restart, and on a slow link never end)
+    if (v.seeking) return false;
+    const d = v.currentTime - target;
+    const near = Math.max(0.05, 1.5 / fps);
+    if (v.paused && s.ahead && !back && d > -near && d < 2) {
+      // it ran ahead while the player stalled: wait (paused, no seek) until the playhead is back on it
+      if (d <= 0.02) {
+        s.ahead = false;
+        v.playbackRate = rate;
+        v.play().catch(() => {});
+      }
+      return v.readyState >= 2 && Math.abs(d) <= near;
+    }
+    s.ahead = false;
+    if (v.paused) {
+      // an element put there ahead of time (warmed up) starts without a seek
+      if (Math.abs(d) > near) {
+        s.jumpedAt = now;
+        this.seekTo(s, target + s.seekCost * rate);
+      }
+      v.playbackRate = rate;
+      v.play().catch(() => {});
+      return v.readyState >= 2 && Math.abs(d) <= near;
+    }
+    if (d > 0.3 && d < 2 && !back) {
+      // ahead of a stalled player: wait for it rather than seek back (a seek costs a download on a slow link)
+      s.ahead = true;
+      v.pause();
+      return false;
+    }
+    if (Math.abs(d) > 0.3 && now - s.jumpedAt > 1000 * Math.max(0.5, 2 * s.seekCost)) {
+      // far off: jump to where the playhead will be once the seek is done
+      s.jumpedAt = now;
+      this.seekTo(s, target + s.seekCost * rate);
+      return false;
+    }
+    // close: catch up / wait by nudging the rate (small drift never seeks)
+    const want = Math.abs(d) > 0.02 ? rate * (d > 0 ? 0.9 : 1.1) : rate;
+    if (Math.abs(v.playbackRate - want) > 1e-3) v.playbackRate = want;
+    return v.readyState >= 2 && Math.abs(d) <= Math.max(0.1, 3 / fps) * Math.max(1, rate);
+  }
+
+  /** put a clip's element on its first frame ahead of time (paused): no load and no seek wait when the clip begins */
+  warm(key: string, url: string, t: number, fps = 30) {
+    const cur = this.slots.get(key);
+    // playing through it right now: leave it alone
+    if (cur && cur.url === url && cur.mode === 'playing' && !cur.v.paused) return;
+    const s = this.get(key, url);
+    this.sync(s, t, false, 1, fps);
   }
 
   /** pause every element that was not used since `since` (clips that left the frame) */
@@ -418,6 +524,12 @@ export class VideoPool {
   /** let go of the elements (decoders) not used since `since` */
   dropIdle(since: number) {
     for (const s of [...this.slots.values()]) if (s.used < since) this.drop(s.key);
+  }
+
+  /** an element is still loading its first frame or seeking (it needs the network now) */
+  loading(): boolean {
+    for (const s of this.slots.values()) if (!s.error && (s.v.readyState < 2 || s.v.seeking)) return true;
+    return false;
   }
 
   /** the element of a key, if alive */

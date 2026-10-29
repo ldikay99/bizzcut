@@ -10,6 +10,7 @@ import type { Target } from './gl';
 import { GL, I3, apply, inv, mul } from './gl';
 import type { Meta } from './media';
 import { MatteStore, VideoPool, faceAt, loadMeta, shotAt } from './media';
+import { LiteClips, mediaFileUrl } from './liteClips';
 import type { Img } from './raster';
 import type { DrawnBox, Services, State, Tex } from './frame';
 import { EFFECTS, Frame } from './frame';
@@ -128,6 +129,8 @@ class Compositor implements Preview {
   private fontsQueued = false;
   private offFonts: () => void;
   private wordsCache = new Map<string, { w: string; s: number; e: number }[] | 'loading'>();
+  /** the light streaming copies of the videos the plan plays (the server makes them once per file) */
+  private lite = new LiteClips(BASE, () => this.requestRedraw(), undefined, undefined, undefined, () => this.networkBusy());
   size: { W: number; H: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -139,7 +142,8 @@ class Compositor implements Preview {
       this.ctx2d = canvas.getContext('2d');
       this.backend = this.ctx2d ? 'canvas2d' : 'none';
     }
-    this.pool = new VideoPool(6, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
+    // B-roll, live cards, split screens: the clips on screen and the ones about to start (warmed up ahead)
+    this.pool = new VideoPool(8, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
     this.grabPool = new VideoPool(3, () => this.pumpGrabs(), (t) => this.gl?.deleteTex(t));
     // media clips: one decoder per clip on screen (and the next one about to start), the rest let go
     this.mediaPool = new VideoPool(4, () => this.requestRedraw(), (t) => this.gl?.deleteTex(t));
@@ -184,6 +188,7 @@ class Compositor implements Preview {
       if (p.plan.effects.length < prev.plan.effects.length) this.pruneStates();
       this.requestRedraw();
     }
+    if ((p.plan && p.plan !== prev.plan) || (p.projectId !== undefined && p.projectId !== prev.projectId)) this.lite.update(this.inputs.projectId, this.inputs.plan);
     if (p.words && p.words !== prev.words) this.requestRedraw();
     if (p.stageDraft !== undefined && p.stageDraft !== prev.stageDraft) this.requestRedraw();
   }
@@ -344,15 +349,8 @@ class Compositor implements Preview {
   }
 
   // ---------- media services ----------
-  private mediaUrl = (p: string): string | null => {
-    if (!p) return null;
-    if (/^(https?:|blob:|data:)/.test(p) || p.startsWith('/')) {
-      if (!/^[a-zA-Z]:[\\/]/.test(p) && !p.startsWith('//')) return p;
-    }
-    const id = this.inputs.projectId;
-    if (!id) return null;
-    return `${BASE}/api/projects/${encodeURIComponent(id)}/preview/file?path=${encodeURIComponent(p)}`;
-  };
+  /** URL of a media path of the plan: its light copy when the server has one, else the file itself */
+  private mediaUrl = (p: string): string | null => this.lite.url(p) ?? mediaFileUrl(BASE, this.inputs.projectId, p);
 
   // ---------- edited Video pieces played from the source (inputs.baseMap) ----------
   private vm: { src: Meta; map: PreviewMediaMap; m: Meta } | null = null;
@@ -457,12 +455,31 @@ class Compositor implements Preview {
     return out;
   };
 
-  private videoSvc = (key: string, url: string, t: number, fps = 30): (Tex & { fresh: boolean }) | null => {
+  /** playing, or a helper video still loading / seeking: background downloads (light copies into the browser) wait */
+  private networkBusy(): boolean {
+    if (this.inputs.playing) return true;
+    for (const pool of [this.pool, this.mediaPool, this.grabPool]) if (pool.loading()) return true;
+    return false;
+  }
+
+  /** the URL a pool key plays: a light copy that just arrived replaces the file only once the clip is off screen */
+  private keepUrl(pool: VideoPool, key: string, url: string): string {
+    const cur = pool.peek(key);
+    return cur && cur.url !== url && !cur.error && performance.now() - cur.used < 500 ? cur.url : url;
+  }
+
+  private videoSvc = (key: string, url: string, t: number, fps = 30, speed = 1): (Tex & { fresh: boolean }) | null => {
     const gl = this.gl!;
-    const slot = this.pool.get(key, url);
-    const fresh = this.pool.sync(slot, t, this.inputs.playing, this.inputs.rate ?? 1, fps);
+    const slot = this.pool.get(key, this.keepUrl(this.pool, key, url));
     const v = slot.v;
-    if (v.readyState >= 2 && (fresh || !slot.tex)) {
+    // a frame that landed is shown before the next seek starts (scrubbing: seeks are chained, frames show on the way)
+    if (v.readyState >= 2 && !v.seeking && v.currentTime !== slot.texTime && !this.inputs.playing) {
+      slot.tex = gl.upload(slot.tex, v);
+      slot.texTime = v.currentTime;
+    }
+    // the element runs at the player's rate times the clip's speed (a 1.6x B-roll plays 1.6 media seconds a second)
+    const fresh = this.pool.sync(slot, t, this.inputs.playing, (this.inputs.rate ?? 1) * Math.max(0.05, speed), fps);
+    if (v.readyState >= 2 && (fresh || !slot.tex) && !v.seeking) {
       slot.tex = gl.upload(slot.tex, v);
       slot.texTime = v.currentTime;
     } else if (v.readyState >= 2 && this.inputs.playing) {
@@ -474,11 +491,15 @@ class Compositor implements Preview {
   };
 
   /** media clips (fx/media.ts): exact file time, mipmapped (they are often shown much smaller than the file), heard */
-  private mediaSvc = (key: string, url: string, t: number, volume: number | null): (Tex & { fresh: boolean }) | null => {
+  private mediaSvc = (key: string, url: string, t: number, volume: number | null, speed = 1): (Tex & { fresh: boolean }) | null => {
     const gl = this.gl!;
-    const slot = this.mediaPool.get(key, url);
+    const slot = this.mediaPool.get(key, this.keepUrl(this.mediaPool, key, url));
     const playing = this.inputs.playing;
-    const fresh = this.mediaPool.syncTime(slot, t, playing, this.inputs.rate ?? 1);
+    if (!playing && slot.v.readyState >= 2 && !slot.v.seeking && slot.v.currentTime !== slot.texTime) {
+      slot.tex = gl.upload(slot.tex, slot.v, { mips: true });
+      slot.texTime = slot.v.currentTime;
+    }
+    const fresh = this.mediaPool.syncTime(slot, t, playing, (this.inputs.rate ?? 1) * Math.max(0.05, speed));
     const v = slot.v;
     // sound: only while playing, under the player's own volume control (the base video's)
     const base = this.inputs.baseVideo;
@@ -488,7 +509,7 @@ class Compositor implements Preview {
       if (v.muted) v.muted = false;
       if (Math.abs(v.volume - vol) > 0.005) v.volume = vol;
     } else if (!v.muted) v.muted = true;
-    if (v.readyState >= 2 && (fresh || playing || !slot.tex)) {
+    if (v.readyState >= 2 && (fresh || playing || !slot.tex) && (playing || !v.seeking)) {
       slot.tex = gl.upload(slot.tex, v, { mips: true });
       slot.texTime = v.currentTime;
     }
@@ -498,8 +519,12 @@ class Compositor implements Preview {
   };
 
   private mediaWarmSvc = (key: string, url: string, t: number) => {
-    const slot = this.mediaPool.get(key, url);
+    const slot = this.mediaPool.get(key, this.keepUrl(this.mediaPool, key, url));
     if (slot.v.paused) this.mediaPool.syncTime(slot, t, false);
+  };
+
+  private videoWarmSvc = (key: string, url: string, t: number, fps = 30) => {
+    this.pool.warm(key, this.keepUrl(this.pool, key, url), t, fps);
   };
 
   private pieceAtSvc = (t: number): { i: number; next: number | null } => {
@@ -817,6 +842,7 @@ class Compositor implements Preview {
       texOf: this.texOf,
       cutFrame: this.cutFrame,
       video: this.videoSvc,
+      videoWarm: this.videoWarmSvc,
       graded: this.gradeTex,
       image: this.imageSvc,
       bitmap: (key, url, t) => {
@@ -826,6 +852,7 @@ class Compositor implements Preview {
       },
       imageFailed: (key) => this.images.get(key) === 'error',
       mediaUrl: this.mediaUrl,
+      lite: (p) => this.lite.url(p),
       media: this.mediaSvc,
       mediaWarm: this.mediaWarmSvc,
       sourceAt: this.sourceAtSvc,
@@ -894,10 +921,12 @@ class Compositor implements Preview {
         gl.release(before);
       }
     }
-    // clips starting within the next second get to start their slow work (workers) before their first frame
-    if (this.inputs.playing) {
+    // clips starting soon get to start their slow work (workers, their videos put on the first frame) before their
+    // first frame: playing, the next 2.5 s; paused, the next 3 s (a seek / scrub towards them, or the play that follows)
+    {
+      const ahead = this.inputs.playing ? 2.5 : 3;
       for (const c of renderList(this.inputs.plan)) {
-        if (c.start <= te || c.start > te + 1 || !this.drawable(c)) continue;
+        if (c.start <= te || c.start > te + ahead || !this.drawable(c)) continue;
         const impl = EFFECTS.get(effectName(c.fx).name);
         if (!impl?.prepare) continue;
         try {
@@ -918,6 +947,8 @@ class Compositor implements Preview {
     for (const x of this.frameTargets.splice(0)) gl.release(x);
     this.evictTextures();
     this.pool.idle(performance.now() - 1500);
+    // decoders of clips not seen for a minute go (the light copies come back from the browser cache at once)
+    this.pool.dropIdle(performance.now() - 60000);
     // media clips that left the frame stop at once (their sound too); their decoders go after a few seconds
     this.mediaPool.idle(performance.now() - 250);
     this.mediaPool.dropIdle(performance.now() - 4000);
@@ -1023,6 +1054,7 @@ class Compositor implements Preview {
     cancelAnimationFrame(this.redrawRaf);
     this.offFonts();
     this.metaAbort?.abort();
+    this.lite.dispose();
     this.pool.dispose();
     this.grabPool.dispose();
     this.mediaPool.dispose();
