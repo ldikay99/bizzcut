@@ -420,7 +420,13 @@ def serve():
     """JSON lines on stdin: {"id": "...", "cut": path, "plan": path|object, "out": dir, "chunk"?: s, "bank"?: dir}
     -> {"event": "result", "id", "ok", "manifest"|"error", "seconds"}; {"cancel": id} stops that request at the next
     stage. One request at a time (the server keeps only the newest one waiting)."""
-    import queue
+    import queue, subprocess
+    # stdin carries the requests: children (ffmpeg reads its stdin for keys) must never inherit it
+    _init = subprocess.Popen.__init__
+    def _no_stdin(self, *a, **k):
+        if k.get('stdin') is None: k['stdin'] = subprocess.DEVNULL
+        _init(self, *a, **k)
+    subprocess.Popen.__init__ = _no_stdin
     q = queue.Queue(); canceled = set(); lock = threading.Lock()
     def reader():
         for line in sys.stdin:
@@ -433,6 +439,7 @@ def serve():
     threading.Thread(target=reader, daemon=True).start()
     out = sys.stdout
     def send(o): out.write(json.dumps(o, default=str) + '\n'); out.flush()
+    from . import render, master, sfx, music, media_clip  # noqa: F401  (warm: the first edit pays no import)
     send({'event': 'ready', 'pid': os.getpid()})
     while True:
         m = q.get()
