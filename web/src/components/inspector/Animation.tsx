@@ -9,7 +9,9 @@ import { formatTime, frameAt, r4 } from '../../model/time';
 import { commitPlan, sealHistory, updateClipParams, updateSettings } from '../../state/actions';
 import type { Framing } from '../../model/stageXf';
 import { NO_FRAMING, clampFraming, framingOf, normFraming } from '../../model/stageXf';
-import { deleteSelectedPieces, setPieceAudioFrom, splitPieceAtPlayhead } from '../../state/pieces';
+import { deleteSelectedPieces, placePieceFrom, setPieceAudioFrom, sourceDuration, splitPieceAtPlayhead } from '../../state/pieces';
+import { api } from '../../api';
+import { RangeFields } from './RangeFields';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor } from '../../state/store';
 import { toggleKeyAtPlayhead } from '../timeline/KeyframeLanes';
@@ -152,6 +154,8 @@ export function PieceInspector({ index }: { index: number }) {
   const edl = useEditor((s) => s.history.entries[s.history.index].doc.edl);
   const fps = useEditor((s) => s.fps);
   const unlinkedManual = useEditor((s) => s.unlinkedPieces);
+  const projectId = useEditor((s) => s.projectId);
+  const sourcePath = useEditor((s) => s.project?.media?.source ?? null);
   if (!edl || !edl.segments[index]) return <div className="muted pad">This piece no longer exists.</div>;
   const p = layoutEdl(edl, fps)[index];
   const unlinked = unlinkedManual.includes(index) || !!p.audioOffset;
@@ -160,19 +164,27 @@ export function PieceInspector({ index }: { index: number }) {
     <div className="form inspector-form">
       <div className="insp-head" style={{ '--c': '#8b93a7' } as React.CSSProperties}>
         <div className="insp-title">Video piece {index + 1}</div>
-        <div className="muted small">A kept part of the original video. Trim or move it on the timeline; later clips follow.</div>
+        <div className="muted small">A part of the original video placed on the timeline. Trimming it leaves a gap (nothing else moves); the ripple tool (B) and Shift+Delete close up.</div>
       </div>
+      <RangeFields
+        id={`piece:${index}`}
+        start={p.outStart}
+        end={p.outEnd}
+        inn={p.srcStart}
+        out={p.srcEnd}
+        fps={fps}
+        fileUrl={projectId && sourcePath ? api().mediaUrl(projectId, sourcePath) : null}
+        fileDuration={sourceDuration() < 1e9 ? sourceDuration() : null}
+        fileNote={p.gapBefore ? `${p.gapBefore.toFixed(2)} s gap before it` : undefined}
+        onChange={(w, label, key) => {
+          // the timeline end of a piece is its file out (the length is the same on both)
+          const want = w.end !== undefined ? { out: p.srcStart + (w.end - p.outStart) } : w;
+          placePieceFrom(getDoc(), index, want, `Video piece ${index + 1}: ${label.charAt(0).toLowerCase()}${label.slice(1)}`, key);
+        }}
+      />
       <div className="kv">
-        <span>From the source</span>
-        <span className="mono">
-          {formatTime(p.srcStart)} - {formatTime(p.srcEnd)}
-        </span>
-        <span>On the timeline</span>
-        <span className="mono">
-          {formatTime(p.outStart)} - {formatTime(p.outEnd)}
-        </span>
         <span>Length</span>
-        <span className="mono">{(p.outEnd - p.outStart).toFixed(2)} s</span>
+        <span className="mono">{(p.outEnd - p.outStart).toFixed(2)} s ({formatTime(p.outStart)} - {formatTime(p.outEnd)})</span>
       </div>
       <FramingSection />
       <h4 className="form-sub">Voice</h4>
@@ -206,8 +218,11 @@ export function PieceInspector({ index }: { index: number }) {
         <button className="btn btn-small" onClick={() => splitPieceAtPlayhead()} title="S">
           <Scissors size={12} /> Split at playhead
         </button>
-        <button className="btn btn-small btn-danger" onClick={() => deleteSelectedPieces()} title="Delete: later clips follow">
-          <Trash2 size={12} /> Delete
+        <button className="btn btn-small btn-danger" onClick={() => deleteSelectedPieces(false)} title="Delete: lift, a gap stays and nothing moves">
+          <Trash2 size={12} /> Lift
+        </button>
+        <button className="btn btn-small btn-danger" onClick={() => deleteSelectedPieces(true)} title="Shift+Delete: ripple delete, the pieces and clips after close up">
+          <Trash2 size={12} /> Ripple delete
         </button>
       </div>
     </div>

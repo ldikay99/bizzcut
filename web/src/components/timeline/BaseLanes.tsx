@@ -16,7 +16,7 @@ import { capturePointer } from '../../lib/pointer';
 import { baseName } from '../../lib/uploads';
 import { lowerBound } from '../../model/time';
 import { select, sealHistory } from '../../state/actions';
-import { gapId, gapIndex, isGapId, isPieceId, movePieceTo, pieceId, pieceIndex, removeSuggestedPieces, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
+import { gapId, gapIndex, isGapId, isPieceId, movePieceTo, pieceId, pieceIndex, placePieceFrom, removeSuggestedPieces, setPieceAudioFrom, trimPieceFrom } from '../../state/pieces';
 import { getDoc, useEditor } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { TrackHeader } from './TrackHeader';
@@ -134,7 +134,12 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
     g.current = null;
     setGhost(null);
     if (!gg) return;
-    if (gg.kind === 'move' && gg.moved) movePieceTo(origin.current, gg.i, targetIndex(gg.i, gg.dx));
+    if (gg.kind === 'move' && gg.moved) {
+      const to = targetIndex(gg.i, gg.dx);
+      // dropped in its own place: slide it in time into the gap next to it (nothing else moves); past a neighbour: reorder
+      if (to === gg.i) placePieceFrom(origin.current, gg.i, { start: pieces[gg.i].outStart + gg.dx / pps }, `Slid Video piece ${gg.i + 1} to ${(pieces[gg.i].outStart + gg.dx / pps).toFixed(2)} s`);
+      else movePieceTo(origin.current, gg.i, to);
+    }
     sealHistory();
   };
 
@@ -237,7 +242,10 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
                 data-piece={p.index}
                 className={`piece video ${p.suggested ? 'suggested' : ''} ${selSet.has(p.index) ? 'selected' : ''} ${isGhost ? 'dragging' : ''}`}
                 style={{ transform: `translate3d(${p.outStart * pps + (isGhost ? gest.ghost!.dx : 0)}px,0,0)`, width: w }}
-                title={`Video piece ${p.index + 1}: source ${p.srcStart.toFixed(2)} - ${p.srcEnd.toFixed(2)} s (${(p.srcEnd - p.srcStart).toFixed(2)} s)${p.suggested ? ` - suggested cut: ${p.note || 'pause'} (kept until you delete it)` : ''}`}
+                title={`Video piece ${p.index + 1}
+on the timeline ${p.outStart.toFixed(2)} - ${p.outEnd.toFixed(2)} s
+from the file ${p.srcStart.toFixed(2)} - ${p.srcEnd.toFixed(2)} s (${(p.srcEnd - p.srcStart).toFixed(2)} s)${p.gapBefore ? `
+${p.gapBefore.toFixed(2)} s gap before it` : ''}${p.suggested ? ` - suggested cut: ${p.note || 'pause'} (kept until you delete it)` : ''}`}
               >
                 <Filmstrip piece={p} width={w} src={src} tl={tl} />
                 <span className="piece-label">{p.index + 1}</span>

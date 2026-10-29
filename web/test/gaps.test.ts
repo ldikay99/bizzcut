@@ -16,7 +16,6 @@ import { catalog, clip, get, plan } from './helpers';
 vi.stubGlobal('window', { setTimeout: () => 0, clearTimeout: () => undefined, dispatchEvent: () => true });
 
 const FPS = 30;
-const edl = (...segs: [number, number][]): Edl => ({ fps: FPS, segments: segs.map(([start, end]) => ({ start, end })) });
 
 /** the source frame shown at edit frame f, or null in a gap / after the end */
 function shown(e: Edl, f: number): number | null {
@@ -231,5 +230,47 @@ describe('editor commands', () => {
     expect(d.edl!.segments.some((s) => s.gap_before)).toBe(false);
     expect(get(d.plan, 'z').start).toBeCloseTo(25 - 15.6, 3);
     expect(closeGapsAt('all')).toBe(false);
+  });
+});
+
+describe('explicit ranges: where on the timeline, which part of the file', () => {
+  it('placePiece shows a part of the file at a timeline time, nothing else moves', async () => {
+    const { placePiece } = await import('../src/model/edl');
+    const lifted = liftPieces(cls, [3], FPS).edl; // a gap where old piece 3 was (8.3 s long)
+    const p = layoutEdl(lifted, FPS);
+    const gapStart = p[2].outEnd;
+    // the last piece (old 4) starts 2 s into the gap, keeping its length
+    const want = gapStart + 2;
+    const ch = placePiece(lifted, 3, { start: want }, 700, FPS);
+    const q = layoutEdl(ch.edl, FPS);
+    expect(q[3].outStart).toBeCloseTo(want, 4);
+    expect(q[3].srcStart).toBe(p[3].srcStart);
+    expect(q[3].outEnd).toBeCloseTo(p[3].outEnd - 8.3 + 2, 4);
+    for (let k = 0; k < 3; k++) expect(q[k]).toEqual(p[k]);
+    // in / out: show 90.0 - 92.5 s of the file in the gap at its start
+    const c2 = placePiece(lifted, 3, { start: gapStart, in: 90, out: 92.5 }, 700, FPS);
+    const r = layoutEdl(c2.edl, FPS)[3];
+    expect([r.outStart, r.outEnd, r.srcStart, r.srcEnd]).toEqual([gapStart, gapStart + 2.5, 90, 92.5]);
+    // a part of the file another piece shows is never reused: clamped to the free file around it
+    const e: Edl = { fps: FPS, segments: [{ start: 0, end: 2 }, { start: 5, end: 8, gap_before: 3 }] };
+    const c3 = placePiece(e, 1, { in: 1 }, 700, FPS);
+    expect(c3.edl.segments[1]).toEqual({ start: 2, end: 8, gap_before: 3 });
+    // a longer piece between touching neighbours does not fit: it keeps its length
+    expect(placePiece(cls, 1, { in: 293 }, 700, FPS).edl).toBe(cls);
+    // no room for a longer piece between touching neighbours: it is clamped, nothing moves
+    const c4 = placePiece(cls, 2, { out: 60 }, 700, FPS);
+    expect(c4.edl).toBe(cls);
+  });
+
+  it('media clips: out = in + length x speed; a new out changes the end, keeping the speed', async () => {
+    const { mediaOut, mediaRangePatch } = await import('../src/model/mediaClip');
+    const m = clip('m', 'video-2', 10, 14, { fx: 'media', in: 2, speed: 2 } as never);
+    expect(mediaOut(m)).toBe(10);
+    expect(mediaRangePatch(m, { out: 12 }, 30)).toEqual({ start: 10, end: 15, in: 2 });
+    expect(mediaRangePatch(m, { in: 4 }, 30)).toEqual({ start: 10, end: 13, in: 4 });
+    expect(mediaRangePatch(m, { start: 20 }, 30)).toEqual({ start: 20, end: 24, in: 2 });
+    expect(mediaRangePatch(m, { end: 12 }, 30)).toEqual({ start: 10, end: 12, in: 2 });
+    // never past the end of the file
+    expect(mediaRangePatch(m, { out: 99 }, 30, 11)).toEqual({ start: 10, end: 14.5, in: 2 });
   });
 });

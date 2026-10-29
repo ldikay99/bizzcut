@@ -257,6 +257,40 @@ export function rebaseMedia(c: Clip, delta: number): Clip {
   return { ...c, in: Math.round(next * 10000) / 10000 };
 }
 
+/** the file time where a (non-synced) clip stops showing its file: in + length on the timeline * speed */
+export function mediaOut(c: Clip): number {
+  const o = c as unknown as Record<string, unknown>;
+  return Math.round((num(o.in, 0) + (c.end - c.start) * Math.max(0.05, num(o.speed, 1))) * 10000) / 10000;
+}
+
+/**
+ * Set a media clip by its two ranges: `start` / `end` = where it is on the timeline (edit seconds), `in` / `out` =
+ * the part of its file it shows (file seconds). The speed is kept: a new `out` (or `in`) changes the clip's END on the
+ * timeline (end = start + (out - in) / speed); a new `start` moves the clip keeping its length, a new `end` changes its
+ * length (and so its out). Returns the patch of start / end / in (out is never stored). `fileDuration` caps out.
+ */
+export function mediaRangePatch(c: Clip, want: { start?: number; end?: number; in?: number; out?: number }, fps = 30, fileDuration = Infinity): { start: number; end: number; in: number } {
+  const o = c as unknown as Record<string, unknown>;
+  const speed = Math.max(0.05, num(o.speed, 1));
+  const min = 1 / fps;
+  const f = (x: number) => Math.round(x * fps) / fps;
+  const r = (x: number) => Math.round(x * 10000) / 10000;
+  let start = c.start;
+  let end = c.end;
+  let inn = num(o.in, 0);
+  let out = mediaOut(c);
+  if (want.in !== undefined) inn = Math.max(0, Math.min(want.in, out - min * speed));
+  if (want.out !== undefined) out = Math.max(inn + min * speed, Math.min(want.out, fileDuration));
+  if (want.start !== undefined) {
+    const len = end - start;
+    start = Math.max(0, f(want.start));
+    end = start + len;
+  }
+  if (want.in !== undefined || want.out !== undefined) end = start + Math.max(min, (out - inn) / speed);
+  if (want.end !== undefined) end = Math.max(start + min, Math.min(want.end, start + Math.max(min, (fileDuration - inn) / speed)));
+  return { start: r(start), end: r(f(end) > start ? f(end) : end), in: r(inn) };
+}
+
 /** the file time range a clip plays [from, to] (non-synced) - for the filmstrip and the waveform in the timeline */
 export function clipFileRange(c: Clip, srcAt: (t: number) => number): [number, number] {
   const o = c as unknown as Record<string, unknown>;

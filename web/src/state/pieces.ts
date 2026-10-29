@@ -3,7 +3,8 @@
 // (add, rename, reorder, delete with its clips) is one undoable step too.
 import type { Edl, TrackId, TrackKind } from '../api/types';
 import type { EdlChange } from '../model/edl';
-import { closeGaps, deletePieces, layoutEdl, movePiece, rippleThrough, setPieceAudio, splitPiece, trimPiece } from '../model/edl';
+import type { PiecePlace } from '../model/edl';
+import { closeGaps, deletePieces, layoutEdl, movePiece, placePiece, rippleThrough, setPieceAudio, splitPiece, trimPiece } from '../model/edl';
 import type { LaneKey, TrackFlags } from '../model/trackState';
 import { setTrackFlags, trackStates } from '../model/trackState';
 import { addRow, deleteRow, groupRows, moveRow, renameRow, rowById } from '../model/rows';
@@ -114,6 +115,15 @@ export function trimPieceFrom(origin: Doc, i: number, edge: 'start' | 'end', del
   if (!origin.edl) return;
   const ch = trimPiece(origin.edl, i, edge, delta, sourceDuration(), useEditor.getState().fps, { ripple });
   commitEdlChange(origin, ch, `${ripple ? 'Ripple trimmed' : 'Trimmed'} Video piece ${i + 1} ${edge} by ${delta >= 0 ? '+' : ''}${delta.toFixed(2)} s`, { coalesce: gesture, select: [pieceId(i)], ripple });
+}
+
+/** Set where piece i is on the timeline and which part of the file it shows (nothing else moves; clamped to the room). */
+export function placePieceFrom(origin: Doc, i: number, want: PiecePlace, label: string, coalesce?: string): boolean {
+  if (!origin.edl) return false;
+  const ch = placePiece(origin.edl, i, want, sourceDuration(), useEditor.getState().fps);
+  if (ch.edl === origin.edl) return false;
+  commitEdlChange(origin, ch, label, { coalesce, select: [pieceId(i)], ripple: false });
+  return true;
 }
 
 export function movePieceTo(origin: Doc, from: number, to: number) {

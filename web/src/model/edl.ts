@@ -127,6 +127,60 @@ export function trimPiece(edl: Edl, i: number, edge: 'start' | 'end', delta: num
   return { edl: { ...edl, segments }, lineage: identity(edl) };
 }
 
+export interface PiecePlace {
+  /** edit seconds where the piece starts on the timeline */
+  start?: number;
+  /** source seconds of the file it starts / stops showing */
+  in?: number;
+  out?: number;
+}
+
+/**
+ * Place piece i explicitly: which part of the file it shows (in / out, source seconds) and where it starts on the
+ * timeline (start, edit seconds). Nothing else moves: the piece stays between the end of the piece before it and the
+ * start of the piece after it (the space around it is gap), and a part of the file another piece shows is never used
+ * twice. Changing in or out keeps the timeline start (the end follows the length); moving start keeps the length.
+ * Values out of range are clamped (snapped to frames).
+ */
+export function placePiece(edl: Edl, i: number, want: PiecePlace, sourceDuration: number, fps = edl.fps ?? DEFAULT_FPS): EdlChange {
+  const P = layoutEdl(edl, fps);
+  const p = P[i];
+  const s = edl.segments[i];
+  if (!p || !s) return { edl, lineage: identity(edl) };
+  const min = 1 / fps;
+  const snap = (x: number) => r3(Math.round(x * fps) / fps);
+  const prevEnd = i > 0 ? P[i - 1].outEnd : 0;
+  const next = P[i + 1];
+  // the file around this piece that no other piece shows
+  let lo = 0;
+  let hi = Math.max(s.end, sourceDuration);
+  edl.segments.forEach((o, j) => {
+    if (j === i) return;
+    if (o.end <= s.start + 0.0025) lo = Math.max(lo, o.end);
+    else if (o.start >= s.end - 0.0025) hi = Math.min(hi, o.start);
+  });
+  let inn = clamp(snap(want.in ?? s.start), lo, hi - min);
+  let out = clamp(snap(want.out ?? s.end), inn + min, hi);
+  let start = Math.round(clamp(want.start ?? p.outStart, prevEnd, next ? next.outStart - min : Infinity) * fps) / fps;
+  const frames = () => Math.max(1, Math.round(out * fps) - Math.round(inn * fps));
+  if (next && start + frames() / fps > next.outStart + 1e-6) {
+    if (want.start !== undefined && want.in === undefined && want.out === undefined) start = Math.max(prevEnd, next.outStart - frames() / fps);
+    else {
+      // a longer piece that does not fit: it stops where the next piece starts
+      const room = Math.round((next.outStart - start) * fps);
+      if (want.in !== undefined && want.out === undefined) inn = r3((Math.round(out * fps) - room) / fps);
+      else out = r3((Math.round(inn * fps) + room) / fps);
+    }
+  }
+  const segments = edl.segments.slice();
+  segments[i] = withGap(seg(s, { start: inn, end: out }), Math.max(0, Math.round((start - prevEnd) * fps)), fps);
+  if (next) segments[i + 1] = withGap(edl.segments[i + 1], Math.max(0, Math.round((next.outStart - start) * fps) - frames()), fps);
+  // the same frames (only a rounding of the stored seconds changed): no edit
+  const Q = layoutEdl({ ...edl, segments }, fps);
+  const same = Q.every((q, k) => q.srcStart === P[k].srcStart && q.srcEnd === P[k].srcEnd && q.outStart === P[k].outStart);
+  return same ? { edl, lineage: identity(edl) } : { edl: { ...edl, segments }, lineage: identity(edl) };
+}
+
 /** Split piece i at edit time t (both halves keep their audio settings). */
 export function splitPiece(edl: Edl, i: number, t: number, fps = edl.fps ?? DEFAULT_FPS): EdlChange {
   const p = layoutEdl(edl, fps)[i];
