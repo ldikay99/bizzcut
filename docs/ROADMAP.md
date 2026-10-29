@@ -213,6 +213,15 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Filas de trabajos globales con 1 lugar -> por usuario / pool.
 
 ### 4.5 Editor - conocido y pendiente
+- **Pestaña Media difícil de encontrar (2026-10-29):** con el panel angosto los nombres de las pestañas se ocultan
+  y el usuario no encontró dónde están los assets / videos del proyecto. Mostrar nombres o un acceso visible
+  ("Media" / "Agregar video") y que la fila V2 se vea sin bajar el scroll.
+- **Corregido (2026-10-29):** el corte reordenaba las piezas por tiempo de origen e ignoraba el orden del editor
+  (mover una pieza no llegaba a la exportación). Ahora respeta el orden de `edl.json`.
+- **Subtítulos puestos por plan sin `words`** no dibujan nada en la exportación; solo `edit_clips` los completa.
+  Hacer que el motor use las palabras del proyecto siempre.
+- **Etiquetas de texto con `pos=custom`**: `x` es el centro y el texto largo se sale del cuadro; el lower third
+  recorta títulos largos. Ajustar al ancho real del texto.
 - **Versión activa compartida (bug, 2026-10-28):** abrir el editor con `?version=a` cambia la versión activa del
   proyecto para todos; las ediciones por API/MCP van a la versión activa, así que pueden caer en otra versión
   (pasó con IMG_9749: 3 guardados de la D cayeron en la A; se restauró desde el historial). Arreglo: que la API/MCP
