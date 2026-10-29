@@ -140,13 +140,14 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`get_timeline`** | cuts with their transition, shots, sentences, clips per row, the rows, free stretches |
 | `set_words`, `set_edl` | correct caption words; change the cut (source time, a job) |
 | **`list_pieces`** | the footage pieces of the cut: index, edit and source start / end, suggested_remove, the words said in each |
-| **`split_at`**, **`delete_range`**, **`ripple_delete_pieces`**, **`trim_piece`**, **`move_piece`**, **`keep_only`** | cut the video like an editor (edit time; ripple; one undo step each; `dry_run`) - see "Trimming the cut" |
+| **`split_at`**, **`delete_range`**, **`ripple_delete_pieces`**, **`lift_pieces`**, **`trim_piece`**, **`set_piece`**, **`move_piece`**, **`keep_only`** | cut the video like an editor (edit time; ripple or lift; one undo step each; `dry_run`) - see "Trimming the cut" |
 | **`cut_silences`**, **`cut_phrase`** | pauses between words / a phrase that is said: `mode: "suggest"` (default, writes nothing) or `"apply"` |
-| `close_gaps` | pull the effect clips of rows together (the footage never has gaps) |
+| `close_gaps` | pull the effect clips of rows together; `rows: ["footage"]` closes the gaps between the video pieces (ripple) |
 | **`grab_frame`** | frames of the video without effects as images, with their `@t` refs |
 | **`add_asset`**, **`list_assets`** | put an image / clip / LUT (base64, public url, or a file of the server's media folders) into the project, get the path for params; list_assets gives each video / photo / sound its kind, length, size, sound and state |
 | **`import_asset`** | the same import, waiting until the file is probed (kind, length, size): ready for place_media |
-| **`place_media`** | a video / photo / sound of the project on a video row with a layout (PiP corners, split, side by side, full) or a box, look, sound; `sync` lines a second recording up by sound |
+| **`place_media`** | a video / photo / sound of the project on a video row with a layout (PiP corners, split, side by side, full) or a box, look, sound; `start` / `end` on the timeline, `in` / `out` of the file; `sync` lines a second recording up by sound |
+| **`set_media_range`** | a media clip by its two ranges: `start` / `end` on the timeline, `in` / `out` of its file (speed kept: a new out changes the end) |
 | **`sync_media`** | offset of a recording against the main video by sound (file time = source time + offset); applies it to a media clip |
 | **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
@@ -179,22 +180,24 @@ cut away are dropped; clips that sat entirely on removed footage stay at the cut
 
 | tool | params | what it does |
 | --- | --- | --- |
-| `list_pieces` | `words?` | pieces in edit order: `index`, `start`, `end`, `duration`, `source_start`, `source_end`, `suggested_remove`, `text` |
+| `list_pieces` | `words?` | pieces in edit order: `index`, `start` / `end` / `duration` (where on the TIMELINE, edit s), `in` / `out` (= `source_start` / `source_end`: which part of the FILE), `gap_before`, `gaps`, `suggested_remove`, `text` |
 | `split_at` | `t`, `rows?` (`"all"` or `["footage", "<row id>", ...]`, default footage) | razor at t (frame-snapped): nothing moves |
-| `delete_range` | `start`, `end`, `ripple?` (default true), `rows?` (lift only) | ripple: remove that footage and close the gap; `ripple: false` lifts only effect clips (removed / trimmed / split), the footage stays |
-| `ripple_delete_pieces` | `pieces` (indexes) | delete whole pieces (e.g. the `suggested_remove` ones) and close the gaps |
-| `trim_piece` | `piece`, `edge` (`start` / `end`), `delta` or `to` | move an edge (ripple): `delta` seconds (+ = later), or `to` an edit time |
+| `delete_range` | `start`, `end`, `ripple?` (default true), `rows?` (lift only) | ripple: remove that footage and close up; `ripple: false` = lift: what is there on the rows goes (effect clips removed / trimmed / split; with `"footage"` / `"all"`, the default, the video too) and a gap stays - nothing moves |
+| `ripple_delete_pieces` | `pieces` (indexes) | delete whole pieces (e.g. the `suggested_remove` ones) and close up |
+| `lift_pieces` | `pieces` (indexes) | delete whole pieces and leave a gap (black, silence): nothing else moves |
+| `trim_piece` | `piece`, `edge` (`start` / `end`), `delta` or `to`, `ripple?` (default true) | move an edge: `delta` seconds (+ = later), or `to` an edit time; `ripple: false` leaves a gap and moves nothing (an edge then only grows into a gap) |
+| `set_piece` | `piece`, `in?`, `out?` (source s), `start?` (timeline s), `ripple?` (default false) | place a piece explicitly: which part of the file, where on the timeline; without ripple it must fit between its neighbours |
 | `move_piece` | `from`, `to` | reorder pieces; clips and words on a piece travel with it |
 | `keep_only` | `ranges: [{start, end}]` | keep only those ranges, remove the rest |
 | `cut_silences` | `min_pause?` (0.6), `padding?` (0.12), `ends?` (true), `mode?` | the pauses between words (from the transcript) |
 | `cut_phrase` | `text`, `occurrence?` or `all?`, `padding?` (0.05), `mode?` | where a word or phrase is said ("um", a retake), padded only into silence |
-| `close_gaps` | `rows` (`"all"` or row ids), `gap?` | each clip of a row starts where the previous one ends (+ gap); transitions and captions only when named |
+| `close_gaps` | `rows` (`"all"`, `"footage"` or row ids), `gap?`, `pieces?` | each clip of a row starts where the previous one ends (+ gap); transitions and captions only when named; `"footage"`: the gaps between the video pieces close (ripple; `pieces` = only the gaps before those) |
 
 All of them also take `id`, `dry_run` (except the suggest / apply ones), `base_rev` (the edl revision you read;
 a conflict error means the cut changed since), `remove_orphans` and `wait` where the footage changes.
 
 REST: `GET /api/projects/:id/pieces?words=0|1` and `POST /api/projects/:id/trim/<tool>` with the same body as the tool
-(`split_at`, `delete_range`, `ripple_delete_pieces`, `trim_piece`, `move_piece`, `close_gaps`, `keep_only`,
+(`split_at`, `delete_range`, `ripple_delete_pieces`, `lift_pieces`, `trim_piece`, `set_piece`, `move_piece`, `close_gaps`, `keep_only`,
 `cut_silences`, `cut_phrase`); 400 explains what is wrong, 409 is an edl conflict.
 
 Examples:
@@ -206,7 +209,16 @@ cut_phrase   {id, text: "um", all: true, mode: "apply"}  -> every "um" gone
 cut_phrase   {id, text: "so the thing is", occurrence: 1, mode: "apply"}   -> drop the first (bad) take of a line
 ripple_delete_pieces {id, pieces: [2, 5]}                -> after list_pieces shows them as suggested_remove
 trim_piece   {id, piece: 0, edge: "start", to: 1.2}      -> start the video 1.2 s later
+trim_piece   {id, piece: 3, edge: "start", delta: 0.8, ripple: false}   -> drop its first 0.8 s, leave a gap, move nothing
+lift_pieces  {id, pieces: [4]}                           -> piece 4 goes, a gap of its length stays
+close_gaps   {id, rows: ["footage"]}                      -> close every gap of the video (ripple)
+set_piece    {id, piece: 2, in: 12.0, out: 15.5, start: 30.0}   -> show seconds 12.0-15.5 of the file at 30.0 s on the timeline
+set_media_range {id, clipId: "c_broll", start: 30, in: 12, out: 15.5}   -> the same for a media clip (speed kept)
 ```
+
+Gaps: like an editor's selection tool, a lift or a plain trim leaves empty timeline (black picture, silence in the
+cut, the player and the export) and nothing else moves; the ripple ops close up. Every piece and media clip has two
+ranges - where it is on the timeline and which part of its file it shows - and both can be set explicitly.
 
 
 ## Several videos in one project (media clips)
@@ -299,7 +311,8 @@ GET  /api/projects/:id/find?q=&max=              find_phrase
 POST /api/projects/:id/frames {times, width?}    [{t, ref, url}] JPEG frames without effects
 POST /api/projects/:id/assets {name?, data | url | path}   {name, path, url, kind, use}
 POST /api/projects/:id/assets/import {name?, data | url | path}   the same, waiting until probed (+ media)
-POST /api/projects/:id/media {asset, start?, end?, layout?, row?, sync?, offset?, params?}   place_media
+POST /api/projects/:id/media {asset, start?, end?, in?, out?, layout?, row?, sync?, offset?, params?}   place_media
+POST /api/projects/:id/media/range {clipId, start?, end?, in?, out?}   set_media_range
 POST /api/projects/:id/media/sync {clipId | asset, apply?}        sync_media
 POST /api/projects/:id/media/switch {start, end, to}               switch_source
 ```

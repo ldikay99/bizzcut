@@ -57,6 +57,7 @@ export function sealHistory() {
 /** a selected clip id, or a Video piece ("piece:3") that still exists */
 function stillThere(doc: Doc, id: string): boolean {
   if (id.startsWith('piece:')) return Number(id.slice(6)) < (doc.edl?.segments.length ?? 0);
+  if (id.startsWith('gap:')) return Number(doc.edl?.segments[Number(id.slice(4))]?.gap_before ?? 0) > 0;
   return doc.plan.effects.some((c) => c.id === id);
 }
 

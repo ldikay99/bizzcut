@@ -8,11 +8,11 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { Studio } from '../services/studio.js';
 import type { Actor } from '../services/scope.js';
-import { importAsset, LAYOUTS, placeMedia, switchSource, syncMedia, type PlaceInput } from '../services/mediaEdits.js';
+import { importAsset, LAYOUTS, placeMedia, setMediaRange, switchSource, syncMedia, type PlaceInput } from '../services/mediaEdits.js';
 
 type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
 
-export const MEDIA_TOOL_NAMES = ['import_asset', 'place_media', 'sync_media', 'switch_source'];
+export const MEDIA_TOOL_NAMES = ['import_asset', 'place_media', 'set_media_range', 'sync_media', 'switch_source'];
 
 const TIME = 'seconds in EDIT time (the timeline of the cut video)';
 
@@ -51,7 +51,8 @@ export function registerMediaTools(server: McpServer, studio: Studio, h: { safe:
         'Defaults: from start 0 to the end of the file, layout pip-br with rounded corners and a soft shadow, sound levelled to the voice. ' +
         'sync = a second recording of the same moment (face cam + screen): the offset is found by sound, the clip follows the edit (jump cuts stay in sync) and its sound is muted ' +
         '(the main video has the voice). Look params: x, y, w, h (custom box, fractions of the frame), fit (cover | contain), crop_l / crop_t / crop_r / crop_b, radius, border, ' +
-        'border_color, shadow, bg; sound: volume (dB), mute, match; timing: in (file time at the clip start), speed. One validated edit (undo-able).',
+        'border_color, shadow, bg; sound: volume (dB), mute, match; timing: start / end = where on the TIMELINE (edit seconds), in / out = which part of the FILE (file seconds; ' +
+        'out sets the end: end = start + (out - in) / speed), speed. Example: show seconds 12.0-15.5 of the file at 30.0 s on the timeline -> {asset, start: 30, in: 12, out: 15.5}. One validated edit (undo-able).',
       inputSchema: {
         id: projectId,
         asset: z.string().describe('path (or name) of a file of the project'),
@@ -67,7 +68,9 @@ export function registerMediaTools(server: McpServer, studio: Studio, h: { safe:
         fit: z.enum(['cover', 'contain']).optional(),
         radius: z.number().min(0).max(0.5).optional(), border: z.number().min(0).max(80).optional(), border_color: z.string().optional(),
         shadow: z.number().min(0).max(1).optional(),
-        volume: z.number().min(-40).max(12).optional(), mute: z.boolean().optional(), in: z.number().min(0).optional(), speed: z.number().min(0.25).max(4).optional(),
+        volume: z.number().min(-40).max(12).optional(), mute: z.boolean().optional(), speed: z.number().min(0.25).max(4).optional(),
+        in: z.number().min(0).optional().describe('file seconds shown at the clip start'),
+        out: z.number().min(0).optional().describe('file seconds where it stops (sets the end when end is not given)'),
       },
     },
     safe(async ({ id, ...input }: { id: string } & PlaceInput) => {
@@ -75,6 +78,28 @@ export function registerMediaTools(server: McpServer, studio: Studio, h: { safe:
       if (typeof norm.mute === 'boolean') norm.mute = norm.mute ? '1' : '0';
       return json(await placeMedia(studio, id, norm));
     }),
+  );
+
+  server.registerTool(
+    'set_media_range',
+    {
+      title: 'Set where a media clip is and which part of its file it shows',
+      description:
+        'A media clip by its two ranges: start / end = where it is on the TIMELINE (edit seconds), in / out = the part of its FILE it shows (file seconds). ' +
+        'The speed is kept: a new out (or in) changes the end on the timeline (end = start + (out - in) / speed); a new start moves the clip keeping its length; a new end changes its length. ' +
+        'Example: show seconds 12.0-15.5 of the file at 30.0 s -> {clipId, start: 30, in: 12, out: 15.5}. Errors explain the ranges (out past the end of the file, out before in). ' +
+        'A synced clip follows the edit: only start / end. One validated edit (undo-able).',
+      inputSchema: {
+        id: projectId,
+        clipId: z.string().describe('a media clip (list_clips)'),
+        start: z.number().min(0).optional().describe(TIME),
+        end: z.number().min(0).optional().describe(TIME),
+        in: z.number().min(0).optional().describe('file seconds'),
+        out: z.number().min(0).optional().describe('file seconds'),
+        dry_run: z.boolean().optional(),
+      },
+    },
+    safe(async ({ id, ...input }: { id: string; clipId: string; start?: number; end?: number; in?: number; out?: number; dry_run?: boolean }) => json(await setMediaRange(studio, id, input))),
   );
 
   server.registerTool(

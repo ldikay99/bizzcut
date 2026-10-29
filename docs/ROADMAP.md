@@ -4,7 +4,7 @@ Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con 
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-29 (Reel Studio en Docker).
+Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo).
 
 ---
 
@@ -156,6 +156,35 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   cuadro). Transcripción en CPU: 1,9x tiempo real.
 - Pendiente: probar la imagen NVIDIA (`-Gpu`) en una máquina con GPU; GPU Intel en WSL2 (`/dev/dxg`) documentada,
   no montada; workers del motor en contenedores separados (plan en DOCKER.md).
+
+### Cortes y recortes como Premiere (rama `cut-trim-fix`, 2026-10-29)
+- Causa del "se adelanta / se pierde la parte": la pista del video (V1 / A1) era magnética. Recortar un borde con el
+  mouse o borrar una parte cortada SIEMPRE cerraba el hueco (ripple): todo lo que venía después se corría la longitud
+  recortada (1,5 s en la prueba) y la escena que se estaba ajustando se iba de su lugar.
+- Ahora, como Premiere: cortar (C, Ctrl+K, S) no mueve nada; recortar con la herramienta de selección (V) o borrar
+  (Supr) deja un HUECO (negro y silencio) y todo lo demás se queda en su tiempo, efectos y textos incluidos. Ripple solo
+  cuando se pide: herramienta B, Q / W, Shift+Supr, seleccionar un hueco y Supr ("Cerrar hueco" / "Cerrar todos los
+  huecos"), y las herramientas de recorte de la IA con ripple. Soltar una pieza en su lugar la desliza dentro del hueco.
+- `edl.json` guarda `gap_before` por pieza (los proyectos viejos abren igual). El corte (`cut.mp4`), el sonido, las
+  exportaciones y el reproductor en vivo muestran el hueco en negro y silencio, cuadro exacto.
+- Cada pieza y cada clip de medio muestran y editan sus DOS rangos: "On the timeline" (desde / hasta) y "From the file"
+  (desde / hasta), con pasos de 1 cuadro y una tira del archivo para elegir entrada / salida. En los clips de medio la
+  salida = entrada + duración x velocidad (cambiar la salida cambia el final y conserva la velocidad).
+- IA / REST: `lift_pieces`, `set_piece` (in / out / start), `set_media_range`, `trim_piece ripple:false`,
+  `delete_range ripple:false` también en el video, `close_gaps rows:["footage"]`; `list_pieces` da los dos rangos y
+  los huecos.
+- Segunda causa (se veía como un corrimiento pequeño): el motor redondeaba los cuadros "a par" (Python) y el editor
+  "hacia arriba" (medio cuadro). En la clase Día 1, 6 de las 22 piezas caían un cuadro distinto y el editor iba hasta
+  3 cuadros (0,1 s) adelantado respecto al `cut.mp4`; además el editor veía el corte como viejo para siempre. Ahora el
+  motor redondea igual que el editor, y el servidor vuelve a cortar un `cut.mp4` que no es el `edl.json` (cortado antes
+  de reordenar, con el motor viejo que ordenaba las piezas, o sin un hueco) al abrir el proyecto y antes de exportar.
+- Medido en Chrome (`pnpm check:cuts`, laura_02): tras cortar, recortar 1,5 s del inicio y levantar una pieza, 26 de
+  26 momentos no tocados muestran el mismo cuadro (diferencia máx. 2,5/255 en vivo, 0,4/255 tras el nuevo corte),
+  5 de 5 en el hueco en negro, el reloj cruza el hueco; `cut.mp4` = archivo original en 21 cuadros (máx. 3,7/255) y la
+  voz del corte = la del original (correlación 0,99-1,00). Clase Día 1 (22 piezas reordenadas, clips en V2): 30 de 30 y
+  25 de 25 momentos iguales en vivo (máx. 0,2/255), huecos en negro, `cut.mp4` = original en 25 cuadros (máx.
+  0,1/255), voz 25 de 25 (correlación >= 0,99).
+- Pruebas: editor 329 (+23), motor 168 (+6), servidor (+9: huecos, `set_piece`, `set_media_range`, corte viejo).
 
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).

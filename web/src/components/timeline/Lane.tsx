@@ -12,6 +12,13 @@ import { TrackHeader } from './TrackHeader';
 import { LaneIcon } from './laneIcons';
 import { HEADER_W, LANE_PAD, ROW_H } from './viewport';
 import { MediaClipArt } from './MediaClipArt';
+import { isSynced, mediaOut } from '../../model/mediaClip';
+
+/** the part of its file a media clip shows, for the tooltip */
+const mediaFileText = (c: Clip) =>
+  isSynced(c as unknown as Record<string, unknown>)
+    ? '\nfrom the file: follows the edit (synced)'
+    : `\nfrom the file ${(Number(c.in ?? 0) || 0).toFixed(2)} - ${mediaOut(c).toFixed(2)} s${c.speed && Number(c.speed) !== 1 ? ` at ${c.speed}x` : ''}`;
 
 export function laneHeight(rows: number) {
   return Math.max(1, rows) * ROW_H + LANE_PAD * 2;
@@ -47,7 +54,7 @@ const ClipItem = memo(function ClipItem({ c, row, pps, selected, color, spec, lo
         height: ROW_H - 2,
         '--c': color,
       } as React.CSSProperties}
-      title={`${name}${spec?.desc ? ` - ${spec.desc}` : ''}\n${c.start.toFixed(2)} - ${c.end.toFixed(2)} s${c.enabled ? '' : ' · disabled'}${locked ? ' · lane locked' : ''}${
+      title={`${name}${spec?.desc ? ` - ${spec.desc}` : ''}\non the timeline ${c.start.toFixed(2)} - ${c.end.toFixed(2)} s${c.fx === 'media' ? mediaFileText(c) : ''}${c.enabled ? '' : ' · disabled'}${locked ? ' · lane locked' : ''}${
         fi || fo ? `\nfade in ${fi.toFixed(2)} s, fade out ${fo.toFixed(2)} s` : ''
       }${keyTimes.length ? `\n${keyTimes.length} keyframe time(s)` : ''}`}
     >

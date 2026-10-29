@@ -12,9 +12,11 @@ export interface EdlMap {
   /** edit-time length of the edited EDL */
   duration: number;
   fps: number;
-  /** piece holding edit time t (clamped to the first / last) */
+  /** piece holding edit time t (clamped to the first / last); in a gap: the piece after it */
   pieceAt(t: number): number;
-  /** source time shown at edit time t */
+  /** edit time t is in a gap of the footage (black picture, silence) */
+  gapAt(t: number): boolean;
+  /** source time shown at edit time t (in a gap: the first frame of the piece after it, where the video waits) */
   toMedia(t: number): number;
   /** edit time of source time m, read inside piece k */
   toEdit(m: number, k: number): number;
@@ -56,7 +58,7 @@ export function buildEdlMap(edl: Edl, fps: number, tl: CutTimeline | null | unde
   const pieces = layoutEdl(edl, fps);
   const duration = pieces.length ? pieces[pieces.length - 1].outEnd : 0;
   const segs = tl?.segments ?? [];
-  const pieceAt = (t: number) => {
+  const last = (t: number) => {
     let lo = 0;
     let hi = pieces.length - 1;
     while (lo < hi) {
@@ -66,11 +68,23 @@ export function buildEdlMap(edl: Edl, fps: number, tl: CutTimeline | null | unde
     }
     return Math.max(0, lo);
   };
+  // a piece ends at outEnd: past it (before the next piece starts) is the gap of the next piece
+  const pieceAt = (t: number) => {
+    const k = last(t);
+    const p = pieces[k];
+    if (p && t < p.outStart - 1e-6) return k; // before the first piece: its gap
+    return p && t >= p.outEnd - 1e-6 && k + 1 < pieces.length ? k + 1 : k;
+  };
+  const gapAt = (t: number) => {
+    const p = pieces[pieceAt(t)];
+    return !!p && t < duration - 1e-6 && t < p.outStart - 1e-6;
+  };
   return {
     pieces,
     duration,
     fps,
     pieceAt,
+    gapAt,
     toMedia(t) {
       const p = pieces[pieceAt(t)];
       if (!p) return t;

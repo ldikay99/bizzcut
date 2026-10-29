@@ -4,10 +4,11 @@
 import { AudioLines, Unlink } from 'lucide-react';
 import type { Clip } from '../../api/types';
 import type { Layout } from '../../model/mediaClip';
-import { customBox, isSynced, layoutOf, layoutPatch, mediaKind, sourceAt } from '../../model/mediaClip';
+import { customBox, isSynced, layoutOf, layoutPatch, mediaKind, mediaOut, mediaRangePatch, sourceAt } from '../../model/mediaClip';
+import { RangeFields } from './RangeFields';
 import { placeMedia, syncClip } from '../../lib/mediaAdd';
 import { mediaSource } from '../../preview/mediaSources';
-import { updateClipParams } from '../../state/actions';
+import { commitPlan, updateClipParams } from '../../state/actions';
 import { useEditor } from '../../state/store';
 import { Field, NumberControl, Toggle } from '../fields/Controls';
 
@@ -65,9 +66,37 @@ export function MediaClipPanel({ clip }: { clip: Clip }) {
     const H = portrait ? 1920 : 608;
     updateClipParams(clip.id, customBox(clip, W, H, s?.w ?? 16, s?.h ?? 9), 'Layout: custom box');
   };
+  const ms = mediaSource(src);
+  const speed = Math.max(0.05, Number(clip.speed ?? 1) || 1);
+  const syncIn = synced ? sourceAt(project?.timeline ?? null, clip.start) + offset : 0;
+  const fileIn = synced ? syncIn : Number(clip.in ?? 0) || 0;
+  const fileOut = synced ? syncIn + (clip.end - clip.start) : mediaOut(clip);
+  const setRange = (w: { start?: number; end?: number; in?: number; out?: number }, label: string, key?: string) => {
+    const p = mediaRangePatch(clip, synced ? { start: w.start, end: w.end } : w, fps, ms?.duration ?? Infinity);
+    commitPlan(
+      (plan) => ({ ...plan, effects: plan.effects.map((c) => (c.id === clip.id ? { ...c, start: p.start, end: p.end, ...(synced ? {} : { in: p.in || undefined }) } : c)) }),
+      label,
+      { coalesce: key },
+    );
+  };
   return (
     <div className="media-panel">
       <h4 className="form-sub">{kind === 'audio' ? 'Sound clip' : kind === 'image' ? 'Photo' : 'Video clip'}</h4>
+      <RangeFields
+        id={clip.id}
+        start={clip.start}
+        end={clip.end}
+        inn={kind === 'image' ? 0 : fileIn}
+        out={kind === 'image' ? clip.end - clip.start : fileOut}
+        fps={fps}
+        speed={speed}
+        fileUrl={ms?.url ?? null}
+        fileDuration={kind === 'image' ? null : ms?.duration ?? null}
+        strip={ms?.strip ?? null}
+        fileLocked={synced || kind === 'image'}
+        fileNote={synced ? 'follows the edit (synced)' : kind === 'image' ? 'a still' : undefined}
+        onChange={setRange}
+      />
       {kind !== 'audio' && (
         <>
           <div className="layout-grid" role="radiogroup" aria-label="Layout">
@@ -136,10 +165,7 @@ export function MediaClipPanel({ clip }: { clip: Clip }) {
       )}
       {!synced && kind !== 'image' && (
         <div className="grid2">
-          <Field label="Start in the file (s)">
-            <NumberControl value={clip.in ?? null} placeholder={0} min={0} step={0.01} onChange={(v) => updateClipParams(clip.id, { in: v || undefined }, 'Start in the file', `in:${clip.id}`)} />
-          </Field>
-          <Field label="Speed">
+          <Field label="Speed" help="Changing it keeps the start in the file and the timeline length">
             <NumberControl value={clip.speed ?? null} placeholder={1} min={0.25} max={4} step={0.05} onChange={(v) => updateClipParams(clip.id, { speed: v === null || v === 1 ? undefined : v }, 'Speed', `speed:${clip.id}`)} />
           </Field>
         </div>

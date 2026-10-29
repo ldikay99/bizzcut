@@ -204,15 +204,27 @@ describe('multi-selection commands are one undo step', () => {
     const d = getDoc();
     expect(d.edl!.segments).toHaveLength(2);
     expect(d.plan.effects.map((c) => c.id).sort()).toEqual(['b', 't']);
-    // the text after the deleted piece ripples back 3 s, the word said in it is gone
-    expect(get(d.plan, 't').start).toBe(3);
+    // Delete is a lift: the piece leaves a 3 s gap, the text after it stays where it was, the word said in it is gone
+    expect(d.edl!.segments[1].gap_before).toBe(3);
+    expect(get(d.plan, 't').start).toBe(6);
     expect(d.words.map((w) => w.w)).toEqual(['one', 'three']);
+    expect(d.words[1].s).toBe(words[2].s);
     undo();
     expect(getDoc().plan).toBe(start);
     expect(getDoc().edl!.segments).toHaveLength(3);
     expect(getDoc().words).toBe(words);
     redo();
     expect(getDoc().edl!.segments).toHaveLength(2);
+  });
+
+  it('Shift+Delete on pieces ripples: the text after the deleted piece moves back 3 s', () => {
+    useEditor.setState({ selection: ['a', 'c', 'piece:1'] });
+    expect(deleteSelection(true)).toBe(true);
+    const d = getDoc();
+    expect(d.edl!.segments).toHaveLength(2);
+    expect(d.edl!.segments[1].gap_before).toBeUndefined();
+    expect(get(d.plan, 't').start).toBe(3);
+    expect(d.words.map((w) => w.w)).toEqual(['one', 'three']);
   });
 
   it('ripple delete pulls the row in, in one step', () => {

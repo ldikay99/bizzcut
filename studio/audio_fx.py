@@ -44,17 +44,22 @@ def join_pieces(src, segs, duration, xfade_ms=20.0, edge_ms=5.0, sr=SR):
     """Assemble the kept pieces of `src` (float [N] or [N, C] at sr) into the edit, `duration` seconds long.
     segs: timeline segments (src_start, out_start, out_end, audio_offset, gain_db, mute_audio, j_cut, l_cut).
     Each join is an equal-power crossfade of `xfade_ms` centred on its edit point, using a few ms of handle from
-    either side of the cut (no dip to silence, no click); the very start and end get a short fade."""
+    either side of the cut (no dip to silence, no click); the very start and end, and both sides of a gap (empty edit
+    time between pieces: silence), get a short fade."""
     n = int(round(duration * sr)); ch = None if src.ndim == 1 else src.shape[1]
     out = np.zeros(n if ch is None else (n, ch), np.float32)
     if not segs: return out
     pts = edit_points(segs, duration); K = len(segs)
+    # touching neighbours crossfade; across a gap each side just fades (the gap is silence)
+    joined = [k > 0 and float(segs[k]['out_start']) - float(segs[k - 1]['out_end']) < 1e-3 for k in range(K)] + [False]
     for k, s in enumerate(segs):
-        a = 0.0 if k == 0 else pts[k - 1]; b = duration if k == K - 1 else pts[k]
+        left, right = joined[k], joined[k + 1]
+        a = pts[k - 1] if left else (0.0 if k == 0 and float(s['out_start']) < 1e-3 else float(s['out_start']))
+        b = pts[k] if right else (duration if k == K - 1 else float(s['out_end']))
         seglen = int((b - a) * sr)
         if seglen <= 0: continue
         h = int(min(xfade_ms / 2000 * sr, seglen / 4))                         # handle each side of an edit point
-        ia = int(round(a * sr)) - (h if k > 0 else 0); ib = int(round(b * sr)) + (h if k < K - 1 else 0)
+        ia = int(round(a * sr)) - (h if left else 0); ib = int(round(b * sr)) + (h if right else 0)
         ia, ib = max(0, ia), min(n, ib)
         if ib <= ia: continue
         shift = int(round((float(s['src_start']) - float(s.get('audio_offset', 0) or 0) - float(s['out_start'])) * sr))
@@ -65,9 +70,9 @@ def join_pieces(src, segs, duration, xfade_ms=20.0, edge_ms=5.0, sr=SR):
         if s.get('mute_audio'): piece[:] = 0
         elif s.get('gain_db'): piece *= np.float32(10 ** (float(s['gain_db']) / 20))
         w = np.ones(ib - ia, np.float32)
-        if k > 0: m = min(2 * h, len(w)); w[:m] *= _ramp(m, True)
+        if left: m = min(2 * h, len(w)); w[:m] *= _ramp(m, True)
         else: m = min(int(edge_ms / 1000 * sr), len(w)); w[:m] *= _ramp(m, True, False)
-        if k < K - 1: m = min(2 * h, len(w)); w[len(w) - m:] *= _ramp(m, False)
+        if right: m = min(2 * h, len(w)); w[len(w) - m:] *= _ramp(m, False)
         else: m = min(int(edge_ms / 1000 * sr), len(w)); w[len(w) - m:] *= _ramp(m, False, False)
         out[ia:ib] += piece * (w if ch is None else w[:, None])
     return out

@@ -3,9 +3,9 @@
 import type { Doc } from './store';
 import { getDoc, toast, useEditor } from './store';
 import { clipsLabel, commit, commitPlan, describe, opsCtx, select } from './actions';
-import { commitEdlChange, isPieceId, pieceId, pieceIndex } from './pieces';
+import { commitEdlChange, gapIndex, isBaseId, isGapId, isPieceId, pieceId, pieceIndex } from './pieces';
 import * as ops from '../model/ops';
-import { deletePieces, layoutEdl, splitPiece } from '../model/edl';
+import { closeGaps, deletePieces, layoutEdl, splitPiece } from '../model/edl';
 import type { EdlChange } from '../model/edl';
 import { rippleDeleteClips, rowRange } from '../model/tools';
 import { isLocked } from '../model/trackState';
@@ -51,6 +51,7 @@ export function clickSelect(id: string, mods: ClickMods = {}): string[] {
 /** Items between the anchor and `id`: clips of one row by start time, or a run of Video pieces. */
 export function rangeFrom(from: string | null, id: string): string[] {
   if (!from || from === id) return [id];
+  if (isGapId(from) || isGapId(id)) return [id];
   if (isPieceId(from) !== isPieceId(id)) return [id];
   if (isPieceId(id)) {
     const a = pieceIndex(from);
@@ -62,24 +63,35 @@ export function rangeFrom(from: string | null, id: string): string[] {
   return rowRange(getDoc().plan, from, id);
 }
 
-const split = (ids: string[]) => ({ clips: ids.filter((x) => !isPieceId(x)), pieces: ids.filter(isPieceId).map(pieceIndex).filter(Number.isFinite) });
+const split = (ids: string[]) => ({
+  clips: ids.filter((x) => !isBaseId(x)),
+  pieces: ids.filter(isPieceId).map(pieceIndex).filter(Number.isFinite),
+  gaps: ids.filter(isGapId).map(gapIndex).filter(Number.isFinite),
+});
 
 /** Apply a plan change and (optionally) an edl change made on it as one history entry. */
-function commitBoth(doc: Doc, plan: Doc['plan'], change: EdlChange | null, label: string, selectIds: string[]) {
+function commitBoth(doc: Doc, plan: Doc['plan'], change: EdlChange | null, label: string, selectIds: string[], ripple = true) {
   if (change && doc.edl && change.edl !== doc.edl) {
-    commitEdlChange({ ...doc, plan }, change, label, { select: selectIds });
+    commitEdlChange({ ...doc, plan }, change, label, { select: selectIds, ripple });
     return;
   }
   if (plan !== doc.plan) commit({ ...doc, plan }, label, { select: selectIds });
 }
 
 /**
- * Delete the selection in one step. Effect clips: `ripple` false = lift (the gap stays), true = the later clips of
- * their rows close up. Video pieces always close up (the footage has no gaps). Locked rows keep their clips.
+ * Delete the selection in one step. `ripple` false = lift: clips and Video pieces go and a gap stays where they were,
+ * nothing else moves. `ripple` true = the later clips of their rows, and the pieces after, close up. A selected gap of
+ * the footage is always closed (ripple), like deleting a gap in an NLE. Locked rows keep their clips.
  */
 export function deleteSelection(ripple = false): boolean {
   const doc = getDoc();
-  const { clips, pieces } = split(useEditor.getState().selection);
+  const { clips, pieces, gaps } = split(useEditor.getState().selection);
+  if (!clips.length && !pieces.length && gaps.length && doc.edl) {
+    const ch = closeGaps(doc.edl, gaps);
+    if (ch.edl === doc.edl) return false;
+    commitEdlChange(doc, ch, gaps.length > 1 ? `Closed ${gaps.length} gaps in the video (ripple)` : `Closed the gap before Video piece ${gaps[0] + 1} (ripple)`, { select: [] });
+    return true;
+  }
   const editable = clips.filter((id) => {
     const c = doc.plan.effects.find((x) => x.id === id);
     return c && !isLocked(doc.plan, c.track);
@@ -94,15 +106,15 @@ export function deleteSelection(ripple = false): boolean {
   }
   const s = useEditor.getState();
   const plan = editable.length ? (ripple ? rippleDeleteClips(doc.plan, editable, s.catalog) : ops.deleteClips(doc.plan, editable)) : doc.plan;
-  const change = pieces.length && doc.edl ? deletePieces(doc.edl, pieces) : null;
+  const change = pieces.length && doc.edl ? deletePieces(doc.edl, pieces, { ripple, fps: s.fps }) : null;
   const what = [
     editable.length ? clipsLabel(editable) : '',
     pieces.length ? (pieces.length > 1 ? `${pieces.length} video pieces` : `Video piece ${pieces[0] + 1}`) : '',
   ]
     .filter(Boolean)
     .join(' and ');
-  const label = `${ripple || (pieces.length && !editable.length) ? 'Ripple deleted' : 'Deleted'} ${what}${pieces.length ? ' (ripple)' : ''}`;
-  commitBoth(doc, plan, change, label, []);
+  const label = `${ripple ? 'Ripple deleted' : pieces.length ? 'Lifted' : 'Deleted'} ${what}${pieces.length && !ripple ? ' (gap left)' : ''}`;
+  commitBoth(doc, plan, change, label, [], ripple);
   return true;
 }
 

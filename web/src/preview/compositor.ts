@@ -29,6 +29,15 @@ interface TexEntry extends Tex {
 
 const TEX_BUDGET = 192 * 1024 * 1024;
 
+/** edit time t is in a gap of the cut (empty time before a piece: cut.timeline.json gap_before) */
+function timelineGap(tl: { segments?: { out_start: number; out_end: number }[] } | null | undefined, t: number): boolean {
+  for (const s of tl?.segments ?? []) {
+    if (t < s.out_start - 1e-6) return true;
+    if (t < s.out_end - 1e-6) return false;
+  }
+  return false;
+}
+
 /** plan.framing: the graded native frame moved / scaled (render.reframe), black outside the moved picture */
 const FRAMING = `
 uniform sampler2D u_src;
@@ -743,7 +752,10 @@ class Compositor implements Preview {
     }
     if (this.gl.lost) return;
     const gl = this.gl;
-    const atFrame = this.baseAt(v, i, fps);
+    // a gap of the footage (the edited pieces played from the source, or the cut's timeline): black picture, not
+    // graded - the engine renders it black too (live, the video waits on the next piece's first frame)
+    const gap = map ? !!map.gapAt?.(te) : timelineGap(this.inputs.timeline, te);
+    const atFrame = gap || this.baseAt(v, i, fps);
     if (!atFrame) this.stale++;
     if (v.readyState < 2) {
       this.pendingWhat.push('base video');
@@ -772,7 +784,7 @@ class Compositor implements Preview {
     const Fm = fr ? framingMatrix(fr, m.W, m.H) : null;
     // paused on one frame, the graded base (and its reframed copy) is kept between redraws: only the layers are
     // redrawn (dragging a clip), or only the framing pass (dragging the video)
-    const bkey = this.videoKey && !this.inputs.playing ? `${this.videoKey}|${shot}|${this.metaKey}|${!!this.lutTex}` : '';
+    const bkey = this.videoKey && !this.inputs.playing ? `${gap ? 'gap|' : ''}${this.videoKey}|${shot}|${this.metaKey}|${!!this.lutTex}` : '';
     const fkey = fr ? `${fr.zoom},${fr.x},${fr.y}` : '';
     let native: Target;
     if (bkey && this.baseCache?.key === bkey) native = this.baseCache.native;
@@ -780,7 +792,8 @@ class Compositor implements Preview {
       this.dropBase();
       native = gl.target(sw, sh);
       gl.bindTarget(native);
-      gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
+      if (gap) gl.clear(0, 0, 0, 1);
+      else gl.draw(gl.p.grade, { u_src: this.videoTex, u_lut: this.lutTex, u_row: Math.min(shot, (m.grade?.shots ?? 1) - 1) * 3, u_sat: m.grade?.sat ?? 1, u_on: m.grade && this.lutTex ? 1 : 0 });
       if (bkey) this.baseCache = { key: bkey, native, pic: native, fkey: '' };
     }
     let pic = native;
@@ -917,7 +930,7 @@ class Compositor implements Preview {
       else window.setTimeout(() => prefetchFonts(), 1500);
     }
     const ms = performance.now() - t0;
-    this.stats(ms, layers, rw, rh);
+    this.stats(ms, layers, rw, rh, t);
     this.coverage(t, i, live, fallback);
     if (this.listeners.get('drawn')?.size) {
       const dr: PreviewDrawn = { t, frame: i, W: m.W, H: m.H, face, boxes, framing: fr, push: C.pushed };
@@ -946,7 +959,7 @@ class Compositor implements Preview {
     this.emit('coverage', e);
   }
 
-  private stats(ms: number, layers: number, w: number, h: number) {
+  private stats(ms: number, layers: number, w: number, h: number, t?: number) {
     const now = performance.now();
     this.fpsWin.push(now);
     while (this.fpsWin.length && this.fpsWin[0] < now - 1000) this.fpsWin.shift();
@@ -963,7 +976,7 @@ class Compositor implements Preview {
         this.drawMs = [];
       }
     } else if (!this.inputs.playing) this.autoQ = 1;
-    const s: PreviewStats = { fps: this.fpsWin.length, ms, layers, w, h, stale: this.stale };
+    const s: PreviewStats = { t, pending: this.pendingWhat.slice(), fps: this.fpsWin.length, ms, layers, w, h, stale: this.stale };
     this.emit('stats', s);
   }
 

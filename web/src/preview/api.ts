@@ -95,6 +95,8 @@ export interface PreviewMediaMap {
   duration: number;
   /** source time shown at edit time t */
   toMedia(t: number): number;
+  /** edit time t is in a gap of the footage: the base picture is black there */
+  gapAt?(t: number): boolean;
   /** time in the current cut.mp4 showing source time src (nearest when it lacks it) */
   srcToCut(src: number): number;
 }
@@ -110,6 +112,10 @@ export interface PreviewCoverage {
 }
 
 export interface PreviewStats {
+  /** edit time of the frame just drawn */
+  t?: number;
+  /** what that frame still waited for (media frames, matte, fonts...): [] = final */
+  pending?: string[];
   /** frames drawn per second over the last second (playback) */
   fps: number;
   /** CPU time of the last drawFrame (ms) */

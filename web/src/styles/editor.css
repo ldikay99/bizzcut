@@ -2308,6 +2308,25 @@
   right: 4px;
   color: var(--fg-3);
 }
+/* an empty space of the footage (lift / plain trim): black picture and silence; click + Delete closes it */
+.piece-gap {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 4px, transparent 4px 8px);
+  will-change: transform;
+}
+.piece-gap:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.piece-gap.selected {
+  border: 2px solid #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
 .piece-drop {
   position: absolute;
   top: 0;
@@ -2871,4 +2890,92 @@
 }
 .clip .media-art ~ .clip-label {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* the two ranges of a piece / media clip: on the timeline, from the file */
+.range-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.range-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.range-label {
+  min-width: 96px;
+  font-size: 12px;
+  color: var(--fg-2);
+}
+.range-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.range-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.range-time .num {
+  width: 84px;
+}
+.range-time .btn-small {
+  padding: 1px 5px;
+  font-size: 10px;
+}
+.range-ro {
+  min-width: 60px;
+  text-align: center;
+  font-size: 12px;
+}
+.file-scrub {
+  position: relative;
+  height: 34px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+  background: #1d1f25;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.file-scrub.off {
+  cursor: default;
+  opacity: 0.7;
+}
+.file-scrub-frames {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+.file-scrub-frames img,
+.file-scrub-tile {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  object-fit: cover;
+  background-repeat: no-repeat;
+  background-color: #23252c;
+}
+.file-scrub-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.62);
+  pointer-events: none;
+}
+.file-scrub-h {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--accent);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
 }

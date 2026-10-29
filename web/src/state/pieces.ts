@@ -3,7 +3,8 @@
 // (add, rename, reorder, delete with its clips) is one undoable step too.
 import type { Edl, TrackId, TrackKind } from '../api/types';
 import type { EdlChange } from '../model/edl';
-import { deletePieces, layoutEdl, movePiece, rippleThrough, setPieceAudio, splitPiece, trimPiece } from '../model/edl';
+import type { PiecePlace } from '../model/edl';
+import { closeGaps, deletePieces, layoutEdl, movePiece, placePiece, rippleThrough, setPieceAudio, splitPiece, trimPiece } from '../model/edl';
 import type { LaneKey, TrackFlags } from '../model/trackState';
 import { setTrackFlags, trackStates } from '../model/trackState';
 import { addRow, deleteRow, groupRows, moveRow, renameRow, rowById } from '../model/rows';
@@ -15,6 +16,12 @@ import { getDoc, toast, useEditor } from './store';
 export const pieceId = (i: number) => `piece:${i}`;
 export const isPieceId = (id: string) => id.startsWith('piece:');
 export const pieceIndex = (id: string) => Number(id.slice(6));
+/** the empty space before Video piece i (its gap_before), selectable like a clip: Delete closes it */
+export const gapId = (i: number) => `gap:${i}`;
+export const isGapId = (id: string) => id.startsWith('gap:');
+export const gapIndex = (id: string) => Number(id.slice(4));
+/** a footage item of the selection (a piece or a gap), not an effect clip */
+export const isBaseId = (id: string) => isPieceId(id) || isGapId(id);
 
 /** The source length (the trim limit of the last piece). */
 export function sourceDuration(): number {
@@ -24,14 +31,19 @@ export function sourceDuration(): number {
   return Number.isFinite(d) && d > 0 ? d : 1e9;
 }
 
-/** Apply an EDL change computed from `origin` (a snapshot, e.g. taken when a drag started), with ripple. */
-export function commitEdlChange(origin: Doc, change: EdlChange, label: string, opts: { coalesce?: string; select?: string[] } = {}) {
+/**
+ * Apply an EDL change computed from `origin` (a snapshot, e.g. taken when a drag started). `ripple` (default): the
+ * effects and words follow their footage. `ripple: false` (a lift, a plain trim: nothing moved in the edit): the effect
+ * clips keep their times; only the words of removed footage go.
+ */
+export function commitEdlChange(origin: Doc, change: EdlChange, label: string, opts: { coalesce?: string; select?: string[]; ripple?: boolean } = {}) {
   if (!origin.edl || change.edl === origin.edl) return;
   const s = useEditor.getState();
   const locked = new Set(Object.entries(trackStates(origin.plan)).filter(([, st]) => st.locked).map(([k]) => k));
   const r = rippleThrough(origin.plan, origin.words, origin.edl, change, { catalog: s.catalog, lockedLanes: locked, fps: s.fps });
-  commit({ plan: r.plan, words: r.words, edl: change.edl }, label, { coalesce: opts.coalesce, select: opts.select });
-  if (r.orphaned.length && !opts.coalesce) toast(`${r.orphaned.length} effect(s) sat on removed footage: kept at the cut, check them`);
+  const ripple = opts.ripple ?? true;
+  commit({ plan: ripple ? r.plan : origin.plan, words: r.words, edl: change.edl }, label, { coalesce: opts.coalesce, select: opts.select });
+  if (ripple && r.orphaned.length && !opts.coalesce) toast(`${r.orphaned.length} effect(s) sat on removed footage: kept at the cut, check them`);
 }
 
 const selectedPieces = (): number[] =>
@@ -41,7 +53,8 @@ const selectedPieces = (): number[] =>
     .map(pieceIndex)
     .filter((i) => Number.isFinite(i));
 
-export function deleteSelectedPieces(): boolean {
+/** Delete the selected pieces: a lift (a gap stays, nothing moves) or, `ripple`, the pieces after close up. */
+export function deleteSelectedPieces(ripple = false): boolean {
   const doc = getDoc();
   const idx = selectedPieces();
   if (!doc.edl || !idx.length) return false;
@@ -49,7 +62,19 @@ export function deleteSelectedPieces(): boolean {
     toast('Keep at least one piece of video', 'error');
     return true;
   }
-  commitEdlChange(doc, deletePieces(doc.edl, idx), idx.length > 1 ? `Deleted ${idx.length} video pieces (ripple)` : `Deleted Video piece ${idx[0] + 1} (ripple)`, { select: [] });
+  const what = idx.length > 1 ? `${idx.length} video pieces` : `Video piece ${idx[0] + 1}`;
+  commitEdlChange(doc, deletePieces(doc.edl, idx, { ripple, fps: useEditor.getState().fps }), ripple ? `Ripple deleted ${what}` : `Lifted ${what} (gap left)`, { select: [], ripple });
+  return true;
+}
+
+/** Delete gaps of the footage (the gap before piece i; 'all': every gap): the pieces after move left (ripple). */
+export function closeGapsAt(idx: number[] | 'all'): boolean {
+  const doc = getDoc();
+  if (!doc.edl) return false;
+  const ch = closeGaps(doc.edl, idx);
+  if (ch.edl === doc.edl) return false;
+  const n = idx === 'all' ? doc.edl.segments.filter((s) => Number(s.gap_before ?? 0) > 0).length : idx.length;
+  commitEdlChange(doc, ch, idx === 'all' || n > 1 ? `Closed ${n} gap${n === 1 ? '' : 's'} in the video (ripple)` : `Closed the gap before Video piece ${idx[0] + 1} (ripple)`, { select: [] });
   return true;
 }
 
@@ -82,15 +107,28 @@ export function splitPieceAtPlayhead(): boolean {
   return true;
 }
 
-export function trimPieceFrom(origin: Doc, i: number, edge: 'start' | 'end', delta: number, gesture: string) {
+/**
+ * Drag an edge of piece i. `ripple` false (the selection tool): only the trimmed footage goes and a gap stays (an edge
+ * extends only into a gap), nothing else moves. `ripple` true (the ripple tool): the pieces and clips after follow.
+ */
+export function trimPieceFrom(origin: Doc, i: number, edge: 'start' | 'end', delta: number, gesture: string, ripple = false) {
   if (!origin.edl) return;
-  const ch = trimPiece(origin.edl, i, edge, delta, sourceDuration(), useEditor.getState().fps);
-  commitEdlChange(origin, ch, `Trimmed Video piece ${i + 1} ${edge} by ${delta >= 0 ? '+' : ''}${delta.toFixed(2)} s (ripple)`, { coalesce: gesture, select: [pieceId(i)] });
+  const ch = trimPiece(origin.edl, i, edge, delta, sourceDuration(), useEditor.getState().fps, { ripple });
+  commitEdlChange(origin, ch, `${ripple ? 'Ripple trimmed' : 'Trimmed'} Video piece ${i + 1} ${edge} by ${delta >= 0 ? '+' : ''}${delta.toFixed(2)} s`, { coalesce: gesture, select: [pieceId(i)], ripple });
+}
+
+/** Set where piece i is on the timeline and which part of the file it shows (nothing else moves; clamped to the room). */
+export function placePieceFrom(origin: Doc, i: number, want: PiecePlace, label: string, coalesce?: string): boolean {
+  if (!origin.edl) return false;
+  const ch = placePiece(origin.edl, i, want, sourceDuration(), useEditor.getState().fps);
+  if (ch.edl === origin.edl) return false;
+  commitEdlChange(origin, ch, label, { coalesce, select: [pieceId(i)], ripple: false });
+  return true;
 }
 
 export function movePieceTo(origin: Doc, from: number, to: number) {
   if (!origin.edl || from === to) return;
-  commitEdlChange(origin, movePiece(origin.edl, from, to), `Moved Video piece ${from + 1} to position ${to + 1}`, { select: [pieceId(to)] });
+  commitEdlChange(origin, movePiece(origin.edl, from, to, useEditor.getState().fps), `Moved Video piece ${from + 1} to position ${to + 1}`, { select: [pieceId(to)] });
 }
 
 export function setPieceAudioFrom(origin: Doc, i: number, patch: { audio_offset?: number; gain_db?: number; mute_audio?: boolean }, label: string, coalesce?: string) {
