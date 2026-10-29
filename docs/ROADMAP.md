@@ -213,6 +213,14 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Filas de trabajos globales con 1 lugar -> por usuario / pool.
 
 ### 4.5 Editor - conocido y pendiente
+- **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
+  - **Recarga al entrar y salir del editor:** al volver a la página de inicio y abrir otra vez el proyecto, se
+    descarga y prepara todo de nuevo (video, matte, fuentes, miniaturas, sonido). Es un bug real de rendimiento:
+    mantener en caché del navegador (memoria + IndexedDB / Cache API) lo ya cargado y reutilizarlo.
+  - **Exportación lenta:** para un video de unos segundos pasa por varias etapas y tarda demasiado. Medido:
+    `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
+    Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
+  - **Tiempo de aparición de efectos** en el reproductor.
 - **Pestaña Media difícil de encontrar (2026-10-29):** con el panel angosto los nombres de las pestañas se ocultan
   y el usuario no encontró dónde están los assets / videos del proyecto. Mostrar nombres o un acceso visible
   ("Media" / "Agregar video") y que la fila V2 se vea sin bajar el scroll.
