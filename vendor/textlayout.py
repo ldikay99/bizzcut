@@ -450,14 +450,19 @@ class ChainFont(ImageFont.FreeTypeFont):
             try: self.set_variation_by_axes(list(axes))
             except Exception: pass
         self.ref, self.primary, self._cmap = ref, face(path, axes), cmap(path)
-        self._runs = {}
+        self._runs, self._plain, self._len = {}, {}, {}
         self._fb = {}                                                          # fallback ref -> (Face, cmap) or None
 
     # -- layout --
     def plain(self, s):
-        """True when the primary face draws the string alone, the old way."""
-        cm = self._cmap
-        return not SHAPE.search(s) and all(ord(ch) in cm for ch in s if ch not in '\n\r')
+        """True when the primary face draws the string alone, the old way (remembered per string)."""
+        p = self._plain.get(s)
+        if p is None:
+            cm = self._cmap
+            p = not SHAPE.search(s) and all(ord(ch) in cm for ch in s if ch not in '\n\r')
+            if len(self._plain) > 4096: self._plain.clear()
+            self._plain[s] = p
+        return p
 
     def _fallback(self, ref):
         if ref not in self._fb:
@@ -514,7 +519,13 @@ class ChainFont(ImageFont.FreeTypeFont):
 
     # -- the FreeTypeFont API ImageDraw uses --
     def getlength(self, text, mode='', direction=None, features=None, language=None):
-        if self.plain(text): return super().getlength(text, mode, direction, features, language)
+        if self.plain(text):
+            if mode or direction or features or language: return super().getlength(text, mode, direction, features, language)
+            n = self._len.get(text)                                      # effects measure the same words every frame
+            if n is None:
+                if len(self._len) > 4096: self._len.clear()
+                n = self._len[text] = super().getlength(text)
+            return n
         return sum(r.adv for r in self.runs(text))
 
     def _baseline(self, text, anchor, total, ink):
