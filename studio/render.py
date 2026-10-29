@@ -431,15 +431,31 @@ def _pass_ffmpeg(src, a, b, W, H, fps, trk, dst, encoder, grade, t0):
     return 'pass', a, b, time.perf_counter() - t0, []
 
 
+FRAMING_TEXT = {'cut': 'cuts the face off at the bottom', 'low': 'leaves the face too low in the frame', 'hidden': 'puts the face under the panel'}
+
+
 def summarize_warnings(ws, log=_log):
-    """One line per effect whose small elements ended up mostly hidden behind the person (unreadable)."""
+    """One line per effect whose small elements ended up mostly hidden behind the person (unreadable), and per push /
+    split layout that cuts the face off, leaves it below 85 % of the frame height or under its panel
+    (studio.pushframe.check)."""
     out = {}
     for w in ws:
-        o = out.setdefault(w['fx'], {'fx': w['fx'], 'from': w['t'], 'to': w['t'], 'max_hidden': 0.0, 'frames': 0})
-        o['from'] = min(o['from'], w['t']); o['to'] = max(o['to'], w['t']); o['max_hidden'] = max(o['max_hidden'], w['hidden']); o['frames'] += 1
+        if w.get('kind') == 'framing':
+            o = out.setdefault(('framing', w['fx']), {'kind': 'framing', 'fx': w['fx'], 'issue': w['issue'], 'from': w['t'], 'to': w['t'],
+                                                       'face_y': w['face_y'], 'max_cut': 0.0, 'frames': 0})
+            o['face_y'] = max(o['face_y'], w['face_y']); o['max_cut'] = max(o['max_cut'], w.get('cut', 0.0))
+            if w['issue'] == 'cut': o['issue'] = 'cut'
+        else:
+            o = out.setdefault(('legibility', w['fx']), {'kind': 'legibility', 'fx': w['fx'], 'from': w['t'], 'to': w['t'], 'max_hidden': 0.0, 'frames': 0})
+            o['max_hidden'] = max(o['max_hidden'], w['hidden'])
+        o['from'] = min(o['from'], w['t']); o['to'] = max(o['to'], w['t']); o['frames'] += 1
     for o in out.values():
-        log(f"  WARNING legibility: '{o['fx']}' is up to {o['max_hidden']:.0%} hidden behind the person at {o['from']:.2f}-{o['to']:.2f}s")
-        emit('warning', kind='legibility', **o)
+        if o['kind'] == 'framing':
+            log(f"  WARNING framing: '{o['fx']}' {FRAMING_TEXT.get(o['issue'], o['issue'])} at {o['from']:.2f}-{o['to']:.2f}s "
+                f"(face centre at {o['face_y']:.0%} of the height): move it with frame_y / frame_zoom")
+        else:
+            log(f"  WARNING legibility: '{o['fx']}' is up to {o['max_hidden']:.0%} hidden behind the person at {o['from']:.2f}-{o['to']:.2f}s")
+        emit('warning', **o)
     return list(out.values())
 
 

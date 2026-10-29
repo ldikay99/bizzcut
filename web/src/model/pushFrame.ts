@@ -13,6 +13,8 @@ export const EYES = 0.12;
 export const CHIN = 0.72;
 export const EYE_AT = 0.36;
 export const MARGIN = 0.03;
+export const CHIN_ROOM = 0.025;
+export const EDGE = 0.02;
 export const FIT = 0.86;
 export const MIN_AUTO = 0.6;
 export const LOW = 0.85;
@@ -102,7 +104,7 @@ export function fit(W: number, H: number, area: Area, st: HeadStats | null, fram
     tx = (ax0 + ax1) / 2 - s * st[0];
     ty = ay0 + EYE_AT * ah - s * st[1];
     ty = Math.max(ty, ay0 + MARGIN * ah - s * st[2]);
-    ty = Math.min(ty, ay1 - MARGIN * ah - s * st[3]);
+    ty = Math.min(ty, ay1 - Math.max(MARGIN * ah, CHIN_ROOM * H) - s * st[3]);
   }
   tx += frameX * W;
   ty += frameY * H;
@@ -151,7 +153,7 @@ export function check(_W: number, H: number, area: Area, xf: FootageXf, face: Fa
   const eyes = s * (fy - EYES * fw) + ty;
   const bottom = Math.min(ay1, H);
   const head = Math.max(1, s * (TOP + CHIN) * fw);
-  if (chin > bottom + 0.01 * H) return { issue: 'cut', face_y: r3(cy / H), cut: r3(Math.min(1, (chin - bottom) / head)) };
+  if (chin > bottom - EDGE * H) return { issue: 'cut', face_y: r3(cy / H), cut: r3(Math.max(0, Math.min(1, (chin - bottom) / head))) };
   if (cy > LOW * H) return { issue: 'low', face_y: r3(cy / H), cut: 0 };
   if (eyes < ay0) return { issue: 'hidden', face_y: r3(cy / H), cut: r3(Math.min(1, (ay0 - s * (fy - TOP * fw) - ty) / head)) };
   return null;

@@ -24,6 +24,8 @@ import math
 TOP, EYES, CHIN = 1.0, 0.12, 0.72      # x face-box width from its centre: head top (hair), eye line, chin
 EYE_AT = 0.36                           # eye line at this fraction of the area height
 MARGIN = 0.03                           # head room / chin room, fraction of the area height
+CHIN_ROOM = 0.025                       # ... and at least this much room under the chin, fraction of the frame height
+EDGE = 0.02                             # warning: the chin within this much of the bottom (fraction of the frame height)
 FIT = 0.86                              # the head must fit in this much of the area height, else the footage shrinks
 MIN_AUTO = 0.6                          # the automatic shrink stops at this x cover
 LOW = 0.85                              # warning: the face centre below this fraction of the frame height
@@ -99,7 +101,7 @@ def fit(W, H, area, st, frame_x=0.0, frame_y=0.0, frame_zoom=1.0):
         tx = (ax0 + ax1) / 2 - s * x
         ty = ay0 + EYE_AT * ah - s * eyes
         ty = max(ty, ay0 + MARGIN * ah - s * top)
-        ty = min(ty, ay1 - MARGIN * ah - s * chin)
+        ty = min(ty, ay1 - max(MARGIN * ah, CHIN_ROOM * H) - s * chin)
     tx += float(frame_x) * W; ty += float(frame_y) * H
     return s, _keep(tx, s * W, ax0, ax1), _keep(ty, s * H, ay0, ay1)
 
@@ -127,13 +129,13 @@ def params(o):
 
 def check(W, H, area, xf, face):
     """What is wrong with the face once the footage sits in the area (None = fine): 'cut' (the chin leaves the area
-    or the frame), 'low' (the face centre below LOW of the frame height), 'hidden' (the eyes under the panel)."""
+    or the frame, or touches its bottom edge), 'low' (the face centre below LOW of the frame height), 'hidden' (the eyes under the panel)."""
     s, tx, ty = xf; ax0, ay0, ax1, ay1 = area
     fx, fy, fw = face
     cy = s * fy + ty; chin = s * (fy + CHIN * fw) + ty; eyes = s * (fy - EYES * fw) + ty
     bottom = min(ay1, H)
-    if chin > bottom + 0.01 * H:
-        return {'issue': 'cut', 'face_y': round(cy / H, 3), 'cut': round(min(1.0, (chin - bottom) / max(1.0, s * (TOP + CHIN) * fw)), 3)}
+    if chin > bottom - EDGE * H:
+        return {'issue': 'cut', 'face_y': round(cy / H, 3), 'cut': round(max(0.0, min(1.0, (chin - bottom) / max(1.0, s * (TOP + CHIN) * fw))), 3)}
     if cy > LOW * H:
         return {'issue': 'low', 'face_y': round(cy / H, 3), 'cut': 0.0}
     if eyes < ay0:
