@@ -7,11 +7,14 @@ import { makeFixture, type Fixture } from './helpers.js';
 
 describe('project ids', () => {
   it('are url-safe, readable and stable', () => {
-    const a = projectId('C:\\Users\\me\\videos\\bruto.proxy.studio');
+    // a folder in this OS's own form (the server always passes local paths)
+    const home = process.platform === 'win32' ? 'C:\\Users\\me' : '/home/me';
+    const dir = (...p: string[]) => path.join(home, ...p);
+    const a = projectId(dir('videos', 'bruto.proxy.studio'));
     expect(a).toMatch(/^bruto-proxy-[0-9a-f]{8}$/);
     expect(isProjectId(a)).toBe(true);
-    expect(projectId('C:\\Users\\me\\videos\\bruto.proxy.studio')).toBe(a);
-    expect(projectId('C:\\Users\\me\\other\\bruto.proxy.studio')).not.toBe(a);
+    expect(projectId(dir('videos', 'bruto.proxy.studio'))).toBe(a);
+    expect(projectId(dir('other', 'bruto.proxy.studio'))).not.toBe(a);
     expect(projectId('/tmp/Ñandú Día 1.studio')).toMatch(/^nandu-dia-1-[0-9a-f]{8}$/);
     expect(encodeURIComponent(a)).toBe(a);
   });
