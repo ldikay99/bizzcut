@@ -982,6 +982,10 @@
   box-shadow: 0 0 0 1px var(--line);
   overflow: hidden;
 }
+/* the main video's holder (KeptVideo): no box of its own, the video is a layer of the stage */
+.stage .kept-video {
+  display: contents;
+}
 .stage .layer {
   position: absolute;
   inset: 0;

@@ -2,7 +2,8 @@
 // (`python -m studio.preview_assets ...`), cached on disk and served as plain files:
 //   GET /api/projects/:id/preview/meta?look=<grade>     face track, shots, matte chunk list, base-grade LUTs (JSON)
 //   GET /api/projects/:id/preview/matte/:chunk?w=288    one 90-frame person-matte atlas (grayscale PNG, 10 x 9 frames;
-//                                                        &fmt=r8: the same atlas as gzip-encoded raw bytes, see below)
+//                                                        &fmt=r8: the same atlas as gzip-encoded raw bytes, see below;
+//                                                        &v=<the meta's X-Reel-Matte>: immutable, kept by the browser)
 //   GET /api/projects/:id/preview/file?path=<abs>       a media file the plan references (clip cards, B-roll, LUTs)
 //   GET /api/projects/:id/preview/clips[?path=<abs>...]  the light streaming copies of the videos the plan plays (made
 //                                                        once per file, in the background; the live preview plays them,
@@ -20,7 +21,7 @@ import type { ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
 import { isInside, statOrNull } from '../util/fsx.js';
 import { localPath } from '../util/pathmap.js';
-import { sendFile } from './media.js';
+import { IMMUTABLE, sendFile } from './media.js';
 
 const FONT_KINDS = new Set(['bold', 'serif', 'mono', 'hand', 'ui', 'uim', 'uib', 'anton', 'mont', 'monts', 'montb', 'didone', 'didoneb', 'didonei']);
 const LOOKS = new Set(['creator', 'cinematic', 'natural', 'none']);
@@ -82,13 +83,10 @@ async function newestVendorFont(dir: string): Promise<number> {
 }
 
 /** a raw matte atlas (.r8.gz): sent as the gzip file it is (the editor inflates it in a worker with the native
- * DecompressionStream; no Content-Encoding, so proxies and caches pass it through untouched) */
-async function sendGzipBytes(reply: import('fastify').FastifyReply, file: string) {
-  const buf = await fs.readFile(file);
-  reply.header('Content-Type', 'application/gzip');
-  reply.header('Cache-Control', 'no-cache');
-  reply.header('X-Content-Type-Options', 'nosniff');
-  return reply.send(buf);
+ * DecompressionStream; no Content-Encoding, so proxies and caches pass it through untouched), with an ETag (a re-open
+ * revalidates in one round trip, 304) and immutable when its URL names the current matte version */
+function sendGzipBytes(req: FastifyRequest, reply: import('fastify').FastifyReply, file: string, cache: string) {
+  return sendFile(req, reply, file, cache, { type: 'application/gzip' });
 }
 
 /** Newest mtime of the track folders (a new chunk or a re-track changes them). */
@@ -104,6 +102,19 @@ async function trackStamp(work: string): Promise<number> {
     /* no work dir yet */
   }
   return m;
+}
+
+/** what the meta and the matte atlases of a cut are made from: the cut file and its tracking */
+async function previewStamp(cutSt: { size: number; mtimeMs: number }, work: string): Promise<string> {
+  return `${cutSt.size}:${Math.floor(cutSt.mtimeMs)}:${Math.floor(await trackStamp(work))}`;
+}
+
+/**
+ * The matte version the editor puts in its atlas URLs (`?v=`): it changes with the cut and the tracking, so an atlas
+ * URL with the current version never changes and the browser may keep it (sent in the meta's X-Reel-Matte header).
+ */
+export function matteVersion(stamp: string): string {
+  return createHash('sha1').update(stamp).digest('hex').slice(0, 16);
 }
 
 function cutOf(ref: ProjectRef) {
@@ -278,7 +289,7 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
       })
       .catch(() => undefined);
     const file = path.join(cache, `meta_${look}.json`);
-    const stamp = `${st.size}:${Math.floor(st.mtimeMs)}:${Math.floor(await trackStamp(work))}`;
+    const stamp = await previewStamp(st, work);
     const stampFile = `${file}.stamp`;
     const cur = await fs.readFile(stampFile, 'utf8').catch(() => '');
     if (cur !== stamp || !(await statOrNull(file))) {
@@ -288,13 +299,18 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
         await fs.writeFile(stampFile, stamp);
       });
     }
+    reply.header('X-Reel-Matte', matteVersion(stamp));
     return sendFile(req, reply, file);
   });
 
   app.get('/api/projects/:id/preview/matte/:chunk', hidden, async (req, reply) => {
     const ref = await studio.projects.resolve(P(req).id!);
     const { cut, work, cache } = cutOf(ref);
-    if (!(await statOrNull(cut))) throw new HttpError(409, 'this project has no cut yet');
+    const cutSt = await statOrNull(cut);
+    if (!cutSt) throw new HttpError(409, 'this project has no cut yet');
+    // the URL names the current matte version: the atlas under it never changes (a re-cut / re-track changes the version)
+    const v = Q(req).v;
+    const keep = typeof v === 'string' && v === matteVersion(await previewStamp(cutSt, work)) ? IMMUTABLE : 'no-cache';
     const a = Math.floor(Number(P(req).chunk) / CHUNK) * CHUNK;
     if (!Number.isFinite(a) || a < 0) throw new HttpError(400, 'bad chunk');
     const w = Math.max(64, Math.min(540, Math.round(Number(Q(req).w) || 288)));
@@ -306,7 +322,7 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     let src = 0;
     for (const f of npz) src = Math.max(src, await mtime(f));
     if (!src) throw new HttpError(404, 'this part of the video is not tracked yet');
-    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(reply, raw);
+    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(req, reply, raw, keep);
     const want = [a, a + CHUNK, a + 2 * CHUNK];
     const build = () =>
       once(`matte:${file}`, async () => {
@@ -323,8 +339,8 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
       await build();
       if (!(await statOrNull(file))) throw new HttpError(404, 'no matte for this chunk');
     }
-    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(reply, raw);
-    return sendFile(req, reply, file, 'no-cache');
+    if (wantRaw && (await mtime(raw)) >= src) return sendGzipBytes(req, reply, raw, keep);
+    return sendFile(req, reply, file, wantRaw ? 'no-cache' : keep);
   });
 
   // GET and HEAD (exposeHeadRoutes is off app-wide): media loaders and proxies may ask for a file's headers first

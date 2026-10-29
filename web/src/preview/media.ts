@@ -3,6 +3,11 @@
 //   MatteStore  /api/projects/:id/preview/matte/<chunk>: 90-frame grayscale atlases (decoded in a worker, kept
 //               around the playhead, prefetched nearest first)
 //   VideoPool   extra muted <video> elements for live clip cards / B-roll / transition sides (capped, LRU)
+//
+// What was loaded outlives the player: a new player (the project opened again after a page reload, or another project
+// and back) reuses the parsed meta (drawn at once, revalidated right after) and the matte atlases as they came over
+// the wire (versioned URLs: exact).
+import { ByteLru } from './audio/sync';
 
 export interface Meta {
   W: number;
@@ -14,21 +19,29 @@ export interface Meta {
   hasFace: Uint8Array;
   cuts: number[];
   shot: Int32Array;
-  matte: { chunk: number; chunks: number[]; shape: [number, number] | null; cols: number };
+  /** v: the matte version the server named (X-Reel-Matte): atlas URLs with it never change */
+  matte: { chunk: number; chunks: number[]; shape: [number, number] | null; cols: number; v?: string | null };
   grade: { look: string; sat: number; shots: number; luts: Uint8Array } | null;
+}
+
+interface MetaDoc {
+  raw: unknown;
+  /** the response's validator (the meta file changes with the cut and the tracking) */
+  tag: string;
+  matteV: string | null;
 }
 
 /**
  * Raw meta documents being fetched (or fetched in the last few seconds): the player prefetches it as soon as the
  * project is known, the compositor and the library thumbnails ask for it too - one request serves them all.
  */
-const metaFetches = new Map<string, { at: number; p: Promise<unknown> }>();
-function fetchMetaJson(url: string): Promise<unknown> {
+const metaFetches = new Map<string, { at: number; p: Promise<MetaDoc> }>();
+function fetchMetaJson(url: string): Promise<MetaDoc> {
   const hit = metaFetches.get(url);
   if (hit && performance.now() - hit.at < 4000) return hit.p;
-  const p = fetch(url).then((r) => {
+  const p = fetch(url).then(async (r) => {
     if (!r.ok) throw new Error(`preview meta: ${r.status}`);
-    return r.json() as Promise<unknown>;
+    return { raw: (await r.json()) as unknown, tag: r.headers.get('etag') ?? '', matteV: r.headers.get('x-reel-matte') };
   });
   const e = { at: performance.now(), p };
   metaFetches.set(url, e);
@@ -40,6 +53,10 @@ function fetchMetaJson(url: string): Promise<unknown> {
   return p;
 }
 
+/** the parsed metas of the last projects opened, by URL and validator (a few: each holds a face track per frame) */
+const METAS_KEPT = 3;
+const metaParsed = new Map<string, { tag: string; meta: Meta }>();
+
 /** start fetching the preview meta early (the compositor's own request then reuses it) */
 export function prefetchMeta(base: string, id: string, look: string): void {
   void fetchMetaJson(metaUrl(base, id, look)).catch(() => undefined);
@@ -47,9 +64,24 @@ export function prefetchMeta(base: string, id: string, look: string): void {
 
 const metaUrl = (base: string, id: string, look: string) => `${base}/api/projects/${encodeURIComponent(id)}/preview/meta?look=${encodeURIComponent(look)}`;
 
+/**
+ * The meta this tab parsed last time for this project (re-entering the editor draws with it at once, while loadMeta
+ * asks the server whether it is still current), null when there is none.
+ */
+export function cachedMeta(base: string, id: string, look: string): Meta | null {
+  return metaParsed.get(metaUrl(base, id, look))?.meta ?? null;
+}
+
+/** forget the parsed metas (tests) */
+export function clearMetaCache(): void {
+  metaParsed.clear();
+  metaFetches.clear();
+}
+
 export async function loadMeta(base: string, id: string, look: string, signal?: AbortSignal): Promise<Meta> {
-  const json = fetchMetaJson(metaUrl(base, id, look));
-  const raw = await (signal
+  const url = metaUrl(base, id, look);
+  const json = fetchMetaJson(url);
+  const doc = await (signal
     ? Promise.race([
         json,
         new Promise<never>((_, rej) => {
@@ -58,6 +90,23 @@ export async function loadMeta(base: string, id: string, look: string, signal?: 
         }),
       ])
     : json);
+  // unchanged since this tab parsed it: the same object (the compositor keeps everything built on it)
+  const kept = metaParsed.get(url);
+  if (kept && doc.tag && kept.tag === doc.tag && (kept.meta.matte.v ?? null) === doc.matteV) {
+    metaParsed.delete(url);
+    metaParsed.set(url, kept);
+    return kept.meta;
+  }
+  const meta = parseMeta(doc.raw, doc.matteV);
+  if (doc.tag) {
+    metaParsed.delete(url);
+    metaParsed.set(url, { tag: doc.tag, meta });
+    while (metaParsed.size > METAS_KEPT) metaParsed.delete(metaParsed.keys().next().value as string);
+  }
+  return meta;
+}
+
+function parseMeta(raw: unknown, matteV: string | null): Meta {
   const d = raw as {
     W: number; H: number; fps: number; n: number; src: [number, number]; face: number[]; has_face: number[]; cuts: number[];
     matte: { chunk: number; chunks: number[]; shape: [number, number] | null; cols: number };
@@ -82,7 +131,7 @@ export async function loadMeta(base: string, id: string, look: string, signal?: 
   }
   return {
     W: d.W, H: d.H, fps: d.fps, n: d.n, src: d.src, face: Float32Array.from(d.face), hasFace: Uint8Array.from(d.has_face),
-    cuts: d.cuts, shot, matte: d.matte, grade,
+    cuts: d.cuts, shot, matte: { ...d.matte, v: matteV }, grade,
   };
 }
 
@@ -113,16 +162,26 @@ export interface MatteChunk {
 /** chunks kept decoded (CPU bytes + the compositor's R8 texture): ~13 MB each at the default 288 px width */
 const MATTE_KEEP = 6;
 
+/**
+ * The matte atlases as they came over the wire (gzip, ~0.3-1.2 MB a chunk where the decoded one is ~13 MB), for the
+ * versioned URLs only (`&v=`: the bytes under them never change): re-entering the editor decodes them again without
+ * asking the server. Kept for the page's life, the least recently used go beyond the budget.
+ */
+const MATTE_GZ_BUDGET = 48 * 1024 * 1024;
+export const matteBytes = new ByteLru<ArrayBuffer>(MATTE_GZ_BUDGET);
+const versioned = (url: string) => /[?&]v=[^&]/.test(url);
+
 /** two decoders: the chunk under the playhead never waits behind a prefetch */
 const matteWorkers: { w: Worker; busy: number }[] = [];
 let workerSeq = 1;
-const workerWait = new Map<number, (r: { w: number; h: number; data: Uint8Array } | { error: string }) => void>();
+type MatteReply = { w: number; h: number; data: Uint8Array; gz?: ArrayBuffer } | { error: string };
+const workerWait = new Map<number, (r: MatteReply) => void>();
 function decodeMatte(url: string): Promise<{ w: number; h: number; data: Uint8Array }> {
   if (!matteWorkers.length) {
     for (let i = 0; i < 2; i++) {
       const w = new Worker(new URL('./matte.worker.ts', import.meta.url), { type: 'module' });
       const slot = { w, busy: 0 };
-      w.onmessage = (ev: MessageEvent<{ id: number } & ({ w: number; h: number; data: Uint8Array } | { error: string })>) => {
+      w.onmessage = (ev: MessageEvent<{ id: number } & MatteReply>) => {
         slot.busy--;
         const fn = workerWait.get(ev.data.id);
         workerWait.delete(ev.data.id);
@@ -134,9 +193,18 @@ function decodeMatte(url: string): Promise<{ w: number; h: number; data: Uint8Ar
   const slot = matteWorkers.reduce((a, b) => (b.busy < a.busy ? b : a));
   const id = workerSeq++;
   slot.busy++;
+  const kept = versioned(url) ? matteBytes.get(url) : undefined;
   return new Promise((res, rej) => {
-    workerWait.set(id, (r) => ('error' in r ? rej(new Error(r.error)) : res(r)));
-    slot.w.postMessage({ id, url });
+    workerWait.set(id, (r) => {
+      if ('error' in r) return rej(new Error(r.error));
+      // the compressed bytes came back with the pixels: kept for the next time (a copy went to the worker)
+      if (r.gz && versioned(url)) matteBytes.set(url, r.gz, r.gz.byteLength);
+      res(r);
+    });
+    if (kept) {
+      const gz = kept.slice(0);
+      slot.w.postMessage({ id, url, gz }, [gz]);
+    } else slot.w.postMessage({ id, url });
   });
 }
 
@@ -202,7 +270,8 @@ export class MatteStore {
       if (this.chunks.has(a) || this.inflight.has(a) || this.failed.has(a)) continue;
       this.busy++;
       this.inflight.add(a);
-      const url = new URL(`${this.base}/api/projects/${encodeURIComponent(this.id)}/preview/matte/${a}?w=${this.width}&fmt=r8`, location.href).href;
+      const v = this.meta.matte.v;
+      const url = new URL(`${this.base}/api/projects/${encodeURIComponent(this.id)}/preview/matte/${a}?w=${this.width}&fmt=r8${v ? `&v=${encodeURIComponent(v)}` : ''}`, location.href).href;
       decodeMatte(url)
         .then(({ w: bw, h: bh, data }) => {
           if (this.disposed) return;
@@ -264,6 +333,11 @@ export class MatteStore {
     const stride = c.bw;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) s += c.data[(oy + y) * stride + (ox + x)];
     return s / 255 / ((x1 - x0) * (y1 - y0));
+  }
+
+  /** chunks that failed (not tracked yet, the server busy) are asked for again */
+  retry() {
+    this.failed.clear();
   }
 
   dispose() {

@@ -333,6 +333,54 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   bajar el scroll (960x560: antes V2 a 75 px debajo del borde, ahora visible); si el usuario ya movió el scroll, al
   abrir no se toca. Pruebas: editor 365 (+4).
 
+### Volver a entrar al proyecto al instante (rama `editor-load-cache`, 2026-10-29)
+- Síntoma: al volver al inicio y abrir otra vez el proyecto se descargaba y preparaba todo de nuevo (video, matte,
+  efectos, clips de apoyo, miniaturas); al recargar la página, peor.
+- Causas, medidas en Chrome (`pnpm check:reopen`, `laura_02` versión C, 3 B-roll de BidFlow):
+  - El reproductor en vivo se destruía al salir: contexto WebGL, programas, texturas del matte, textos y efectos ya
+    dibujados, los videos de apoyo; al volver se hacía todo de nuevo. El video principal también (un `<video>` nuevo
+    cargaba el corte desde cero).
+  - El matte (`/preview/matte`) se enviaba sin ETag y con `no-cache`: 4,84 MB otra vez en cada entrada y recarga.
+  - El catálogo (275 KB), el proyecto y la onda de voz sin ETag: completos en cada recarga.
+  - `/media/...?v=` (corte, original, finales, miniaturas) con `no-cache`: el navegador revalidaba cada rango.
+  - La tira de cuadros del timeline se volvía a sacar del video en cada recarga (5,9-6,4 s), y las miniaturas de escena
+    de la biblioteca abrían el corte en un tercer `<video>` que se cortaba a medias: el navegador dejaba de guardar el
+    corte en su caché (una recarga lo bajaba entero otra vez, 20,8 MB).
+  - Las miniaturas en vivo de la pestaña Styles dibujaban mientras el reproductor esperaba su cuadro (en una máquina
+    sin GPU, 0,5-2,6 s del hilo principal al abrir).
+- Ahora:
+  - El reproductor en vivo y el video principal se guardan 90 s al salir del editor (uno, solo para el mismo
+    proyecto): al volver aparecen como quedaron, sin descargar ni preparar nada. Al volver se vuelve a preguntar al
+    servidor lo que podría haber cambiado (meta, partes del matte que fallaron, copias livianas, imágenes y archivos
+    de subtítulos: solo se rehace lo que cambió).
+  - Servidor: los URL con versión (`/media/...?v=<mtime>`) son inmutables (el navegador no pregunta); el matte va con
+    ETag y es inmutable bajo la versión del matte que da la meta (`X-Reel-Matte`, cambia con el corte y el tracking);
+    toda respuesta JSON de GET lleva ETag (304 si no cambió).
+  - Editor: la meta ya leída se usa al instante y se revalida; el matte se guarda comprimido en memoria (48 MB como
+    máximo); las copias livianas de B-roll quedan abiertas para la pestaña (mismo `blob:`); la tira de cuadros y las
+    miniaturas de escena se guardan en la Cache API (solo de videos con versión: un corte nuevo no muestra cuadros
+    viejos); las miniaturas de Styles esperan a que el reproductor tenga su cuadro completo (4 s como máximo).
+- Medido (`pnpm check:reopen`, Chrome headless sin GPU, misma máquina y carga, ms desde abrir hasta el cuadro
+  completo con matte, textos y efectos; "B-roll" = búsqueda sobre cada uno de los 3 clips de apoyo):
+
+  | | Antes | Después |
+  |---|---|---|
+  | Volver a entrar, local: cuadro completo | 1248-1506 ms | 496-620 ms |
+  | Volver a entrar, local: B-roll | 343-1470 ms | 223-762 ms |
+  | Volver a entrar, local: descargado | 4,85 MB (15 pedidos) | 0 MB (7 pedidos, todos 304) |
+  | Volver a entrar, 20 Mbps / 60 ms: cuadro completo | 921-932 ms | 510-621 ms |
+  | Volver a entrar, 20 Mbps / 60 ms: B-roll | 533-1007 ms | 245-623 ms |
+  | Volver a entrar, 20 Mbps / 60 ms: descargado | 4,85-6,22 MB | 0 MB |
+  | Recargar, local: cuadro completo / tira de cuadros | 1781 / 6421 ms | 1613 / 887 ms |
+  | Recargar, local: descargado | 5,15 MB (matte 4,84, catálogo 0,28) | 0,01 MB |
+  | Recargar, 20 Mbps / 60 ms: cuadro / tira / B-roll máx. | 1879 / 9419 / 2367 ms | 1680 / 1050 / 1647 ms |
+  | Recargar, 20 Mbps / 60 ms: descargado | 9,43 MB | 2,76 MB (rangos del corte) |
+  | Primera vez (nada guardado), local: cuadro completo | 1826 ms | 1737 ms |
+
+- Pruebas: editor 368 (+7: meta guardada e invalidada, claves de la tira solo con versión, video principal guardado y
+  soltado, espera de Styles con tope, copias por página), servidor (+5: `?v=` inmutable solo si coincide y el archivo
+  está quieto, matte inmutable / 304 / versión nueva con tracking nuevo, ETag de JSON).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -421,10 +469,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 
 ### 4.5 Editor - conocido y pendiente
 - **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
-  - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): al volver a
-    la página de inicio y abrir otra vez el proyecto se descarga y prepara de nuevo video, audios, textos, labels,
-    subtítulos, transcripción, miniaturas, fuentes, sonido y matte, aunque ya estaba listo. Guardar y reutilizar lo ya
-    cargado (memoria + IndexedDB / Cache API) para que el proyecto abra al instante como quedó.
+  - **Volver a entrar al proyecto - mejorado (2026-10-29, rama `editor-load-cache`, ver 2):** volver al mismo proyecto
+    (antes de 90 s) no descarga nada y muestra el cuadro completo en ~0,5-0,6 s (antes 1,2-1,5 s y 4,85 MB); recargar
+    la página baja 0,01 MB (antes 5,15 MB). Falta: (1) pasados 90 s, o tras abrir otro proyecto, el reproductor se arma
+    de nuevo (sin descargas, ~1,6 s sin GPU); (2) la interfaz del editor se vuelve a montar en cada entrada (~0,4-1 s);
+    (3) una recarga vuelve a decodificar el stem de sonido (~2,4 s, no bloquea la imagen); (4) a 20 Mbps una recarga
+    baja otra vez los rangos del corte que el navegador no guardó (2,75 MB): para videos largos, copia del corte en la
+    Cache API como la de los B-roll.
   - **Exportación lenta - mejorada (2026-10-29, rama `export-speed`, ver 2):** antes `laura_02` versión B (30 s) =
     8 min 21 s en la laptop y la clase Dia_01 (5:29) = 7 min 13 s. Medido por etapa en una PC Linux de 8 hilos
     (versión C, 30 s): primera exportación 405-574 s -> 201-215 s, repetirla 135 s -> 0,8 s, después de cambiar un texto
@@ -432,7 +483,9 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     Falta: medir en el VPS y en Windows; lo que queda es efectos en Python (~250 ms por cuadro) + x264 slow (~470 ms):
     con GPU, NVENC y matting en GPU. Decidir si el preset x264 pasa de `slow` a `medium` (la mitad de la compresión,
     cambia tamaño / calidad). Un video nuevo paga el matting en CPU la primera vez (16 s = 374 s aquí).
-  - **Tiempo de aparición de efectos** en el reproductor.
+  - **Tiempo de aparición de efectos** en el reproductor. Al volver a entrar ya no se rehacen (ver 2, rama
+    `editor-load-cache`) y las miniaturas de Styles ya no compiten con el cuadro; falta medir la primera aparición de
+    cada efecto (raster de textos, fuentes) en una apertura en frío.
 - Transcripción más rápida y mejor: investigar opciones (servicios en la nube rápidos, modelos más nuevos, GPU en
   el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
 - Miniaturas de los clips de apoyo en la línea de tiempo con la misma copia liviana del reproductor.

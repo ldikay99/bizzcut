@@ -13,6 +13,7 @@ import { effectName } from './anim';
 import { webgl2Supported } from './compositor';
 import { EFFECTS } from './frame';
 import { stageBus } from './stageBus';
+import { holdThumbs, releaseThumbs } from './priority';
 import type { EditorHost } from '../state/editorHost';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
@@ -36,6 +37,44 @@ let supported: boolean | null = null;
 export function livePreviewSupported(): boolean {
   if (supported === null) supported = typeof document !== 'undefined' && webgl2Supported();
   return supported;
+}
+
+/**
+ * The live preview of the project that was open, kept a little while after its player went away (the editor was left
+ * for the home page): opening the same project again puts it back as it was - its WebGL context and compiled
+ * programs, matte textures, drawn texts and effects, helper videos (B-roll, media clips), light copies - instead of
+ * making all of it again. One is kept, for KEEP_MS; another project, or a lost context, gets a new one.
+ */
+export const KEEP_MS = 90_000;
+let kept: { pv: Preview; canvas: HTMLCanvasElement; project: string; timer: ReturnType<typeof setTimeout> } | null = null;
+
+function dropKept() {
+  if (!kept) return;
+  clearTimeout(kept.timer);
+  kept.pv.dispose();
+  kept.canvas.remove();
+  kept = null;
+}
+
+/** the kept preview of `project` (taken out), else null (and whatever was kept goes) */
+function takeKept(project: string | null): { pv: Preview; canvas: HTMLCanvasElement } | null {
+  if (!kept || !project || kept.project !== project || kept.pv.lost) {
+    dropKept();
+    return null;
+  }
+  const k = kept;
+  clearTimeout(k.timer);
+  kept = null;
+  k.pv.suspend(false);
+  return k;
+}
+
+function keep(project: string | null, pv: Preview, canvas: HTMLCanvasElement): boolean {
+  if (!project || pv.backend !== 'webgl2' || pv.lost) return false;
+  dropKept();
+  pv.suspend(true);
+  kept = { pv, canvas, project, timer: setTimeout(dropKept, KEEP_MS) };
+  return true;
 }
 
 function sameMedia(a: string, b: string | null): boolean {
@@ -66,13 +105,15 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
   useEffect(() => {
     const hostEl = ref.current;
     if (!hostEl) return;
-    // a fresh canvas per mount: a canvas keeps its first context forever, so a remount (React StrictMode in dev, HMR)
-    // on the same element would get the disposed, lost WebGL context and could not fall back to 2D either
-    const canvas = document.createElement('canvas');
+    // the same project opened again: its preview as it was left (kept for a while); else a fresh canvas (a canvas keeps
+    // its first context forever, so a remount on a disposed one would get a lost WebGL context, and no 2D either)
+    const project = host.getProject()?.id ?? null;
+    const reused = takeKept(project);
+    const canvas = reused?.canvas ?? document.createElement('canvas');
     canvas.className = 'layer preview-canvas';
     canvas.setAttribute('aria-label', 'Live preview');
     hostEl.appendChild(canvas);
-    const pv: Preview = createPreview(canvas);
+    const pv: Preview = reused?.pv ?? createPreview(canvas);
     if (pv.backend === 'none') canvas.style.display = 'none';
     usePreviewStatus.setState({ backend: pv.backend });
     host.registerPreview(pv.backend === 'webgl2' ? { canDraw: (fx) => EFFECTS.has(effectName(fx).name) } : null);
@@ -193,10 +234,14 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       showBadge();
     });
     // stay transparent until a real frame was drawn (no blank / placeholder paint before the first texture, and
-    // nothing at all when WebGL2 is unavailable: the video underneath shows)
-    canvas.style.opacity = '0';
+    // nothing at all when WebGL2 is unavailable: the video underneath shows); a kept preview shows its last frame
+    if (!reused) canvas.style.opacity = '0';
+    // the program monitor first: the library's live thumbnails wait while its frame is incomplete (priority.ts)
+    holdThumbs(1500);
     const offStats = pv.on('stats', (s) => {
       if (s.t !== undefined) Object.assign(lastDraw, { t: s.t, pending: s.pending ?? [], at: performance.now() });
+      if (s.pending?.length) holdThumbs(400);
+      else releaseThumbs();
       if (canvas.style.opacity === '0' && pv.backend === 'webgl2') canvas.style.opacity = '';
       if (showStats && stats.current) stats.current.textContent = `${s.fps} fps  ${s.ms.toFixed(1)} ms  ${s.w}x${s.h}  ${s.layers} layers`;
     });
@@ -225,8 +270,9 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       base?.removeEventListener('seeked', onSeeked);
       base?.removeEventListener('loadeddata', onSeeked);
       host.registerPreview(null);
-      pv.dispose();
       canvas.remove();
+      // kept for the same project opening again soon (its last frame stays on the canvas)
+      if (!keep(project, pv, canvas)) pv.dispose();
       usePreviewStatus.setState({ backend: null, needsStill: false, idle: false });
     };
   }, [host]);

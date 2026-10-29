@@ -47,11 +47,13 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - `server/` API + MCP + sirve la web (Node, fastify). `web/` editor (React + Vite). `docs/`, `tools/`, `tests/`.
 - Setup en una PC nueva: `python setup_env.py` (venv `.venv`, dependencias, modelos en `vendor/models`, música en
   `library/music`; ambos gitignorados), luego `pnpm install` en `server/` y `web/`.
-- Pruebas: motor `.venv/Scripts/python -m unittest discover -s tests` (172); servidor `cd server && pnpm test` (272);
-  web `cd web && pnpm test` (361); tipos `pnpm exec tsc --noEmit` en server y web. Fallas conocidas cuando falta la
-  música o la máquina está cargada: `api.test.ts` (catálogo de música) y `uploads.test.ts` (socket real).
+- Pruebas: motor `.venv/Scripts/python -m unittest discover -s tests` (172); servidor `cd server && pnpm test` (277);
+  web `cd web && pnpm test` (368); tipos `pnpm exec tsc --noEmit` en server y web. Fallas conocidas cuando falta la
+  música o la máquina está cargada: `api.test.ts` (catálogo de música) y `uploads.test.ts` (socket real); en Linux
+  también `ids.test.ts` (ids de rutas de Windows).
 - Comprobaciones en Chrome: `pnpm parity:all` (los 102 efectos en vivo vs motor), `pnpm check:cuts`
-  (cortes/recortes), `pnpm check:broll` (clips de apoyo, tiempos a primer cuadro).
+  (cortes/recortes), `pnpm check:broll` (clips de apoyo, tiempos a primer cuadro), `pnpm check:reopen` (primera
+  apertura vs volver a entrar vs recargar: bytes, pedidos y tiempo al cuadro completo por recurso).
 - Correr local sin Docker: `cd server && pnpm build && PORT=5178 REEL_ROOT=<repo> REEL_PYTHON=<venv python>
   REEL_WEB_DIST=<repo>/web/dist node dist/main.js` (en la PC original corre como proceso de Windows propio, no desde
   una terminal, para que no lo cierre la gestión de memoria). Con Docker: `scripts/up.ps1` / `up.sh` (ver DOCKER.md).

@@ -18,7 +18,8 @@
     "parity:stack": "node src/preview/parity/stack.mjs",
     "parity:audio": "node src/preview/parity/audio.mjs",
     "check:cuts": "node scripts/cuts-check.mjs",
-    "check:broll": "node scripts/broll-check.mjs"
+    "check:broll": "node scripts/broll-check.mjs",
+    "check:reopen": "node scripts/reopen-check.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.62.0",

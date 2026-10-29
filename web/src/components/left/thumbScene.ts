@@ -2,6 +2,7 @@
 // frames of the cut (A around 30 %, B around 65 % of the edit) and the tracked face on each, loaded once per cut.
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
+import { frameBlob } from '../../lib/thumbnails';
 import { loadMeta } from '../../preview/media';
 import type { Face, ThumbScene } from '../../preview/thumbs';
 import { thumbs } from '../../preview/thumbs';
@@ -14,28 +15,17 @@ const TA = 0.3;
 const TB = 0.66;
 const DEFAULT_FACE: Face = [0.5, 0.4, 0.2];
 
+/**
+ * the frames, at most 540 px wide: grabbed with the page's shared frame grabber (lib/thumbnails: it waits for the
+ * player's own video to load first and keeps the images in the browser, so a reload does not open the cut again)
+ */
 async function grab(url: string, times: number[]): Promise<ImageBitmap[]> {
-  const v = document.createElement('video');
-  v.muted = true;
-  v.preload = 'auto';
-  v.crossOrigin = 'anonymous';
-  v.playsInline = true;
-  v.src = url;
-  await new Promise<void>((res, rej) => {
-    v.onloadeddata = () => res();
-    v.onerror = () => rej(new Error('cut video'));
-  });
   const out: ImageBitmap[] = [];
   for (const t of times) {
-    await new Promise<void>((res) => {
-      v.onseeked = () => res();
-      v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.05));
-    });
-    const scale = Math.min(1, 540 / Math.max(1, v.videoWidth));
-    out.push(await createImageBitmap(v, { resizeWidth: Math.round(v.videoWidth * scale), resizeHeight: Math.round(v.videoHeight * scale), resizeQuality: 'high' }));
+    const b = await frameBlob(url, t, 540, 'image/webp', 0.92);
+    if (!b) throw new Error('cut video');
+    out.push(await createImageBitmap(b));
   }
-  v.removeAttribute('src');
-  v.load();
   return out;
 }
 

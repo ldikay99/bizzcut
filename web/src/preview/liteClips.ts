@@ -9,7 +9,7 @@
 // Big videos get a light copy on the server (GET /api/projects/:id/preview/clips: 720 px, a keyframe every half
 // second, ~2 Mbps, made once per file in the background). The preview plays the copy as soon as it exists; renders and
 // exports keep the originals. Its URL is immutable; the editor downloads it once into the browser's Cache API and
-// plays it from there (re-opening the project never downloads it again).
+// plays it from there (re-opening the project never downloads it again; in the same tab it is not even read again).
 import type { Plan } from '../api/types';
 
 const TOKEN_KEY = 'reel.token';
@@ -116,6 +116,39 @@ const revoke = (u: string) => {
 };
 
 /**
+ * The copies this page already reads from the browser's Cache API (copy URL -> blob: URL), shared by every player of
+ * the page: re-entering a project plays them at once (same blob: URL, so a parked <video> element is reused as it
+ * is). The blobs are disk-backed (the Cache API's), so keeping their URLs costs next to no memory; beyond the budget
+ * the least recently used one is let go.
+ */
+export class BlobUrls {
+  private map = new Map<string, string>();
+  constructor(private max = 24) {}
+  get(src: string): string | undefined {
+    const u = this.map.get(src);
+    if (u === undefined) return undefined;
+    this.map.delete(src);
+    this.map.set(src, u);
+    return u;
+  }
+  set(src: string, url: string) {
+    const old = this.map.get(src);
+    if (old && old !== url) revoke(old);
+    this.map.delete(src);
+    this.map.set(src, url);
+    while (this.map.size > this.max) {
+      const [k, u] = this.map.entries().next().value as [string, string];
+      this.map.delete(k);
+      revoke(u);
+    }
+  }
+  get size() {
+    return this.map.size;
+  }
+}
+const pageBlobs = new BlobUrls();
+
+/**
  * The light copies of the plan's videos: asked for when the set of videos changes, polled while the server makes
  * them. A ready copy is downloaded once into the browser's Cache API and then played from there (a disk-backed blob:
  * URL): re-opening the project, or another clip of the same file, never goes to the network again. The copies a
@@ -124,15 +157,14 @@ const revoke = (u: string) => {
 export class LiteClips {
   /** path key -> the copy's URL on the server (also the cache key: no token) */
   private urls = new Map<string, string>();
-  /** path key -> blob: URL of the copy kept in the browser */
-  private blobs = new Map<string, { src: string; url: string }>();
   private storing = new Set<string>();
   private asked = '';
   private project: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private seq = 0;
   private disposed = false;
-  /** polls while copies are being made (s): quick at first, then slower */
+  /** polls while copies are being made (s): quick at first (pollFirst), then slower */
+  pollFirst = 1.5;
   private wait = 1.5;
   private store: Promise<LiteStore | null> | null = null;
 
@@ -144,6 +176,8 @@ export class LiteClips {
     private objectUrl: (b: Blob) => string = (b) => URL.createObjectURL(b),
     /** the preview needs the network now (playing, a helper video loading): background downloads wait / stop */
     private busy: () => boolean = () => false,
+    /** the copies already read from the browser's cache (the page's, shared by its players) */
+    private blobs: BlobUrls = pageBlobs,
   ) {}
 
   /** resolves once the preview has been idle for `ms` (checked every 250 ms); false when disposed */
@@ -161,8 +195,7 @@ export class LiteClips {
     const k = pathKey(p);
     const u = this.urls.get(k);
     if (!u) return null;
-    const b = this.blobs.get(k);
-    return b && b.src === u ? b.url : withToken(u);
+    return this.blobs.get(u) ?? withToken(u);
   }
 
   /** the plan (or project) changed: ask for the copies of its videos when that set is new */
@@ -181,10 +214,15 @@ export class LiteClips {
     const sig = paths.join('|');
     if (sig === this.asked) return;
     this.asked = sig;
-    this.wait = 1.5;
+    this.wait = this.pollFirst;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (paths.length) void this.ask(projectId!, paths);
+  }
+
+  /** ask the server again at the next update (a player that comes back: files may have changed meanwhile) */
+  refresh() {
+    this.asked = '';
   }
 
   /** a copy is ready on the server: use it, and keep it in the browser */
@@ -234,7 +272,7 @@ export class LiteClips {
 
   /** the copy in the browser's Cache API (downloaded once, at low priority, when it is not there yet) */
   private async keep(k: string, url: string) {
-    if (this.storing.has(url) || this.blobs.get(k)?.src === url) return;
+    if (this.storing.has(url) || this.blobs.get(url)) return;
     this.storing.add(url);
     try {
       this.store ??= this.storeFn();
@@ -263,9 +301,7 @@ export class LiteClips {
       if (!r) return;
       const blob = await r.blob();
       if (this.disposed || this.urls.get(k) !== url) return;
-      const old = this.blobs.get(k);
-      this.blobs.set(k, { src: url, url: this.objectUrl(blob) });
-      if (old) revoke(old.url);
+      if (!this.blobs.get(url)) this.blobs.set(url, this.objectUrl(blob));
       this.touch(store, url);
       this.onChange();
     } catch {
@@ -290,10 +326,9 @@ export class LiteClips {
       .catch(() => undefined);
   }
 
+  /** the blob: URLs stay (the page's, for the next player: BlobUrls) */
   dispose() {
     this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
-    for (const b of this.blobs.values()) revoke(b.url);
-    this.blobs.clear();
   }
 }
