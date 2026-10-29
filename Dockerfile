@@ -138,7 +138,7 @@ COPY server/src /tmp/server/src
 COPY server/test /tmp/server/test
 COPY tests /app/tests
 RUN cd /app && python -m unittest tests.test_pathmap \
-    && cd /tmp/server && node node_modules/vitest/vitest.mjs run test/pathmap.test.ts
+    && cd /tmp/server && node node_modules/vitest/vitest.mjs run test/pathmap.test.ts test/proxy.test.ts
 
 # ---------- the image: the last stage is what `docker build .` produces ----------
 FROM app AS runtime

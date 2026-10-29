@@ -7,7 +7,7 @@
 //   5. upload a video in 8 MB chunks as a new project (analysis + first cut), 6. transcription on demand
 //
 //   node scripts/docker-e2e.mjs --base http://127.0.0.1:5180 --stem laura_02 [--user team:secret] [--insecure]
-//        [--preset reels-1080] [--skip export,upload,transcribe] [--out <dir for screenshots/report>]
+//        [--preset reels-1080] [--skip export,upload,transcribe] [--upload-from @source|@final/a] [--out <dir>]
 // Chrome only (never Edge); own profile and port; killed at the end.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,6 +18,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const base = (args.base ?? 'http://127.0.0.1:5178').replace(/\/+$/, '');
 const stem = args.stem ?? 'laura_02';
 const preset = args.preset ?? 'reels-1080';
+const uploadFrom = args['upload-from'] ?? '@source';
 const skip = new Set(String(args.skip ?? '').split(',').filter(Boolean));
 const out = args.out ?? mkdtempSync(path.join(os.tmpdir(), 'rs-e2e-'));
 const [user, pass] = args.user ? [args.user.slice(0, args.user.indexOf(':')), args.user.slice(args.user.indexOf(':') + 1)] : [null, null];
@@ -207,7 +208,7 @@ async function main() {
     if (!skip.has('upload')) {
       t = Date.now();
       const up = await evalv(`(async () => {
-        const src = await (await fetch('/media/${proj.id}/@source')).blob();
+        const src = await (await fetch('/media/${proj.id}/${uploadFrom}')).blob();
         const name = 'e2e_upload_' + Date.now().toString(36) + '.mp4';
         let r = await fetch('/api/uploads', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, size: src.size, type: 'video/mp4', purpose: 'project' }) });
         const st = await r.json(); if (r.status >= 300) return { error: st };
