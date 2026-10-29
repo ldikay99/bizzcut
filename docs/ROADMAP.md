@@ -239,6 +239,9 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
     `laura_02` versión B (30 s) = 8 min 21 s en la laptop (con otros procesos); la clase Dia_01 (5:29) = 7 min 13 s.
     Medir cada etapa (corte, voz, matte/tracking, efectos, codificación, mezcla) y quitar o cachear lo que se repite.
   - **Tiempo de aparición de efectos** en el reproductor.
+  - **Los clips de apoyo (B-roll, cutaway, media clips) tardan mucho en verse** en el reproductor, local y en el
+    VPS, como si se re-importaran cada vez: medir qué se descarga o procesa (archivo completo vs rangos, cuadros
+    extraídos en el servidor, proxies), preparar una copia liviana y miniaturas una sola vez y mostrarlos al instante.
   - **TODO se vuelve a cargar cada vez que se entra al proyecto** (en general, no solo un tipo de cosa): video,
     clips de apoyo, audios, textos, labels, subtítulos, transcripción, miniaturas, sonido, matte. Aunque ya estaba
     todo listo, se vuelve a preparar y tarda en aparecer. Guardar y reutilizar todo lo ya cargado para que el
