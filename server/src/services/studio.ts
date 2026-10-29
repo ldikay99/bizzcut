@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.js';
@@ -944,10 +945,27 @@ export class Studio {
 
   /** Write the engine's view of a version's plan (disabled clips dropped, render order) next to the renders. */
   private async writeRenderPlan(ref: ProjectRef, tag: string, version: string): Promise<string> {
-    const plan = await this.projects.readPlan(ref, version);
+    const plan = renderPlan(await this.projects.readPlan(ref, version));
+    // captions without a words file read the project's words, as the live preview does
+    if (plan.effects.some((c) => c.fx === 'captions' && !c.words)) {
+      const words = await this.projectWordsFile(ref);
+      if (words) plan.effects = plan.effects.map((c) => (c.fx === 'captions' && !c.words ? { ...c, words } : c));
+    }
     const file = path.join(ref.dir, 'renders', `.plan.${tag}.json`);
-    await writeJsonAtomic(file, renderPlan(plan));
+    await writeJsonAtomic(file, plan);
     return file;
+  }
+
+  /** words_out.json, or the analysis words in edit time written once per content (renders/.words.<hash>.json) */
+  private async projectWordsFile(ref: ProjectRef): Promise<string | null> {
+    const own = path.join(ref.dir, FILES.words);
+    if (await statOrNull(own)) return slashPath(own);
+    const { words } = await this.projects.readWords(ref);
+    if (!words.length) return null;
+    const text = JSON.stringify(words);
+    const file = path.join(ref.dir, 'renders', `.words.${crypto.createHash('sha1').update(text).digest('hex').slice(0, 12)}.json`);
+    if (!(await statOrNull(file))) await writeJsonAtomic(file, words);
+    return slashPath(file);
   }
 
   private async draftWidth(ref: ProjectRef): Promise<number> {

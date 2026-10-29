@@ -372,8 +372,10 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   ("Media" / "Agregar video") y que la fila V2 se vea sin bajar el scroll.
 - **Corregido (2026-10-29):** el corte reordenaba las piezas por tiempo de origen e ignoraba el orden del editor
   (mover una pieza no llegaba a la exportación). Ahora respeta el orden de `edl.json`.
-- **Subtítulos puestos por plan sin `words`** no dibujan nada en la exportación; solo `edit_clips` los completa.
-  Hacer que el motor use las palabras del proyecto siempre.
+- **Corregido (2026-10-29): subtítulos puestos por plan sin `words`** (`set_plan`, `PUT /plan`, un plan escrito a mano)
+  se veían en vivo pero no salían en la exportación. Ahora el plan que recibe el motor (render, exportación, preview,
+  cuadro fijo) completa cada subtítulo sin `words` con las palabras del proyecto (`words_out.json`, o las del análisis
+  en tiempo de edición), igual que la vista en vivo. Pruebas: servidor +2.
 - **Etiquetas de texto con `pos=custom`**: `x` es el centro y el texto largo se sale del cuadro; el lower third
   recorta títulos largos. Ajustar al ancho real del texto.
 - **Corregido (2026-10-29): versión activa compartida.** Antes abrir el editor con `?version=a` cambiaba la versión
