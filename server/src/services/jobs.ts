@@ -39,6 +39,8 @@ export const LANES: Record<JobKind, { lane: string; concurrency: number }> = {
   export: { lane: 'render', concurrency: 1 },
   still: { lane: 'still', concurrency: 2 },
   catalog: { lane: 'catalog', concurrency: 1 },
+  // reading a reference (studio/reference.py): its own lane, never in front of cuts or exports
+  reference: { lane: 'reference', concurrency: 1 },
 };
 
 /** Jobs that write the cut (cut.mp4 / analysis) and jobs that read it must not overlap on one project. */
@@ -86,7 +88,7 @@ export class JobQueue {
    *  - preview: a new request cancels queued and running previews
    *  - cut: a new request cancels older cuts, and previews/stills of the old cut
    *  - render: joins a render that is still queued (it reads the latest plan when it starts)
-   *  - analyze, scan, transcribe, still (same t): joins the queued/running one
+   *  - analyze, scan, transcribe, still (same t), reference (same file): joins the queued/running one
    */
   submit(spec: JobSpec): JobInfo {
     const same = (k: JobKind, states: JobInfo['state'][]) =>
@@ -110,7 +112,7 @@ export class JobQueue {
         const q = same('render', ['queued'])[0];
         if (q) return publicJob(q.info);
       }
-      if (spec.kind === 'analyze' || spec.kind === 'scan' || spec.kind === 'transcribe' || (spec.kind === 'still' && !spec.supersede)) {
+      if (spec.kind === 'analyze' || spec.kind === 'scan' || spec.kind === 'transcribe' || spec.kind === 'reference' || (spec.kind === 'still' && !spec.supersede)) {
         const q = same(spec.kind, ['queued', 'running'])[0];
         if (q) return publicJob(q.info);
       }

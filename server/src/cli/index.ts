@@ -63,6 +63,8 @@ output
   still <id> <t>                                  one finished frame at edit time t -> PNG path
   frame <id> <t ...>                              frames of the video without effects -> JPEG urls and "@t" refs
   asset <id> <file | url> [--name N]              add an image / clip / LUT to the project's assets -> path for params
+  reference <id> <file | url | asset | r_...>     understand a reference video / image: shots, pacing, palette, audio, structure
+            [--transcribe] [--wait]               (contact sheet and keyframes as urls; frames: reel tool reference_frames)
   upload <id> <file> [--name N]                   any size, resumable chunks (8 MB) into the project's assets
   upload new <file>                               a new project from a video / audio file of any size
   downloads <id>                                  finals and exports with signed download links (1 h)
@@ -589,6 +591,36 @@ ${o.url}/?project=${r.id}`);
       const body = /^https?:\/\//i.test(src!) ? { url: src, name } : { data: (await fs.readFile(src!)).toString('base64'), name: name ?? path.basename(src!) };
       const r = await api<{ path: string; use: string }>(o, 'POST', `/api/projects/${id}/assets`, body);
       return print(o, r, () => `${r.path}${NL}use: ${r.use}`);
+    }
+    case 'reference': {
+      const [idp, src] = need(o, 2, 'reference <id> <file | url | asset | r_...> [--transcribe] [--wait]');
+      const id = await projectIdOf(o, idp!);
+      const name = typeof o.flags.get('name') === 'string' ? (o.flags.get('name') as string) : undefined;
+      // a local file is sent as data (works against a server on another machine); a name of the project's files is an asset
+      const body: Record<string, unknown> = /^r_[0-9a-f]{16}$/.test(src!)
+        ? { ref: src }
+        : /^https?:\/\//i.test(src!)
+          ? { url: src, name }
+          : existsSync(src!)
+            ? { data: (await fs.readFile(src!)).toString('base64'), name: name ?? path.basename(src!) }
+            : { asset: src };
+      if (o.flags.has('transcribe')) body.transcribe = true;
+      let r = await api<Record<string, any>>(o, 'POST', `/api/projects/${id}/references`, body); // eslint-disable-line @typescript-eslint/no-explicit-any
+      if (r.job) {
+        if (!o.wait) return print(o, r, () => `reference ${r.ref}: analysing (job ${r.job.id}); reel reference ${id} ${r.ref} --wait`);
+        const j = await waitJob(o, r.job as Job);
+        if (j.state !== 'done') throw new CliError(`the analysis failed: ${j.error ?? j.state}`);
+        r = await api(o, 'GET', `/api/projects/${id}/references/${r.ref}`);
+      }
+      return print(o, r, () => {
+        const lines = [`reference ${r.ref} (${r.kind})${r.cached ? ', cached' : ''}`];
+        if (r.video) lines.push(`${r.video.duration} s ${r.video.width}x${r.video.height} ${r.video.fps} fps; ${r.shots.length} shots, ${r.pacing.cuts_per_min} cuts / min`);
+        for (const t of r.transitions ?? []) lines.push(`  ${String(t.t).padStart(8)}  ${t.type}${t.dur ? ` ${t.dur}s from ${t.start}` : ''}`);
+        if (r.structure) lines.push(`structure (heuristic): ${r.structure.pattern}`, ...r.structure.parts.map((p: { role: string; start: number; end: number }) => `  ${p.role.padEnd(10)} ${p.start} - ${p.end}`));
+        if (r.contact_sheet) lines.push(`contact sheet: ${o.url}${r.contact_sheet}`);
+        if (r.preview) lines.push(`preview: ${o.url}${r.preview}`);
+        return lines.join(NL);
+      });
     }
     case 'export': {
       const [idp, preset, ...pairs] = need(o, 2, 'export <id> <preset> [k=v ...]');

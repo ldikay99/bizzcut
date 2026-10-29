@@ -199,6 +199,10 @@ reference's footage, music, characters or texts:
   the structure, not the media.
 - Done when: given the clinic insert and the "four bots" reference used on 2026-10-29, the tool returns a structure and a
   frame set from which an AI builds an adapted, brand-specific piece without manual analysis.
+- Status (2026-10-29, branch `reference-analysis`): `analyze_reference`, `reference_frames`, the prompt `adapt_reference` and
+  the recipe `adapt-a-reference` built (docs/AI.md "References"); on the clinic reel all 8 cuts of the owner's list are
+  found within 1.1 frames. Left: OCR of on-screen text, animated motion-graphics changes as scene boundaries, an end-to-end
+  adapted piece built by a client AI from the two references.
 
 ## Next from the research (P1, build next)
 1. Brand kit (`set_brand_kit` / `get_brand_kit`: palette, fonts, logo, banned defaults) read by every scene tool.

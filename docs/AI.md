@@ -153,6 +153,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, a palette from the footage, `@t` refs |
 | **`list_recipes`**, **`get_recipe`**, **`list_ideas`**, **`get_idea`**, `search_ideas` | the platform's catalogue, in English: browse titles and one-line summaries (recipes all at once, ideas by category a page at a time), open the ones that fit what the user asks for (any language: the client AI translates) - up to 3 recipes / 5 ideas at once to combine them - and adapt them to the video; `search_ideas` is an optional English keyword shortcut. Rate limited per token |
 | **`list_scene_templates`**, **`build_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine; the short guide by topic - see "Scenes" |
+| **`analyze_reference`**, **`reference_frames`** | understand a reference video / image the user shows ("this, but for my brand"): shots and transitions, pacing, a contact sheet and keyframes as images, palettes, motion, faces, text areas, audio profile, transcript on demand, a heuristic structure; more exact frames - see "References" |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
 | `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
@@ -172,7 +173,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 
 Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
-Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`, `make_promo {request, id?}`, `class_video {topic, id?}` - short, task-scoped workflows.
+Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`, `make_promo {request, id?}`, `class_video {topic, id?}`, `adapt_reference {id, ref?, brand?}` - short, task-scoped workflows.
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
@@ -374,6 +375,78 @@ node tools/scene-render/render.mjs take.html take.mp4                           
 The clip lands on a video row over exactly 11.2-18.2 s (its length is the brief's frames / fps); the project's
 captions still draw over it, in the band the brief named. To change it, change params and build again (a new
 watermark, a new file), render, `import_asset` the new file and `set_media_range` / `update_clip {params: {src}}`.
+
+## References ("this, but for my brand")
+
+The user shows a reference - a reel, an ad, a motion piece, a screenshot, a photo - and wants the same idea for their
+brand. The platform measures the reference and returns the facts; the client AI looks at the images, writes the beats
+and rebuilds the idea with the client's own material. Nothing of the reference is reused (footage, music, logos,
+characters, copy): the prompt `adapt_reference` and the recipe `adapt-a-reference` carry the checklist.
+
+| tool | params | returns |
+|---|---|---|
+| `analyze_reference` | `id`; exactly one of `asset` (a file of the project), `url` (a public direct link to the file), `data` (base64 + `name`), `ref`; `transcribe?`; `wait?` | `ref` (r_ + 16 hex), kind, the analysis below; images: the contact sheet and up to 12 keyframes (evenly spread when there are more shots). Not cached and no `wait`: `{ref, state, jobId}` |
+| `reference_frames` | `id`, `ref`, `times?` (up to 8, seconds of the reference) or `shot?` (start, middle, end), `width?` (160-1080, default 540) | exact frames as images + their urls |
+
+What the analysis has (docs/CONTRACT.md "References" has every field):
+
+- video: duration, size, fps, aspect, orientation; `shots` [{n, s, e, dur, transition_in, kind (talking head / person /
+  no person, from faces), faces, motion {energy, level, camera}, palette (3 hex), text_boxes, keyframe url}];
+  `transitions` [{t (first frame of the new shot), start, dur, type: cut | flash (a flash or a light leak) | dissolve |
+  zoom | fade (via black / white / flat colour)}]; `pacing` (cuts, cuts per minute, mean / median / min / max shot,
+  regularity, cuts per minute by third, transition types); `text` (frames with text, burned-in captions likely and their
+  band, text changes per minute); contact sheet url and step.
+- audio: integrated loudness and true peak, voice {present, ratio, segments} (VAD), music {present, confidence, score,
+  tonal ratios, bed under the voice}, effects {present, hits outside speech}, beat {periodic, bpm, beats} when periodic,
+  `hits` (strong onsets with strength and whether they fall in speech), `timeline` (silence / speech / tonal / other).
+- `transcript` (with `transcribe: true`): language and words with times. `structure` (heuristic): a one-line
+  `pattern`, `parts` (hook, sections, close: start, end, shots, cuts per minute, speech ratio, shot kinds, motion, text
+  changes, sound hits, words per minute when transcribed) and `beats`.
+- image: size, aspect, `palette` and `look`, `layout` {flat: [{box, share, fill, colour}], busy: [...]}, `text.boxes`,
+  `people` (faces), a preview image.
+
+Rules: the file is copied into the project with the same checks as `import_asset` (public http/https only, 500 MB, a
+media type; base64 up to 40 MB, bigger files with `start_upload` then `asset`). Links to YouTube, Instagram, TikTok,
+Facebook, X, Threads, LinkedIn, Vimeo, Pinterest, Snapchat, Twitch, Dailymotion, Reddit (and their media CDNs) are
+refused with a message that asks for the file: their terms forbid downloading. The analysis is cached per file (sha256)
+in `<project>.studio/references/<16 hex>/`; a second call, or the same bytes under another name, answers at once.
+References of other projects are unknown (404). 30 analyses and 120 frame calls per hour per token. Up to 15 minutes
+of video. The idea vault keeps the reference's structure only (shots, pacing, beats, palette, audio profile), never the
+file, its name, the url, the transcript or on-screen text.
+
+Heuristics and their limits: transitions are found from frame differences (a cut: a one-frame spike; a flash: the
+picture much brighter than both shots around a cut; a dissolve: frames that are a straight blend of the two pictures,
+rejected when an alignment or a coherent motion explains the change; a zoom: a fast scale change at a cut or a
+reframe of the same picture). Animated motion-graphics changes (a morph, a slide-out, typing) are not cuts and are not
+reported as shots: read them on the contact sheet. Text areas come from stroke patterns, no OCR: thin or low-contrast
+type (script captions over a light wall) is missed, so look at the keyframes. Voice is a VAD (singing can count as
+voice); music is sustained tonal energy plus periodic onsets (a held tone counts as music, a quiet bed under a loud
+voice can be missed); hits inside speech may be plosives.
+
+Worked example: the user sends a 98 s clinic reel and asks for the same for their bakery.
+
+```json
+{"tool": "import_asset", "arguments": {"id": "P", "path": "/media/uploads/clinic-reel.mp4"}}
+{"tool": "analyze_reference", "arguments": {"id": "P", "asset": "clinic-reel.mp4", "wait": true}}
+  -> {"ref": "r_4c85146b89931144", "kind": "video",
+      "video": {"duration": 98.131, "width": 1080, "height": 1920, "fps": 29.97, "aspect": "9:16"},
+      "pacing": {"cuts": 18, "cuts_per_min": 11.006, "shot_median": 3.937, "transition_types": {"flash": 10, "cut": 6, "zoom": 2}},
+      "transitions": [{"t": 4.505, "start": 4.338, "dur": 0.2, "type": "flash"}, {"t": 12.379, "start": 12.246, "dur": 0.167, "type": "flash"}, ...],
+      "shots": [{"n": 1, "s": 0, "e": 4.505, "kind": "talking head", "motion": {"level": "high", "camera": "pan / moving"}, ...},
+                {"n": 2, "s": 4.505, "e": 12.379, "kind": "no person", ...}, ...],
+      "audio": {"loudness_lufs": -21.05, "voice": {"present": true, "ratio": 0.99}, "music": {"present": false}, ...},
+      "structure": {"heuristic": true, "pattern": "talking head 57 %, no person 43 %; a cut every 5.165 s on average (11.006 per minute); voice 99 %; no clear music",
+                    "parts": [{"role": "hook", "start": 0, "end": 4.16}, {"role": "section 1", "start": 4.16, "end": 12.379}, ...]},
+      "images": ["contact sheet (a tile every 3 s, a yellow bar where a shot starts)", "shot 1 at 2.29 s", ...]}
+     + the contact sheet and 12 keyframes as images
+{"tool": "reference_frames", "arguments": {"id": "P", "ref": "r_4c85146b89931144", "shot": 2}}
+```
+
+Then (prompt `adapt_reference`): a beat table (talking hook 0-4.5 s, light leak into a phone-chat insert 4.5-12.4 s,
+speaker, insert ...), each beat mapped to a recipe (`kinetic-hook`, `phone-conversation`, `feature-list`,
+`end-card-cta`), the bakery's colours, fonts, offer and market, the checklist, the plan shown to the user, then the
+scenes built and placed. REST: `POST /api/projects/:id/references`, `GET .../references/:ref`,
+`POST .../references/:ref/frames`; CLI: `reel reference <id> <file | url | asset | r_...> [--transcribe] [--wait]`.
 
 ## Sound (scene events, the bank, private packs)
 

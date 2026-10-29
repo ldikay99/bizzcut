@@ -1,5 +1,5 @@
 /** Calls per hour per actor of the scene tools; REEL_SCENE_LIMITS="build_scene=30,scene_brief=60,..." overrides. */
-export const DEFAULT_SCENE_LIMITS: Record<string, number> = { build_scene: 30, scene_brief: 60, get_scene_guide: 120, list_scene_templates: 120, search_ideas: 60, get_recipe: 90, list_recipes: 60, list_ideas: 120, get_idea: 90 };
+export const DEFAULT_SCENE_LIMITS: Record<string, number> = { build_scene: 30, scene_brief: 60, get_scene_guide: 120, list_scene_templates: 120, search_ideas: 60, get_recipe: 90, list_recipes: 60, list_ideas: 120, get_idea: 90, analyze_reference: 30, reference_frames: 120 };
 
 export function parseSceneLimits(value: string | undefined): Record<string, number> {
   const out = { ...DEFAULT_SCENE_LIMITS };

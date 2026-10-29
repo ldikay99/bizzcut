@@ -532,6 +532,56 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   no tiene muestras del banco (mientras llega la pista nueva esos sonidos callan un momento); nombres libres de la
   biblioteca de ideas sin equivalente (`ambient_bed`, `record_scratch`, ...); paquetes por usuario (fase 4).
 
+### Referencias: "esto, pero para mi marca" (fase 13, rama `reference-analysis`, 2026-10-29)
+- **`analyze_reference {id, asset | url | data | ref, transcribe?, wait?}`** (MCP, REST `POST /api/projects/:id/references`,
+  CLI `reel reference`): la referencia entra al proyecto por la misma importación segura que `import_asset` (solo
+  http/https públicos, 500 MB); los enlaces de YouTube, Instagram, TikTok, Facebook, X, Threads, LinkedIn, Vimeo,
+  Pinterest, Snapchat, Twitch, Dailymotion y Reddit (y sus CDN) se rechazan con un mensaje que pide el archivo.
+  Motor `studio/reference.py` (solo numpy, OpenCV, ffmpeg y el VAD que ya estaba; sin dependencias nuevas): una sola
+  decodificación; tomas con corte y tipo de transición (corte, flash / light leak con su inicio, disolvencia, zoom,
+  fundido), ritmo (cortes por minuto, largo de tomas, por tercios), hoja de contacto + un cuadro por toma (se devuelven
+  como imágenes, hasta 12), paleta por toma y total, energía de movimiento y cámara, caras (talking head / persona /
+  sin persona), zonas de texto probables, subtítulos quemados, cambios de texto; audio: voz (VAD), música (energía
+  tonal sostenida + pulsos periódicos), efectos (golpes fuera de la voz), LUFS, grilla de beats si es periódica, línea
+  de tiempo etiquetada; transcripción a pedido; estructura sugerida (gancho, secciones, cierre) marcada como heurística.
+  Imágenes: tamaño, paleta, zonas planas vs cargadas, texto probable, caras, copia reducida.
+- **`reference_frames {id, ref, times | shot}`**: hasta 8 cuadros exactos por llamada (160-1080 px).
+- Caché por archivo (sha256) en `<proyecto>.studio/references/<16 hex>/`; trabajo `reference` con progreso y `wait`;
+  límites 30 análisis / 120 pedidos de cuadros por hora por token; hasta 15 min de video.
+- **Prompt `adapt_reference {id, ref?, brand?}`** y receta `knowledge/recipes/adapt-a-reference.md` (en el índice):
+  analizar -> tabla de beats -> recetas y escenas -> marca, idioma y mercado del cliente -> lista de lo que no puede
+  quedar (nada de footage, música, logos, personajes ni textos de la referencia).
+- **Bóveda de ideas**: solo la estructura (tomas, ritmo, beats, paleta, perfil de audio, layout); nunca el archivo, su
+  nombre, la URL, la transcripción ni textos.
+- **Medido en las dos referencias del dueño** (copias en una carpeta temporal, originales intactos; PC Linux con carga
+  8-28 por otros agentes):
+  - `diana dussan video 1 (1).mp4` (98,1 s, 1080x1920, 29,97 fps): 18,1 s por el servidor (decodificación 12,2 s, audio
+    6,7 s en paralelo; 251 MB de RAM pico); 19 tomas. **Los 8 cortes de la lista del dueño aparecen, todos a 1,1 cuadros
+    o menos**: 4,505 (4,50), 21,288 (21,29), 62,863 (62,86), 68,235 (68,23) como corte; 12,21 / 31,53 / 39,97 / 46,11
+    son light leaks y el inicio que da la herramienta es 12,246 / 31,565 / 39,973 / 46,146 (el corte bajo la luz, 0,13 s
+    después). 10 límites más que la lista: flashes y cortes entre tomas de la misma persona (18,65; 36,87; 49,08; 52,12;
+    55,22; 71,67; 83,15; 86,92) y dos zooms (65,20 al cuadro de llamada; 75,61, un acercamiento de la toma). Perfil: voz
+    99 %, sin música clara, -21,05 LUFS. Transcripción a pedido: 51 s (es, 298 palabras).
+  - Dots, Muse... (63,3 s, 720x1280, 30 fps): 11,2 s por el servidor; 8 tomas: 7,83, 14,5, 23,8 (Grok), 33,13 (MausBot),
+    43,23 ("So basically"), 49,9, 57,23 (cierre); subtítulos quemados detectados (banda y = 0,78), voz 88 %, 2 golpes
+    fuera de la voz, -14,3 LUFS. Primera transcripción en esta PC: 333 s (incluye la medición única del transcriptor y
+    carga 19-28; la siguiente, la de Diana, fue 0,52x tiempo real).
+  - Segunda llamada (caché): 0,29 s. Imagen 1280x720: 0,25 s. Respuesta MCP de Diana: 30 KB de JSON (con transcripción) +
+    hoja de contacto 238 KB + 12 cuadros (~265 KB); 728 KB en disco por referencia.
+- Límites (honestos, también en AI.md): los cambios animados de motion graphics (morph, deslizar, tipeo) no son cortes y
+  no salen como tomas (en Dots no salen Muse ~17 s ni la tabla ~52 s; en Diana una animación de 23,5 s): se ven en la
+  hoja de contacto. El texto se detecta por trazos, sin OCR: letra fina o de poco contraste (los subtítulos script de
+  Diana) no se detecta. La música es una heurística (un tono sostenido cuenta como música; una cama muy baja bajo la voz
+  se puede perder); golpes dentro de la voz pueden ser consonantes.
+- Pruebas: motor 210 (+9: cortes a 1 cuadro, disolvencia, fundido a color, ritmo, paleta, tono vs silencio, estructura,
+  caché y determinismo, cuadros, imagen plana / cargada / texto), servidor 327 + 3 omitidas (+7; falla solo la de
+  entorno de la biblioteca de música): enlaces sociales y privados rechazados, una sola fuente, copia al proyecto,
+  caché, bóveda sin palabras ni nombres, límites de cuadros, aislamiento por proyecto, REST, prompt y receta, y el
+  motor real con un video sintético.
+- Pendiente: OCR del texto en pantalla (leer las palabras y sus tiempos); detectar cambios animados de motion graphics
+  como límites de escena; separar música de voz (hoy una cama bajo la voz se infiere de los silencios); la UI del
+  editor para referencias (hoy solo MCP / REST / CLI).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

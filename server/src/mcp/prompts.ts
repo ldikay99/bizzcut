@@ -50,6 +50,37 @@ export function registerPrompts(server: McpServer) {
   );
 
   server.registerPrompt(
+    'adapt_reference',
+    {
+      title: 'This, but for my brand',
+      description: 'Adapt the idea of a reference video or image (structure, pacing, layout, sound) to the client\'s brand, language and market, without reusing any of its material.',
+      argsSchema: {
+        id: z.string().describe('project id'),
+        ref: z.string().optional().describe('reference id from analyze_reference (or say which file / link the user gave)'),
+        brand: z.string().optional().describe('the client: business, offer, audience, market, language, colours, fonts, logo file'),
+      },
+    },
+    ({ id, ref, brand }) =>
+      text(
+        `Adapt a reference for project ${id}${ref ? ` (reference ${ref})` : ''}${brand ? `. The client: ${brand}` : ''}.\n` +
+          '1. Analyse: analyze_reference {id, ' + (ref ? `ref: "${ref}"` : 'asset | url | data') + ', wait: true} (transcribe: true when the words matter). Social-platform links are refused: ask for the file. ' +
+          'Look at the contact sheet and every keyframe; reference_frames {shot} where text, type or a transition matters.\n' +
+          '2. Describe the reference in beats, as a table in your answer: time range, what the viewer sees (layout, shot kind, motion, text on screen), what is heard ' +
+          '(voice, music, hits), the transition into the next beat, and the job of the beat (hook, problem, proof, how it works, offer, call to action). ' +
+          'Name the pattern in one line (pacing, cuts per minute, shot lengths, sound profile). The structure in the analysis is a heuristic: correct it with what you see.\n' +
+          '3. Map each beat to our catalogue: get_recipe adapt-a-reference, then list_recipes / search_ideas for each beat (get_recipe up to 3), list_scene_templates; ' +
+          'keep the timing shape (scale it to the client\'s length) and the transition types we support (zoom, light leak / flash, blur-dissolve; cut on the beat).\n' +
+          '4. Apply the client: their brand colours (not the reference\'s palette), fonts, logo, offer, real numbers only, their language and market (currency, phone and date formats). ' +
+          'Ask once for what is missing (colours, logo, the offer).\n' +
+          '5. Checklist before building - every line must be true: no frame, clip, still or screenshot of the reference is used anywhere; no music or sound from it; no logo, ' +
+          'mascot, character, person or face from it; no sentence, slogan, caption or on-screen text copied or translated from it; the layout and motion are rebuilt with our scenes, ' +
+          'not traced; the result reads as the client\'s brand.\n' +
+          '6. Show the beat plan to the user, then build (scene_brief, build_scene, review stills, render, import_asset + place_media, scene_sound), check_edit and export. ' +
+          LANGUAGE,
+      ),
+  );
+
+  server.registerPrompt(
     'class_video',
     {
       title: 'A class or tutorial',
