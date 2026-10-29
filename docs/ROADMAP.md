@@ -1,7 +1,8 @@
 - Página de aterrizaje (landing) - más adelante.
 # Reel Studio - Roadmap
 
-Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con cada entrega.
+Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con cada entrega. Hacia dónde va el
+producto (y por qué se prioriza lo que se prioriza): [VISION.md](VISION.md).
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 

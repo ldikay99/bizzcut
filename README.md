@@ -54,4 +54,4 @@ python -m studio music rank library/music/mixkit
 python -m studio catalog                              # every effect, filter and template with its params
 ```
 
-Retomar el proyecto en otra PC: [docs/HANDOFF.md](docs/HANDOFF.md). Estado y pendientes: [docs/ROADMAP.md](docs/ROADMAP.md).
+Visión del producto (manda sobre el diseño): [docs/VISION.md](docs/VISION.md). Retomar el proyecto en otra PC: [docs/HANDOFF.md](docs/HANDOFF.md). Estado y pendientes: [docs/ROADMAP.md](docs/ROADMAP.md).

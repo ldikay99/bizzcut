@@ -1,7 +1,8 @@
 # Reel Studio - Traspaso (para retomar en otra PC / otra sesión)
 
 Fecha: 2026-10-29. Este archivo resume el contexto que no está en el código: cómo trabaja el usuario, dónde está todo
-y qué sigue. El detalle de lo hecho y lo pendiente, con números, está en [ROADMAP.md](ROADMAP.md).
+y qué sigue. El detalle de lo hecho y lo pendiente, con números, está en [ROADMAP.md](ROADMAP.md). **La visión del producto,
+que manda sobre todo diseño, está en [VISION.md](VISION.md): leerla antes de construir.**
 Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control por MCP), [DOCKER.md](DOCKER.md)
 (contenedor y VPS), [MULTITENANT.md](MULTITENANT.md) (seguridad y escala).
 
