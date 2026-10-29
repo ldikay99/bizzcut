@@ -145,6 +145,15 @@ The user's video comes out in the language they ask for (docs/VISION.md). Measur
 - no bundled font covers Arabic, Hebrew, Devanagari, Chinese / Japanese / Korean or Thai.
 
 Deliver:
+- **Every available font (owner decision, 2026-10-29):** the whole free font catalogue (Google Fonts, about 1,700
+  families under OFL / Apache) selectable in the editor and by any AI through MCP (search by name, category, script,
+  weight), downloaded on first use and cached on the server (and in the browser), the same file used by the engine,
+  the live preview and scenes so live = export. Plus private user fonts: a user uploads their own font files, only
+  their projects list and use them (their licence is their responsibility; never shared, never in the idea vault).
+- **UTF-8 end to end:** file and project names in any script, JSON, transcripts, words, captions, SRT / VTT exports,
+  MCP and REST answers, CLI output (also on Windows consoles), engine logs; any user text, in any language and with any
+  Unicode character (emoji included in user content), is stored, searched and rendered correctly. Tests with
+  non-Latin names and texts through upload, edit, captions, export and MCP.
 - **Fallback fonts per script** (OFL, e.g. the Noto families), bundled or fetched at setup. Every effect, caption style
   and scene falls back glyph by glyph to a font that has the character, in the engine (PIL), the live preview (canvas)
   and scenes (CSS font stacks), with the same metrics on all three so live = export.

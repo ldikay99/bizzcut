@@ -26,6 +26,9 @@ plataforma no traduce ni adivina, presenta su catálogo y la IA elige.
   sirven para lo que pide el usuario y puede combinar varias.
 - El resultado sale en el idioma que pida el usuario (subtítulos, textos de escenas, transcripción): si quiere su
   video en ruso, lo tiene en ruso. Las fuentes y la transcripción deben cubrir cualquier alfabeto.
+- Todas las fuentes libres disponibles (el catálogo completo de Google Fonts) se pueden elegir en el editor y por la
+  IA, más las fuentes privadas que suba cada usuario. Todo el texto es UTF-8 de punta a punta: nombres, palabras,
+  subtítulos, exportaciones, MCP, CLI.
 
 ## 2. Cualquier IA controla toda la plataforma
 
