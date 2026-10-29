@@ -106,7 +106,7 @@ script (Noto, OFL, licences next to each family), fetched at build time by `pyth
 `/app/vendor/fonts/cache`: 35 files, 34.6 MB (Chinese / Japanese / Korean at weight 900 only; the other weights and
 any catalogue family download on first use into the state volume, `REEL_STATE_DIR/fonts`). `libfribidi0` (~0.2 MB) is
 installed so Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text; the build fails if Pillow cannot
-shape. `brotli` (~1 MB) reads WOFF2 user fonts. Image size change: about +36 MB (not measured on this machine:
+shape. `brotli` (~5 MB) reads WOFF2 user fonts. Image size change: about +40 MB (not measured on this machine:
 no Docker build was run here). A local `vendor/fonts/cache` is excluded from the build context (.dockerignore).
 
 Scenes (docs/SCENES.md): the image carries the scene kit and templates (`/app/scenes`, ~190 KB, read by the server

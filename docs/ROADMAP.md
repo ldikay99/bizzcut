@@ -559,7 +559,7 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
 - Queda: emoji a color (hoy Noto Emoji monocromo, del color del texto, igual en motor y vista); Windows sin FriBiDi no
   da forma al árabe / índicos (se avisa); el corte de líneas en tailandés es entre racimos, sin diccionario; las
   fuentes de usuario son por proyecto hasta la fase 4; la imagen Docker no se construyó en esta máquina (estimado
-  +35 MB por las fuentes, +0,2 MB `libfribidi0`, +1 MB `brotli`).
+  +35 MB por las fuentes, +0,2 MB `libfribidi0`, +5 MB `brotli`).
 
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
