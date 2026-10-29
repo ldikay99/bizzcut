@@ -9,7 +9,7 @@ export const INSTRUCTIONS =
   '5) verify: check_edit (rules, overlaps, cuts without transition) and still at the middle of each new clip to SEE the result (faces not covered, text readable, labels not behind the person). ' +
   'Editorial rules: strong hook with examples in the first 6 s; one graphic at a time; captions only where nothing else is on screen; a transition on every cut chosen by context (zoom-in, zoom-through, zoom-out, crash-zoom...); ' +
   'never use whip, push-transition, slide or the-bill unless asked by name; never cover the face. ' +
-  'To cut the video itself (pauses, filler words, retakes, ranges, pieces): list_pieces, then split_at / delete_range / ripple_delete_pieces / trim_piece / move_piece / keep_only / cut_silences / cut_phrase (suggest first, then apply) - one undo step each, the source is never modified. get_guide has the full guide with examples.';
+  'To cut the video itself (pauses, filler words, retakes, ranges, pieces): list_pieces, then split_at / delete_range / ripple_delete_pieces / trim_piece / move_piece / keep_only / cut_silences / cut_phrase (suggest first, then apply) - one undo step each, the source is never modified. Animated support takes (motion graphics made in HTML + GSAP, rendered on your machine): scene_brief -> list_scene_templates -> build_scene -> render locally -> import_asset + place_media (get_scene_guide). get_guide has the full guide with examples.';
 
 export const GUIDE = `# Editing with Reel Studio (connected models, scripts, the reel CLI)
 

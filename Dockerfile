@@ -94,6 +94,8 @@ COPY --chown=reel:reel studio ./studio
 COPY --chown=reel:reel vendor ./vendor
 COPY --chown=reel:reel tools ./tools
 COPY --chown=reel:reel library ./library
+# scene kit and templates: read by the server to assemble build_scene output (never served as files); ~190 KB
+COPY --chown=reel:reel scenes ./scenes
 # server and editor
 COPY --chown=reel:reel server/package.json ./server/package.json
 COPY --chown=reel:reel server/bin ./server/bin

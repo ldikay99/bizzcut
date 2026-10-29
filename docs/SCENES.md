@@ -1,0 +1,214 @@
+# Scenes - code-animated clips (internal guide and plans)
+
+Scenes are support takes, motion graphics and class screens made from HTML + GSAP, rendered frame by frame to a
+video clip that is placed over a stretch of a project. This file is the **internal** guide: it is never served by the
+server (the image is built without `docs/`), and its content is not sent over MCP or REST. Clients get only the short
+public guide (`get_scene_guide`, `server/src/services/sceneGuide.ts`) and the results of the scene tools.
+
+Contents: 1 how it works today, 2 the contract, 3 the kit and templates (authoring), 4 IP protection, 5 the idea
+vault, 6 the server-side renderer (planned: the main path), 7 measured numbers.
+
+## 1. How it works today
+
+The server never runs a browser. A connected AI (or a person) does:
+
+1. `scene_brief {id, start, end}` - the facts of the stretch (server-side logic, results only): exact duration at the
+   project's fps, the frame size, the words with **local** times, the project's caption chunks / style / band, a
+   palette from the footage, `@t` frame refs.
+2. `list_scene_templates` - names, purpose, when to use, duration range, beats, parameter schema. No source.
+3. `build_scene {id, template, start, end, params, request?}` - the server assembles **one** self-contained HTML for
+   that request and stores it in `<project>.studio/scenes/<name>.html`; the client gets a 15-minute download url
+   (or the html inline).
+4. The client renders it on its machine with `tools/scene-render/render.mjs` (its own Chrome), reviews stills, then
+   `import_asset` + `place_media` (docs/AI.md "Scenes" has the worked example).
+
+Product direction: end users never see scene HTML. Today's client-side render is the bridge for connected AIs; the
+platform's own path is the server-side renderer of section 6.
+
+## 2. Contract (what every scene satisfies)
+
+- Root `[data-composition-id]` with `data-width`, `data-height` (px, even, at most 4K), `data-duration` (s),
+  `data-fps`; a **paused** GSAP timeline in `window.__timelines[<id>]`, time 0 = first frame.
+- Children with `data-start` / `data-duration` are visible only inside their window.
+- The renderer seeks `t = frame / fps + 0.1 ms` (GSAP does not apply the `set()` of the exact instant it is parked
+  on), pauses CSS / Web Animations at `t` too, screenshots at exactly width x height, encodes.
+- The page loads nothing outside its own folder (the CLI refuses and fails the render: exit code 4).
+- Built scenes carry `data-reel-watermark`, `data-reel-project`, a `<meta name="reel-scene">`, a licence comment and
+  `<meta name="reel-licence">` ("licensed for use in project <id> only").
+- A second, lower-priority page contract exists for the CLI: `canvas#out`, global `DUR`, `window.renderAt(t)`,
+  optional `window.ready` promise.
+
+Encoding (CLI): H.264 High, level 4.0 up to 8192 macroblocks (1080x1920, 1920x1080), 5.1 above (4K), yuv420p,
+BT.709 primaries / transfer / matrix tagged with `setparams` (Chrome's JPEG / PNG carry none and some players hang
+on "unknown"), limited range, GOP 60, CRF 16, `+faststart`; checked with ffprobe after the join (codec, profile,
+level, pixel format, colour tags, exact frame count: exit code 3 when it fails). `--alfa` adds a PNG-in-MOV RGBA
+layer (MLT reads its alpha; ProRes 4444 alpha is read as black there). The engine cannot layer alpha video yet
+(`studio/media_clip.py` decodes rgb24): follow-up.
+
+## 3. Kit and templates (authoring guide)
+
+Layout (server-side sources, read by `services/scenes.ts`, never served):
+
+```
+scenes/kit/runtime.js     SceneKit: template(spec, build), boot(cfg), background, drawn icons, captions, drawLine
+scenes/kit/base.css       glass cards, chips, chat bubbles, phone, caption line; palette and fonts as CSS variables
+scenes/kit/gsap.min.js    GSAP 3.14 (its licence header kept in every built scene)
+scenes/templates/<name>/template.json   metadata + param schema (+ beats)
+scenes/templates/<name>/scene.js        ONE arrow function: ({root, tl, el, icon, drawLine, rgba, esc, P, C, A, T, dur, W, H, gsap, $}) => {...}
+scenes/templates/<name>/style.css       its own styles (palette variables only, no fixed brand colours)
+```
+
+`build_scene` wraps runtime + `SceneKit.template(spec, <scene.js>)` + `SceneKit.boot(cfg)` in one closure and runs
+terser over it (compress, top-level mangle, no comments): no template or kit names survive. `cfg` holds the params,
+the palette (`C`), the size, the duration and the baked captions. CSS is the palette variables + base + template,
+comments and whitespace removed. Fonts: Inter (`KitSans`, the engine's caption font) and Playfair Display
+(`KitDisplay`) from `vendor/fonts`, inlined as data urls in the stored / downloaded file, referenced as
+`fonts/<file>` in the inline (MCP) variant.
+
+Runtime API inside a template:
+
+| name | what |
+|---|---|
+| `root` | the stage: a design-size box (e.g. 1080x1920) scaled to fit the output, centred; background and captions use the whole frame |
+| `tl` | the paused timeline; add tweens at absolute times |
+| `A(i, s)` | a moment written in the template's own seconds `s`, moved with beat `i` (`params.beats`); use for every tween time |
+| `T(s)` | `s` scaled from the template's base duration to this scene's |
+| `P` / `C` | params (defaults filled) / colours: `bg0..bg3, bubbleIn, accent, accentSoft, accentDeep, accent2, accent2Soft, ink, ok` |
+| `el(tag, cls, html, parent)`, `esc(s)`, `icon(name, colour, stroke)`, `rgba(hex, a)`, `drawLine(tl, path, t, d)` | helpers; every client text goes through `esc` or `textContent` |
+
+Rules that keep a render frame-exact (the gotchas):
+
+- **Deterministic only.** Everything is a function of the timeline time: no `onUpdate` / `onComplete` side effects
+  (they do not fire, or fire out of order, under `seek`), no `setTimeout`, no `Date`, no `Math.random` (use a
+  formula of the index, like the voice wave `sin(i*1.7 + j*2.3)`), no `requestAnimationFrame` loops.
+- **`immediateRender: false`** on every `fromTo` that starts later than another tween of the same property, and a
+  `tl.set(x, {autoAlpha: 0}, 0)` for elements that must be hidden before their entrance; otherwise a later `fromTo`
+  paints its start state at time 0 or overrides an earlier tween when seeking backwards.
+- **Rotate around the right origin.** To spin bars around a disc, rotate an arm whose origin is the disc centre and
+  put the bar on the arm (`voice-agent`); rotating the bar itself turns it in place. Set `transformOrigin` explicitly
+  for scales from an edge (the strike line).
+- **No `className` tweens** (GSAP 3 has none): set the colours.
+- **Measure after fonts load.** `boot` builds only once the kit fonts are loaded; measure (`offsetWidth`, path
+  lengths, the chat scroll) at build time, never during playback.
+- **Counters and text changes** are `tl.set(el, {innerHTML})` per step, not tweens with callbacks.
+- **Motion along a path**: keyframes sampled from `getPointAtLength` (omnichannel messages), not a callback.
+- First 0.2 s and last 0.3 s calm (the cut into / out of the scene); every text must fit its box at the schema's
+  `max` length (the schema limits are layout limits).
+
+Captions (match the project): the engine's `captions` effect draws one chunk at a time, chunks of `max` words broken
+on punctuation or a pause > 0.35 s, each shown from its first word - 0.06 s until the next chunk - 0.06 s (or its
+last word + 0.45 s); Inter at weight 860, `size x width` px, centred at `y x height`, white with a dark outline
+(`max(2, 0.045 S)`), soft shadow, the word being said in `accent`, a 0.14 s back-ease pop. `captionChunks()` in
+`services/scenes.ts` is the same algorithm; the kit's `captions()` draws them. Project caption clips draw over
+video rows (studio/render.py `LANE_ORDER`), so a scene over a captioned stretch leaves the band clear
+(`captions: "auto"`) and never bakes them as well.
+
+Palette from footage: 5 frames of the stretch at 64 px wide, k-means (k = 6, fixed start), the most vivid cluster
+(saturation x closeness to mid lightness x share^0.25) becomes the accent (clamped to read on dark: S 0.55-0.85,
+L 0.50-0.66), the next one at least 30 degrees of hue away the second accent, the darkest cluster's hue (if it has
+any colour) the background at 5 % lightness. Fallback accent: the project's caption accent.
+
+Timing: every param time is local; put a beat 0.1-0.2 s before the word it illustrates (scene_brief words). The scene
+length is fixed by the brief (`frames = round((end - start) * fps)`) so the clip replaces exactly that stretch.
+
+Review loop: stills at the beats and both ends (`--fotos ... --carpeta`), read `hoja.jpg`, fix params, build again.
+
+Templates (generalised from four approved takes; all content-neutral, 1080x1920 design):
+
+| template | what it shows | duration | beats |
+|---|---|---|---|
+| `node-graph` | a lonely chat crossed out, folds into a node graph: core + up to 8 modules in two groups, groups light up, everything flows to the core | 5-12 s | 5 |
+| `omnichannel-booking` | channels feed one AI inbox that answers (24/7 ring), then a late-night phone chat ends in a booking | 8-14 s | 5 |
+| `lead-priority` | a chat scanned, phrases highlighted, they become profile tags, priority fills, the lead lands in the hot column | 5-9 s | 4 |
+| `voice-agent` | calls stack up ringing, fold away, a mic disc with a radial voice wave speaks, calls come back answered | 4.5-8 s | 3 |
+
+Adding a template: a folder with the three files; param names must not shadow the common ones (`palette`, `beats`,
+`captions`, `display_font`, `name`: the server refuses to load it). Check it with stills at its min, typical and max
+duration and with the longest texts its schema allows.
+
+## 4. IP protection (what is disclosed, and why)
+
+The goal: any AI connected over MCP can **use** scenes, nobody can copy the templates, the runtime or the guides
+wholesale.
+
+| disclosed | not disclosed |
+|---|---|
+| the public contract and per-step rules (`get_scene_guide`: 4.4 KB over 7 topics, 1.4 KB by default) | `scenes/kit/*` sources, `scenes/templates/*` sources, this file |
+| template names, purpose, when to use, duration range, beat names, parameter schema | how a template animates (code, timings, layout) |
+| results of server logic: brief (timing, words of that project, caption chunks / style / band, palette) | the chunking / palette / layout code |
+| one built HTML per request, minified and mangled into one closure, with that request's params baked in | a reusable runtime: the bundle is bound to one size, duration, palette and text set |
+
+- **Watermark tracing.** Every build gets a random id `rs-<12 hex>` in the leading comment, `<meta name="reel-scene">`,
+  `data-composition-id`, `data-reel-watermark`, the timeline key and the title; the project id in
+  `data-reel-project` and the licence notice. The idea vault maps the id to the token, tenant, project, template,
+  params and time, so a file found elsewhere is traced to the request that produced it.
+- **Rate limits** per token and tool, sliding hour: `build_scene` 30, `scene_brief` 60, `get_scene_guide` 120,
+  `list_scene_templates` 120 (`REEL_SCENE_LIMITS`). Past it: 429 with the seconds to wait; refusals are recorded.
+  Params are capped at 16 KB, strings and lists by the schema, durations 0.5-120 s.
+- **No source route.** No REST route or MCP tool reads `scenes/` or the vault as files; `/media` only serves inside a
+  project; the web server only `web/dist`. Tests try the obvious urls and traversals (`scenes.test.ts`).
+- **Download links** are 128-bit random, one build, 15 minutes, served as an attachment with `CSP: sandbox` (a
+  browser never runs it as a page of the editor's origin).
+- **Limits of this protection.** A determined client can still read the minified bundle of the scenes it built and
+  imitate them. Minification, per-request baking and watermarks raise the cost and make copies traceable; they do
+  not make copying impossible. The **strong protection is the server-side renderer**: the client gets only the
+  finished video, never HTML. That is the main reason to build section 6.
+
+## 5. The idea vault
+
+The seed of a store of what clients ask for and what gets built, for the platform owner only:
+
+- Where: `<state dir>/vault/` (`~/.reel-studio/vault`, in Docker the `state` volume): never inside a project folder,
+  so deleting or trashing a project does not touch it; no route, tool or UI reads it.
+- What: `events-<YYYY-MM>.jsonl`, append-only, one line per `build_scene` / `scene_brief` call and per rate-limit
+  refusal: time, tenant (`actor.owner`), actor key (`mcp:<sha256 of the token, 16 hex>`, `mcp:local`, `owner`; never
+  the token), tool, project id, template, params (personal data stripped), params size, the client's `request` text
+  (optional field of `build_scene`, stripped), the brief inputs (start, end, duration, fps, frames, size, word count,
+  caption mode / coverage / style, suggested palette), the watermark id, the sha256 of the delivered file, ok / error.
+  `sources/<watermark>.html.gz`: the built scene with fonts referenced (not inlined) and its params stripped.
+- What not: no media, no transcripts (no words; baked caption chunks are removed from the vault copy), no tokens.
+  Stripping covers e-mail addresses and phone numbers (8-15 digits) in free text and params; names typed into
+  params are kept (they are the creative content).
+- Kept without time limit. Monthly files keep each one small (a build line is ~0.7 KB, a source 35-37 KB gzipped).
+- Later (multi-tenant): a separate store (object storage + an index), written by the API tier, readable by an owner
+  role only, exported for analysis (which templates, which requests, which params work).
+
+## 6. Server-side renderer (planned, design only; the main future path)
+
+Goal: `render_scene {id, template, start, end, params}` returns a placed-ready video asset; no HTML leaves the server.
+
+- **Workers, not the API process.** A scene job goes to a render worker (a separate container / process pool) over
+  the job system of MULTITENANT.md 3.5. The API keeps the brief and the build; the worker gets the built HTML and
+  returns the MP4 into the project's assets, then `place_media` as today.
+- **Sandbox per job.** Chrome headless over a pipe (no debugging port), one throw-away profile per process, the page
+  served from a fake origin (`https://scene.invalid`) by request interception with only that build's files; every
+  other request aborted; a dead proxy (`--proxy-server=127.0.0.1:9 --proxy-bypass-list=<-loopback>`) and
+  `--host-resolver-rules=MAP * ~NOTFOUND` behind it; a CSP on the page; downloads denied; popups closed. The worker
+  container itself: no network, read-only root, only the job's scratch dir writable, cgroup CPU / memory / pids
+  limits, a wall-time limit and a no-progress watchdog (90 s), SIGKILL of the process group on cancel.
+- **Job lane.** Kind `scene`, its own lane (never in front of exports or cuts), concurrency per worker = GPU or CPU
+  slots; a manifest `(build sha256 -> asset)` so an unchanged build is not rendered twice; progress per frame.
+- **GPU / CPU.** Modes `vulkan` (ANGLE on Vulkan; the only stable GPU path on AMD cards where GL-EGL hangs),
+  `swiftshader` (`--disable-gpu --enable-unsafe-swiftshader`: CPU raster with software WebGL, 2x faster than
+  ANGLE-on-SwiftShader on blurred 2D scenes), `default`. The VPS has no GPU: CPU workers there, a GPU worker on
+  demand (DOCKER.md "Multi-tenant readiness").
+- **Image cost.** Chromium + fonts in a separate worker image, not the API image: +193 MB measured on Debian trixie
+  (section 7); the API image stays as it is (+4.4 MB for scenes today).
+- **Multi-tenant limits.** Per tenant: concurrent scene renders (1-2), render minutes per month, max 120 s and 4K per
+  scene, max N builds per hour (the same limiter keyed by tenant), outputs counted against the storage quota.
+
+## 7. Measured (2026-10-29, Linux PC: Ryzen 5 1500X 4 cores / 8 threads, RX 560, load ~4)
+
+| what | number |
+|---|---|
+| `build_scene` (brief + assemble + minify + store + vault) | 0.65-1.0 s per scene |
+| built file (fonts inline) / inline MCP variant (fonts referenced) | 1.66 MB / 92-94 KB (GSAP 73 KB of it) |
+| render `node-graph`, 8 s 1080x1920 (240 frames), Vulkan GPU, 2 Chrome | 12.9 s = 18.6 fps |
+| same, 4 Chrome | 12.7 s = 19.0 fps (GPU bound: 2 is enough) |
+| same, `swiftshader` (CPU raster), 2 Chrome | 36.6 s = 6.6 fps |
+| ANGLE-on-SwiftShader (the older CPU flags), 2 Chrome, earlier run (load 9-15) | 2.6 fps (the CPU raster path: 4.9 fps in the same conditions) |
+| GPU vs CPU output | PSNR 48.4 dB (visually identical) |
+| `--alfa` (PNG capture + MOV), `voice-agent` 5.4 s | 4.3 fps, 237 MB MOV (lossless) |
+| stills, 6 frames + contact sheet | 2.6 s |
+| server image change today | + ~4.4 MB (scenes/ 190 KB, terser and its dependencies ~4.2 MB); no Chromium |
+| a worker image with Chromium (planned) | +193 MB: Chromium 156 + fonts-liberation2 on python:3.13-slim-trixie + ffmpeg, 213 -> 406 MB; it needs the Mesa GL libraries the current image removes |

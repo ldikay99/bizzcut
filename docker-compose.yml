@@ -27,6 +27,8 @@ services:
       REEL_TOKEN: ${REEL_TOKEN:-}
       REEL_MCP_TOKENS: ${REEL_MCP_TOKENS:-}
       REEL_MCP_PROJECTS: ${REEL_MCP_PROJECTS:-}
+      # calls per hour per token of the scene tools (empty = build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120)
+      REEL_SCENE_LIMITS: ${REEL_SCENE_LIMITS:-}
       REEL_FX_THUMBS: ${REEL_FX_THUMBS:-1}
       # bind mounts from Windows / macOS raise no inotify events for edits made on the host: poll (ms)
       REEL_WATCH_POLL: ${REEL_WATCH_POLL:-1000}

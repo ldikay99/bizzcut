@@ -89,6 +89,9 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
     const url = req.url.split('?')[0]!;
     const guarded = url.startsWith('/api') || url.startsWith('/mcp') || url.startsWith('/media');
     if (!guarded) return;
+    // a built scene's download link carries its own credential (32 random hex, one build, 15 minutes): MCP clients
+    // with a project-bound token, or none, can fetch what build_scene gave them and nothing else
+    if (/^\/api\/scene-builds\/[0-9a-f]{32}$/.test(url) && req.method === 'GET') return;
     // a project-bound MCP token (REEL_MCP_TOKENS) opens /mcp and nothing else: no REST, no media, no events
     if (mcpTokens.size && matchToken(bearerOf(req), mcpTokens.keys())) {
       if (url === '/mcp') return;

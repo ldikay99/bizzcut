@@ -150,6 +150,8 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`set_media_range`** | a media clip by its two ranges: `start` / `end` on the timeline, `in` / `out` of its file (speed kept: a new out changes the end) |
 | **`sync_media`** | offset of a recording against the main video by sound (file time = source time + offset); applies it to a media clip |
 | **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
+| **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, a palette from the footage, `@t` refs |
+| **`list_scene_templates`**, **`build_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine; the short guide by topic - see "Scenes" |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
 | `list_versions`, `create_version`, `activate_version`, `rename_version`, `delete_version` | versions |
@@ -245,6 +247,63 @@ a higher row draws on top; docs/CONTRACT.md "Media clips" has every param).
 {"tool": "switch_source", "arguments": {"id": "P", "start": 12.4, "end": 18, "to": "main"}}
 ```
 
+## Scenes (support takes / motion clips rendered on your machine)
+
+A scene is an animated clip made from HTML + GSAP (a node graph, an inbox answering every channel, a lead being
+prioritised, calls answered by a voice agent ...) that replaces a stretch of the video. The server prepares it, you
+render it with your own Chrome, the finished MP4 comes back as a media clip. The server never runs a browser and never
+hands out the template library or the runtime: you get the brief, the template descriptions and one built file per
+request (docs/SCENES.md is the internal side).
+
+| tool | params | returns |
+|---|---|---|
+| `get_scene_guide` | `topics?`: `contract`, `workflow`, `render`, `review`, `captions`, `timing`, `place` | the short guide of those topics (default contract + workflow) |
+| `list_scene_templates` | - | name, title, purpose, use_when / avoid_when, duration {min, typical, max}, beats [{what, at_typical}], params {type, default, min, max, item_max, help} |
+| `scene_brief` | `id`, `start`, `end` (edit s) | fps, frames, duration, size, words [{w, s, e}] in LOCAL s, text, captions {mode_suggested, coverage, style, chunks, band}, palette {colours, suggested {bg, accent, accent2}}, frames_refs |
+| `build_scene` | `id`, `template`, `start`, `end`, `params?`, `inline?`, `request?` | watermark, file (`scenes/<name>.html` in the project), bytes, download (15 min), width, height, fps, frames, duration, palette, beats, warnings (+ html with inline) |
+
+Common params of every template: `palette` {bg, accent, accent2} (default: the brief's suggestion), `beats` (local
+seconds, one per beat), `captions` (`auto` = none, the project's captions draw over the clip; `baked` = the brief's
+chunks in the project's caption style; `none`), `display_font` (`serif` / `sans`), `name` (file name). Limits: 30
+builds, 60 briefs, 120 guide / template calls per hour per token (429 says how long to wait), params up to 16 KB,
+texts up to each schema's `max`, scenes 0.5-120 s. Every build is watermarked and licensed for its project only.
+
+Worked example: a 7 s take over "we connect the whole operation, sales and operations" (11.2-18.2 s).
+
+```json
+{"tool": "scene_brief", "arguments": {"id": "P", "start": 11.2, "end": 18.2}}
+  -> {"fps": 30, "frames": 210, "duration": 7, "size": {"width": 1080, "height": 1920},
+      "words": [{"w": "we", "s": 0.12, "e": 0.3}, {"w": "connect", "s": 0.34, "e": 0.8}, ... {"w": "sales", "s": 3.9, ...}, {"w": "operations", "s": 4.9, ...}],
+      "captions": {"mode_suggested": "project", "band": {"top": 1375, "bottom": 1543, "center": 1459}, ...},
+      "palette": {"suggested": {"bg": "#0b1416", "accent": "#e8743b", "accent2": "#3bb7e8"}}, ...}
+{"tool": "grab_frame", "arguments": {"id": "P", "times": [11.3, 14.7, 18.1]}}
+{"tool": "list_scene_templates", "arguments": {}}
+{"tool": "build_scene", "arguments": {"id": "P", "template": "node-graph", "start": 11.2, "end": 18.2,
+  "request": "a take that shows everything connected, sales on one side, operations on the other",
+  "params": {"core": "AI", "core_sub": "ACME", "left_label": "SALES", "right_label": "OPERATIONS",
+             "nodes": ["wa:WhatsApp", "ig:Instagram", "cal:Calendar", "crm:CRM", "phone:Calls", "team:Team", "clock:Shifts", "chart:Dashboard"],
+             "beats": [0.05, 0.3, 3.75, 4.75, 5.6]}}}
+  -> {"watermark": "rs-3f9c0a1b2c4d", "file": "scenes/node-graph_11.20-18.20.html", "download": "http://host/api/scene-builds/<token>", "frames": 210, ...}
+```
+
+Then, on your machine (one-time `cd tools/scene-render && npm install`):
+
+```
+curl -o take.html "http://host/api/scene-builds/<token>"
+node tools/scene-render/render.mjs take.html --fotos 0.2,0.4,3.8,4.8,5.7,6.9 --carpeta take-stills   # look at take-stills/hoja.jpg
+node tools/scene-render/render.mjs take.html take.mp4                                                # H.264, checked with ffprobe
+```
+
+```json
+{"tool": "import_asset", "arguments": {"id": "P", "data": "<base64 of take.mp4>", "name": "scene-connected.mp4"}}
+{"tool": "place_media", "arguments": {"id": "P", "asset": "scene-connected.mp4", "start": 11.2, "layout": "full"}}
+{"tool": "still", "arguments": {"id": "P", "t": 14.7}}
+```
+
+The clip lands on a video row over exactly 11.2-18.2 s (its length is the brief's frames / fps); the project's
+captions still draw over it, in the band the brief named. To change it, change params and build again (a new
+watermark, a new file), render, `import_asset` the new file and `set_media_range` / `update_clip {params: {src}}`.
+
 ## What the AI can and cannot do with media (boundary; the full model: "MCP security model" below)
 
 Every tool edits **one project's edit** - nothing else. The MCP server and the REST API have no tool or route that
@@ -315,6 +374,11 @@ POST /api/projects/:id/media {asset, start?, end?, in?, out?, layout?, row?, syn
 POST /api/projects/:id/media/range {clipId, start?, end?, in?, out?}   set_media_range
 POST /api/projects/:id/media/sync {clipId | asset, apply?}        sync_media
 POST /api/projects/:id/media/switch {start, end, to}               switch_source
+GET  /api/scenes/guide?topics=render,place                          get_scene_guide
+GET  /api/scenes/templates                                          list_scene_templates
+POST /api/projects/:id/scenes/brief {start, end}                    scene_brief
+POST /api/projects/:id/scenes/build {template, start, end, params?, inline?, request?}   build_scene
+GET  /api/scene-builds/:token                                       the built file (the token is the credential; 15 min)
 ```
 
 ## reel CLI

@@ -194,7 +194,9 @@ export async function sendFile(
   reply.header('Cache-Control', typeof cacheControl === 'function' ? cacheControl(st) : cacheControl);
   reply.header('Content-Type', opts.type ?? mimeFor(file));
   reply.header('X-Content-Type-Options', 'nosniff');
-  const dl = (req.query as Record<string, unknown> | undefined)?.download;
+  // a document of a project (a built scene, an svg) never runs as a page of the editor's origin
+  if (/\.(html?|xhtml|svg|xml)$/i.test(file)) reply.header('Content-Security-Policy', 'sandbox');
+  const dl =(req.query as Record<string, unknown> | undefined)?.download;
   if (dl === '1' || dl === 'true') reply.header('Content-Disposition', attachmentHeader(file));
 
   const inm = req.headers['if-none-match'];

@@ -19,5 +19,8 @@ copies of the software; they are not shown in the product.
 | Whisper speech models (faster-whisper CTranslate2 conversions; OpenVINO `OpenVINO/whisper-*-int8-ov`; `mlx-community/whisper-*-mlx`) | downloaded on first use to the Hugging Face cache, not committed | MIT (OpenAI Whisper) / Apache-2.0 (conversions) |
 | Liquid-glass rendering approach in `vendor/fx.py` (`glass()`), adapted from liquid-glass-js and React Bits GlassSurface | bundled (adapted code) | MIT |
 | Server: fastify, @fastify/websocket (ws), @modelcontextprotocol/sdk, zod, chokidar | `server/` (installed by pnpm) | MIT - see `server/README.md` |
+| Server: terser (minifies the scenes build_scene assembles) | `server/` (installed by pnpm) | BSD-2-Clause; its dependencies MIT / BSD-3-Clause |
+| GSAP 3.14 (GreenSock animation platform), `scenes/kit/gsap.min.js` | bundled, inlined into every built scene with its own licence header | GSAP Standard "No Charge" License (free for commercial use, https://gsap.com/standard-license); the notice in the file is kept |
+| Scene renderer CLI: puppeteer-core and its dependencies | `tools/scene-render/` (installed by npm on the client machine, not shipped in the image) | Apache-2.0 (puppeteer-core, chromium-bidi, @puppeteer/browsers), MIT, ISC, BSD-3-Clause (devtools-protocol) |
 | Web editor: react, react-dom, scheduler, zustand | `web/` bundle | MIT |
 | Web editor: lucide-react icons | `web/` bundle | ISC |

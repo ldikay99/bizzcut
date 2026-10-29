@@ -382,6 +382,47 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   soltado, espera de Styles con tope, copias por página), servidor (+5: `?v=` inmutable solo si coincide y el archivo
   está quieto, matte inmutable / 304 / versión nueva con tracking nuevo, ETag de JSON).
 
+### Escenas: tomas de apoyo animadas con código (rama `scene-engine`, 2026-10-29)
+- Una IA conectada por MCP puede hacer tomas de apoyo / motion graphics (HTML + GSAP) para un tramo del video y traerlas
+  al proyecto. El servidor NO corre navegador: prepara y arma; el render es en la máquina del cliente
+  (`tools/scene-render/render.mjs`, su Chrome); el clip vuelve con `import_asset` + `place_media`. Ejemplo completo en
+  docs/AI.md "Scenes"; guía interna y planes en docs/SCENES.md.
+- Herramientas MCP y REST nuevas: `scene_brief {id, start, end}` (duración exacta a los fps del proyecto, palabras con
+  tiempos LOCALES, los bloques de subtítulos con el mismo algoritmo del motor, su estilo y la franja a dejar libre,
+  paleta sacada del video de ese tramo por k-means, refs `@t`), `list_scene_templates` (para qué sirve cada una, cuándo
+  usarla, duración, beats y esquema de parámetros; sin código), `build_scene` (UN html autocontenido por pedido:
+  plantilla + runtime + parámetros + brief, GSAP adentro, minificado y ofuscado con terser, marca de agua `rs-<id>` en
+  comentario / meta / atributos, licencia "solo para el proyecto <id>"; queda en `<proyecto>.studio/scenes/` y se baja
+  con un enlace de 15 min) y `get_scene_guide` por tema (contrato, flujo, render, revisión, subtítulos, tiempos,
+  colocar; 4,4 KB en total, 1,4 KB por defecto).
+- 4 plantillas generalizadas de las 4 tomas aprobadas (sin nombres de clientes, con parámetros de textos, listas,
+  paleta, beats, subtítulos): `node-graph` (operación conectada), `omnichannel-booking` (bandeja omnicanal + chat hasta
+  la cita), `lead-priority` (análisis de conversación a lead priorizado), `voice-agent` (llamadas atendidas por un agente
+  de voz). Subtítulos dentro de la escena con el estilo del motor (Inter 860, contorno, palabra dicha en el acento) solo
+  si el tramo no tiene subtítulos del proyecto (esos se dibujan encima del clip).
+- Anti-copia: plantillas, runtime y guía completa quedan en el servidor y no hay ruta ni herramienta que las sirva
+  (probado con rutas y recorridos `..`); límites por token y hora (`REEL_SCENE_LIMITS`: 30 builds, 60 briefs, 120 guía /
+  plantillas; 429 con los segundos de espera), parámetros hasta 16 KB. La protección fuerte es el render en el servidor
+  (el cliente recibiría solo el video): diseñado en docs/SCENES.md como el camino principal, sin implementar.
+- Bóveda de ideas (`<estado>/vault`, fuera de los proyectos, sin vencimiento, solo para el dueño, sin ruta ni UI):
+  cada build / brief / rechazo con tenant, token (hash), proyecto, plantilla, parámetros y pedido (sin correos ni
+  teléfonos), entradas del brief (sin palabras ni medios), marca de agua, sha256 y copia del html (gzip, 35-37 KB).
+- Medido (Ryzen 5 1500X, RX 560, carga ~4): `build_scene` 0,65-1,0 s; archivo 1,66 MB con fuentes (92-94 KB sin ellas).
+  Render de `node-graph` 8 s 1080x1920 (240 cuadros): GPU Vulkan 18,6 fps (12,9 s) con 2 Chrome, 19,0 fps con 4 (el
+  GPU es el límite); SwiftShader (raster en CPU, `--disable-gpu`) 6,6 fps (36,6 s); el SwiftShader de ANGLE que usaba
+  la herramienta de referencia rinde la mitad (2,6 vs 4,9 fps en la misma carga). GPU vs CPU: PSNR 48,4 dB. Capa alfa
+  (PNG en MOV) 4,3 fps, 237 MB por 5,4 s. 6 fotos + hoja de contacto: 2,6 s. Salida verificada con ffprobe (H.264 High
+  4.0, yuv420p, BT.709, cuadros exactos).
+- Imagen Docker: +4,4 MB (escenas 190 KB, terser 4,2 MB); sin Chromium. Chromium en una imagen de workers aparte:
+  +193 MB medido (Chromium 156 + fuentes Liberation sobre python:3.13-slim-trixie con ffmpeg: 213 -> 406 MB; necesita
+  las librerías GL de Mesa que la imagen actual quita).
+- Pruebas: servidor 285 (+11: herramientas, brief, build con marca de agua y licencia, ninguna ruta sirve fuentes ni la
+  bóveda, límites, bóveda sin datos personales, render real con la CLI y CLI que rechaza red / otro origen); falla solo
+  la de entorno conocida (biblioteca de música).
+- Pendiente: render en el servidor con workers aislados (docs/SCENES.md 6), capa alfa que el motor pueda superponer
+  (hoy lee rgb24), driver canvas probado con plantillas propias, eventos de sonido de la escena (whoosh / pop en los
+  beats), plantillas con fondo transparente para superponer sobre el video.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

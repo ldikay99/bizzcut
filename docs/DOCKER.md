@@ -103,6 +103,13 @@ licence forbids redistributing the files on their own), whisper weights. They li
 the first start (`REEL_FETCH_MODELS`, `REEL_FETCH_MUSIC`), or seeded from a checkout with `-SeedModels/-SeedMusic`.
 Fonts the engine draws with are vendored in `vendor/fonts` (part of the image).
 
+Scenes (docs/SCENES.md): the image carries the scene kit and templates (`/app/scenes`, ~190 KB, read by the server
+to assemble `build_scene` output, never served) and terser (~4.2 MB of `node_modules`): about +4.4 MB in all. There
+is **no Chrome / Chromium in the image**: scenes are rendered on the client today (`tools/scene-render`, its
+`node_modules` are not copied). The planned server-side renderer goes in a separate worker image (cost measured in
+docs/SCENES.md section 7). The idea vault lives in the `state` volume (`/home/reel/.reel-studio/vault`): back it up
+with the rest of the state, never delete it with a project.
+
 ## Configuration (.env)
 
 `.env.example` documents every value; the important ones:

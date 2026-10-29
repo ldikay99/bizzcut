@@ -34,6 +34,7 @@ pnpm smoke [--full]      # end-to-end with the real engine on ~/videos/bruto.pro
 | `UPLOAD_ROOT` | `<first media root>/uploads` | where uploaded videos go (partials in `.partial/`) |
 | `UPLOAD_MAX` | `20GB` | largest upload (`500MB`, `20GB`, bytes) |
 | `UPLOAD_TTL_HOURS` | `24` | unfinished uploads without progress are deleted after this |
+| `REEL_SCENE_LIMITS` | `build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120` | calls per hour per token (MCP) / for the owner (REST) of the scene tools; past it: 429 |
 | `REEL_URL` | `http://127.0.0.1:5178` | server the CLI talks to |
 
 ## Layout
@@ -161,6 +162,7 @@ Runtime (all permissive):
 | @modelcontextprotocol/sdk | MIT |
 | zod | MIT |
 | chokidar | MIT |
+| terser (minifies built scenes; with acorn, commander, source-map-support: MIT, source-map: BSD-3-Clause) | BSD-2-Clause |
 
 Their transitive runtime dependencies are MIT, ISC, BSD-2-Clause and BSD-3-Clause.
 
