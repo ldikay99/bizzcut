@@ -145,6 +145,12 @@ runtime para clonar la plataforma. Por eso se entrega lo mínimo para cada tarea
 - **Calidad primero, sin riesgo legal ni de seguridad:** se busca la mejor calidad posible, pero todo lo que entra al
   producto es nuestro o de licencia libre, y nada expone datos de un usuario a otro.
 
+- **Lo que cada usuario crea** (ideas, assets, presets, efectos, plantillas propias) se queda en su catálogo privado.
+  Nosotros revisamos la bóveda y vamos integrando lo mejor al catálogo común, para que más usuarios tengan más ideas,
+  diseños y reels profesionales.
+- **Sin atarse a una IA ni a un plan:** la plataforma tiene que dar resultados profesionales y rápidos con cualquier
+  IA y cualquier membresía (de 30 USD, de 100 USD o más). Las herramientas hacen el trabajo pesado; la IA decide.
+
 ## 8. Fases
 
 El plan detallado, con lo que entrega cada fase y cuándo está terminada, está en [PHASES.md](PHASES.md) (en inglés,

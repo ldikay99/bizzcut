@@ -163,6 +163,20 @@ Deliver:
 - **Tests:** one short video per script through captions, text effects and a scene, compared live vs export.
 - Done when: a Russian, an Arabic and a Japanese video render captions and titles correctly in export and live.
 
+## Phase 10 - Our own emoji and sticker library
+Emojis and stickers made by us, never copied from a vendor set (Apple, Google, Microsoft, Twitter emoji designs are
+protected): the common set (faces, hands, hearts, objects, symbols, arrows, checks, money, time, business and
+clinic icons) in two styles - flat 2D, and soft volume (2.5D: gradients, light and shadow that read as 3D). SVG
+sources, generated in code or drawn, with consistent grid, stroke and palette tokens so a brand can recolour them;
+animated variants (pop, bounce, wiggle) for scenes and the `sticker` effect. Usable by any AI through MCP (catalogue
+with names and keywords, a few per request) and in the editor. Users can add their own (private, Phase 4).
+
+## Phase 11 - Market research, continuous
+What creators and teams are using to make professional videos with AI (open-source projects, tools, skills, prompt
+packs, workflows on GitHub, X, Instagram, Facebook, YouTube): any AI, any plan price. Findings go to
+`docs/RESEARCH.md` (English) with what we already have, what we lack, and the next items to build; the useful ones
+become roadmap entries right away.
+
 ## Order
 Phases 1, 3 and the catalogue are done; 2 and 8 are in progress. Then 9 (any script), 5 (it grows from the scene
 vault), 7, 6, 4 step 2. Phase 4 step 1 can start after 2.
