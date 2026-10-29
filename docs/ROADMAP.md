@@ -637,6 +637,11 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   - **Tiempo de aparición de efectos** en el reproductor. Al volver a entrar ya no se rehacen (ver 2, rama
     `editor-load-cache`) y las miniaturas de Styles ya no compiten con el cuadro; falta medir la primera aparición de
     cada efecto (raster de textos, fuentes) en una apertura en frío.
+- **Textos que no crecen (reportado por el usuario, 2026-10-29, en curso en la rama `any-script`):** el tamaño se
+  guarda como fracción del ancho (0,095) y el inspector lo muestra así, con topes bajos (texto 0,3, subtítulos 0,14); y
+  el motor encoge la letra en silencio hasta que la línea más larga quepa en el 86 % del ancho, así que subir el tamaño
+  muchas veces no cambia nada. Arreglo: editar en píxeles enteros a 1080 de ancho, topes más altos y `fit: wrap` (partir
+  en más líneas para mantener el tamaño) en los textos nuevos.
 - Transcripción más rápida y mejor: investigar opciones (servicios en la nube rápidos, modelos más nuevos, GPU en
   el servidor) antes de decidir. Se hace después de que todo funcione en el VPS.
 - Miniaturas de los clips de apoyo en la línea de tiempo con la misma copia liviana del reproductor.
