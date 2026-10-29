@@ -132,6 +132,26 @@ Done when: the MULTITENANT.md "do now" list is closed and covered by attack test
 - Done when: every scene template and engine effect has sound from the bank, the audition reel is approved by the owner,
   and private packs pass the isolation tests.
 
+## Phase 9 - Any language, any script
+The user's video comes out in the language they ask for (docs/VISION.md). Measured 2026-10-29 on the bundled fonts
+(`vendor/fonts`):
+- Inter, Montserrat, Playfair Display: Latin, Cyrillic, Greek, Vietnamese;
+- Anton (big titles, stat punches): Latin, Greek, Vietnamese - no Cyrillic;
+- Archivo Black: Latin, Greek;
+- Instrument Serif, Permanent Marker: Latin only;
+- Space Mono: Latin, Vietnamese;
+- no bundled font covers Arabic, Hebrew, Devanagari, Chinese / Japanese / Korean or Thai.
+
+Deliver:
+- **Fallback fonts per script** (OFL, e.g. the Noto families), bundled or fetched at setup. Every effect, caption style
+  and scene falls back glyph by glyph to a font that has the character, in the engine (PIL), the live preview (canvas)
+  and scenes (CSS font stacks), with the same metrics on all three so live = export.
+- **Complex scripts:** shaping (Arabic, Devanagari: PIL needs libraqm) and right-to-left layout (Arabic, Hebrew) for
+  text, captions, kinetic type and lower thirds; caption chunking by the script's own word / grapheme boundaries.
+- **Transcription:** already language-detecting (multilingual model) - verify word timing quality on non-Latin scripts.
+- **Tests:** one short video per script through captions, text effects and a scene, compared live vs export.
+- Done when: a Russian, an Arabic and a Japanese video render captions and titles correctly in export and live.
+
 ## Order
-Phase 1 now, then 2 and 3 in parallel, then 5 (it grows from the phase 1 audit log), 7, 6, 4 step 2, 8. Phase 4 step 1 can
-start after 2.
+Phases 1, 3 and the catalogue are done; 2 and 8 are in progress. Then 9 (any script), 5 (it grows from the scene
+vault), 7, 6, 4 step 2. Phase 4 step 1 can start after 2.
