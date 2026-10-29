@@ -16,7 +16,9 @@ void initApi().then(async () => {
       import('./model/edl'),
       import('./state/tools'),
     ]);
-    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads, playback, getDoc, layoutEdl, useTool };
+    const { usePlayerUi } = await import('./components/player/playerUi');
+    const preview = () => import('./preview/PreviewCanvas').then((m) => m.lastDraw);
+    (window as unknown as Record<string, unknown>).__reel = { useEditor, useUploads, playback, getDoc, layoutEdl, useTool, preview, usePlayerUi };
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

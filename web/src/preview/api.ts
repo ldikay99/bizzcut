@@ -112,6 +112,10 @@ export interface PreviewCoverage {
 }
 
 export interface PreviewStats {
+  /** edit time of the frame just drawn */
+  t?: number;
+  /** what that frame still waited for (media frames, matte, fonts...): [] = final */
+  pending?: string[];
   /** frames drawn per second over the last second (playback) */
   fps: number;
   /** CPU time of the last drawFrame (ms) */

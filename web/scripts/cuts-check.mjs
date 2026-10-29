@@ -222,7 +222,18 @@ async function main() {
     const capture = async (t) => {
       await ev(`(async () => { const pb = window.__reel.playback; if (pb.playing) pb.pause(); pb.seek(${t}); return true })()`);
       await waitFor(`(() => { const v = window.__reel.playback.video; return !!v && !v.seeking && v.readyState >= 2 })()`, 20000, 'the seek');
-      await sleep(450);
+      // the live preview drew this frame with everything it needs (media clip frames, matte, fonts)
+      const t0 = Date.now();
+      for (;;) {
+        await sleep(150);
+        const d = await ev(`window.__reel.preview().then((d) => ({ t: d.t, pending: d.pending, age: performance.now() - d.at }))`);
+        if (Math.abs(d.t - t) < 1 / fps && !d.pending.filter((w) => w !== 'font').length) break;
+        if (Date.now() - t0 > 15000) {
+          log(`    (frame ${t.toFixed(3)} still waits for ${JSON.stringify(d.pending)} at ${d.t})`);
+          break;
+        }
+      }
+      await sleep(250);
       const clip = await stageClip();
       const r = await send('Page.captureScreenshot', { format: 'png', clip });
       const f = path.join(work, `s${++shot}.png`);
@@ -247,6 +258,7 @@ async function main() {
     /** compare the player now with before: every unchanged moment must look the same, removed ones black */
     const compare = async (label, L) => {
       const m = await mode();
+      if (args.verbose) log(`    player: ${JSON.stringify(await ev(`(() => { const pb = window.__reel.playback; const ui = window.__reel.usePlayerUi.getState(); return { mapped: pb.st.mapped, src: pb.video && pb.video.getAttribute('src'), failed: ui.sourceFailed || null } })()`))}`);
       if (args.verbose) log(`    edl now: ${JSON.stringify(await ev(`window.__reel.getDoc().edl.segments.slice(${Math.max(0, k - 1)}, ${k + 5})`))}; jobs: ${JSON.stringify(await ev(`Object.values(window.__reel.useEditor.getState().jobs || {}).filter((j) => j.kind === 'cut').map((j) => j.state)`))}`);
       let same = 0;
       let moved = 0;

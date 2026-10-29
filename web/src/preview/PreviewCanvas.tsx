@@ -28,6 +28,9 @@ export interface PreviewStatus {
 }
 export const usePreviewStatus = create<PreviewStatus>(() => ({ backend: null, needsStill: false, idle: false }));
 
+/** the last frame the live preview drew and what it still waited for (scripted checks: scripts/cuts-check.mjs) */
+export const lastDraw: { t: number; pending: string[]; at: number } = { t: -1, pending: [], at: 0 };
+
 let supported: boolean | null = null;
 /** WebGL2 available (the live preview can run) */
 export function livePreviewSupported(): boolean {
@@ -193,6 +196,7 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     // nothing at all when WebGL2 is unavailable: the video underneath shows)
     canvas.style.opacity = '0';
     const offStats = pv.on('stats', (s) => {
+      if (s.t !== undefined) Object.assign(lastDraw, { t: s.t, pending: s.pending ?? [], at: performance.now() });
       if (canvas.style.opacity === '0' && pv.backend === 'webgl2') canvas.style.opacity = '';
       if (showStats && stats.current) stats.current.textContent = `${s.fps} fps  ${s.ms.toFixed(1)} ms  ${s.w}x${s.h}  ${s.layers} layers`;
     });

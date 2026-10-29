@@ -920,7 +920,7 @@ class Compositor implements Preview {
       else window.setTimeout(() => prefetchFonts(), 1500);
     }
     const ms = performance.now() - t0;
-    this.stats(ms, layers, rw, rh);
+    this.stats(ms, layers, rw, rh, t);
     this.coverage(t, i, live, fallback);
     if (this.listeners.get('drawn')?.size) {
       const dr: PreviewDrawn = { t, frame: i, W: m.W, H: m.H, face, boxes, framing: fr, push: C.pushed };
@@ -949,7 +949,7 @@ class Compositor implements Preview {
     this.emit('coverage', e);
   }
 
-  private stats(ms: number, layers: number, w: number, h: number) {
+  private stats(ms: number, layers: number, w: number, h: number, t?: number) {
     const now = performance.now();
     this.fpsWin.push(now);
     while (this.fpsWin.length && this.fpsWin[0] < now - 1000) this.fpsWin.shift();
@@ -966,7 +966,7 @@ class Compositor implements Preview {
         this.drawMs = [];
       }
     } else if (!this.inputs.playing) this.autoQ = 1;
-    const s: PreviewStats = { fps: this.fpsWin.length, ms, layers, w, h, stale: this.stale };
+    const s: PreviewStats = { t, pending: this.pendingWhat.slice(), fps: this.fpsWin.length, ms, layers, w, h, stale: this.stale };
     this.emit('stats', s);
   }
 
