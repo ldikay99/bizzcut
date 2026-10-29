@@ -101,6 +101,24 @@ class SoundtrackTest(unittest.TestCase):
         stem = dbg['stem'][:n, 0:2] + dbg['stem'][:n, 2:4]
         self.assertLess(float(np.abs(ref[:n] - stem).max()), 1e-4, 'voice muted: the export is the stem alone')
 
+    def test_media_clip_sound_is_in_the_bed(self):
+        """An audio media clip on an Audio row (multi-video): in the stem's bed, at its place, as in the export;
+        a muted Audio row takes it out of both."""
+        tone = self.dir / 'tone.wav'; t = np.arange(int(2 * SR)) / SR
+        V.encode(np.stack([0.3 * np.sin(2 * np.pi * 330 * t)] * 2, 1).astype(np.float32), tone, 'pcm')
+        clip = {'id': 'm', 'fx': 'media', 'src': str(tone), 'start': 6.0, 'end': 8.0, 'track': 'audio-2', 'volume': -3}
+        plan = {**self.plan, 'music': None, 'effects': self.plan['effects'][:1] + [clip]}
+        dbg = {}; man = S.build(str(self.cut), plan, self.dir / 'stem_m', chunk=4.0, log=lambda *a, **k: None, debug=dbg)
+        self.assertTrue(man['has_media'])
+        ref = self.export_master(plan); n = min(len(ref), len(dbg['master']))
+        self.assertLess(float(np.abs(ref[:n] - dbg['master'][:n]).max()), 1e-4)
+        bed = dbg['stem'][:, 0:2]
+        rms = lambda a, b: float(np.sqrt((bed[int(a * SR):int(b * SR)] ** 2).mean()))
+        self.assertGreater(rms(6.2, 7.8), 100 * rms(2.0, 5.5), 'the clip sounds at 6-8 s and nowhere else')
+        muted = {**plan, 'tracks': {'audio-2': {'mute': True}}}
+        man2 = S.build(str(self.cut), muted, self.dir / 'stem_n', chunk=4.0, log=lambda *a, **k: None)
+        self.assertFalse(man2['has_media'])
+
     def test_music_and_sfx_beds(self):
         plan = {**self.plan, 'tracks': {'music': {'mute': True}, 'sfx': {'gain_db': -6}}}
         man = S.build(str(self.cut), plan, self.dir / 'stem_e', chunk=4.0, log=lambda *a, **k: None)
