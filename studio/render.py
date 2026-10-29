@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 
 from .common import CPUS, Frames, emit, fx, json_cli, load_json, log as _log, out_size, probe, run, run_cli, signature, workdir
+from .pathmap import to_local
 from .track import track
 from . import effects_pro  # noqa: F401  (registers the reel-studio effects in every worker process)
 for _m in ('effects_bg', 'filters'):                          # optional effect packs (background replacement, image filters)
@@ -56,6 +57,7 @@ def row_order(tracks, track):
 def plan_meta(path_or_obj):
     """Top-level plan options: grade (creator|cinematic|natural|none), sfx (true/false), music (path), music_db."""
     p = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
+    p = to_local(p)                                             # paths written on another machine (REEL_PATH_MAP)
     meta = {k: v for k, v in p.items() if k != 'effects'} if isinstance(p, dict) else {}
     meta.setdefault('grade', 'creator'); meta.setdefault('sfx', True)
     if 'tracks' in meta: meta['tracks'] = plan_tracks(meta)
@@ -72,6 +74,7 @@ def plan_tracks(doc):
 
 def load_plan(path_or_obj):
     doc = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
+    doc = to_local(doc)                                         # paths written on another machine (REEL_PATH_MAP)
     plan = doc.get('effects', doc) if isinstance(doc, dict) else doc
     tracks = plan_tracks(doc)
     F = fx(); from . import effects_pro  # noqa: F401  (registers the reel-studio effects)

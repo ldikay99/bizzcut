@@ -21,11 +21,13 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAll: () => Promise<void> } {
   const sessions = new Map<string, Session>();
   // DNS-rebinding protection: on a loopback bind only loopback Host headers are accepted
+  // (or, with REEL_ALLOWED_HOSTS, only those names: a container binds every interface but is published on loopback)
+  const allowed = studio.cfg.allowedHosts ?? [];
   const hostOk = (req: FastifyRequest) => {
-    if (!LOOPBACK.has(studio.cfg.host)) return true;
+    if (!allowed.length && !LOOPBACK.has(studio.cfg.host)) return true;
     const h = (req.headers.host ?? '').toLowerCase();
     const name = h.startsWith('[') ? h.slice(0, h.indexOf(']') + 1) : h.split(':')[0]!;
-    return LOOPBACK.has(name);
+    return allowed.length ? allowed.includes(name) : LOOPBACK.has(name);
   };
 
   const sessionOf = (req: FastifyRequest) => {

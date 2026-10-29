@@ -4,7 +4,8 @@ import type { Config } from '../config.js';
 import type { CatalogService } from '../engine/catalog.js';
 import { HttpError } from '../types.js';
 import type { Edl, Plan, ProjectRef, ProjectSummary, Revs, Segment, Timeline, Word } from '../types.js';
-import { isInside, readJson, sha1, slashPath, statOrNull, stripBom, toJsonText, writeFileAtomic } from '../util/fsx.js';
+import { isInside, parseJsonText, readJson, sha1, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
+import { localPath } from '../util/pathmap.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
 import type { EventBus, ProjectChange } from './events.js';
 import { formatList, playableByName, SOURCE_EXT } from './formats.js';
@@ -347,7 +348,7 @@ export class ProjectStore {
 
   /** Accepts a video file, a `<stem>.studio` folder, or a file inside one. */
   async locate(input: string): Promise<{ ref: ProjectRef; exists: boolean; video: string | null }> {
-    const abs = path.resolve(input);
+    const abs = path.resolve(localPath(input));
     const st = await statOrNull(abs);
     if (!st) throw new HttpError(404, `not found: ${abs}`);
     let dir: string;
@@ -431,7 +432,7 @@ export class ProjectStore {
 
   async readRawPlan(ref: ProjectRef): Promise<unknown> {
     try {
-      return JSON.parse(stripBom(await fs.readFile(path.join(ref.dir, FILES.plan), 'utf8')));
+      return parseJsonText(await fs.readFile(path.join(ref.dir, FILES.plan), 'utf8'));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw new HttpError(422, `plan.json is not valid JSON: ${(err as Error).message}`);
@@ -1132,7 +1133,7 @@ export class ProjectStore {
       await this.withLock(ref, async () => {
         let raw: unknown;
         try {
-          raw = JSON.parse(stripBom(text));
+          raw = parseJsonText(text);
         } catch {
           return; // half-written by an editor: wait for the next change
         }

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathMap } from './pathmap.js';
 
 /** Normalised absolute path used for hashing (Windows paths are case-insensitive). */
 export function normPath(p: string): string {
@@ -9,7 +10,8 @@ export function normPath(p: string): string {
 
 /**
  * Stable, url-safe id for a project folder: a readable slug of the stem plus a short hash of the absolute path.
- * Deterministic, so ids survive server restarts without a database.
+ * Deterministic, so ids survive server restarts without a database. The path is taken in its stored form
+ * (REEL_PATH_MAP), so a folder served from a container keeps the id it has on the Windows server.
  */
 export function projectId(projectDir: string): string {
   const base = path.basename(projectDir).replace(/\.studio$/i, '');
@@ -20,7 +22,7 @@ export function projectId(projectDir: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'project';
-  const hash = crypto.createHash('sha1').update(normPath(projectDir)).digest('hex').slice(0, 8);
+  const hash = crypto.createHash('sha1').update(pathMap().idKey(projectDir)).digest('hex').slice(0, 8);
   return `${slug}-${hash}`;
 }
 

@@ -20,6 +20,12 @@ export interface Config {
   stateDir: string;
   /** Watch project files and push external edits to editors. */
   watch: boolean;
+  /** Poll for file changes instead of native events (REEL_WATCH_POLL=1, or a poll interval in ms): needed when the
+   * media folder is a bind mount whose host-side edits raise no inotify events (Docker Desktop on Windows / macOS). */
+  watchPoll: number;
+  /** Host names /mcp accepts (REEL_ALLOWED_HOSTS, comma-separated): DNS-rebinding protection when the server binds
+   * every interface but is only published on loopback (a container). Empty: only checked on a loopback bind. */
+  allowedHosts: string[];
   /** Where finished uploads of new videos go (default `<first media root>/uploads`). */
   uploadRoot: string;
   /** Largest accepted upload in bytes (UPLOAD_MAX, e.g. "20GB"). */
@@ -41,6 +47,13 @@ export function parseMcpTokens(value: string | undefined): Map<string, string> {
     if (tok.length >= 16) out.set(tok, i >= 0 ? part.slice(i + 1).trim() : '*');
   }
   return out;
+}
+
+/** REEL_WATCH_POLL: unset/0 = native events, 1 = poll every second, N >= 100 = poll every N ms. */
+export function parseWatchPoll(value: string | undefined): number {
+  const n = Number(value ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n === 1 ? 1000 : Math.max(100, Math.round(n));
 }
 
 /** "20GB", "500 MB", "1073741824" -> bytes. */
@@ -92,6 +105,8 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     webDist: path.resolve(env.REEL_WEB_DIST || path.join(repoRoot, 'web', 'dist')),
     stateDir: path.resolve(env.REEL_STATE_DIR || defaultStateDir()),
     watch: env.REEL_WATCH !== '0',
+    watchPoll: parseWatchPoll(env.REEL_WATCH_POLL),
+    allowedHosts: (env.REEL_ALLOWED_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
     uploadRoot: path.resolve(env.UPLOAD_ROOT || path.join(mediaRoots[0]!, 'uploads')),
     uploadMax: parseSize(env.UPLOAD_MAX, 20 * 1024 ** 3),
     uploadTtlHours: Number(env.UPLOAD_TTL_HOURS || 24),

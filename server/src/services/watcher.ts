@@ -51,9 +51,11 @@ export class ProjectWatcher {
     } catch {
       return; // folder not created yet; picked up on the next sync
     }
+    const poll = this.studio.cfg.watchPoll ?? 0;
     const w = watch(dir, {
       depth: 0,
       ignoreInitial: true,
+      ...(poll ? { usePolling: true, interval: poll, binaryInterval: poll } : {}),
       ignored: (p: string) => {
         const rel = path.relative(dir, p);
         return rel !== '' && !NAMES.has(rel.toLowerCase());

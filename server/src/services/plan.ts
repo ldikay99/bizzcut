@@ -1,4 +1,5 @@
 import { derivedClipId, newClipId } from '../util/ids.js';
+import { pathMap } from '../util/pathmap.js';
 import type { Catalog, Clip, EffectSpec, Plan } from '../types.js';
 import { BEDS, defaultRow, isKind, kindOf, normalizeTracks, resolveTrack } from './rows.js';
 
@@ -65,6 +66,8 @@ export function checkPlan(input: unknown, opts: NormalizeOptions = {}): PlanChec
   const warnings: Issue[] = [];
   const assigned: string[] = [];
   const fail = (): PlanCheck => ({ ok: false, plan: null, errors, warnings, assigned });
+  // paths written on another machine (REEL_PATH_MAP: a Windows plan read in a container) in this machine's form
+  input = pathMap().toLocal(input);
 
   // a bare array is accepted as the effect list (the engine accepts it too)
   const src: Record<string, unknown> | null = Array.isArray(input) ? { effects: input } : isObj(input) ? input : null;

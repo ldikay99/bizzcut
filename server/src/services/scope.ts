@@ -12,6 +12,7 @@ import type { Catalog, Clip, JobInfo, Plan, ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
 import { isInside } from '../util/fsx.js';
 import { isProjectId, normPath, projectId } from '../util/ids.js';
+import { localPath } from '../util/pathmap.js';
 import { ASSET_EXT, SOURCE_EXT } from './formats.js';
 import { GENERIC_PARAMS, specIndex, type Problem } from './fxcheck.js';
 import { CLIP_KEYS, isUiKey } from './plan.js';
@@ -181,6 +182,7 @@ export async function openTarget(studio: Studio, actor: Actor, source: string): 
     assertInScope(actor, source);
     return (await studio.projects.resolve(source)).dir;
   }
+  source = localPath(source);
   if (actor.admin) return source;
   const bad = pathProblem(source);
   if (bad) throw new HttpError(400, `${bad}: give a project id (list_projects) or a video inside the media folders`);
@@ -206,6 +208,7 @@ export async function openTarget(studio: Studio, actor: Actor, source: string): 
  * projects, only inside that project's folder), never in the server state, an asset type, a regular file.
  */
 export function assetSource(studio: Studio, actor: Actor, ref: ProjectRef, p: string): string {
+  p = localPath(p);
   const bad = pathProblem(p);
   if (bad) throw new HttpError(400, bad);
   const abs = path.resolve(p);
