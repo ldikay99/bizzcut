@@ -267,6 +267,10 @@ async function main() {
       for (const t of S) {
         const was = srcAt(L0.pieces, t);
         const now = srcAt(L.pieces, t);
+        if (now === null && t >= L.pieces.at(-1).outEnd - 1e-6) {
+          rows.push({ t, kind: 'past the end' });
+          continue;
+        }
         const sig = await capture(t);
         if (now === null) {
           const lum = mean(sig);
@@ -294,6 +298,7 @@ async function main() {
         rows.push({ t, kind: 'same', d: +d.toFixed(1) });
       }
       const maxD = Math.max(0, ...rows.filter((r) => r.kind === 'same').map((r) => r.d));
+      if (RIPPLE && moved) log(`  [${label}] ${moved} sampled moments now show other footage (the ripple moved them by the trimmed length)`);
       log(`  [${label}] player = ${m}: ${same} same footage (max diff ${maxD.toFixed(1)}/255), ${black} black gap, ${moved} moved`);
       report.steps.push({ label, mode: m, same, black, moved, maxDiff: maxD, rows });
     };
@@ -434,8 +439,11 @@ async function main() {
     let worstC = 1;
     const shift = 0.5;
     for (const t of S) {
+      if (t >= L5.pieces.at(-1).outEnd - 1 / fps) continue;
       const src = srcAt(L5.pieces, t);
-      const c = signature(cut, t);
+      // ffmpeg -ss gives the first frame at or after the time: ask for the start of the frame the sample is in
+      const tf = Math.floor(t * fps + 1e-6) / fps - 1e-4;
+      const c = signature(cut, tf);
       if (src === null) {
         if (mean(c) > 28) fail(`cut.mp4 at ${t.toFixed(3)} s (a gap) is not black`);
         if (existsSync(voice)) {
@@ -444,9 +452,10 @@ async function main() {
         }
         continue;
       }
-      const sgt = signature(info.source, src);
+      const sf = src - (t - tf);
+      const sgt = signature(info.source, sf);
       const d = diff(c, sgt);
-      const dShift = diff(c, signature(info.source, src + shift));
+      const dShift = diff(c, signature(info.source, sf + shift));
       worst = Math.max(worst, d);
       pics++;
       if (d > 8 && d >= dShift) fail(`cut.mp4 at ${t.toFixed(3)} s does not show file ${src.toFixed(3)} s (diff ${d.toFixed(1)}, ${shift} s later ${dShift.toFixed(1)})`);
