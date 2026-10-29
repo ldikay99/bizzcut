@@ -111,10 +111,26 @@ Prerequisite before opening to clients (ROADMAP 4.2, MULTITENANT.md):
 
 Done when: the MULTITENANT.md "do now" list is closed and covered by attack tests.
 
-## Phase 8 - Sound from scene events
-Scenes emit semantic events (message in, click, card lands, call answered). They map to the engine's synthesised
-sounds with thinning rules (spacing, fatigue, density) and quality checks (sync within one frame, true peak, loudness).
-No third-party sound files in the product.
+## Phase 8 - Sound (in progress, branch `sound-bank`)
+- **Own bank, quality first.** Every event (message in/out, click, tap, pop, card land, whoosh, swish, success, error,
+  tick, typing, notification, call ring / answer, toggle, stamp, scan, reveal, transitions) gets several variations
+  synthesised from scratch so they sound polished, not robotic: layered transient + body + short tail, shaped filtered
+  noise, modal / resonator synthesis for clicks and knocks, FM for bells, deterministic micro-variations, a short room,
+  gentle saturation. CC0 recordings where they are better (typing). Regenerated from code; tuned by ear with an
+  audition reel and a veto command.
+- **The owner's sound engine** from the ai_challenge kit (his code) comes in: event presets with deliberate silences,
+  thinning rules (spacing, fatigue, masking, at most 3 sounds per 300 ms), buses, fixed master gain, -1.5 dBTP
+  ceiling, quality checks without listening (true peak, loudness, density, sync within one frame).
+- **Scene events become sound:** scenes emit semantic events with exact times; the engine mixes them as the take's
+  sfx track when the clip is placed; the existing animation / transition sfx use the same bank.
+- **Private sound packs:** a user (or their AI) uploads their own sounds, assigns them to events, and only their
+  projects use them (they win over the bank for the events they cover). Never listed or usable for another user,
+  never copied into the shared bank or the idea vault. This is where the owner uses the sounds he made from his own
+  purchased libraries.
+- **Licence rule:** sounds made from commercial libraries never enter the shared bank or the product (their licences
+  forbid libraries, redistribution and embedding in software, processed or not, and AI training).
+- Done when: every scene template and engine effect has sound from the bank, the audition reel is approved by the owner,
+  and private packs pass the isolation tests.
 
 ## Order
 Phase 1 now, then 2 and 3 in parallel, then 5 (it grows from the phase 1 audit log), 7, 6, 4 step 2, 8. Phase 4 step 1 can
