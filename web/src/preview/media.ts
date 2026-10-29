@@ -310,6 +310,8 @@ export interface Slot {
   jumpedAt: number;
   /** seeks issued (tests, checks) */
   seeks: number;
+  /** paused because it ran ahead of the playhead (the player stalled): it waits instead of seeking back */
+  ahead: boolean;
 }
 
 /** the frame of media time t the engine reads: round(t * fps), Python round (halves go to the even frame) */
@@ -324,7 +326,7 @@ export function engineFrameTime(t: number, fps: number): number {
  * Muted helper videos keyed by purpose ("clip:<id>:<j>"), at most `cap` alive (least recently used goes).
  *
  * Seeks are never stacked: a new target while a seek runs is only remembered, and the element goes there when that
- * seek is done (a scrub shows frames along the way and lands on the last one; before, every redraw restarted the seek
+ * seek is done (the next sync after 'seeked') (a scrub shows frames along the way and lands on the last one; before, every redraw restarted the seek
  * and a big file - or a slow link - never finished one). Playing, the element runs at the player's rate times the
  * clip's speed, and a jump lands where the playhead will be once the seek is done.
  */
@@ -376,7 +378,7 @@ export class VideoPool {
 
   /** a fresh slot record (no element events: get() wires those; tests call started / seeked themselves) */
   static slot(key: string, url: string, v: HTMLVideoElement | PoolVideo): Slot {
-    return { key, url, v: v as HTMLVideoElement, used: performance.now(), want: -1, ready: false, error: false, texTime: -1, tex: null, mode: 'paused', seekAt: 0, seekCost: 0.2, jumpedAt: 0, seeks: 0 };
+    return { key, url, v: v as HTMLVideoElement, used: performance.now(), want: -1, ready: false, error: false, texTime: -1, tex: null, mode: 'paused', seekAt: 0, seekCost: 0.2, jumpedAt: 0, seeks: 0, ahead: false };
   }
 
   private seekTo(s: Slot, t: number) {
@@ -391,15 +393,14 @@ export class VideoPool {
     if (s.want >= 0 && Math.abs(s.v.currentTime - s.want) > 1e-4) this.seekTo(s, s.mode === 'playing' ? s.want + s.seekCost * Math.max(0, s.v.playbackRate || 1) : s.want);
   }
 
-  /** a seek is done: learn its cost, then chain the next one if the target moved meanwhile (paused) */
+  /**
+   * a seek is done: learn its cost. When the target moved meanwhile (paused), the redraw this triggers shows the frame
+   * that landed and then asks for the next one (sync): a scrub shows frames along the way
+   */
   seeked(s: Slot) {
     if (s.seekAt) s.seekCost = Math.max(0.03, Math.min(1.5, 0.6 * s.seekCost + 0.4 * ((performance.now() - s.seekAt) / 1000)));
     s.seekAt = 0;
-    if (s.mode === 'paused' && s.want >= 0 && Math.abs(s.v.currentTime - s.want) > 1e-4) {
-      this.seekTo(s, s.want);
-      return;
-    }
-    s.ready = true;
+    s.ready = s.mode !== 'paused' || s.want < 0 || Math.abs(s.v.currentTime - s.want) <= 1e-4;
   }
 
   /**
@@ -435,6 +436,7 @@ export class VideoPool {
     if (s.mode !== 'paused') {
       s.mode = 'paused';
       s.want = -1;
+      s.ahead = false;
     }
     if (!v.paused) v.pause();
     if (Math.abs(s.want - at) > 1e-5) {
@@ -457,21 +459,41 @@ export class VideoPool {
     if (s.mode !== 'playing') {
       s.mode = 'playing';
       s.jumpedAt = 0;
+      s.want = -1;
     }
+    // the playhead moved back (a seek while playing): never wait for it, go there
+    const back = s.want >= 0 && target < s.want - 1e-3;
     s.want = target;
     if (v.readyState < 1) return false;
     // a seek on its way: never another one on top of it (it would restart, and on a slow link never end)
     if (v.seeking) return false;
     const d = v.currentTime - target;
+    const near = Math.max(0.05, 1.5 / fps);
+    if (v.paused && s.ahead && !back && d > -near && d < 2) {
+      // it ran ahead while the player stalled: wait (paused, no seek) until the playhead is back on it
+      if (d <= 0.02) {
+        s.ahead = false;
+        v.playbackRate = rate;
+        v.play().catch(() => {});
+      }
+      return v.readyState >= 2 && Math.abs(d) <= near;
+    }
+    s.ahead = false;
     if (v.paused) {
       // an element put there ahead of time (warmed up) starts without a seek
-      if (Math.abs(d) > Math.max(0.05, 1.5 / fps)) {
+      if (Math.abs(d) > near) {
         s.jumpedAt = now;
         this.seekTo(s, target + s.seekCost * rate);
       }
       v.playbackRate = rate;
       v.play().catch(() => {});
-      return v.readyState >= 2 && Math.abs(d) <= Math.max(0.05, 1.5 / fps);
+      return v.readyState >= 2 && Math.abs(d) <= near;
+    }
+    if (d > 0.3 && d < 2 && !back) {
+      // ahead of a stalled player: wait for it rather than seek back (a seek costs a download on a slow link)
+      s.ahead = true;
+      v.pause();
+      return false;
     }
     if (Math.abs(d) > 0.3 && now - s.jumpedAt > 1000 * Math.max(0.5, 2 * s.seekCost)) {
       // far off: jump to where the playhead will be once the seek is done
@@ -502,6 +524,12 @@ export class VideoPool {
   /** let go of the elements (decoders) not used since `since` */
   dropIdle(since: number) {
     for (const s of [...this.slots.values()]) if (s.used < since) this.drop(s.key);
+  }
+
+  /** an element is still loading its first frame or seeking (it needs the network now) */
+  loading(): boolean {
+    for (const s of this.slots.values()) if (!s.error && (s.v.readyState < 2 || s.v.seeking)) return true;
+    return false;
   }
 
   /** the element of a key, if alive */

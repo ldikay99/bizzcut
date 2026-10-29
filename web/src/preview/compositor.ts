@@ -130,7 +130,7 @@ class Compositor implements Preview {
   private offFonts: () => void;
   private wordsCache = new Map<string, { w: string; s: number; e: number }[] | 'loading'>();
   /** the light streaming copies of the videos the plan plays (the server makes them once per file) */
-  private lite = new LiteClips(BASE, () => this.requestRedraw());
+  private lite = new LiteClips(BASE, () => this.requestRedraw(), undefined, undefined, undefined, () => this.networkBusy());
   size: { W: number; H: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -455,6 +455,13 @@ class Compositor implements Preview {
     return out;
   };
 
+  /** playing, or a helper video still loading / seeking: background downloads (light copies into the browser) wait */
+  private networkBusy(): boolean {
+    if (this.inputs.playing) return true;
+    for (const pool of [this.pool, this.mediaPool, this.grabPool]) if (pool.loading()) return true;
+    return false;
+  }
+
   /** the URL a pool key plays: a light copy that just arrived replaces the file only once the clip is off screen */
   private keepUrl(pool: VideoPool, key: string, url: string): string {
     const cur = pool.peek(key);
@@ -464,10 +471,15 @@ class Compositor implements Preview {
   private videoSvc = (key: string, url: string, t: number, fps = 30, speed = 1): (Tex & { fresh: boolean }) | null => {
     const gl = this.gl!;
     const slot = this.pool.get(key, this.keepUrl(this.pool, key, url));
+    const v = slot.v;
+    // a frame that landed is shown before the next seek starts (scrubbing: seeks are chained, frames show on the way)
+    if (v.readyState >= 2 && !v.seeking && v.currentTime !== slot.texTime && !this.inputs.playing) {
+      slot.tex = gl.upload(slot.tex, v);
+      slot.texTime = v.currentTime;
+    }
     // the element runs at the player's rate times the clip's speed (a 1.6x B-roll plays 1.6 media seconds a second)
     const fresh = this.pool.sync(slot, t, this.inputs.playing, (this.inputs.rate ?? 1) * Math.max(0.05, speed), fps);
-    const v = slot.v;
-    if (v.readyState >= 2 && (fresh || !slot.tex)) {
+    if (v.readyState >= 2 && (fresh || !slot.tex) && !v.seeking) {
       slot.tex = gl.upload(slot.tex, v);
       slot.texTime = v.currentTime;
     } else if (v.readyState >= 2 && this.inputs.playing) {
@@ -483,6 +495,10 @@ class Compositor implements Preview {
     const gl = this.gl!;
     const slot = this.mediaPool.get(key, this.keepUrl(this.mediaPool, key, url));
     const playing = this.inputs.playing;
+    if (!playing && slot.v.readyState >= 2 && !slot.v.seeking && slot.v.currentTime !== slot.texTime) {
+      slot.tex = gl.upload(slot.tex, slot.v, { mips: true });
+      slot.texTime = slot.v.currentTime;
+    }
     const fresh = this.mediaPool.syncTime(slot, t, playing, (this.inputs.rate ?? 1) * Math.max(0.05, speed));
     const v = slot.v;
     // sound: only while playing, under the player's own volume control (the base video's)
@@ -493,7 +509,7 @@ class Compositor implements Preview {
       if (v.muted) v.muted = false;
       if (Math.abs(v.volume - vol) > 0.005) v.volume = vol;
     } else if (!v.muted) v.muted = true;
-    if (v.readyState >= 2 && (fresh || playing || !slot.tex)) {
+    if (v.readyState >= 2 && (fresh || playing || !slot.tex) && (playing || !v.seeking)) {
       slot.tex = gl.upload(slot.tex, v, { mips: true });
       slot.texTime = v.currentTime;
     }

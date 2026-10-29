@@ -233,6 +233,23 @@ async function browserPass(label, throttle) {
         rows.push({ clip: c.id, kind: 'scrub', ms: r.settle, detail: r });
         log(`  scrub across ${c.id} (${r.moves} moves inside it): ${r.fresh}/${r.inside} drawn frames had the clip's frame; settled ${r.settle === null ? 'NEVER' : `${r.settle} ms`} after the last move`);
       }
+      // idle (paused) after the cold pass: the light copies get kept in the browser (what re-opening the project reads)
+      if (entry === 'cold') {
+        const t0 = Date.now();
+        const kept = await ev(`(async () => {
+          const want = [...window.__preview.pool.slots.values()].some((s) => s.url.includes('/preview/clip/') || s.url.startsWith('blob:'));
+          const t0 = performance.now();
+          for (;;) {
+            const n = typeof caches === 'undefined' ? 0 : (await (await caches.open('reel-lite-v1')).keys()).length;
+            if (n > 0 || !want) return { n, want, s: (performance.now() - t0) / 1000 };
+            if (performance.now() - t0 > 60000) return { n, want, s: null };
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        })()`);
+        log(`  idle after the cold pass: ${kept.want ? (kept.s === null ? 'light copies NOT kept in the browser after 60 s' : `${kept.n} light cop${kept.n === 1 ? 'y' : 'ies'} kept in the browser after ${kept.s.toFixed(1)} s`) : 'no light copies in use'}`);
+        out.keptAfter = kept.s;
+        void t0;
+      }
       // the network and the elements
       const reqs = [...net.values()];
       const byFile = new Map();
