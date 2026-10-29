@@ -4,7 +4,7 @@
 // only media inside its project: "@t" frames, files added to the project (assets), the project's own source video
 // and the bundled library. Original source videos, other projects, accounts, settings and arbitrary server files are
 // out of reach: opening by path, adding a server file, deleting sources or finals are owner (UI / admin) actions.
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Config } from '../config.js';
@@ -39,13 +39,15 @@ export interface Actor {
   admin: boolean;
   /** media references must stay inside the project (assets, its own source, "@t", the bundled library) */
   strictMedia: boolean;
+  /** who is calling, for rate limits and the idea vault: 'owner', 'mcp:local' or 'mcp:<hash of the token>' (never the token) */
+  key?: string;
 }
 
-export const OWNER_ACTOR: Actor = Object.freeze({ kind: 'owner', owner: DEFAULT_OWNER, projects: '*', admin: true, strictMedia: false });
+export const OWNER_ACTOR: Actor = Object.freeze({ kind: 'owner', owner: DEFAULT_OWNER, projects: '*', admin: true, strictMedia: false, key: 'owner' });
 
 /** A connected model: never admin, strict media, scoped to `projects` (default: every project of the owner). */
-export function mcpActor(opts: { projects?: ProjectScope; owner?: string } = {}): Actor {
-  return Object.freeze({ kind: 'mcp', owner: opts.owner ?? DEFAULT_OWNER, projects: opts.projects ?? '*', admin: false, strictMedia: true });
+export function mcpActor(opts: { projects?: ProjectScope; owner?: string; key?: string } = {}): Actor {
+  return Object.freeze({ kind: 'mcp', owner: opts.owner ?? DEFAULT_OWNER, projects: opts.projects ?? '*', admin: false, strictMedia: true, key: opts.key ?? 'mcp:local' });
 }
 
 /** "a-1,b-2" -> those ids; "", "*" or nothing -> '*'. Invalid ids are dropped (an empty result scopes to nothing). */
@@ -116,7 +118,9 @@ export function mcpActorFor(cfg: Pick<Config, 'mcpProjects' | 'mcpTokens'>, opts
   const bound = hit ? cfg.mcpTokens!.get(hit) : undefined;
   let scope = parseScope(bound ?? cfg.mcpProjects);
   if (opts.header) scope = narrowScope(scope, parseScope(opts.header));
-  return mcpActor({ projects: scope });
+  // a session is counted per token (hashed: the key is written to the idea vault); no token = the local sessions
+  const key = opts.token ? `mcp:${createHash('sha256').update(opts.token).digest('hex').slice(0, 16)}` : 'mcp:local';
+  return mcpActor({ projects: scope, key });
 }
 
 // ---------------------------------------------------------------------------------------------------------------

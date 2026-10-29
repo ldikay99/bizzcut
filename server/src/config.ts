@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseSceneLimits } from './services/sceneLimits.js';
 
 export interface Config {
   /** Repository root: the engine runs from here (`python -m studio ...`). */
@@ -43,6 +44,8 @@ export interface Config {
   mcpProjects?: string;
   /** MCP-only bearer tokens bound to projects (REEL_MCP_TOKENS: "token=id1,id2;token2=*"); they open /mcp and nothing else. */
   mcpTokens?: Map<string, string>;
+  /** Calls per hour per token of the scene tools (REEL_SCENE_LIMITS="build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120"). */
+  sceneLimits?: Record<string, number>;
 }
 
 /** "tokA=proj-1,proj-2;tokB=*" -> token -> scope */
@@ -140,6 +143,7 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     uploadTtlHours: Number(env.UPLOAD_TTL_HOURS || 24),
     mcpProjects: env.REEL_MCP_PROJECTS || undefined,
     mcpTokens: parseMcpTokens(env.REEL_MCP_TOKENS),
+    sceneLimits: parseSceneLimits(env.REEL_SCENE_LIMITS),
   };
   const merged = { ...cfg, ...overrides };
   // the public host names (origins, public URL) are valid Host headers for /mcp too

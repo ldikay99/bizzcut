@@ -1,0 +1,87 @@
+// REST doors of the scene tools (services/scenes.ts), the same ones MCP uses. The REST API acts as the owner; the
+// download of a built scene is the only route whose credential is in the url (one build, 15 minutes).
+import type { FastifyRequest } from 'fastify';
+import type { Studio } from '../services/studio.js';
+import { OWNER_ACTOR } from '../services/scope.js';
+import { HttpError } from '../types.js';
+import { idParams, obj } from './schemas.js';
+import type { Def, Handler } from './routes.js';
+
+const P = (req: FastifyRequest) => req.params as Record<string, string>;
+const B = <T>(req: FastifyRequest) => (req.body ?? {}) as T;
+
+export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio: Studio): void {
+  def(
+    {
+      method: 'GET',
+      url: '/api/scenes/guide',
+      summary: 'The public scene guide by topic (contract, workflow, render, review, captions, timing, place)',
+      tags: ['scenes'],
+      operationId: 'getSceneGuide',
+      query: obj({ topics: { type: 'string', description: 'comma-separated topics' } }),
+    },
+    (req) => {
+      const t = String((req.query as Record<string, string>).topics ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+      return studio.scenes.guide(OWNER_ACTOR, t);
+    },
+  );
+  def(
+    { method: 'GET', url: '/api/scenes/templates', summary: 'Scene templates: purpose, when to use, duration, beats, parameter schema (no source)', tags: ['scenes'], operationId: 'listSceneTemplates' },
+    () => studio.scenes.listTemplates(OWNER_ACTOR),
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/scenes/brief',
+      summary: 'Facts of a stretch for a scene: exact duration at the project fps, local words, caption chunks / style / band, palette from the footage, frame refs',
+      tags: ['scenes'],
+      operationId: 'sceneBrief',
+      params: idParams,
+      body: obj({ start: { type: 'number' }, end: { type: 'number' } }, ['start', 'end']),
+    },
+    (req) => {
+      const b = B<{ start: number; end: number }>(req);
+      return studio.scenes.brief(OWNER_ACTOR, P(req).id!, Number(b.start), Number(b.end));
+    },
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/scenes/build',
+      summary: 'Build one self-contained, watermarked scene HTML for a stretch from a template and params; returns a 15-minute download url',
+      tags: ['scenes'],
+      operationId: 'buildScene',
+      params: idParams,
+      body: obj(
+        { template: { type: 'string' }, start: { type: 'number' }, end: { type: 'number' }, params: { type: 'object' }, inline: { type: 'boolean' }, request: { type: 'string', maxLength: 2000 } },
+        ['template', 'start', 'end'],
+      ),
+    },
+    (req) => {
+      const b = B<{ template: string; start: number; end: number; params?: Record<string, unknown>; inline?: boolean; request?: string }>(req);
+      return studio.scenes.build(OWNER_ACTOR, { id: P(req).id!, ...b });
+    },
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/scene-builds/:token',
+      summary: 'Download a built scene (the token from build_scene is the credential; valid 15 minutes)',
+      tags: ['scenes'],
+      operationId: 'downloadScene',
+      params: obj({ token: { type: 'string' } }, ['token']),
+    },
+    async (req, reply) => {
+      const f = await studio.scenes.download(P(req).token ?? '');
+      if (!f) throw new HttpError(404, 'no such build (download links last 15 minutes: build the scene again)');
+      // never run as a page of this origin: a download, sandboxed if a browser shows it anyway
+      return reply
+        .header('Content-Type', 'text/html; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="${f.name}"`)
+        .header('Content-Security-Policy', 'sandbox')
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Cache-Control', 'no-store')
+        .send(f.data);
+    },
+  );
+}
