@@ -30,6 +30,12 @@ fi
 REV=$(git rev-parse --short HEAD)
 echo "deploying $REV ($(git log -1 --format=%s | cut -c1-70)) to $HOST:$DIR"
 ssh "$HOST" "test -f '$DIR/.env'" || { echo "$HOST:$DIR/.env not found (first install: see docs/DOCKER.md 'Moving to a VPS')" >&2; exit 1; }
+# the app refuses every call through the proxy without its own token (docs/MULTITENANT.md, Phase 7): a server without
+# one would deploy fine (the checks run through the tunnel) and then lock the team out of the editor
+if ! ssh "$HOST" "grep -Eq '^(REEL_TOKEN|REEL_TENANTS)=.+' '$DIR/.env'"; then
+  echo "$HOST:$DIR/.env has no REEL_TOKEN: add one first (REEL_TOKEN=\$(openssl rand -hex 32); REEL_LOCAL_OPEN=1 keeps the SSH tunnel and these checks token-free), then sign in once in the editor with it" >&2
+  exit 1
+fi
 [ "$DRY" = 1 ] && { echo "dry run: nothing uploaded"; exit 0; }
 
 git archive --format=tar HEAD | ssh "$HOST" "set -eu; rm -rf '$DIR.new'; mkdir -p '$DIR.new'; tar -x -C '$DIR.new'"

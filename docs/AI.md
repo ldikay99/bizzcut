@@ -10,6 +10,18 @@ validation, and look at the result. Three doors, one service layer:
 | REST + OpenAPI 3.1 | `GET /api/openapi.json` | every route below is in the spec (operationIds match the tool names) |
 | `reel` CLI | `pnpm reel <command>` in `server/` | talks to the running server (`REEL_URL`, `REEL_TOKEN`) |
 
+**Connecting from another machine.** A server answers calls without a token only from its own machine. From
+anywhere else send the token you were given: `Authorization: Bearer <token>` (MCP clients: the `headers` of the
+server entry), or `X-Reel-Token: <token>` when a proxy's basic auth already uses the Authorization header. A token in
+a URL (`?token=`) is refused. A tenant's token (a client of a shared server) reaches that tenant's projects only:
+others answer "not found". Limits of your account: `GET /api/quota`; over a limit you get 413 (bytes: upload size,
+storage) or 429 (jobs at once, export minutes, scene builds) with `quota`, `limit` and `used` in the answer.
+
+**Paths.** No answer names a server folder: a file is shown as `<root>:/<path inside it>` (`media:/clip.mp4`,
+`uploads:/talk.mp4`, `library:/music/song.mp3`, `tenants:/acme/uploads/x.studio/assets/logo.png`). Use these names
+as they are - in plans, `media` params, `preview/file?path=`, `import_asset {path}` - the server maps them back. Files
+of your project are best given by their name inside it (`assets/logo.png`).
+
 Every edit goes through the same path as the editor (`ProjectStore.updatePlan`: project lock, validation, a history
 revision, the active version's file, a live event to open editors). Nothing writes plan files directly, so undo,
 redo, revert and versions work the same for edits made here.
@@ -608,8 +620,10 @@ A connected model edits projects; it never changes an original video, another pr
 outside the project or arbitrary server files. The rules live in `server/src/services/scope.ts` (and
 `netguard.ts` for downloads) and apply to every tool:
 
-- **Actor and scope.** Every MCP session runs as an actor: today the single owner's model, later one tenant of many
-  (`setProjectOwnerResolver`). Its scope is every project of the owner (default), or a list of project ids:
+- **Actor and scope.** Every MCP session runs as an actor: the owner's model, or a tenant's when the session was
+  opened with that tenant's token (`REEL_TENANTS`, docs/MULTITENANT.md). Every tool runs as that actor, and the
+  service layer checks it again (services/principal.ts): projects, jobs, uploads and trash entries of another tenant
+  do not exist for it. Its scope is every project of its tenant (default), or a list of project ids:
   `REEL_MCP_PROJECTS=id1,id2`, a project-bound token `REEL_MCP_TOKENS="<token>=id1,id2;<token2>=*"` (tokens of 16+
   characters; such a token opens `/mcp` and nothing else - no REST, media or events), and `X-Reel-Project: id` on
   the initialize request or `reel mcp --project id`, which only narrow it. A session stays bound to the token that
@@ -640,8 +654,11 @@ outside the project or arbitrary server files. The rules live in `server/src/ser
 - **User presets** live in the project (`presets.json`) and are listed only to sessions that reach it.
 - **Outputs.** Cuts, previews, stills and frames are written inside the project; finals next to it and exports in
   its `exports/` folder - never over a file that is a project's original video (also through a link).
-- The editor UI, the REST API and the `reel` CLI act as the owner (`OWNER_ACTOR`): same service code, no media rule,
-  but the same add_asset path / url limits and output guard.
+- **No server paths out.** Results, errors and job logs name files by root (`media:/...`, see "Paths" at the top).
+- **Limits.** At most 64 open MCP sessions per token; a session idle for 2 h is closed (open a new one). A tenant's
+  quotas apply to every door (413 / 429 with `quota`).
+- The editor UI, the REST API and the `reel` CLI run as their caller: the owner (`OWNER_ACTOR`: no media rule) or a
+  tenant (`tenantActor`: the same media rule as a model); the same add_asset path / url limits and output guard.
 
 ## REST routes added for editing clients
 
