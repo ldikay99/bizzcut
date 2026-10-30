@@ -159,6 +159,8 @@ const SceneKit = (() => {
       ctx.parts = {};
       for (const [name, factory] of Object.entries(PARTS)) ctx.parts[name] = factory(ctx);
       T0.build(ctx);
+      // a part may have work left for the end of the build (a caret still blinking on the last line...)
+      for (const p of Object.values(ctx.parts)) if (p && typeof p.finish === 'function') p.finish();
       if (cfg.captions && cfg.captions.mode === 'baked' && cfg.captions.chunks.length) captions(root, tl, cfg.captions.chunks, cfg.captions.style, W, H);
       tl.set({}, {}, dur);
       window.__timelines[cfg.id] = tl;

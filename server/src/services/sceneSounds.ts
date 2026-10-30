@@ -162,6 +162,8 @@ export interface SceneSoundInput {
   colors: Record<string, unknown>;
   /** seconds */
   duration: number;
+  /** sources of the kit parts the template declares (scenes/kit/parts/<name>.js): each calls SceneKit.part(name, factory) */
+  parts?: string[];
 }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -185,11 +187,17 @@ export function sceneSounds(input: SceneSoundInput, vocab: SoundVocab | null): {
   };
   const x = inert();
   const [DW, DH] = input.spec.design || [1080, 1920];
-  const api = { root: x, tl: x, el: x, icon: x, drawLine: x, rgba: x, esc, P: params, C: JSON.parse(JSON.stringify(input.colors ?? {})), T, A, S, dur, W: DW, H: DH, gsap: x, $: x };
+  const api: Record<string, unknown> = { root: x, tl: x, el: x, icon: x, drawLine: x, rgba: x, esc, P: params, C: JSON.parse(JSON.stringify(input.colors ?? {})), T, A, S, dur, W: DW, H: DH, gsap: x, $: x };
   const quiet = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
   const ctx = vm.createContext({ document: x, window: x, gsap: x, getComputedStyle: x, requestAnimationFrame: x, location: x, navigator: x, performance: x, console: quiet, __api: api });
+  // the parts are built like the runtime does (one factory per part, given the same api), then the template, then the
+  // parts' end-of-build work; their S() calls land in the same list
+  const parts = (input.parts ?? []).join('\n');
+  const run = `const SceneKit = { part: (n, f) => { __factories[n] = f; } }; const __factories = {};\n${parts}\n` +
+    `__api.parts = {}; for (const n of Object.keys(__factories)) __api.parts[n] = __factories[n](__api);\n(${input.source})(__api);\n` +
+    `for (const p of Object.values(__api.parts)) if (p && typeof p.finish === 'function') p.finish();`;
   try {
-    vm.runInContext(`(${input.source})(__api);`, ctx, { timeout: SIM_TIMEOUT_MS, filename: 'scene.js' });
+    vm.runInContext(`(() => {${run}})();`, ctx, { timeout: SIM_TIMEOUT_MS, filename: 'scene.js' });
   } catch (err) {
     const why = /timed out/i.test(String((err as Error)?.message)) ? 'it took too long' : 'it failed without a browser';
     return { sounds: [], warnings: [`sounds: the scene's sound events could not be computed (${why}): no sound events`] };
