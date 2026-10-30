@@ -759,6 +759,31 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Chat de IA en el editor (rama `ai-chat`, 2026-10-30; en `main`, sin desplegar)
+- **Dónde está:** el panel derecho tiene "Inspector | Chat". El usuario pide en su idioma y la IA edita con las
+  mismas herramientas del MCP (validación, deshacer, alcance y bóveda con `via: "chat"`).
+- **Herramientas:** 21, para leer el proyecto, la línea de tiempo y la transcripción, buscar y describir efectos,
+  agregar, editar, mover y quitar clips, subtítulos, revisar, cuadro fijo y deshacer.
+- **Alcance:** solo el proyecto abierto, como el usuario que inició sesión.
+- **En la interfaz:** respuestas en vivo y una tarjeta por cada cambio, con su botón de deshacer.
+- **Proveedor:** la llave es de la API de Gemini (no Vertex). El modelo es `gemini-3.5-flash-lite`; las variables
+  `REEL_AI_*` viven en `.env`, fuera de git, y la llave nunca llega al navegador ni a los registros.
+- **Límites:**
+  - 8 pasos y 150.000 tokens por mensaje;
+  - 30 mensajes por hora;
+  - un mensaje a la vez;
+  - se guardan los últimos 6 turnos.
+- **Medido con la llave real** (4 llamadas en total):
+  - "agrega un título que diga Hola al inicio" agregó "Hola" de 0 a 3 s en 3 pasos;
+  - usó 20.230 tokens en 3,7 s, la mayoría en la descripción de las 21 herramientas: es lo primero a recortar si
+    importa el costo.
+- **Pruebas:** servidor 459 y editor 431 pasan.
+- **Falta:**
+  - guardar el pedido del usuario en la bóveda;
+  - borrar la conversación cuando se borra el proyecto;
+  - Anthropic, OpenAI y OpenRouter.
+  - Para usarlo en el VPS hay que desplegar `main`, y eso requiere activar la fase 7 (token).
+
 ### Nada que el usuario no haya pedido, y reproducción desde memoria (ramas `fix-auto`, `fix-safari`, 2026-10-30, desplegado)
 - **Pausas falsas:**
   - Un video subido al VPS sin transcripción quedó con 18,9 s y 3,8 s de voz marcados como "aire muerto, sugerido
