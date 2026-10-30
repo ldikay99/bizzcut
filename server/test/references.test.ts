@@ -167,9 +167,12 @@ describe('references: rules (engine stand-in)', () => {
     expect(runs).toHaveLength(2);
     expect(runs[1]).toContain('--transcribe');
     // the vault: the structure, never the words, the file name or the media
-    const v = (await studio.scenes.vault.read()).filter((e) => e.tool === 'analyze_reference');
+    const all = (await studio.scenes.vault.read()).filter((e) => e.tool === 'analyze_reference');
+    // the detail records (the call records keep only the param names)
+    const v = all.filter((e) => !e.type);
     expect(v).toHaveLength(2);
-    const text = JSON.stringify(v);
+    expect(all.filter((e) => e.type === 'call').every((e) => e.params === undefined && !!e.keys?.length)).toBe(true);
+    const text = JSON.stringify(all);
     expect(v[0]!.reference).toMatchObject({ kind: 'video', source: 'data', pacing: { cuts: 1 }, structure: { beats: [2] } });
     expect(text).not.toMatch(/secret|ref\.mp4|transcript|"words"|keyframe|\.jpg/);
     await client.close();

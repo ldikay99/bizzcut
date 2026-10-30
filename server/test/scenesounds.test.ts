@@ -319,6 +319,7 @@ describe.skipIf(!hasVocab)('build_scene sounds, scene_sound and sound packs', ()
     expect((await studio.getPlan(idA)).sound_pack).toBeUndefined();
     expect((await app.inject({ url: `/api/projects/${idA}/sound-packs` })).json()).toEqual({ packs: [], active: null });
     // the vault never hears about packs
+    // (nor its sound names in other calls: "pack:<sound>" is kept as "pack:[name]")
     expect(JSON.stringify(await studio.scenes.vault.read())).not.toMatch(/ding|mine|sound_pack/);
   });
 

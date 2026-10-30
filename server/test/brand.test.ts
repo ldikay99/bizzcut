@@ -174,10 +174,13 @@ describe('brand kit', () => {
       off();
       await close();
     }
-    const vault = (await s.studio.scenes.vault.read()).filter((e) => e.tool === 'set_brand_kit' || e.tool === 'get_brand_kit');
+    const everything = await s.studio.scenes.vault.read();
+    const vault = everything.filter((e) => !e.type && (e.tool === 'set_brand_kit' || e.tool === 'get_brand_kit'));
     expect(vault.length).toBeGreaterThan(5);
     expect(vault.some((e) => !e.ok && e.error)).toBe(true);
-    const text = JSON.stringify(vault);
+    // nothing of the kit anywhere in the vault: detail records, MCP and REST call records
+    expect(everything.some((e) => e.type === 'call' && e.via === 'rest' && e.tool.endsWith('/brand'))).toBe(true);
+    const text = JSON.stringify(everything);
     for (const secret of ['Casa Lume', '@casalume', 'me@example.com', 'House', 'GUIDE', 'logo.png']) expect(text).not.toContain(secret);
     const last = vault.filter((e) => e.tool === 'set_brand_kit' && e.ok).at(-1)!;
     expect(last.brand).toMatchObject({ fields: expect.arrayContaining(['name', 'palette', 'fonts', 'handle']), fonts: { ui: 'user' } });

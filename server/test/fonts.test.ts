@@ -289,7 +289,11 @@ describe('fonts over REST and MCP', () => {
 
     // nothing of the fonts in the server state (vault, caches): they are project data
     const stateFiles = await fs.readdir(fx.cfg.stateDir, { recursive: true }).catch(() => [] as string[]);
-    expect(stateFiles.filter((f) => /web|brand|шрифт|vault/i.test(String(f)))).toEqual([]);
+    expect(stateFiles.filter((f) => /web|brand|шрифт/i.test(String(f)))).toEqual([]);
+    // the vault records the calls, never the names of the user's fonts
+    const vault = JSON.stringify(await studio.scenes.vault.read());
+    expect(vault).toContain('user:[name]');
+    expect(vault).not.toMatch(/user:web|user:wbe|шрифт/i);
 
     // remove
     expect((await app.inject({ method: 'DELETE', url: `/api/projects/${id}/fonts/${encodeURIComponent('Мой-шрифт')}` })).statusCode).toBe(200);
