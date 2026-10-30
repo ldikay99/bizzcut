@@ -7,6 +7,9 @@ import { HttpError, type JobInfo } from '../types.js';
 import { isInside, readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { ASSET_EXT, AUDIO_EXT, formatList, IMAGE_EXT, SOURCE_EXT, sourceName, VIDEO_EXT } from './formats.js';
 import type { Studio } from './studio.js';
+import { currentActor } from './principal.js';
+import { canReachOwner, DEFAULT_OWNER } from './scope.js';
+import { uploadDirOf } from './tenants.js';
 
 /** Suggested chunk size for clients (the contract's 8 MB). */
 export const CHUNK_SIZE = 8 * 1024 * 1024;
@@ -163,6 +166,9 @@ export class Uploads {
     const size = Number(input.size);
     if (!Number.isInteger(size) || size <= 0) throw new HttpError(400, 'size must be the file size in bytes');
     if (size > this.studio.cfg.uploadMax) throw new HttpError(413, `file too large: ${size} bytes (limit ${this.studio.cfg.uploadMax})`);
+    // the tenant it is for: the caller's (services/principal.ts); its upload size and storage quotas apply
+    const owner = opts.owner ?? currentActor()?.owner ?? DEFAULT_OWNER;
+    await this.studio.quotas.checkUpload(owner, size);
     let name = safeName(input.name);
     const type = String(input.type ?? '');
     if (purpose === 'project') {
@@ -187,7 +193,7 @@ export class Uploads {
     }
     const sha256 = typeof input.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(input.sha256) ? input.sha256.toLowerCase() : null;
     const now = new Date().toISOString();
-    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now, ...(opts.owner ? { owner: opts.owner } : {}) };
+    const meta: UploadMeta = { id: 'u_' + randomBytes(12).toString('hex'), name, size, type, purpose, project, sha256, created: now, updated: now, ...(owner !== DEFAULT_OWNER || opts.owner ? { owner } : {}) };
     if (purpose === 'asset') {
       const ref = await this.studio.projects.resolve(project!);
       meta.dest = await this.reserve(path.join(ref.dir, 'assets'), name);
@@ -195,6 +201,7 @@ export class Uploads {
     await fs.mkdir(this.partialDir, { recursive: true });
     await fs.writeFile(this.partFile(meta.id), '');
     await writeFileAtomic(this.metaFile(meta.id), toJsonText(meta));
+    this.studio.quotas.hold(owner, meta.id, size);
     return this.statusOf(meta, 0);
   }
 
@@ -223,7 +230,8 @@ export class Uploads {
   private async load(id: string): Promise<UploadMeta> {
     if (!/^u_[0-9a-f]{24}$/.test(id)) throw new HttpError(404, 'upload not found');
     const meta = await readJson<UploadMeta>(this.metaFile(id)).catch(() => undefined);
-    if (!meta) throw new HttpError(404, 'upload not found (finished, aborted or expired)');
+    // another tenant's upload is not found (a signed link of the upload carries no actor: the link is the right)
+    if (!meta || !canReachOwner(meta.owner)) throw new HttpError(404, 'upload not found (finished, aborted or expired)');
     return meta;
   }
 
@@ -239,6 +247,7 @@ export class Uploads {
 
   async status(id: string): Promise<UploadStatus> {
     const done = this.finished.get(id);
+    if (done && !canReachOwner(this.finishedOwner.get(id))) throw new HttpError(404, 'upload not found');
     if (done) return done;
     const meta = await this.load(id);
     const st = await statOrNull(this.partFile(id));
@@ -318,7 +327,10 @@ export class Uploads {
     }
     let result: UploadStatus['result'];
     if (meta.purpose === 'project') {
-      const dest = await uniqueSourcePath(this.studio.cfg.uploadRoot, meta.name);
+      // a tenant's video goes to its own folder: the project made from it is that tenant's (services/tenants.ts)
+      const dir = uploadDirOf(this.studio.cfg, meta.owner ?? DEFAULT_OWNER);
+      await fs.mkdir(dir, { recursive: true });
+      const dest = await uniqueSourcePath(dir, meta.name);
       await moveFile(part, dest);
       const opened = await this.studio.openProject(dest);
       result = { path: slashPath(dest), project: opened.id, job: opened.job };
@@ -336,6 +348,8 @@ export class Uploads {
     const done: UploadStatus = { ...this.statusOf(meta, meta.size), complete: true, result };
     this.finished.set(meta.id, done);
     if (meta.owner) this.finishedOwner.set(meta.id, meta.owner);
+    this.studio.quotas.release(meta.owner ?? DEFAULT_OWNER, meta.id);
+    this.studio.quotas.changed(meta.owner ?? DEFAULT_OWNER);
     if (this.finished.size > 200) {
       const old = this.finished.keys().next().value!;
       this.finished.delete(old);
@@ -348,7 +362,10 @@ export class Uploads {
     if (!/^u_[0-9a-f]{24}$/.test(id)) throw new HttpError(404, 'upload not found');
     const had = !!(await statOrNull(this.metaFile(id)));
     const meta = had ? await readJson<UploadMeta>(this.metaFile(id)).catch(() => undefined) : undefined;
+    if (meta && !canReachOwner(meta.owner)) throw new HttpError(404, 'upload not found');
+    if (!had && this.finished.has(id) && !canReachOwner(this.finishedOwner.get(id))) throw new HttpError(404, 'upload not found');
     if (meta?.dest) this.reserved.delete(meta.dest.toLowerCase());
+    if (meta) this.studio.quotas.release(meta.owner ?? DEFAULT_OWNER, id);
     await fs.rm(this.partFile(id), { force: true });
     await fs.rm(this.metaFile(id), { force: true });
     if (!had && !this.finished.has(id)) throw new HttpError(404, 'upload not found');

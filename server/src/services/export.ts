@@ -1,3 +1,4 @@
+import { cleanEnv } from '../config.js';
 import { spawn } from 'node:child_process';
 import { EngineCanceled, killTree } from '../engine/engine.js';
 
@@ -210,7 +211,7 @@ export function ffmpegExportArgs(input: string, out: string, o: ExportOptions, s
 export function runFfmpeg(args: string[], opts: { duration: number; signal?: AbortSignal; onProgress?: (fraction: number) => void }): Promise<void> {
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new EngineCanceled());
-    const child = spawn('ffmpeg', args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+    const child = spawn('ffmpeg', args, { env: cleanEnv(), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
     let err = '';
     let buf = '';
     let canceled = false;
@@ -247,6 +248,7 @@ export function runFfmpeg(args: string[], opts: { duration: number; signal?: Abo
 export function probeSize(file: string): Promise<{ w: number; h: number; duration: number }> {
   return new Promise((resolve, reject) => {
     const child = spawn('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file], {
+      env: cleanEnv(),
       windowsHide: true,
     });
     let out = '';

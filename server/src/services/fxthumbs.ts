@@ -51,7 +51,7 @@ export interface FxThumbDeps {
   bus: EventBus;
   /** effect names of the catalog (every effect gets a loop) */
   effects: () => Promise<string[]>;
-  /** cut of the project to take the sample from (pinned by the engine once it has one) */
+  /** what the loops are made from: "synthetic" (the scene the engine draws, bundled with the app) */
   sampleVideo: (projectHint: string | null) => Promise<string | null>;
 }
 
@@ -73,7 +73,6 @@ export class FxThumbs {
   private progress: { done: number; total: number } | null = null;
   private error: string | null = null;
   private missing = false;
-  private projectHint: string | null = null;
   private offBus: (() => void) | null = null;
   private runDone: Promise<void> | null = null;
 
@@ -152,9 +151,14 @@ export class FxThumbs {
       await fs.mkdir(this.dir, { recursive: true });
       const keysFile = path.join(this.dir, 'keys.json');
       await writeJsonAtomic(keysFile, keys);
-      const sample = await this.deps.sampleVideo(this.projectHint).catch(() => null);
+      const sample = (await this.deps.sampleVideo(null).catch(() => null)) ?? 'synthetic';
+      // loops made from someone's footage (servers before the bundled sample): gone for good, made again from it
+      const pinned = await readJson<{ kind?: string }>(path.join(this.dir, 'sample', 'sample.json')).catch(() => undefined);
+      if (pinned?.kind === 'video' && sample === 'synthetic') {
+        for (const n of await fs.readdir(this.dir).catch(() => [] as string[])) if (n !== 'keys.json' && n !== 'want.json') await fs.rm(path.join(this.dir, n), { recursive: true, force: true });
+      }
       this.progress = { done: 0, total: 0 };
-      const r = await this.deps.engine.run('thumbs', ['--out', this.dir, '--keys', `@${keysFile}`, ...(sample ? ['--sample', sample] : [])], {
+      const r = await this.deps.engine.run('thumbs', ['--out', this.dir, '--keys', `@${keysFile}`, '--sample', sample], {
         signal: ctl.signal,
         onEvent: (e: EngineEvent) => {
           if (e.event === 'progress' && e.stage === 'thumbs') this.progress = { done: Number(e.done) || 0, total: Number(e.total) || 0 };
@@ -175,7 +179,8 @@ export class FxThumbs {
   /** keys the editor can't draw live (effects and presets): rendered first, remembered across restarts */
   async addWant(keys: unknown, project?: unknown): Promise<FxThumbIndex> {
     await this.load();
-    if (typeof project === 'string' && /^[\w.-]{1,200}$/.test(project)) this.projectHint = project;
+    // `project` is accepted and ignored: the loops never come from a project (bundled sample)
+    void project;
     const list = Array.isArray(keys) ? keys.filter((k): k is string => typeof k === 'string' && KEY_RE.test(k)) : [];
     const before = new Set(this.want);
     const added = list.filter((k) => !before.has(k));
@@ -233,7 +238,7 @@ export class FxThumbs {
       w: cur?.idx.w ?? null,
       h: cur?.idx.h ?? null,
       fps: cur?.idx.fps ?? null,
-      sample: cur?.idx.sample ?? null,
+      sample: cur?.idx.sample ? 'bundled' : null,
       entries,
       failed,
       error: this.missing ? 'this engine has no thumbs command' : this.error,

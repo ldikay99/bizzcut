@@ -1,3 +1,4 @@
+import { cleanEnv } from '../config.js';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -28,7 +29,7 @@ export function limiter(n: number) {
 
 function ffmpeg(args: string[], what: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    const ff = spawn('ffmpeg', args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+    const ff = spawn('ffmpeg', args, { env: cleanEnv(), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     ff.stderr.setEncoding('utf8');
     ff.stderr.on('data', (d: string) => (err += d));
@@ -90,6 +91,7 @@ export async function makeThumb(video: string, out: string, at?: number, width =
   const tmp = out.replace(/\.jpg$/i, '.tmp.jpg');
   await new Promise<void>((resolve, reject) => {
     const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-ss', t!.toFixed(3), '-i', video, '-frames:v', '1', '-vf', `scale=${Math.round(width / 2) * 2}:-2`, '-q:v', '4', tmp], {
+      env: cleanEnv(),
       windowsHide: true,
       stdio: ['ignore', 'ignore', 'pipe'],
     });

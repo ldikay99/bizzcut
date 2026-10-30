@@ -4,6 +4,7 @@
 // Sandboxing (docs/SCENES.md section 6): a throw-away profile, the page served from a fake origin by request
 // interception with only the files the caller allows, everything else refused, a dead proxy and a resolver that
 // resolves nothing behind it, downloads denied, a wall-time limit that kills the process group.
+import { cleanEnv } from '../config.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
@@ -65,7 +66,7 @@ export class ChromePipe {
       ...(existsSync('/.dockerenv') || process.env.REEL_CHROME_NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
       'about:blank',
     ];
-    const proc = spawn(exe, args, { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true });
+    const proc = spawn(exe, args, { env: cleanEnv(), stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true });
     const c = new ChromePipe(proc, profile);
     if (opts.limitMs) {
       c.timer = setTimeout(() => {
