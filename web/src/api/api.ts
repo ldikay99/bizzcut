@@ -12,6 +12,8 @@ export type ConnectionState = 'connecting' | 'open' | 'closed';
 
 export interface EventChannel {
   subscribe(fn: (e: ServerEvent) => void): () => void;
+  /** the project open in this tab: its change events carry the documents (plan, edl, words); null = none */
+  watch?(projectId: string | null): void;
   onState(fn: (s: ConnectionState) => void): () => void;
   state(): ConnectionState;
 }

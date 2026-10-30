@@ -806,7 +806,12 @@ Inserting a template at time T offsets every clip by T.
 ## 3. Server API (Node, default http://127.0.0.1:5178)
 
 ```
-GET    /api/health                         {ok, engine:{python, doctor}}
+GET    /api/health                         {ok, version, engine:{doctor, catalog}, jobs}; without a credential from
+                                            elsewhere only {ok, version, auth:"required"}
+GET    /api/session                        {signedIn, kind?, tenant?, auth:"none"|"token"} (who this caller is)
+POST   /api/session {token}                sign the editor in: an httpOnly SameSite=Strict cookie (REEL_SESSION_HOURS)
+DELETE /api/session                        sign out
+GET    /api/quota                          the caller's usage and limits (storage, upload, jobs, export minutes, scenes)
 GET    /api/catalog                        cached `catalog --json`
 GET    /api/projects                       [{id, name, source, duration, updated}]   (scans MEDIA_ROOTS)
 POST   /api/projects {source}              create project for a video (import in seconds) -> job; scan + first cut follow
@@ -839,10 +844,23 @@ GET    /api/projects/:id/references/:ref   a finished analysis        POST .../r
 GET    /api/fonts, /api/fonts/file         font catalogue and font files (see "Fonts and any script"); user fonts:
                                             /api/projects/:id/fonts[/file]; captions: /api/projects/:id/captions.srt|.vtt
 GET    /api/projects/:id/brand             the brand kit; PATCH (merge) / PUT (replace) / DELETE (see "Brand kit")
-WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
+WS     /api/events[?projects=a,b]          server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
                                             origin?, client?} | {type:"trash", action, id, trashId, name} | {type:"fonts", id, fonts}
-                                            | {type:"brand", id, brand}
+                                            | {type:"brand", id, brand}; client -> server {type:"subscribe", projects:[ids]}
+                                            (the projects open in this tab) -> {type:"subscribed", projects}
 ```
+Events (server/src/http/events.ts): a connection gets only the events of projects its caller may reach (another
+tenant's project, job or trash entry never shows up). A change of a project the connection has open (`subscribe` /
+`?projects=`) carries the documents (`plan`, `edl`, `words`); a change of any other project in scope comes with
+`plan: null` and no `edl` / `words` - `rev` / `revs` / `changed` say what changed and the tab reloads what it needs.
+Paths in responses (server/src/util/vpath.ts): no response names a server folder. A file of a known folder is shown
+as `<root>:/<path inside it>` - `media:/clip.mp4`, `media2:/...` (more media roots), `uploads:/a.mp4`,
+`tenants:/acme/...`, `library:/music/x.mp3`, `state:/...`, `app:/...`, `tmp:/...`, `home:/...`, a REEL_PATH_MAP
+target by its folder name, and the folder of a project opened elsewhere as `<folder>-<4 hex>:/`. Clients send these
+names back as they got them (plans, `preview/file?path=`, `POST /api/projects {source}`): the server turns them into
+its own paths before anything reads them (REST bodies and queries, MCP arguments). Files on disk keep real paths.
+`/media/:id/<doc>.json` documents are sent the same way. Unexpected errors: `{error: "internal error", ref}` (the
+owner gets the message; the details are in the server log).
 `:id` = id of the project folder: a slug of its name (letters of any script) + a short hash of its path; in URLs
 percent-encoded.
 Jobs: one queue; renders of the same project coalesce (a new preview request cancels the running preview).
@@ -898,8 +916,14 @@ Any AI or program must be able to do everything a person can do in the editor.
   `list_export_presets`.
 - **OpenAPI 3.1** at `GET /api/openapi.json` describing every REST route (generated from the route schemas), so
   any provider with function calling or any HTTP client can drive it without MCP.
-- Optional auth: `REEL_TOKEN` env -> required `Authorization: Bearer` on REST/MCP-HTTP when set (local default: off,
-  bound to 127.0.0.1).
+- Auth (server/src/http/auth.ts; docs/MULTITENANT.md): a call from this machine (loopback peer or REEL_LOCAL_PEERS,
+  loopback / allowed Host, no proxy headers) needs nothing while `REEL_TOKEN` is unset; any other call needs a
+  credential: `Authorization: Bearer <token>`, `X-Reel-Token: <token>` (behind a proxy whose basic auth takes the
+  Authorization header), the editor's session cookie (`POST /api/session`), or a signed link. `REEL_TOKEN` = the
+  owner; `REEL_TENANTS` tokens = that tenant; `REEL_MCP_TOKENS` = `/mcp` only. A token in a URL (`?token=`) is never
+  accepted. Browser calls from another origin are refused on `/api`, `/media`, `/mcp` and the events socket
+  (the page's own host, a page of this machine for a local call, and `REEL_ALLOWED_ORIGINS` pass). 10 wrong
+  sign-ins from one address in 5 minutes -> 429.
 - Server-side undo/redo for API/MCP clients: `POST /api/projects/:id/undo|redo` walk the revision history
   (the web editor keeps its own fast in-memory stack and saves revisions).
 
@@ -907,9 +931,11 @@ Any AI or program must be able to do everything a person can do in the editor.
 MCP tools change only the edit of a project (clips and params, cut, audio and music, words, versions, its assets,
 its renders and exports), never an original video, another project, the app, accounts, settings outside the
 project or arbitrary server files (`server/src/services/scope.ts`, `netguard.ts`; details in docs/AI.md):
-- every session runs as an `Actor` {kind, owner, projects: "*" | ids, admin, strictMedia}: single owner today, a
-  tenant resolver plugs in later. Scope: `REEL_MCP_PROJECTS`, project-bound `REEL_MCP_TOKENS="<token>=ids;..."`
-  (MCP-only tokens), narrowed by `X-Reel-Project` / `reel mcp --project`. Out of scope = not found.
+- every session runs as an `Actor` {kind, owner, projects: "*" | ids, admin, strictMedia}: the owner's, or a
+  tenant's when its token opened the session (REEL_TENANTS). Scope: `REEL_MCP_PROJECTS` (owner), project-bound
+  `REEL_MCP_TOKENS="<token>=ids;..."` (MCP-only tokens), narrowed by `X-Reel-Project` / `reel mcp --project`. Out of
+  scope = not found. Every tool runs as that actor (services/principal.ts), so the service layer checks it too.
+  At most 64 open sessions per token; a session idle for 2 h is closed.
 - projects, resources, jobs (`job_status`, `cancel_job`) and trash entries outside the scope are invisible;
 - `open_project`: a project id or a video inside the media roots / uploads (real path, no `..` or link escapes);
 - `delete_project`: only the `.studio` folder to the trash (restorable); never the source, finals or exports;
@@ -922,7 +948,31 @@ project or arbitrary server files (`server/src/services/scope.ts`, `netguard.ts`
 - scene tools: results only (brief, template descriptions, one watermarked build per request); no template, kit or
   guide source; per-token hourly limits (`REEL_SCENE_LIMITS`; the actor's `key` is a hash of its token); every
   tool call recorded in the idea vault (`<REEL_STATE_DIR>/vault`, owner-only, pseudonymised: "Idea vault" above).
-The editor, REST and CLI are the owner (`OWNER_ACTOR`); the add_asset limits and the output guard apply to them too.
+The editor, REST and CLI run as their caller: the owner (`OWNER_ACTOR`) or a tenant (`tenantActor`, strict media like
+a model); the add_asset limits and the output guard apply to all of them.
+
+### Tenants, isolation and quotas (Phase 7)
+- A tenant (`REEL_TENANTS="acme=<token>;beta=sha256:<hex>|jobs=2,storage=10GB"`) keeps its files in
+  `<REEL_TENANT_ROOT>/<id>/` (default `<first media root>/tenants/<id>/`); its uploads land in `<id>/uploads/`. A
+  project belongs to the tenant whose folder holds it, anything else to the owner. The owner's editor never lists or
+  opens a tenant's project and the other way round.
+- One check in the service layer (services/principal.ts + scope.ts): every request handler, MCP tool and job runs as
+  its caller; `ProjectStore.resolve` answers "not found" for a project out of scope, `list` lists only those in
+  scope; jobs (`owner`), trash entries (`owner` in the manifest) and uploads (`owner` in the meta) are filtered the
+  same way; plan writes of a tenant or a model keep media inside the project (also for REST), and a tenant's render
+  refuses a plan naming anything else. `GET /api/videos`, `?doctor=1` and `?refresh=1` are the owner's only.
+- Live preview files (`/api/projects/:id/preview/file`): the project folder, its source and the bundled library on
+  the real path (links resolved); for the owner's own projects also the media files the plan names (that file, or
+  one directly inside a folder it names) - never the state dir or a tenant's folder.
+- Quotas (services/quotas.ts) per tenant, defaults `REEL_QUOTAS` (storage 50 GB, upload 4 GB, jobs 4, export
+  minutes 600 / month, scene builds 300 / month), the owner `REEL_OWNER_QUOTAS` (none by default): an upload over
+  the size or over the storage left -> 413 before any byte is sent (bytes of running uploads are held); one more job
+  than allowed -> 429; an export / final render past the month's minutes -> 429; a scene build past the month's
+  builds -> 429. Errors carry `quota`, `limit` and (where it helps) `used` / `retry_after`.
+- Engine and ffmpeg processes get an allowlisted environment (services `cleanEnv`, config.ts): no token, tenant or
+  MCP token, cloud key, database URL, `NODE_OPTIONS` or `LD_PRELOAD`; their working dir is the app folder.
+- Effect loops (`/api/fx-thumbs`) are always made from the engine's own drawn sample (`--sample synthetic`): never
+  from a project; loops made from footage by older servers are deleted on the next run.
 
 ## 5. Export
 `POST /api/projects/:id/export {preset | options}` -> job -> file in `<source folder>/exports/`.

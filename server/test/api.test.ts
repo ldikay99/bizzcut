@@ -128,7 +128,8 @@ describe('REST API + WebSocket + file watcher', () => {
   });
 
   it('pushes API edits and external file edits over the WebSocket, ignoring own writes', async () => {
-    const ws = new WebSocket(`ws://${base}/api/events`);
+    // the project is open in this "tab": its events carry the documents (http/events.ts)
+    const ws = new WebSocket(`ws://${base}/api/events?projects=${encodeURIComponent(id)}`);
     const msgs: (ServerEvent | { type: 'hello' })[] = [];
     ws.on('message', (d) => msgs.push(JSON.parse(String(d))));
     await new Promise((r) => ws.once('open', r));
@@ -175,7 +176,11 @@ describe('REST API + WebSocket + file watcher', () => {
     try {
       expect((await b.app.inject({ url: '/api/projects' })).statusCode).toBe(401);
       expect((await b.app.inject({ url: '/api/projects', headers: { authorization: 'Bearer sekret' } })).statusCode).toBe(200);
-      expect((await b.app.inject({ url: `/media/${id}/cut.mp4?token=sekret`, headers: { range: 'bytes=0-1' } })).statusCode).toBe(206);
+      // a token in a URL is not accepted (logs, history, Referer); the editor's session cookie is
+      expect((await b.app.inject({ url: `/media/${id}/cut.mp4?token=sekret`, headers: { range: 'bytes=0-1' } })).statusCode).toBe(401);
+      const login = await b.app.inject({ method: 'POST', url: '/api/session', payload: { token: 'sekret' } });
+      const cookie = String(login.headers['set-cookie']).split(';')[0]!;
+      expect((await b.app.inject({ url: `/media/${id}/cut.mp4`, headers: { range: 'bytes=0-1', cookie } })).statusCode).toBe(206);
       const h = (await b.app.inject({ url: '/api/health' })).json();
       expect(h).toEqual({ ok: true, version: expect.any(String), auth: 'required' });
       expect((await b.app.inject({ method: 'POST', url: '/mcp', payload: {} })).statusCode).toBe(401);

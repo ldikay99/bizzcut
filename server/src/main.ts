@@ -34,7 +34,11 @@ export async function startServer(overrides: Partial<Config> = {}, opts: { logge
     const n = studio.projects.knownRefs().length;
     process.stderr.write(
       `Reel Studio server ${url}\n  projects: ${n} in ${cfg.mediaRoots.join('; ')}\n  engine:   ${cfg.python}\n` +
-        `  mcp:      ${url}/mcp   openapi: ${url}/api/openapi.json` + (cfg.token ? '\n  auth:     bearer token required' : '') + '\n',
+        `  mcp:      ${url}/mcp   openapi: ${url}/api/openapi.json` + '\n  auth:     ' +
+        (cfg.token
+          ? 'token required (REEL_TOKEN' + (cfg.tenants?.size ? ` + ${cfg.tenants.size} tenant${cfg.tenants.size === 1 ? '' : 's'})` : ')')
+          : `no token for calls from this machine; calls from elsewhere need a token${cfg.tenants?.size ? ' (tenants only: set REEL_TOKEN for the owner)' : ' - none is set (REEL_TOKEN), so they are refused'}`) +
+        '\n',
     );
   }
   let closing: Promise<void> | null = null;

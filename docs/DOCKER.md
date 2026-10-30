@@ -133,9 +133,15 @@ with the rest of the state, never delete it with a project.
 | `REEL_PATH_MAP` | empty | stored path prefix -> container prefix, see below |
 | `REEL_MODELS` / `REEL_MUSIC` | named volumes | or a host folder (bind mount) |
 | `REEL_CPUS` / `REEL_MEMORY` | `8` / `10g` | container limits; `PYTHON_CPU_COUNT` follows `REEL_CPUS` so the engine sizes its pools to the limit |
-| `REEL_TOKEN` | empty | bearer token for REST / media / events / MCP (required when reachable from outside without basic auth) |
+| `REEL_TOKEN` | empty | the owner's token for REST / media / events / MCP. **Required for any call that does not come from the host itself** (through a proxy, from another machine): without it those calls get 401. The editor asks for it once (sign-in screen, then an httpOnly cookie) |
+| `REEL_LOCAL_PEERS` | `gateway` | peers that count as the host itself besides loopback: IPs, CIDRs, or `gateway` (the container's default gateway = the host's published loopback port, e.g. an SSH tunnel). Calls a proxy forwards (`X-Forwarded-For`) never count |
+| `REEL_LOCAL_OPEN` | empty | `1` = calls from the host itself (loopback, `REEL_LOCAL_PEERS`) need no token even with `REEL_TOKEN` set: a VPS keeps its SSH-tunnel MCP and its deploy checks token-free while everything through the proxy signs in |
+| `REEL_TENANTS` | empty | clients of a shared server: `acme=<token>;beta=sha256:<hex of the token>`, own quotas after `\|`: `acme=<token>\|jobs=2,storage=10GB` (`docs/MULTITENANT.md`) |
+| `REEL_TENANT_ROOT` | `<media>/tenants` | where each tenant's folder (uploads, projects, exports) lives |
+| `REEL_QUOTAS` / `REEL_OWNER_QUOTAS` | defaults / none | quotas of every tenant / of the owner: `storage=50GB,upload=4GB,jobs=4,export_minutes=600,scene_builds=300` (`off` = no limit) |
+| `REEL_SESSION_HOURS` | `168` | how long an editor sign-in lasts |
 | `REEL_MCP_TOKENS` / `REEL_MCP_PROJECTS` | empty | MCP-only tokens bound to projects (`docs/MULTITENANT.md`) |
-| `REEL_ALLOWED_ORIGINS` | empty | enables the browser Origin check: the page's own host plus these origins (comma-separated) |
+| `REEL_ALLOWED_ORIGINS` | empty | more browser origins allowed besides the page's own host (comma-separated); other origins are always refused |
 | `REEL_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Host names `/mcp` accepts (DNS-rebinding protection); origin hosts are added |
 | `REEL_PUBLIC_URL` | empty | public base URL (openapi.json); otherwise taken from `X-Forwarded-Proto/Host` |
 | `REEL_WATCH_POLL` | `1000` | poll project files every N ms: Windows / macOS bind mounts raise no inotify events for edits made on the host (an AI editing `plan.json` from Windows) |
@@ -280,7 +286,8 @@ OpenVINO provider is a separate package). Worth it only if the laptop has to run
      places), or run the one-time `studio.pathmap rewrite` and drop it
    - `REEL_UID` / `REEL_GID` = the owner of `/srv/reel/media` (`id -u`), so the container can write there
    - `REEL_CPUS` / `REEL_MEMORY` sized to the VPS; `REEL_FX_THUMBS=0` on small machines
-   - `REEL_TOKEN=<long random>` unless a proxy with basic auth is in front (next section)
+   - `REEL_TOKEN=<long random>` (`openssl rand -hex 32`), also behind a proxy with basic auth: the app refuses calls
+     it did not get from the host itself without one (the team signs in once in the editor)
 4. `scripts/up.sh --seed-models=... ` is optional: without it the models download on the first start (192 MB).
 5. Stop the Windows editor from writing the same projects while they are being moved.
 
@@ -352,8 +359,14 @@ entryPoints:
 - Do **not** add the `buffering` middleware (it would hold whole chunks in memory; if you must, set
   `maxRequestBodyBytes` >= 70 MB, the server's chunk limit is 64 MB) or `compress` on `/media` (breaks ranges).
 - WebSockets need nothing special in Traefik; the server pings every 25 s, below any idle timeout.
-- Basic auth and `REEL_TOKEN` both use the `Authorization` header and a browser sends only one: behind basic auth
-  leave `REEL_TOKEN` unset (the override strips the header before the app).
+- Basic auth and `REEL_TOKEN` both live behind the proxy: the browser sends the basic auth (the override strips the
+  header before the app) and the app's own sign-in rides in an httpOnly cookie (`POST /api/session`), so both work
+  at once. Scripts and MCP clients behind basic auth send the app's token as `X-Reel-Token`. Set `REEL_TOKEN`: without
+  it every call through the proxy is refused (401) - the app never trusts a proxy alone.
+- An SSH tunnel to the host's loopback port reaches the container from its gateway: it counts as the host itself
+  (`REEL_LOCAL_PEERS=gateway`, the default) and needs no token while `REEL_TOKEN` is unset; with `REEL_TOKEN` set
+  every caller sends it, the tunnel too - unless `REEL_LOCAL_OPEN=1` (the team VPS: tunnel and deploy checks as
+  before, the public URL signs in).
 - MCP: `/mcp` is behind the same basic auth (MCP clients send `Authorization: Basic ...` as a custom header). For
   bearer-only MCP access with project-bound tokens, add a second router without basic auth and set
   `REEL_MCP_TOKENS` (never expose `/mcp` without one of the two):

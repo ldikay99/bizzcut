@@ -48,6 +48,11 @@ function keyOf(cfg: Pick<Config, 'stateDir'>): Buffer {
   return key;
 }
 
+/** The same server key, for the editor's session cookies (http/auth.ts signs them under their own label). */
+export function sessionKey(cfg: Pick<Config, 'stateDir'>): Buffer {
+  return keyOf(cfg);
+}
+
 const mac = (cfg: Pick<Config, 'stateDir'>, use: SignedUse, p: string, exp: number) =>
   createHmac('sha256', keyOf(cfg)).update(`${use}\n${p}\n${exp}`).digest('base64url');
 

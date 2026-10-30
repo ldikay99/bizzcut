@@ -77,7 +77,7 @@ export function registerVaultHook(app: FastifyInstance, studio: Studio): void {
     vault.call({
       via: 'rest',
       at: Date.now(),
-      actor: OWNER_ACTOR,
+      actor: req.actor ?? OWNER_ACTOR,
       tool: `${req.method} ${pattern}`,
       project,
       args: { ...rest, ...query, ...body },

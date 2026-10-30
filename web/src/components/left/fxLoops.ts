@@ -44,10 +44,9 @@ function headers(json: boolean): Record<string, string> {
   return h;
 }
 
+/** the loop's URL (no token in it: the session cookie signs it in) */
 function withToken(url: string): string {
-  const token = localStorage.getItem(TOKEN_KEY);
-  const abs = /^https?:/.test(url) ? url : `${BASE}${url}`;
-  return token ? `${abs}${abs.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}` : abs;
+  return /^https?:/.test(url) ? url : `${BASE}${url}`;
 }
 
 function take(raw: unknown) {

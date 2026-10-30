@@ -8,7 +8,7 @@ import { loadConfig, parseSize } from '../src/config.js';
 import { buildApp } from '../src/http/app.js';
 import { Studio } from '../src/services/studio.js';
 import { parseContentRange, safeName } from '../src/services/uploads.js';
-import { hasFfmpeg, makeFixture, makeVideo, type Fixture } from './helpers.js';
+import { hasFfmpeg, makeFixture, makeVideo, serverPath, type Fixture } from './helpers.js';
 
 describe('upload helpers', () => {
   it('safe names never leave the target folder', () => {
@@ -78,7 +78,7 @@ describe('resumable uploads', () => {
 
     const done = (await chunk(up.id, bytes.subarray(1000), 1000, 3000)).json();
     expect(done.complete).toBe(true);
-    expect(done.result.path).toBe(path.join(fx.dir, 'assets', 'b-roll.mp4').replace(/\\/g, '/'));
+    expect(serverPath(fx.cfg, done.result.path)).toBe(path.join(fx.dir, 'assets', 'b-roll.mp4').replace(/\\/g, '/'));
     expect(Buffer.compare(await fs.readFile(path.join(fx.dir, 'assets', 'b-roll.mp4')), bytes)).toBe(0);
     expect((await app.inject({ url: `/api/uploads/${up.id}` })).json().complete).toBe(true);
 
@@ -184,7 +184,7 @@ describe('resumable uploads', () => {
       done = r.json();
     }
     expect(done!.complete).toBe(true);
-    expect(done!.result.path).toBe(path.join(fx.cfg.uploadRoot, 'My Talk.mp4').replace(/\\/g, '/'));
+    expect(serverPath(fx.cfg, done!.result.path)).toBe(path.join(fx.cfg.uploadRoot, 'My Talk.mp4').replace(/\\/g, '/'));
     expect(done!.result.job).toMatchObject({ kind: 'analyze', project: done!.result.project });
     const list = (await app.inject({ url: '/api/projects' })).json();
     expect(list.some((p: { id: string }) => p.id === done!.result.project)).toBe(true);

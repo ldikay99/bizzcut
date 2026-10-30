@@ -1,9 +1,16 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { newJobId } from '../util/ids.js';
 import type { JobInfo, JobKind, JobProgress } from '../types.js';
+import { HttpError } from '../types.js';
 import type { EngineEvent } from '../engine/engine.js';
 import { EngineCanceled } from '../engine/engine.js';
 import type { EventBus } from './events.js';
 import { withVersion } from './versionScope.js';
+import { currentActor, runAs } from './principal.js';
+import { DEFAULT_OWNER, inScope, projectOwner, type Actor } from './scope.js';
+
+/** set while a job runs: the jobs it queues (the scan after an import, the cut after a scan) are part of it */
+const inJob = new AsyncLocalStorage<boolean>();
 
 export interface JobContext {
   signal: AbortSignal;
@@ -52,6 +59,8 @@ interface Entry {
   spec: JobSpec;
   ctl: AbortController;
   waiters: Array<(j: JobInfo) => void>;
+  /** who queued it: the job runs as that actor (null: the server's own work) */
+  actor: Actor | null;
   lastBroadcast: number;
   timer: NodeJS.Timeout | null;
   seq: number;
@@ -64,23 +73,41 @@ const BROADCAST_MS = 150;
 
 export const isFinished = (j: JobInfo) => j.state === 'done' || j.state === 'error' || j.state === 'cancelled';
 
+/** May the current caller see this job? Jobs of projects in its scope; jobs of no project: its tenant's, if admin. */
+export function jobVisible(j: Pick<JobInfo, 'project' | 'owner'>, actor: Actor | null = currentActor()): boolean {
+  if (!actor) return true;
+  if (j.project) return inScope(actor, j.project);
+  return actor.admin && (j.owner ?? DEFAULT_OWNER) === actor.owner;
+}
+
 export class JobQueue {
   private jobs = new Map<string, Entry>();
   private order: string[] = [];
   private seq = 0;
+  /** most jobs a tenant may have queued or running at once (services/quotas.ts); null = no limit */
+  jobLimit: (owner: string) => number | null = () => null;
 
   constructor(private bus: EventBus) {}
 
+  /** A job the current caller may see (another tenant's job is simply not found). */
   get(id: string): JobInfo | undefined {
     const e = this.jobs.get(id);
-    return e ? { ...e.info, log: [...e.info.log] } : undefined;
+    return e && jobVisible(e.info) ? { ...e.info, log: [...e.info.log] } : undefined;
   }
 
+  /** Jobs the current caller may see. */
   list(filter: { project?: string; active?: boolean } = {}): JobInfo[] {
     return this.order
       .map((id) => this.jobs.get(id)!.info)
-      .filter((j) => (!filter.project || j.project === filter.project) && (!filter.active || !isFinished(j)))
+      .filter((j) => (!filter.project || j.project === filter.project) && (!filter.active || !isFinished(j)) && jobVisible(j))
       .map((j) => publicJob(j));
+  }
+
+  /** Jobs a tenant has queued or running (cancelled ones on their way out do not count). */
+  activeOf(owner: string): number {
+    let n = 0;
+    for (const e of this.jobs.values()) if (!isFinished(e.info) && !e.cancelRequested && e.info.kind !== 'catalog' && (e.info.owner ?? DEFAULT_OWNER) === owner) n++;
+    return n;
   }
 
   /**
@@ -117,6 +144,13 @@ export class JobQueue {
         if (q) return publicJob(q.info);
       }
     }
+    const actor = currentActor();
+    const owner = spec.project ? projectOwner(spec.project) : (actor?.owner ?? DEFAULT_OWNER);
+    // a tenant's concurrent jobs (a call's own; what a running job queues as its next step is part of that job)
+    const limit = actor && !inJob.getStore() ? this.jobLimit(owner) : null;
+    if (limit !== null && this.activeOf(owner) >= limit) {
+      throw new HttpError(429, `too many jobs at once: ${limit} queued or running is the limit of this account; wait for one to finish (job_status) or cancel one`, undefined, { retry_after: 10, quota: 'jobs', limit });
+    }
     const info: JobInfo = {
       id: newJobId(),
       kind: spec.kind,
@@ -130,8 +164,9 @@ export class JobQueue {
       finished: null,
       log: [],
       ...(spec.version ? { version: spec.version } : {}),
+      ...(owner !== DEFAULT_OWNER ? { owner } : {}),
     };
-    const entry: Entry = { info, spec, ctl: new AbortController(), waiters: [], lastBroadcast: 0, timer: null, seq: ++this.seq, cancelRequested: false };
+    const entry: Entry = { info, spec, ctl: new AbortController(), waiters: [], lastBroadcast: 0, timer: null, seq: ++this.seq, cancelRequested: false, actor };
     this.jobs.set(info.id, entry);
     this.order.push(info.id);
     this.prune();
@@ -244,8 +279,8 @@ export class JobQueue {
       },
     };
     Promise.resolve()
-      // the job's own version scope, never the one of whatever request happened to start the queue
-      .then(() => withVersion(e.spec.version, () => e.spec.run(ctx)))
+      // the job's own version scope and actor, never the ones of whatever request happened to start the queue
+      .then(() => runAs(e.actor, () => inJob.run(true, () => withVersion(e.spec.version, () => e.spec.run(ctx)))))
       .then(
         (result) => this.finish(e, 'done', result ?? null, null),
         (err: unknown) => {

@@ -10,6 +10,7 @@
 //  - per-actor rate limits, and the idea vault (state dir): what was asked and built, kept for the platform owner.
 // Anti-cloning: the template library (<repo>/scenes/templates), the runtime (<repo>/scenes/kit) and the internal guide
 // (docs/SCENES.md) are read from disk here and never served as files by any route or tool.
+import { cleanEnv } from '../config.js';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
@@ -595,6 +596,7 @@ export class SceneService {
   async build(actor: Actor, input: BuildInput) {
     const { id } = input;
     await this.gate(actor, 'build_scene', id);
+    await this.studio.quotas.checkSceneBuild(actor.owner);
     if (input.request !== undefined && (typeof input.request !== 'string' || input.request.length > 2000)) throw new HttpError(400, 'request: the text of what was asked, up to 2000 characters');
     const bytes = Buffer.byteLength(JSON.stringify(input.params ?? {}));
     const base: Omit<VaultEntry, 'ok'> = {
@@ -607,6 +609,7 @@ export class SceneService {
     };
     try {
       const { result, vaultSource, sha256, brief } = await this.assemble(input, bytes);
+      await this.studio.quotas.addSceneBuild(actor.owner);
       await this.vault.write({ ...base, watermark: result.watermark, ok: true, sha256, brief: briefInputs(brief), sound_events: result.sounds.length }, vaultSource);
       return result;
     } catch (err) {
@@ -937,7 +940,7 @@ function sampleFrames(video: string, times: number[]): Promise<Uint8Array> {
     times.map(
       (t) =>
         new Promise<Buffer>((resolve) => {
-          const p = spawn('ffmpeg', ['-v', 'error', '-protocol_whitelist', 'file,pipe', '-ss', Math.max(0, t).toFixed(3), '-i', video, '-frames:v', '1', '-vf', 'scale=64:-2', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], { windowsHide: true });
+          const p = spawn('ffmpeg', ['-v', 'error', '-protocol_whitelist', 'file,pipe', '-ss', Math.max(0, t).toFixed(3), '-i', video, '-frames:v', '1', '-vf', 'scale=64:-2', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], { env: cleanEnv(), windowsHide: true });
           const bufs: Buffer[] = [];
           p.stdout.on('data', (d: Buffer) => bufs.push(d));
           p.on('error', () => resolve(Buffer.alloc(0)));

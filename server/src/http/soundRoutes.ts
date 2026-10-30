@@ -1,8 +1,8 @@
 // REST doors of scene sounds and private sound packs (services/sceneSounds.ts, services/soundPacks.ts), the same ones
 // the MCP tools use. The REST API acts as the owner; a tenant-aware server swaps in the request's actor here.
+import { callerOf } from './auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
-import { OWNER_ACTOR } from '../services/scope.js';
 import { attachSceneSounds, MAX_SCENE_SOUNDS, type SceneSoundRequest } from '../services/sceneSounds.js';
 import { obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
@@ -34,11 +34,11 @@ export function registerSoundRoutes(def: (d: Def, h: Handler) => unknown, studio
         ['clipId'],
       ),
     },
-    (req) => attachSceneSounds(studio, OWNER_ACTOR, { ...B<Omit<SceneSoundRequest, 'id'>>(req), id: P(req).id! }),
+    (req) => attachSceneSounds(studio, callerOf(req), { ...B<Omit<SceneSoundRequest, 'id'>>(req), id: P(req).id! }),
   );
   def(
     { method: 'GET', url: '/api/projects/:id/sound-packs', summary: "The project's private sound packs, their sounds and the active one", tags: ['sound'], operationId: 'listSoundPacks', params: obj({ id: { type: 'string' } }, ['id']) },
-    (req) => studio.soundPacks.list(OWNER_ACTOR, P(req).id!),
+    (req) => studio.soundPacks.list(callerOf(req), P(req).id!),
   );
   def(
     {
@@ -50,7 +50,7 @@ export function registerSoundRoutes(def: (d: Def, h: Handler) => unknown, studio
       params: idPack,
       body: obj({ asset: { type: 'string' }, name: NAME, event: { type: 'string' } }, ['asset']),
     },
-    (req) => studio.soundPacks.add(OWNER_ACTOR, P(req).id!, { ...B<{ asset: string; name?: string; event?: string }>(req), pack: P(req).pack! }),
+    (req) => studio.soundPacks.add(callerOf(req), P(req).id!, { ...B<{ asset: string; name?: string; event?: string }>(req), pack: P(req).pack! }),
   );
   def(
     {
@@ -62,15 +62,15 @@ export function registerSoundRoutes(def: (d: Def, h: Handler) => unknown, studio
       params: idPackSound,
       body: obj({ event: { type: 'string' } }, ['event']),
     },
-    (req) => studio.soundPacks.assign(OWNER_ACTOR, P(req).id!, { pack: P(req).pack!, sound: P(req).sound!, event: B<{ event: string }>(req).event }),
+    (req) => studio.soundPacks.assign(callerOf(req), P(req).id!, { pack: P(req).pack!, sound: P(req).sound!, event: B<{ event: string }>(req).event }),
   );
   def(
     { method: 'DELETE', url: '/api/projects/:id/sound-packs/:pack/sounds/:sound', summary: 'Remove one sound of a private pack', tags: ['sound'], operationId: 'removePackSound', params: idPackSound },
-    (req) => studio.soundPacks.remove(OWNER_ACTOR, P(req).id!, { pack: P(req).pack!, sound: P(req).sound! }),
+    (req) => studio.soundPacks.remove(callerOf(req), P(req).id!, { pack: P(req).pack!, sound: P(req).sound! }),
   );
   def(
     { method: 'DELETE', url: '/api/projects/:id/sound-packs/:pack', summary: 'Remove a private pack (the plan stops using it)', tags: ['sound'], operationId: 'removeSoundPack', params: idPack },
-    (req) => studio.soundPacks.remove(OWNER_ACTOR, P(req).id!, { pack: P(req).pack! }),
+    (req) => studio.soundPacks.remove(callerOf(req), P(req).id!, { pack: P(req).pack! }),
   );
   def(
     {
@@ -82,6 +82,6 @@ export function registerSoundRoutes(def: (d: Def, h: Handler) => unknown, studio
       params: obj({ id: { type: 'string' } }, ['id']),
       body: obj({ pack: { type: ['string', 'null'] } }, ['pack']),
     },
-    (req) => studio.soundPacks.activate(OWNER_ACTOR, P(req).id!, B<{ pack: string | null }>(req).pack ?? null),
+    (req) => studio.soundPacks.activate(callerOf(req), P(req).id!, B<{ pack: string | null }>(req).pack ?? null),
   );
 }

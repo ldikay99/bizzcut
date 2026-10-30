@@ -25,6 +25,11 @@ import { Soundtracks } from './soundtrack.js';
 import { listAssets, Uploads } from './uploads.js';
 import { AssetMediaService } from './media.js';
 import { assertSafeOutput } from './scope.js';
+import { isUploadedFile } from './tenants.js';
+import { QuotaService } from './quotas.js';
+import { serverRoots, VirtualPaths } from '../util/vpath.js';
+import { isWinPath, pathMap } from '../util/pathmap.js';
+import { buildMediaScope, DEFAULT_OWNER, projectOwner } from './scope.js';
 import { SceneService } from './scenes.js';
 import { KnowledgeService } from './knowledge.js';
 import { ReferenceService } from './references.js';
@@ -123,6 +128,10 @@ export class Studio {
   readonly fxThumbs: FxThumbs;
   readonly uploads: Uploads;
   readonly trash: Trash;
+  /** per-tenant limits (storage, uploads, jobs, export minutes, scene builds) */
+  readonly quotas: QuotaService;
+  /** server paths <-> the `<root>:/...` names clients see (util/vpath.ts) */
+  readonly paths: VirtualPaths;
   /** files of a project made ready for the editor (probe, waveform, filmstrip, proxy) and synced by sound */
   readonly media: AssetMediaService;
   /** code-animated scenes: briefs, templates (descriptions), builds, limits, the idea vault (services/scenes.ts) */
@@ -142,6 +151,11 @@ export class Studio {
     this.engine = new Engine(cfg);
     this.catalog = new CatalogService(this.engine, cfg.repoRoot, path.join(cfg.stateDir, 'catalog.json'));
     this.jobs = new JobQueue(this.bus);
+    this.quotas = new QuotaService(cfg);
+    this.paths = new VirtualPaths(serverRoots(cfg, pathMap().rules.filter((r) => !r.wildcard && !isWinPath(r.to)).map((r) => r.to)), () =>
+      this.projects.knownRefs().map((r) => path.dirname(r.dir)),
+    );
+    this.jobs.jobLimit = (owner) => this.quotas.jobLimit(owner);
     this.projects = new ProjectStore(cfg, this.catalog, this.bus, this.selfWrites);
     this.cutThumbs = new CutThumbs(path.join(cfg.stateDir, 'thumbs'));
     this.fxThumbs = new FxThumbs(path.join(cfg.stateDir, 'fx-thumbs'), {
@@ -149,12 +163,8 @@ export class Studio {
       jobs: this.jobs,
       bus: this.bus,
       effects: async () => (await this.catalog.get()).effects.map((e) => e.name),
-      sampleVideo: async (hint) => {
-        // the open project's cut (the engine pins its first real sample), else the most recently edited one
-        const list = await this.projects.list();
-        const pick = list.find((p) => p.id === hint && p.hasCut) ?? list.find((p) => p.hasCut);
-        return pick ? path.join(pick.dir, FILES.cut) : null;
-      },
+      // the scene the engine draws itself (bundled code, no footage): never a user's cut, whoever asks for loops
+      sampleVideo: async () => 'synthetic',
     });
     this.uploads = new Uploads(this);
     this.media = new AssetMediaService(this);
@@ -163,7 +173,7 @@ export class Studio {
     this.references = new ReferenceService(this);
     this.soundPacks = new SoundPacks(this);
     this.fonts = new FontService(this);
-    this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects);
+    this.trash = new Trash(cfg.stateDir, cfg.uploadRoot, this.projects, cfg.tenantRoot);
     this.soundtracks = new Soundtracks({ cfg, bus: this.bus });
     // a rebuilt cut (or new media) changes the sound under the last plan the player asked for
     this.bus.on((e) => {
@@ -186,6 +196,7 @@ export class Studio {
 
   // ---------- health ----------
 
+  /** Liveness and the engine's checks; never where anything is on the server (no interpreter, folder or root). */
   async health(waitDoctor = false) {
     if (waitDoctor) await this.runDoctor();
     else if (!this.doctor && !this.doctorRun) void this.runDoctor().catch(() => undefined);
@@ -193,12 +204,10 @@ export class Studio {
       ok: true,
       version: VERSION,
       engine: {
-        python: this.cfg.python,
-        root: this.cfg.repoRoot,
         doctor: this.doctor,
         catalog: this.catalog.peek()?.source ?? null,
       },
-      mediaRoots: this.cfg.mediaRoots,
+      mediaRoots: this.cfg.mediaRoots.length,
       jobs: this.jobs.list({ active: true }).length,
     };
   }
@@ -257,7 +266,7 @@ export class Studio {
           job: job ? { id: job.id, kind: job.kind, state: job.state, progress: job.progress } : null,
           /** the words are still being decoded (the project is already editable) */
           transcribing: words ? { id: words.id, kind: words.kind, state: words.state, progress: words.progress } : null,
-          sourceDeletable: !!p.source && isInside(this.cfg.uploadRoot, p.source),
+          sourceDeletable: !!p.source && isUploadedFile(this.cfg, p.source),
         };
       }),
     );
@@ -327,8 +336,9 @@ export class Studio {
     };
   }
 
-  listTrash() {
-    return this.trash.list();
+  /** The trash of the caller's tenant; each item by its kind and file name (never where it was on the server). */
+  async listTrash() {
+    return (await this.trash.list()).map((m) => ({ ...m, items: m.items.map((i) => ({ kind: i.kind, name: path.basename(i.from), size: i.size })) }));
   }
 
   /** Restore a deleted project (by trash id, or by project id: its newest trash entry). */
@@ -971,6 +981,12 @@ export class Studio {
       const words = await this.projectWordsFile(ref);
       if (words) plan.effects = plan.effects.map((c) => (c.fx === 'captions' && !c.words ? { ...c, words } : c));
     }
+    // a tenant's project: the engine never gets a plan that names media outside the project (defence in depth
+    // behind the write-time check of services/projects.ts; also plans written by hand into the folder)
+    if (projectOwner(ref.id) !== DEFAULT_OWNER) {
+      const problems = buildMediaScope(this.cfg, ref, this.catalog.peek(), null).plan(plan);
+      if (problems.length) throw new HttpError(400, `the plan names media outside this project, nothing was rendered: ${problems.map((p) => `${p.clipId ?? 'settings'} ${p.path}`).join(', ')}`, { errors: problems });
+    }
     const file = path.join(ref.dir, 'renders', `.plan.${tag}.json`);
     await writeJsonAtomic(file, plan);
     return file;
@@ -1039,6 +1055,7 @@ export class Studio {
     const ref = await this.projects.resolve(id);
     const version = (await this.projects.target(ref)).id;
     await this.requireCut(ref);
+    await this.quotas.checkExport(projectOwner(ref.id), await this.outputSeconds(ref));
     // a render still queued for the same version is joined (it reads that version's latest plan when it starts)
     return this.jobs.submit({ kind: 'render', project: ref.id, key: `v:${version}`, version, run: (ctx) => this.renderFinal(ref, ctx, version) });
   }
@@ -1056,6 +1073,7 @@ export class Studio {
       const r = await this.engine.run('render', [cut, planFile, tmp], { onEvent: ctx.engineEvent, signal: ctx.signal });
       if (!r.ok) throw new Error(r.error ?? 'render failed');
       await replaceFile(tmp, out);
+      await this.quotas.addExport(projectOwner(ref.id), await this.outputSeconds(ref));
       await this.projects.setVersionOutputs(ref, version, { final: out });
       await this.versionThumb(ref, version, out);
       await this.projects.notifyMedia(ref, 'media', version);
@@ -1121,6 +1139,12 @@ export class Studio {
     if (req.preset && !preset) throw new HttpError(400, `unknown preset "${req.preset}" (one of ${presets.map((p) => p.name).join(', ')})`);
     const tag = preset?.name ?? 'custom';
     const ext = extFor(preset, req.options);
+    const owner = projectOwner(ref.id);
+    await this.quotas.checkExport(owner, await this.outputSeconds(ref));
+    const counted = async <T>(r: T): Promise<T> => {
+      await this.quotas.addExport(owner, await this.outputSeconds(ref));
+      return r;
+    };
     return this.jobs.submit({
       kind: 'export',
       project: ref.id,
@@ -1138,7 +1162,7 @@ export class Studio {
             const r = await this.engine.run('export', [cut, planFile, out, ...engineExportArgs(req.preset, req.options)], { onEvent: ctx.engineEvent, signal: ctx.signal });
             if (!r.ok) throw new Error(r.error ?? 'export failed');
             await this.projects.notifyMedia(ref, 'media', version);
-            return { ...r.result, out: slashPath(out), url: exportUrl(ref, out), preset: tag, version, engine: true };
+            return counted({ ...r.result, out: slashPath(out), url: exportUrl(ref, out), preset: tag, version, engine: true });
           } catch (err) {
             if (!(err instanceof EngineCommandMissing)) throw err;
           }
@@ -1148,7 +1172,7 @@ export class Studio {
           } catch (err) {
             throw new HttpError(400, (err as Error).message);
           }
-          return await this.exportFallback(ref, ctx, resolved.options, out, tag, version);
+          return await counted(await this.exportFallback(ref, ctx, resolved.options, out, tag, version));
         } finally {
           await fs.rm(planFile, { force: true });
         }
@@ -1195,6 +1219,12 @@ export class Studio {
       /* no export command: built-in presets */
     }
     return (this.presets = EXPORT_PRESETS);
+  }
+
+  /** Seconds of video an export / final render of the project makes (its cut), for the export-minutes quota. */
+  private async outputSeconds(ref: ProjectRef): Promise<number> {
+    const tl = await this.projects.readTimeline(ref).catch(() => null);
+    return Math.max(0, Number(tl?.duration) || 0);
   }
 
   // ---------- jobs ----------

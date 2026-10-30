@@ -133,11 +133,15 @@ describe('a project written on another machine (REEL_PATH_MAP set)', () => {
 
   const local = (rel: string) => `${fx.root.replace(/\\/g, '/')}/${rel}`;
 
-  it('the plan is served with local paths', async () => {
+  // what a client sees: the local path named by its root (util/vpath.ts), never the server's folder
+  const shown = (rel: string) => `media:/${rel}`;
+
+  it('the plan is served with local paths, each named by its root', async () => {
     const plan = (await app.inject({ url: `/api/projects/${id}/plan` })).json();
     const effects = plan.effects ?? plan.plan?.effects;
-    expect(effects.find((c: { fx: string }) => c.fx === 'captions').words).toBe(local('clip.studio/words_out.json'));
-    expect(effects.find((c: { fx: string }) => c.fx === 'orbit').images).toBe(`${local('clip.mp4')}@2|@3`);
+    expect(effects.find((c: { fx: string }) => c.fx === 'captions').words).toBe(shown('clip.studio/words_out.json'));
+    expect(effects.find((c: { fx: string }) => c.fx === 'orbit').images).toBe(`${shown('clip.mp4')}@2|@3`);
+    expect(studio.paths.toServer(shown('clip.studio/words_out.json'))).toBe(local('clip.studio/words_out.json'));
   });
 
   it('preview/file serves a file named by its old path or its local path', async () => {
@@ -172,7 +176,9 @@ describe('a project written on another machine (REEL_PATH_MAP set)', () => {
     expect(r.statusCode).toBeLessThan(300);
     const saved = r.json().plan ?? r.json();
     const caps = saved.effects.filter((c: { fx: string }) => c.fx === 'captions');
-    expect(caps.every((c: { words: string }) => c.words === local('clip.studio/words_out.json'))).toBe(true);
+    expect(caps.every((c: { words: string }) => c.words === shown('clip.studio/words_out.json'))).toBe(true);
+    const stored = await studio.projects.readPlan(studio.projects.knownRefs()[0]!);
+    expect(stored.effects.filter((c) => c.fx === 'captions').every((c) => c.words === local('clip.studio/words_out.json'))).toBe(true);
   });
 
   it('readJson / toJsonText translate; ids use the stored form', async () => {

@@ -1,8 +1,8 @@
 // REST doors of the reference tools (services/references.ts), the same ones MCP uses (analyze_reference,
 // reference_frames). The REST API acts as the owner; images are project files under /media/<id>/references/.
+import { callerOf } from './auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
-import { OWNER_ACTOR } from '../services/scope.js';
 import { HttpError } from '../types.js';
 import { idParams, obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
@@ -29,7 +29,7 @@ export function registerReferenceRoutes(def: (d: Def, h: Handler) => unknown, st
       const b = B<{ asset?: string; url?: string; data?: string; name?: string; ref?: string; transcribe?: boolean; wait?: boolean }>(req);
       const id = P(req).id!;
       const { wait, ...input } = b;
-      const s = await studio.references.start(OWNER_ACTOR, { id, ...input });
+      const s = await studio.references.start(callerOf(req), { id, ...input });
       let job = s.job;
       if (job && wait) job = await studio.jobs.wait(job.id);
       if (job && job.state !== 'done') {
@@ -55,7 +55,7 @@ export function registerReferenceRoutes(def: (d: Def, h: Handler) => unknown, st
     },
     async (req) => {
       const b = B<{ times?: number[]; shot?: number; width?: number }>(req);
-      return (await studio.references.frames(OWNER_ACTOR, P(req).id!, P(req).ref!, b)).map(({ t, url }) => ({ t, url }));
+      return (await studio.references.frames(callerOf(req), P(req).id!, P(req).ref!, b)).map(({ t, url }) => ({ t, url }));
     },
   );
 }

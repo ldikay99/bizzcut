@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods } from 'fastify';
+import { callerOf, isAdminCall } from './auth.js';
 import type { Studio } from '../services/studio.js';
 import { HttpError } from '../types.js';
 import { resolveMediaPath, sendFile, versionedCache } from './media.js';
@@ -10,7 +11,8 @@ import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
 import { registerSoundtrackRoutes } from './soundtrackRoutes.js';
-import { assertJobInScope, jobsInScope, OWNER_ACTOR } from '../services/scope.js';
+import { assertJobInScope, jobsInScope, openTarget, realInside } from '../services/scope.js';
+import { readJson, statOrNull } from '../util/fsx.js';
 import { promises as fs } from 'node:fs';
 import { registerMediaRoutes } from './mediaRoutes.js';
 import { registerSceneRoutes } from './sceneRoutes.js';
@@ -108,7 +110,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       query: obj({ doctor: { type: 'string', description: '1 = run the engine doctor now and wait for it' } }),
       responses: { 200: obj({ ok: { type: 'boolean' }, engine: { type: 'object' } }) },
     },
-    (req) => studio.health(Q(req).doctor === '1'),
+    (req) => studio.health(Q(req).doctor === '1' && isAdminCall(req)),
   );
   def(
     {
@@ -121,7 +123,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       query: obj({ refresh: { type: 'string', description: '1 = ask the engine again' } }),
       responses: { 200: obj({ effects: { type: 'array', items: S.effectSpec }, templates: { type: 'array' }, source: { type: 'string' } }) },
     },
-    (req) => studio.catalog.get(Q(req).refresh === '1'),
+    (req) => studio.catalog.get(Q(req).refresh === '1' && isAdminCall(req)),
   );
 
   const fxThumbIndex = obj({
@@ -198,7 +200,11 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       operationId: 'listVideos',
       responses: { 200: { type: 'array' } },
     },
-    () => listVideos(studio),
+    (req) => {
+      // every video of the server's media folders: the owner's view, never a tenant's
+      if (!isAdminCall(req)) throw new HttpError(403, 'the server\'s video folders are listed to its owner only; upload a video instead');
+      return listVideos(studio);
+    },
   );
 
   def(
@@ -314,7 +320,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       responses: { 200: obj({ id: { type: 'string' }, created: { type: 'boolean' }, job: { type: ['object', 'null'] }, project: S.projectSummary }) },
     },
     async (req, reply) => {
-      const r = await studio.openProject(String(B(req).source));
+      const r = await studio.openProject(await openTarget(studio, callerOf(req), String(B(req).source)));
       return reply.code(r.job ? 202 : 200).send(r);
     },
   );
@@ -820,7 +826,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       responses: { 200: { type: 'array', items: S.job } },
     },
     // the REST API is the owner's (editor, CLI); a tenant-aware server swaps in the request's actor here
-    (req) => jobsInScope(OWNER_ACTOR, studio.jobs.list({ project: Q(req).project, active: Q(req).active === '1' })),
+    (req) => jobsInScope(callerOf(req), studio.jobs.list({ project: Q(req).project, active: Q(req).active === '1' })),
   );
   def(
     {
@@ -837,7 +843,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       const id = P(req).jobId!;
       const wait = Math.min(600, Number(Q(req).wait ?? 0));
       const j = studio.job(id);
-      assertJobInScope(OWNER_ACTOR, j);
+      assertJobInScope(callerOf(req), j);
       if (wait > 0 && j.state !== 'done' && j.state !== 'error') {
         await Promise.race([studio.jobs.wait(id), new Promise((r) => setTimeout(r, wait * 1000))]);
       }
@@ -854,7 +860,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
     },
     (req) => {
-      assertJobInScope(OWNER_ACTOR, studio.job(P(req).jobId!));
+      assertJobInScope(callerOf(req), studio.job(P(req).jobId!));
       return studio.cancelJob(P(req).jobId!);
     },
   );
@@ -868,7 +874,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
       params: { type: 'object', properties: { jobId: { type: 'string' } }, required: ['jobId'] },
     },
     (req) => {
-      assertJobInScope(OWNER_ACTOR, studio.job(P(req).jobId!));
+      assertJobInScope(callerOf(req), studio.job(P(req).jobId!));
       return studio.cancelJob(P(req).jobId!);
     },
   );
@@ -901,7 +907,18 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
         if (m[1] === 'sheet') return sendFile(req, reply, await studio.sheetFile(ref, vid), versionedCache(req));
         return sendFile(req, reply, await studio.thumbFile(ref, vid), versionedCache(req));
       }
-      return sendFile(req, reply, resolveMediaPath(ref, rel), versionedCache(req));
+      const file = resolveMediaPath(ref, rel);
+      // a file of the project folder, also after its links are resolved (a link never leads out of the project)
+      if (!rel.startsWith('@') && !realInside([ref.dir], file)) throw new HttpError(403, 'path outside the project');
+      // the project's own JSON documents name files: those paths by their root, like every other response
+      if (/\.json$/i.test(file) && !rel.startsWith('@')) {
+        if (!(await statOrNull(file))?.isFile()) throw new HttpError(404, 'file not found');
+        const doc = await readJson<unknown>(file).catch(() => {
+          throw new HttpError(422, 'not a JSON document');
+        });
+        return reply.header('Cache-Control', 'no-cache').type('application/json; charset=utf-8').send(studio.paths.clientDeep(doc));
+      }
+      return sendFile(req, reply, file, versionedCache(req));
     },
   );
 }

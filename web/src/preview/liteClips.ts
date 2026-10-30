@@ -12,18 +12,9 @@
 // plays it from there (re-opening the project never downloads it again; in the same tab it is not even read again).
 import type { Plan } from '../api/types';
 
-const TOKEN_KEY = 'reel.token';
-
-/** the API token (servers with REEL_TOKEN) for URLs a <video> / <img> loads (they cannot send headers) */
+/** URLs a <video> / <img> loads carry no token: the session cookie signs them in (api/session.ts) */
 function withToken(url: string): string {
-  let token: string | null = null;
-  try {
-    token = typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
-  } catch {
-    token = null;
-  }
-  if (!token || /^(blob:|data:)/.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`;
+  return url;
 }
 
 /** a URL as it is (not a file path): http(s), blob, data, or one of the server's own routes */

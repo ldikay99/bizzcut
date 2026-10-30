@@ -110,7 +110,7 @@ export function fileKindOf(path: string): FileKind {
   return EXT.test(baseNameOf(path)) ? 'other' : 'folder';
 }
 
-const isAbsolute = (p: string) => /^([a-z]:)?\//i.test(p.replace(/\\/g, '/')) || /^[a-z]:/i.test(p);
+const isAbsolute = (p: string) => /^([a-z]:)?\//i.test(p.replace(/\\/g, '/')) || /^[a-z]:/i.test(p) || /^[a-z][a-z0-9-]*:\//i.test(p);
 const looksLikeFile = (p: string) => /[\\/]/.test(p) || EXT.test(p);
 
 /** "@12.5" frames of the main video, "clip.mp4@3" frames of a file, paths: every file reference of a param value */

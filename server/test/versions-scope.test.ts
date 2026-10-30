@@ -14,9 +14,9 @@ import { History } from '../src/services/history.js';
 import { Studio } from '../src/services/studio.js';
 import { withVersion } from '../src/services/versionScope.js';
 import type { Plan } from '../src/types.js';
-import { makeFixture, type Fixture } from './helpers.js';
+import { makeFixture, serverPath, type Fixture } from './helpers.js';
 
-const readJ = async (f: string) => JSON.parse(await fs.readFile(f, 'utf8'));
+const readJ = async (f: string) => JSON.parse(await fs.readFile(serverPath(fx.cfg, f), 'utf8'));
 const labels = (p: { effects: unknown[] }) => (p.effects as { _label?: string }[]).map((c) => c._label).filter(Boolean);
 
 let fx: Fixture;

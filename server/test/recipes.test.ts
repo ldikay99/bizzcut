@@ -167,7 +167,7 @@ describe('recipes through MCP only', () => {
     expect(b.data.complete).toBe(true);
     const file = b.data.result.path as string;
     expect(file).toMatch(/clip\.studio\/assets\/broll\.mp4$/);
-    expect(Buffer.compare(await fs.readFile(file), bytes)).toBe(0);
+    expect(Buffer.compare(await fs.readFile(s.studio.paths.toServer(file)), bytes)).toBe(0);
 
     // a project-bound session cannot start an upload for another project
     expect((await call('start_upload', { id: 'other-00000000', name: 'x.mp4', size: 10 })).text).toMatch(/not found/);

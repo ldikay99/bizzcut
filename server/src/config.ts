@@ -3,6 +3,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseSceneLimits } from './services/sceneLimits.js';
+import { NO_QUOTAS, parseQuotas, parseTenants, type Quotas, type Tenant } from './services/tenants.js';
 
 export interface Config {
   /** Repository root: the engine runs from here (`python -m studio ...`). */
@@ -48,6 +49,23 @@ export interface Config {
   sceneLimits?: Record<string, number>;
   /** Scene lint at the end of build_scene (REEL_SCENE_LINT=off disables it; lint_scene keeps working). */
   sceneLint?: 'auto' | 'off';
+  /** Tenants of a shared server (REEL_TENANTS, services/tenants.ts): id -> hashed tokens and quotas. */
+  tenants?: Map<string, Tenant>;
+  /** Where each tenant's folder lives (REEL_TENANT_ROOT, default `<first media root>/tenants`). */
+  tenantRoot?: string;
+  /** Limits of the owner's own work (REEL_OWNER_QUOTAS; default none). Tenants: REEL_QUOTAS / per tenant. */
+  ownerQuotas?: Quotas;
+  /**
+   * Peers that count as this machine besides loopback (REEL_LOCAL_PEERS: IPs, CIDRs, or "gateway" = the container's
+   * default gateway, which is how a port published on the host's loopback reaches a container). A call from a local
+   * peer, with a local Host and no proxy headers, needs no token when REEL_TOKEN is unset.
+   */
+  localPeers?: string[];
+  /** Lifetime of an editor sign-in cookie in hours (REEL_SESSION_HOURS, default 168 = 7 days). */
+  sessionHours?: number;
+  /** Calls from this machine need no token even when REEL_TOKEN is set (REEL_LOCAL_OPEN=1: a VPS whose own
+   * SSH tunnel and checks stay token-free while everything through the proxy signs in). */
+  localOpen?: boolean;
 }
 
 /** Where the engine downloads catalogue fonts and the server serves them from (REEL_FONT_CACHE, default
@@ -61,10 +79,37 @@ export function fontMax(): number {
   return parseSize(process.env.REEL_FONT_MAX, 20 * 1024 ** 2);
 }
 
-/** Environment of an engine process: UTF-8 in and out, and the font cache the server serves from. */
+/** Variables an engine / ffmpeg process may inherit, by exact name (system, locale, temp, GPU, thread counts). */
+const ENV_NAMES = new Set([
+  'PATH', 'PATHEXT', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LANGUAGE', 'TZ', 'TMPDIR', 'TEMP', 'TMP', 'SHELL',
+  'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
+  'APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS',
+  'LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'DYLD_FALLBACK_LIBRARY_PATH', 'FONTCONFIG_PATH', 'FONTCONFIG_FILE', 'VIRTUAL_ENV',
+  'REEL_ROOT', 'REEL_PYTHON', 'REEL_STATE_DIR', 'REEL_PATH_MAP', 'REEL_FONT_CACHE', 'REEL_FONT_FETCH', 'REEL_TEXT_LANG',
+  'REEL_VARIANT', 'REEL_CHROME', 'REEL_FETCH_MODELS', 'REEL_FETCH_MUSIC', 'MEDIA_ROOTS',
+]);
+/** ... and by prefix: locale, the engine's own switches, Python, math libraries, GPUs, model caches. */
+const ENV_PREFIXES = ['LC_', 'RS_', 'PYTHON', 'OMP_', 'MKL_', 'OPENBLAS_', 'NUMEXPR_', 'CUDA_', 'NVIDIA_', 'HF_', 'XDG_', 'OPENVINO', 'ORT_', 'ONNX'];
+/** Never passed on, whatever the name above says: credentials. */
+const ENV_SECRET = /TOKEN|SECRET|PASSW|PASSWD|CREDENTIAL|COOKIE|SESSION|AUTH|PRIVATE|API_?KEY|ACCESS_?KEY|_DSN$|DATABASE_URL/i;
+
+/** The inherited part of an engine environment: an allowlist of `env`, never a credential (REEL_TOKEN, tenant tokens,
+ * cloud keys). Exported for the tests. */
+export function cleanEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined || ENV_SECRET.test(k)) continue;
+    const up = k.toUpperCase();
+    if (ENV_NAMES.has(up) || ENV_PREFIXES.some((p) => up.startsWith(p))) out[k] = v;
+  }
+  return out;
+}
+
+/** Environment of an engine process: an allowlist of the server's own (cleanEnv), UTF-8 in and out, and the font
+ * cache the server serves from. */
 export function engineEnv(cfg: Pick<Config, 'stateDir'> | null | undefined, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
-    ...process.env,
+    ...cleanEnv(),
     PYTHONIOENCODING: 'utf-8',
     PYTHONUTF8: '1',
     ...(cfg?.stateDir ? { REEL_FONT_CACHE: fontCacheDir(cfg) } : {}),
@@ -169,6 +214,12 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     mcpTokens: parseMcpTokens(env.REEL_MCP_TOKENS),
     sceneLimits: parseSceneLimits(env.REEL_SCENE_LIMITS),
     sceneLint: env.REEL_SCENE_LINT === 'off' || env.REEL_SCENE_LINT === '0' ? 'off' : 'auto',
+    tenants: parseTenants(env.REEL_TENANTS, parseQuotas(env.REEL_QUOTAS)),
+    tenantRoot: path.resolve(env.REEL_TENANT_ROOT || path.join(mediaRoots[0]!, 'tenants')),
+    ownerQuotas: parseQuotas(env.REEL_OWNER_QUOTAS, NO_QUOTAS),
+    localPeers: (env.REEL_LOCAL_PEERS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    sessionHours: Math.max(1, Math.min(24 * 90, Number(env.REEL_SESSION_HOURS) || 168)),
+    localOpen: env.REEL_LOCAL_OPEN === '1',
   };
   const merged = { ...cfg, ...overrides };
   // the public host names (origins, public URL) are valid Host headers for /mcp too
@@ -182,7 +233,8 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
       }
     }
   }
-  // the default upload folder follows the media roots actually in use
+  // the default upload folder (and tenant folder) follow the media roots actually in use
   if (!overrides.uploadRoot && !env.UPLOAD_ROOT) merged.uploadRoot = path.join(merged.mediaRoots[0]!, 'uploads');
+  if (!overrides.tenantRoot && !env.REEL_TENANT_ROOT) merged.tenantRoot = path.join(merged.mediaRoots[0]!, 'tenants');
   return merged;
 }
