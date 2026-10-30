@@ -759,6 +759,31 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Prueba del editor en cada despliegue y peticiones en cola (rama `editor-smoke`, 2026-10-30)
+- **Causa de la pestaña Marca colgada:**
+  - El editor pedía las 14 fuentes (3 MB) a la vez y con prioridad alta, y ocupaban las conexiones libres.
+  - Por el túnel SSH, que lleva todo en una sola conexión TCP, el video ya enviado iba delante de cada respuesta.
+  - En el VPS cada respuesta tardaba 3-5 ms: no era el servidor.
+- **Arreglo:**
+  - Las fuentes van por una cola de 2, primero las que se están usando.
+  - El reproductor recibe el video en partes de 512 KB. Las descargas siguen completas.
+  - Compresión brotli/gzip para scripts, estilos, fuentes y JSON: las fuentes bajan de 3,2 a 1,33 MB y el catálogo de
+    277 a 45 KB.
+- **Medido con un enlace lento simulado (400 KB/s, 90 ms):**
+  - Marca de 13,5-28,2 s a 3,3-4,2 s;
+  - primer cuadro de 5,1-6,7 s a 2,5-3,1 s;
+  - editor listo de 4,1-5,7 s a 1,7-2,2 s.
+  - En localhost no cambia.
+  - Por el túnel real, después de desplegar: Marca en 0,4 s (antes 26-34 s).
+- **Prueba con navegador real en cada despliegue (`scripts/smoke-editor.sh`):**
+  - sube un clip de 2 s como proyecto desechable, abre el editor y las 8 pestañas, y lo borra al final;
+  - falla si la página sale en blanco, falta un script, hay un error de página o una pestaña sigue cargando a los 10 s;
+  - si falla, `deploy-vps.sh` vuelve a la versión anterior (`scripts/rollback.sh` reetiqueta la imagen previa);
+  - tarda 9,5 s.
+  - Primera pasada real (627dc81): editor listo en 5,2 s, pestañas en 0-0,6 s.
+- **Pruebas:** servidor 381 y editor 415 pasan.
+- **Pendiente menor:** los trabajos de los proyectos desechables quedan en la lista de trabajos del VPS (ya terminados).
+
 ### Incidente: editor en blanco en el VPS (2026-10-30, arreglado)
 - **Qué pasó:** el primer despliegue del día llevó al VPS la cabecera `Content-Security-Policy: sandbox`, pensada para
   que los HTML de los proyectos (escenas, SVG) nunca corran como página del editor. Desde la fase de escenas, esa
