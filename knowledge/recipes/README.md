@@ -7,6 +7,8 @@ gets built; a recipe is what to build and why it works.
 
 ## How to use a recipe
 
+0. **Read the brand first.** `get_brand_kit {id}` before anything else (see "Brand kit" below). If it is empty, ask the
+   user once - brand name, colours, fonts, logo file, tone, what to avoid, the call to action - and `set_brand_kit`.
 1. **Pick by intent.** Match what the user asked for (their words, in any language) against the "Intent" lines of the
    index below. If two fit, pick the one whose "Use when" matches the footage. One recipe per stretch or per clip; a full
    ad may chain several (see `problem-to-promise-ad.md`).
@@ -16,7 +18,8 @@ gets built; a recipe is what to build and why it works.
    to the real stretch: `scene_brief` gives the exact duration and every word with its local time. Each visual beat lands
    on its word (within 0.1 s) and is prepared 0.1-0.3 s before (camera or focus moves first). If the words do not carry
    a beat the recipe needs, drop the beat; never add text the person did not say just to fill it.
-4. **Palette from the footage.** Start from the `scene_brief` palette, then follow "Palette" below and in the recipe.
+4. **Palette from the brand, else the footage.** `scene_brief` returns `palette.suggested` from the brand kit when there
+   is one (`palette.source: "brand"`), else from the footage; then follow "Palette" below and in the recipe.
 5. **Build, review with stills, then render** (skill `scene-design`, "Review"). A recipe's "Common mistakes" is part of
    the review checklist.
 6. **Variants vary the design.** Each recipe lists three genuinely different versions: a different composition, motion
@@ -29,6 +32,22 @@ gets built; a recipe is what to build and why it works.
 - **Sound events** - **Variations** (three) - **Common mistakes**. Concrete numbers, not adjectives.
 
 ## Rules shared by every recipe
+
+### Brand kit
+- **One brand per project, stated once.** `get_brand_kit` gives the name, palette (primary, secondary, accent,
+  background, text), display and UI fonts, logo files and placement, tone words, banned defaults, caption style, handle,
+  call to action and comment keyword, and language. Every recipe below is adapted to it.
+- **What reads it on its own:** `scene_brief` (the brand in the brief, its scene palette), `build_scene` (palette, brand
+  fonts, the brand name as the app or site name, its initials as the avatar; your params win), captions and text clips
+  added with `edit_clips` / `add_clip` (fonts and colours left unset), and `check_edit` (warnings for clips and scenes off
+  the palette or fonts). Pass a param only when the design needs something else on purpose.
+- **Banned means banned.** Never use what the kit lists in `banned`, even when a recipe or a variant suggests it.
+- **Tone and language:** write every on-screen text in the kit's language and tone; the call to action uses its `cta`
+  and `keyword` word for word.
+- **Logo:** use the kit's file (the `light` version over dark scenes, `dark` over light ones) at its `placement`; never
+  redraw or recolour it. No logo in the kit: none on screen.
+- **Contrast:** the kit's warnings say when a colour fades into the background; scenes draw on a dark field, so a dark
+  brand primary needs a lighter accent. Check with a still.
 
 ### Format and layout
 - **Vertical 1080 x 1920 first.** Add the 16:9 1920 x 1080 variant when the video also lives on YouTube, a website, a
@@ -54,8 +73,8 @@ gets built; a recipe is what to build and why it works.
 - **One idea per beat, one graphic layer at a time.** Never animate everything at once; the eye follows one thing.
 
 ### Palette
-- Take the base from the footage (walls, wood, uniform, signage, the product itself), the accent from the brand (logo,
-  packaging, website colour the user gives). One base, one accent, one ink, one success colour, two neutrals. A second
+- Take the base from the footage (walls, wood, uniform, signage, the product itself), the accent from the brand kit
+  (`get_brand_kit`; without one, the logo, packaging or website colour the user gives). One base, one accent, one ink, one success colour, two neutrals. A second
   accent only when the recipe contrasts two states (bad / good).
 - White captions must read on the background without a dark band: keep the caption band area at 35 % luminance or
   less, or use the light look with the video's own caption stroke. Check with a still, not by eye on the code.
