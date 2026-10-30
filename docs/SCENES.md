@@ -6,11 +6,12 @@ server (the image is built without `docs/`), and its content is not sent over MC
 public guide (`get_scene_guide`, `server/src/services/sceneGuide.ts`) and the results of the scene tools.
 
 Contents: 1 how it works today, 2 the contract, 3 the kit and templates (authoring), 4 IP protection, 5 the idea
-vault, 6 the server-side renderer (planned: the main path), 7 measured numbers.
+vault, 6 the server-side renderer (planned: the main path), 7 measured numbers, 8 the scene lint.
 
 ## 1. How it works today
 
-The server never runs a browser. A connected AI (or a person) does:
+The server renders no video. Its only browser is the scene lint's (section 8): a headless Chromium that lays out and
+photographs a built scene to judge it, and returns results only. A connected AI (or a person) does:
 
 1. `scene_brief {id, start, end}` - the facts of the stretch (server-side logic, results only): exact duration at the
    project's fps, the frame size, the words with **local** times, the project's caption chunks / style / band, a
@@ -18,8 +19,9 @@ The server never runs a browser. A connected AI (or a person) does:
 2. `list_scene_templates` - names, purpose, when to use, duration range, beats, parameter schema. No source.
 3. `build_scene {id, template, start, end, params, request?}` - the server assembles **one** self-contained HTML for
    that request and stores it in `<project>.studio/scenes/<name>.html`; the client gets a 15-minute download url
-   (or the html inline).
-4. The client renders it on its machine with `tools/scene-render/render.mjs` (its own Chrome), reviews stills, then
+   (or the html inline), plus `lint`: the layout check of that file (section 8).
+4. It fixes what the lint reports (params, palette, beats) and builds again; `lint_scene` adds contrast at the beats.
+5. The client renders it on its machine with `tools/scene-render/render.mjs` (its own Chrome), reviews stills, then
    `import_asset` + `place_media` (docs/AI.md "Scenes" has the worked example).
 
 Product direction: end users never see scene HTML. Today's client-side render is the bridge for connected AIs; the
@@ -162,6 +164,7 @@ wholesale.
 | the public contract and per-step rules (`get_scene_guide`: 4.4 KB over 7 topics, 1.4 KB by default) | `scenes/kit/*` sources, `scenes/templates/*` sources, this file |
 | template names, purpose, when to use, duration range, beat names, parameter schema | how a template animates (code, timings, layout) |
 | results of server logic: brief (timing, words of that project, caption chunks / style / band, palette) | the chunking / palette / layout code |
+| lint results: issue, moment, the text and its box in frame px, measured value, the param and beat, a hint | the probe script, the thresholds' code, the page's DOM or class names, the stills |
 | one built HTML per request, minified and mangled into one closure, with that request's params baked in | a reusable runtime: the bundle is bound to one size, duration, palette and text set |
 
 - **Watermark tracing.** Every build gets a random id `rs-<12 hex>` in the leading comment, `<meta name="reel-scene">`,
@@ -218,8 +221,9 @@ Goal: `render_scene {id, template, start, end, params}` returns a placed-ready v
   `swiftshader` (`--disable-gpu --enable-unsafe-swiftshader`: CPU raster with software WebGL, 2x faster than
   ANGLE-on-SwiftShader on blurred 2D scenes), `default`. The VPS has no GPU: CPU workers there, a GPU worker on
   demand (DOCKER.md "Multi-tenant readiness").
-- **Image cost.** Chromium + fonts in a separate worker image, not the API image: +193 MB measured on Debian trixie
-  (section 7); the API image stays as it is (+4.4 MB for scenes today).
+- **Image cost.** Chromium + fonts in a separate worker image: +193 MB measured on Debian trixie (section 7). The API
+  image already carries Debian's `chromium` for the lint (section 8), which the worker can reuse; renders stay off the
+  API process.
 - **Multi-tenant limits.** Per tenant: concurrent scene renders (1-2), render minutes per month, max 120 s and 4K per
   scene, max N builds per hour (the same limiter keyed by tenant), outputs counted against the storage quota.
 
@@ -236,5 +240,53 @@ Goal: `render_scene {id, template, start, end, params}` returns a placed-ready v
 | GPU vs CPU output | PSNR 48.4 dB (visually identical) |
 | `--alfa` (PNG capture + MOV), `voice-agent` 5.4 s | 4.3 fps, 237 MB MOV (lossless) |
 | stills, 6 frames + contact sheet | 2.6 s |
-| server image change today | + ~4.4 MB (scenes/ 190 KB, terser and its dependencies ~4.2 MB); no Chromium |
+| server image change | + ~4.4 MB (scenes/ 190 KB, terser and its dependencies ~4.2 MB); + Debian `chromium` for the lint (`/usr/lib/chromium` 381 MB uncompressed; the image itself not built on this machine; `REEL_WITH_CHROMIUM=0` leaves it out) |
 | a worker image with Chromium (planned) | +193 MB: Chromium 156 + fonts-liberation2 on python:3.13-slim-trixie + ffmpeg, 213 -> 406 MB; it needs the Mesa GL libraries the current image removes |
+| `lint_scene` geometry (inside `build_scene`), 1080x1920, 5.4-12 s, load 6-10 | 0.8-1.2 s (build_scene 1.9-3.4 s in all) |
+| `lint_scene` full (layout + contrast at 3-5 beats), 1080x1920, load 6-7 | 1.9-3.7 s (10 s scenes 2.3-3.3 s); 464x832: 2.0-3.4 s |
+| same in a Debian trixie container, Debian Chromium 156, 4 CPUs, no GPU, Mesa removed | 10 s scene: 1.0 s geometry, 3.7-3.9 s full; 8 s: 0.7-0.9 s / 2.0-2.3 s |
+| one still of the lint: capture of the text region at half scale + PNG decode | ~250 ms + 30 ms per shot at 1080x1920 (two shots per still) |
+
+## 8. The scene lint (services/sceneLint.ts, sceneLintProbe.ts, chromePipe.ts)
+
+What it is for: catch what makes a take look broken before anyone renders it, and say which param to change.
+
+- **Browser.** `chromePipe.ts` drives the system Chrome / Chromium (`REEL_CHROME`, else the usual paths) over the
+  DevTools protocol on a pipe (no port, no dependency): `--headless=new --disable-gpu` (CPU raster, the same on the
+  VPS), throw-away profile, the page served from `https://scene.invalid` by request interception with only the scene
+  file, its own folder and `fonts/<file>` from `vendor/fonts`; everything else refused, a dead proxy and a resolver
+  that resolves nothing behind it, downloads denied, 30 s wall limit (the process group is killed), one lint at a time
+  per server (`REEL_LINT_CONCURRENCY`). `--no-sandbox` only inside Docker (`/.dockerenv`) or with
+  `REEL_CHROME_NO_SANDBOX=1`.
+- **Probe** (in the page, never sent): seeks the timeline exactly like the renderer and, per moment, reports text
+  blocks (text nodes grouped by their nearest non-inline ancestor: glyph boxes from `Range.getClientRects`, the box
+  that clips them, font size times the element's scale, colours, effective opacity, shown = inside its clip and on top
+  at its middle, under a blur, inside a zoomed layer bigger than the frame), the outermost elements crossing the frame
+  edge, and a signature of the content (`.stage` of built scenes: rect, opacity, colours, text, stroke-dashoffset;
+  blurred decor and the kit background excluded) for the motion check.
+- **Geometry pass**: samples every 0.25 s (at most 160). A problem counts when it lasts 0.4 s (entrances and exits pass
+  through); caption clash 0.3 s; density 0.75 s.
+- **Pixels** (`full`): one still just after each beat settles (beat + 0.7 s, before the next beat, at most 8), only the
+  region with text painted, at most 540 px wide, twice: as is and with every text made transparent (`color`,
+  `-webkit-text-fill-color`, stroke, shadow). The text colour is the median of the most changed glyph pixels (overlays,
+  blend modes and parent opacity are in it), the ground is the second shot; the ratio is the 10th percentile over the
+  ground pixels. Too few glyph pixels (under 2 % of the box) = not really drawn there: not judged. Not judged either:
+  texts under 1.8 % of the frame width, under 3 characters (keys, initials), blurred, below 85 % opacity.
+- **Hints**: the param by matching the text against the template's own params (exact, the param contains it as typed so
+  far, or the text contains it); the characters that fit = length x room / width; the beat to move from
+  `<name>.scene.json`; a moment without captions near the clash; a colour for the palette key nearest to the text or
+  the ground (`paletteColours` names) that reaches the ratio, toward white or black, whichever is the smaller change;
+  no fixable key = a note.
+- **Calibration** (all 10 templates at their typical length, defaults, on a 464x832 talking-head project with
+  captions and a flat 1080x1920 one): layout pass 0-1 errors per template; what it found and is real: the
+  `phone-chat-assistant` question overflows the input field while typed (0.5 s), the mac dock icon of
+  `mac-terminal-run` sits in the caption band, and **white text on the accent fails contrast whenever the accent is
+  light** (the flat project's fallback accent `#FFD60A`, a yellow from the footage): buttons, bubbles and chips of
+  `lead-priority`, `mac-app-window`, `mac-browser-task`, `omnichannel-booking`, `phone-chat-assistant` at 1.3-1.8:1.
+  Follow-up for the templates: pick ink or white on the accent by its luminance (the engine's captions already do).
+  Noise removed while calibrating: off-screen and covered text (the mac menu bar under the zoomed window),
+  blurred background notifications, keyboard keys and initials, line boxes taller than their glyphs, lists that
+  arrive staggered (density counts what is on screen, not arrivals).
+- **Safe zones** are data (`scenes/safe-zones.json`, 1080x1920 reference): TikTok, Reels, Shorts, from the published
+  vertical-placement margins. Small labels under them are notes unless the caller names the app (`platforms`).
+

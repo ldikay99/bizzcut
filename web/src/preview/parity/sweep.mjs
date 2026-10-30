@@ -6,7 +6,7 @@
 //
 //   node web/src/preview/parity/sweep.mjs --project <id> [--url http://127.0.0.1:5274] [--only orbit,refs]
 //        [--python <exe>] [--repo <reel-studio root>] [--out <dir>] [--no-live] [--no-engine] [--browser <exe>] [--plan]
-//        [--clips <variants.json>]
+//        [--clips <variants.json>] [--angle swiftshader]
 // --plan samples the project's own plan instead (every clip with its real params).
 // Writes <out>/sweep.md + sweep.json (per effect: MAD over the frame and inside the effect's footprint) and the
 // engine | live | difference images of every sample under <out>/<batch>/.
@@ -134,6 +134,7 @@ async function main() {
     const argv = [path.join(here, 'run.mjs'), '--project', project, '--url', base, '--fxurl', `${rel}/clips.json`, '--stills', `${rel}/s`,
       '--t', sel.map((s) => ((s.f + 0.2) / fps).toFixed(4)).join(','), '--out', bdir];
     if (args.browser) argv.push('--browser', args.browser);
+    if (args.angle) argv.push('--angle', args.angle);
     if (args.png) argv.push('--png');
     console.log(`batch ${bi}: live, ${sel.length} frames (${want.map((c) => c.fx).join(', ')})`);
     try {

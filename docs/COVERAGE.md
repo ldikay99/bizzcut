@@ -157,6 +157,17 @@ What is still partial, and why:
 Also open: user presets are not shown in the editor's Styles panel yet (Phase 4 adds the per-user store and the UI);
 `j_cut` / `l_cut` exist in the contract but are not editable anywhere.
 
+## Scenes (no editor UI yet: MCP, REST and CLI only)
+
+| feature | MCP | REST | CLI | notes |
+|---|---|---|---|---|
+| the scene guide by topic | `get_scene_guide` | `GET /api/scenes/guide?topics=` | `tool get_scene_guide` | topics: contract, workflow, render, review, lint, captions, timing, place |
+| templates (descriptions, no source) | `list_scene_templates` | `GET /api/scenes/templates` | `tool list_scene_templates` | |
+| facts of a stretch | `scene_brief` | `POST .../scenes/brief` | `tool scene_brief` | |
+| build a scene (with its layout lint) | `build_scene` | `POST .../scenes/build` | `tool build_scene` | returns `lint` (geometry: errors and warnings) |
+| lint a built scene | `lint_scene` | `POST .../scenes/lint` | `lint <id> <scene> [--geometry] [--platforms ...]` | layout at 4 samples / s + contrast at the beats; issues with the param to change; exit code 2 on errors |
+| the scene's sounds on its placed clip | `scene_sound` | `POST .../scenes/sound` | `tool scene_sound` | |
+
 ## New in this phase (21 MCP tools, 13 REST routes, 5 CLI commands)
 
 | area | MCP | REST | CLI |

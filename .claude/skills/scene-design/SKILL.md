@@ -53,6 +53,8 @@ description: Design and build a code-animated scene (HTML + GSAP composition) fo
 - A scene starts and ends clean (2-4 s of calm at the end of class screens, so editors can trim).
 
 ## Review (stills, never a video player)
+Before the stills: fix every error and warning of the `lint` that `build_scene` returns, then `lint_scene {id, scene}`
+(contrast at the beats; `platforms` when you know where the take goes) until none are left.
 Stills at the start, at every beat, at the end, plus a contact sheet. Check:
 - [ ] Each beat shows what is said at that moment; the message reads at a glance.
 - [ ] Nothing clipped, overlapping or too small at phone size; captions readable over the background.

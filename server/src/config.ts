@@ -46,6 +46,8 @@ export interface Config {
   mcpTokens?: Map<string, string>;
   /** Calls per hour per token of the scene tools (REEL_SCENE_LIMITS="build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120"). */
   sceneLimits?: Record<string, number>;
+  /** Scene lint at the end of build_scene (REEL_SCENE_LINT=off disables it; lint_scene keeps working). */
+  sceneLint?: 'auto' | 'off';
 }
 
 /** Where the engine downloads catalogue fonts and the server serves them from (REEL_FONT_CACHE, default
@@ -166,6 +168,7 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     mcpProjects: env.REEL_MCP_PROJECTS || undefined,
     mcpTokens: parseMcpTokens(env.REEL_MCP_TOKENS),
     sceneLimits: parseSceneLimits(env.REEL_SCENE_LIMITS),
+    sceneLint: env.REEL_SCENE_LINT === 'off' || env.REEL_SCENE_LINT === '0' ? 'off' : 'auto',
   };
   const merged = { ...cfg, ...overrides };
   // the public host names (origins, public URL) are valid Host headers for /mcp too

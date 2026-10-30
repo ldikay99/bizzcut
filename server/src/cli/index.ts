@@ -76,6 +76,13 @@ output
   captions <id> [srt|vtt] [--out FILE]            caption file of the edit (UTF-8, any language)
   job <jobId> [--wait] | cancel <jobId>           job status / cancel
 
+scenes (code-animated takes; the other scene tools: reel tool scene_brief / build_scene ...)
+  lint <id> <scene> [--geometry] [--platforms tiktok,reels,shorts] [--all]
+                                                  check a built scene on the server: text out of its box or the frame,
+                                                  cut by the edge, under the apps' UI or the captions, contrast, static
+                                                  stretches, too much text; each issue with the param to change
+                                                  (--all: the notes too; exit code 2 when there are errors)
+
 fonts (any language: font params take a bundled font, "Family:700" of the catalogue or user:<name>)
   fonts search [words] [--script S] [--category C] [--weight W]
                                                   the free catalogue, e.g. reel fonts search --script arabic
@@ -744,6 +751,24 @@ ${o.url}/?project=${r.id}`);
       }
       const r = await api<BrandView>(o, o.flags.has('replace') ? 'PUT' : 'PATCH', at, body);
       return print(o, r, show(r));
+    }
+    case 'lint': {
+      const [idp, scene] = need(o, 2, 'lint <id> <scene> [--geometry] [--platforms tiktok,reels,shorts] [--all]');
+      const id = await projectIdOf(o, idp!);
+      const pf = o.flags.get('platforms');
+      const r = await api<{ scene: string; ok: boolean; mode: string; counts: Record<string, number>; issues: { check: string; severity: string; t: number; until?: number; element: string; measured: string; param?: string; beat?: string; hint: string }[]; more?: number; ms: { total: number } }>(
+        o, 'POST', `/api/projects/${encodeURIComponent(id)}/scenes/lint`,
+        { scene, ...(o.flags.has('geometry') ? { mode: 'geometry' } : {}), ...(typeof pf === 'string' ? { platforms: pf.split(',').map((x) => x.trim()).filter(Boolean) } : {}) },
+      );
+      if (!r.ok) process.exitCode = 2;
+      return print(o, r, () =>
+        [
+          `${r.scene}: ${r.counts.error} errors, ${r.counts.warn} warnings, ${r.counts.info} notes (${r.mode}, ${(r.ms.total / 1000).toFixed(1)} s)`,
+          ...r.issues.filter((i) => o.flags.has('all') || i.severity !== 'info').map((i) => `${i.severity.padEnd(5)} ${String(i.t).padStart(6)}${i.until !== undefined ? `-${i.until}` : ''} s  ${i.check}  ${i.element}${NL}        ${i.measured}${i.param ? ` [${i.param}]` : ''}${NL}        -> ${i.hint}`),
+          ...(r.counts.info && !o.flags.has('all') ? [`(${r.counts.info} notes: --all lists them)`] : []),
+          ...(r.more ? [`(${r.more} more)`] : []),
+        ].join(NL),
+      );
     }
     case 'fonts': {
       const [sub, ...rest] = need(o, 1, 'fonts search [words] | fonts <id> | fonts add <id> <file> [--name N] | fonts rm <id> <name>');

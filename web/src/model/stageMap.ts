@@ -136,11 +136,14 @@ const sRange = (v: number, [lo, hi]: [number, number]): [number, number] => [lo 
 
 const caps = (c: Partial<Caps>): Caps => ({ move: true, moveX: true, moveY: true, scale: false, freeAspect: false, rotate: false, ...c });
 
-/** motion.text_anchor (centre of the text block); bh = block height, fraction of H */
-function textAnchor(o: Record<string, unknown>, ctx: StageCtx, bh: number): [number, number] {
+/** motion.keep_inside in fractions of the frame */
+const keepInside = (v: number, size: number, m: number) => (size / 2 + m > 1 - size / 2 - m ? 0.5 : clamp(v, size / 2 + m, 1 - size / 2 - m));
+
+/** motion.text_anchor (centre of the text block; custom x / y keep a long block inside the frame); bw / bh = block size, fractions */
+function textAnchor(o: Record<string, unknown>, ctx: StageCtx, bh: number, bw = 0): [number, number] {
   const pos = String(o.pos ?? 'auto');
   const m = 0.06;
-  if (pos === 'custom' || (set(o, 'x') && set(o, 'y') && pos === 'auto')) return [num(o.x, 0.5), num(o.y, 0.5)];
+  if (pos === 'custom' || (set(o, 'x') && set(o, 'y') && pos === 'auto')) return [keepInside(num(o.x, 0.5), bw, 0.02), keepInside(num(o.y, 0.5), bh, 0.02)];
   const [, fy, fw] = ctx.face;
   const ar = ctx.W / ctx.H;
   const headTop = fy - fw * 1.3 * ar;
@@ -172,6 +175,7 @@ function anchorPoint(o: Record<string, unknown>, ctx: StageCtx): [number, number
 }
 
 const bh = (box: Box | null) => (box ? box.y1 - box.y0 : 0.1);
+const bw = (box: Box | null) => (box ? box.x1 - box.x0 : 0);
 const centre = (b: Box): [number, number] => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
 
 /** a size param scaled, inside its catalog range */
@@ -212,12 +216,12 @@ const MAP: Record<string, Mapping> = {
   text: {
     caps: caps({ scale: true }),
     limits: (o, spec) => ({ s: sRange(num(o.size, 0.095), specRange(spec, 'size', 0.03, 0.3)) }),
-    anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box)),
+    anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box), bw(box)),
     write: (o, a, g, _ctx, _box, spec) => ({ pos: 'custom', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 0.095), g.s, specRange(spec, 'size', 0.03, 0.3)) }),
   },
   counter: {
     caps: caps({ scale: true }),
-    anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box)),
+    anchor: (o, ctx, box) => textAnchor(o, ctx, bh(box), bw(box)),
     limits: (o, spec) => ({ s: sRange(num(o.size, String(o.style ?? 'big') === 'big' ? 0.24 : 0.13), specRange(spec, 'size', 0.04, 0.4)) }),
     write: (o, a, g, _ctx, _box, spec) => {
       const def = String(o.style ?? 'big') === 'big' ? 0.24 : 0.13;
@@ -225,8 +229,8 @@ const MAP: Record<string, Mapping> = {
     },
     estimate: (o, ctx) => {
       const size = num(o.size, String(o.style ?? 'big') === 'big' ? 0.24 : 0.13);
-      const [x, y] = textAnchor(o, ctx, size * 1.2 * (ctx.W / ctx.H));
       const w = Math.min(0.9, size * 2.6);
+      const [x, y] = textAnchor(o, ctx, size * 1.2 * (ctx.W / ctx.H), w);
       const h = size * 1.25 * (ctx.W / ctx.H);
       return { x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 };
     },

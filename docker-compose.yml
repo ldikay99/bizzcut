@@ -13,6 +13,7 @@ services:
       args:
         VARIANT: cpu
         WITH_OPENVINO: ${REEL_WITH_OPENVINO:-1}
+        WITH_CHROMIUM: ${REEL_WITH_CHROMIUM:-1}
         UID: ${REEL_UID:-1000}
         GID: ${REEL_GID:-1000}
     # fixed hostname: the machine profile (~/.reel-studio/hw-<hostname>.json) survives container re-creation

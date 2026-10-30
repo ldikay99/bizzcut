@@ -12,6 +12,7 @@ const BRAND = (id?: string) =>
   id
     ? `First get_brand_kit {id: "${id}"}: design with its palette, fonts, logo, tone and call to action, and never use what it bans. If it is empty, ask the user once (brand name, colours, fonts, logo file, tone, what to avoid, call to action) and set_brand_kit before building. `
     : 'Once there is a project: get_brand_kit first (design with its palette, fonts, logo, tone and call to action; never what it bans); if it is empty, ask the user once and set_brand_kit before building. ';
+const LINT = 'Every build_scene returns "lint": fix its errors and warnings (change the params it names, build again) and run lint_scene for contrast before you render or place a scene.';
 
 const text = (t: string) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: t } }] });
 
@@ -36,7 +37,7 @@ export function registerPrompts(server: McpServer) {
           'For each stretch: scene_brief, then list_recipes / get_recipe and list_scene_templates; build_scene (or design one with get_scene_guide); ' +
           'review stills at every beat; render; import_asset + place_media full; still at each edge and in the middle; check_edit. ' +
           'Captions inside a take must look like the video\'s and say the words actually said. No stock people, no invented numbers, no foreign-market details. ' +
-          `Variants vary the design, not only the colours. ${LANGUAGE}`,
+          `Variants vary the design, not only the colours. ${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -54,7 +55,7 @@ export function registerPrompts(server: McpServer) {
           'Steps: list_recipes and list_ideas; open the ones that fit (get_recipe up to 3 to combine, get_idea up to 5); write a beat plan (second by second: what is shown, ' +
           'what text, what sound event) and show it to the user before building when the request is open. Build each scene (build_scene or a new scene with get_scene_guide), ' +
           'review stills, render, import_asset and place them; add the sound events; check_edit; export with the preset the user needs. ' +
-          `The brand kit is the source of colours, fonts and logo. ${LANGUAGE}`,
+          `The brand kit is the source of colours, fonts and logo. ${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -87,7 +88,7 @@ export function registerPrompts(server: McpServer) {
           'mascot, character, person or face from it; no sentence, slogan, caption or on-screen text copied or translated from it; the layout and motion are rebuilt with our scenes, ' +
           'not traced; the result reads as the client\'s brand.\n' +
           '6. Show the beat plan to the user, then build (scene_brief, build_scene, review stills, render, import_asset + place_media, scene_sound), check_edit and export. ' +
-          LANGUAGE,
+          `${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -104,7 +105,7 @@ export function registerPrompts(server: McpServer) {
           'Script first, as text for the user to approve: 6-10 blocks with time ranges (hook, welcome and promise, concept with one analogy, steps or demo, wow moment, ' +
           'challenge and close), about 140 spoken words per minute, commands and URLs only in the video description. Then one support screen per block ' +
           '(real screens before invented ones; never the narration written on screen): list_recipes (class-screen, terminal-moment, analogy-concept...), scenes, review, place. ' +
-          LANGUAGE,
+          `${LINT} ${LANGUAGE}`,
       ),
   );
 }

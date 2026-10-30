@@ -15,7 +15,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     {
       method: 'GET',
       url: '/api/scenes/guide',
-      summary: 'The public scene guide by topic (contract, workflow, render, review, captions, timing, place)',
+      summary: 'The public scene guide by topic (contract, workflow, render, review, lint, captions, timing, place)',
       tags: ['scenes'],
       operationId: 'getSceneGuide',
       query: obj({ topics: { type: 'string', description: 'comma-separated topics' } }),
@@ -107,6 +107,21 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     (req) => {
       const b = B<{ template: string; start: number; end: number; params?: Record<string, unknown>; inline?: boolean; request?: string }>(req);
       return studio.scenes.build(OWNER_ACTOR, { id: P(req).id!, ...b });
+    },
+  );
+  def(
+    {
+      method: 'POST',
+      url: '/api/projects/:id/scenes/lint',
+      summary: 'Check a built scene on the server (layout at 4 samples a second, contrast at the beats): issues with time, element, measured value, severity and the param to change',
+      tags: ['scenes'],
+      operationId: 'lintScene',
+      params: idParams,
+      body: obj({ scene: { type: 'string', maxLength: 80 }, mode: { type: 'string', enum: ['full', 'geometry'] }, platforms: { type: 'array', items: { type: 'string', enum: ['tiktok', 'reels', 'shorts'] }, maxItems: 3 } }, ['scene']),
+    },
+    (req) => {
+      const b = B<{ scene: string; mode?: 'full' | 'geometry'; platforms?: string[] }>(req);
+      return studio.scenes.lint(OWNER_ACTOR, P(req).id!, b.scene, { mode: b.mode, platforms: b.platforms });
     },
   );
   def(

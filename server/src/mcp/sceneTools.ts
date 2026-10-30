@@ -11,7 +11,7 @@ import { SCENE_GUIDE_TOPICS } from '../services/sceneGuide.js';
 
 type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
 
-export const SCENE_TOOL_NAMES = ['get_scene_guide', 'list_scene_templates', 'scene_brief', 'build_scene'];
+export const SCENE_TOOL_NAMES = ['get_scene_guide', 'list_scene_templates', 'scene_brief', 'build_scene', 'lint_scene'];
 
 const TIME = 'seconds in EDIT time (the timeline of the cut video)';
 
@@ -25,7 +25,7 @@ export function registerSceneTools(server: McpServer, studio: Studio, h: { safe:
       description:
         'The short guide to scenes (code-animated support takes / motion clips rendered on your machine and placed over a stretch of the video), by topic: ' +
         `${SCENE_GUIDE_TOPICS.join(', ')}. Default: contract + workflow. Ask only for the topic of the step you are on.`,
-      inputSchema: { topics: z.array(z.enum(SCENE_GUIDE_TOPICS)).max(7).optional() },
+      inputSchema: { topics: z.array(z.enum(SCENE_GUIDE_TOPICS)).max(8).optional() },
     },
     safe(async ({ topics }: { topics?: string[] }) => {
       const g = await studio.scenes.guide(actor, topics);
@@ -67,6 +67,8 @@ export function registerSceneTools(server: McpServer, studio: Studio, h: { safe:
         'palette, captions) is baked in, GSAP is inlined. Each build has a watermark id and is licensed for this project only. It is stored in the project (scenes/) and ' +
         'returned as a download url valid 15 minutes (the url is the credential: a plain GET); inline: true also returns the html in the answer (fonts referenced, ~100 KB). ' +
         'It also returns "scene" (its name) and "sounds": the sound events the scene marks, [{t, event, ...}] with t = seconds of the rendered file, stored with the build. ' +
+        'It also returns "lint": the problems a quick layout check found (text out of its box or the frame, elements cut by the edge, text under the apps\' interface or the project\'s captions, ' +
+        'nothing moving for too long, too much text at once), each with the moment, the element, the measured value and the param to change: fix them and build again before rendering. ' +
         'Render it on your machine (get_scene_guide topic "render"), then import_asset + place_media, then scene_sound {id, clipId, scene} so the take sounds on its moments. ' +
         'Errors list every bad param. request = the user\'s words for the clip (optional).',
       inputSchema: {
@@ -87,5 +89,26 @@ export function registerSceneTools(server: McpServer, studio: Studio, h: { safe:
       if (html) content.push({ type: 'text', text: html });
       return { content };
     }),
+  );
+
+  server.registerTool(
+    'lint_scene',
+    {
+      title: 'Check a built scene',
+      description:
+        'Check a scene built in this project (the "scene" name build_scene returned) the way a reviewer would, on the server, before you render it: the page is laid out at 4 moments a second and ' +
+        'photographed at its beats. Issues: text_outside_frame, text_overflow (cut by or spilling out of its box), edge_cut (an element cut by the frame edge), safe_zone (text under the ' +
+        "TikTok / Reels / Shorts interface, 9:16 only), caption_clash (text under the project's captions while they show), low_contrast (WCAG ratio of the text against the pixels behind it), " +
+        'static (nothing moves for too long), text_density (too many text blocks at once). Each issue: check, severity (error / warn / info), t / until (local s), element (its text and where), ' +
+        'measured, value, param (the one whose text it is), beat, hint (what to change). Fix errors and warnings by changing params and building again; info is a note. ' +
+        'mode "geometry" skips the pixels (faster, no contrast). platforms: the apps the take is for (tiktok, reels, shorts): text under their interface becomes a warning.',
+      inputSchema: {
+        id: projectId,
+        scene: z.string().max(80).describe('the scene name build_scene returned (or scenes/<name>.html)'),
+        mode: z.enum(['full', 'geometry']).optional().describe('full (default): geometry + contrast at the beats; geometry: no pixels'),
+        platforms: z.array(z.enum(['tiktok', 'reels', 'shorts'])).max(3).optional().describe('where the take will be posted (default: all, small text under their interface is only a note)'),
+      },
+    },
+    safe(async ({ id, scene, mode, platforms }: { id: string; scene: string; mode?: 'full' | 'geometry'; platforms?: string[] }) => json(await studio.scenes.lint(actor, id, scene, { mode, platforms }))),
   );
 }

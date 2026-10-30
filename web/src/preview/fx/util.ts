@@ -93,13 +93,20 @@ export class Block {
   }
 }
 
-/** motion.text_anchor: centre of a text block */
-export function textAnchor(C: Frame, e: Fx, _bw: number, bh: number, def = 'auto'): [number, number] {
+/** motion.keep_inside: centre v of a block of this size moved so the block stays inside 0..full (centred if it cannot) */
+export function keepInside(v: number, size: number, full: number, m: number): number {
+  const lo = size / 2 + m;
+  const hi = full - size / 2 - m;
+  return lo > hi ? full / 2 : Math.min(Math.max(v, lo), hi);
+}
+
+/** motion.text_anchor: centre of a text block (custom x / y: a long block is kept inside the frame) */
+export function textAnchor(C: Frame, e: Fx, bw: number, bh: number, def = 'auto'): [number, number] {
   const { W, H } = C;
   const pos = txt(e, 'pos', def);
   const m = H * 0.06;
   const hasXY = 'x' in e.o && 'y' in e.o && e.o.x !== null && e.o.x !== undefined && e.o.x !== '';
-  if (pos === 'custom' || (hasXY && pos === 'auto')) return [num(e, 'x', 0.5) * W, num(e, 'y', 0.5) * H];
+  if (pos === 'custom' || (hasXY && pos === 'auto')) return [keepInside(num(e, 'x', 0.5) * W, bw, W, W * 0.02), keepInside(num(e, 'y', 0.5) * H, bh, H, H * 0.02)];
   const headTop = C.fy - C.fw * 1.3;
   if (pos === 'top') return [W / 2, m * 1.6 + bh / 2];
   if (pos === 'middle') return [W / 2, H / 2];
