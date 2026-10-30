@@ -1,10 +1,17 @@
 // MCP prompts: short workflows any client AI can start from (support takes, a promo or reel from scratch, a class).
 // Task-scoped on purpose (docs/VISION.md 5): the steps and the tools to call, not our full skills; the details come
-// from the tools themselves (get_scene_guide by topic, list_recipes / get_recipe, describe_effect).
+// from the tools themselves (get_scene_guide by topic, list_recipes / get_recipe, describe_effect). Every design workflow
+// starts with the brand kit (get_brand_kit), asked for once when the project has none.
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 
 const LANGUAGE = 'Write every on-screen text in the language the user wants; the catalogue is in English, translate it yourself.';
+
+/** The first step of every design workflow: the brand kit, asked for once when the project has none. */
+const BRAND = (id?: string) =>
+  id
+    ? `First get_brand_kit {id: "${id}"}: design with its palette, fonts, logo, tone and call to action, and never use what it bans. If it is empty, ask the user once (brand name, colours, fonts, logo file, tone, what to avoid, call to action) and set_brand_kit before building. `
+    : 'Once there is a project: get_brand_kit first (design with its palette, fonts, logo, tone and call to action; never what it bans); if it is empty, ask the user once and set_brand_kit before building. ';
 
 const text = (t: string) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: t } }] });
 
@@ -23,6 +30,7 @@ export function registerPrompts(server: McpServer) {
     ({ id, stretches, request }) =>
       text(
         `Make support takes for project ${id}${stretches ? ` over ${stretches}` : ''}${request ? `. The request: ${request}` : ''}.\n` +
+          BRAND(id) +
           'Steps: get_project, get_timeline, get_transcript; grab_frame across the video (palette, captions, brand, market details). ' +
           'Read "a,b" times as seconds,frames. Check the edges of each stretch frame by frame with grab_frame (old inserts flash in and out). ' +
           'For each stretch: scene_brief, then list_recipes / get_recipe and list_scene_templates; build_scene (or design one with get_scene_guide); ' +
@@ -42,10 +50,11 @@ export function registerPrompts(server: McpServer) {
     ({ request, id }) =>
       text(
         `Make this video: ${request}${id ? ` (project ${id})` : ''}.\n` +
+          BRAND(id) +
           'Steps: list_recipes and list_ideas; open the ones that fit (get_recipe up to 3 to combine, get_idea up to 5); write a beat plan (second by second: what is shown, ' +
           'what text, what sound event) and show it to the user before building when the request is open. Build each scene (build_scene or a new scene with get_scene_guide), ' +
           'review stills, render, import_asset and place them; add the sound events; check_edit; export with the preset the user needs. ' +
-          `Brand colours and logo from the user (ask once if missing). ${LANGUAGE}`,
+          `The brand kit is the source of colours, fonts and logo. ${LANGUAGE}`,
       ),
   );
 
@@ -63,15 +72,17 @@ export function registerPrompts(server: McpServer) {
     ({ id, ref, brand }) =>
       text(
         `Adapt a reference for project ${id}${ref ? ` (reference ${ref})` : ''}${brand ? `. The client: ${brand}` : ''}.\n` +
-          '1. Analyse: analyze_reference {id, ' + (ref ? `ref: "${ref}"` : 'asset | url | data') + ', wait: true} (transcribe: true when the words matter). Social-platform links are refused: ask for the file. ' +
+          BRAND(id) +
+          (brand ? 'When the client details above add to the kit (colours, fonts, logo, tone), save them with set_brand_kit. ' : '') +
+          '\n1. Analyse: analyze_reference {id, ' + (ref ? `ref: "${ref}"` : 'asset | url | data') + ', wait: true} (transcribe: true when the words matter). Social-platform links are refused: ask for the file. ' +
           'Look at the contact sheet and every keyframe; reference_frames {shot} where text, type or a transition matters.\n' +
           '2. Describe the reference in beats, as a table in your answer: time range, what the viewer sees (layout, shot kind, motion, text on screen), what is heard ' +
           '(voice, music, hits), the transition into the next beat, and the job of the beat (hook, problem, proof, how it works, offer, call to action). ' +
           'Name the pattern in one line (pacing, cuts per minute, shot lengths, sound profile). The structure in the analysis is a heuristic: correct it with what you see.\n' +
           '3. Map each beat to our catalogue: get_recipe adapt-a-reference, then list_recipes / search_ideas for each beat (get_recipe up to 3), list_scene_templates; ' +
           'keep the timing shape (scale it to the client\'s length) and the transition types we support (zoom, light leak / flash, blur-dissolve; cut on the beat).\n' +
-          '4. Apply the client: their brand colours (not the reference\'s palette), fonts, logo, offer, real numbers only, their language and market (currency, phone and date formats). ' +
-          'Ask once for what is missing (colours, logo, the offer).\n' +
+          '4. Apply the client: the brand kit\'s colours (not the reference\'s palette), fonts, logo, tone, offer, real numbers only, their language and market (currency, phone and date formats). ' +
+          'Ask once for what is missing (the offer, anything the kit lacks).\n' +
           '5. Checklist before building - every line must be true: no frame, clip, still or screenshot of the reference is used anywhere; no music or sound from it; no logo, ' +
           'mascot, character, person or face from it; no sentence, slogan, caption or on-screen text copied or translated from it; the layout and motion are rebuilt with our scenes, ' +
           'not traced; the result reads as the client\'s brand.\n' +

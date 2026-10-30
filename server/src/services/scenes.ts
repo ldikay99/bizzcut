@@ -15,7 +15,7 @@ import os from 'node:os';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { minify } from 'terser';
-import { HttpError, type Clip, type Word } from '../types.js';
+import { HttpError, type Clip, type ProjectRef, type Word } from '../types.js';
 import { readJson, statOrNull, writeFileAtomic } from '../util/fsx.js';
 import { FILES } from './projects.js';
 import { didYouMean } from './fxcheck.js';
@@ -25,6 +25,7 @@ import { sceneGuide, SCENE_GUIDE_TOPICS } from './sceneGuide.js';
 import { loadSoundVocab, sceneSounds } from './sceneSounds.js';
 import { DEFAULT_SCENE_LIMITS, parseSceneLimits } from './sceneLimits.js';
 import type { Studio } from './studio.js';
+import { brandFor, brandScenePalette, brandSceneParams, briefBrand } from './brand.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // limits
@@ -35,6 +36,8 @@ export const SCENE_MAX_SECONDS = 120;
 /** params of one build as JSON */
 export const MAX_PARAMS_BYTES = 16 * 1024;
 const MAX_LIST = 40;
+/** a brand font inlined into a scene, at most (CJK families are bigger: their texts fall back to the script faces) */
+const BRAND_FONT_MAX = 3 * 1024 * 1024;
 const BUILD_TTL_MS = 15 * 60_000;
 
 export { DEFAULT_SCENE_LIMITS, parseSceneLimits };
@@ -96,6 +99,8 @@ export interface VaultEntry {
   sound_events?: number;
   /** analyze_reference: the reference's structure only (services/references.ts structureOnly) */
   reference?: Record<string, unknown>;
+  /** get_brand_kit / set_brand_kit: the kit's design choices only (services/brand.ts vaultBrand) */
+  brand?: Record<string, unknown>;
 }
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -195,10 +200,11 @@ interface Template {
 
 /** Params every template takes besides its own. */
 const COMMON_PARAMS: Record<string, ParamSpec> = {
-  palette: { type: 'string', default: null, help: '{bg, accent, accent2} as #RRGGBB (default: from the footage of the stretch, scene_brief palette.suggested)' },
+  palette: { type: 'string', default: null, help: '{bg, accent, accent2} as #RRGGBB (default: scene_brief palette.suggested - the brand kit\'s palette when the project has one, else colours of the footage)' },
   beats: { type: 'list', default: null, help: 'local seconds of each beat (see beats); default: spread over the duration like the original' },
   captions: { type: 'string', default: 'auto', help: '"auto" (none: the project draws its own captions over the clip), "baked" (the brief\'s chunks in the project\'s caption style), "none"' },
-  display_font: { type: 'string', default: 'serif', help: '"serif" (Playfair Display) or "sans" (Inter) for the big words' },
+  display_font: { type: 'string', default: 'serif', help: '"serif" (Playfair Display), "sans" (Inter) or "brand" (the brand kit\'s display font; the default when the kit has one) for the big words' },
+  ui_font: { type: 'string', default: 'kit', help: '"kit" (Inter) or "brand" (the brand kit\'s UI font; the default when the kit has one) for labels, lists and UI texts' },
   name: { type: 'string', max: 48, default: null, help: 'file name in the project (default <template>_<start>-<end>)' },
 };
 
@@ -325,10 +331,12 @@ export function sceneStrings(v: unknown, out: string[] = []): string[] {
 /** a CSS font stack: the kit face, then the fallback families, then the generic family */
 const stack = (first: string, fams: string[] | undefined, generic: string) => [first, ...(fams ?? []).map((f) => `'${f.replace(/['\\]/g, '')}'`), generic].join(',');
 
-function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string, faces: SceneFaces = NO_FACES): string {
+function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string, faces: SceneFaces = NO_FACES, brandUi = false): string {
   const a = (hex: string, al: number) => `rgba(${fromHex(hex).join(',')},${al})`;
-  const ui = stack("'KitSans'", faces.stacks.ui, 'sans-serif');
-  const display = displayFont === 'sans' ? ui : stack("'KitDisplay'", faces.stacks.display ?? faces.stacks.ui, 'serif');
+  // brand faces (the brand kit's fonts) go first; the kit faces and the script fallbacks stay behind them
+  const ui = stack(brandUi ? "'BrandUI','KitSans'" : "'KitSans'", faces.stacks.ui, 'sans-serif');
+  const display =
+    displayFont === 'sans' ? ui : displayFont === 'brand' ? stack("'BrandDisplay','KitSans'", faces.stacks.display ?? faces.stacks.ui, 'sans-serif') : stack("'KitDisplay'", faces.stacks.display ?? faces.stacks.ui, 'serif');
   return `:root{--bg-0:${c.bg0};--bg-1:${c.bg1};--bg-2:${c.bg2};--bg-3:${c.bg3};--bubble-in:${c.bubbleIn};--accent:${c.accent};--accent-soft:${c.accentSoft};` +
     `--accent-deep:${c.accentDeep};--accent-2:${c.accent2};--accent-2-soft:${c.accent2Soft};--ink:#fff;--ink-2:rgba(255,255,255,.72);--ink-3:rgba(255,255,255,.46);` +
     `--glass:rgba(255,255,255,.065);--glass-2:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ok:${c.ok};` +
@@ -376,7 +384,9 @@ export interface SceneBrief {
     band: { top: number; bottom: number; center: number } | null;
     note: string;
   };
-  palette: { colours: { hex: string; share: number }[]; suggested: { bg: string; accent: string; accent2: string } };
+  palette: { colours: { hex: string; share: number }[]; suggested: { bg: string; accent: string; accent2: string }; source: 'brand' | 'footage' };
+  /** the project's brand kit (services/brand.ts briefBrand): design with it */
+  brand: ReturnType<typeof briefBrand>;
   frames_refs: { t: number; ref: string }[];
   next: string;
 }
@@ -568,6 +578,8 @@ export class SceneService {
     const cut = path.join(ref.dir, FILES.cut);
     const times = [0.15, 0.35, 0.5, 0.65, 0.85].map((f) => start + (end - start) * f);
     const colours = (await statOrNull(cut)) ? dominantColours(await sampleFrames(cut, times)) : [];
+    const brand = await brandFor(ref);
+    const brandPalette = brandScenePalette(brand.kit);
     return {
       id,
       start: r3(start),
@@ -589,7 +601,8 @@ export class SceneService {
             ? 'the project captions this stretch and its captions draw over video rows: build with captions "auto" and keep the band clear'
             : 'no caption clip covers this stretch: captions "baked" draws these chunks in the project style inside the scene',
       },
-      palette: { colours, suggested: suggestPalette(colours, style.accent) },
+      palette: { colours, suggested: brandPalette ?? suggestPalette(colours, style.accent), source: brandPalette ? 'brand' : 'footage' },
+      brand: briefBrand(brand.kit, brand.source),
       frames_refs: [start + 0.1, (start + end) / 2, end - 0.1].map((t) => ({ t: r3(t), ref: `@${Math.round(t * 100) / 100}` })),
       next: 'grab_frame {times} to look at the footage; list_scene_templates; build_scene {id, template, start, end, params}',
     };
@@ -659,8 +672,21 @@ export class SceneService {
     if (brief.duration < spec.duration.min - 1e-6 || brief.duration > spec.duration.max + 1e-6) {
       throw new HttpError(400, `${spec.name} works from ${spec.duration.min} to ${spec.duration.max} s; this stretch is ${brief.duration} s (move start / end or pick another template)`);
     }
-    const { params, warnings } = checkParams(spec, input.params ?? {}, brief.duration);
+    // the brand kit: app name / avatar initial, display and UI fonts as defaults (the request's params win)
+    const ref0 = await this.studio.projects.resolve(input.id);
+    const brand = await brandFor(ref0);
+    const given = input.params ?? {};
+    const asked = typeof given === 'object' && !Array.isArray(given) ? given : null;
+    const brandFonts = { display: !!brand.kit?.fonts?.display, ui: !!brand.kit?.fonts?.ui };
+    const fromBrand: Record<string, unknown> = {};
+    if (asked) {
+      for (const [k, v] of Object.entries(brandSceneParams(brand.kit, spec.params))) if (!(k in asked)) fromBrand[k] = v;
+      if (brandFonts.display && asked.display_font === undefined) fromBrand.display_font = 'brand';
+      if (brandFonts.ui && asked.ui_font === undefined) fromBrand.ui_font = 'brand';
+    }
+    const { params, warnings } = checkParams(spec, asked ? { ...fromBrand, ...asked } : given, brief.duration, brandFonts);
     const palette = (params.palette as { bg: string; accent: string; accent2: string } | null) ?? brief.palette.suggested;
+    const brandUsed = [...(params.palette === null && brief.palette.source === 'brand' ? ['palette'] : []), ...Object.keys(fromBrand)];
     const colors = paletteColours(palette);
     const mode = params.captions === 'baked' ? 'baked' : 'none';
     if (mode === 'baked' && brief.captions.coverage > 0) warnings.push('the project already captions this stretch: baked captions will show twice (use captions "auto")');
@@ -680,7 +706,7 @@ export class SceneService {
       if (!p) throw new HttpError(500, `scene template ${spec.name} uses an unknown part "${n}"`);
       return p;
     });
-    const { palette: _p, captions: _c, display_font: _d, name: _n, ...own } = params;
+    const { palette: _p, captions: _c, display_font: _d, ui_font: _u, name: _n, ...own } = params;
     const cfg = {
       id: watermark,
       template: spec.name,
@@ -689,7 +715,13 @@ export class SceneService {
       duration: brief.duration,
       params: own,
       colors,
-      fontFaces: ['400 20px KitSans', '860 20px KitSans', ...(params.display_font === 'sans' ? [] : ['400 20px KitDisplay'])],
+      fontFaces: [
+        '400 20px KitSans',
+        '860 20px KitSans',
+        ...(params.display_font === 'serif' ? ['400 20px KitDisplay'] : []),
+        ...(params.display_font === 'brand' ? ['400 20px BrandDisplay'] : []),
+        ...(params.ui_font === 'brand' ? ['400 20px BrandUI', '860 20px BrandUI'] : []),
+      ],
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
     };
     const tSpec = { id: spec.name, design, base: spec.base, beats: spec.beats };
@@ -704,7 +736,7 @@ export class SceneService {
     const fontDir = path.join(this.studio.cfg.repoRoot, 'vendor', 'fonts');
     const faces = async (inline: boolean) => {
       const out: string[] = [];
-      for (const key of ['ui', ...(params.display_font === 'sans' ? [] : ['display'])]) {
+      for (const key of ['ui', ...(params.display_font === 'serif' ? ['display'] : [])]) {
         const f = FONT_FILES[key]!;
         const src = inline ? `url(data:font/ttf;base64,${(await fs.readFile(path.join(fontDir, f.file))).toString('base64')}) format('truetype')` : `url('fonts/${f.file}') format('truetype')`;
         out.push(`@font-face{font-family:'${f.family}';src:${src};font-weight:${f.weight};font-display:block}`);
@@ -712,18 +744,25 @@ export class SceneService {
       return out.join('');
     };
     const licence = `Reel Studio scene ${watermark}, template ${spec.name}, built ${new Date().toISOString()}. Licensed for use in project ${input.id} only; not for redistribution or reuse. GSAP: see its notice below.`;
+    // the brand's own fonts, inline in the delivered file only (never in the vault's copy: user fonts stay private)
+    const brandCss = (
+      await Promise.all(
+        (['display', 'ui'] as const)
+          .filter((k) => (k === 'display' ? params.display_font === 'brand' : params.ui_font === 'brand'))
+          .map((k) => this.brandFace(ref0, k, brand.kit!.fonts![k]!, warnings)),
+      )
+    ).join('');
     // any script: the texts' characters the kit fonts lack get fallback faces (inline subsets) stacked after them
-    const ref0 = await this.studio.projects.resolve(input.id);
     const lang = (await readJson<{ language?: unknown }>(path.join(ref0.dir, FILES.analysis)).catch(() => undefined))?.language;
     const fallback = await this.sceneFaces(
       [...sceneStrings(own), ...cfg.captions.chunks.map((c) => c.text)],
       typeof lang === 'string' ? lang : null,
     );
-    const css = cssVars(colors, String(params.display_font), fallback) + minifyCss(kit.css + '\n' + parts.map((p) => p.css).join('\n') + '\n' + t.css);
+    const css = cssVars(colors, String(params.display_font), fallback, params.ui_font === 'brand') + minifyCss(kit.css + '\n' + parts.map((p) => p.css).join('\n') + '\n' + t.css);
     // `withFallback` false: the vault's copy, whose fallback subsets would carry the characters of the texts
     const html = async (inline: boolean, js = code, withFallback = true) =>
       `<!doctype html>\n<!-- ${licence} -->\n<html lang="en"><head><meta charset="utf-8"><meta name="reel-scene" content="${watermark}"><meta name="reel-licence" content="${licence}"><title>Scene ${watermark}</title>` +
-      `<style>${await faces(inline)}${withFallback ? fallback.css : ''}${css}</style></head><body>` +
+      `<style>${await faces(inline)}${inline && withFallback ? brandCss : ''}${withFallback ? fallback.css : ''}${css}</style></head><body>` +
       `<div id="root" data-composition-id="${watermark}" data-start="0" data-width="${brief.size.width}" data-height="${brief.size.height}" data-duration="${brief.duration}" data-fps="${brief.fps}" data-reel-watermark="${watermark}" data-reel-project="${input.id}" style="width:${brief.size.width}px;height:${brief.size.height}px"></div>` +
       `<script>${kit.gsap}</script><script>${js}</script></body></html>\n`;
     const ref = await this.studio.projects.resolve(input.id);
@@ -737,7 +776,7 @@ export class SceneService {
     warnings.push(...snd.warnings);
     await writeFileAtomic(
       path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),
-      JSON.stringify({ scene: sceneBase, watermark, template: spec.name, duration: brief.duration, sounds: snd.sounds }, null, 1) + '\n',
+      JSON.stringify({ scene: sceneBase, watermark, template: spec.name, duration: brief.duration, sounds: snd.sounds, palette, display_font: params.display_font, ui_font: params.ui_font }, null, 1) + '\n',
     );
     const token = crypto.randomBytes(16).toString('hex');
     this.prune();
@@ -764,17 +803,44 @@ export class SceneService {
       end: brief.end,
       captions: mode,
       palette,
+      ...(brand.kit ? { brand: { source: brand.source, used: brandUsed } } : {}),
       beats: params.beats,
       scene: sceneBase,
       sounds: snd.sounds,
       sounds_file: `scenes/${sceneBase}.sounds.json`,
       warnings,
       ...(compact
-        ? { html: compact, html_note: "fonts are referenced as fonts/<file>: the renderer serves them from --fonts (the repo's vendor/fonts); the downloaded file has them inline" }
+        ? {
+            html: compact,
+            html_note: `fonts are referenced as fonts/<file>: the renderer serves them from --fonts (the repo's vendor/fonts); the downloaded file has them inline${brandCss ? ', and only it carries the brand fonts' : ''}`,
+          }
         : {}),
       next: `render it (get_scene_guide topic "render"), review stills, then import_asset + place_media {asset, start: ${brief.start}, layout: "full"}, then scene_sound {id, clipId, scene: "${sceneBase}"} for its sounds`,
     };
     return { result, vaultSource, sha256, brief };
+  }
+
+  /** An inline @font-face of a brand font ('BrandDisplay' / 'BrandUI'), or '' with a warning when it cannot be used. */
+  private async brandFace(ref: ProjectRef, key: 'display' | 'ui', fontRef: string, warnings: string[]): Promise<string> {
+    const family = key === 'display' ? 'BrandDisplay' : 'BrandUI';
+    try {
+      const f = await this.studio.fonts.resolve(fontRef, ref);
+      if (f.substitute) {
+        warnings.push(`brand ${key} font ${fontRef} is not available right now (offline): Inter draws instead`);
+        return '';
+      }
+      const data = await fs.readFile(f.path);
+      if (data.length > BRAND_FONT_MAX) {
+        warnings.push(`brand ${key} font ${fontRef} is ${Math.round(data.length / 1024)} KB: too big to inline (max ${BRAND_FONT_MAX / 1024} KB), Inter draws instead`);
+        return '';
+      }
+      const otf = data.subarray(0, 4).toString('latin1') === 'OTTO';
+      warnings.push(`brand ${key} font ${fontRef}: text widths differ from the kit font, check the stills for overflow`);
+      return `@font-face{font-family:'${family}';src:url(data:font/${otf ? 'otf' : 'ttf'};base64,${data.toString('base64')}) format('${otf ? 'opentype' : 'truetype'}');font-weight:100 900;font-display:block}`;
+    } catch (err) {
+      warnings.push(`brand ${key} font ${fontRef} could not be loaded (${(err as Error).message.slice(0, 120)}): Inter draws instead`);
+      return '';
+    }
   }
 
   private prune() {
@@ -800,7 +866,7 @@ function sceneName(s: string): string {
 }
 
 /** Params against the template's schema (+ the common ones): unknown keys, types, lengths, list sizes; defaults filled. */
-export function checkParams(spec: TemplateSpec, given: Record<string, unknown>, duration: number): { params: Record<string, unknown>; warnings: string[] } {
+export function checkParams(spec: TemplateSpec, given: Record<string, unknown>, duration: number, brandFonts: { display?: boolean; ui?: boolean } = {}): { params: Record<string, unknown>; warnings: string[] } {
   if (!given || typeof given !== 'object' || Array.isArray(given)) throw new HttpError(400, 'params must be an object');
   const schema = { ...spec.params, ...COMMON_PARAMS };
   const errors: string[] = [];
@@ -844,8 +910,13 @@ export function checkParams(spec: TemplateSpec, given: Record<string, unknown>, 
   if (!['auto', 'baked', 'none'].includes(String(cap))) errors.push('captions: "auto", "baked" or "none"');
   out.captions = cap;
   const df = given.display_font ?? 'serif';
-  if (!['serif', 'sans'].includes(String(df))) errors.push('display_font: "serif" or "sans"');
+  if (!['serif', 'sans', 'brand'].includes(String(df))) errors.push('display_font: "serif", "sans" or "brand"');
+  else if (df === 'brand' && !brandFonts.display) errors.push('display_font "brand": the project\'s brand kit has no display font (set_brand_kit {fonts: {display}}), use "serif" or "sans"');
   out.display_font = df;
+  const uf = given.ui_font ?? 'kit';
+  if (!['kit', 'brand'].includes(String(uf))) errors.push('ui_font: "kit" or "brand"');
+  else if (uf === 'brand' && !brandFonts.ui) errors.push('ui_font "brand": the project\'s brand kit has no UI font (set_brand_kit {fonts: {ui}}), use "kit"');
+  out.ui_font = uf;
   if (given.name !== undefined && given.name !== null && (typeof given.name !== 'string' || given.name.length > 48)) errors.push('name: text up to 48 characters');
   out.name = given.name ?? null;
   if (errors.length) throw new HttpError(400, `${errors.length} problem${errors.length > 1 ? 's' : ''} with the params, nothing was built:\n${errors.join('\n')}`, { errors });

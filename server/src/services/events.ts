@@ -3,6 +3,7 @@ import type { Edl, JobInfo, Plan, Revs, Word } from '../types.js';
 import type { AssetMedia } from './media.js';
 import type { SoundtrackEvent } from './soundtrack.js';
 import type { UserFont } from './fonts.js';
+import type { BrandKit } from './brand.js';
 
 export type ProjectChange = 'plan' | 'edl' | 'words' | 'timeline' | 'media' | 'created' | 'versions';
 
@@ -67,7 +68,15 @@ export interface FontsEvent {
   fonts: UserFont[];
 }
 
-export type ServerEvent = JobEvent | ProjectEvent | TrashEvent | AssetEvent | SoundtrackEvent | FontsEvent;
+/** The brand kit of a project changed (set, cleared): the whole kit, so editors refresh their Brand panel. */
+export interface BrandEvent {
+  type: 'brand';
+  /** project id */
+  id: string;
+  brand: BrandKit | null;
+}
+
+export type ServerEvent = JobEvent | ProjectEvent | TrashEvent | AssetEvent | SoundtrackEvent | FontsEvent | BrandEvent;
 
 /** In-process event bus: jobs and project changes, fanned out to WebSocket clients and MCP sessions. */
 export class EventBus {

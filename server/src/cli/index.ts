@@ -83,6 +83,14 @@ fonts (any language: font params take a bundled font, "Family:700" of the catalo
   fonts add <id> <file> [--name N]                add a TTF / OTF / WOFF / WOFF2 to the project (only it uses it)
   fonts rm <id> <name>                            remove one
 
+brand (stated once per project: scenes, captions, text clips and check_edit read it)
+  brand <id>                                      the brand kit and its contrast warnings
+  brand <id> k=v ...                              change it: name=, palette.primary=#1F6FEB, fonts.display="Montserrat:800",
+                                                  logo.asset=logo.png, tone=warm,direct, banned="no neon,no stock", cta=,
+                                                  keyword=, language=es (k= removes a field)
+  brand <id> --set kit.json [--replace]           change it from a JSON file (--replace: the file is the whole kit)
+  brand <id> --clear                              delete it
+
 any MCP tool (every editing feature: keyframes, presets, rows, trims, media, sound...; docs/AI.md)
   tools                                           list the MCP tools
   tool <name> ['{json}' | k=v ...]                call one, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2
@@ -159,6 +167,12 @@ async function projectIdOf(o: Opts, idOrPath: string): Promise<string> {
   if (isProjectId(idOrPath.normalize('NFC')) && !existsSync(idOrPath)) return idOrPath.normalize('NFC');
   const r = await api<{ id: string }>(o, 'POST', '/api/projects', { source: path.resolve(idOrPath) });
   return r.id;
+}
+
+interface BrandView {
+  kit: { name?: string; palette?: Record<string, string>; fonts?: Record<string, string>; logo?: Record<string, string>; tone?: string[]; banned?: string[]; captions?: Record<string, string>; handle?: string; cta?: string; keyword?: string; language?: string } | null;
+  warnings: string[];
+  next: string;
 }
 
 function kv(pairs: string[]): Record<string, string> {
@@ -690,6 +704,46 @@ ${o.url}/?project=${r.id}`);
       }
       process.stdout.write(text);
       return;
+    }
+    case 'brand': {
+      const [idp, ...pairs] = need(o, 1, 'brand <id> [k=v ...] [--set kit.json] [--replace] [--clear]');
+      const id = await projectIdOf(o, idp!);
+      const at = `/api/projects/${encodeURIComponent(id)}/brand`;
+      const show = (r: BrandView) => () => {
+        const k = r.kit;
+        if (!k) return `no brand kit (${r.next})`;
+        const lines = [
+          k.name ? `name      ${k.name}` : '',
+          k.palette ? `palette   ${Object.entries(k.palette).map(([n, c]) => `${n} ${c}`).join('  ')}` : '',
+          k.fonts ? `fonts     ${Object.entries(k.fonts).map(([n, f]) => `${n} ${f}`).join('  ')}` : '',
+          k.logo ? `logo      ${Object.entries(k.logo).map(([n, f]) => `${n} ${f}`).join('  ')}` : '',
+          k.tone ? `tone      ${k.tone.join(', ')}` : '',
+          k.banned ? `banned    ${k.banned.join('; ')}` : '',
+          k.captions ? `captions  ${Object.entries(k.captions).map(([n, f]) => `${n} ${f}`).join('  ')}` : '',
+          ...(['handle', 'cta', 'keyword', 'language'] as const).map((f) => (k[f] ? `${f.padEnd(9)} ${k[f]}` : '')),
+          ...r.warnings.map((w) => `warning   ${w}`),
+        ];
+        return lines.filter(Boolean).join(NL);
+      };
+      if (o.flags.has('clear')) {
+        const r = await api<BrandView>(o, 'DELETE', at);
+        return print(o, r, show(r));
+      }
+      let body: Record<string, unknown> = {};
+      const file = o.flags.get('set');
+      if (typeof file === 'string') body = JSON.parse(await fs.readFile(file, 'utf8')) as Record<string, unknown>;
+      for (const [k, v] of Object.entries(kv(pairs))) {
+        const value: unknown = v === '' ? null : k === 'tone' || k === 'banned' ? v.split(',').map((x) => x.trim()).filter(Boolean) : v;
+        const [top, sub] = k.split('.', 2) as [string, string | undefined];
+        if (sub) body[top] = { ...((body[top] as Record<string, unknown> | undefined) ?? {}), [sub]: value };
+        else body[top] = value;
+      }
+      if (!Object.keys(body).length) {
+        const r = await api<BrandView>(o, 'GET', at);
+        return print(o, r, show(r));
+      }
+      const r = await api<BrandView>(o, o.flags.has('replace') ? 'PUT' : 'PATCH', at, body);
+      return print(o, r, show(r));
     }
     case 'fonts': {
       const [sub, ...rest] = need(o, 1, 'fonts search [words] | fonts <id> | fonts add <id> <file> [--name N] | fonts rm <id> <name>');

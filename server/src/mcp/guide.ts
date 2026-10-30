@@ -3,7 +3,7 @@
 
 export const INSTRUCTIONS =
   'Reel Studio edits talking-head videos (vertical reels and long videos). Every time is seconds in EDIT time (the cut video, 0 = its first frame); only set_edl uses source time. ' +
-  'Workflow: 1) list_projects / open_project; 2) read: get_timeline (cut points, shots, free space), get_transcript or find_phrase (word times), grab_frame (look at the video); ' +
+  'Workflow: 1) list_projects / open_project, then get_brand_kit (the brand: palette, fonts, logo, tone, banned defaults; empty = ask the user once and set_brand_kit); 2) read: get_timeline (cut points, shots, free space), get_transcript or find_phrase (word times), grab_frame (look at the video); ' +
   '3) choose effects: list_effects {search: "<what you want to show>"} then describe_effect (purpose, when to use, every param with unit, range, default, position model, an example); ' +
   '4) edit: edit_clips with a batch of ops (add / update / move / remove / swap / preset) - validated against the catalog, saved as ONE undo step, nothing is saved when an op has an error (the error says how to fix it; dry_run: true checks only); ' +
   '5) verify: check_edit (rules, overlaps, cuts without transition) and still at the middle of each new clip to SEE the result (faces not covered, text readable, labels not behind the person). ' +
