@@ -1216,6 +1216,8 @@ export class Studio {
     this.trash.stop();
     await this.fxThumbs.stop();
     this.jobs.cancelAll();
+    // what the idea vault still has queued
+    await this.scenes.vault.flush();
   }
 }
 

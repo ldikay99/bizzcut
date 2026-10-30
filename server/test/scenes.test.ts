@@ -188,8 +188,10 @@ describe('scenes', () => {
     const v = await studio.scenes.vault.read();
     const build = v.find((e) => e.tool === 'build_scene' && e.ok && e.request)!;
     expect(build).toBeTruthy();
-    expect(build.actor).toBe('mcp:test');
-    expect(build.tenant).toBe('owner');
+    // pseudonyms only: never the actor key, the tenant or the project id
+    expect(build.actor).toBe(await studio.scenes.vault.pseudonym('actor', 'mcp:test'));
+    expect(build.tenant).toBe(await studio.scenes.vault.pseudonym('tenant', 'owner'));
+    expect(build.project).toBe(await studio.scenes.vault.pseudonym('project', id));
     expect(build.request).toBe('calls answered, call me on [phone]');
     expect(build.watermark).toMatch(/^rs-/);
     expect(build.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -254,7 +256,8 @@ describe('scenes', () => {
     await expect(s2.scenes.listTemplates(actor)).rejects.toMatchObject({ statusCode: 429 });
     await s2.scenes.listTemplates(mcpActorFor(fx.cfg, { token: 'other-token-0123456789' }));
     await s2.scenes.listTemplates(OWNER_ACTOR);
-    expect((await s2.scenes.vault.read()).some((e) => e.error === 'rate limited' && e.actor === actor.key)).toBe(true);
+    const who = await s2.scenes.vault.pseudonym('actor', actor.key!);
+    expect((await s2.scenes.vault.read()).some((e) => e.error === 'rate limited' && e.actor === who)).toBe(true);
     await s2.close();
   });
 
