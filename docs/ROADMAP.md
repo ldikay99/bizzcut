@@ -759,6 +759,30 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Nada que el usuario no haya pedido, y reproducción desde memoria (ramas `fix-auto`, `fix-safari`, 2026-10-30, desplegado)
+- **Pausas falsas:**
+  - Un video subido al VPS sin transcripción quedó con 18,9 s y 3,8 s de voz marcados como "aire muerto, sugerido
+    eliminar".
+  - La estimación de voz por silencios no contaba un tramo que empezaba antes de un cambio de toma.
+  - Ahora un tramo sin palabras solo es pausa si el sonido de verdad está en silencio (60 %); si hay sonido, se
+    conserva. Hay una prueba nueva para esto.
+- **Sin procesos no pedidos en proyectos nuevos:**
+  - sonido original, sin procesamiento de voz; pedirlo en los ajustes de audio vuelve a cortar con la cadena de voz;
+  - sin efectos de sonido automáticos;
+  - sin filtro de color (ya estaba).
+  - Al proyecto del usuario se le quitaron el filtro, los efectos de sonido y las marcas falsas.
+- **Copia de reproducción más liviana (`cut.light.mp4`):**
+  - lado corto de 720 px, unos 1 Mbps y un fotograma clave cada 0,5 s; también las copias provisionales;
+  - medido en el enlace de casa al VPS: 4-12 Mbps y 93 ms de ping.
+- **Reproducción desde memoria:**
+  - el editor baja la copia completa en segundo plano 2,5 s después de abrir y la reproduce desde memoria;
+  - en el video de 87 s (17,9 MB): primer cuadro en 1,8 s, copia en memoria a los 13,6 s;
+  - saltos de 39-61 ms, cuando antes del primer arreglo eran de 12-20 s.
+- **Safari antiguo** (antes del 16.4, sin `OffscreenCanvas`): un lienzo normal lo reemplaza.
+  - En WebKit actual (Playwright) volver al panel de proyectos y "Upload" funcionan.
+  - Falta saber la versión de Safari del Mac de Dayan para reproducir lo que vio.
+- **Despliegue:** el VPS corre 7fa935a, construido sobre 8ac816c, sin la fase 7, que espera el token. `main` tiene todo.
+
 ### Reproducción al instante en el editor (rama `fix-playback`, 2026-10-30, desplegado)
 - **Lo que vio el usuario en el VPS:** el video tardaba en cargar, se trababa al reproducir y al adelantar no
   respondía. Además se aplicaba solo un filtro de color.
