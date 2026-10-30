@@ -175,7 +175,7 @@ export async function sendFile(
   reply: FastifyReply,
   file: string,
   cacheControl: string | ((st: Stats) => string) = 'no-cache',
-  opts: { type?: string } = {},
+  opts: { type?: string; /** the editor's own app files (index.html): the only documents allowed to run as pages */ app?: boolean } = {},
 ): Promise<FastifyReply> {
   let st: Stats;
   try {
@@ -195,7 +195,7 @@ export async function sendFile(
   reply.header('Content-Type', opts.type ?? mimeFor(file));
   reply.header('X-Content-Type-Options', 'nosniff');
   // a document of a project (a built scene, an svg) never runs as a page of the editor's origin
-  if (/\.(html?|xhtml|svg|xml)$/i.test(file)) reply.header('Content-Security-Policy', 'sandbox');
+  if (!opts.app && /\.(html?|xhtml|svg|xml)$/i.test(file)) reply.header('Content-Security-Policy', 'sandbox');
   const dl =(req.query as Record<string, unknown> | undefined)?.download;
   if (dl === '1' || dl === 'true') reply.header('Content-Disposition', attachmentHeader(file));
 

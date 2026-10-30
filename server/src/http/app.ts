@@ -164,9 +164,9 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
         const rel = url.replace(/^\/+/, '');
         const file = path.resolve(web, rel);
         if (rel && !rel.includes('\0') && isInside(web, file) && (await statOrNull(file))?.isFile()) {
-          return sendFile(req, reply, file, rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+          return sendFile(req, reply, file, rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache', { app: true });
         }
-        if (!path.extname(url)) return sendFile(req, reply, index);
+        if (!path.extname(url)) return sendFile(req, reply, index, 'no-cache', { app: true });
       } else if (url === '/') {
         return reply
           .type('text/html; charset=utf-8')

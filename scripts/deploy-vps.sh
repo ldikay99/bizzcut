@@ -43,5 +43,6 @@ else
 fi
 REMOTE
 port=$(ssh "$HOST" "sed -n 's/^REEL_PORT=//p' '$DIR/.env' | tail -n 1"); port=${port:-5178}
-ssh "$HOST" "curl -fsS -m 15 http://127.0.0.1:$port/api/health | grep -q '\"ok\":true' && curl -fsS -m 15 -o /dev/null http://127.0.0.1:$port/" \
-  && echo "checked on $HOST: /api/health ok, editor page served" || { echo "deployed, but the check on $HOST failed" >&2; exit 1; }
+# the editor must run as a page: a sandbox header on it (served like a project document) leaves it blank
+ssh "$HOST" "curl -fsS -m 15 http://127.0.0.1:$port/api/health | grep -q '\"ok\":true' || exit 1; curl -fsS -m 15 -D - -o /dev/null http://127.0.0.1:$port/ | grep -qi '^content-security-policy: sandbox' && exit 2; curl -fsS -m 15 -o /dev/null http://127.0.0.1:$port/" \
+  && echo "checked on $HOST: /api/health ok, editor page served (not sandboxed)" || { echo "deployed, but the check on $HOST failed (health, editor page, or the editor is sandboxed)" >&2; exit 1; }
