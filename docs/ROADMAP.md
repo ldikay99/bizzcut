@@ -759,6 +759,37 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Plantillas arregladas según el revisor (rama `template-lint-fixes`, 2026-10-30)
+- **Las 10 plantillas pasan el revisor sin errores** en 312 variantes:
+  - duración mínima, típica y máxima;
+  - 9:16 y 16:9;
+  - textos al máximo;
+  - acento claro y oscuro;
+  - con o sin kit de marca.
+- **Errores y avisos antes → después** (78 variantes con Chrome):
+
+  | Plantilla | Antes | Después |
+  |---|---|---|
+  | `mac-browser-task` | 29 / 42 | 0 / 3 |
+  | `mac-terminal-run` | 24 / 54 | 0 / 6 |
+  | `phone-chat-assistant` | 21 / 51 | 0 / 7 |
+  | `mac-app-window` | 18 / 33 | 0 / 3 |
+  | `node-graph` | 9 / 25 | 0 / 0 |
+
+- **Texto sobre cualquier color:** un solo ayudante del kit (`textOn`, `readable`) elige texto blanco u oscuro según
+  la luz del fondo. Sobre #FFD60A el contraste pasa de 1,3-1,8:1 a 12-14:1.
+- **Chat del iPhone:** el campo crece de a una línea hasta 5 y el chat sube lo mismo.
+- **Terminal:** en 9:16 queda fuera de las barras de Reels y Shorts y de la banda de subtítulos.
+- **Textos largos:** se apilan, ajustan o encogen.
+- **Cambio público de límites** (los clientes que manden más recibirán error):
+  - `notify_title` de 36 a 28 en las 3 de Mac;
+  - `sections` de 22 a 20;
+  - en `node-graph`, `nodes` de 30 a 24 y `core_sub` de 24 a 18.
+- **Avisos aceptados** (documentados en SCENES.md): mucho texto a la vez en la terminal y el chat (es una pantalla
+  real; la cámara guía), "…" con fuentes de marca anchas y la etiqueta del cursor sobre una fila 0,5 s.
+- **Prueba fija nueva:** cada plantilla nueva debe pasarla. Tarda unos 112 s, y `REEL_TEMPLATE_LINT=all` corre las 312.
+  Servidor: 382 pasan.
+
 ### Prueba del editor en cada despliegue y peticiones en cola (rama `editor-smoke`, 2026-10-30)
 - **Causa de la pestaña Marca colgada:**
   - El editor pedía las 14 fuentes (3 MB) a la vez y con prioridad alta, y ocupaban las conexiones libres.
