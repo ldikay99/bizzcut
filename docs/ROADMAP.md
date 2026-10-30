@@ -728,6 +728,37 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - En el VPS, por el túnel, la pestaña Marca se quedó en "Loading the brand..." porque sus peticiones quedan en cola
     detrás de otras. Lo investiga un agente aparte.
 
+### Revisor de escenas y textos que no se salen (P1, rama `scene-lint`, 2026-10-30)
+- **`text-fit` unida sobre la fase 9:** los textos largos con posición propia se quedan dentro del cuadro.
+  Coincidencia entre la vista previa y la exportación (diferencia media de 0 a 255, SwiftShader):
+  - textos en los bordes y esquinas, en latino y cirílico: 3,0-8,7;
+  - tercio inferior largo: 20,1 (barra) y 39,6 (cristal, cirílico).
+
+  El tercio inferior ya difería así sin ajuste (10,5 y 26,3), por el cristal esmerilado y 1 px de desfase. En las
+  fotos, posición y tamaño coinciden a 1 px.
+- **`lint_scene`** (MCP, REST y `reel lint`) revisa una escena en Chrome sin interfaz, sin GPU, y avisa de:
+  - texto fuera del cuadro o desbordado de su caja;
+  - elementos cortados por el borde;
+  - texto en las zonas que tapa TikTok, Reels o Shorts (los datos están en `scenes/safe-zones.json`);
+  - choque con la banda de subtítulos;
+  - contraste bajo;
+  - tramos sin movimiento;
+  - demasiado texto a la vez.
+
+  Cada aviso dice el tiempo, el elemento, el valor medido, el parámetro a cambiar y una sugerencia. `build_scene` corre
+  la parte de geometría y devuelve sus errores. Los flujos del MCP piden arreglarlos antes de colocar la escena.
+- **Medido:**
+  - geometría dentro de `build_scene`: 0,8-1,2 s;
+  - revisión completa de una escena de 10 s: 2,3-3,9 s, también en un contenedor sin GPU.
+  - La imagen Docker ahora lleva Chromium (unos 381 MB; `REEL_WITH_CHROMIUM=0` lo quita). En el VPS la imagen pesa
+    3,12 GB y Chromium es la 156.
+  - Pruebas: servidor 375, editor 413 y motor 225 pasan.
+- **Encontró problemas reales en las plantillas** (los arregla un agente aparte):
+  - texto blanco sobre acentos claros (contraste 1,3-1,8:1);
+  - la pregunta escrita se desborda en `phone-chat-assistant`;
+  - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
+- **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
+
 ### Incidente: editor en blanco en el VPS (2026-10-30, arreglado)
 - **Qué pasó:** el primer despliegue del día llevó al VPS la cabecera `Content-Security-Policy: sandbox`, pensada para
   que los HTML de los proyectos (escenas, SVG) nunca corran como página del editor. Desde la fase de escenas, esa
