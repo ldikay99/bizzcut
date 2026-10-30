@@ -19,7 +19,7 @@ from studio.templates import instantiate, list_templates  # noqa: E402
 F = fx()
 CATEGORIES = {'motion', 'text', 'cards', 'camera', 'grade', 'transition', 'social', 'data', 'captions', 'background', 'media'}
 LANES = {'camera', 'overlay', 'text', 'captions', 'transitions', 'grade', 'audio', 'video'}
-TYPES = {'int', 'float', 'text', 'color', 'enum', 'font', 'bool', 'time', 'media', 'words', 'comments'}
+TYPES = {'int', 'float', 'text', 'color', 'enum', 'font', 'bool', 'time', 'media', 'words', 'comments', 'emoji'}
 RESERVED = {'id', 'fx', 'start', 'end', 'enabled', 'track'}      # plan keys that must never be effect params
 W, H = 432, 768                                                   # small 9:16 frame: fast, same code paths
 

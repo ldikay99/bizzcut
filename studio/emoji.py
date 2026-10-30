@@ -120,6 +120,16 @@ def fill_mask(d, size):
     k = size / 128 * SS; ss = np.zeros((size * SS, size * SS), np.uint8)
     polys = [_fix(p) for p, _ in flatten(d, k) if len(p) > 2]
     if polys: cv2.fillPoly(ss, polys, 255, cv2.LINE_8, _SHIFT)
+    return _down(ss, size)
+
+
+_K2 = np.ones((2, 2), np.uint8)
+
+
+def _down(ss, size):
+    """Supersampled mask -> coverage. OpenCV fills spans inclusive of both ends (one sample too many per span and per
+    column); a 2 x 2 erosion anchored at the corner takes that sample back, so areas come out exact (Canvas 2D's)."""
+    ss = cv2.erode(ss, _K2, anchor=(0, 0))
     return cv2.resize(ss, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
 
 
@@ -130,7 +140,7 @@ def stroke_mask(d, size, w):
         if len(p) == 1 or (len(p) == 2 and np.allclose(p[0], p[1])):
             c = _fix(p[:1])[0]; cv2.circle(ss, (int(c[0]), int(c[1])), int(round(th / 2 * (1 << _SHIFT))), 255, -1, cv2.LINE_8, _SHIFT); continue
         cv2.polylines(ss, [_fix(p)], closed, 255, th, cv2.LINE_8, _SHIFT)
-    return cv2.resize(ss, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return _down(ss, size)
 
 
 def _grid(size):

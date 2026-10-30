@@ -224,6 +224,10 @@ EFFECTS = {
     'sticker': G('A hand-drawn doodle or illustration (check, arrow, star, warning...) draws itself on next to the person.', 'a small accent on a word: check, warning, idea, money, time', 'over the face; behind the person',
                  'sticker, doodle, icon, drawing, arrow, check, star, dibujo, icono', status='recommended', depth='front',
                  position='anchor = face-right | face-left | above-head | corners | center | custom (+ x / y); size, angle', duration=(1.0, 2.0, 4.0)),
+    'emoji': G('An emoji or sticker of our own library (faces, hands, hearts, symbols, arrows, money, time, chat, business, clinic, food, nature), flat or soft 3D, pops in next to the person.',
+               'a reaction or an accent on a word: love, laugh, idea, money, booked, done, fire; several in a row as a mood', 'over the face; more than one or two at once',
+               'emoji, sticker, reaction, icon, heart, like, laugh, fire, money, emoticono, pegatina', status='recommended', depth='front',
+               position='anchor = face-right | face-left | above-head | corners | center | custom (+ x / y); size, angle', duration=(1.0, 2.0, 4.0)),
     'callout': G('A circle, arrow, box or brackets draw around the face (or a point) with a label.', 'pointing at the speaker or a detail with a short label', 'labels behind the person (keep them in empty space)',
                  'callout, circle, arrow, highlight, label, marcar, circulo, flecha', status='recommended', depth='front',
                  position='target = face | point (+ x / y); label_side = auto | left | right | top', duration=(1.5, 2.5, 4.0)),
@@ -287,6 +291,9 @@ PARAMS = {
     ('text', 'bg'): dict(option_help={'none': 'no box (shadow only)', 'box': 'a box behind each line', 'pill': 'a rounded pill behind each line'}),
     ('text', 'times'): dict(help='absolute edit times when each word lands / is highlighted, separated by | (anim typewriter / highlight / pop)'),
     ('sticker', 'anchor'): dict(option_help=ANCHOR_HELP, role='position'),
+    ('emoji', 'name'): dict(help='the item: a name from list_emojis / search_emojis (English keywords: heart, laugh, thumbs-up, rocket, tooth, calendar-check...); an unknown name is refused with suggestions', role='content'),
+    ('emoji', 'anchor'): dict(option_help=ANCHOR_HELP, role='position'),
+    ('emoji', 'color'): dict(help="recolours the item's main colour: a brand colour (get_brand_kit palette), or a skin tone for hands", role='style'),
     ('sticker', 'icon'): dict(help='which drawing: line doodles (check, cross, arrow, circle, underline, scribble) or illustrations (pow, star, sparkle, heart, bubble, hardhat, calendar, clock, coin, cash, warning, tools, bulb, question)'),
     ('callout', 'target'): dict(option_help={'face': 'around the tracked face', 'point': 'around the x / y point'}, role='position'),
     ('callout', 'label_side'): dict(role='position', help='where the label goes; auto picks empty space (labels must never sit behind the person)'),
@@ -357,6 +364,7 @@ def _unit(fx, p):
     if ty == 'color': return 'colour #RRGGBB or #RRGGBBAA'
     if ty == 'bool': return '"1" / "0"'
     if ty == 'enum': return 'one of the options'
+    if ty == 'emoji': return 'emoji name (list_emojis / search_emojis)'
     if ty == 'font': return 'font: a bundled option, a catalogue family "Family:700" (search_fonts) or user:<name>'
     if ty == 'media': return 'media items separated by |'
     if ty == 'words': return 'JSON words file'
