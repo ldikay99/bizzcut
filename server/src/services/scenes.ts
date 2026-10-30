@@ -1,10 +1,12 @@
 // Scenes: code-animated clips (support takes, motion graphics) that a connected AI renders on its own machine and
-// brings back with import_asset + place_media. The server never runs a browser. What it does:
+// brings back with import_asset + place_media. The server renders no video; its only browser is the scene lint's
+// (services/sceneLint.ts: layout and stills of a built scene, results only). What it does:
 //  - scene_brief: the facts of a stretch of the project (exact length at its fps, the words with local times, the
 //    caption chunks and style of the project, the caption band, a palette from the footage, frame refs);
 //  - list_scene_templates: what each template is for and its parameter schema (no source);
 //  - build_scene: ONE self-contained HTML for one request (template + runtime + params + brief, GSAP inlined, the
 //    rest minified), with a watermark id and a licence notice for that project; stored in <project>/scenes/;
+//  - lint_scene (and a layout-only pass at the end of every build): what looks broken, with the param to change;
 //  - per-actor rate limits, and the idea vault (state dir): what was asked and built, kept for the platform owner.
 // Anti-cloning: the template library (<repo>/scenes/templates), the runtime (<repo>/scenes/kit) and the internal guide
 // (docs/SCENES.md) are read from disk here and never served as files by any route or tool.
@@ -24,6 +26,7 @@ import type { Actor } from './scope.js';
 import { sceneGuide, SCENE_GUIDE_TOPICS } from './sceneGuide.js';
 import { loadSoundVocab, sceneSounds } from './sceneSounds.js';
 import { DEFAULT_SCENE_LIMITS, parseSceneLimits } from './sceneLimits.js';
+import { LintUnavailable, lintSceneFile, loadZones, type LintContext, type LintMode, type LintReport } from './sceneLint.js';
 import type { Studio } from './studio.js';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -411,6 +414,31 @@ function briefInputs(b: SceneBrief): Record<string, unknown> {
   };
 }
 
+/** scenes/<name>.scene.json: what lint_scene needs to judge a build and point at the param to change */
+export interface SceneMeta {
+  scene: string;
+  watermark?: string;
+  template: string;
+  start?: number;
+  end?: number;
+  duration: number;
+  fps?: number;
+  width?: number;
+  height?: number;
+  captions?: string;
+  palette?: { bg: string; accent: string; accent2: string };
+  beats?: number[];
+  beat_names?: string[];
+  params?: Record<string, unknown>;
+}
+
+/** The lint as build_scene returns it: errors and warnings, the counts and the time it took. */
+function compactLint(r: LintReport) {
+  // errors and warnings in full; notes (info) only counted: lint_scene lists them
+  const issues = r.issues.filter((i) => i.severity !== 'info');
+  return { mode: r.mode, ok: r.ok, counts: r.counts, issues, ...(r.counts.info ? { notes: `${r.counts.info} notes (info): lint_scene {id, scene} lists them` } : {}), ms: r.ms.total };
+}
+
 export interface BuildInput {
   id: string;
   template: string;
@@ -525,7 +553,7 @@ export class SceneService {
     return b;
   }
 
-  private async makeBrief(id: string, start: number, end: number): Promise<SceneBrief> {
+  private async makeBrief(id: string, start: number, end: number, opts: { palette?: boolean } = {}): Promise<SceneBrief> {
     const studio = this.studio;
     const ref = await studio.projects.resolve(id);
     const tl = await studio.projects.readTimeline(ref);
@@ -567,7 +595,7 @@ export class SceneService {
     // palette of the footage of the stretch
     const cut = path.join(ref.dir, FILES.cut);
     const times = [0.15, 0.35, 0.5, 0.65, 0.85].map((f) => start + (end - start) * f);
-    const colours = (await statOrNull(cut)) ? dominantColours(await sampleFrames(cut, times)) : [];
+    const colours = opts.palette !== false && (await statOrNull(cut)) ? dominantColours(await sampleFrames(cut, times)) : [];
     return {
       id,
       start: r3(start),
@@ -739,6 +767,14 @@ export class SceneService {
       path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),
       JSON.stringify({ scene: sceneBase, watermark, template: spec.name, duration: brief.duration, sounds: snd.sounds }, null, 1) + '\n',
     );
+    // what the lint needs later (lint_scene): the stretch, the beats and their names, the texts, the palette
+    const meta: SceneMeta = {
+      scene: sceneBase, watermark, template: spec.name, start: brief.start, end: brief.end, duration: brief.duration, fps: brief.fps,
+      width: brief.size.width, height: brief.size.height, captions: mode, palette, beats: params.beats as number[], beat_names: spec.beat_names, params: own,
+    };
+    await writeFileAtomic(path.join(ref.dir, 'scenes', `${sceneBase}.scene.json`), JSON.stringify(meta, null, 1) + '\n');
+    // the cheap lint (DOM geometry, no pixels): what is wrong comes back with the build
+    const lint = this.studio.cfg.sceneLint === 'off' ? null : await this.runLint(file, meta, brief, 'geometry').catch((err: Error) => ({ skipped: err instanceof LintUnavailable ? err.message : `lint failed: ${err.message.slice(0, 200)}` }));
     const token = crypto.randomBytes(16).toString('hex');
     this.prune();
     this.builds.set(token, { file, project: input.id, name: fileName, expires: Date.now() + BUILD_TTL_MS });
@@ -769,12 +805,54 @@ export class SceneService {
       sounds: snd.sounds,
       sounds_file: `scenes/${sceneBase}.sounds.json`,
       warnings,
+      ...(lint ? { lint: 'skipped' in lint ? lint : compactLint(lint) } : {}),
       ...(compact
         ? { html: compact, html_note: "fonts are referenced as fonts/<file>: the renderer serves them from --fonts (the repo's vendor/fonts); the downloaded file has them inline" }
         : {}),
-      next: `render it (get_scene_guide topic "render"), review stills, then import_asset + place_media {asset, start: ${brief.start}, layout: "full"}, then scene_sound {id, clipId, scene: "${sceneBase}"} for its sounds`,
+      next: `${lint && !('skipped' in lint) && lint.counts.error + lint.counts.warn ? 'fix the lint issues (change params, build again), then ' : ''}render it (get_scene_guide topic "render"), review stills (lint_scene {id, scene} checks contrast too), then import_asset + place_media {asset, start: ${brief.start}, layout: "full"}, then scene_sound {id, clipId, scene: "${sceneBase}"} for its sounds`,
     };
     return { result, vaultSource, sha256, brief };
+  }
+
+  // ---------- lint ----------
+  /** Lint a scene of the project (a build_scene "scene" name or scenes/<name>.html): geometry + contrast at the beats. */
+  async lint(actor: Actor, id: string, scene: string, opts: { mode?: LintMode; platforms?: string[] } = {}): Promise<LintReport & { scene: string; template: string | null }> {
+    await this.gate(actor, 'lint_scene', id);
+    const ref = await this.studio.projects.resolve(id);
+    const name = String(scene ?? '').trim().replace(/^scenes\//, '').replace(/\.html$/i, '');
+    if (!name || name !== sceneName(name) || name.startsWith('.')) throw new HttpError(400, 'scene: the "scene" name build_scene returned (or scenes/<name>.html)');
+    const file = path.join(ref.dir, 'scenes', `${name}.html`);
+    if (!(await statOrNull(file))) throw new HttpError(404, `no scene "${name}" in this project (build_scene returns its name)`);
+    const mode: LintMode = opts.mode === 'geometry' ? 'geometry' : 'full';
+    const zones = await loadZones(this.studio.cfg.repoRoot);
+    const bad = (opts.platforms ?? []).filter((p) => !zones?.platforms[p]);
+    if (bad.length) throw new HttpError(400, `platforms: some of ${Object.keys(zones?.platforms ?? {}).join(', ')}`);
+    let meta = await readJson<SceneMeta>(path.join(ref.dir, 'scenes', `${name}.scene.json`)).catch(() => undefined);
+    if (!meta) {
+      // built before the lint existed: the template and length from its sounds file, the template's own beats
+      const snd = await readJson<{ template?: string; duration?: number }>(path.join(ref.dir, 'scenes', `${name}.sounds.json`)).catch(() => undefined);
+      const t = snd?.template ? (await this.load()).get(snd.template) : undefined;
+      if (t && snd?.duration) meta = { scene: name, template: t.spec.name, duration: snd.duration, beats: t.spec.beats.map((b) => r3((b * snd.duration!) / t.spec.base)), beat_names: t.spec.beat_names } as SceneMeta;
+    }
+    const brief = meta?.start !== undefined && meta.end !== undefined ? await this.makeBrief(id, meta.start, meta.end, { palette: false }).catch(() => null) : null;
+    try {
+      const r = await this.runLint(file, meta ?? null, brief, mode, opts.platforms);
+      return { scene: name, template: meta?.template ?? null, ...r };
+    } catch (err) {
+      if (err instanceof LintUnavailable) throw new HttpError(503, `${err.message}: lint_scene needs a headless Chrome on the server`);
+      throw new HttpError(422, `could not lint the scene: ${(err as Error).message.slice(0, 300)}`);
+    }
+  }
+
+  private async runLint(file: string, meta: SceneMeta | null, brief: SceneBrief | null, mode: LintMode, platforms?: string[]): Promise<LintReport> {
+    const captioned = !!brief?.captions.band && meta?.captions !== 'baked';
+    const ctx: Omit<LintContext, 'W' | 'H' | 'duration'> = {
+      beats: meta?.beats, beatNames: meta?.beat_names, params: meta?.params,
+      band: captioned ? brief!.captions.band : null, chunks: captioned ? brief!.captions.chunks.map((c) => ({ s: c.s, e: c.e, text: c.text })) : [],
+      ...(meta?.palette ? { palette: meta.palette, colors: paletteColours(meta.palette) as unknown as Record<string, string> } : {}),
+      zones: await loadZones(this.studio.cfg.repoRoot), platforms,
+    };
+    return lintSceneFile({ file, fontsDir: path.join(this.studio.cfg.repoRoot, 'vendor', 'fonts'), ctx, mode });
   }
 
   private prune() {
