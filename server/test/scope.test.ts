@@ -16,7 +16,7 @@ import { assertSafeOutput, buildMediaScope, mcpActor, mcpActorFor, OWNER_ACTOR, 
 import { Studio } from '../src/services/studio.js';
 import { parseMcpTokens } from '../src/config.js';
 import { CATALOG, PNG, TIMELINE, WORDS } from './ai-helpers.js';
-import { makeFixture, SAMPLE_TIMELINE, type Fixture } from './helpers.js';
+import { makeFixture, SAMPLE_TIMELINE, serverPath, type Fixture } from './helpers.js';
 
 interface Res {
   isError?: boolean;
@@ -175,10 +175,11 @@ describe('scope: add_asset copies only allowed files, downloads only public serv
     const mine = path.join(fx.root, 'logo.png');
     await fs.writeFile(mine, Buffer.from(PNG, 'base64'));
     const ok = (await call('add_asset', { id, path: mine })).data;
-    expect(ok.path).toBe(path.join(fx.dir, 'assets', 'logo.png').replace(/\\/g, '/'));
+    expect(serverPath(fx.cfg, ok.path)).toBe(path.join(fx.dir, 'assets', 'logo.png').replace(/\\/g, '/'));
+    expect(ok.path).toBe('media:/clip.studio/assets/logo.png');
     expect(await fs.readFile(mine)).toEqual(Buffer.from(PNG, 'base64'));
     // a copy, not a link to the original
-    await fs.writeFile(ok.path, 'changed');
+    await fs.writeFile(serverPath(fx.cfg, ok.path), 'changed');
     expect(await fs.readFile(mine)).toEqual(Buffer.from(PNG, 'base64'));
 
     const abs = await call('add_asset', { id, path: path.join(outside, 'secret.png') });
@@ -200,7 +201,7 @@ describe('scope: add_asset copies only allowed files, downloads only public serv
     const txt = await call('add_asset', { id, path: path.join(fx.root, 'notes.txt'), name: 'notes.png' });
     expect(txt.isError).toBe(true);
     expect(txt.text).toContain('cannot be added');
-    expect((await fs.readdir(path.join(fx.dir, 'assets'))).sort()).toEqual(['logo.png']);
+    expect((await fs.readdir(path.join(fx.dir, 'assets'))).filter((n) => !n.startsWith('.')).sort()).toEqual(['logo.png']);
     await client.close();
   });
 

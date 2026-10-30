@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/http/app.js';
 import { LITE_MIN_BYTES, liteName, planVideos, setLiteBuilder } from '../src/http/preview.js';
 import { Studio } from '../src/services/studio.js';
-import { makeFixture, type Fixture } from './helpers.js';
+import { makeFixture, serverPath, type Fixture } from './helpers.js';
 
 const until = async (fn: () => Promise<boolean>, ms = 5000) => {
   const end = Date.now() + ms;
@@ -85,19 +85,19 @@ describe('preview files and light copies of the videos a plan plays', () => {
     const r1 = await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` });
     expect(r1.statusCode).toBe(200);
     const c1 = r1.json().clips as { path: string; state: string; url: string | null }[];
-    const b = c1.find((c) => c.path === big)!;
+    const b = c1.find((c) => serverPath(fx.cfg, c.path) === big)!;
     expect(['queued', 'building']).toContain(b.state);
     expect(b.url).toBeNull();
     // small files play as they are
-    expect(c1.find((c) => c.path === small)!.state).toBe('original');
+    expect(c1.find((c) => serverPath(fx.cfg, c.path) === small)!.state).toBe('original');
     // asked again while it builds: still one build
     await until(async () => builds.length === 1);
     const r2 = await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips?path=${encodeURIComponent(big)}` });
-    expect(r2.json().clips.find((c: { path: string }) => c.path === big).state).toBe('building');
+    expect(r2.json().clips.find((c: { path: string }) => serverPath(fx.cfg, c.path) === big).state).toBe('building');
     expect(builds).toEqual([big]);
     release!();
-    await until(async () => (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => c.path === big).state === 'ready');
-    const ready = (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => c.path === big);
+    await until(async () => (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => serverPath(fx.cfg, c.path) === big).state === 'ready');
+    const ready = (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => serverPath(fx.cfg, c.path) === big);
     const st = await fs.stat(big);
     expect(ready.url).toBe(`/api/projects/${id}/preview/clip/${liteName(big, st.size, st.mtimeMs)}`);
     expect(builds).toEqual([big]);
@@ -122,11 +122,11 @@ describe('preview files and light copies of the videos a plan plays', () => {
     await fs.utimes(big, new Date(), new Date(st0.mtimeMs + 5000));
     const st1 = await fs.stat(big);
     expect(liteName(big, st1.size, st1.mtimeMs)).not.toBe(liteName(big, st0.size, st0.mtimeMs));
-    const r = (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => c.path === big);
+    const r = (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => serverPath(fx.cfg, c.path) === big);
     expect(r.state).not.toBe('ready');
     await until(async () => builds.length === 2);
     release!();
-    await until(async () => (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => c.path === big).state === 'ready');
+    await until(async () => (await app.inject({ method: 'GET', url: `/api/projects/${id}/preview/clips` })).json().clips.find((c: { path: string }) => serverPath(fx.cfg, c.path) === big).state === 'ready');
   });
 
   it('never lists files the project may not read', async () => {

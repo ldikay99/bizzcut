@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, type Config } from '../src/config.js';
 import type { Timeline } from '../src/types.js';
+import { serverRoots, VirtualPaths } from '../src/util/vpath.js';
 
 export const SAMPLE_PLAN = {
   grade: 'creator',
@@ -83,3 +84,8 @@ export function makeVideo(out: string): void {
 }
 
 export const hasFfmpeg = spawnSync('ffmpeg', ['-version'], { windowsHide: true }).status === 0;
+
+/** A path as a response shows it (`media:/clip.studio/...`, util/vpath.ts) back to the server's own path. */
+export function serverPath(cfg: Config, p: string): string {
+  return new VirtualPaths(serverRoots(cfg)).toServer(p);
+}
