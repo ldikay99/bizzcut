@@ -203,8 +203,13 @@ export async function clearChatHistory(): Promise<void> {
  */
 export async function undoCard(messageId: string, card: ChatCard): Promise<void> {
   if (!card.edit || card.rev === null || card.undone) return;
-  if (serverRev() !== card.rev) {
-    toast('Other changes came after this one: restore an earlier revision from the History tab', 'info', 5000);
+  const at = serverRev();
+  if (at !== card.rev) {
+    toast(
+      typeof at === 'number' && at < card.rev ? 'This change is already undone' : 'Other changes came after this one: restore an earlier revision from the History tab',
+      'info',
+      5000,
+    );
     return;
   }
   if (await serverStep('undo')) {

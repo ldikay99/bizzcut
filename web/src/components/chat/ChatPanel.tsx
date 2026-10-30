@@ -186,7 +186,7 @@ export function ChatPanel() {
           className="input"
           rows={1}
           spellCheck
-          placeholder="Describe the change, e.g. a title that says Hola at the start"
+          placeholder="Describe the change..."
           value={draft}
           maxLength={4000}
           onChange={(e) => useChat.setState({ draft: e.target.value })}

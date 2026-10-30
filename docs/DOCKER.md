@@ -146,6 +146,9 @@ with the rest of the state, never delete it with a project.
 | `REEL_PUBLIC_URL` | empty | public base URL (openapi.json); otherwise taken from `X-Forwarded-Proto/Host` |
 | `REEL_WATCH_POLL` | `1000` | poll project files every N ms: Windows / macOS bind mounts raise no inotify events for edits made on the host (an AI editing `plan.json` from Windows) |
 | `REEL_FX_THUMBS` | `1` | effect preview loops rendered in the background while idle |
+| `REEL_AI_API_KEY` | empty | the key of the editor's AI chat (docs/AI.md "AI chat in the editor"); empty = the chat says it is not set up. It stays on the server: never sent to the browser or logged, and the engine's environment never inherits it. Put it in `.env` only (git-ignored) |
+| `REEL_AI_PROVIDER` / `REEL_AI_MODEL` | `gemini` / `gemini-3.5-flash-lite` | `gemini` = the Gemini API, `vertex` = Vertex AI express mode; the model |
+| `REEL_AI_MAX_STEPS`, `REEL_AI_TURN_TOKENS`, `REEL_AI_MAX_OUTPUT_TOKENS`, `REEL_AI_TURNS_PER_HOUR`, `REEL_AI_HISTORY_TURNS`, `REEL_AI_THINKING` | `8`, `150000`, `4096`, `30`, `6`, empty | the chat's limits: tool steps and tokens per turn, output tokens per step, turns per user per hour, turns kept per user and project, a Gemini thinking level |
 | `UPLOAD_MAX` | `20GB` | largest upload |
 | `REEL_WITH_OPENVINO` | `1` | build arg: `0` drops the OpenVINO transcription backend (~200 MB smaller) |
 | `REEL_WITH_CHROMIUM` | `1` | build arg: `0` drops the headless Chromium of the scene lint (~380 MB uncompressed) |

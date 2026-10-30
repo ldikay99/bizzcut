@@ -26,12 +26,12 @@ describe('AI chat: the event stream', () => {
   });
 
   it('streamChat posts the message with the editor context and delivers every event, however the bytes are cut', async () => {
-    const body = sse('start', {}) + sse('text', { delta: 'Título ' }) + sse('text', { delta: 'añadido ✓' }) + sse('done', { reply: 'Título añadido ✓' });
+    const body = sse('start', {}) + sse('text', { delta: 'Título ' }) + sse('text', { delta: 'añadido 日本' }) + sse('done', { reply: 'Título añadido 日本' });
     const bytes = new TextEncoder().encode(body);
     const sent: { url: string; init: RequestInit }[] = [];
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       sent.push({ url, init });
-      // 3-byte pieces: multi-byte characters (í, ñ, ✓) are split across reads
+      // 3-byte pieces: multi-byte characters (í, ñ, 日本) are split across reads
       return new Response(
         new ReadableStream<Uint8Array>({
           start(c) {
@@ -45,7 +45,7 @@ describe('AI chat: the event stream', () => {
     const got: ChatEvent[] = [];
     await streamChat('p-1', 'agrega un título', { signal: new AbortController().signal, context: { selected: ['c1'], playhead: 2.5 }, onEvent: (e) => got.push(e) });
     expect(got.map((e) => e.event)).toEqual(['start', 'text', 'text', 'done']);
-    expect(got.filter((e) => e.event === 'text').map((e) => e.data.delta).join('')).toBe('Título añadido ✓');
+    expect(got.filter((e) => e.event === 'text').map((e) => e.data.delta).join('')).toBe('Título añadido 日本');
     expect(sent[0]!.url).toBe('/api/projects/p-1/chat');
     expect(JSON.parse(String(sent[0]!.init.body))).toEqual({ message: 'agrega un título', selected: ['c1'], playhead: 2.5 });
   });
