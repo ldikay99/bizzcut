@@ -69,6 +69,9 @@ RUN --mount=type=cache,id=pip,target=/root/.cache/pip set -eux; \
 # ---------- runtime (re-exported by the last stage) ----------
 FROM python:${PYTHON_VERSION}-slim-${DEBIAN} AS app
 ARG VARIANT=cpu
+# headless Chromium for the scene lint (lint_scene, and the check at the end of build_scene): CPU raster, no GPU;
+# --build-arg WITH_CHROMIUM=0 leaves it out (the lint then answers "no browser on this server")
+ARG WITH_CHROMIUM=1
 ARG UID=1000
 ARG GID=1000
 LABEL org.opencontainers.image.title="Reel Studio" \
@@ -79,8 +82,10 @@ LABEL org.opencontainers.image.title="Reel Studio" \
 RUN set -eux; apt-get update; \
     # libfribidi0: Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text with it (right-to-left needs it)
     apt-get install -y --no-install-recommends ffmpeg tini ca-certificates libfribidi0; \
+    if [ "$WITH_CHROMIUM" = 1 ]; then apt-get install -y --no-install-recommends chromium; chromium --version; fi; \
     # Mesa's software OpenGL (LLVM + Gallium, ~195 MB) comes in through ffplay's SDL / GLX: neither ffmpeg nor the
-    # engine loads it (only libGLX_mesa links it); NVENC, VAAPI and QSV do not need it either
+    # engine loads it (only libGLX_mesa links it); NVENC, VAAPI and QSV do not need it either, nor Chromium with
+    # --disable-gpu (the scene lint, measured in a trixie container with it removed)
     dpkg -r --force-depends libllvm19 mesa-libgallium libz3-4; \
     ffmpeg -hide_banner -v error -f lavfi -i testsrc2=s=64x64:d=0.2 -c:v libx264 -f null -; \
     rm -rf /var/lib/apt/lists/*; \
@@ -121,6 +126,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     REEL_PYTHON=/opt/venv/bin/python \
     REEL_WEB_DIST=/app/web/dist \
     REEL_STATE_DIR=/home/reel/.reel-studio \
+    REEL_CHROME=/usr/bin/chromium \
     MEDIA_ROOTS=/media \
     HOST=0.0.0.0 \
     PORT=5178 \
