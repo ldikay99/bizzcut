@@ -175,6 +175,8 @@ export interface TemplateSpec {
   use_when: string;
   avoid_when?: string;
   design: [number, number];
+  /** the design canvas for landscape frames (e.g. 1920x1080), when the template lays itself out for both */
+  design_wide?: [number, number];
   base: number;
   duration: { min: number; typical: number; max: number };
   fonts: string[];
@@ -504,7 +506,7 @@ export class SceneService {
       use_when: spec.use_when,
       ...(spec.avoid_when ? { avoid_when: spec.avoid_when } : {}),
       duration: spec.duration,
-      design: `${spec.design[0]}x${spec.design[1]} (scaled to fit the project's frame)`,
+      design: `${spec.design[0]}x${spec.design[1]}${spec.design_wide ? `, ${spec.design_wide[0]}x${spec.design_wide[1]} for landscape frames` : ''} (scaled to fit the project's frame)`,
       beats: spec.beat_names.map((what, i) => ({ what, at_typical: r3((spec.beats[i]! * spec.duration.typical) / spec.base) })),
       params: Object.fromEntries(
         Object.entries({ ...spec.params, ...COMMON_PARAMS }).map(([k, p]) => [
@@ -662,11 +664,14 @@ export class SceneService {
     const colors = paletteColours(palette);
     const mode = params.captions === 'baked' ? 'baked' : 'none';
     if (mode === 'baked' && brief.captions.coverage > 0) warnings.push('the project already captions this stretch: baked captions will show twice (use captions "auto")');
+    // landscape frames use the template's wide canvas when it has one
+    const design: [number, number] = brief.size.width > brief.size.height && spec.design_wide ? spec.design_wide : spec.design;
     // the project's caption band against the template's content (design px)
-    const k = Math.min(brief.size.width / spec.design[0], brief.size.height / spec.design[1]);
-    const offY = (brief.size.height - spec.design[1] * k) / 2;
-    if (brief.captions.band && mode !== 'baked' && (brief.captions.band.top - offY) / k < 1300) {
-      warnings.push(`the project's captions (band ${brief.captions.band.top}-${brief.captions.band.bottom} px) reach into the template's content (it uses the frame down to ~1300 of ${spec.design[1]} design px): check the stills`);
+    const k = Math.min(brief.size.width / design[0], brief.size.height / design[1]);
+    const offY = (brief.size.height - design[1] * k) / 2;
+    const contentBottom = design[1] > design[0] ? 1300 : Math.round(design[1] * 0.8);
+    if (brief.captions.band && mode !== 'baked' && (brief.captions.band.top - offY) / k < contentBottom) {
+      warnings.push(`the project's captions (band ${brief.captions.band.top}-${brief.captions.band.bottom} px) reach into the template's content (it uses the frame down to ~${contentBottom} of ${design[1]} design px): check the stills`);
     }
     const watermark = `rs-${crypto.randomBytes(6).toString('hex')}`;
     const kit = await this.loadKit();
@@ -687,7 +692,7 @@ export class SceneService {
       fontFaces: ['400 20px KitSans', '860 20px KitSans', ...(params.display_font === 'sans' ? [] : ['400 20px KitDisplay'])],
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
     };
-    const tSpec = { id: spec.name, design: spec.design, base: spec.base, beats: spec.beats };
+    const tSpec = { id: spec.name, design, base: spec.base, beats: spec.beats };
     const bundle = async (c: typeof cfg) => {
       const js = `(()=>{${kit.runtime}\n${parts.map((p) => p.js).join('\n')}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;
       const m = await minify(js, { compress: { passes: 2 }, mangle: { toplevel: true }, format: { comments: false }, ecma: 2020 }).catch((err: Error) => {
@@ -728,7 +733,7 @@ export class SceneService {
     const full = await html(true);
     await writeFileAtomic(file, full);
     // the moments the template marks as sounds, in local seconds (= seconds of the rendered file), kept next to the html
-    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration }, await loadSoundVocab(this.studio.cfg.repoRoot));
+    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration, parts: parts.map((p) => p.js) }, await loadSoundVocab(this.studio.cfg.repoRoot));
     warnings.push(...snd.warnings);
     await writeFileAtomic(
       path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),
