@@ -135,6 +135,14 @@ Templates (generalised from four approved takes; all content-neutral, 1080x1920 
 | `omnichannel-booking` | channels feed one AI inbox that answers (24/7 ring), then a late-night phone chat ends in a booking | 8-14 s | 5 |
 | `lead-priority` | a chat scanned, phrases highlighted, they become profile tags, priority fills, the lead lands in the hot column | 5-9 s | 4 |
 | `voice-agent` | calls stack up ringing, fold away, a mic disc with a radial voice wave speaks, calls come back answered | 4.5-8 s | 3 |
+| `mac-browser-task` | a Mac desktop (part `mac`): address typed, site loads, a field typed, button pressed, success, banner | 8-16 s | 4 |
+| `mac-terminal-run` | Terminal or a code editor opened from the dock, a command typed or pasted, output streams, success line lit | 5.5-14 s | 4 |
+| `mac-app-window` | a native Mac app: section picked, toolbar action, permission sheet allowed, rows done, banner | 6.5-14 s | 4 |
+
+Parts: reusable real devices and apps live in `scenes/kit/parts/<name>.js` + `.css`; a template lists them in
+`template.json` `"parts"` and gets `ctx.parts.<name>` (bundled only into those templates; the sound stub runs them too;
+`finish()` runs after the template). The macOS part is documented in `docs/parts/mac.md`. A template that lays itself
+out for landscape frames adds `"design_wide": [1920, 1080]`: landscape projects get that canvas, portrait ones `design`.
 
 Adding a template: a folder with the three files; param names must not shadow the common ones (`palette`, `beats`,
 `captions`, `display_font`, `name`: the server refuses to load it). Check it with stills at its min, typical and max
