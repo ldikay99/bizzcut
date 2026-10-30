@@ -148,7 +148,8 @@ Parts: reusable real devices and apps live in `scenes/kit/parts/<name>.js` + `.c
 out for landscape frames adds `"design_wide": [1920, 1080]`: landscape projects get that canvas, portrait ones `design`.
 
 Adding a template: a folder with the three files; param names must not shadow the common ones (`palette`, `beats`,
-`captions`, `display_font`, `name`: the server refuses to load it). Check it with stills at its min, typical and max
+`captions`, `display_font`, `ui_font`, `name`: the server refuses to load it). Params named `app_name`, `site` or
+`avatar` (string) are filled from the project's brand kit when a request leaves them out (name, initials). Check it with stills at its min, typical and max
 duration and with the longest texts its schema allows.
 
 ## 4. IP protection (what is disclosed, and why)
