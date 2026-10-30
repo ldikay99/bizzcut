@@ -149,6 +149,9 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [omnichannel-inbox](omnichannel-inbox.md) | Messages from every channel flow into one inbox, answered at any hour |
 | [connected-operation](connected-operation.md) | The business as a connected system: tools linked, data flowing to one result |
 | [phone-conversation](phone-conversation.md) | A chat on a phone, bubble by bubble, timed to the words |
+| [phone-chat-assistant](phone-chat-assistant.md) | Real use of an assistant on a real-looking iPhone: typed question, answers with cards |
+| [phone-approval](phone-approval.md) | An agent asks for approval on the lock screen; one tap and it confirms |
+| [phone-notifications](phone-notifications.md) | Orders, leads or payments arriving on a lock screen, a counter climbing |
 | [notification-storm](notification-storm.md) | Too many notifications pile up, then one action calms them |
 | [chaos-to-order](chaos-to-order.md) | Scattered items fly into a clean grid: mess to system |
 | [chart-builds](chart-builds.md) | A bar, line or donut chart that draws itself on the words |
