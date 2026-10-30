@@ -16,6 +16,8 @@ dist/
 !vendor/**/*.png
 !web/public/**/*.png
 !studio/sound/bank/*.wav
+# the browser smoke test's synthetic clip (scripts/smoke-editor.mjs)
+!scripts/smoke/clip.mp4
 # downloaded at setup (licences / size)
 vendor/models/rvm_*.onnx
 vendor/models/*.onnx.tmp

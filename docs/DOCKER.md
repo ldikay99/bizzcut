@@ -71,7 +71,8 @@ scripts\update.ps1 [-Pull]             # back up state, rebuild, restart, roll b
 ```
 
 Linux / macOS / WSL / a VPS: the same with `scripts/up.sh`, `logs.sh`, `down.sh`, `update.sh` (flags `--gpu`,
-`--traefik`, `--env-file=...`, `--seed-models=...`, `--seed-music=...`, `--build`, `--pull`).
+`--traefik`, `--env-file=...`, `--seed-models=...`, `--seed-music=...`, `--build`, `--pull`); `rollback.sh` goes
+back to the image that ran before the last update (`reel-studio:previous-<tag>`) without building.
 
 Plain compose works too: `docker compose up -d --build`, `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d`.
 
@@ -284,7 +285,18 @@ files: `git archive`), never the working tree. On the server the code goes to `<
 (`.env`, `docker-compose.vps.yml`, `backups/`; more with `--keep=a,b`) are copied in, the folders are swapped
 (`<dir>` -> `<dir>.prev`) and `scripts/update.sh` runs there (state backup, rebuild, health wait, the previous image
 back if the new one is not healthy within 5 min). If the update fails the previous code folder comes back as well.
-Then it checks `/api/health` and the editor page from the server itself. `--dry-run` only checks the target.
+Then it checks `/api/health` and the editor page from the server itself, and the editor in a real browser:
+`scripts/smoke-editor.sh` (headless Chrome on the deploying machine, through its own SSH tunnel to the server's port)
+uploads a 2-second synthetic clip as a throwaway project, opens it, waits for the timeline and the library tabs, opens
+each tab (Effects, Styles, Templates, Transcript, Audio, Media, Brand, History) and fails on a blank page, a script,
+style or page that did not load (or came sandboxed), an uncaught page error, or a tab still on its loading text after
+10 s (it lists the requests still open). The project is deleted for good afterwards (trash purged), pass or fail.
+A failed check rolls back like a failed health check: the previous code folder comes back and `scripts/rollback.sh`
+starts the previous image (the new code stays in `<dir>.failed`). If the browser check cannot run (no Chrome or
+node 22+ here, no tunnel) the deploy stays and the script exits 1 asking for a check by hand. Measured through the
+team VPS tunnel: 5-11 s for the whole check. `--no-smoke` skips it; `--dry-run` only checks the target.
+On its own: `scripts/smoke-editor.sh [--host=bidflow] [--dir=...]`, or `--url=http://127.0.0.1:5178` for a server
+reachable from here (`CHROME` names the browser; `--project=<id>` opens an existing project instead).
 Extra compose files the server needs (the VPS joins the shared Traefik network with `docker-compose.vps.yml`) are
 listed in its `.env` as `REEL_COMPOSE_EXTRA=docker-compose.vps.yml`, so `up.sh` / `update.sh` / `logs.sh` use them.
 
