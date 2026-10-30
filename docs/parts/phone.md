@@ -32,12 +32,24 @@ inside `scene.js`. Templates that do not declare it never carry it.
 | `create({x, y, width, finish, time, carrier, battery, tint, wallpaper})` | the device: titanium band (natural, black, white, blue) with its reflection, buttons, antenna lines, bezel, Dynamic Island, status bar (carrier on the lock screen, time elsewhere; signal, wifi, battery), home indicator, screen glare. `wrap` (move the phone), `cam` (focus zooms), `screenEl` |
 | `lock({date, time, widget, wallpaper})` | lock screen: wallpaper, lock glyph, date, big time, optional counter widget, flashlight and camera buttons. `push(n, t)` a notification (newest on top, older ones pushed down, the overflow folded into a stack), `count(values, times)`, `expand(card, t, actions)` -> `{rows, close(t)}`, `confirm(card, text, t)` (the stack re-flows) |
 | `home({apps, dock, search})` | home screen: 4-column grid of our icons with labels, search pill, frosted dock, badges; `icon(name)` |
-| `chat({name, status, avatar, dark, placeholder, keys, right})` | chat app: header, bubbles with tails, typing dots, suggestions, receipts, composer, keyboard with the QuickType bar. `sep`, `user`, `reply(text, t, {cards})`, `typing(t0, t1)`, `chips`, `receipt`, `keyboard(t0, t1)`, `type(text, t, {dur})`, `send(t)`, `ask(text, t)` |
+| `chat({name, status, avatar, dark, placeholder, keys, right})` | chat app: header, bubbles with tails, typing dots, suggestions, receipts, composer, keyboard with the QuickType bar. `sep`, `user`, `reply(text, t, {cards})`, `typing(t0, t1)`, `chips`, `receipt`, `keyboard(t0, t1)`, `type(text, t, {dur})`, `send(t)`, `ask(text, t)`. The composer grows a line at a time as the typed text wraps (up to 5 lines, then its text scrolls) and the thread scrolls by as much; a scroll never stops with a message half cut by the top edge (the newest stays whole) |
 | cards | `confirm` (green check, title, detail), `list` (icon rows with values), `progress` (bars that fill), `buttons` |
 | `screen({title, subtitle, back, groups, button, dark, plain})` | generic app screen: nav bar, large title, grouped rows (icon, title, detail, value, chevron), primary button; `scrollTo(dy, t)` |
 | `show`, `unlock(t, view)`, `open(view, t, fromIcon)`, `notify(n, t)`, `banner(n, t)` | moving between views: cut / fade, Face ID unlock with the swipe, app launch growing from its icon, a notification into the lock stack or as a banner over any app |
 | `tap(target, t, {hold})`, `swipe(...)`, `type(el, text, t)`, `island(t, {glyph, text, hold})`, `sheen(t)`, `focus(target, t, {zoom})` | the touch (comes down, presses the target, ring on the lift; `hold` for a long press), plain typing, Dynamic Island live activity (status items fade while it is wide), the band reflection, a camera push toward a target |
 | `commit()` | last call of the template |
+
+## Colours and texts that read
+- The tint (the accent, or iOS blue) is used three ways, each picked to read (runtime `textOn` / `readable`, WCAG 4.5:1):
+  `--iph-tint` fills (sent bubbles, buttons, send), `--iph-on-tint` is the text and glyphs on it (white, or a dark
+  ink on a light tint), `--iph-ti` is the tint as text on the app (chips, links, header glyphs): deepened on a white
+  app, lifted on a black one. App icons and the chat avatar pick their glyph colour from their own gradient; the
+  island's glyph from its colour.
+- The `palette` wallpaper deepens the accent where white text sits (status bar, date, clock) and the confirmation green
+  of a lock-screen notification is dark enough for a frosted card over any wallpaper.
+- Notification titles, subtitles and texts shrink a little before iOS's ellipsis / line limit (4 lines on the lock
+  screen, 6 expanded); a home-screen label that does not fit shows its first word (an app's short display name);
+  the island's text shrinks to fit the widest pill.
 
 ## Templates
 | template | what it shows | duration | sounds (typical) |
@@ -61,7 +73,6 @@ or 1-3 letters drawn in the chat header) to its initials. Params win.
 
 ## Still missing
 - An Android phone (frame, status bar, gesture bar, Material-style apps).
-- The composer is one line (the field scrolls to show the end of the text); the real one grows to several lines.
 - No landscape device and no 16:9 phone template (the part sizes to any width; the templates are 9:16 designs).
 - No photo / image bubbles, voice notes, reactions or read receipts with avatars; the keyboard has letters only (no
   numbers layer, no accented key menu: characters without a key just appear).

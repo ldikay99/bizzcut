@@ -25,6 +25,7 @@ position the API takes or returns (windows, menus, the pointer, `d.pt`) is in sc
 | frame | desktop box (design px) | scale | screen (points) | notes |
 |---|---|---|---|---|
 | 9:16 1080x1920 | x 40, y 150, 1000 x 1130 | 1.6-1.7 | 625 x 706 / 588 x 665 | system text 13 pt = 21-22 px; page text 15+ pt for 24 px |
+| 9:16 with the dock | x 40, y 150, 1000 x 1080 | 1.6 | 625 x 675 | the dock ends at y ~1212: clear of the Reels / Shorts bottom bars (y 1248+) and the caption band (`mac-terminal-run`) |
 | 16:9 1920x1080 | x 150, y 50, 1620 x 810 | 1.2-1.35 | 1350 x 675 / 1200 x 600 | leaves the caption band (y 880-1010) free |
 
 Templates that lay out for both formats add `"design_wide": [1920, 1080]` to `template.json`: landscape projects get
@@ -45,7 +46,15 @@ Building:
   `highlight(row, t)`, `scrolled()`.
 - `dialog` (centred alert or a sheet clipped under a window's toolbar; `show`, `hide`), `menu` (`open`, `hover`,
   `pick` with the macOS blink), `notify` (banner from the top right, `show(t, hold)`), `dock` (`bounce(i, t)` with
-  the running dot), `icon(glyph, colour, size)`.
+  the running dot), `icon(glyph, colour, size)`, `paint(node, colour)` (a button filled with a colour, an accent: its
+  gradient and a text colour that reads on it).
+- Colours that read: app icons, the pointer's name tag and painted buttons take their glyph / text colour from the
+  runtime's `textOn` (white, or a dark ink on a light colour); a template never sets white text on an accent itself.
+- Texts that fit: the menu bar keeps only the menu titles that fit next to the app name (measured, like macOS), the
+  app name stops at a third of the bar; sidebar labels, the banner's title and text, the favourites' labels, the
+  address placeholder and the loaded domain shrink a little (`fit`, the runtime's) before an ellipsis; Terminal's
+  prompt shortens like a themed zsh prompt (the folder only, then without the host) when it would leave less than a
+  third of the row for the command; the pointer's name tag flips to the left / above near the screen's edges.
 
 Motion:
 - `cursor(d, {x, y, name, color, size})`: `clickAt(node, t, {shape, ax, ay})` lands ~0.15 s before `t` and clicks at
