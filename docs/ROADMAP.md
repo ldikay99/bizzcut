@@ -759,6 +759,19 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Fase 7 y chat desplegados sin segundo inicio de sesión (2026-10-30, 1b9935b)
+- **Cómo entra el equipo:** Traefik ya pide la clave del equipo y ahora agrega una cabecera secreta
+  (`X-Reel-Proxy`, `REEL_PROXY_SECRET`). El servidor trata como dueño solo las llamadas que la traen; Traefik siempre
+  la reemplaza, así que un cliente no puede falsificarla.
+- **Comprobado en el VPS:**
+  - con la cabecera responde 200 y sin ella 401;
+  - la URL pública sin clave da 401;
+  - la prueba del editor pasó en 5,0 s;
+  - el chat está disponible: una llamada real agregó "Prueba" en el proyecto de pruebas en 2 pasos, y se deshizo.
+- **Pruebas de ataque nuevas:** cabecera correcta, incorrecta, corta y ausente, y la cabecera nunca amplía a un
+  cliente con token propio (40 en total).
+- **Ahora el VPS corre `main` completo:** fase 7, chat, emojis, copia liviana y sin procesos no pedidos.
+
 ### Chat de IA en el editor (rama `ai-chat`, 2026-10-30; en `main`, sin desplegar)
 - **Dónde está:** el panel derecho tiene "Inspector | Chat". El usuario pide en su idioma y la IA edita con las
   mismas herramientas del MCP (validación, deshacer, alcance y bóveda con `via: "chat"`).
@@ -782,7 +795,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - guardar el pedido del usuario en la bóveda;
   - borrar la conversación cuando se borra el proyecto;
   - Anthropic, OpenAI y OpenRouter.
-  - Para usarlo en el VPS hay que desplegar `main`, y eso requiere activar la fase 7 (token).
+  - En el VPS ya está desplegado (ver arriba).
 
 ### Nada que el usuario no haya pedido, y reproducción desde memoria (ramas `fix-auto`, `fix-safari`, 2026-10-30, desplegado)
 - **Pausas falsas:**

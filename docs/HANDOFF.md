@@ -141,10 +141,16 @@ al público**:
 
 ## 5. Qué sigue (prioridad del usuario)
 
-**Decisión pendiente del usuario (2026-10-30):** la fase 7 está en `main` pero no desplegada. Para desplegar cualquier
-cosa nueva hace falta `REEL_TOKEN` en el `.env` del VPS (y `REEL_LOCAL_OPEN=1` para que el túnel y las pruebas sigan
-sin token): `deploy-vps.sh` se niega sin él. Con token, el equipo entra una vez al editor con ese token. Ver ROADMAP
-"Seguridad para clientes externos".
+**VPS con fase 7 (2026-10-30):** el `.env` del VPS tiene:
+- `REEL_TOKEN`, para llamadas directas con token;
+- `REEL_LOCAL_OPEN=1`, para que el túnel y las pruebas del despliegue sigan sin token;
+- `REEL_PROXY_SECRET`;
+- `REEL_AI_API_KEY`, para el chat.
+
+Ninguno está en git. Traefik (`/opt/stack/traefik/dynamic.yml`, se edita con `sudo`; respaldos `.bak-*`) agrega la
+cabecera `X-Reel-Proxy` con ese secreto en el middleware `reelstudio-proxy`, después de `reelstudio-auth`. Así el
+equipo entra solo con la clave de Traefik, sin un segundo inicio de sesión. Si se cambia el secreto, hay que cambiarlo
+en los dos lados.
 
 El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente que ya pidió (detalle en ROADMAP 4.5):
 
