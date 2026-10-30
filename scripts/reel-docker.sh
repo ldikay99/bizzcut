@@ -1,7 +1,8 @@
 #!/bin/sh
 # Shared by up.sh / down.sh / logs.sh / update.sh (sourced). Linux / macOS / WSL / a VPS.
 set -eu
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+# REEL_CHECKOUT: run for another checkout (rollback.sh from a newer copy of the scripts, deploy-vps.sh)
+ROOT=${REEL_CHECKOUT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 GPU=0; TRAEFIK=0; ENV_FILE=""
 REST=""
 for a in "$@"; do

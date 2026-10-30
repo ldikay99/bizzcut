@@ -9,7 +9,7 @@
 //     synthetic face track, no matte and no media, so text, stickers, callouts, captions... look like the render
 import type { Clip, EffectSpec, ParamValue, Word } from '../api/types';
 import { effectName, fxAt, rowKind } from './anim';
-import { FONT_KINDS, NotReady, ensureFont, onFontsChanged, setFontBase } from './fonts';
+import { NotReady, onFontsChanged, prefetchFonts, setFontBase } from './fonts';
 import type { Target } from './gl';
 import { GL, I3 } from './gl';
 import type { Meta } from './media';
@@ -331,7 +331,9 @@ class ThumbRenderer {
       return null;
     }
     setFontBase(BASE);
-    for (const k of FONT_KINDS) void ensureFont(k).catch(() => {});
+    // in the background, a couple at a time: a card draws with a stand-in and is redrawn when its font arrives (each
+    // card's own font loads first, on demand); fourteen fonts at once held every connection the project needed
+    prefetchFonts();
     this.offFonts ??= onFontsChanged(() => {
       for (const e of this.entries.values()) this.resetEntry(e);
       this.kick();

@@ -15,6 +15,7 @@
 //
 // Fonts load on demand (the first text that needs one) and in the background (prefetchFonts); until a font has
 // arrived, text is drawn with a system stand-in of the same build, and the frame is redrawn once it is there.
+import { Slots } from '../lib/slots';
 import type { Build } from './textruns';
 import { IGNORABLE, KINDS, SHAPE, chars, clusters, direction, fallbackRefs, hanFamily, resolveDirs, visualOrder } from './textruns';
 
@@ -189,26 +190,53 @@ async function aliasToDefault(ref: string) {
   faces.set(ref, { ...u });
 }
 
+/**
+ * Font files downloading at once (a few hundred KB each). On HTTP/1.1 the browser has 6 connections per host: a
+ * burst of every font took them all, and the project's own requests (brand, soundtrack, clips, the matte worker)
+ * waited behind megabytes of fonts for as long as a slow link needed (30 s through an SSH tunnel). Fonts something
+ * draws with go first; background prefetches wait for a free slot.
+ */
+const fontSlots = new Slots(2);
+
+/** a font file, read whole inside its download slot */
+interface FontFile {
+  status: number;
+  ok: boolean;
+  headers: Headers;
+  buf: ArrayBuffer | null;
+}
+
+function download(ref: string, url: string, prefetch: boolean): Promise<FontFile> {
+  return fontSlots.run(ref, prefetch ? 'later' : 'now', async () => {
+    const res = await fetch(url, prefetch ? { priority: 'low' } : undefined);
+    const buf = res.ok && res.status !== 202 ? await res.arrayBuffer() : null;
+    return { status: res.status, ok: res.ok, headers: res.headers, buf };
+  });
+}
+
 export function ensureFont(ref: FontKind, prefetch = false, asFallback = false): Promise<void> {
   if (faces.has(ref)) return Promise.resolve();
   let p = loading.get(ref);
-  // something needs this font now: a prefetch that is told "still building" turns into a real request
-  if (p && !prefetch && prefetching.has(ref)) return p.catch((e) => (e instanceof Deferred ? ensureFont(ref) : Promise.reject(e)));
+  // something needs this font now: a queued prefetch goes first, and one told "still building" turns into a real request
+  if (p && !prefetch && prefetching.has(ref)) {
+    fontSlots.promote(ref);
+    return p.catch((e) => (e instanceof Deferred ? ensureFont(ref) : Promise.reject(e)));
+  }
   if (p) return p;
   const at = failedAt.get(ref);
   if (at !== undefined && performance.now() - at < 10000) return Promise.reject(new Error(`font ${ref}: retry later`));
   p = (async () => {
     const url = fontUrl(ref, prefetch);
-    const res = url ? await fetch(url) : null;
+    const res = url ? await download(ref, url, prefetch) : null;
     if (res && res.status === 202) throw new Deferred(`font ${ref}: being built`);
     const sub = res?.headers.get('X-Reel-Font-Substitute') ?? null;
-    if (!res || !res.ok || (asFallback && sub)) {
+    if (!res || !res.ok || !res.buf || (asFallback && sub)) {
       if (res && res.status >= 500) throw new Error(`font ${ref}: ${res.status}`);
       // the engine skips a fallback it cannot have, and draws an unknown primary with its default face
       if (asFallback) faces.set(ref, { family: 'sans-serif', upem: 1000, asc: 900, desc: -220, cmap: new Set(), weight: 400, italic: false, build: 'sans', missing: true });
       else await aliasToDefault(ref);
     } else {
-      const buf = await res.arrayBuffer();
+      const buf = res.buf;
       const m = parseHhea(buf);
       const family = isKind(ref) ? `RS-${ref}` : `RSF-${++faceSeq}`;
       const ff = new FontFace(family, buf);
@@ -245,8 +273,9 @@ export function ensureFont(ref: FontKind, prefetch = false, asFallback = false):
 }
 
 /**
- * Load fonts in the background, a couple at a time: the browser has few connections per host, and the preview's
- * own assets (meta, mattes, the video) must not queue behind fonts nothing uses yet.
+ * Load fonts in the background, a couple at a time and after any font something draws with (fontSlots): the browser
+ * has few connections per host, and the preview's own assets (meta, mattes, the video) must not queue behind fonts
+ * nothing uses yet.
  */
 export function prefetchFonts(kinds: readonly FontKind[] = FONT_KINDS, parallel = 2): void {
   const todo = kinds.filter((k) => !faces.has(k) && !loading.has(k));
