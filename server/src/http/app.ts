@@ -15,12 +15,15 @@ import { registerJsonEtags } from './etag.js';
 import { registerJsonCompression } from './compress.js';
 import { buildOpenApi, collectRoutes, type RouteDoc } from './openapi.js';
 import { registerRoutes } from './routes.js';
+import type { ChatOptions } from './chatRoutes.js';
 import { registerPreview } from './preview.js';
 import { scopeProjectRoutes } from './versionRoutes.js';
 import { registerVaultHook } from './vaultHook.js';
 
 export interface AppOptions {
   logger?: boolean;
+  /** the editor's AI chat: its model and limits (default: from the environment, http/chatRoutes.ts) */
+  chat?: ChatOptions;
 }
 
 export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{ app: FastifyInstance; close: () => Promise<void>; routes: RouteDoc[] }> {
@@ -70,7 +73,7 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
 
   registerJsonEtags(app);
   registerJsonCompression(app);
-  registerRoutes(app, studio);
+  registerRoutes(app, studio, { chat: opts.chat });
   registerPreview(app, studio); // live preview assets (web/src/preview)
   const mcp = registerMcpHttp(app, studio);
 

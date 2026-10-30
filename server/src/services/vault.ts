@@ -26,8 +26,9 @@ export interface VaultEntry {
   time: string;
   /** call | friction | limitation; absent: a detail record of a scene / knowledge / reference / brand tool */
   type?: 'call' | 'friction' | 'limitation';
-  /** mcp, rest (an AI client of the REST API or the reel CLI) or editor (a user's undo right after an AI edit) */
-  via?: 'mcp' | 'rest' | 'editor';
+  /** mcp, chat (the editor's AI chat: the same tools, run by the server), rest (an AI client of the REST API or the
+   * reel CLI) or editor (a user's undo right after an AI edit) */
+  via?: 'mcp' | 'chat' | 'rest' | 'editor';
   /** pseudonyms (keyed hash, `t-` / `a-` + 16 hex) once written: never the tenant id, the token or its hash */
   tenant: string;
   actor: string;
@@ -87,7 +88,7 @@ export const vaultContext = new AsyncLocalStorage<{ origin: 'editor' | 'rest' }>
 
 /** A call as seen on the request path: raw, stripped and hashed in the flush. */
 export interface CallRecord {
-  via: 'mcp' | 'rest';
+  via: 'mcp' | 'chat' | 'rest';
   /** Date.now() at the end of the call */
   at: number;
   actor: Pick<Actor, 'kind' | 'owner' | 'key'>;
@@ -184,8 +185,8 @@ export function nearest(word: string, candidates: Iterable<string>, max = 2): st
 }
 
 /** The error class of a failed call. */
-export function errorClass(via: 'mcp' | 'rest', status: number | undefined, message: string, unknown?: boolean): string {
-  if (unknown) return via === 'mcp' ? 'unknown_tool' : 'unknown_route';
+export function errorClass(via: 'mcp' | 'chat' | 'rest', status: number | undefined, message: string, unknown?: boolean): string {
+  if (unknown) return via === 'rest' ? 'unknown_route' : 'unknown_tool';
   if (/input validation error|invalid arguments for tool/i.test(message)) return 'invalid_args';
   if (status === 429 || /rate limit|at most \d+ calls per/i.test(message)) return 'rate_limit';
   if (status === 408 || status === 504 || /timed? ?out\b|timeout|ETIMEDOUT/i.test(message)) return 'timeout';
@@ -441,21 +442,21 @@ export class IdeaVault {
     const base = { time, tenant: c.actor.owner, actor, kind: c.actor.kind, project };
 
     // report_limitation: what the AI could not do, stripped, a few per hour per actor
-    if (c.via === 'mcp' && c.tool === 'report_limitation' && c.ok) {
+    if (c.via !== 'rest' && c.tool === 'report_limitation' && c.ok) {
       const list = (this.limits.get(actor) ?? []).filter((t) => c.at - t < 3_600_000);
       if (list.length >= LIMITATIONS_PER_HOUR) return null;
       list.push(c.at);
       this.limits.set(actor, list);
       const about = typeof args.tool === 'string' && /^[a-z][a-z0-9_]{0,63}$/i.test(args.tool) ? args.tool : undefined;
       return this.pseudonymise<VaultEntry>({
-        ...base, type: 'limitation', via: 'mcp', tool: 'report_limitation', ok: true,
+        ...base, type: 'limitation', via: c.via, tool: 'report_limitation', ok: true,
         text: stripText(String(args.what ?? '')).slice(0, 500),
         ...(typeof args.kind === 'string' ? { category: args.kind } : {}),
         ...(about ? { about } : {}),
       });
     }
 
-    const tool = c.unknown && c.via === 'mcp' ? (/^[A-Za-z][\w.:/-]{0,63}$/.test(c.tool) ? c.tool : '[invalid]') : c.tool;
+    const tool = c.unknown && c.via !== 'rest' ? (/^[A-Za-z][\w.:/-]{0,63}$/.test(c.tool) ? c.tool : '[invalid]') : c.tool;
     const friction: string[] = [];
     const suggest: string[] = [];
     const message = c.message ?? '';

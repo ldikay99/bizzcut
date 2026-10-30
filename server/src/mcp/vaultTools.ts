@@ -71,7 +71,7 @@ type Handler = (request: { params?: { name?: unknown; arguments?: unknown } }, e
  * argument validation errors (answered before any tool body runs) are seen too. The request path only measures and
  * queues; stripping, hashing and friction detection happen in the vault's flush.
  */
-export function recordToolCalls(server: McpServer, studio: Studio, actor: Actor): void {
+export function recordToolCalls(server: McpServer, studio: Studio, actor: Actor, via: 'mcp' | 'chat' = 'mcp'): void {
   const handlers = (server.server as unknown as { _requestHandlers?: Map<string, Handler> })._requestHandlers;
   const tools = (server as unknown as { _registeredTools?: Record<string, { inputSchema?: unknown }> })._registeredTools ?? {};
   const original = handlers?.get('tools/call');
@@ -103,7 +103,7 @@ export function recordToolCalls(server: McpServer, studio: Studio, actor: Actor)
     const problems = meta.problems ?? (/input validation error/i.test(message) ? [...message.matchAll(/ at ([\w.[\]-]{1,80})$/gm)].map((m) => m[1]!) : undefined);
     const project = args && typeof args === 'object' && typeof (args as { id?: unknown }).id === 'string' ? (args as { id: string }).id : null;
     vault.call({
-      via: 'mcp',
+      via,
       at: Date.now(),
       actor,
       tool: name,
