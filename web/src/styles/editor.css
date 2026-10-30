@@ -43,6 +43,9 @@
   min-width: 0;
   overflow: hidden;
 }
+.editor.with-inspector .editor-main {
+  grid-template-columns: minmax(360px, 1fr) 5px var(--insp-w) 5px var(--right-w);
+}
 .editor.compact .editor-main {
   grid-template-columns: minmax(360px, 1fr);
 }

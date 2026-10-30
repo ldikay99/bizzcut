@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { TopBar } from '../components/TopBar';
 import { LeftPanel } from '../components/left/LeftPanel';
 import { Player } from '../components/player/Player';
-import { RightPanel } from '../components/RightPanel';
+import { ChatColumn, InspectorColumn } from '../components/RightPanel';
 import { Timeline } from '../components/timeline/Timeline';
 import { Resizer } from '../components/Resizer';
 import { useShortcuts } from '../hooks/useShortcuts';
@@ -25,9 +25,11 @@ export default function Editor({ id }: { id: string }) {
   const error = useEditor((s) => s.error);
   const exportOpen = useEditor((s) => s.exportOpen);
   const name = useEditor((s) => s.project?.name);
-  const { leftW, rightW, timelineH, set } = useUi();
+  const { leftW, rightW, timelineH, inspW, set } = useUi();
+  // the inspector opens as its own column while something is selected, and closes with the selection
+  const selected = useEditor((s) => s.selection.length > 0);
   const vp = useViewportSize();
-  const lay = computeLayout({ ...vp, leftW, rightW, timelineH });
+  const lay = computeLayout({ ...vp, leftW, rightW, timelineH, inspW, inspector: selected });
   const root = useRef<HTMLDivElement>(null);
   // dragging a splitter only moves the CSS grid (no React render per pixel); the size is stored on release
   const preview = (name: string) => (v: number) => root.current?.style.setProperty(name, `${v}px`);
@@ -82,11 +84,12 @@ export default function Editor({ id }: { id: string }) {
   return (
     <div
       ref={root}
-      className={`editor ${lay.compact ? 'compact' : ''}`}
+      className={`editor ${lay.compact ? 'compact' : ''} ${lay.inspW ? 'with-inspector' : ''}`}
       style={
         {
           '--left-w': `${lay.leftW}px`,
           '--right-w': `${lay.rightW}px`,
+          '--insp-w': `${lay.inspW}px`,
           '--tl-h': `${lay.timelineH}px`,
         } as React.CSSProperties
       }
@@ -115,11 +118,19 @@ export default function Editor({ id }: { id: string }) {
         <ErrorBoundary name="Player">
           <Player />
         </ErrorBoundary>
+        {!lay.compact && lay.inspW > 0 && (
+          <>
+            <Resizer axis="x" value={lay.inspW} min={240} max={lay.inspMax} invert onPreview={preview('--insp-w')} onChange={(v) => set({ inspW: v })} />
+            <ErrorBoundary name="Inspector">
+              <InspectorColumn />
+            </ErrorBoundary>
+          </>
+        )}
         {!lay.compact && (
           <>
             <Resizer axis="x" value={lay.rightW} min={260} max={lay.rightMax} invert onPreview={preview('--right-w')} onChange={(v) => set({ rightW: v })} />
-            <ErrorBoundary name="Inspector">
-              <RightPanel />
+            <ErrorBoundary name="Chat">
+              <ChatColumn />
             </ErrorBoundary>
           </>
         )}

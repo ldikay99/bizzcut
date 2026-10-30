@@ -113,7 +113,7 @@ describe('AI chat: messages and cards', () => {
     expect(inspectorOnSelect({ tab: 'inspector', focused: false, draft: '' })).toBe(false);
   });
 
-  it('shows the user text as typed, the cards with an undo button on edits, and errors', () => {
+  it('shows the user text as typed, the steps folded, the edits with one undo, and errors', () => {
     const user = renderToStaticMarkup(createElement(ChatMessageView, { m: { id: 'u', role: 'user', text: 'pon <b>Hola</b> ñ', cards: [], status: 'done' } }));
     expect(user).toContain('pon &lt;b&gt;Hola&lt;/b&gt; ñ');
     const html = renderToStaticMarkup(
@@ -133,11 +133,15 @@ describe('AI chat: messages and cards', () => {
         onUndo: () => undefined,
       }),
     );
-    expect(html).toContain('Added a clip');
-    expect(html).toContain('added text 0.00-2.00 s');
+    // the reading steps fold into one line; the edits read as grouped lines with their times and one undo
+    expect(html).toContain('1 step');
+    expect(html).not.toContain('Read the timeline');
+    expect(html).toContain('Added <b>text</b>');
+    expect(html).toContain('0.0 s');
     expect(html).toContain('<strong>Hola</strong>');
-    expect(html.match(/Undo this change/g)?.length).toBe(2); // title + aria-label of the one undoable card
-    expect(html).toContain('Undone - removed text');
+    expect(html.match(/Undo these changes/g)?.length).toBe(1); // only the card that is not undone
+    expect(html).toContain('Changes undone');
+    expect(html).toContain('Removed <b>text</b>');
     expect(html).toContain('the AI answer was cut off');
   });
 });
