@@ -97,7 +97,9 @@ export function ChatMessageView({ m, onUndo }: { m: ChatMessage; onUndo?: (card:
 const EXAMPLES = ['agrega un título que diga Hola al inicio', 'add captions to the whole video', 'pon una transición en cada corte'];
 
 /** The AI chat: tell the AI what to change, in any language; its edits appear in the timeline as it makes them. */
-export function ChatPanel() {
+/** `title`: the panel's name shown in its head (the right panel, where it sits under the inspector); without it the
+ *  head says what the chat does (the compact layout's tab already names it). */
+export function ChatPanel({ title }: { title?: string }) {
   const project = useEditor((s) => s.projectId);
   const { available, messages, busy, draft, loadError } = useChat();
   const list = useRef<HTMLDivElement>(null);
@@ -142,7 +144,15 @@ export function ChatPanel() {
   return (
     <div className="chat-panel">
       <div className="chat-head">
-        <span className="muted small">Ask in any language: the AI edits this project.</span>
+        {title ? (
+          <span className="chat-title" title="Ask in any language: the AI edits this project.">
+            <Sparkles size={13} />
+            {title}
+            {busy && <Loader2 size={12} className="spin" aria-label="the AI is working" />}
+          </span>
+        ) : (
+          <span className="muted small">Ask in any language: the AI edits this project.</span>
+        )}
         <button className="icon-btn" title="New conversation (the edits stay)" aria-label="New conversation" disabled={busy || !messages.length} onClick={() => void clearChatHistory()}>
           <MessageSquarePlus size={14} />
         </button>
