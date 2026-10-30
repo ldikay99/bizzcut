@@ -18,6 +18,7 @@ import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
 import { registerFontRoutes } from './fontRoutes.js';
+import { withBrandCheck } from '../services/brand.js';
 import path from 'node:path';
 
 export type Handler = (req: FastifyRequest, reply: FastifyReply) => unknown;
@@ -533,7 +534,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   );
   def(
     { method: 'GET', url: '/api/projects/:id/check', summary: 'Check the whole edit: invalid params, off-cut transitions, overlapping graphics, rejected effects, cuts without a transition', tags: ['plan'], operationId: 'checkEdit', params: idParams },
-    (req) => lintProject(studio, P(req).id!),
+    async (req) => withBrandCheck(studio, P(req).id!, await lintProject(studio, P(req).id!)),
   );
   def(
     { method: 'GET', url: '/api/projects/:id/timeline', summary: 'Cut points (with their transition), shots, sentences, lanes and free stretches, in edit time', tags: ['cut'], operationId: 'getTimeline', params: idParams },

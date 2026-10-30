@@ -21,6 +21,7 @@ import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
 import { COVERAGE_TOOL_NAMES, registerCoverageTools } from './coverage.js';
+import { withBrandCheck } from '../services/brand.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -555,10 +556,10 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
       description:
         'Check every clip of the plan against the catalog and the editorial rules: invalid params, transitions off a cut, two graphics at once, captions over text, rejected effects, clips past the end, ' +
         'cuts without a transition, a hook without examples, push / split layouts (refs mode=push, split-headline, broll-split, split-screen, media splits) that leave the face cut off, ' +
-        'below 85 % of the height or under the panel (fix with frame_y / frame_zoom / the panel size). Run it after editing, then look at stills.',
+        'below 85 % of the height or under the panel (fix with frame_y / frame_zoom / the panel size); with a brand kit, clips and scenes off its palette or fonts (warnings). Run it after editing, then look at stills.',
       inputSchema: { id: projectId },
     },
-    safe(async ({ id }: { id: string }) => json(await lintProject(studio, id))),
+    safe(async ({ id }: { id: string }) => json(await withBrandCheck(studio, id, await lintProject(studio, id), actor.owner))),
   );
 
   server.registerTool(

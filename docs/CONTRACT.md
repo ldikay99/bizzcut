@@ -22,6 +22,7 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
 | `words_out.json` | engine / AI | corrected words in **edit time** `[{w,s,e}]` - captions read this |
 | `history/NNNNNN.json` | server | every saved revision of plan.json (server-side safety net; undo/redo itself is client-side) |
 | `presets.json` | server | user presets of this project (looks saved with `save_preset`; see "Style presets") |
+| `brand.json` | server | the project's brand kit (`set_brand_kit`; see "Brand kit") |
 | `renders/preview_<version>.mp4`, `renders/still_<version>_<t>.png` | engine | draft preview video, still frames (one per version; `renders/preview.mp4` = older previews) |
 | `cut.studio/` | engine | caches for the cut (tracking chunks, render chunk cache, refs) - never edit |
 | final deliverable | engine | `<source folder>/<name>_editado_FINAL.mp4` (one file, overwritten) |
@@ -512,6 +513,73 @@ separators, nothing left -> `project-<hash>`); Latin names keep their old ids (`
 the ids non-Latin names had before still resolve. URLs carry ids percent-encoded (encodeURIComponent), headers too
 (`X-Reel-Project`).
 
+### Brand kit (set_brand_kit, get_brand_kit)
+The brand a client states once per project; scenes, captions and text clips added through the API, and `check_edit`
+read it (docs/AI.md "Brand kit"). Stored in `<stem>.studio/brand.json` (shared by every version of the project), written
+only by the server (`services/brand.ts`, behind a `BrandStore`: per project today; Phase 4 accounts add the owner's
+default kit, used when a project has none of its own - `source: "user"`). A project's kit is reachable only through that
+project: another project's token gets the same 404 as a missing project, and its fonts and logo files must be the
+project's own.
+```jsonc
+{
+ "version": 1,
+ "name": "Casa Lume",                                   // up to 80; app / site names in scenes, avatar initials ("CL")
+ "palette": {"primary": "#1F6FEB", "secondary": "#0B1F3A", "accent": "#FFBB00", "background": "#0B1220", "text": "#FFFFFF"},
+                                                        // opaque #RRGGBB (#RGB accepted, stored upper case); any subset
+ "fonts": {"display": "Montserrat:800", "ui": "user:House"},   // any font param value: catalogue ref (canonical
+                                                        // spelling), bundled kind, or a font of THIS project
+ "logo": {"asset": "logo.png", "light": "logo-white.png", "dark": "logo-ink.png", "placement": "top-right"},
+                                                        // image file names of the project's assets/ (no paths); light =
+                                                        // for dark backgrounds, dark = for light ones; placement: top-left |
+                                                        // top-right | top-center | bottom-left | bottom-right | bottom-center | end-card | none
+ "tone": ["warm", "direct"],                            // up to 12 words of 40
+ "banned": ["no purple gradients", "no neon"],          // up to 20 of 120: defaults the brand never wants
+ "captions": {"preset": "styles-punchy", "font": "Montserrat:800", "accent": "#FFBB00"},
+                                                        // a captions preset id (catalog or "my-..."), font, highlight colour
+ "handle": "@casalume", "cta": "Comment GUIDE and we send it", "keyword": "GUIDE",   // up to 60 / 160 / 40
+ "language": "es",                                      // BCP 47 style code: es, pt-BR, zh-Hant
+ "updated": "2026-10-30T10:00:00.000Z"
+}
+```
+Changes merge: a field replaces, `null` (or `""`) removes it; `palette`, `fonts`, `logo` and `captions` merge key by key
+(`null` removes a key); `replace` starts from an empty kit; `clear` deletes the file. Every problem is listed at once
+(unknown fields and keys with "did you mean", colours, fonts, files, the preset, the language) and nothing is saved.
+Readability comes back as `warnings` (never an error): text on background under 4.5:1, primary / accent on background
+under 3:1, a scene accent under 3:1 on the scene's dark background, a very dark caption highlight.
+
+What reads it:
+- `scene_brief`: `brand` (the kit without `updated`, plus `scene_defaults`) and `palette.suggested` from the kit when it
+  has a primary or accent (`palette.source: "brand"`, else `"footage"`). Scene palette: accent = primary (else accent),
+  accent2 = accent (else secondary, else the primary's hue turned 40 deg), bg = the brand background when it is dark
+  (lightness <= 0.3), else a deep shade of the primary (scenes are drawn dark).
+- `build_scene`: when the request does not pass them, `palette` (the brief's), `display_font: "brand"` and
+  `ui_font: "brand"` (the kit's fonts, inlined as `BrandDisplay` / `BrandUI` @font-face in the downloaded file only,
+  at most 3 MB each; never in the vault's copy or the compact `inline` html), and the template params `app_name` /
+  `site` (the name, cut to the param's max) and `avatar` (the initials). The result says `brand: {source, used: [...]}`.
+  `scenes/<name>.sounds.json` also keeps `palette`, `display_font` and `ui_font`.
+- `edit_clips` / `add_clip` add ops (MCP, `POST .../edits`, `POST .../clips`, the CLI): params the op leaves unset -
+  `text`, `kinetic`, `counter`: font = display, accent = accent (else primary), color = text when it is light
+  (luminance >= 0.4: these draw over footage); `captions`: the kit's caption preset params, font = captions.font (else
+  ui), accent = captions.accent (else accent, else primary); `lower-third`: accent; `backdrop-word`, `spotlight`: font
+  = display. Only params the effect has; a user font removed since is skipped. The answer lists them in
+  `brand_defaults: [{op, fx, params}]`.
+- `check_edit` (`GET .../check`): warnings only, for enabled clips of the text, captions, cards, data, motion and social
+  categories whose colour params (set or default) are off the palette (RGB distance over 60 from every brand colour;
+  white, black and greys pass) or whose font params are not a brand font, and for built scenes whose accent / accent2
+  are off the palette; plus `brand: {source, warnings}`.
+- The idea vault keeps each call: which fields are set, palette, catalogue fonts (a user font as `"user"`), caption
+  style, tone and banned words, language, the number of logo files and the placement - never the name, handle, CTA,
+  keyword, file names or font files. A refused change keeps its error with the given values blanked.
+
+```
+GET    /api/projects/:id/brand            {scope: "project", source: "project"|"user"|"none", kit | null, warnings,
+                                           scene_palette: {bg, accent, accent2} | null, next}
+PATCH  /api/projects/:id/brand            body: the fields to change (merge as above) -> the same answer; 400 lists problems
+PUT    /api/projects/:id/brand            body: the whole kit (replace)
+DELETE /api/projects/:id/brand            removes it
+```
+A change emits `{type: "brand", id, brand}` on `/api/events` (the editor's Brand panel reloads).
+
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
 `<REEL_STATE_DIR>/trash/<trashId>/` (purged after 14 days). `deleteSource` only applies to a source inside the uploads
@@ -683,8 +751,10 @@ POST   /api/projects/:id/references {asset|url|data|ref, name?, transcribe?, wai
 GET    /api/projects/:id/references/:ref   a finished analysis        POST .../references/:ref/frames {times|shot, width?} -> [{t, url}]
 GET    /api/fonts, /api/fonts/file         font catalogue and font files (see "Fonts and any script"); user fonts:
                                             /api/projects/:id/fonts[/file]; captions: /api/projects/:id/captions.srt|.vtt
+GET    /api/projects/:id/brand             the brand kit; PATCH (merge) / PUT (replace) / DELETE (see "Brand kit")
 WS     /api/events                         server -> client: {type:"job", job} | {type:"project", id, plan, source:"file"|"api",
                                             origin?, client?} | {type:"trash", action, id, trashId, name} | {type:"fonts", id, fonts}
+                                            | {type:"brand", id, brand}
 ```
 `:id` = id of the project folder: a slug of its name (letters of any script) + a short hash of its path; in URLs
 percent-encoded.
@@ -704,6 +774,8 @@ reel add <id> <fx> <start> <end> [k=v ...] add a clip;  reel mv <id> <clipId> <s
 reel set <id> <clipId> k=v ...             change params
 reel preview <id> | reel render <id> | reel still <id> <t>
 reel reference <id> <file|url|asset|r_...> [--transcribe] [--wait]   analyse a reference: transitions, structure, sheet url
+reel brand <id> [k=v ...] [--set kit.json [--replace]] [--clear]     the brand kit: read, change (palette.primary=#1F6FEB,
+                                           fonts.display="Montserrat:800", tone=warm,direct; k= removes), replace, delete
 ```
 
 ## 4. AI connectors - provider-agnostic (MCP + OpenAPI)

@@ -10,6 +10,8 @@ what they are explaining - the product working, the idea, the steps - never a tr
 The end user only sees the result in their project or their export.
 
 ## 1. Understand the video first
+- `get_brand_kit {id}` first: its palette, fonts, logo, tone, banned defaults and call to action rule every take
+  (scene_brief and build_scene already use them as defaults). Empty: ask the user once and `set_brand_kit`.
 - `get_project`, `get_timeline` (cuts, shots, sentences, existing clips), `get_transcript {words: true}`.
 - Look at it: `grab_frame` at several times (her / his shots, the existing inserts, the captions). Note:
   - **palette:** walls, wood, brand colours, clothes;
@@ -31,7 +33,8 @@ The end user only sees the result in their project or their export.
 
 ## 3. The brief for each stretch
 `scene_brief {id, start, end}` gives the exact duration, the words with local times, the caption chunks in the project's
-caption style, a palette from that stretch of footage and the caption band to keep clear. From it, write one line per
+caption style, the brand kit and a palette from it (or, without a kit, from that stretch of footage) and the caption
+band to keep clear. From it, write one line per
 beat: "0-2.6 s: <what is said> -> <what is shown>". Each visual beat lands on its words (within 0.1 s).
 
 ## 4. Design

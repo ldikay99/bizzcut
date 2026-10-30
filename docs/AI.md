@@ -150,7 +150,8 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`set_media_range`** | a media clip by its two ranges: `start` / `end` on the timeline, `in` / `out` of its file (speed kept: a new out changes the end) |
 | **`sync_media`** | offset of a recording against the main video by sound (file time = source time + offset); applies it to a media clip |
 | **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
-| **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, a palette from the footage, `@t` refs |
+| **`get_brand_kit`**, **`set_brand_kit`** | the project's brand, read FIRST: name, palette, display / UI fonts, logo files and placement, tone, banned defaults, caption style, handle, call to action, language; scenes, captions, text clips and check_edit read it - see "Brand kit" |
+| **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, the brand kit and a palette from it (else from the footage), `@t` refs |
 | **`list_recipes`**, **`get_recipe`**, **`list_ideas`**, **`get_idea`**, `search_ideas` | the platform's catalogue, in English: browse titles and one-line summaries (recipes all at once, ideas by category a page at a time), open the ones that fit what the user asks for (any language: the client AI translates) - up to 3 recipes / 5 ideas at once to combine them - and adapt them to the video; `search_ideas` is an optional English keyword shortcut. Rate limited per token |
 | **`list_scene_templates`**, **`build_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine; the short guide by topic - see "Scenes" |
 | **`analyze_reference`**, **`reference_frames`** | understand a reference video / image the user shows ("this, but for my brand"): shots and transitions, pacing, a contact sheet and keyframes as images, palettes, motion, faces, text areas, audio profile, transcript on demand, a heuristic structure; more exact frames - see "References" |
@@ -176,7 +177,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 
 Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
-Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`, `make_promo {request, id?}`, `class_video {topic, id?}`, `adapt_reference {id, ref?, brand?}` - short, task-scoped workflows.
+Prompts: `edit_video {id, request?}`, `support_takes {id, stretches?, request?}`, `make_promo {request, id?}`, `class_video {topic, id?}`, `adapt_reference {id, ref?, brand?}` - short, task-scoped workflows; `support_takes`, `make_promo` and `adapt_reference` start with `get_brand_kit` (and ask the user once when it is empty).
 
 Resources: `project://{id}/plan`, `project://{id}/transcript`, `catalog://effects`, `guide://editing`.
 Prompt: `edit_video {id, request?}`.
@@ -354,12 +355,14 @@ request (docs/SCENES.md is the internal side).
 |---|---|---|
 | `get_scene_guide` | `topics?`: `contract`, `workflow`, `render`, `review`, `captions`, `timing`, `place` | the short guide of those topics (default contract + workflow) |
 | `list_scene_templates` | - | name, title, purpose, use_when / avoid_when, duration {min, typical, max}, beats [{what, at_typical}], params {type, default, min, max, item_max, help} |
-| `scene_brief` | `id`, `start`, `end` (edit s) | fps, frames, duration, size, words [{w, s, e}] in LOCAL s, text, captions {mode_suggested, coverage, style, chunks, band}, palette {colours, suggested {bg, accent, accent2}}, frames_refs |
-| `build_scene` | `id`, `template`, `start`, `end`, `params?`, `inline?`, `request?` | watermark, file (`scenes/<name>.html` in the project), bytes, download (15 min), width, height, fps, frames, duration, palette, beats, warnings (+ html with inline) |
+| `scene_brief` | `id`, `start`, `end` (edit s) | fps, frames, duration, size, words [{w, s, e}] in LOCAL s, text, captions {mode_suggested, coverage, style, chunks, band}, palette {colours, suggested {bg, accent, accent2}, source: brand / footage}, brand {source, the kit, scene_defaults}, frames_refs |
+| `build_scene` | `id`, `template`, `start`, `end`, `params?`, `inline?`, `request?` | watermark, file (`scenes/<name>.html` in the project), bytes, download (15 min), width, height, fps, frames, duration, palette, brand {source, used} (with a kit), beats, warnings (+ html with inline) |
 
-Common params of every template: `palette` {bg, accent, accent2} (default: the brief's suggestion), `beats` (local
-seconds, one per beat), `captions` (`auto` = none, the project's captions draw over the clip; `baked` = the brief's
-chunks in the project's caption style; `none`), `display_font` (`serif` / `sans`), `name` (file name). Limits: 30
+Common params of every template: `palette` {bg, accent, accent2} (default: the brief's suggestion - the brand kit's
+palette when there is one), `beats` (local seconds, one per beat), `captions` (`auto` = none, the project's captions draw
+over the clip; `baked` = the brief's chunks in the project's caption style; `none`), `display_font` (`serif` / `sans` /
+`brand`), `ui_font` (`kit` / `brand`; both default to `brand` when the kit has those fonts), `name` (file name). With a
+brand kit, `app_name` / `site` default to the brand name and `avatar` (phone chat) to its initials; params always win. Limits: 30
 builds, 60 briefs, 120 guide / template calls per hour per token (429 says how long to wait), params up to 16 KB,
 texts up to each schema's `max`, scenes 0.5-120 s. Every build is watermarked and licensed for its project only.
 
@@ -398,6 +401,37 @@ node tools/scene-render/render.mjs take.html take.mp4                           
 The clip lands on a video row over exactly 11.2-18.2 s (its length is the brief's frames / fps); the project's
 captions still draw over it, in the band the brief named. To change it, change params and build again (a new
 watermark, a new file), render, `import_asset` the new file and `set_media_range` / `update_clip {params: {src}}`.
+
+## Brand kit (read it first)
+
+A client states the brand once per project; every design tool reads it so videos stop coming out in generic default
+colours and fonts. Formats and the exact rules: docs/CONTRACT.md "Brand kit".
+
+| tool | params | returns |
+|---|---|---|
+| `get_brand_kit` | `id` | scope, source (`project` / `user` / `none`), kit or null, warnings (contrast), scene_palette, next (empty: ask the user once) |
+| `set_brand_kit` | `id`, any of `name`, `palette {primary, secondary, accent, background, text}`, `fonts {display, ui}`, `logo {asset, light, dark, placement}`, `tone`, `banned`, `captions {preset, font, accent}`, `handle`, `cta`, `keyword`, `language`; `replace?`, `clear?` | the same as get_brand_kit |
+
+- Changes merge: a field replaces, `null` removes; palette / fonts / logo / captions merge key by key. Colours `#RRGGBB`;
+  fonts as any font param (`search_fonts` ref, or `user:<name>` of the project); logo = image file names of the
+  project's assets (`import_asset` first). Errors list every problem and save nothing; low contrast is a warning.
+- Read by: `scene_brief` (brand + its scene palette), `build_scene` (palette, brand fonts, app name, avatar initials as
+  defaults), `edit_clips` / `add_clip` add ops of captions and text clips (fonts and colours left unset; the answer
+  lists them in `brand_defaults`), and `check_edit` (warnings for clips and scenes off the palette or fonts, never
+  errors). Banned defaults are for the AI to respect: nothing enforces them.
+- Isolation: a kit is reached only through its own project (another project's token gets a 404); its fonts and logo
+  must be the project's own. Calls are kept in the idea vault without names, handles, texts or files.
+- REST `GET` / `PATCH` / `PUT` / `DELETE /api/projects/:id/brand`; CLI `reel brand <id> [k=v ...]`; the editor's Brand
+  tab reads and writes the same kit.
+
+```json
+{"tool": "get_brand_kit", "arguments": {"id": "P"}}
+  -> {"source": "none", "kit": null, "next": "no brand kit yet: ask the user once for ..."}
+{"tool": "set_brand_kit", "arguments": {"id": "P", "name": "Casa Lume", "palette": {"primary": "#1F6FEB", "accent": "#FFBB00", "background": "#0B1220", "text": "#FFFFFF"},
+  "fonts": {"display": "Montserrat:800", "ui": "Inter:500"}, "logo": {"asset": "logo.png", "light": "logo-white.png", "placement": "top-right"},
+  "tone": ["warm", "direct"], "banned": ["no purple gradients", "no neon"], "cta": "Comment GUIDE and we send it", "keyword": "GUIDE", "language": "es"}}
+  -> {"source": "project", "kit": {...}, "warnings": [], "scene_palette": {"bg": "#0B1220", "accent": "#1F6FEB", "accent2": "#FFBB00"}}
+```
 
 ## References ("this, but for my brand")
 
@@ -611,6 +645,8 @@ POST /api/projects/:id/framing {zoom?, x?, y?, reset?}             set_framing
 PATCH /api/projects/:id/words {changes: [{index, w?, s?, e?, remove?}]}   edit_words
 POST /api/projects/:id/clips/duplicate {clipIds, at? | offset?, track?}   duplicate_clips
 GET  /api/projects/:id/downloads?job=&ttl=                         list_downloads (signed links)
+GET  /api/projects/:id/brand                                       get_brand_kit
+PATCH /api/projects/:id/brand {...}  PUT (replace)  DELETE          set_brand_kit (merge / replace / clear)
 ```
 
 ## reel CLI
@@ -624,6 +660,7 @@ reel edit <id> ops.json [--dry-run] [--force] [--snap]             reel check <i
 reel asset <id> <file | url> [--name N]
 reel upload <id> <file> [--name N]      reel upload new <file>      (any size, 8 MB resumable chunks)
 reel downloads <id>                     reel download <id> [file | final] [--out DIR] [--version V]
+reel brand <id> [k=v ...] [--set kit.json [--replace]] [--clear]   e.g. reel brand P palette.primary=#1F6FEB fonts.display="Montserrat:800" tone=warm,direct
 reel tools                              reel tool <name> ['{json}' | k=v ...]   (any MCP tool, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2)
 ```
 

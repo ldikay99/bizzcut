@@ -48,6 +48,10 @@ inside `scene.js`. Templates that do not declare it never carry it.
 
 Recipes: `knowledge/recipes/phone-chat-assistant.md`, `phone-approval.md`, `phone-notifications.md`.
 
+Brand kit (docs/CONTRACT.md "Brand kit"): the phone takes its accent and wallpaper from the scene palette, which is the
+brand's by default; with a kit, `app_name` defaults to the brand name and `phone-chat-assistant`'s `avatar` (a glyph name,
+or 1-3 letters drawn in the chat header) to its initials. Params win.
+
 ## Measured
 - Part source 54 KB JS + 26 KB CSS; a built phone scene is about 51 KB larger than a template without parts
   (1.713 MB vs 1.662 MB, the inlined fonts dominate both).

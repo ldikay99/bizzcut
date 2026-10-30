@@ -13,9 +13,11 @@
   const GL = ['mail', 'cal', 'photo', 'camera', 'sun', 'clock', 'note', 'card', 'music', 'heart', 'bag', 'book', 'trend', 'doc', 'gear'];
   const DEF = ['Mail', 'Calendar', 'Photos', 'Camera', 'Weather', 'Clock', 'Notes', 'Wallet', 'Music', 'Health', 'Store', 'Books', 'Stocks', 'Files', 'Settings'];
   const apps = GL.map((g, i) => ({ g, name: P.home_apps[i] ?? DEF[i] }));
-  apps.splice(6, 0, { g: 'spark', name: P.app_name, colors: [C.accent, C.accentDeep] });
+  // the avatar: a glyph name, or the brand's initials (letters show in the chat header; the home icon keeps a glyph)
+  const avatar = P.avatar || 'spark';
+  apps.splice(6, 0, { g: avatar.length > 3 ? avatar : 'spark', name: P.app_name, colors: [C.accent, C.accentDeep] });
   const home = P.start === 'chat' ? null : phone.home({ apps, search: P.search, dock: [{ g: 'phone' }, { g: 'chat' }, { g: 'web' }, { g: 'music', colors: ['#ff9f6b', '#f0533a'] }] });
-  const chat = phone.chat({ name: P.app_name, status: P.app_status, avatar: 'spark', dark, placeholder: P.placeholder, keys: bar(P.keys), right: 'dots' });
+  const chat = phone.chat({ name: P.app_name, status: P.app_status, avatar, dark, placeholder: P.placeholder, keys: bar(P.keys), right: 'dots' });
   if (P.separator) chat.sep(P.separator, 0);
 
   // beat 0: the phone settles (visible from the first frame), the light runs along the band, the app opens

@@ -11,6 +11,7 @@ import { listDownloads } from '../services/downloads.js';
 import { assertJobInScope, OWNER_ACTOR } from '../services/scope.js';
 import { idParams, obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
+import { registerBrandRoutes } from './brandRoutes.js';
 
 const P = (req: FastifyRequest) => req.params as Record<string, string>;
 const B = <T = Record<string, unknown>>(req: FastifyRequest) => (req.body ?? {}) as T;
@@ -155,4 +156,7 @@ export function registerCoverageRoutes(def: (d: Def, h: Handler) => unknown, stu
       return listDownloads(studio, P(req).id!, { ttl: q.ttl ? Number(q.ttl) : undefined, job });
     },
   );
+
+  // ---------- brand kit ----------
+  registerBrandRoutes(def, studio);
 }

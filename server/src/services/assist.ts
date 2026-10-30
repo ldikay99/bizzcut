@@ -36,6 +36,7 @@ import { fetchPublic } from './netguard.js';
 import { ISSUE_HINT, ISSUE_TEXT, PUSH_FX, clipIssue, readFaceTrack } from './pushframe.js';
 import { assetSource, DEFAULT_OWNER, OWNER_ACTOR, type Actor } from './scope.js';
 import { withUserPresets } from './userPresets.js';
+import { brandEditOps } from './brand.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // edits
@@ -402,6 +403,10 @@ export async function applyEdits(studio: Studio, id: string, ops: EditOp[], opts
   if (!Array.isArray(ops) || !ops.length) throw new HttpError(400, 'ops must be a non-empty array of edits ({op: "add" | "update" | "move" | "remove" | "swap" | "preset", ...})');
   if (ops.length > 500) throw new HttpError(400, 'at most 500 ops per batch');
   const ref = await studio.projects.resolve(id);
+  // captions and text clips added here take the brand kit's fonts and colours where the op leaves them unset
+  const branded = await brandEditOps(studio, ref, ops);
+  ops = branded.ops;
+  const brandDefaults = branded.applied.length ? branded.applied : undefined;
   const ctx = await checkContext(studio, ref);
   const fail = (errors: EditProblem[], warnings: EditProblem[]) =>
     new HttpError(400, `${errors.length} problem${errors.length === 1 ? '' : 's'}, nothing was saved:\n${errors.map(line).join('\n')}`, { errors, warnings });
@@ -411,7 +416,7 @@ export async function applyEdits(studio: Studio, id: string, ops: EditOp[], opts
   };
   if (opts.dry_run) {
     const r = scoped(runOps(await studio.projects.readPlan(ref), ops, ctx, opts));
-    return { ok: r.errors.length === 0, dry_run: true, results: r.results, errors: r.errors, warnings: r.warnings, clips: r.plan.effects.filter((c) => r.touched.includes(c.id)) };
+    return { ok: r.errors.length === 0, dry_run: true, results: r.results, errors: r.errors, warnings: r.warnings, clips: r.plan.effects.filter((c) => r.touched.includes(c.id)), brand_defaults: brandDefaults };
   }
   let out: ReturnType<typeof runOps> | null = null;
   const saved = await studio.projects.updatePlan(
@@ -431,6 +436,7 @@ export async function applyEdits(studio: Studio, id: string, ops: EditOp[], opts
     results: r.results,
     warnings: [...r.warnings, ...saved.warnings.map((w) => ({ op: -1, path: w.path, msg: w.msg }))],
     clips: saved.plan.effects.filter((c) => r.touched.includes(c.id)),
+    brand_defaults: brandDefaults,
   };
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AudioLines, FileText, Film, History, LayoutTemplate, Palette, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { AudioLines, FileText, Film, History, LayoutTemplate, Palette, Shapes, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { presetsOf, swapTargets } from '../../model/presets';
 import { selectPlan, useEditor } from '../../state/store';
 import { Inspector } from '../inspector/Inspector';
@@ -12,6 +12,7 @@ import { AudioPanel } from './AudioPanel';
 import { MediaPanel } from './MediaPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { StylesPanel } from './StylesPanel';
+import { BrandPanel } from './BrandPanel';
 
 const TABS: { id: LeftTab; label: string; icon: React.ReactNode }[] = [
   { id: 'effects', label: 'Effects', icon: <Sparkles size={16} /> },
@@ -20,10 +21,11 @@ const TABS: { id: LeftTab; label: string; icon: React.ReactNode }[] = [
   { id: 'transcript', label: 'Transcript', icon: <FileText size={16} /> },
   { id: 'audio', label: 'Audio', icon: <AudioLines size={16} /> },
   { id: 'media', label: 'Media', icon: <Film size={16} /> },
+  { id: 'brand', label: 'Brand', icon: <Shapes size={16} /> },
   { id: 'history', label: 'History', icon: <History size={16} /> },
 ];
 
-const TIPS: Partial<Record<LeftTab, string>> = { media: 'Media - your videos, photos and audio' };
+const TIPS: Partial<Record<LeftTab, string>> = { media: 'Media - your videos, photos and audio', brand: 'Brand - colours, fonts and logo every scene and title uses' };
 
 const INSPECTOR_TAB = { id: 'inspector' as LeftTab, label: 'Inspector', icon: <SlidersHorizontal size={16} /> };
 /** tabs that are only browsing: picking a clip there opens its looks (Styles). The Media bin is not one of them:
@@ -77,6 +79,7 @@ export function LeftPanel({ withInspector = false }: { withInspector?: boolean }
         {tab === 'transcript' && <TranscriptPanel />}
         {tab === 'audio' && <AudioPanel />}
         {tab === 'media' && <MediaPanel />}
+        {tab === 'brand' && <BrandPanel />}
         {tab === 'history' && <HistoryPanel />}
         {tab === 'inspector' && <Inspector embedded />}
       </div>
