@@ -110,10 +110,14 @@ shape. `brotli` (~5 MB) reads WOFF2 user fonts. Image size change: about +40 MB 
 no Docker build was run here). A local `vendor/fonts/cache` is excluded from the build context (.dockerignore).
 
 Scenes (docs/SCENES.md): the image carries the scene kit and templates (`/app/scenes`, ~190 KB, read by the server
-to assemble `build_scene` output, never served) and terser (~4.2 MB of `node_modules`): about +4.4 MB in all. There
-is **no Chrome / Chromium in the image**: scenes are rendered on the client today (`tools/scene-render`, its
-`node_modules` are not copied). The planned server-side renderer goes in a separate worker image (cost measured in
-docs/SCENES.md section 7). The idea vault lives in the `state` volume (`/home/reel/.reel-studio/vault`): back it up
+to assemble `build_scene` output, never served) and terser (~4.2 MB of `node_modules`): about +4.4 MB in all. Debian's
+`chromium` is in the image for the **scene lint** only (`lint_scene` and the layout check at the end of `build_scene`:
+headless, `--disable-gpu`, one process per check, no network; `REEL_CHROME=/usr/bin/chromium`): `/usr/lib/chromium` is
+381 MB uncompressed; it runs with the Mesa libraries removed (checked in a trixie container: a 10 s 1080x1920 scene,
+4 CPUs, 1.0 s layout only, 3.8 s with contrast). `REEL_WITH_CHROMIUM=0` (build arg) leaves it out and the lint answers
+"no browser on this server". Scenes are still rendered on the client (`tools/scene-render`, its `node_modules` are
+not copied); the planned server-side renderer goes in a separate worker image (cost measured in docs/SCENES.md
+section 7). The idea vault lives in the `state` volume (`/home/reel/.reel-studio/vault`): back it up
 with the rest of the state, never delete it with a project.
 
 ## Configuration (.env)
@@ -137,6 +141,8 @@ with the rest of the state, never delete it with a project.
 | `REEL_FX_THUMBS` | `1` | effect preview loops rendered in the background while idle |
 | `UPLOAD_MAX` | `20GB` | largest upload |
 | `REEL_WITH_OPENVINO` | `1` | build arg: `0` drops the OpenVINO transcription backend (~200 MB smaller) |
+| `REEL_WITH_CHROMIUM` | `1` | build arg: `0` drops the headless Chromium of the scene lint (~380 MB uncompressed) |
+| `REEL_SCENE_LINT` | `auto` | `off`: no layout check at the end of `build_scene` (`lint_scene` still works) |
 
 ## Existing projects: path mapping
 

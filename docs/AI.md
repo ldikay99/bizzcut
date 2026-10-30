@@ -152,7 +152,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`switch_source`** | another recording full frame for a section (synced, muted: the main voice goes on), or back to the main video |
 | **`scene_brief`** | the facts of a stretch for a support take: exact length at the project's fps, the words with LOCAL times, the project's caption chunks / style / band, a palette from the footage, `@t` refs |
 | **`list_recipes`**, **`get_recipe`**, **`list_ideas`**, **`get_idea`**, `search_ideas` | the platform's catalogue, in English: browse titles and one-line summaries (recipes all at once, ideas by category a page at a time), open the ones that fit what the user asks for (any language: the client AI translates) - up to 3 recipes / 5 ideas at once to combine them - and adapt them to the video; `search_ideas` is an optional English keyword shortcut. Rate limited per token |
-| **`list_scene_templates`**, **`build_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine; the short guide by topic - see "Scenes" |
+| **`list_scene_templates`**, **`build_scene`**, **`lint_scene`**, `get_scene_guide` | scene templates (purpose, when to use, duration, beats, param schema: no source); one built, watermarked HTML scene for a stretch (download url, or inline) to render on your machine, with its layout lint; the full lint (layout + contrast at the beats) with the param to change for each issue; the short guide by topic - see "Scenes" |
 | **`analyze_reference`**, **`reference_frames`** | understand a reference video / image the user shows ("this, but for my brand"): shots and transitions, pacing, a contact sheet and keyframes as images, palettes, motion, faces, text areas, audio profile, transcript on demand, a heuristic structure; more exact frames - see "References" |
 | `still` | the finished frame at t (every effect applied) as an image, with the clips active at t |
 | `preview`, `render`, `export`, `job_status`, `cancel_job` | renders and jobs |
@@ -346,22 +346,57 @@ a higher row draws on top; docs/CONTRACT.md "Media clips" has every param).
 
 A scene is an animated clip made from HTML + GSAP (a node graph, an inbox answering every channel, a lead being
 prioritised, calls answered by a voice agent ...) that replaces a stretch of the video. The server prepares it, you
-render it with your own Chrome, the finished MP4 comes back as a media clip. The server never runs a browser and never
-hands out the template library or the runtime: you get the brief, the template descriptions and one built file per
-request (docs/SCENES.md is the internal side).
+render it with your own Chrome, the finished MP4 comes back as a media clip. The server renders no video and never
+hands out the template library or the runtime: you get the brief, the template descriptions, one built file per
+request and the lint of that file (docs/SCENES.md is the internal side).
 
 | tool | params | returns |
 |---|---|---|
-| `get_scene_guide` | `topics?`: `contract`, `workflow`, `render`, `review`, `captions`, `timing`, `place` | the short guide of those topics (default contract + workflow) |
+| `get_scene_guide` | `topics?`: `contract`, `workflow`, `render`, `review`, `lint`, `captions`, `timing`, `place` | the short guide of those topics (default contract + workflow) |
 | `list_scene_templates` | - | name, title, purpose, use_when / avoid_when, duration {min, typical, max}, beats [{what, at_typical}], params {type, default, min, max, item_max, help} |
 | `scene_brief` | `id`, `start`, `end` (edit s) | fps, frames, duration, size, words [{w, s, e}] in LOCAL s, text, captions {mode_suggested, coverage, style, chunks, band}, palette {colours, suggested {bg, accent, accent2}}, frames_refs |
-| `build_scene` | `id`, `template`, `start`, `end`, `params?`, `inline?`, `request?` | watermark, file (`scenes/<name>.html` in the project), bytes, download (15 min), width, height, fps, frames, duration, palette, beats, warnings (+ html with inline) |
+| `build_scene` | `id`, `template`, `start`, `end`, `params?`, `inline?`, `request?` | watermark, file (`scenes/<name>.html` in the project), bytes, download (15 min), width, height, fps, frames, duration, palette, beats, scene, sounds, warnings, lint {mode: "geometry", ok, counts, issues (errors and warnings), notes?, ms} (+ html with inline) |
+| `lint_scene` | `id`, `scene` (the build's name), `mode?` (`full` / `geometry`), `platforms?` (`tiktok`, `reels`, `shorts`) | scene, template, mode, ok, duration, size, checked {geometry_samples, stills, checks}, counts {error, warn, info}, issues [{check, severity, t, until?, element, measured, value, param?, beat?, hint}], more?, ms {total, browser, geometry, pixels} |
 
 Common params of every template: `palette` {bg, accent, accent2} (default: the brief's suggestion), `beats` (local
 seconds, one per beat), `captions` (`auto` = none, the project's captions draw over the clip; `baked` = the brief's
 chunks in the project's caption style; `none`), `display_font` (`serif` / `sans`), `name` (file name). Limits: 30
 builds, 60 briefs, 120 guide / template calls per hour per token (429 says how long to wait), params up to 16 KB,
 texts up to each schema's `max`, scenes 0.5-120 s. Every build is watermarked and licensed for its project only.
+
+Lint (`lint_scene`; a layout-only pass runs at the end of every `build_scene` and comes back as `lint`): the server
+opens the built file in its own headless Chrome (CPU only, no network, the page only sees its own file and the kit
+fonts), samples the layout 4 times a second and, in `full` mode, photographs the moment just after each beat
+(twice: as is and with the text made transparent, so the pixels behind every text are known). Checks:
+
+| check | what | severity |
+|---|---|---|
+| `text_outside_frame` | a text that runs past the frame edge for 0.4 s or more (passing through on an entrance does not count) | error; info inside a layer zoomed bigger than the frame (a camera move) |
+| `text_overflow` | a text cut sideways by the box that clips it, cut with an ellipsis, cut vertically, or spilling over its box | error / warn |
+| `edge_cut` | an element (outermost only) partly past the frame edge | warn when over 25 % is outside, else info |
+| `safe_zone` | 9:16 only: a text under the TikTok / Reels / Shorts interface (zones are data: `scenes/safe-zones.json`) | warn for headline-size text over half covered, or for any text when `platforms` names the app; else info |
+| `caption_clash` | a text inside the project's caption band while a caption chunk shows (the project captions the stretch and the scene does not bake them) | error (warn for 1-2 characters) |
+| `low_contrast` | WCAG 2 ratio of the text against the pixels behind it (the worst tenth of them; 4.5:1, 3:1 for text at least 5 % of the frame width, or 4 % in bold); texts with the same colours on the same ground merged | error below two thirds of the need, else warn; info when no palette key can fix it |
+| `static` | nothing in the content moves (position, size, opacity, colour, text, a line drawing itself) for over 2 s; 3 s at the very end | warn; info for the calm end |
+| `text_density` | more than 8 readable text blocks and more than 40 words on screen at once | warn (one of the two: info) |
+
+Every issue names the param whose text it is (`title`, `items[2]`), the beat, and a hint with numbers: about how many
+characters fit, which beat to move and to when (a moment without captions, the end of a hold), the palette key and a
+colour that reaches the ratio. Measured on this machine (Ryzen 5 1500X, load 6-7, CPU raster): 1080x1920 scenes of
+5.4-12 s, layout only 0.8-1.2 s inside `build_scene`, `full` 1.9-3.7 s (10 s scenes 2.3-3.3 s); in a Debian trixie
+container with 4 CPUs and no GPU, a 10 s scene 1.0 s / 3.7 s. `REEL_SCENE_LINT=off` turns the pass at the end of
+`build_scene` off; without a Chromium on the server `build_scene` returns `lint: {skipped}` and `lint_scene` 503.
+
+```json
+{"tool": "lint_scene", "arguments": {"id": "P", "scene": "phone-chat-assistant_2.00-14.00"}}
+  -> {"ok": false, "counts": {"error": 2, "warn": 1, "info": 10}, "issues": [
+       {"check": "text_overflow", "severity": "error", "t": 4.05, "until": 4.55, "element": "text \"Book a table for two this Friday at 8 p.m.\" (x 293-726, y 783-810)",
+        "measured": "73 px of the line cut by its box (369 px wide, the text 433 px)", "value": 73, "param": "question", "beat": "the question is typed and sent",
+        "hint": "shorten question (42 characters) to about 33 so it fits its box"},
+       {"check": "low_contrast", "severity": "error", "t": 8, "element": "text \"What else is on Friday?\" (x 475-767, y 675-708)",
+        "measured": "contrast 1.53:1 on its worst tenth (median 1.53:1), needs 4.5:1", "value": 1.53, "param": "chips[0]",
+        "hint": "set palette.accent to about #826f0f: the text (#fafaf0) sits on palette.accent-coloured ground (#edca1c)"}, ...]}
+```
 
 Worked example: a 7 s take over "we connect the whole operation, sales and operations" (11.2-18.2 s).
 
@@ -378,7 +413,10 @@ Worked example: a 7 s take over "we connect the whole operation, sales and opera
   "params": {"core": "AI", "core_sub": "ACME", "left_label": "SALES", "right_label": "OPERATIONS",
              "nodes": ["wa:WhatsApp", "ig:Instagram", "cal:Calendar", "crm:CRM", "phone:Calls", "team:Team", "clock:Shifts", "chart:Dashboard"],
              "beats": [0.05, 0.3, 3.75, 4.75, 5.6]}}}
-  -> {"watermark": "rs-3f9c0a1b2c4d", "file": "scenes/node-graph_11.20-18.20.html", "download": "http://host/api/scene-builds/<token>", "frames": 210, ...}
+  -> {"watermark": "rs-3f9c0a1b2c4d", "file": "scenes/node-graph_11.20-18.20.html", "download": "http://host/api/scene-builds/<token>", "frames": 210,
+      "scene": "node-graph_11.20-18.20", "lint": {"mode": "geometry", "ok": true, "counts": {"error": 0, "warn": 0, "info": 2}, "issues": [], ...}, ...}
+{"tool": "lint_scene", "arguments": {"id": "P", "scene": "node-graph_11.20-18.20", "platforms": ["reels"]}}
+  -> fix what it reports (params, palette, beats) and build again until no errors or warnings are left
 ```
 
 Then, on your machine (one-time `cd tools/scene-render && npm install`):
@@ -597,6 +635,7 @@ GET  /api/scenes/guide?topics=render,place                          get_scene_gu
 GET  /api/scenes/templates                                          list_scene_templates
 POST /api/projects/:id/scenes/brief {start, end}                    scene_brief
 POST /api/projects/:id/scenes/build {template, start, end, params?, inline?, request?}   build_scene
+POST /api/projects/:id/scenes/lint {scene, mode?, platforms?}       lint_scene
 GET  /api/scene-builds/:token                                       the built file (the token is the credential; 15 min)
 GET  /api/projects/:id/clips/:clipId/keyframes                     list_keyframes
 POST /api/projects/:id/clips/:clipId/keyframes {ops, time?, dry_run?}   set_keyframe / set_keyframes / move / remove
@@ -624,6 +663,7 @@ reel edit <id> ops.json [--dry-run] [--force] [--snap]             reel check <i
 reel asset <id> <file | url> [--name N]
 reel upload <id> <file> [--name N]      reel upload new <file>      (any size, 8 MB resumable chunks)
 reel downloads <id>                     reel download <id> [file | final] [--out DIR] [--version V]
+reel lint <id> <scene> [--geometry] [--platforms tiktok,reels,shorts] [--all]   (lint_scene; exit code 2 when it finds errors)
 reel tools                              reel tool <name> ['{json}' | k=v ...]   (any MCP tool, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2)
 ```
 

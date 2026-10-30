@@ -403,6 +403,34 @@ H.264 High, level 4.0 (5.1 above 8192 macroblocks), yuv420p, BT.709 tags, limite
 count, ffprobe-checked; `--alfa` adds a PNG-in-MOV RGBA layer (not layerable by the engine yet). The template library
 (`scenes/templates`), the kit (`scenes/kit`) and the idea vault (`<REEL_STATE_DIR>/vault`) are server-side only: no
 route or tool serves them.
+Next to each build, also written by `build_scene` only: `<name>.sounds.json` (`{scene, watermark, template, duration,
+sounds}`) and `<name>.scene.json`, what the lint needs to judge the build and point at a param:
+```jsonc
+{"scene": "phone-chat-assistant_2.00-14.00", "watermark": "rs-...", "template": "phone-chat-assistant",
+ "start": 2, "end": 14, "duration": 12, "fps": 30, "width": 1080, "height": 1920,   // edit seconds; frame px
+ "captions": "none" | "baked", "palette": {"bg", "accent", "accent2"},              // as built (the brief's when not given)
+ "beats": [0.3, 2.1, ...], "beat_names": ["...", ...],                               // local seconds, the template's beat names
+ "params": {...}}                                                                    // the template's own params (texts), defaults filled
+```
+A scene without it (built before the lint) is judged with the template and length of its `sounds.json` and the
+template's default beats; its texts are not traced back to params.
+
+Scene lint report (`lint_scene`; `build_scene` returns the `geometry` pass as `lint`, errors and warnings only):
+```jsonc
+{"scene": "...", "template": "..." | null, "mode": "full" | "geometry", "ok": true,           // ok = no errors
+ "duration": 12, "size": {"width": 1080, "height": 1920},
+ "checked": {"geometry_samples": 48, "stills": [0.7, 2.25, ...], "checks": ["text_outside_frame", ...]},
+ "counts": {"error": 1, "warn": 2, "info": 10},
+ "issues": [{"check": "text_outside_frame" | "text_overflow" | "edge_cut" | "safe_zone" | "caption_clash"
+                      | "low_contrast" | "static" | "text_density",
+             "severity": "error" | "warn" | "info", "t": 4.05, "until": 4.55,            // local seconds
+             "element": "text \"...\" (x 293-726, y 783-810)", "measured": "...", "value": 73,
+             "param": "question" | "items[2]", "beat": "<beat name>", "hint": "..."}],   // at most 40, errors first
+ "more": 3, "ms": {"total", "browser", "geometry", "pixels"}, "page_errors": ["..."]}
+```
+Platform interface zones for the `safe_zone` check: `scenes/safe-zones.json` (`reference` [1080, 1920], `aspect`
+{min, max} of the frames it applies to, `platforms.<key>` {label, zones [{name, x0, y0, x1, y1}]} in reference px);
+editing the file changes the check, no code change. Keys today: `tiktok`, `reels`, `shorts`.
 
 ### References (analyze_reference, reference_frames)
 A reference is a file of the project (`assets/`, copied in by `analyze_reference` or `import_asset`) analysed by
