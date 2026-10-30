@@ -507,6 +507,11 @@ export async function flushSave() {
   await runSave(id);
 }
 
+/** The plan revision this tab knows the server is at (its last save, or the last change event of its version). */
+export function serverRev(): number | null | undefined {
+  return knownRev;
+}
+
 // ---------- server-side undo / redo / restore ----------
 /** Beyond the session's undo stack: walk the server's revision history (persists across reloads). */
 export async function serverStep(dir: 'undo' | 'redo'): Promise<boolean> {

@@ -117,7 +117,15 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
       tags: ['chat'],
       operationId: 'chat',
       params: idParams,
-      body: obj({ message: { type: 'string', description: 'what to do, in any language' }, version: { type: 'string', description: 'the version to work on (default: the X-Reel-Version of the request)' } }, ['message']),
+      body: obj(
+        {
+          message: { type: 'string', description: 'what to do, in any language' },
+          selected: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'clip ids selected in the editor ("this clip")' },
+          playhead: { type: 'number', description: 'the playhead in edit seconds ("here")' },
+          version: { type: 'string', description: 'the version to work on (default: the X-Reel-Version of the request)' },
+        },
+        ['message'],
+      ),
     },
     async (req, reply) => {
       const { user, id } = await reach(req);
@@ -134,7 +142,7 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
       const version = requestVersion(req);
       busy.add(key);
       try {
-        await stream(req, reply, { studio, provider, actor, id, version, message, limits, history });
+        await stream(req, reply, { studio, provider, actor, id, version, message, context: editorContext(req.body), limits, history });
       } finally {
         busy.delete(key);
       }
@@ -145,7 +153,7 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
 async function stream(
   req: FastifyRequest,
   reply: FastifyReply,
-  o: { studio: Studio; provider: ChatProvider; actor: Actor; id: string; version?: string; message: string; limits: ChatLimits; history: ChatHistory },
+  o: { studio: Studio; provider: ChatProvider; actor: Actor; id: string; version?: string; message: string; context: string; limits: ChatLimits; history: ChatHistory },
 ): Promise<void> {
   const { studio, actor, id } = o;
   const abort = new AbortController();
@@ -180,7 +188,7 @@ async function stream(
       tools,
       system: systemPrompt(facts),
       history: historyMessages(earlier, o.limits.historyTurns),
-      message: o.message,
+      message: o.context ? `${o.message}\n\n${o.context}` : o.message,
       limits: o.limits,
       signal: abort.signal,
       emit: send,
@@ -201,6 +209,16 @@ async function stream(
     if (turn.reply || turn.actions.length || turn.error) await o.history.append(actor, id, turn, Math.max(1, o.limits.historyTurns)).catch(() => undefined);
     if (!res.writableEnded) res.end();
   }
+}
+
+/** What the editor shows around the message ("this clip", "here"), as a line the model reads after it. */
+export function editorContext(body: unknown): string {
+  const b = (body ?? {}) as { selected?: unknown; playhead?: unknown };
+  const sel = Array.isArray(b.selected) ? b.selected.filter((x): x is string => typeof x === 'string' && /^[\w:.-]{1,80}$/.test(x)).slice(0, 50) : [];
+  const parts: string[] = [];
+  if (typeof b.playhead === 'number' && Number.isFinite(b.playhead) && b.playhead >= 0) parts.push(`playhead at ${b.playhead.toFixed(2)} s`);
+  if (sel.length) parts.push(`selected on the timeline: ${sel.join(', ')} (get_clip reads one)`);
+  return parts.length ? `[Editor: ${parts.join('; ')}]` : '';
 }
 
 async function projectFacts(studio: Studio, id: string, version?: string): Promise<ProjectFacts> {

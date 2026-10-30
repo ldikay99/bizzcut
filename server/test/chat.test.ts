@@ -238,6 +238,14 @@ describe('AI chat (server)', () => {
     expect(JSON.stringify(entries)).not.toContain(id);
   });
 
+  it('passes the editor context (selection, playhead) to the model, not into the kept conversation', async () => {
+    provider = scripted(() => said('ok'));
+    await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'hazlo más grande', selected: ['c1', 'bad id!'], playhead: 4.5 } });
+    const last = provider.seen.at(-1)!.messages.at(-1) as { text: string };
+    expect(last.text).toBe('hazlo más grande\n\n[Editor: playhead at 4.50 s; selected on the timeline: c1 (get_clip reads one)]');
+    expect((await app.inject({ url: `/api/projects/${id}/chat` })).json().turns.at(-1).user).toBe('hazlo más grande');
+  });
+
   it('refuses an empty or too long message', async () => {
     provider = scripted(() => said('x'));
     expect((await post('   ')).statusCode).toBe(400);

@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { TopBar } from '../components/TopBar';
 import { LeftPanel } from '../components/left/LeftPanel';
 import { Player } from '../components/player/Player';
-import { Inspector } from '../components/inspector/Inspector';
+import { RightPanel } from '../components/RightPanel';
 import { Timeline } from '../components/timeline/Timeline';
 import { Resizer } from '../components/Resizer';
 import { useShortcuts } from '../hooks/useShortcuts';
@@ -119,7 +119,7 @@ export default function Editor({ id }: { id: string }) {
           <>
             <Resizer axis="x" value={lay.rightW} min={260} max={lay.rightMax} invert onPreview={preview('--right-w')} onChange={(v) => set({ rightW: v })} />
             <ErrorBoundary name="Inspector">
-              <Inspector />
+              <RightPanel />
             </ErrorBoundary>
           </>
         )}
