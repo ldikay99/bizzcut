@@ -53,6 +53,11 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - **Entregar solo lo pedido.** Cuando dice que algo ya está bien ("no quiero perder más tiempo re-editando un
   frame"), se deja como está y se sigue. Cuando pide "variantes", varían diseño, composición y movimiento, no solo los
   colores; nada de franjas o degradados oscuros pegados detrás de los subtítulos.
+- **"Toma esta referencia y mejórala":** se conserva lo que funciona en ella (los personajes con cara, la estructura,
+  el estilo luminoso) y se mejora la narrativa, la interacción y el acabado; no se cambia de género. "Premium y limpio"
+  = fondos claros con color suave y difuminado, tarjetas de cristal, tipografía serif + sans, personajes 2D que miran,
+  parpadean y reaccionan. No es 3D ni objetos abstractos (esferas, cromo), ni colores secos y planos. Antes de construir,
+  mirar la hoja de contacto de la referencia. Ejemplo bueno: `estudio-promo/proyectos/08-asistentes-ia/personajes.html`.
 - **Antes de trabajar:** `git fetch` (en 2026-10-29 la copia local estaba 6 commits atrás de `origin`).
 - **Uso de la cuenta:** cuando el usuario dice "hazlo tú", se hace en la sesión principal, sin lanzar agentes (cada
   agente gasta uso aparte). No lanzar agentes nuevos sin que lo pida si el uso diario está alto.
