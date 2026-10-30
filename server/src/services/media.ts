@@ -7,7 +7,7 @@
 // Also: lining up a second recording with the main video by sound (`python -m studio.media sync`).
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { engineEnv } from '../config.js';
+import { engineEnv, cleanEnv } from '../config.js';
 import { HttpError, type ProjectRef } from '../types.js';
 import { promises as fs } from 'node:fs';
 import { isInside, readJson, slashPath, statOrNull, writeFileAtomic } from '../util/fsx.js';
@@ -258,7 +258,7 @@ const IMAGE = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'];
 /** The facts of studio/media.py probe_media straight from ffprobe (same rules for "a browser plays it"). */
 export function quickProbe(file: string): Promise<Partial<MetaFile> | null> {
   return new Promise((resolve) => {
-    const p = spawn('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { windowsHide: true });
+    const p = spawn('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { env: cleanEnv(), windowsHide: true });
     let out = '';
     p.stdout.setEncoding('utf8');
     p.stdout.on('data', (d: string) => (out += d));

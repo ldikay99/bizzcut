@@ -5,6 +5,8 @@ import { HttpError, type ProjectRef } from '../types.js';
 import { isInside, readJson, slashPath, statOrNull, toJsonText, writeFileAtomic } from '../util/fsx.js';
 import { normPath } from '../util/ids.js';
 import { exportsDir, finalPath, type ProjectStore } from './projects.js';
+import { canReachOwner, DEFAULT_OWNER, projectOwner } from './scope.js';
+import { isUploadedFile } from './tenants.js';
 
 /** Deleted projects stay restorable this long, then they are purged for good. */
 export const TRASH_DAYS = 14;
@@ -31,6 +33,8 @@ export interface TrashManifest {
   /** false while the items are being moved (a crash mid-way leaves an entry that can still be restored) */
   complete: boolean;
   items: TrashItem[];
+  /** the tenant whose project it was (absent: the server's owner); only that tenant lists, restores or purges it */
+  owner?: string;
 }
 
 export interface DeleteOptions {
@@ -124,6 +128,7 @@ export class Trash {
     private stateDir: string,
     private uploadRoot: string,
     private projects: ProjectStore,
+    private tenantRoot?: string,
   ) {}
 
   get root(): string {
@@ -149,7 +154,7 @@ export class Trash {
   /** May the source of this project be deleted with it? Only files the server itself received (uploads). */
   sourcePolicy(ref: ProjectRef): { deletable: boolean; reason: string } {
     if (!ref.source) return { deletable: false, reason: 'the project has no source file' };
-    if (isInside(this.uploadRoot, ref.source)) return { deletable: true, reason: 'uploaded to the server' };
+    if (isUploadedFile({ uploadRoot: this.uploadRoot, tenantRoot: this.tenantRoot }, ref.source)) return { deletable: true, reason: 'uploaded to the server' };
     return { deletable: false, reason: 'your own file outside the uploads folder - never deleted' };
   }
 
@@ -209,7 +214,8 @@ export class Trash {
     const trashId = `t-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
     const dir = this.entryDir(trashId);
     await fs.mkdir(dir, { recursive: true });
-    const m: TrashManifest = { trashId, projectId: ref.id, name: ref.stem, deletedAt: new Date().toISOString(), complete: false, items: [] };
+    const owner = projectOwner(ref.id);
+    const m: TrashManifest = { trashId, projectId: ref.id, name: ref.stem, deletedAt: new Date().toISOString(), complete: false, items: [], ...(owner !== DEFAULT_OWNER ? { owner } : {}) };
     const save = () => writeFileAtomic(path.join(dir, 'manifest.json'), toJsonText(m));
     await save();
     const done: TrashItem[] = [];
@@ -247,11 +253,12 @@ export class Trash {
     return m;
   }
 
+  /** The entries of the current caller's tenant (services/principal.ts), newest first. */
   async list(): Promise<(TrashManifest & { expiresAt: string; size: number })[]> {
     const out: (TrashManifest & { expiresAt: string; size: number })[] = [];
     for (const n of await fs.readdir(this.root).catch(() => [] as string[])) {
       const m = await readJson<TrashManifest>(path.join(this.root, n, 'manifest.json')).catch(() => undefined);
-      if (!m?.trashId || !Array.isArray(m.items)) continue;
+      if (!m?.trashId || !Array.isArray(m.items) || !canReachOwner(m.owner)) continue;
       out.push({ ...m, expiresAt: new Date(Date.parse(m.deletedAt) + TRASH_DAYS * DAY).toISOString(), size: m.items.reduce((a, i) => a + (i.size || 0), 0) });
     }
     return out.sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
@@ -259,7 +266,8 @@ export class Trash {
 
   async get(trashId: string): Promise<TrashManifest> {
     const m = await readJson<TrashManifest>(path.join(this.entryDir(trashId), 'manifest.json')).catch(() => undefined);
-    if (!m) throw new HttpError(404, 'trash entry not found (restored, purged or expired)');
+    // another tenant's entry is not found, exactly like a missing one
+    if (!m || !canReachOwner(m.owner)) throw new HttpError(404, 'trash entry not found (restored, purged or expired)');
     return m;
   }
 
@@ -303,6 +311,7 @@ export class Trash {
   async purge(trashId: string): Promise<void> {
     const dir = this.entryDir(trashId);
     if (!(await statOrNull(dir))) throw new HttpError(404, 'trash entry not found');
+    await this.get(trashId);
     try {
       await fs.rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
     } catch (err) {

@@ -331,6 +331,7 @@ export function closeProject() {
   unsubEvents?.();
   unsubStore?.();
   unsubEvents = unsubStore = null;
+  api().events.watch?.(null);
 }
 
 function isDirty(s: { history: H.History<Doc>; base: Doc }) {
@@ -364,6 +365,8 @@ function startSync(id: string) {
     scheduleSave(id);
     schedulePending(id);
   });
+  // this tab has the project open: its change events come with the plan, edl and words
+  api().events.watch?.(id);
   unsubEvents = api().events.subscribe((e) => void onEvent(id, e));
   // back online: save what was edited meanwhile and pick up what changed on the server
   const offReconnect = onReconnect(() => {

@@ -1,3 +1,4 @@
+import { cleanEnv } from '../config.js';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { HttpError, type ProjectRef } from '../types.js';
@@ -21,6 +22,7 @@ export function computePeaks(file: string, rate = WAVEFORM_RATE): Promise<number
   const perBin = Math.max(1, Math.round(SAMPLE_RATE / rate));
   return new Promise((resolve, reject) => {
     const ff = spawn('ffmpeg', ['-v', 'error', '-i', file, '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 's16le', 'pipe:1'], {
+      env: cleanEnv(),
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });

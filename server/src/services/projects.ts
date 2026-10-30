@@ -25,6 +25,10 @@ export interface EditMeta {
 }
 import type { SelfWrites } from './selfwrites.js';
 import { scopedVersion } from './versionScope.js';
+import { buildMediaScope, canReach, checkReach, registerProjectOwner } from './scope.js';
+import { currentActor } from './principal.js';
+import type { Catalog } from '../types.js';
+import { tenantOfPath } from './tenants.js';
 import {
   defaultVersionName,
   isVersionId,
@@ -297,6 +301,20 @@ function refuseForeignMedia(plan: Plan, prev: Plan | null, dir: string, source?:
   }
 }
 
+/**
+ * A caller held to its project's media (a tenant, a connected model: services/scope.ts strictMedia) writes no
+ * reference outside it: every new media value of the plan must be a file of the project, its own source, an "@t"
+ * frame or the bundled library. References the plan already had stay (the owner put them there). Every plan write
+ * of every door (REST, MCP, CLI) goes through here.
+ */
+function refuseOutOfScopeMedia(cfg: Config, catalog: Catalog | null, ref: ProjectRef, plan: Plan, prev: Plan | null) {
+  if (!currentActor()?.strictMedia) return;
+  const problems = buildMediaScope(cfg, ref, catalog, prev).plan(plan);
+  if (problems.length) {
+    throw new HttpError(400, `${problems.length} problem${problems.length === 1 ? '' : 's'}, nothing was saved:\n${problems.map((p) => `${p.path}: ${p.msg}${p.hint ? ` -> ${p.hint}` : ''}`).join('\n')}`, { errors: problems });
+  }
+}
+
 export class ProjectStore {
   private refs = new Map<string, ProjectRef>();
   /** ids from before non-Latin letters were kept in ids (old id -> current id), so old links still open */
@@ -361,6 +379,8 @@ export class ProjectStore {
     }
     const ref: ProjectRef = { id: projectId(abs), dir: abs, source, stem };
     this.refs.set(ref.id, ref);
+    // the tenant whose folder holds the project owns it (services/tenants.ts); every scope check follows this
+    registerProjectOwner(ref.id, tenantOfPath(this.cfg.tenantRoot, abs));
     const old = legacyProjectId(abs);
     if (old !== ref.id) this.legacy.set(old, ref.id);
     return ref;
@@ -385,7 +405,9 @@ export class ProjectStore {
       }
       await Promise.all(subdirs);
     };
-    await Promise.all(this.cfg.mediaRoots.map((r) => walk(r, 0)));
+    // the tenants' folder is scanned too when it lives outside the media roots
+    const roots = this.cfg.tenantRoot && !this.cfg.mediaRoots.some((r) => isInside(r, this.cfg.tenantRoot!)) ? [...this.cfg.mediaRoots, this.cfg.tenantRoot] : this.cfg.mediaRoots;
+    await Promise.all(roots.map((r) => walk(r, 0)));
     for (const d of this.extra) if ((await statOrNull(d))?.isDirectory()) found.set(normPath(d), d);
     const refs = await Promise.all([...found.values()].map((d) => this.refFor(d)));
     this.lastScan = Date.now();
@@ -404,6 +426,8 @@ export class ProjectStore {
       ref = find();
     }
     if (!ref) throw new HttpError(404, `project ${id} not found`);
+    // the single ownership check: a project out of the caller's scope is not found (services/principal.ts)
+    checkReach(ref.id);
     return ref;
   }
 
@@ -474,8 +498,9 @@ export class ProjectStore {
     };
   }
 
+  /** The projects the current caller may reach (services/principal.ts), newest first. */
   async list(): Promise<ProjectSummary[]> {
-    const refs = await this.scan();
+    const refs = (await this.scan()).filter((r) => canReach(r.id));
     const out = await Promise.all(refs.map((r) => this.summary(r)));
     return out.sort((a, b) => b.updated.localeCompare(a.updated));
   }
@@ -762,7 +787,9 @@ export class ProjectStore {
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(input, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
-      refuseForeignMedia(chk.plan, await this.readPlan(ref, t.id).catch(() => null), ref.dir, ref.source);
+      const before = await this.readPlan(ref, t.id).catch(() => null);
+      refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
+      refuseOutOfScopeMedia(this.cfg, catalog, ref, chk.plan, before);
       const plan = chk.plan;
       const prevRaw = await this.readRawPlan(ref, t.id).catch(() => undefined);
       const prev = prevRaw === undefined ? null : checkPlan(prevRaw, { catalog, ids: 'derived' }).plan;
@@ -1037,6 +1064,7 @@ export class ProjectStore {
       const chk = checkPlan(next, { catalog, ids: 'random' });
       if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
       refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
+      refuseOutOfScopeMedia(this.cfg, catalog, ref, chk.plan, before);
       const rawPrev = await this.readRawPlan(ref, t.id).catch(() => undefined);
       const rev = await this.commitPlan(
         ref,

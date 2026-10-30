@@ -1,6 +1,7 @@
 // REST twins of the coverage tools (docs/COVERAGE.md, mcp/coverage.ts): keyframes, user presets, sound (beds, voice,
 // music, piece voice), framing, caption words, duplicates, download links. Same services as the MCP tools; the REST
 // API acts as the owner (OWNER_ACTOR). Big uploads stay POST / PATCH /api/uploads (routes.ts).
+import { callerOf } from './auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
 import { editKeyframes, listKeyframes, type KeyframeRequest } from '../services/keyframeEdits.js';
@@ -8,7 +9,7 @@ import { deleteUserPreset, listUserPresets, saveUserPreset, type SaveRequest } f
 import { setBeds, setMusic, setPieceAudio, setVoiceAudio } from '../services/audioEdits.js';
 import { duplicateClips, editWords, setFraming, type DuplicateRequest, type WordChange } from '../services/extraEdits.js';
 import { listDownloads } from '../services/downloads.js';
-import { assertJobInScope, OWNER_ACTOR } from '../services/scope.js';
+import { assertJobInScope } from '../services/scope.js';
 import { idParams, obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
 import { registerBrandRoutes } from './brandRoutes.js';
@@ -45,7 +46,7 @@ export function registerCoverageRoutes(def: (d: Def, h: Handler) => unknown, stu
   // ---------- user presets ----------
   def(
     { method: 'GET', url: '/api/projects/:id/presets', summary: 'Presets saved by the user in this project (apply them like catalog presets)', tags: ['presets'], operationId: 'listUserPresets', params: idParams, query: obj({ fx: { type: 'string' } }) },
-    (req) => listUserPresets(studio, OWNER_ACTOR.owner, P(req).id!, Q(req).fx || undefined),
+    (req) => listUserPresets(studio, callerOf(req).owner, P(req).id!, Q(req).fx || undefined),
   );
   def(
     {
@@ -57,11 +58,11 @@ export function registerCoverageRoutes(def: (d: Def, h: Handler) => unknown, stu
       params: idParams,
       body: obj({ clipId: { type: 'string' }, name: { type: 'string' }, keys: { type: 'array', items: { type: 'string' } }, include_position: { type: 'boolean' }, exact: { type: 'boolean' }, replace: { type: 'boolean' } }, ['clipId', 'name']),
     },
-    (req) => saveUserPreset(studio, OWNER_ACTOR.owner, P(req).id!, B<SaveRequest>(req)),
+    (req) => saveUserPreset(studio, callerOf(req).owner, P(req).id!, B<SaveRequest>(req)),
   );
   def(
     { method: 'DELETE', url: '/api/projects/:id/presets/:presetId', summary: 'Delete a saved preset', tags: ['presets'], operationId: 'deletePreset', params: { type: 'object', properties: { id: { type: 'string' }, presetId: { type: 'string' } }, required: ['id', 'presetId'] } },
-    (req) => deleteUserPreset(studio, OWNER_ACTOR.owner, P(req).id!, P(req).presetId!),
+    (req) => deleteUserPreset(studio, callerOf(req).owner, P(req).id!, P(req).presetId!),
   );
 
   // ---------- sound ----------
@@ -152,7 +153,7 @@ export function registerCoverageRoutes(def: (d: Def, h: Handler) => unknown, stu
     (req) => {
       const q = Q(req);
       const job = q.job ? studio.job(q.job) : null;
-      if (job) assertJobInScope(OWNER_ACTOR, job);
+      if (job) assertJobInScope(callerOf(req), job);
       return listDownloads(studio, P(req).id!, { ttl: q.ttl ? Number(q.ttl) : undefined, job });
     },
   );

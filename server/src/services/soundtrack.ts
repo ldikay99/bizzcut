@@ -13,7 +13,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { Config } from '../config.js';
+import { cleanEnv, type Config } from '../config.js';
 import { killTree } from '../engine/engine.js';
 import type { Clip, Plan, ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
@@ -154,7 +154,7 @@ class StemWorker {
   private start(): ChildProcess {
     const child = spawn(this.cfg.python, ['-m', 'studio.soundtrack', '--serve'], {
       cwd: this.cfg.repoRoot,
-      env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+      env: { ...cleanEnv(), PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
     });

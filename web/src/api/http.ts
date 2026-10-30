@@ -7,6 +7,7 @@ import type {
   TrashEntry, UploadStatus, UserFont, VersionItem, VersionList, BrandView,
 } from './types';
 import { fontQueryString } from './fontRef';
+import { sessionReady, signInNeeded } from './session';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) {
@@ -32,6 +33,8 @@ export function setUnloading(v: boolean) {
 
 async function req<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, extra?: Record<string, string>): Promise<T> {
   let res: Response;
+  // a stored token becomes the session cookie first (api/session.ts)
+  await sessionReady();
   try {
     const json = body !== undefined ? JSON.stringify(body) : undefined;
     res = await fetch(path, {
@@ -60,6 +63,7 @@ async function req<T>(method: string, path: string, body?: unknown, signal?: Abo
       data = text;
     }
   }
+  if (res.status === 401) signInNeeded();
   if (!res.ok) {
     const msg =
       (data && typeof data === 'object' && ('error' in data || 'message' in data)
@@ -190,12 +194,13 @@ export function asFontList(x: unknown): FontList {
   return { total, families };
 }
 
-/** <video src> and WebSocket cannot send headers: the server also accepts ?token= (REEL_TOKEN). */
+/** <video src>, <img> and the events socket send the session cookie (api/session.ts): a URL never carries a token. */
 function withToken(url: string): string {
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (!token || /^(blob:|data:)/.test(url)) return url;
-  return `${url}${url.includes('?') ? '&' : '?'}token=${enc(token)}`;
+  return url;
 }
+
+/** a file name as the server shows it: "<root>:/path" (util/vpath.ts on the server), never a server path */
+const ROOTED = /^[a-z][a-z0-9-]*:\//i;
 
 class SocketChannel implements EventChannel {
   private ws: WebSocket | null = null;
@@ -204,6 +209,8 @@ class SocketChannel implements EventChannel {
   private st: ConnectionState = 'closed';
   private retry = 0;
   private timer: number | undefined;
+  /** the project open in this tab (its events come with the documents) */
+  private open: string | null = null;
   /** this outage was already reported to the health probe */
   private reported = false;
 
@@ -234,6 +241,7 @@ class SocketChannel implements EventChannel {
       this.retry = 0;
       reportOk();
       this.setState('open');
+      if (this.open) ws.send(JSON.stringify({ type: 'subscribe', projects: [this.open] }));
     };
     ws.onmessage = (m) => {
       try {
@@ -264,9 +272,15 @@ class SocketChannel implements EventChannel {
     ws.onerror = () => ws.close();
   }
 
+  watch(projectId: string | null) {
+    if (projectId === this.open) return;
+    this.open = projectId;
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: 'subscribe', projects: projectId ? [projectId] : [] }));
+  }
+
   subscribe(fn: (e: ServerEvent) => void) {
     this.subs.add(fn);
-    this.connect();
+    void sessionReady().then(() => this.subs.has(fn) && this.connect());
     return () => {
       this.subs.delete(fn);
       if (!this.subs.size) {
@@ -425,6 +439,7 @@ export function createHttpApi(base = ''): Api {
       if (!file) return null;
       if (/^(https?:|blob:|data:)/.test(file)) return withToken(file);
       if (file.startsWith('/')) return withToken(`${file.startsWith(base) ? '' : base}${file}`);
+      if (ROOTED.test(file)) return `${base}/api/projects/${enc(id)}/preview/file?path=${enc(file)}`;
       return withToken(`${base}/media/${enc(id)}/${file.split('/').map(enc).join('/')}`);
     },
     versions: async (id) => {

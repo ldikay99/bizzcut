@@ -17,21 +17,24 @@ import { ASSET_EXT, SOURCE_EXT } from './formats.js';
 import { GENERIC_PARAMS, MEDIA_CLIP_PARAMS, specIndex, type Problem } from './fxcheck.js';
 import { CLIP_KEYS, isUiKey } from './plan.js';
 import { exportsDir } from './projects.js';
+import { currentActor } from './principal.js';
 import type { Studio } from './studio.js';
+import { OWNER_TENANT, tenantDir } from './tenants.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // actors
 // ---------------------------------------------------------------------------------------------------------------
 
-/** The tenant every project belongs to while the server has one owner. */
-export const DEFAULT_OWNER = 'owner';
+/** The tenant of the server's owner (services/tenants.ts); every project outside a tenant's folder is theirs. */
+export const DEFAULT_OWNER = OWNER_TENANT;
 
 /** '*' = every project of the actor's owner; a set = only these project ids. */
 export type ProjectScope = '*' | ReadonlySet<string>;
 
 export interface Actor {
-  /** owner = the editor UI, the REST API and the reel CLI of the server's owner; mcp = a connected model */
-  kind: 'owner' | 'mcp';
+  /** owner = the editor UI, the REST API and the reel CLI of the server's owner; user = a tenant's editor / REST API
+   * (REEL_TENANTS); mcp = a connected model (of the owner or of a tenant) */
+  kind: 'owner' | 'user' | 'mcp';
   /** tenant id */
   owner: string;
   projects: ProjectScope;
@@ -48,6 +51,11 @@ export const OWNER_ACTOR: Actor = Object.freeze({ kind: 'owner', owner: DEFAULT_
 /** A connected model: never admin, strict media, scoped to `projects` (default: every project of the owner). */
 export function mcpActor(opts: { projects?: ProjectScope; owner?: string; key?: string } = {}): Actor {
   return Object.freeze({ kind: 'mcp', owner: opts.owner ?? DEFAULT_OWNER, projects: opts.projects ?? '*', admin: false, strictMedia: true, key: opts.key ?? 'mcp:local' });
+}
+
+/** A tenant's editor, REST API and CLI (REEL_TENANTS): every project of the tenant, never admin, strict media. */
+export function tenantActor(tenant: string): Actor {
+  return Object.freeze({ kind: 'user', owner: tenant, projects: '*', admin: false, strictMedia: true, key: `user:${tenant}` });
 }
 
 /** "a-1,b-2" -> those ids; "", "*" or nothing -> '*'. Invalid ids are dropped (an empty result scopes to nothing). */
@@ -72,13 +80,23 @@ export function narrowScope(a: ProjectScope, b: ProjectScope): ProjectScope {
   return new Set([...a].filter((x) => b.has(x)));
 }
 
+/** project id -> tenant, filled by the project store as it learns each project's folder (services/tenants.ts) */
+const projectOwners = new Map<string, string>();
+export function registerProjectOwner(projectId: string, owner: string): void {
+  if (owner === DEFAULT_OWNER) projectOwners.delete(projectId);
+  else projectOwners.set(projectId, owner);
+}
+
 /**
- * Which tenant owns a project. One owner today; a multi-tenant project store sets its own resolver at start-up and
- * every scope check below follows it.
+ * Which tenant owns a project: the tenant whose folder holds it (registered by the project store), else the owner. A
+ * project store kept elsewhere (a database) sets its own resolver at start-up and every scope check below follows it.
  */
-let ownerOf: (projectId: string) => string = () => DEFAULT_OWNER;
+let ownerOf: (projectId: string) => string = (id) => projectOwners.get(id) ?? DEFAULT_OWNER;
 export function setProjectOwnerResolver(fn: (projectId: string) => string): void {
   ownerOf = fn;
+}
+export function projectOwner(projectId: string): string {
+  return ownerOf(projectId);
 }
 
 export function inScope(actor: Actor, id: string | null | undefined): boolean {
@@ -92,6 +110,23 @@ export function assertInScope(actor: Actor, id: string): void {
   if (!inScope(actor, id)) throw new HttpError(404, `project ${id} not found`);
 }
 
+/** The service layer's own check: the actor of the current call (services/principal.ts) may reach project `id`.
+ * No actor = the server's own background work. */
+export function checkReach(id: string): void {
+  const a = currentActor();
+  if (a) assertInScope(a, id);
+}
+
+/** May the current caller (or `actor`) reach project `id`? (No actor: the server itself, yes.) */
+export function canReach(id: string | null | undefined, actor: Actor | null = currentActor()): boolean {
+  return actor ? inScope(actor, id) : true;
+}
+
+/** Things of a tenant (uploads, trash entries, jobs without a project): the current caller's own only. */
+export function canReachOwner(owner: string | null | undefined, actor: Actor | null = currentActor()): boolean {
+  return actor ? (owner ?? DEFAULT_OWNER) === actor.owner : true;
+}
+
 /** Jobs of projects in scope only; the owner also sees server jobs (catalog, effect previews). */
 export function jobsInScope(actor: Actor, jobs: JobInfo[]): JobInfo[] {
   return jobs.filter((j) => (j.project ? inScope(actor, j.project) : actor.admin));
@@ -101,12 +136,15 @@ export function assertJobInScope(actor: Actor, job: JobInfo): void {
   if (!(job.project ? inScope(actor, job.project) : actor.admin)) throw new HttpError(404, `job ${job.id} not found`);
 }
 
-/** The bearer token of a request (Authorization header, else ?token=). */
-export function bearerOf(req: { headers: Record<string, unknown>; query?: unknown }): string {
+/**
+ * The token of a request: `Authorization: Bearer`, else `X-Reel-Token` (for clients whose Authorization header carries
+ * a proxy's basic auth). Never a query parameter: a token in a URL ends up in logs, history and Referer headers.
+ */
+export function bearerOf(req: { headers: Record<string, unknown> }): string {
   const auth = req.headers.authorization;
   if (typeof auth === 'string' && /^bearer /i.test(auth)) return auth.slice(7).trim();
-  const q = (req.query ?? {}) as Record<string, unknown>;
-  return typeof q.token === 'string' ? q.token : '';
+  const x = req.headers['x-reel-token'];
+  return typeof x === 'string' ? x.trim() : '';
 }
 
 /** The configured token equal to `given` (constant-time per candidate), or null. */
@@ -120,15 +158,20 @@ export function matchToken(given: string, tokens: Iterable<string>): string | nu
   return given ? hit : null;
 }
 
-/** The MCP actor of a session: the token's scope (REEL_MCP_TOKENS) or REEL_MCP_PROJECTS, narrowed by X-Reel-Project. */
-export function mcpActorFor(cfg: Pick<Config, 'mcpProjects' | 'mcpTokens'>, opts: { token?: string | null; header?: string | null } = {}): Actor {
-  const hit = opts.token && cfg.mcpTokens?.size ? matchToken(opts.token, cfg.mcpTokens.keys()) : null;
+/**
+ * The MCP actor of a session: the token's scope (REEL_MCP_TOKENS) or REEL_MCP_PROJECTS, narrowed by X-Reel-Project.
+ * `owner`: the tenant the request authenticated as (a tenant token opens MCP on that tenant's projects only).
+ */
+export function mcpActorFor(cfg: Pick<Config, 'mcpProjects' | 'mcpTokens'>, opts: { token?: string | null; header?: string | null; owner?: string } = {}): Actor {
+  const owner = opts.owner ?? DEFAULT_OWNER;
+  const hit = owner === DEFAULT_OWNER && opts.token && cfg.mcpTokens?.size ? matchToken(opts.token, cfg.mcpTokens.keys()) : null;
   const bound = hit ? cfg.mcpTokens!.get(hit) : undefined;
-  let scope = parseScope(bound ?? cfg.mcpProjects);
+  // REEL_MCP_PROJECTS names the owner's projects: a tenant's session starts from all of its own
+  let scope = parseScope(bound ?? (owner === DEFAULT_OWNER ? cfg.mcpProjects : undefined));
   if (opts.header) scope = narrowScope(scope, parseScope(opts.header));
   // a session is counted per token (hashed: the key is written to the idea vault); no token = the local sessions
   const key = opts.token ? `mcp:${createHash('sha256').update(opts.token).digest('hex').slice(0, 16)}` : 'mcp:local';
-  return mcpActor({ projects: scope, key });
+  return mcpActor({ projects: scope, key, owner });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -179,9 +222,15 @@ function pathProblem(p: unknown): string | null {
   return null;
 }
 
-/** The roots a project may be opened from / files may be copied from (uploads included). */
-export function mediaRootsOf(cfg: Config): string[] {
+/** The roots a project may be opened from / files may be copied from (uploads included). A tenant: its own folder. */
+export function mediaRootsOf(cfg: Config, owner: string = DEFAULT_OWNER): string[] {
+  if (owner !== DEFAULT_OWNER) return cfg.tenantRoot ? [tenantDir(cfg.tenantRoot, owner)] : [];
   return [...cfg.mediaRoots, cfg.uploadRoot];
+}
+
+/** Folders an actor's media must never come from: the server state and (for the owner) the tenants' folders. */
+function closedRoots(cfg: Config, owner: string): string[] {
+  return [cfg.stateDir, ...(owner === DEFAULT_OWNER && cfg.tenantRoot ? [cfg.tenantRoot] : [])];
 }
 
 /**
@@ -195,12 +244,18 @@ export async function openTarget(studio: Studio, actor: Actor, source: string): 
     return (await studio.projects.resolve(source)).dir;
   }
   source = localPath(source);
-  if (actor.admin) return source;
+  // the owner's editor and CLI open any of the owner's files, never a tenant's folder or the server state
+  if (actor.admin) {
+    if (typeof source === 'string' && source.trim() && realInside(closedRoots(studio.cfg, actor.owner), path.resolve(source))) {
+      throw new HttpError(403, 'that folder is not a place projects are opened from');
+    }
+    return source;
+  }
   const bad = pathProblem(source);
   if (bad) throw new HttpError(400, `${bad}: give a project id (list_projects) or a video inside the media folders`);
   const abs = path.resolve(source);
-  const roots = mediaRootsOf(studio.cfg);
-  if (!realInside(roots, abs) || realInside([studio.cfg.stateDir], abs)) {
+  const roots = mediaRootsOf(studio.cfg, actor.owner);
+  if (!realInside(roots, abs) || realInside(closedRoots(studio.cfg, actor.owner), abs)) {
     throw new HttpError(403, 'only videos inside the media folders (or uploaded to the server) can be opened; upload the video in the editor, or give a project id from list_projects');
   }
   // the project this path maps to must be in scope (a session bound to one project cannot create others)
@@ -224,8 +279,8 @@ export function assetSource(studio: Studio, actor: Actor, ref: ProjectRef, p: st
   const bad = pathProblem(p);
   if (bad) throw new HttpError(400, bad);
   const abs = path.resolve(p);
-  const roots = actor.projects === '*' ? [...mediaRootsOf(studio.cfg), ref.dir] : [ref.dir];
-  if (!realInside(roots, abs) || realInside([studio.cfg.stateDir], abs)) {
+  const roots = actor.projects === '*' ? [...mediaRootsOf(studio.cfg, actor.owner), ref.dir] : [ref.dir];
+  if (!realInside(roots, abs) || (!realInside([ref.dir], abs) && realInside(closedRoots(studio.cfg, actor.owner), abs))) {
     throw new HttpError(403, `${abs} is outside the media folders of this server; send the file as data (base64) or upload it (POST /api/uploads purpose=asset)`);
   }
   // never another project's files: its edit folder or its source video (this project's own are fine)

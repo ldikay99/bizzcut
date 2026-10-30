@@ -123,6 +123,8 @@ export interface JobInfo {
   log: string[];
   /** the version a render / preview / still / export works on */
   version?: string;
+  /** the tenant it belongs to (absent: the server's owner) */
+  owner?: string;
 }
 
 export interface ParamSpec {

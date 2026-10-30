@@ -1,10 +1,10 @@
 // REST doors of the brand kit (services/brand.ts), the same service the MCP tools use. The REST API acts as the owner.
 // GET reads the kit; PATCH changes it (fields replace, null removes, palette / fonts / logo / captions merge key by key);
 // PUT replaces the whole kit; DELETE removes it. A change emits {type: "brand", id, brand} on /api/events.
+import { callerOf } from './auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
 import { getBrandKit, setBrandKit, type SetBrandRequest } from '../services/brand.js';
-import { OWNER_ACTOR } from '../services/scope.js';
 import { idParams } from './schemas.js';
 import type { Def, Handler } from './routes.js';
 
@@ -34,7 +34,7 @@ const kitBody = {
 export function registerBrandRoutes(def: (d: Def, h: Handler) => unknown, studio: Studio): void {
   def(
     { method: 'GET', url: '/api/projects/:id/brand', summary: "The project's brand kit, its contrast warnings and the palette scenes get from it (get_brand_kit)", tags: ['brand'], operationId: 'getBrandKit', params: idParams },
-    (req) => getBrandKit(studio, OWNER_ACTOR, P(req).id!),
+    (req) => getBrandKit(studio, callerOf(req), P(req).id!),
   );
   def(
     {
@@ -47,14 +47,14 @@ export function registerBrandRoutes(def: (d: Def, h: Handler) => unknown, studio
       params: idParams,
       body: kitBody,
     },
-    (req) => setBrandKit(studio, OWNER_ACTOR, P(req).id!, B(req)),
+    (req) => setBrandKit(studio, callerOf(req), P(req).id!, B(req)),
   );
   def(
     { method: 'PUT', url: '/api/projects/:id/brand', summary: 'Replace the whole brand kit (set_brand_kit replace: true)', tags: ['brand'], operationId: 'replaceBrandKit', params: idParams, body: kitBody },
-    (req) => setBrandKit(studio, OWNER_ACTOR, P(req).id!, { ...B(req), replace: true }),
+    (req) => setBrandKit(studio, callerOf(req), P(req).id!, { ...B(req), replace: true }),
   );
   def(
     { method: 'DELETE', url: '/api/projects/:id/brand', summary: 'Delete the brand kit (set_brand_kit clear: true)', tags: ['brand'], operationId: 'deleteBrandKit', params: idParams },
-    (req) => setBrandKit(studio, OWNER_ACTOR, P(req).id!, { clear: true }),
+    (req) => setBrandKit(studio, callerOf(req), P(req).id!, { clear: true }),
   );
 }
