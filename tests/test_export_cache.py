@@ -85,7 +85,7 @@ class ExportCache(unittest.TestCase):
         self.assertEqual(c, d, 'a partly cached export equals a fresh one')
         # export settings, plan settings and the cut itself are part of the key
         self.assertEqual(self.export(self.plan('THREE'), 'e.mp4', quality=28)[0]['cached_segments'], 0)
-        self.assertEqual(self.export(self.plan('THREE', grade='none'), 'f.mp4')[0]['cached_segments'], 0)
+        self.assertEqual(self.export(self.plan('THREE', grade='creator'), 'f.mp4')[0]['cached_segments'], 0)
         self.assertEqual(self.export(self.plan('THREE'), 'g.mp4')[0]['cached_segments'], 2)
         make_cut(self.cut, 'testsrc')
         try:

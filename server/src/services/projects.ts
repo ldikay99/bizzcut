@@ -53,6 +53,8 @@ export const FILES = {
   timeline: 'cut.timeline.json',
   analysis: 'analysis.json',
   cut: 'cut.mp4',
+  /** the editor's playback copy of the cut (light, a keyframe every half second): studio/cut.py; exports read cut.mp4 */
+  play: 'cut.play.mp4',
   /** draft preview of the default version before previews were kept per version (renders/preview_<id>.mp4) */
   preview: 'renders/preview.mp4',
   /** browser-playable copy of a source the browser cannot decode (made by the analysis) */
@@ -76,7 +78,8 @@ export interface VersionTarget {
 const laneOf = (t: VersionTarget): LaneRef => ({ version: t.id, def: t.def });
 
 export function emptyPlan(): Plan {
-  return { version: 2, grade: 'creator', sfx: true, loudness: 'loud', effects: [] };
+  // no colour grade until the user asks for one: the footage looks as it was shot
+  return { version: 2, grade: 'none', sfx: true, loudness: 'loud', effects: [] };
 }
 
 /**
@@ -619,8 +622,14 @@ export class ProjectStore {
     } catch {
       /* no exports yet */
     }
+    // the editor plays the light copy while it is as new as the cut (cut_master: the near-lossless cut itself)
+    const cutSt = await statOrNull(path.join(ref.dir, FILES.cut));
+    const playSt = await statOrNull(path.join(ref.dir, FILES.play));
+    const master = await url(path.join(ref.dir, FILES.cut), FILES.cut);
+    const play = cutSt && playSt?.isFile() && playSt.mtimeMs >= cutSt.mtimeMs ? `/media/${ref.id}/${FILES.play}?v=${Math.round(playSt.mtimeMs)}` : null;
     return {
-      cut: await url(path.join(ref.dir, FILES.cut), FILES.cut),
+      cut: play ?? master,
+      cut_master: master,
       preview: (await url(path.join(ref.dir, previewRel(t.id)), previewRel(t.id))) ?? (t.id === t.def ? await url(path.join(ref.dir, FILES.preview), FILES.preview) : null),
       final: await this.finalUrl(ref, t.id),
       source: await this.sourceUrl(ref, analysis === undefined ? await this.readAnalysis(ref) : analysis),

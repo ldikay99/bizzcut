@@ -71,7 +71,10 @@ export const MIME: Record<string, string> = {
  * ever queued ahead of the editor's own requests. Only media elements (Sec-Fetch-Dest: video / audio): downloads,
  * fetch() and other clients get the range they asked for.
  */
-export const MEDIA_CHUNK = 512 * 1024;
+// Off by default: in parts a remote player re-asks every few hundred KB and a seek chains many round trips before a
+// frame shows (measured: 17 s for one seek on the team VPS). Only for a link that carries everything in one TCP stream
+// (an SSH tunnel), where an open video stream holds back the editor's other answers: REEL_MEDIA_CHUNK_KB=512.
+export const MEDIA_CHUNK = Math.max(0, Number(process.env.REEL_MEDIA_CHUNK_KB) || 0) * 1024;
 
 /** a request of a media element (its ranges may be cut to MEDIA_CHUNK) */
 function fromPlayer(req: FastifyRequest): boolean {
@@ -250,7 +253,7 @@ export async function sendFile(
   }
   const head = req.method === 'HEAD';
   if (range) {
-    if (range.end - range.start + 1 > MEDIA_CHUNK && fromPlayer(req)) range = { start: range.start, end: range.start + MEDIA_CHUNK - 1 };
+    if (MEDIA_CHUNK > 0 && range.end - range.start + 1 > MEDIA_CHUNK && fromPlayer(req)) range = { start: range.start, end: range.start + MEDIA_CHUNK - 1 };
     const len = range.end - range.start + 1;
     reply.code(206);
     reply.header('Content-Range', `bytes ${range.start}-${range.end}/${size}`);

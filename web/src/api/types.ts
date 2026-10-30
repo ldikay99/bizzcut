@@ -256,7 +256,10 @@ export interface TrashEntry {
 }
 
 export interface ProjectMedia {
+  /** what the editor plays: the light playback copy when it is ready, else the cut */
   cut?: string | null;
+  /** the near-lossless cut (exports, parity checks) */
+  cut_master?: string | null;
   preview?: string | null;
   final?: string | null;
   waveform?: string | null;

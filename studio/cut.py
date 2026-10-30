@@ -14,7 +14,7 @@ Writes next to the output:
   <out>.voice.json      the settings the cut's audio was processed with
 The video is encoded while the audio is processed (in parallel), then both are muxed.
 """
-import argparse, json, math, subprocess, threading, time
+import argparse, json, math, subprocess, sys, threading, time
 from pathlib import Path
 
 import numpy as np
@@ -206,8 +206,39 @@ def voiceover_background(path, w, h):
     return path
 
 
+# ---------- the editor's playback copy ----------
+# The master cut is near lossless (CRF 10: ~30 Mbps for 1080x1920) with a keyframe every few seconds: a player on a
+# remote link stalls on it and every seek downloads seconds of picture before it can show a frame. The editor plays
+# this copy instead: same size and frame rate, at most 6 Mbps, a keyframe every half second (a seek decodes at most
+# 15 frames), faststart. Exports, stills and renders always read the master.
+def play_copy_path(cut):
+    cut = Path(cut)
+    return cut.with_name(cut.stem + '.play.mp4')
+
+
+def play_video_args(fps):
+    g = max(1, int(round(fps / 2)))
+    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p',
+            '-profile:v', 'high', '-g', str(g), '-keyint_min', str(g), '-sc_threshold', '0', '-r', f'{fps:g}',
+            '-movflags', '+faststart']
+
+
+def make_play_copy(cut):
+    """The playback copy of a finished cut (projects cut before the copy existed, voice-overs)."""
+    cut = Path(cut); out = play_copy_path(cut); tmp = out.with_name(out.stem + '.tmp.mp4')
+    fps = probe(str(cut)).get('fps') or 30.0
+    fps = min(round(float(fps), 3), 60.0)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', str(cut), '-map', '0:v:0', '-map', '0:a:0?',
+                    *play_video_args(fps), '-c:a', 'aac', '-b:a', '128k', str(tmp)], check=True)
+    tmp.replace(out)
+    return out
+
+
 def main():
     json_cli()
+    if len(sys.argv) > 2 and sys.argv[1] == '--play-copy':
+        # python -m studio cut --play-copy <cut.mp4>: (re)make the editor's playback copy of a finished cut
+        out = make_play_copy(sys.argv[2]); emit('result', ok=True, out=str(out)); return
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('video'); ap.add_argument('edl'); ap.add_argument('out')
     ap.add_argument('--no-audio-fx', action='store_true', help='keep the original sound (only joins are faded)')
@@ -218,6 +249,8 @@ def main():
     tl = build_timeline(edl_segments(edl, info['dur']), fps)
     fx = info['has_audio'] and edl.get('audio', 'voice') != 'none' and not a.no_audio_fx
     out = Path(a.out); vtmp = out.with_name(out.stem + '.video.tmp.mp4')
+    # the editor plays a light copy (PLAY_ARGS) made in the same pass; cut.mp4 stays the near-lossless master
+    play = play_copy_path(out); ptmp = play.with_name(play.stem + '.video.tmp.mp4')
 
     # video: encoded in a background thread (ffmpeg does the work) while the audio is processed
     emit('stage', stage='cut', msg='encoding video')
@@ -230,8 +263,9 @@ def main():
         vcmd = ['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', f'{fps:g}', '-i', str(bg), '-t', f"{tl['duration']:.4f}",
                 '-vf', 'format=yuv420p', *enc]
     else:
-        vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video, '-filter_complex', video_graph(tl, fps, source_filters(info)),
-                '-map', '[vout]', *enc]
+        vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video,
+                '-filter_complex', video_graph(tl, fps, source_filters(info)) + ';[vout]split=2[vmaster][vplay]',
+                '-map', '[vplay]', *play_video_args(fps), '-an', str(ptmp), '-map', '[vmaster]', *enc]
     verr = {}; total = max(tl['duration'], 1e-3)
     def encode_video():
         """ffmpeg reports out_time as it goes: forwarded as cut progress (the slow part of a cut)"""
@@ -278,8 +312,14 @@ def main():
         from . import voice as V
         V.encode(y, out, 'aac', '256k', video=vtmp)
         vtmp.unlink(missing_ok=True)
+        if ptmp.exists():
+            V.encode(y, play, 'aac', '128k', video=ptmp)
+            ptmp.unlink(missing_ok=True)
     else:
         vtmp.replace(out)
+    ptmp.unlink(missing_ok=True)
+    if not play.exists() or play.stat().st_mtime < out.stat().st_mtime:
+        make_play_copy(out)   # a voice-over background (no copy in the pass): the copy from the finished cut
     save_json(out.with_suffix('.timeline.json'), tl)
     emit('progress', stage='cut', done=100, total=100, msg='cut done')
     log(f"done: {a.out}  ({tl['duration']:.2f}s, {len(tl['segments'])} segments)  total {time.perf_counter() - T0:.1f}s")

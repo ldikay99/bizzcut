@@ -93,26 +93,18 @@ describe('compression', () => {
     expect(r.headers.vary).toBeUndefined();
   });
 
-  it("a media element's range is cut to MEDIA_CHUNK; downloads and other clients get what they ask for", async () => {
+  it('a media element gets the whole range it asks for (no parts unless REEL_MEDIA_CHUNK_KB is set)', async () => {
+    expect(MEDIA_CHUNK).toBe(0);
     const id = (await (await app.inject({ url: '/api/projects' })).json())[0].id as string;
-    const size = MEDIA_CHUNK * 3 + 100;
+    const size = 3 * 512 * 1024 + 100;
     await fs.writeFile(path.join(fx.dir, 'cut.mp4'), Buffer.alloc(size, 9));
     const url = `/media/${id}/cut.mp4`;
-    for (const range of ['bytes=0-', `bytes=${MEDIA_CHUNK}-${size - 1}`]) {
-      const r = await app.inject({ url, headers: { range, 'sec-fetch-dest': 'video' } });
-      expect(r.statusCode).toBe(206);
-      const start = Number(/bytes=(\d+)/.exec(range)![1]);
-      expect(r.headers['content-range']).toBe(`bytes ${start}-${start + MEDIA_CHUNK - 1}/${size}`);
-      expect(r.rawPayload.length).toBe(MEDIA_CHUNK);
-    }
-    // the last part is what is left; a small range is untouched
-    const tail = await app.inject({ url, headers: { range: `bytes=${MEDIA_CHUNK * 3}-`, 'sec-fetch-dest': 'audio' } });
-    expect(tail.headers['content-range']).toBe(`bytes ${MEDIA_CHUNK * 3}-${size - 1}/${size}`);
-    expect((await app.inject({ url, headers: { range: 'bytes=0-99', 'sec-fetch-dest': 'video' } })).rawPayload.length).toBe(100);
-    // fetch(), a download, curl: the whole range
-    for (const headers of [{ range: 'bytes=0-' }, { range: 'bytes=0-', 'sec-fetch-dest': 'empty' }, { range: 'bytes=0-', 'sec-fetch-dest': 'document' }]) {
+    for (const headers of [{ range: 'bytes=0-', 'sec-fetch-dest': 'video' }, { range: 'bytes=1000-', 'sec-fetch-dest': 'audio' }, { range: 'bytes=0-' }]) {
       const r = await app.inject({ url, headers });
-      expect(r.headers['content-range']).toBe(`bytes 0-${size - 1}/${size}`);
+      expect(r.statusCode).toBe(206);
+      const start = Number(/bytes=(\d+)/.exec(headers.range)![1]);
+      expect(r.headers['content-range']).toBe(`bytes ${start}-${size - 1}/${size}`);
+      expect(r.rawPayload.length).toBe(size - start);
     }
   });
 
