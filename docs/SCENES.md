@@ -138,10 +138,13 @@ Templates (generalised from four approved takes; all content-neutral, 1080x1920 
 | `mac-browser-task` | a Mac desktop (part `mac`): address typed, site loads, a field typed, button pressed, success, banner | 8-16 s | 4 |
 | `mac-terminal-run` | Terminal or a code editor opened from the dock, a command typed or pasted, output streams, success line lit | 5.5-14 s | 4 |
 | `mac-app-window` | a native Mac app: section picked, toolbar action, permission sheet allowed, rows done, banner | 6.5-14 s | 4 |
+| `phone-chat-assistant` | an iPhone (part `phone`): the app opens from its icon, a request typed on the keyboard, typing dots, a reply with a card, a follow-up with a second card | 10.5-16 s | 5 |
+| `phone-approval` | lock screen: a notification asks for approval, long press, the action tapped, approved state, Dynamic Island status | 5.5-10 s | 5 |
+| `phone-notifications` | real-looking notifications stack up on the lock screen with a counter, then a success | 5-14 s | 4 |
 
 Parts: reusable real devices and apps live in `scenes/kit/parts/<name>.js` + `.css`; a template lists them in
 `template.json` `"parts"` and gets `ctx.parts.<name>` (bundled only into those templates; the sound stub runs them too;
-`finish()` runs after the template). The macOS part is documented in `docs/parts/mac.md`. A template that lays itself
+`finish()` runs after the template). The macOS part is documented in `docs/parts/mac.md`, the iPhone part in `docs/parts/phone.md`. A template that lays itself
 out for landscape frames adds `"design_wide": [1920, 1080]`: landscape projects get that canvas, portrait ones `design`.
 
 Adding a template: a folder with the three files; param names must not shadow the common ones (`palette`, `beats`,
