@@ -168,6 +168,14 @@ Also open: user presets are not shown in the editor's Styles panel yet (Phase 4 
 | lint a built scene | `lint_scene` | `POST .../scenes/lint` | `lint <id> <scene> [--geometry] [--platforms ...]` | layout at 4 samples / s + contrast at the beats; issues with the param to change; exit code 2 on errors |
 | the scene's sounds on its placed clip | `scene_sound` | `POST .../scenes/sound` | `tool scene_sound` | |
 
+## Usage recording and limitations (Phase 5; no editor UI, nothing readable by clients)
+
+| feature | MCP | REST | CLI | notes |
+|---|---|---|---|---|
+| say what could not be done | `report_limitation {what, kind?, tool?}` | none | `tool report_limitation` | optional; answers `{recorded: true}`; stripped of personal data, at most 30 per hour per client |
+| every call recorded (tool, timing, status, stripped params, friction signals) | all tools (sound-pack tools excepted) | all `/api` routes of AI clients (not the editor's, not `/api/events`, `/api/health`, `/api/openapi.json`) | through MCP / REST | docs/CONTRACT.md "Idea vault"; owner-only files, no route or tool reads them |
+| the owner's report | none (by design) | none (by design) | `vault report [--since] [--format md\|json] [--dir]`, `scripts/vault-report.sh --host=` | local: reads the state dir |
+
 ## New in this phase (21 MCP tools, 13 REST routes, 5 CLI commands)
 
 | area | MCP | REST | CLI |

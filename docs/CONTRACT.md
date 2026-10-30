@@ -608,6 +608,65 @@ DELETE /api/projects/:id/brand            removes it
 ```
 A change emits `{type: "brand", id, brand}` on `/api/events` (the editor's Brand panel reloads).
 
+### Idea vault (`<REEL_STATE_DIR>/vault`, owner only)
+What connected AIs do, kept as ideas and friction signals to improve the product (services/vault.ts, vaultStrip.ts,
+vaultReport.ts; MCP side mcp/vaultTools.ts, REST side http/vaultHook.ts). Never inside a project, never served by a
+route or a tool (test/vault.test.ts sweeps every GET route, path tricks and every MCP tool), append-only, never
+deleted automatically.
+
+Files (directory 0700, files 0600; `reel vault report` reads them):
+- `events-<YYYY-MM>.jsonl`, then `events-<YYYY-MM>.<n>.jsonl` past 64 MiB: one JSON record per line, by month.
+- `sources/<watermark>.html.gz`: the scenes `build_scene` delivered, params stripped, fonts referenced, unminified
+  when stripping changed a param.
+- `.key`: the 32-byte secret of the pseudonyms. Back it up with the vault: without it the same project gets another
+  pseudonym. Lines written before it (raw tenant / actor / project) stay readable.
+
+Every record: `time`, `tenant` (`t-` + 16 hex), `actor` (`a-` + 16 hex; never a token or its hash), `kind` (mcp |
+owner: REST and CLI clients act as the owner), `tool`, `project` (`p-` + 16 hex, or null), `ok`. Kinds:
+
+```jsonc
+// type "call": every MCP tool call and every REST call of an AI client (not the editor's own calls)
+{"type": "call", "via": "mcp", "tool": "edit_clips", "ms": 12.4, "ok": false, "status": 400, "edit": true,
+ "error_class": "validation", "error": "1 problem, nothing was saved: ... did you mean \"top\"?",
+ "friction": ["validation", "retry"], "attempt": 2, "suggest": ["\"top\""], "bad_params": ["ops[n].params.pos"],
+ "params": {"ops": [{"op": "add", "fx": "text", "start": 1, "params": {"text": "[text:28]", "pos": "topp"}}]}}
+// REST: "tool" is "<METHOD> <route pattern>" ("POST /api/projects/:id/edits"); an unknown route keeps the words of
+// its path that are route words or a typo of one, the rest as ":x"
+// type "friction": the user undid / reverted in the editor within 120 s of an AI edit of the same project
+{"type": "friction", "via": "editor", "tool": "undo", "friction": ["user_undo"], "after": {"tool": "edit_clips", "s": 14.2}}
+// type "limitation": report_limitation (at most 30 per hour per client)
+{"type": "limitation", "via": "mcp", "tool": "report_limitation", "text": "no 3D globe effect for [name]", "category": "missing_effect", "about": "list_effects"}
+// no type: the detail records of build_scene, scene_brief, search_ideas / get_idea / get_recipe, analyze_reference,
+// get_brand_kit / set_brand_kit, rate-limit refusals (docs/SCENES.md 5)
+```
+
+- `error_class`: invalid_args (the tool's schema), validation (400 / 422), unknown_tool, unknown_route, not_found,
+  conflict, rate_limit, timeout, forbidden, too_large, server_error, error (anything else).
+- `friction`: the error class plus `unknown_param` (a param the tool does not take: the schema drops it silently;
+  `unknown_params` and the closest real one in `suggest`), `retry` (the same failed call or edit again within 60 s;
+  `attempt`), `reattempt` (the same tool with other params after a failure), `ai_undo` (the AI's own undo / revert
+  within 120 s of its edit; `after`), `user_undo` (friction records).
+- `params`: numbers, booleans and one-word values (effects, fonts, colours, enums, clip ids) as sent; free text is
+  the user's content and only its length is kept (`[text:N]`), except in searches (`list_effects`, `search_fonts`,
+  ...) where it is kept without personal data; `name`, `handle`, `cta`, `brand`, `url`, `email`, `phone`... are
+  `[text:N]`; secrets `[secret]`; media data `[data:N]`; `user:<font>` / `pack:<sound>` become `user:[name]` /
+  `pack:[name]`; more than 40 items or 12 KB becomes a summary (keys and counts of op / fx / template names). The
+  project id is never a param. Calls whose values are content, media or a detail record keep only `keys`
+  (build_scene, search_ideas, get_idea, get_recipe, analyze_reference, the brand, set_words, edit_words,
+  find_phrase, add_asset, upload_chunk, add_project_font; REST brand / references / fonts / words / transcript /
+  captions / assets / uploads); their errors lose quoted values and the values sent. Private sound packs are never
+  recorded (tools and routes).
+- Stripping of free text (requests, searches, limitation texts, error messages): e-mails, phone and id numbers (8+
+  digits), urls (host kept), paths and file names (extension kept), @handles, tokens (24+ random characters), people's
+  names (after a title or "me llamo / my name is", runs of capitalised words, a capitalised word inside a sentence
+  that is not a known platform / tool word). Heuristic: it removes too much rather than too little; all-caps words
+  are kept.
+- Writes are queued on the request path and flushed every 250 ms (at once past 256 records) off it: the MCP wrapper
+  adds about 3 us a call (median; p95 7 us), the flush about 25 us a record, a record is about 330 bytes
+  (`server/scripts/vault-bench.ts`).
+- Report: `reel vault report [--since 7d|30d|DATE] [--format md|json] [--dir DIR]` on the machine that has the state
+  dir; `scripts/vault-report.sh --host=bidflow` runs it in the VPS container and prints the Markdown.
+
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to
 `<REEL_STATE_DIR>/trash/<trashId>/` (purged after 14 days). `deleteSource` only applies to a source inside the uploads
@@ -862,7 +921,7 @@ project or arbitrary server files (`server/src/services/scope.ts`, `netguard.ts`
 - outputs only inside the project, next to it (finals) or in its `exports/`, never over a project's original video;
 - scene tools: results only (brief, template descriptions, one watermarked build per request); no template, kit or
   guide source; per-token hourly limits (`REEL_SCENE_LIMITS`; the actor's `key` is a hash of its token); every
-  build / brief recorded in the idea vault (`<REEL_STATE_DIR>/vault`, owner-only, docs/SCENES.md).
+  tool call recorded in the idea vault (`<REEL_STATE_DIR>/vault`, owner-only, pseudonymised: "Idea vault" above).
 The editor, REST and CLI are the owner (`OWNER_ACTOR`); the add_asset limits and the output guard apply to them too.
 
 ## 5. Export

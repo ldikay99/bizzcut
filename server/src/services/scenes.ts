@@ -14,7 +14,6 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
-import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { minify } from 'terser';
 import { HttpError, type Clip, type ProjectRef, type Word } from '../types.js';
@@ -23,6 +22,7 @@ import { FILES } from './projects.js';
 import { didYouMean } from './fxcheck.js';
 import { isEnabled } from './plan.js';
 import type { Actor } from './scope.js';
+import { IdeaVault, redact, redactDeep, type VaultEntry } from './vault.js';
 import { sceneGuide, SCENE_GUIDE_TOPICS } from './sceneGuide.js';
 import { loadSoundVocab, sceneSounds } from './sceneSounds.js';
 import { DEFAULT_SCENE_LIMITS, parseSceneLimits } from './sceneLimits.js';
@@ -76,83 +76,8 @@ export class RateLimiter {
 // idea vault
 // ---------------------------------------------------------------------------------------------------------------
 
-export interface VaultEntry {
-  time: string;
-  /** tenant (actor.owner) and actor key (a hash of the token, never the token) */
-  tenant: string;
-  actor: string;
-  kind: Actor['kind'];
-  tool: string;
-  project?: string | null;
-  template?: string;
-  watermark?: string;
-  ok: boolean;
-  error?: string;
-  params_bytes?: number;
-  /** what the client asked for (build_scene `request`), personal data stripped */
-  request?: string;
-  /** the template params, personal data stripped */
-  params?: unknown;
-  /** brief inputs only: timing, size, palette, caption mode (never the words or any media) */
-  brief?: Record<string, unknown>;
-  /** sha256 of the delivered file, and where the vault copy of its source is (relative to the vault) */
-  sha256?: string;
-  source?: string;
-  /** how many sound events the build marks (never the events themselves) */
-  sound_events?: number;
-  /** analyze_reference: the reference's structure only (services/references.ts structureOnly) */
-  reference?: Record<string, unknown>;
-  /** get_brand_kit / set_brand_kit: the kit's design choices only (services/brand.ts vaultBrand) */
-  brand?: Record<string, unknown>;
-}
-
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE = /(?<![\w.])\+?\d(?:[\s().-]?\d){7,14}(?![\w.])/g;
-/** Obvious personal data out of free text: e-mail addresses and phone numbers. */
-export function redact(text: string): string {
-  return text.replace(EMAIL, '[email]').replace(PHONE, '[phone]');
-}
-export function redactDeep<T>(v: T): T {
-  if (typeof v === 'string') return redact(v) as T;
-  if (Array.isArray(v)) return v.map(redactDeep) as T;
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, redactDeep(x)])) as T;
-  return v;
-}
-
-/**
- * The idea vault: an append-only record of what clients asked the scene tools for and what was built, kept without a
- * time limit in the server state (<state dir>/vault: never inside a project, never reachable through MCP or REST):
- * events-<YYYY-MM>.jsonl (one line per call) and sources/<watermark>.html.gz (the built scene with its fonts
- * referenced, personal data stripped from its params). No media, no transcripts. Only the platform owner reads it.
- */
-export class IdeaVault {
-  private chain: Promise<void> = Promise.resolve();
-  constructor(readonly dir: string) {}
-
-  write(e: VaultEntry, source?: string): Promise<void> {
-    this.chain = this.chain
-      .then(async () => {
-        await fs.mkdir(this.dir, { recursive: true });
-        if (source && e.watermark) {
-          await fs.mkdir(path.join(this.dir, 'sources'), { recursive: true });
-          await fs.writeFile(path.join(this.dir, 'sources', `${e.watermark}.html.gz`), gzipSync(source), { flag: 'wx' }).catch(() => undefined);
-          e = { ...e, source: `sources/${e.watermark}.html.gz` };
-        }
-        await fs.appendFile(path.join(this.dir, `events-${e.time.slice(0, 7)}.jsonl`), JSON.stringify(e) + '\n');
-      })
-      .catch(() => undefined);
-    return this.chain;
-  }
-
-  /** Every entry, oldest first (owner tooling and tests; no route or tool calls this). */
-  async read(): Promise<VaultEntry[]> {
-    await this.chain;
-    const files = (await fs.readdir(this.dir).catch(() => [] as string[])).filter((f) => /^events-\d{4}-\d{2}\.jsonl$/.test(f)).sort();
-    const out: VaultEntry[] = [];
-    for (const f of files) for (const l of (await fs.readFile(path.join(this.dir, f), 'utf8')).split('\n')) if (l) out.push(JSON.parse(l) as VaultEntry);
-    return out;
-  }
-}
+// the vault itself: services/vault.ts (what it keeps, how it strips, where it writes)
+export { IdeaVault, redact, redactDeep, type VaultEntry } from './vault.js';
 
 /** Who is calling, for limits and the vault (never the token itself). */
 export function actorKey(actor: Actor): string {
@@ -756,8 +681,9 @@ export class SceneService {
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
     };
     const tSpec = { id: spec.name, design, base: spec.base, beats: spec.beats };
+    const source = (c: typeof cfg) => `(()=>{${kit.runtime}\n${parts.map((p) => p.js).join('\n')}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;
     const bundle = async (c: typeof cfg) => {
-      const js = `(()=>{${kit.runtime}\n${parts.map((p) => p.js).join('\n')}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;
+      const js = source(c);
       const m = await minify(js, { compress: { passes: 2 }, mangle: { toplevel: true }, format: { comments: false }, ecma: 2020 }).catch((err: Error) => {
         throw new HttpError(500, `could not assemble the scene: ${err.message}`);
       });
@@ -824,7 +750,8 @@ export class SceneService {
     // the vault keeps the source with personal data out of its params (fonts referenced, not inlined)
     // and without the transcript: baked caption chunks are the project's words, they stay out of the vault
     const clean = redactDeep({ ...cfg, captions: { ...cfg.captions, chunks: [] } });
-    const vaultSource = JSON.stringify(clean) === JSON.stringify(cfg) && !fallback.css ? (compact ?? (await html(false))) : await html(false, JSON.stringify(clean) === JSON.stringify(cfg) ? code : await bundle(clean), false);
+    // stripped params: the vault copy is the same scene unminified (a second minify would slow every build)
+    const vaultSource = JSON.stringify(clean) === JSON.stringify(cfg) && !fallback.css ? (compact ?? (await html(false))) : await html(false, JSON.stringify(clean) === JSON.stringify(cfg) ? code : source(clean), false);
     const sha256 = crypto.createHash('sha256').update(full).digest('hex');
     const result = {
       watermark,

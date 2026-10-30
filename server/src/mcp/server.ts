@@ -22,6 +22,7 @@ import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
 import { COVERAGE_TOOL_NAMES, registerCoverageTools } from './coverage.js';
 import { withBrandCheck } from '../services/brand.js';
+import { recordToolCalls, registerVaultTools, toolCallMeta, VAULT_TOOL_NAMES } from './vaultTools.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -37,12 +38,23 @@ function fail(err: unknown): CallToolResult {
   const e = err as HttpError;
   if (e?.body?.conflict) {
     const { base_rev, rev } = e.body;
-    return { isError: true, content: [{ type: 'text', text: `${e.message}\n${JSON.stringify({ conflict: true, base_rev, rev })}` }] };
+    return vaultMeta({ isError: true, content: [{ type: 'text', text: `${e.message}\n${JSON.stringify({ conflict: true, base_rev, rev })}` }] }, e);
   }
   // a refused batch already lists every problem (with how to fix it) in its message
   const listed = Array.isArray((e?.details as { errors?: unknown } | undefined)?.errors);
   const details = e?.details && !listed ? `\n${JSON.stringify(e.details, null, 1)}` : '';
-  return { isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}` }] };
+  return vaultMeta({ isError: true, content: [{ type: 'text', text: `${e?.message ?? String(err)}${details}` }] }, e);
+}
+
+/** the status and the param paths of a refused call, for the idea vault (beside the call: never sent to the client) */
+function vaultMeta(r: CallToolResult, e: HttpError | undefined): CallToolResult {
+  const meta = toolCallMeta.getStore();
+  if (meta) {
+    const errors = (e?.details as { errors?: { path?: unknown }[] } | undefined)?.errors;
+    if (typeof e?.statusCode === 'number') meta.status = e.statusCode;
+    if (Array.isArray(errors)) meta.problems = errors.map((p) => String(p?.path ?? '')).filter(Boolean);
+  }
+  return r;
 }
 
 /** Run a tool body, turning service errors into MCP tool errors the model can read and fix. */
@@ -1102,6 +1114,9 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     }),
   );
   registerPrompts(server);
+  registerVaultTools(server, { safe: safe as never, json });
+  // last: every tool above is recorded in the idea vault (services/vault.ts)
+  recordToolCalls(server, studio, actor);
 
   return server;
 }
@@ -1149,4 +1164,5 @@ export const TOOL_NAMES = [
   'history', 'revert', 'undo', 'redo',
   ...TRIM_TOOL_NAMES,
   ...COVERAGE_TOOL_NAMES,
+  ...VAULT_TOOL_NAMES,
 ];

@@ -228,15 +228,16 @@ The seed of a store of what clients ask for and what gets built, for the platfor
 
 - Where: `<state dir>/vault/` (`~/.reel-studio/vault`, in Docker the `state` volume): never inside a project folder,
   so deleting or trashing a project does not touch it; no route, tool or UI reads it.
+- Since Phase 5 the vault records every AI call and friction signals, with pseudonyms instead of tenant, actor and
+  project ids: docs/CONTRACT.md "Idea vault" is the reference. The scene records below keep their fields.
 - What: `events-<YYYY-MM>.jsonl`, append-only, one line per `build_scene` / `scene_brief` call and per rate-limit
-  refusal: time, tenant (`actor.owner`), actor key (`mcp:<sha256 of the token, 16 hex>`, `mcp:local`, `owner`; never
-  the token), tool, project id, template, params (personal data stripped), params size, the client's `request` text
+  refusal: time, tenant, actor and project (pseudonyms), tool, template, params (personal data stripped), params size, the client's `request` text
   (optional field of `build_scene`, stripped), the brief inputs (start, end, duration, fps, frames, size, word count,
   caption mode / coverage / style, suggested palette), the watermark id, the sha256 of the delivered file, ok / error.
   `sources/<watermark>.html.gz`: the built scene with fonts referenced (not inlined) and its params stripped.
 - What not: no media, no transcripts (no words; baked caption chunks are removed from the vault copy), no tokens.
-  Stripping covers e-mail addresses and phone numbers (8-15 digits) in free text and params; names typed into
-  params are kept (they are the creative content).
+  Stripping covers e-mail addresses, phone and id numbers, urls, paths, handles, tokens and people's names in free
+  text and params; `name` / `handle` / `cta` / `brand`-like params keep only their length.
 - Kept without time limit. Monthly files keep each one small (a build line is ~0.7 KB, a source 35-37 KB gzipped).
 - Later (multi-tenant): a separate store (object storage + an index), written by the API tier, readable by an owner
   role only, exported for analysis (which templates, which requests, which params work).
