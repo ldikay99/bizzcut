@@ -147,7 +147,9 @@ describe('media tools over MCP', () => {
     expect(placed.isError, placed.text).toBeFalsy();
     const c = placed.data.clips[0];
     expect(c).toMatchObject({ fx: 'media', track: 'video-2', start: 1, end: 6, layout: 'pip-br', radius: 0.12 });
-    expect(c.src.toLowerCase()).toBe(screen.toLowerCase());
+    // no server path in a response (phase 7): the file is named by its root
+    expect(c.src).toMatch(/^media:\/.*clip\.studio\/assets\/screen\.mp4$/);
+    expect(c.src).not.toContain(path.dirname(screen));
     expect(placed.data.media).toMatchObject({ kind: 'video', w: 160, h: 90, has_audio: true, web: true });
 
     // the two ranges: show 1.0-3.5 s of the file at 2 s on the timeline (speed 1: 2.5 s long)
