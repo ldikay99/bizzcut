@@ -103,6 +103,11 @@ any MCP tool (every editing feature: keyframes, presets, rows, trims, media, sou
   tool <name> ['{json}' | k=v ...]                call one, e.g. reel tool set_keyframe id=P clipId=c_1 param=zoom t=0 value=1.2
                                                   (values are JSON when they parse: numbers, true, [..], {..})
 
+owner (this machine's state dir, no server needed)
+  vault report [--since 7d|30d|DATE] [--format md|json] [--dir DIR]
+                                                  the idea vault report: most used tools and templates, frictions
+                                                  with a suggested fix, failing params, ideas, limitations
+
 <id> may also be a video or .studio path. Environment: REEL_URL (default http://127.0.0.1:${DEFAULT_PORT}), REEL_TOKEN.
 `;
 
@@ -122,7 +127,7 @@ class CliError extends Error {}
 function parse(argv: string[]): Opts {
   const flags = new Map<string, string | true>();
   const args: string[] = [];
-  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version', 'out', 'script', 'category', 'weight']);
+  const valued = new Set(['url', 'token', 'set', 'port', 'host', 'roots', 'from', 'name', 'project', 'version', 'out', 'script', 'category', 'weight', 'since', 'format', 'dir']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a.startsWith('--')) {
@@ -828,6 +833,26 @@ ${o.url}/?project=${r.id}`);
       const images = content.filter((x) => x.type === 'image').length;
       if (r.isError) process.exitCode = 1;
       process.stdout.write(`${text}${images ? `${NL}(${images} image${images === 1 ? '' : 's'})` : ''}${NL}`);
+      return;
+    }
+    case 'vault': {
+      // owner tooling: reads <state dir>/vault on this machine; no route or tool serves it
+      if (o.args[1] !== 'report') throw new CliError('usage: reel vault report [--since 7d|30d|DATE] [--format md|json] [--dir DIR]');
+      const { loadConfig } = await import('../config.js');
+      const { IdeaVault } = await import('../services/vault.js');
+      const { buildReport, parseSince, reportMarkdown } = await import('../services/vaultReport.js');
+      const { TOOL_NAMES } = await import('../mcp/server.js');
+      let since: Date;
+      try {
+        since = parseSince(typeof o.flags.get('since') === 'string' ? (o.flags.get('since') as string) : '7d');
+      } catch (err) {
+        throw new CliError((err as Error).message);
+      }
+      const dir = typeof o.flags.get('dir') === 'string' ? (o.flags.get('dir') as string) : path.join(loadConfig().stateDir, 'vault');
+      if (!existsSync(dir)) throw new CliError(`no idea vault at ${dir}`);
+      const report = buildReport(await new IdeaVault(dir).read({ since }), { since, tools: TOOL_NAMES });
+      const format = o.json ? 'json' : String(o.flags.get('format') ?? 'md');
+      process.stdout.write(format === 'json' ? JSON.stringify(report, null, 1) + NL : reportMarkdown(report));
       return;
     }
     default:
