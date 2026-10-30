@@ -109,7 +109,7 @@ async function main() {
   const cat = await json<{ effects: EffectSpec[] }>('/api/catalog');
   const fps = proj.timeline?.fps ?? 30;
   const dur = proj.timeline?.duration ?? 0;
-  const cutUrl = proj.media.cut ?? null;
+  const cutUrl = proj.media.cut_master ?? proj.media.cut ?? null;
   if (!cutUrl) throw new Error('the project has no cut');
   const canvas = document.getElementById('live') as HTMLCanvasElement;
   const pv = createPreview(canvas);

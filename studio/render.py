@@ -77,7 +77,7 @@ def plan_meta(path_or_obj):
     p = json.loads(Path(path_or_obj).read_text(encoding='utf-8')) if isinstance(path_or_obj, (str, Path)) else path_or_obj
     p = to_local(p)                                             # paths written on another machine (REEL_PATH_MAP)
     meta = {k: v for k, v in p.items() if k != 'effects'} if isinstance(p, dict) else {}
-    meta.setdefault('grade', 'creator'); meta.setdefault('sfx', True)
+    meta.setdefault('grade', 'none'); meta.setdefault('sfx', True)
     if 'tracks' in meta: meta['tracks'] = plan_tracks(meta)
     return meta
 

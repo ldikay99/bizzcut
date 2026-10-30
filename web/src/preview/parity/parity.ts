@@ -103,7 +103,7 @@ async function main() {
   if (fxList) proj.plan = { ...proj.plan, effects: fxList.map((c, i) => ({ ...c, id: c.id ?? `dbg${i}`, enabled: c.enabled ?? true })) };
   const fps = proj.timeline?.fps ?? 30;
   const dur = proj.timeline?.duration ?? 0;
-  const cutUrl = media(proj.media.cut);
+  const cutUrl = media(proj.media.cut_master ?? proj.media.cut);
   const canvas = document.getElementById('live') as HTMLCanvasElement;
   const pv: Preview = createPreview(canvas);
   const glc = document.createElement('canvas').getContext('webgl2');

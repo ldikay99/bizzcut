@@ -449,6 +449,26 @@ export class Studio {
     }
     if (!ran('cut') && !ran('scan')) void statOrNull(path.join(ref.dir, FILES.cut)).then((st) => st || this.startFirstCut(ref));
     if (analysis.transcript_state === 'running' && !ran('transcribe')) this.startTranscript(ref);
+    if (!jobs.some((j) => j.kind === 'cut' && (j.state === 'queued' || j.state === 'running'))) void this.ensurePlayCopy(ref);
+  }
+
+  /** Projects cut before the editor's playback copy existed get it once, in the background (the editor switches to
+   *  it on the media event); a failure only means the editor keeps playing the master cut. */
+  private playCopies = new Set<string>();
+  private async ensurePlayCopy(ref: ProjectRef) {
+    if (this.playCopies.has(ref.id)) return;
+    const cut = path.join(ref.dir, FILES.cut);
+    const [c, p] = await Promise.all([statOrNull(cut), statOrNull(path.join(ref.dir, FILES.play))]);
+    if (!c?.isFile() || (p?.isFile() && p.mtimeMs >= c.mtimeMs)) return;
+    this.playCopies.add(ref.id);
+    try {
+      const r = await this.engine.run('cut', ['--play-copy', cut]);
+      if (r.ok) await this.projects.notifyMedia(ref, 'media');
+    } catch {
+      /* the master keeps playing */
+    } finally {
+      this.playCopies.delete(ref.id);
+    }
   }
 
   /** Read the video in the background: the playable copy first when the browser needs one (the editor refreshes as
@@ -596,7 +616,9 @@ export class Studio {
     await this.projects.notifyMedia(ref, 'timeline');
     const tl = await this.projects.readTimeline(ref);
     const st = await statOrNull(path.join(ref.dir, FILES.cut));
-    const url = `/media/${ref.id}/${FILES.cut}?v=${Math.round(st?.mtimeMs ?? Date.now())}`;
+    const play = await statOrNull(path.join(ref.dir, FILES.play));
+    // the editor's playback copy, made in the same pass (the master when an older engine made none)
+    const url = play && st && play.mtimeMs >= st.mtimeMs ? `/media/${ref.id}/${FILES.play}?v=${Math.round(play.mtimeMs)}` : `/media/${ref.id}/${FILES.cut}?v=${Math.round(st?.mtimeMs ?? Date.now())}`;
     return { ...r.result, out: slashPath(path.join(ref.dir, FILES.cut)), url, duration: tl?.duration ?? r.result.duration ?? null };
   }
 

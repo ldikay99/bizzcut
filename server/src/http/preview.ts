@@ -310,7 +310,7 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     const { cut, work, cache } = cutOf(ref);
     const st = await statOrNull(cut);
     if (!st) throw new HttpError(409, 'this project has no cut yet');
-    const look = LOOKS.has(Q(req).look ?? '') ? Q(req).look! : 'creator';
+    const look = LOOKS.has(Q(req).look ?? '') ? Q(req).look! : 'none';
     // the project is being opened: the light copies of the videos it plays start now, before the playhead gets there
     void studio.projects
       .readPlan(ref)

@@ -176,7 +176,7 @@ class Compositor implements Preview {
     this.inputs = { ...prev, ...p };
     // fonts: the project's own (user:<name>) and its language (render.text_context: plan.lang, else the transcript's)
     setFontContext(this.inputs.projectId, String(this.inputs.plan.lang ?? '') || this.inputs.lang || null);
-    const look = String(this.inputs.plan.grade ?? 'creator');
+    const look = String(this.inputs.plan.grade ?? 'none');
     const key = `${this.inputs.projectId}|${look}|${this.inputs.cutUrl}`;
     if (key !== this.metaKey) {
       this.metaKey = key;
