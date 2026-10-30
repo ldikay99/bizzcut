@@ -695,6 +695,50 @@ nosotros, sin logos de Apple ni íconos de marcas.
   - burbujas de imagen y audio;
   - plantillas de teléfono en 16:9.
 
+### Kit de marca (P1, rama `brand-kit`, 2026-10-30)
+La marca se define una vez por proyecto y la usan todas las escenas, los subtítulos y los textos.
+- **Herramientas:**
+  - `get_brand_kit` / `set_brand_kit` por MCP;
+  - `GET/PATCH/PUT/DELETE /api/projects/:id/brand` por REST;
+  - `reel brand` en la línea de comandos.
+- **Dónde se guarda:** en `brand.json` del proyecto.
+- **Qué lleva:** nombre, paleta con aviso de contraste, fuentes del catálogo o del usuario, logo (un archivo del
+  proyecto), tono, prohibidos, estilo de subtítulos, usuario, llamado a la acción y palabra clave ("comenta GUÍA"),
+  e idioma.
+- **Aislamiento:** solo se ve desde su propio proyecto.
+- **Quién la usa:**
+  - `scene_brief` la devuelve;
+  - `build_scene` toma paleta, fuentes, nombre de app e iniciales cuando no se le pasan;
+  - los subtítulos y textos creados por la API la usan por defecto;
+  - `check_edit` avisa, sin bloquear, cuando algo se sale de la marca;
+  - los flujos `make_promo`, `support_takes` y `adapt_reference` empiezan por leerla.
+- **En el editor:** hay una pestaña Marca.
+- **Medido:**
+  - `get_brand_kit` tarda menos de 1 ms;
+  - `set_brand_kit` tarda 3-51 ms;
+  - `check_edit` con 30 clips sube 1,7 ms;
+  - `build_scene` cuesta lo mismo;
+  - una escena de teléfono con la fuente de marca pesa 1,45 MB, contra 1,72 MB sin ella.
+  - Pruebas: servidor 364 pasan; editor 412 pasan.
+- **Falta:**
+  - logo en la exportación (marca de agua o placa final);
+  - que las plantillas dibujen el logo;
+  - hacer cumplir los prohibidos;
+  - kit por usuario (fase 4).
+  - En el VPS, por el túnel, la pestaña Marca se quedó en "Loading the brand..." porque sus peticiones quedan en cola
+    detrás de otras. Lo investiga un agente aparte.
+
+### Incidente: editor en blanco en el VPS (2026-10-30, arreglado)
+- **Qué pasó:** el primer despliegue del día llevó al VPS la cabecera `Content-Security-Policy: sandbox`, pensada para
+  que los HTML de los proyectos (escenas, SVG) nunca corran como página del editor. Desde la fase de escenas, esa
+  cabecera también se aplicaba al `index.html` del editor, y el editor quedaba en blanco.
+- **Por qué no se detectó:** el chequeo del despliegue solo miraba que respondiera 200.
+- **Arreglo (31e5db6):**
+  - los archivos del propio editor no llevan sandbox; los de los proyectos sí;
+  - una prueba del servidor lo comprueba;
+  - el despliegue falla si el editor sale con sandbox.
+- **Siguiente:** una prueba con navegador real después de cada despliegue (agente en curso).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
