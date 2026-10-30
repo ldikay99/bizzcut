@@ -119,6 +119,14 @@ function hostName(h: string | undefined): string {
 const isLoopbackName = (name: string) => LOOPBACK_NAMES.has(name) || name.endsWith('.localhost') || /^127\.\d+\.\d+\.\d+$/.test(name);
 
 /** A call from this machine: local peer, local Host, no proxy in between. */
+/** A call the signing-in reverse proxy let through (the X-Reel-Proxy header with REEL_PROXY_SECRET), compared in constant time. */
+export function viaSigningProxy(req: FastifyRequest, cfg: Pick<Config, 'proxySecret'>): boolean {
+  const want = cfg.proxySecret;
+  const got = req.headers['x-reel-proxy'];
+  if (!want || typeof got !== 'string' || got.length !== want.length) return false;
+  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
+
 export function isLocalRequest(req: FastifyRequest, cfg: Pick<Config, 'localPeers' | 'allowedHosts'>): boolean {
   if (!isLocalPeer(req.socket?.remoteAddress ?? req.ip, cfg.localPeers)) return false;
   const h = req.headers;
@@ -315,7 +323,7 @@ export function registerAuth(app: FastifyInstance, studio: Studio): void {
       req.actor = fromCookie;
       return;
     }
-    if ((!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg)) {
+    if ((((!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg)) || viaSigningProxy(req, cfg))) {
       req.actor = OWNER_ACTOR;
       return;
     }
@@ -335,7 +343,7 @@ export function registerAuth(app: FastifyInstance, studio: Studio): void {
     const cookie = cookieOf(req, SESSION_COOKIE);
     const s = cookie ? readSession(cfg, cookie) : null;
     if (s) return s;
-    return (!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg) ? OWNER_ACTOR : null;
+    return (((!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg)) || viaSigningProxy(req, cfg)) ? OWNER_ACTOR : null;
   };
 
   const who = (a: Actor | null) => (a ? { signedIn: true, kind: a.kind, tenant: a.owner } : { signedIn: false });
@@ -344,7 +352,7 @@ export function registerAuth(app: FastifyInstance, studio: Studio): void {
   app.get('/api/session', hidden, async (req) => ({
     ...who(req.actor),
     // "none": this caller needs no sign-in (the owner on this machine without REEL_TOKEN)
-    auth: (!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg) ? 'none' : 'token',
+    auth: (((!cfg.token || cfg.localOpen) && isLocalRequest(req, cfg)) || viaSigningProxy(req, cfg)) ? 'none' : 'token',
   }));
 
   app.post('/api/session', { ...hidden, bodyLimit: 4096 }, async (req, reply) => {

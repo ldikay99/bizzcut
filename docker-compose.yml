@@ -36,6 +36,7 @@ services:
       # machine (no token needed while REEL_TOKEN is unset); anything a proxy forwards needs a token
       REEL_LOCAL_PEERS: ${REEL_LOCAL_PEERS:-gateway}
       REEL_LOCAL_OPEN: ${REEL_LOCAL_OPEN:-}
+      REEL_PROXY_SECRET: ${REEL_PROXY_SECRET:-}
       REEL_SESSION_HOURS: ${REEL_SESSION_HOURS:-168}
       # calls per hour per token of the scene tools (empty = build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120)
       REEL_SCENE_LIMITS: ${REEL_SCENE_LIMITS:-}

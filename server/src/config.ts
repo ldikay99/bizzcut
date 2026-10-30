@@ -66,6 +66,9 @@ export interface Config {
   /** Calls from this machine need no token even when REEL_TOKEN is set (REEL_LOCAL_OPEN=1: a VPS whose own
    * SSH tunnel and checks stay token-free while everything through the proxy signs in). */
   localOpen?: boolean;
+  /** A reverse proxy that already signs people in (the team VPS: Traefik basic auth) adds the header X-Reel-Proxy with
+   * this secret (REEL_PROXY_SECRET); a call carrying it is the owner. The proxy overwrites whatever a client sends. */
+  proxySecret?: string;
 }
 
 /** Where the engine downloads catalogue fonts and the server serves them from (REEL_FONT_CACHE, default
@@ -220,6 +223,7 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     localPeers: (env.REEL_LOCAL_PEERS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     sessionHours: Math.max(1, Math.min(24 * 90, Number(env.REEL_SESSION_HOURS) || 168)),
     localOpen: env.REEL_LOCAL_OPEN === '1',
+    proxySecret: env.REEL_PROXY_SECRET && env.REEL_PROXY_SECRET.length >= 24 ? env.REEL_PROXY_SECRET : undefined,
   };
   const merged = { ...cfg, ...overrides };
   // the public host names (origins, public URL) are valid Host headers for /mcp too
