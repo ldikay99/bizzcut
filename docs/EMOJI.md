@@ -90,3 +90,13 @@ through `p`.
   `build_scene` bundles only the items named in `emoji('<name>' ...)` literals or in params marked `"emoji": true`.
 - Previews: `GET /api/emoji-previews/<name>.<style>.<64|128|256>.png`, drawn by the engine on first use and cached in
   `<state>/cache/emoji/`.
+
+## Parity (live preview = export)
+
+`node web/src/preview/parity/emoji.mjs [--sizes 96,192] [--only a,b] [--color #hex]` draws every item with the
+preview's own code in headless Chrome (SwiftShader unless `--gpu`; it starts and stops its own dev server and browser)
+and `tools/emoji/parity.py` compares each drawing with the engine's. Measured 2026-10-30 on this Linux PC, all 219
+items x 2 styles, MAD 0-255 over the item's pixels: 96 px flat 1.79 / volume 1.89 (worst 7.8, thin strokes and tiny
+confetti), 192 px flat 0.97 / volume 1.03 (worst 4.7); recoloured (`--color #7A3CFF`, 6 items, 192 px) 0.75 / 0.79.
+The effect's entrance curves are the same functions on both sides (tests/test_emoji.py, web/test/emoji.test.ts); the
+placement, rim and shadow are the `sticker` effect's.

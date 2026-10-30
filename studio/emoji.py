@@ -111,8 +111,9 @@ _SHIFT = 4
 
 
 def _fix(arr):
-    """Supersampled float coords -> OpenCV fixed point (pixel centres at integer + 0.5 in canvas space)."""
-    return np.round((arr - 0.5) * (1 << _SHIFT)).astype(np.int32)
+    """Supersampled float coords -> OpenCV fixed point. With the corner-anchored erosion of _down (OpenCV spans include
+    both ends) edges land where Canvas 2D puts them (measured: centroids and edge coverage within 0.01 px)."""
+    return np.round(arr * (1 << _SHIFT)).astype(np.int32)
 
 
 def fill_mask(d, size):
