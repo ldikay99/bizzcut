@@ -156,14 +156,15 @@ function inert(): unknown {
 export interface SceneSoundInput {
   /** the template's scene.js: an arrow function expression taking the build api */
   source: string;
+  /** the sources of the kit parts the template declares (scenes/kit/parts/<name>.js): each calls SceneKit.part(name,
+   *  factory) and the factories get the same api, so the sounds a part marks (a tap, a sent message) are counted too */
+  parts?: string[];
   spec: { base?: number; beats?: number[]; design?: [number, number] };
   /** checked params as the runtime gets them (with beats) */
   params: Record<string, unknown>;
   colors: Record<string, unknown>;
   /** seconds */
   duration: number;
-  /** sources of the kit parts the template declares (scenes/kit/parts/<name>.js): each calls SceneKit.part(name, factory) */
-  parts?: string[];
 }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
