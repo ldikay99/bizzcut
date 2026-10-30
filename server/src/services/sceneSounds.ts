@@ -156,6 +156,9 @@ function inert(): unknown {
 export interface SceneSoundInput {
   /** the template's scene.js: an arrow function expression taking the build api */
   source: string;
+  /** the sources of the kit parts the template declares (scenes/kit/parts/<name>.js): each calls SceneKit.part(name,
+   *  factory) and the factories get the same api, so the sounds a part marks (a tap, a sent message) are counted too */
+  parts?: string[];
   spec: { base?: number; beats?: number[]; design?: [number, number] };
   /** checked params as the runtime gets them (with beats) */
   params: Record<string, unknown>;
@@ -189,7 +192,9 @@ export function sceneSounds(input: SceneSoundInput, vocab: SoundVocab | null): {
   const quiet = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
   const ctx = vm.createContext({ document: x, window: x, gsap: x, getComputedStyle: x, requestAnimationFrame: x, location: x, navigator: x, performance: x, console: quiet, __api: api });
   try {
-    vm.runInContext(`(${input.source})(__api);`, ctx, { timeout: SIM_TIMEOUT_MS, filename: 'scene.js' });
+    const parts = (input.parts ?? []).join('\n');
+    const withParts = parts ? `(()=>{const __P={};const SceneKit={part:(n,f)=>{__P[n]=f;}};\n${parts}\n__api.parts={};for(const n of Object.keys(__P))__api.parts[n]=__P[n](__api);})();` : '__api.parts={};';
+    vm.runInContext(`${withParts}\n(${input.source})(__api);`, ctx, { timeout: SIM_TIMEOUT_MS, filename: 'scene.js' });
   } catch (err) {
     const why = /timed out/i.test(String((err as Error)?.message)) ? 'it took too long' : 'it failed without a browser';
     return { sounds: [], warnings: [`sounds: the scene's sound events could not be computed (${why}): no sound events`] };

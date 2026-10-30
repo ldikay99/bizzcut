@@ -728,7 +728,7 @@ export class SceneService {
     const full = await html(true);
     await writeFileAtomic(file, full);
     // the moments the template marks as sounds, in local seconds (= seconds of the rendered file), kept next to the html
-    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration }, await loadSoundVocab(this.studio.cfg.repoRoot));
+    const snd = sceneSounds({ source: t.scene, parts: parts.map((p) => p.js), spec: tSpec, params: own, colors, duration: brief.duration }, await loadSoundVocab(this.studio.cfg.repoRoot));
     warnings.push(...snd.warnings);
     await writeFileAtomic(
       path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),
