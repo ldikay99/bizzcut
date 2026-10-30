@@ -4,6 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
 import { isInside } from '../util/fsx.js';
+import { compressedFile, compressible, encodedEtag, pickEncoding } from './compress.js';
 import { exportsDir, finalPath } from '../services/projects.js';
 
 export const MIME: Record<string, string> = {
@@ -60,6 +61,23 @@ export const MIME: Record<string, string> = {
   '.vtt': 'text/vtt; charset=utf-8',
   '.cube': 'text/plain; charset=utf-8',
 };
+
+/**
+ * The most a <video> / <audio> element gets for one range request. Players ask for the whole rest of the file
+ * (`bytes=N-`, then `bytes=N-<last>`) and stop reading when their buffer is full; on a link that carries every
+ * connection in one TCP stream (an SSH tunnel; HTTP/2 through a proxy) the megabytes already sent then sit in front of
+ * every other answer: a 400-byte JSON waited 16.6 s behind an open video stream through the tunnel. A shorter 206 (the
+ * Content-Range says what came) makes the player ask again for the next part, so at most this much of one stream is
+ * ever queued ahead of the editor's own requests. Only media elements (Sec-Fetch-Dest: video / audio): downloads,
+ * fetch() and other clients get the range they asked for.
+ */
+export const MEDIA_CHUNK = 512 * 1024;
+
+/** a request of a media element (its ranges may be cut to MEDIA_CHUNK) */
+function fromPlayer(req: FastifyRequest): boolean {
+  const dest = req.headers['sec-fetch-dest'];
+  return dest === 'video' || dest === 'audio';
+}
 
 /** Files being streamed right now (video elements keep long range requests open). */
 const open = new Set<ReadStream>();
@@ -188,11 +206,19 @@ export async function sendFile(
   // a strong validator: browsers only resume / combine cached byte ranges of a video (If-Range) with a strong ETag
   const etag = `"${size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
   const lastModified = st.mtime.toUTCString();
-  reply.header('Accept-Ranges', 'bytes');
-  reply.header('ETag', etag);
+  const type = opts.type ?? mimeFor(file);
+  // scripts, styles, fonts, JSON documents: compressed for a client that accepts it (http/compress.ts), unless it
+  // asks for a byte range (those are always the identity bytes, and the identity form keeps its own ETag)
+  const squeeze = compressible(type);
+  const enc = squeeze && !req.headers.range ? pickEncoding(req.headers['accept-encoding']) : null;
+  const body = enc ? await compressedFile(file, etag, size, enc) : null;
+  const tag = body && enc ? encodedEtag(etag, enc) : etag;
+  if (!body) reply.header('Accept-Ranges', 'bytes');
+  if (squeeze) reply.header('Vary', 'Accept-Encoding');
+  reply.header('ETag', tag);
   reply.header('Last-Modified', lastModified);
   reply.header('Cache-Control', typeof cacheControl === 'function' ? cacheControl(st) : cacheControl);
-  reply.header('Content-Type', opts.type ?? mimeFor(file));
+  reply.header('Content-Type', type);
   reply.header('X-Content-Type-Options', 'nosniff');
   // a document of a project (a built scene, an svg) never runs as a page of the editor's origin
   if (!opts.app && /\.(html?|xhtml|svg|xml)$/i.test(file)) reply.header('Content-Security-Policy', 'sandbox');
@@ -201,7 +227,18 @@ export async function sendFile(
 
   const inm = req.headers['if-none-match'];
   // If-None-Match compares weakly (an ETag from before, W/"...", still matches)
-  if (inm && inm.split(',').map((s) => s.trim().replace(/^W\//, '')).some((e) => e === etag || e === '*')) return reply.code(304).send();
+  if (inm) {
+    const tags = inm.split(',').map((s) => s.trim().replace(/^W\//, ''));
+    if (tags.some((e) => e === tag || e === '*')) return reply.code(304).send();
+    // a copy cached before it came compressed (or by a client that took it plain) is just as current
+    if (tag !== etag && tags.includes(etag)) return reply.header('ETag', etag).code(304).send();
+  }
+
+  if (body && enc) {
+    reply.header('Content-Encoding', enc);
+    reply.header('Content-Length', String(body.length));
+    return reply.send(req.method === 'HEAD' ? undefined : body);
+  }
 
   let range = parseRange(req.headers.range, size);
   const ifRange = req.headers['if-range'];
@@ -213,6 +250,7 @@ export async function sendFile(
   }
   const head = req.method === 'HEAD';
   if (range) {
+    if (range.end - range.start + 1 > MEDIA_CHUNK && fromPlayer(req)) range = { start: range.start, end: range.start + MEDIA_CHUNK - 1 };
     const len = range.end - range.start + 1;
     reply.code(206);
     reply.header('Content-Range', `bytes ${range.start}-${range.end}/${size}`);

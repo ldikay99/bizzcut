@@ -764,6 +764,14 @@ Saves may send `X-Reel-Source` (editor, cli, ...) and `X-Reel-Client` (one id pe
 carries them back as `origin` / `client`, so a tab ignores the echo of its own save and shows only outside changes.
 `X-Reel-Version` (or `?version=`) names the version a call works on (see Versions); the event's `version` says
 whose plan it carries.
+Transfer (server/src/http/compress.ts, media.ts): a client that sends `Accept-Encoding: br` / `gzip` gets the API's
+JSON answers (>= 1 KB), the editor's scripts and styles, TTF / OTF fonts and other text files compressed
+(`Content-Encoding`, `Vary: Accept-Encoding`; a static file is compressed once and kept in memory, its ETag gets
+`-br` / `-gzip`, and a copy cached plain still revalidates with 304). Byte ranges, video, audio, images, WOFF2 and the
+gzip matte atlases are always the identity bytes. A `<video>` / `<audio>` element's range request (`Sec-Fetch-Dest:
+video|audio`) is answered with at most 512 KB (a shorter 206; the player asks for the next part), so a stream never
+queues megabytes ahead of the editor's other answers on a link that carries every connection in one TCP stream (an
+SSH tunnel). Downloads, `fetch()` and other clients get the range they ask for.
 
 ### `reel` CLI (server package bin) - for the AI and power users
 ```

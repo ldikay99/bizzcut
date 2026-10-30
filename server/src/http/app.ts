@@ -12,6 +12,7 @@ import { bearerOf, matchToken } from '../services/scope.js';
 import { verifySigned } from '../services/signed.js';
 import { sendFile } from './media.js';
 import { registerJsonEtags } from './etag.js';
+import { registerJsonCompression } from './compress.js';
 import { buildOpenApi, collectRoutes } from './openapi.js';
 import { registerRoutes } from './routes.js';
 import { registerPreview } from './preview.js';
@@ -136,6 +137,7 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
   });
 
   registerJsonEtags(app);
+  registerJsonCompression(app);
   registerRoutes(app, studio);
   registerPreview(app, studio); // live preview assets (web/src/preview)
   const mcp = registerMcpHttp(app, studio);
