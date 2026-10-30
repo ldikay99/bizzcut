@@ -4,7 +4,7 @@ import { isUnreachable, onReconnect, reportNetworkError, reportOk, setHealthUrl 
 import { versionHeader } from './tabVersion';
 import type {
   Asset, Catalog, DeletePreview, ExportPreset, FontFamily, FontList, Job, MusicTrack, Plan, Project, ProjectSummary, RevisionInfo, SaveMeta, ServerEvent, StepResult,
-  TrashEntry, UploadStatus, UserFont, VersionItem, VersionList,
+  TrashEntry, UploadStatus, UserFont, VersionItem, VersionList, BrandView,
 } from './types';
 import { fontQueryString } from './fontRef';
 
@@ -568,6 +568,8 @@ export function createHttpApi(base = ''): Api {
         xhr.send(file);
       }),
     deleteFont: (id, name) => maybe('Project fonts', async () => void (await req('DELETE', `${base}/api/projects/${enc(id)}/fonts/${enc(name)}`))),
+    brand: (id) => maybe('The brand kit', () => req<BrandView>('GET', `${base}/api/projects/${enc(id)}/brand`)),
+    setBrand: (id, patch) => maybe('The brand kit', () => req<BrandView>('PATCH', `${base}/api/projects/${enc(id)}/brand`, patch)),
     events: new SocketChannel(wsUrl),
   };
 }

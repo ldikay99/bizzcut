@@ -1,6 +1,6 @@
 import type {
   Asset, Catalog, DeleteOptions, DeletePreview, Edl, ExportOptions, FontFile, FontList, FontQuery, SaveMeta, StepResult, ExportPreset, Job, MusicTrack, Plan, Project, ProjectSummary, UserFont,
-  RevisionInfo, ServerEvent, TrashEntry, UploadCreate, UploadStatus, VersionItem, VersionList, Word,
+  RevisionInfo, ServerEvent, TrashEntry, UploadCreate, UploadStatus, VersionItem, VersionList, Word, BrandPatch, BrandView,
 } from './types';
 
 export interface ChunkProgress {
@@ -99,6 +99,12 @@ export interface Api {
   /** upload a font file (.ttf/.otf/.woff/.woff2, up to 20 MB) to a project; resolves with its entry */
   uploadFont(id: string, file: Blob, name: string, onProgress: (loaded: number, total: number) => void, signal?: AbortSignal): Promise<UserFont>;
   deleteFont(id: string, name: string): Promise<void>;
+
+  // brand kit: stated once per project, read by scenes, captions, text clips and the AI tools
+  /** the project's brand kit (GET /api/projects/:id/brand) */
+  brand?(id: string): Promise<BrandView>;
+  /** change it: a field replaces, null removes, palette / fonts / logo / captions merge by key (PATCH) */
+  setBrand?(id: string, patch: BrandPatch): Promise<BrandView>;
   events: EventChannel;
 }
 

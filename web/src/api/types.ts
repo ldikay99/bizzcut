@@ -509,3 +509,37 @@ export interface FontFile {
   /** the family could not be downloaded: this file is a stand-in (X-Reel-Font-Substitute) */
   substitute: string | null;
 }
+
+// ---------- brand kit (CONTRACT "Brand kit"; server/src/services/brand.ts) ----------
+export const PALETTE_KEYS = ['primary', 'secondary', 'accent', 'background', 'text'] as const;
+export type PaletteKey = (typeof PALETTE_KEYS)[number];
+export const LOGO_PLACEMENTS = ['top-left', 'top-right', 'top-center', 'bottom-left', 'bottom-right', 'bottom-center', 'end-card', 'none'] as const;
+
+export interface BrandKit {
+  version?: number;
+  name?: string;
+  palette?: Partial<Record<PaletteKey, string>>;
+  fonts?: { display?: string; ui?: string };
+  logo?: { asset?: string; light?: string; dark?: string; placement?: string };
+  tone?: string[];
+  banned?: string[];
+  captions?: { preset?: string; font?: string; accent?: string };
+  handle?: string;
+  cta?: string;
+  keyword?: string;
+  language?: string;
+  updated?: string;
+}
+
+/** GET / PATCH /api/projects/:id/brand */
+export interface BrandView {
+  scope: string;
+  source: 'project' | 'user' | 'none' | string;
+  kit: BrandKit | null;
+  warnings: string[];
+  scene_palette: { bg: string; accent: string; accent2: string } | null;
+  next?: string;
+}
+
+/** A change sent to the server: a field replaces, null removes; palette / fonts / logo / captions merge by key. */
+export type BrandPatch = { [K in keyof BrandKit]?: BrandKit[K] extends object ? { [k: string]: string | null } | null : BrandKit[K] | null };
