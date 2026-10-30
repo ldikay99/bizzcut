@@ -36,6 +36,14 @@ describe('built editor (web/dist)', () => {
     expect((await app.inject({ url: '/api/nope' })).json()).toEqual({ error: 'not found' });
   });
 
+  it('runs as a page: the editor is never sandboxed (project documents are)', async () => {
+    for (const u of ['/', '/?project=abc', '/index.html']) {
+      const r = await app.inject({ url: u });
+      expect(r.statusCode).toBe(200);
+      expect(r.headers['content-security-policy']).toBeUndefined();
+    }
+  });
+
   it('does not leave the dist folder', async () => {
     await fs.writeFile(path.join(fx.root, 'outside.txt'), 'secret');
     for (const u of ['/../outside.txt', '/%2e%2e/outside.txt', '/assets/..%2F..%2Foutside.txt']) {
