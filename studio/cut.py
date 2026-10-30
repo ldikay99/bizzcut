@@ -209,16 +209,20 @@ def voiceover_background(path, w, h):
 # ---------- the editor's playback copy ----------
 # The master cut is near lossless (CRF 10: ~30 Mbps for 1080x1920) with a keyframe every few seconds: a player on a
 # remote link stalls on it and every seek downloads seconds of picture before it can show a frame. The editor plays
-# this copy instead: same size and frame rate, at most 6 Mbps, a keyframe every half second (a seek decodes at most
-# 15 frames), faststart. Exports, stills and renders always read the master.
+# this copy instead: 720 on the short side (the player is smaller than that on screen), at most 1.6 Mbps (a home link
+# measured 4-12 Mbps to the team VPS), a keyframe every half second (a seek needs ~100 KB), faststart. Exports, stills
+# and renders always read the master.
+PLAY_SHORT = 720
+PLAY_SCALE = f"scale='if(gt(iw,ih),-2,min({PLAY_SHORT},iw))':'if(gt(iw,ih),min({PLAY_SHORT},ih),-2)'"
+
 def play_copy_path(cut):
     cut = Path(cut)
-    return cut.with_name(cut.stem + '.play.mp4')
+    return cut.with_name(cut.stem + '.light.mp4')
 
 
 def play_video_args(fps):
     g = max(1, int(round(fps / 2)))
-    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '6M', '-bufsize', '12M', '-pix_fmt', 'yuv420p',
+    return ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '27', '-maxrate', '1600k', '-bufsize', '1600k', '-pix_fmt', 'yuv420p',
             '-profile:v', 'high', '-g', str(g), '-keyint_min', str(g), '-sc_threshold', '0', '-r', f'{fps:g}',
             '-movflags', '+faststart']
 
@@ -228,8 +232,8 @@ def make_play_copy(cut):
     cut = Path(cut); out = play_copy_path(cut); tmp = out.with_name(out.stem + '.tmp.mp4')
     fps = probe(str(cut)).get('fps') or 30.0
     fps = min(round(float(fps), 3), 60.0)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', str(cut), '-map', '0:v:0', '-map', '0:a:0?',
-                    *play_video_args(fps), '-c:a', 'aac', '-b:a', '128k', str(tmp)], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', str(cut), '-map', '0:v:0', '-map', '0:a:0?', '-vf', PLAY_SCALE,
+                    *play_video_args(fps), '-c:a', 'aac', '-b:a', '96k', str(tmp)], check=True)
     tmp.replace(out)
     return out
 
@@ -264,7 +268,7 @@ def main():
                 '-vf', 'format=yuv420p', *enc]
     else:
         vcmd = ['ffmpeg', '-v', 'error', '-y', '-threads', '0', '-i', a.video,
-                '-filter_complex', video_graph(tl, fps, source_filters(info)) + ';[vout]split=2[vmaster][vplay]',
+                '-filter_complex', video_graph(tl, fps, source_filters(info)) + f';[vout]split=2[vmaster][vp0];[vp0]{PLAY_SCALE}[vplay]',
                 '-map', '[vplay]', *play_video_args(fps), '-an', str(ptmp), '-map', '[vmaster]', *enc]
     verr = {}; total = max(tl['duration'], 1e-3)
     def encode_video():
@@ -313,7 +317,7 @@ def main():
         V.encode(y, out, 'aac', '256k', video=vtmp)
         vtmp.unlink(missing_ok=True)
         if ptmp.exists():
-            V.encode(y, play, 'aac', '128k', video=ptmp)
+            V.encode(y, play, 'aac', '96k', video=ptmp)
             ptmp.unlink(missing_ok=True)
     else:
         vtmp.replace(out)

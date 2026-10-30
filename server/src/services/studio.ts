@@ -436,7 +436,8 @@ export class Studio {
     const analysis = await this.projects.readAnalysis(ref);
     if (!(await statOrNull(path.join(ref.dir, FILES.edl)))) {
       const fps = Math.min(30, Number((analysis?.probe as { fps?: number } | undefined)?.fps ?? 30)) || 30;
-      const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'voice' }, undefined, { version: null });
+      // the original sound: voice processing only when the user asks for it (set_voice_audio switches the cut to 'voice')
+      const edl = await this.projects.writeEdl(ref, { segments: cutLines(analysis), fps: Math.round(fps * 1000) / 1000, audio: 'none' }, undefined, { version: null });
       await writeJsonAtomic(path.join(ref.dir, FILES.firstEdl), edl);
     }
     if (!(await statOrNull(path.join(ref.dir, FILES.plan)))) await this.projects.savePlan(ref, emptyPlan(), { summary: 'new project', version: null });

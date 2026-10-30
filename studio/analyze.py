@@ -122,7 +122,7 @@ def video_pass(video, info, frames_dir, proxy=None, on_progress=None):
         cmd[cmd.index('-filter_complex') + 1] = fc + f";[c]scale={size}{tm},format=yuv420p[p]"
         tmp = Path(proxy).with_name('.' + Path(proxy).name + '.tmp.mp4')
         cmd += ['-map', '[p]', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '28',
-                '-g', str(max(1, int(round(info['fps'])))), '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+                '-g', str(max(1, int(round(info['fps'] / 2)))), '-fps_mode', 'passthrough', '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
                 '-movflags', '+faststart', '-y', str(tmp)]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
     errs = []
@@ -165,7 +165,7 @@ def fast_proxy(video, info, out, on_progress=None, log=print):
         venc = ['-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', '28'] if e == 'libx264' else hw.ENC_ARGS[e]
         cmd = ['ffmpeg', '-v', 'error', '-y', '-i', str(video), '-map', '0:v:0', '-map', '0:a:0?',
                '-vf', f"{source_filters(info, tonemap=False)},scale={size}{tm},format={'yuv420p' if e == 'libx264' else 'nv12'}",
-               *venc, '-g', str(max(1, int(round(info['fps'])))), '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
+               *venc, '-g', str(max(1, int(round(info['fps'] / 2)))), '-c:a', 'aac', '-b:a', '128k', '-ac', '2',
                '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', str(tmp)]
         pr = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         err = []; threading.Thread(target=lambda: err.append(pr.stderr.read()), daemon=True).start()
@@ -312,13 +312,22 @@ def refine_words(words, silences, cuts):
     return out
 
 
-def suggest(shots, words, motion, dur, fps, visual_thr):
+def suggest(shots, words, motion, dur, fps, visual_thr, silences=None):
     keep, dead, keep_flags = [], [], []
     snap = lambda t: round(round(t * fps) / fps, 3)
 
+    def silent(s, e):
+        """How much of [s, e) the sound is actually silent (the detected silences); None = not measured."""
+        if silences is None: return None
+        return sum(max(0.0, min(e, x['e']) - max(s, x['s'])) for x in silences)
+
     def gap(s, e, where):
-        """Decide one silent stretch: True = keep it."""
+        """Decide one stretch without words: True = keep it."""
         if e - s < MIN_CUT: return True
+        q = silent(s, e)
+        if q is not None and q < 0.6 * (e - s):
+            # no words but the sound is there (the transcript skipped a stretch, music, a laugh): never a pause
+            keep_flags.append({'s': round(s, 2), 'e': round(e, 2), 'reason': 'sound', 'where': where, 'silent': round(q, 2)}); return True
         m = motion_in(motion, s, e)
         if m >= visual_thr:
             keep_flags.append({'s': round(s, 2), 'e': round(e, 2), 'reason': 'visual', 'where': where, 'motion': round(m, 2)}); return True
@@ -462,7 +471,8 @@ def analyze(video, model='small', lang=None, force=False, device='auto', transcr
         words = refine_words(words_raw, silences, scenes['cuts'])
         upto = dur if state == 'done' else (done or 0.0)
         speech = words + (speech_proxy(silences, upto, dur) if info['has_audio'] and upto < dur else [])
-        keep, dead, visual = suggest(scenes['shots'], sorted(speech, key=lambda w: w['s']), motion, dur, min(info['fps'], 60), visual_thr)
+        keep, dead, visual = suggest(scenes['shots'], sorted(speech, key=lambda w: w['s']), motion, dur, min(info['fps'], 60), visual_thr,
+                                     silences if info['has_audio'] else None)
         after = sum(k['e'] - k['s'] for k in keep)
         shots = []; wi = 0
         for sh in scenes['shots']:

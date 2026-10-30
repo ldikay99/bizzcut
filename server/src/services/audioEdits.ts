@@ -199,6 +199,9 @@ export async function setVoiceAudio(studio: Studio, id: string, patch: Record<st
     `Voice audio: ${Object.entries(p).map(([k, v]) => `${k} ${v === null ? 'default' : typeof v === 'object' ? 'set' : v}`).join(', ')}`.slice(0, 300),
     baseRev,
   );
+  // a project kept its original sound (no voice processing asked for yet): asking for it re-cuts with the voice chain
+  const edl = await studio.projects.readEdl(ref);
+  if (edl && edl.audio === 'none' && Object.values(p).some((v) => v !== null)) await studio.setEdl(id, { ...edl, audio: 'voice' }, undefined, { summary: 'voice processing on' });
   return { rev: saved.rev, audio: saved.plan.audio ?? {} };
 }
 

@@ -8,6 +8,7 @@
 // file exists, instead of the built-in overlay. The compositor reports what it can draw with
 // `editorHost.registerPreview({ canDraw })`: paused frames with an effect it cannot draw ask the server for the
 // exact frame; everything else stays local (no server calls).
+import { localMediaUrl } from '../lib/mediaCache';
 import type { Clip, Plan, Word } from '../api/types';
 import { api } from '../api';
 import { playback } from './playback';
@@ -96,7 +97,7 @@ export const editorHost = {
       id: s.projectId,
       fps: s.fps,
       duration: s.duration,
-      cutUrl: api().mediaUrl(s.projectId, media.cut),
+      cutUrl: localMediaUrl(api().mediaUrl(s.projectId, media.cut)),
       sourceUrl: api().mediaUrl(s.projectId, media.source ?? null),
     };
   },
