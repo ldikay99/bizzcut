@@ -86,14 +86,23 @@ export const PROBE_JS = String.raw`(() => {
     const s = style(b);
     const br = b.getBoundingClientRect();
     const k = b.offsetWidth ? br.width / b.offsetWidth : 1;
-    // the nearest ancestor that clips (overflow other than visible), up to the composition root
-    let clip = null, clipId = 0;
+    // the nearest ancestor that clips (overflow other than visible), up to the composition root; a text entirely
+    // outside any ancestor that clips (a dock pushed past a desktop's edge by a camera zoom) is not drawn at all
+    // vis: the part of the text all those boxes let through (what can be drawn at all)
+    let clip = null, clipId = 0, away = false;
+    const vis = [x0, y0, x1, y1];
     for (let a = b; a && a !== root; a = a.parentElement) {
       const as = style(a);
-      if (as.overflowX !== 'visible' || as.overflowY !== 'visible') { const r = a.getBoundingClientRect(); clip = [r1(r.left), r1(r.top), r1(r.right), r1(r.bottom)]; clipId = idOf(a); break; }
+      if (as.overflowX !== 'visible' || as.overflowY !== 'visible') {
+        const r = a.getBoundingClientRect();
+        if (!clip) { clip = [r1(r.left), r1(r.top), r1(r.right), r1(r.bottom)]; clipId = idOf(a); }
+        if (x1 <= r.left || x0 >= r.right || y1 <= r.top || y0 >= r.bottom) { away = true; break; }
+        vis[0] = Math.max(vis[0], r.left); vis[1] = Math.max(vis[1], r.top); vis[2] = Math.min(vis[2], r.right); vis[3] = Math.min(vis[3], r.bottom);
+      }
     }
-    // shown: inside the box that clips it and not covered by something drawn above it (sampled at its middle)
-    let shown = true;
+    if (vis[2] <= vis[0] || vis[3] <= vis[1]) away = true;
+    // shown: inside the boxes that clip it and not covered by something drawn above it (sampled at its middle)
+    let shown = !away;
     if (clip && (x1 <= clip[0] || x0 >= clip[2] || y1 <= clip[1] || y0 >= clip[3])) shown = false;
     if (shown) {
       const cx = Math.min(Math.max((x0 + x1) / 2, 1), W - 1), cy = Math.min(Math.max((y0 + y1) / 2, 1), H - 1);
@@ -104,7 +113,7 @@ export const PROBE_JS = String.raw`(() => {
     const fill = s.webkitTextFillColor && s.webkitTextFillColor !== s.color ? s.webkitTextFillColor : s.color;
     return {
       id: idOf(b), text: txt.slice(0, 160), chars: txt.length,
-      r: [r1(x0), r1(y0), r1(x1), r1(y1)], box: [r1(br.left), r1(br.top), r1(br.right), r1(br.bottom)], clip, clipId,
+      r: [r1(x0), r1(y0), r1(x1), r1(y1)], box: [r1(br.left), r1(br.top), r1(br.right), r1(br.bottom)], clip, clipId, vis: away ? null : vis.map(r1),
       lines: tops.size, px: r1(parseFloat(s.fontSize) * k), weight: +s.fontWeight || 400,
       color: rgba(fill), stroke: parseFloat(s.webkitTextStrokeWidth) > 0.5 ? rgba(s.webkitTextStrokeColor) : null, shadow: s.textShadow && s.textShadow !== 'none',
       clipText: (s.backgroundClip || s.webkitBackgroundClip) === 'text',
@@ -134,6 +143,15 @@ export const PROBE_JS = String.raw`(() => {
       if (r.top < -tol(r.height) && r.bottom > 0) edges.push('top');
       if (r.bottom > H + tol(r.height) && r.top < H) edges.push('bottom');
       if (!edges.length) continue;
+      // cut by a box of its own before the frame (a chat scrolled up inside a phone): not cut by the frame
+      let inside = false;
+      for (let a = el.parentElement; a && a !== root && !inside; a = a.parentElement) {
+        const as = style(a);
+        if (as.overflowX === 'visible' && as.overflowY === 'visible') continue;
+        const c = a.getBoundingClientRect();
+        if (c.left >= -tol(r.width) && c.right <= W + tol(r.width) && c.top >= -tol(r.height) && c.bottom <= H + tol(r.height)) inside = true;
+      }
+      if (inside) continue;
       crossing.set(el, edges.join('+'));
       if (zoomed(el)) continue;
       const pe = crossing.get(el.parentElement);
