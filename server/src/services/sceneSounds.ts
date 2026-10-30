@@ -192,7 +192,7 @@ export function sceneSounds(input: SceneSoundInput, vocab: SoundVocab | null): {
   // font sizes: plain stand-ins here
   const api: Record<string, unknown> = {
     root: x, tl: x, el: x, icon: x, drawLine: x, rgba: x, esc, P: params, C: JSON.parse(JSON.stringify(input.colors ?? {})), T, A, S, dur, W: DW, H: DH, gsap: x, $: x,
-    textOn: () => '#ffffff', readable: (c: unknown) => c, fill: (c: unknown) => ({ fg: '#ffffff', edge: c, bg: c }), mix: (a: unknown) => a, contrast: () => 21, fit: () => 1, scaleText: () => undefined,
+    textOn: () => '#ffffff', readable: (c: unknown) => c, fill: (c: unknown) => ({ fg: '#ffffff', edge: c, bg: c }), mix: (a: unknown) => a, contrast: () => 21, fit: () => 1, scaleText: () => undefined, emoji: x, emojiIn: x,
   };
   const quiet = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
   const ctx = vm.createContext({ document: x, window: x, gsap: x, getComputedStyle: x, requestAnimationFrame: x, location: x, navigator: x, performance: x, console: quiet, __api: api });

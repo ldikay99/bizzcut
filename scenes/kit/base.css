@@ -58,3 +58,6 @@ body { font-family: var(--font-ui); color: var(--ink); -webkit-font-smoothing: a
   font-family: var(--font-caption); font-weight: 860; color: #fff; paint-order: stroke fill; }
 .kcap-in { display: inline-block; }
 .kcap-in span { display: inline-block; }
+
+/* emojis of the library (emoji() in the runtime): the inline SVG fills its box */
+.kit-emoji > svg { display: block; width: 100%; height: 100%; }

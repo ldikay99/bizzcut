@@ -209,6 +209,41 @@ const SceneKit = (() => {
     }
   }
 
+  // ---------- emojis and stickers of our own library (docs/EMOJI.md) ----------
+  // build_scene bundles only the items this scene names: emoji('<name>', {style}) literals in scene.js and params
+  // marked "emoji": true in template.json, as inline SVG with their colours resolved ({tint: 'accent'} = the palette's).
+  let EMOJI = {};
+  // emoji(name, {style, size, x, y, parent, cls, tint}): a box with the item's SVG (design px; x / y = its centre)
+  function emoji(name, o = {}) {
+    const st = o.style === 'flat' ? 'flat' : 'volume';
+    const svg = EMOJI[`${name}.${st}`] || EMOJI[`${name}.volume`] || EMOJI[`${name}.flat`] || '';
+    const size = o.size || 160;
+    const node = el('div', `kit-emoji${o.cls ? ` ${o.cls}` : ''}`, svg, o.parent);
+    Object.assign(node.style, { width: `${size}px`, height: `${size}px` });
+    if (o.x != null && o.y != null) Object.assign(node.style, { position: 'absolute', left: `${o.x - size / 2}px`, top: `${o.y - size / 2}px` });
+    return node;
+  }
+  // emojiIn(tl, node, t, anim, size): the entrance of the `emoji` effect on the scene's timeline (same curves:
+  // pop / bounce / wiggle / float / spin-in), hidden before t
+  function emojiIn(tl, node, t, anim = 'pop', size = 160) {
+    tl.set(node, { autoAlpha: 0, transformOrigin: '50% 50%' }, 0);
+    tl.set(node, { autoAlpha: 1 }, t);
+    if (anim === 'pop') {
+      tl.fromTo(node, { scale: 0.2 }, { scale: 1, duration: 0.32, ease: 'back.out(1.7)', immediateRender: false }, t);
+      tl.fromTo(node, { rotation: 20 }, { rotation: 0, duration: 0.32, ease: 'power3.out', immediateRender: false }, t);
+    } else if (anim === 'bounce') {
+      tl.fromTo(node, { y: -230 }, { y: 0, duration: 0.6, ease: 'bounce.out', immediateRender: false }, t);
+    } else if (anim === 'wiggle') {
+      tl.fromTo(node, { scale: 0.3 }, { scale: 1, duration: 0.25, ease: 'back.out(1.7)', immediateRender: false }, t);
+      tl.fromTo(node, { rotation: 0 }, { keyframes: [8, -7, 5, -3, 1.5, 0].map((r) => ({ rotation: r, duration: 0.105 })), immediateRender: false }, t);
+    } else if (anim === 'float') {
+      tl.fromTo(node, { y: size * 0.25, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: 'power3.out', immediateRender: false }, t);
+    } else if (anim === 'spin-in') {
+      tl.fromTo(node, { scale: 0.1, rotation: -360 }, { scale: 1, rotation: 0, duration: 0.5, ease: 'back.out(1.7)', immediateRender: false }, t);
+    }
+    return node;
+  }
+
   // ---------- templates ----------
   const TEMPLATES = {};
   function template(spec, build) {
@@ -227,6 +262,7 @@ const SceneKit = (() => {
   // background and the captions use the whole output frame
   function boot(cfg) {
     window.__timelines = window.__timelines || {};
+    EMOJI = cfg.emoji || {};
     const T0 = TEMPLATES[cfg.template];
     const [DW, DH] = T0.spec.design || [1080, 1920];
     const W = cfg.width, H = cfg.height, dur = cfg.duration;
@@ -255,7 +291,7 @@ const SceneKit = (() => {
       const fa = fill(C.accent), f2 = fill(C.accent2);
       Object.assign(C, { onAccent: fa.fg, accentEdge: fa.edge, onAccent2: f2.fg, accent2Edge: f2.edge, onOk: textOn(C.ok || '#5fd39a'), dark: DARK });
       for (const [k, v] of [['--on-accent', fa.fg], ['--accent-edge', fa.edge], ['--on-accent-2', f2.fg], ['--accent-2-edge', f2.edge], ['--on-ok', C.onOk], ['--ink-dark', DARK]]) root.style.setProperty(k, v);
-      const ctx = { root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C, T, A, S, dur, W: DW, H: DH, gsap, $, textOn, readable, fill, mix, contrast, fit, scaleText };
+      const ctx = { root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C, T, A, S, dur, W: DW, H: DH, gsap, $, textOn, readable, fill, mix, contrast, fit, scaleText, emoji, emojiIn };
       ctx.parts = {};
       for (const [name, factory] of Object.entries(PARTS)) ctx.parts[name] = factory(ctx);
       T0.build(ctx);
