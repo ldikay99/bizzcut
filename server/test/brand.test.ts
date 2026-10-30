@@ -258,8 +258,10 @@ describe('brand kit', () => {
     expect(b.data.palette).toEqual(brief.palette.suggested);
     expect(b.data.brand.used).toEqual(expect.arrayContaining(['palette', 'app_name', 'avatar', 'display_font', 'ui_font']));
     const html = await fs.readFile(path.join(s.fx.dir, b.data.file), 'utf8');
-    expect(html).toContain("font-family:'BrandUI'");
-    expect(html).toContain("font-family:'BrandDisplay'");
+    // one font for both roles is inlined once
+    expect(html.split("font-family:'BrandUI';src:").length).toBe(2);
+    expect(html).not.toContain("font-family:'BrandDisplay'");
+    expect(html).toContain("--font-display:'BrandUI','KitSans'");
     expect(html).toContain('Casa Lume');
     expect(html).toMatch(/"?avatar"?:"CL"/);
     // the sidecar keeps the palette (check_edit reads it)
@@ -289,6 +291,15 @@ describe('brand kit', () => {
     const chk = (await call('check_edit', { id })).data;
     expect(chk.warnings.some((w: { scene?: string; msg: string }) => w.scene === own.data.scene && /#FF5E3A/.test(w.msg))).toBe(true);
     expect(chk.warnings.some((w: { scene?: string }) => w.scene === b.data.scene)).toBe(false);
+    // two brand fonts: two faces, each in its role
+    await fs.copyFile(FONT, path.join(s.fx.dir, 'fonts', 'Head.ttf'));
+    await call('set_brand_kit', { id, fonts: { display: 'user:Head' } });
+    const two = await call('build_scene', { id, template: 'node-graph', start: 0, end: 7, params: { name: 'two-fonts' } });
+    expect(two.isError, two.text).toBeFalsy();
+    const html3 = await fs.readFile(path.join(s.fx.dir, two.data.file), 'utf8');
+    expect(html3).toContain("font-family:'BrandDisplay';src:");
+    expect(html3).toContain("font-family:'BrandUI';src:");
+    expect(html3).toContain("--font-display:'BrandDisplay','KitSans'");
     // "brand" fonts without a kit font are refused with the fix
     await call('set_brand_kit', { id, fonts: null });
     const no = await call('build_scene', { id, template: 'node-graph', start: 0, end: 7, params: { display_font: 'brand' } });

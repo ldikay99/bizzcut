@@ -331,12 +331,12 @@ export function sceneStrings(v: unknown, out: string[] = []): string[] {
 /** a CSS font stack: the kit face, then the fallback families, then the generic family */
 const stack = (first: string, fams: string[] | undefined, generic: string) => [first, ...(fams ?? []).map((f) => `'${f.replace(/['\\]/g, '')}'`), generic].join(',');
 
-function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string, faces: SceneFaces = NO_FACES, brandUi = false): string {
+function cssVars(c: ReturnType<typeof paletteColours>, displayFont: string, faces: SceneFaces = NO_FACES, brandUi = false, brandDisplay = 'BrandDisplay'): string {
   const a = (hex: string, al: number) => `rgba(${fromHex(hex).join(',')},${al})`;
   // brand faces (the brand kit's fonts) go first; the kit faces and the script fallbacks stay behind them
   const ui = stack(brandUi ? "'BrandUI','KitSans'" : "'KitSans'", faces.stacks.ui, 'sans-serif');
   const display =
-    displayFont === 'sans' ? ui : displayFont === 'brand' ? stack("'BrandDisplay','KitSans'", faces.stacks.display ?? faces.stacks.ui, 'sans-serif') : stack("'KitDisplay'", faces.stacks.display ?? faces.stacks.ui, 'serif');
+    displayFont === 'sans' ? ui : displayFont === 'brand' ? stack(`'${brandDisplay}','KitSans'`, faces.stacks.display ?? faces.stacks.ui, 'sans-serif') : stack("'KitDisplay'", faces.stacks.display ?? faces.stacks.ui, 'serif');
   return `:root{--bg-0:${c.bg0};--bg-1:${c.bg1};--bg-2:${c.bg2};--bg-3:${c.bg3};--bubble-in:${c.bubbleIn};--accent:${c.accent};--accent-soft:${c.accentSoft};` +
     `--accent-deep:${c.accentDeep};--accent-2:${c.accent2};--accent-2-soft:${c.accent2Soft};--ink:#fff;--ink-2:rgba(255,255,255,.72);--ink-3:rgba(255,255,255,.46);` +
     `--glass:rgba(255,255,255,.065);--glass-2:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ok:${c.ok};` +
@@ -707,6 +707,9 @@ export class SceneService {
       return p;
     });
     const { palette: _p, captions: _c, display_font: _d, ui_font: _u, name: _n, ...own } = params;
+    // one brand font for both roles: inlined once, as BrandUI
+    const oneBrandFont = params.display_font === 'brand' && params.ui_font === 'brand' && brand.kit?.fonts?.display === brand.kit?.fonts?.ui;
+    const brandDisplay = oneBrandFont ? 'BrandUI' : 'BrandDisplay';
     const cfg = {
       id: watermark,
       template: spec.name,
@@ -719,7 +722,7 @@ export class SceneService {
         '400 20px KitSans',
         '860 20px KitSans',
         ...(params.display_font === 'serif' ? ['400 20px KitDisplay'] : []),
-        ...(params.display_font === 'brand' ? ['400 20px BrandDisplay'] : []),
+        ...(params.display_font === 'brand' && !oneBrandFont ? ['400 20px BrandDisplay'] : []),
         ...(params.ui_font === 'brand' ? ['400 20px BrandUI', '860 20px BrandUI'] : []),
       ],
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
@@ -748,7 +751,7 @@ export class SceneService {
     const brandCss = (
       await Promise.all(
         (['display', 'ui'] as const)
-          .filter((k) => (k === 'display' ? params.display_font === 'brand' : params.ui_font === 'brand'))
+          .filter((k) => (k === 'display' ? params.display_font === 'brand' && !oneBrandFont : params.ui_font === 'brand'))
           .map((k) => this.brandFace(ref0, k, brand.kit!.fonts![k]!, warnings)),
       )
     ).join('');
@@ -758,7 +761,7 @@ export class SceneService {
       [...sceneStrings(own), ...cfg.captions.chunks.map((c) => c.text)],
       typeof lang === 'string' ? lang : null,
     );
-    const css = cssVars(colors, String(params.display_font), fallback, params.ui_font === 'brand') + minifyCss(kit.css + '\n' + parts.map((p) => p.css).join('\n') + '\n' + t.css);
+    const css = cssVars(colors, String(params.display_font), fallback, params.ui_font === 'brand', brandDisplay) + minifyCss(kit.css + '\n' + parts.map((p) => p.css).join('\n') + '\n' + t.css);
     // `withFallback` false: the vault's copy, whose fallback subsets would carry the characters of the texts
     const html = async (inline: boolean, js = code, withFallback = true) =>
       `<!doctype html>\n<!-- ${licence} -->\n<html lang="en"><head><meta charset="utf-8"><meta name="reel-scene" content="${watermark}"><meta name="reel-licence" content="${licence}"><title>Scene ${watermark}</title>` +
