@@ -10,7 +10,9 @@
   const name = String(P.app_name || '').trim() || (code ? 'Code' : 'Terminal');
   const menus = P.menus.length ? P.menus : code ? ['File', 'Edit', 'Selection', 'View', 'Go', 'Run', 'Terminal'] : ['Shell', 'Edit', 'View', 'Window', 'Help'];
   const d = mac.desktop({
-    ...(wide ? { x: 150, y: 50, w: 1620, h: 810, scale: 1.25 } : { x: 40, y: 150, w: 1000, h: 1130, scale: 1.6 }),
+    // 9:16: the desktop ends at y 1230 so the dock (the first click) stays clear of the Reels / Shorts bottom bars
+    // (y 1248+) and of the caption band
+    ...(wide ? { x: 150, y: 50, w: 1620, h: 810, scale: 1.25 } : { x: 40, y: 150, w: 1000, h: 1080, scale: 1.6 }),
     dark: !light, wallpaper: P.wallpaper, app: 'Finder', clock: P.clock, menus: ['File', 'Edit', 'View', 'Go', 'Window', 'Help'].slice(0, wide ? 6 : 4),
   });
   const appIdx = 4;
@@ -57,7 +59,8 @@
   // beat 2: the output streams by lines, a short wait where real work happens
   const out = P.output;
   const span = Math.max(0.4, at(3, 0) - 0.2 - (enter + 0.25));
-  const gap = Math.min(0.24, span / Math.max(1, out.length));
+  // the lines keep coming through the wait (a long take does not print everything and then hold still)
+  const gap = Math.min(0.45, span / Math.max(1, out.length));
   term.print(out, enter + 0.25, { gap });
 
   // beat 3: the success line lights up, the camera leans in on it, a new prompt blinks

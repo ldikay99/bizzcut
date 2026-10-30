@@ -41,6 +41,13 @@
 // notification 'notify', unlock 'swish', island / confirm as asked; every helper takes {sound: false} to stay silent.
 SceneKit.part('phone', (ctx) => {
   const { tl, el, esc, S, rgba, C } = ctx;
+  // colours that must read (the runtime's WCAG helpers): text / glyphs on a coloured surface, a tint used as text
+  const on = (surface, need) => (ctx.textOn ? ctx.textOn(surface, need) : '#fff');
+  const legible = (c, grounds, need) => (ctx.readable ? ctx.readable(c, grounds, need) : c);
+  // a long text shrinks a little to stay whole (the runtime's fit; build time)
+  const fit = (node, k) => (ctx.fit && node ? ctx.fit(node, k) : 1);
+  // the green of a confirmation line, dark enough to read on a light frosted card over any wallpaper
+  const OK_INK = legible('#1e9e48', ['#f6f6fa', '#c0c0c3'], 4.5);
   const SW = 393, SH = 852, F = 15, DW = SW + 2 * F, DH = SH + 2 * F;
   const num = (v, d) => (v !== undefined && v !== null && Number.isFinite(+v) ? +v : d);
   const rnd = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
@@ -92,12 +99,14 @@ SceneKit.part('phone', (ctx) => {
   };
   const appIcon = (g, size, colors) => {
     const [a, b] = colors && colors.length ? [colors[0], colors[1] || colors[0]] : ICON_BG[g] || [C.accent, C.accentDeep];
-    return `<div class="iph-ai" style="width:${size}px;height:${size}px;background:linear-gradient(160deg,${a},${b})">${glyph(g, '#fff', 1.9)}</div>`;
+    return `<div class="iph-ai" style="width:${size}px;height:${size}px;background:linear-gradient(160deg,${a},${b})">${glyph(g, on([a, b], 3), 1.9)}</div>`;
   };
 
   // ---------- wallpapers: gradients only (the palette's or fixed ones) ----------
   const wallpaper = (kind) => {
-    const a = C.accent, b = C.accent2, d = C.accentDeep, k = C.bg1 || '#101018';
+    // the palette's colours, deepened where white text sits on them (status bar, date, clock: a light accent such as a
+    // yellow would leave them unreadable); the lower corner carries glyph buttons only
+    const a = legible(C.accent, '#ffffff', 4.5), b = legible(C.accent2, '#ffffff', 3), d = legible(C.accentDeep, '#ffffff', 4.5), k = C.bg1 || '#101018';
     const W = {
       palette: `radial-gradient(85% 55% at 18% 16%, ${rgba(a, 0.95)} 0%, ${rgba(a, 0)} 70%), radial-gradient(80% 55% at 88% 94%, ${rgba(b, 0.9)} 0%, ${rgba(b, 0)} 66%), radial-gradient(70% 50% at 86% 36%, ${rgba(d, 0.85)} 0%, ${rgba(d, 0)} 70%), linear-gradient(165deg, ${k} 0%, ${d} 55%, ${b} 100%)`,
       aurora: 'radial-gradient(90% 60% at 18% 12%, #4f5ff0 0%, rgba(79,95,240,0) 62%), radial-gradient(90% 60% at 92% 96%, #ff9466 0%, rgba(255,148,102,0) 60%), radial-gradient(70% 50% at 80% 40%, #c05bd6 0%, rgba(192,91,214,0) 65%), linear-gradient(165deg, #141a46 0%, #4a2f86 50%, #b8577e 100%)',
@@ -128,7 +137,13 @@ SceneKit.part('phone', (ctx) => {
     const fin = FIN[o.finish] || FIN.natural;
     const wrap = el('div', 'iph', null, o.parent || ctx.root);
     Object.assign(wrap.style, { left: `${num(o.x, (ctx.W - width) / 2)}px`, top: `${num(o.y, 100)}px`, width: `${width}px`, height: `${DH * k}px` });
-    if (o.tint) wrap.style.setProperty('--iph-tint', o.tint);
+    const tint = o.tint || '#0a84ff';
+    wrap.style.setProperty('--iph-tint', tint);
+    // text and glyphs on the tint (sent bubbles, buttons, send), and the tint as text on white / black apps (chips,
+    // links): each picked to read (WCAG 4.5:1)
+    wrap.style.setProperty('--iph-on-tint', on(tint));
+    wrap.style.setProperty('--iph-tint-ink', legible(tint, ['#ffffff', '#efeff1', '#e9e9eb'], 4.5));
+    wrap.style.setProperty('--iph-tint-ink-dk', legible(tint, ['#000000', '#1c1c1e', '#262629'], 4.5));
     const cam = el('div', 'iph-cam', null, wrap);
     Object.assign(cam.style, { position: 'absolute', left: '0px', top: '0px', width: `${width}px`, height: `${DH * k}px`, transformOrigin: '0 0' });
     el('div', 'iph-shadow', null, cam);
@@ -227,9 +242,12 @@ SceneKit.part('phone', (ctx) => {
 
     // ---------- notifications ----------
     const nHTML = (n) => `${appIcon(n.icon || 'bell', 38, n.colors)}<div class="tx"><div class="hd"><b>${esc(n.title)}</b><small>${esc(n.time ?? 'now')}</small></div>` +
-      `${n.subtitle ? `<div class="st">${esc(n.subtitle)}</div>` : ''}<div class="bd">${esc(n.body)}</div><div class="ok">${glyph('checkc', '#1e9e48', 2.2)}<span></span></div></div>`;
+      `${n.subtitle ? `<div class="st">${esc(n.subtitle)}</div>` : ''}<div class="bd">${esc(n.body)}</div><div class="ok" style="color:${OK_INK}">${glyph('checkc', OK_INK, 2.2)}<span></span></div></div>`;
+    // a notification's title and subtitle shrink a little before iOS's ellipsis; its text before the line limit
+    const fitN = (c) => { fit(c.querySelector('.hd b'), 0.82); fit(c.querySelector('.st'), 0.82); fit(c.querySelector('.bd'), 0.85); };
     function banner(n, t, opt = {}) {
       const b = el('div', 'iph-n ban', nHTML(n), banners);
+      fitN(b);
       b.style.top = '52px';
       const hold = num(opt.hold, 2.2);
       tl.set(b, { autoAlpha: 0 }, 0);
@@ -268,6 +286,7 @@ SceneKit.part('phone', (ctx) => {
       v.push = (n, t, opt = {}) => {
         const c = el('div', 'iph-n', nHTML(n), nl);
         c.style.top = `${listTop}px`;
+        fitN(c);
         c.style.zIndex = String(10 + cards.length);
         const card = { el: c, t, n, ys: [] };
         cards.push(card);
@@ -331,6 +350,7 @@ SceneKit.part('phone', (ctx) => {
         }).join('')}</div>`, v.el);
         const top = num(opt.top, 250);
         xp.style.top = `${top}px`;
+        fitN(xp.querySelector('.iph-n'));
         const rows = [...xp.querySelectorAll('.iph-acts div')];
         tl.set(xp, { autoAlpha: 0 }, 0);
         tl.fromTo(dim, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, immediateRender: false }, t);
@@ -389,6 +409,13 @@ SceneKit.part('phone', (ctx) => {
       const dock = el('div', 'dock', (o2.dock || []).map((a) => `<div class="iw">${appIcon(a.g, 62, a.colors)}</div>`).join(''), v.el);
       const all = [...apps, ...(o2.dock || [])];
       const icons = [...grid.querySelectorAll('.iph-ai'), ...dock.querySelectorAll('.iph-ai')];
+      // a label that does not fit shrinks a little, then shows its first word (an app's short display name)
+      grid.querySelectorAll('.app span').forEach((sp) => {
+        if (fit(sp, 0.85) < 0.86 && sp.scrollWidth > sp.clientWidth + 1) {
+          const w = String(sp.textContent || '').trim().split(/\s+/)[0];
+          if (w && w !== sp.textContent) { sp.style.fontSize = ''; sp.textContent = w; fit(sp, 0.85); }
+        }
+      });
       all.forEach((a, i) => { if (a.badge && icons[i]) el('div', 'iph-badge', esc(a.badge), icons[i].parentNode); });
       v.icon = (name) => icons[Math.max(0, all.findIndex((a) => a.name === name))];
       v.icons = icons;
@@ -422,14 +449,15 @@ SceneKit.part('phone', (ctx) => {
       const v = addView('chat', `iph-app${dark ? ' iph-dark' : ''}`, dark ? 'light' : 'dark');
       const av = o2.avatar || 'spark';
       const [a0, a1] = o2.avatarColors || [C.accent, C.accentDeep];
-      const avHTML = G[av] || av.length > 3 ? glyph(av, '#fff', 2) : esc(av);
-      el('div', 'iph-hdr', `<span class="bk">${glyph('chevL', 'currentColor', 2.6)}</span><span class="av" style="background:linear-gradient(150deg,${a0},${a1})">${avHTML}</span>` +
+      const avInk = on([a0, a1], 3);
+      const avHTML = G[av] || av.length > 3 ? glyph(av, avInk, 2) : esc(av);
+      el('div', 'iph-hdr', `<span class="bk">${glyph('chevL', 'currentColor', 2.6)}</span><span class="av" style="background:linear-gradient(150deg,${a0},${a1});color:${avInk}">${avHTML}</span>` +
         `<div class="who"><b>${esc(o2.name ?? 'Assistant')}</b><small>${o2.online !== false ? '<i></i>' : ''}${esc(o2.status ?? 'Online')}</small></div>` +
         `${o2.right === null ? '' : `<span class="ri">${glyph(o2.right || 'video', 'currentColor', 1.9)}</span>`}`, v.el);
       const msgs = el('div', 'iph-msgs', null, v.el);
       const stack = el('div', 'iph-stack', null, msgs);
       const comp = el('div', 'iph-comp', `<span class="pl">${glyph('plus', 'currentColor', 2.2)}</span><div class="fd"><div class="ph">${esc(o2.placeholder ?? 'Message')}</div>` +
-        `<div class="in"><div class="ln"><span class="tx"></span><i class="cr"></i></div></div><span class="mc">${glyph('mic', 'currentColor', 1.9)}</span><span class="sd">${glyph('up', '#fff', 2.6)}</span></div>`, v.el);
+        `<div class="in"><div class="ln"><span class="tx"></span><i class="cr"></i></div></div><span class="mc">${glyph('mic', 'currentColor', 1.9)}</span><span class="sd">${glyph('up', 'currentColor', 2.6)}</span></div>`, v.el);
       const field = comp.querySelector('.fd'), ph = comp.querySelector('.ph'), ln = comp.querySelector('.ln'), lnTx = comp.querySelector('.tx'), caret = comp.querySelector('.cr');
       const mic = comp.querySelector('.mc'), sendB = comp.querySelector('.sd'), inBox = comp.querySelector('.in');
       tl.set([sendB, caret], { autoAlpha: 0 }, 0);
@@ -451,6 +479,11 @@ SceneKit.part('phone', (ctx) => {
 
       const items = []; // {el, on, off, kind}
       const kbs = []; // [t0, t1]
+      // the composer grows a line at a time as the text wraps (up to 5 lines, then its text scrolls), like iOS; the
+      // chat above it scrolls by as much: [t, extra height]
+      const grows = [[0, 0]];
+      const LH = 22, MAXL = 5;
+      const growAt = (t) => { let g = 0; for (const [a, h] of grows) if (a <= t + 1e-6) g = h; return g; };
       const anims = []; // (after the layout) appearance tweens per item
       let typed = '';
       const add = (node, kind, on, off = Infinity) => { const it = { el: node, kind, on, off }; items.push(it); return it; };
@@ -536,19 +569,24 @@ SceneKit.part('phone', (ctx) => {
         tl.set(ph, { autoAlpha: 0 }, t);
         tl.set(mic, { autoAlpha: 0 }, t);
         tl.fromTo(sendB, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.25, ease: 'back.out(2.4)', immediateRender: false }, t);
-        // the field shows the end of the line: measure every prefix once (layout only)
-        const inW = num(inBox.clientWidth, 280);
+        // the text wraps in the field and the field grows by whole lines: measure every prefix once (layout only)
         const all = [...prev, ...chars];
-        let lastX = 0;
+        let lastG = growAt(t), lastY = 0;
         const words = String(typed).split(/\s+/);
         chars.forEach((ch, i) => {
           const ti = times[i];
           const s = all.slice(0, prev.length + i + 1).join('');
           lnTx.textContent = s;
-          const w = num(lnTx.offsetWidth, 0);
-          const x = Math.min(0, inW - w - 6);
+          const lines = Math.max(1, Math.round((num(ln.offsetHeight, LH + 12) - 12) / LH));
+          const g = (Math.min(lines, MAXL) - 1) * LH;
+          const y = -Math.max(0, lines - MAXL) * LH;
           tl.set(lnTx, { innerHTML: esc(s) }, ti);
-          if (x !== lastX) { tl.set(ln, { x }, ti); lastX = x; }
+          if (g !== lastG) {
+            tl.set(field, { height: 36 + g }, ti).set(comp, { height: 84 + g }, ti);
+            grows.push([ti, g]);
+            lastG = g;
+          }
+          if (y !== lastY) { tl.set(ln, { y }, ti); lastY = y; }
           const key = keyEl[ch.toLowerCase()];
           if (key) {
             const isSpace = ch === ' ';
@@ -585,7 +623,8 @@ SceneKit.part('phone', (ctx) => {
         const msg = text ?? typed;
         tap(sendB, t, { sound: false });
         const tm = t + 0.08;
-        tl.set(lnTx, { innerHTML: '' }, tm).set(ln, { x: 0 }, tm).set(ph, { autoAlpha: 1 }, tm).set(sendB, { autoAlpha: 0 }, tm).set(mic, { autoAlpha: 1 }, tm);
+        tl.set(lnTx, { innerHTML: '' }, tm).set(ln, { y: 0 }, tm).set(ph, { autoAlpha: 1 }, tm).set(sendB, { autoAlpha: 0 }, tm).set(mic, { autoAlpha: 1 }, tm);
+        if (growAt(tm) !== 0) { tl.set(field, { height: 36 }, tm).set(comp, { height: 84 }, tm); grows.push([tm, 0]); }
         qt.forEach((q) => tl.set(q, { innerHTML: '' }, tm));
         typed = '';
         return api.user(msg, tm, opt);
@@ -621,11 +660,24 @@ SceneKit.part('phone', (ctx) => {
         const ev = [0];
         items.forEach((it) => { ev.push(it.on); if (Number.isFinite(it.off)) ev.push(it.off); });
         kbs.forEach(([a, b]) => { ev.push(a); if (Number.isFinite(b)) ev.push(b); });
+        grows.forEach(([a]) => ev.push(a));
         const ts = [...new Set(ev.map((x) => Math.round(x * 1000) / 1000))].sort((a, b) => a - b);
         scrollPlan = ts.map((t) => {
           stateAt(t);
           const h = num(stack.offsetHeight, 0);
-          return { t, y: -Math.max(0, h + 6 - (viewH - (kbAt(t) ? LIFT : 0))) };
+          const room = viewH - (kbAt(t) ? LIFT : 0) - growAt(t);
+          let off = Math.max(0, h + 6 - room);
+          // a piece the top edge would cut through scrolls fully out, as long as the newest one stays whole
+          if (off > 0) {
+            const shownNow = items.filter((it) => it.el.style.display !== 'none');
+            const last = shownNow[shownNow.length - 1];
+            const maxOff = last ? num(last.el.offsetTop, 0) : off;
+            for (const it of shownNow) {
+              const a = num(it.el.offsetTop, 0), b = a + num(it.el.offsetHeight, 0);
+              if (it !== last && a < off && b > off && b + 2 <= maxOff) off = Math.min(b + 6, maxOff);
+            }
+          }
+          return { t, y: -off };
         });
         items.forEach((it) => { it.el.style.display = ''; });
       };
@@ -665,8 +717,8 @@ SceneKit.part('phone', (ctx) => {
       const content = el('div', 'iph-scroll', `${o2.title ? `<div class="iph-lt">${esc(o2.title)}</div>` : ''}${o2.subtitle ? `<div class="iph-sub">${esc(o2.subtitle)}</div>` : ''}` +
         (o2.groups || []).map((g) => `<div class="iph-grp">${(g.rows || []).map((r) => `<div class="iph-row">${r.icon ? appIcon(r.icon, 32, r.colors) : ''}<div class="rt"><b>${esc(r.title)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div>` +
           `${r.value ? `<div class="rv${r.on ? ' on' : ''}">${esc(r.value)}</div>` : ''}<span class="cv">${glyph('chevR', 'currentColor', 2.6)}</span></div>`).join('')}</div>`).join(''), v.el);
-      el('div', 'iph-hdr', `<span class="bk">${glyph('chevL', 'currentColor', 2.6)}</span><div class="who" style="color:var(--iph-tint,#0a84ff);font-size:17px">${esc(o2.back ?? '')}</div>${o2.right ? `<span class="ri">${glyph(o2.right, 'currentColor', 1.9)}</span>` : ''}`, v.el);
-      const button = o2.button ? el('div', 'iph-pbtn', `${o2.button.icon ? glyph(o2.button.icon, '#fff', 2.2) : ''}${esc(o2.button.text)}`, v.el) : null;
+      el('div', 'iph-hdr', `<span class="bk">${glyph('chevL', 'currentColor', 2.6)}</span><div class="who" style="color:var(--iph-ti);font-size:17px">${esc(o2.back ?? '')}</div>${o2.right ? `<span class="ri">${glyph(o2.right, 'currentColor', 1.9)}</span>` : ''}`, v.el);
+      const button = o2.button ? el('div', 'iph-pbtn', `${o2.button.icon ? glyph(o2.button.icon, 'currentColor', 2.2) : ''}${esc(o2.button.text)}`, v.el) : null;
       const plan = [{ t: 0, y: 0 }];
       v.content = content;
       v.rows = [...content.querySelectorAll('.iph-row')];
@@ -754,9 +806,17 @@ SceneKit.part('phone', (ctx) => {
       const g = act.querySelector('.g'), sp = act.querySelector('span');
       const color = opt.color || '#34c759';
       g.style.background = color;
-      g.innerHTML = glyph(opt.glyph || 'check', '#fff', 3);
+      g.innerHTML = glyph(opt.glyph || 'check', on(color, 3), 3);
       sp.textContent = opt.text || '';
-      const w = Math.min(262, Math.max(170, 64 + num(sp.scrollWidth, 80) + 12));
+      // measured with the pill at its widest
+      sp.style.maxWidth = '186px';
+      const w0 = island.style.width, m0 = island.style.marginLeft;
+      Object.assign(island.style, { width: '262px', marginLeft: '-131px' });
+      act.style.opacity = '1';
+      fit(sp, 0.82);
+      act.style.opacity = '';
+      Object.assign(island.style, { width: w0, marginLeft: m0 });
+      const w = Math.min(262, Math.max(170, 64 + Math.min(186, num(sp.scrollWidth, 80)) + 12));
       const hold = opt.hold === Infinity ? Infinity : num(opt.hold, 1.6);
       tl.fromTo(island, { width: 125, marginLeft: -62.5, height: 37 }, { width: w, marginLeft: -w / 2, height: 40, duration: 0.5, ease: 'back.out(1.4)', immediateRender: false }, t);
       tl.fromTo(act, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, immediateRender: false }, t + 0.18);

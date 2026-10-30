@@ -1,6 +1,10 @@
-({ root, tl, el, icon, esc, P, C, A, S, gsap }) => {
+({ root, tl, el, icon, esc, P, C, A, S, gsap, readable, textOn, mix }) => {
   const NUMS = P.numbers;
-  const count = el('div', 'chip count', `<span class="ico" style="width:30px;height:30px">${icon('phone', C.accentSoft)}</span>${esc(P.counter)} <b class="cn" style="color:${C.accentSoft}">0</b>`, root);
+  // the accent as text on the dark cards (a dark brand accent is lifted until it reads), and the ringing label on a call
+  const accInk = readable(C.accentSoft, [C.bg2, C.bg3]);
+  root.style.setProperty('--va-acc-ink', accInk);
+  root.style.setProperty('--va-ring-ink', readable(C.accentSoft, [C.bubbleIn, C.bg3]));
+  const count = el('div', 'chip count', `<span class="ico" style="width:30px;height:30px">${icon('phone', accInk)}</span>${esc(P.counter)} <b class="cn" style="color:${accInk}">0</b>`, root);
   gsap.set(count, { xPercent: -50, yPercent: -50 });
   const step = Math.min(128, 768 / NUMS.length);
   const calls = NUMS.map((n, i) => {
@@ -22,7 +26,8 @@
     S('call_ring', t + 0.2);
   });
   // beat 1: the calls fold away, the agent appears
-  const agent = el('div', 'agent', `<div class="bars"></div><div class="disc"><span class="ico">${icon('mic', '#fff', 1.6)}</span></div>`, root);
+  // the mic on the disc: white, or a dark ink on a light accent's disc
+  const agent = el('div', 'agent', `<div class="bars"></div><div class="disc"><span class="ico">${icon('mic', textOn(mix(C.accentDeep, C.bg1, 0.3), 3), 1.6)}</span></div>`, root);
   const bars = agent.querySelector('.bars'), NB = 40;
   // each bar hangs on an arm that rotates around the disc centre (rotate the arm, not the bar: the bar's own origin
   // would spin it in place); the bar grows outwards from the disc edge

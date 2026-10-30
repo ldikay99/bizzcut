@@ -36,6 +36,8 @@
 //   mac.notify(d, { app, title, text, icon, color, time, dark })  -> { el, show(t, hold) }    banner from the top right
 //   mac.dock(d, { apps: [{ icon, color, label }], active, size }) -> { el, icons, bounce(i, t) }
 //   mac.icon(glyph, color, size)                                  -> html of an app icon (rounded square + glyph)
+//   mac.paint(node, color)                                        a button filled with a colour (an accent): its gradient
+//                                                                 and a text colour that reads on it (runtime textOn)
 //
 // Motion:
 //   const cur = mac.cursor(d, { x, y, name, color, size, visible, from })
@@ -56,6 +58,8 @@
 // a banner, success is left to the template (the payoff). Moves, hovers, scrolls and closes are silent.
 SceneKit.part('mac', (ctx) => {
   const { tl, el, icon, esc, S, gsap } = ctx;
+  // the text / glyph colour on a coloured surface (the runtime's WCAG pick: white or a dark ink)
+  const on = (surface, need) => (ctx.textOn ? ctx.textOn(surface, need) : '#fff');
   const SVG = (w, h, vb, body, extra = '') => `<svg width="${w}" height="${h}" viewBox="${vb}" fill="none" ${extra}>${body}</svg>`;
   const ink = (dk) => (dk ? '#e9e9ec' : '#5f5f62');
   const G = {
@@ -96,9 +100,11 @@ SceneKit.part('mac', (ctx) => {
   function appIcon(glyph, color = '#4f7cff', size = 38) {
     const c2 = color;
     const g = String(glyph || 'spark');
+    // the glyph or the letters in white, or in a dark ink on a light colour (a yellow accent)
+    const fg = on([c2, shade(c2, -0.28)], 3);
     const inner = g === 'term'
       ? `<b class="mk-mono" style="font-size:${Math.round(size * 0.34)}px;color:#e9e9e9">&gt;_</b>`
-      : g.length <= 2 ? `<b style="font-size:${Math.round(size * 0.46)}px">${esc(g)}</b>` : icon(g, '#fff', 2);
+      : g.length <= 2 ? `<b style="font-size:${Math.round(size * 0.46)}px;color:${fg}">${esc(g)}</b>` : icon(g, fg, 2);
     const bg = g === 'term' ? 'linear-gradient(#3a3a3e,#1b1b1e)' : `linear-gradient(160deg, ${c2}, ${ctx.rgba(c2, 1)} 40%, ${shade(c2, -0.28)})`;
     return `<span class="mk-ico" style="width:${size}px;height:${size}px;background:${bg}">${inner}</span>`;
   }
@@ -107,6 +113,17 @@ SceneKit.part('mac', (ctx) => {
     const n = m ? parseInt(m[1], 16) : 0x4f7cff;
     const f = (v) => clamp(Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k), 0, 255);
     return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  }
+
+  // a button filled with a colour: the macOS top-lit gradient and the text colour that reads on all of it (under
+  // white text the gradient runs from the colour down to a deeper shade, under dark text from a lighter one down to it)
+  function paint(node, color) {
+    if (!node || !node.style) return node;
+    const fg = on(color);
+    const [top, bottom] = fg === '#ffffff' ? [color, shade(color, -0.12)] : [shade(color, 0.12), color];
+    node.style.background = `linear-gradient(${top}, ${bottom})`;
+    node.style.color = fg;
+    return node;
   }
 
   // ---------------------------------------------------------------- geometry
@@ -144,17 +161,24 @@ SceneKit.part('mac', (ctx) => {
       const mb = el('div', `mk-menubar${dk ? ' dk' : ''}`, `${o.glyph === false ? '' : '<span class="mk-mi mk-glyph"><i></i></span>'}<span class="mk-mi mk-b">${esc(o.app || 'Finder')}</span><span class="mk-menus"></span>
         <span class="mk-mb-r">${G.batt(c)}${G.wifi(c)}${G.search(c, 13)}${G.cc(c)}<span class="mk-clock">${esc(o.clock || 'Tue Oct 29  9:41')}</span></span>`, cam);
       const ms = mb.querySelector('.mk-menus');
-      d.menus = (o.menus || ['File', 'Edit', 'View', 'Window', 'Help']).map((m) => el('span', 'mk-mi', esc(m), ms));
       d.menubar = mb;
       d.appName = mb.querySelector('.mk-b');
       mb.querySelector('.mk-clock').style.whiteSpace = 'pre';
+      // the app name never takes the whole bar
+      Object.assign(d.appName.style, { maxWidth: `${Math.round(W * 0.34)}px`, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
+      d.menus = fitMenus(ms, o.menus || ['File', 'Edit', 'View', 'Window', 'Help']).map((m) => el('span', 'mk-mi', esc(m), ms));
     }
-    // the active app changes (a window opened or clicked): the menu bar's app name and menus switch at t
+    // the active app changes (a window opened or clicked): the menu bar's app name and menus switch at t (the menus
+    // that fit next to the new name, measured now)
     d.setApp = (t, name, menus) => {
       if (!d.menubar) return;
-      tl.set(d.appName, { innerHTML: esc(name) }, t);
       const ms = d.menubar.querySelector('.mk-menus');
-      tl.set(ms, { innerHTML: (menus || []).map((m) => `<span class="mk-mi">${esc(m)}</span>`).join('') }, t);
+      const keep = d.appName.innerHTML;
+      d.appName.innerHTML = esc(name);
+      const fits = fitMenus(ms, menus || []);
+      d.appName.innerHTML = keep;
+      tl.set(d.appName, { innerHTML: esc(name) }, t);
+      tl.set(ms, { innerHTML: fits.map((m) => `<span class="mk-mi">${esc(m)}</span>`).join('') }, t);
     };
     d.pt = (node, ax, ay) => ptIn(cam, node, ax, ay);
     // camera: zoom on a point of the screen (points), clamped to the screen's edges
@@ -166,6 +190,31 @@ SceneKit.part('mac', (ctx) => {
     };
     d.unzoom = (t, dur = 0.7) => d.zoom(t, 1, W / 2, H / 2, dur);
     return d;
+  }
+
+  // the menu titles that fit the room the menu bar leaves for them, in order (macOS drops the ones that do not fit
+  // rather than cutting a title in half); measured with the bar's own font
+  function fitMenus(ms, names) {
+    const list = (names || []).map(String);
+    if (!ms || !ms.getBoundingClientRect || typeof ms.offsetWidth !== 'number') return list;
+    const saved = ms.innerHTML;
+    ms.innerHTML = '';
+    // the room: what the bar keeps between the app name and the status items
+    ms.style.flex = '1 1 auto';
+    const room = ms.offsetWidth;
+    ms.style.flex = '';
+    const out = [];
+    let used = 0;
+    for (const n of list) {
+      const sp = el('span', 'mk-mi', esc(n), ms);
+      const w = sp.offsetWidth;
+      ms.removeChild(sp);
+      if (used + w > room) break;
+      used += w;
+      out.push(n);
+    }
+    ms.innerHTML = saved;
+    return out;
   }
 
   // ---------------------------------------------------------------- windows
@@ -202,10 +251,20 @@ SceneKit.part('mac', (ctx) => {
       start = el('div', 'mk-sf-start', `<h4>${esc(o.startTitle || 'Favourites')}</h4><div class="mk-sf-tiles">${o.start.map((f) => `<div class="mk-sf-tile"><b style="background:${f.color || '#8a8a8e'}">${esc(String(f.label || '?').trim().slice(0, 1).toUpperCase())}</b><span>${esc(f.label || '')}</span></div>`).join('')}</div>`, page);
     }
     const dom = addr.querySelector('.mk-sf-dt'), inp = addr.querySelector('.mk-sf-in'), load = addr.querySelector('.mk-sf-load');
+    // a long placeholder shrinks a little, then ends with an ellipsis like Safari's; the favourites' labels too
+    fit(addr.querySelector('.mk-sf-ph'), 0.8);
+    if (start) for (const sp of start.querySelectorAll('.mk-sf-tile span')) fit(sp, 0.8);
     const sf = { el: win, bar, addr, page, scroll, start, dark: dk, domainEl: dom };
     // the address field is clicked at t, the text typed, Enter, the page loads
     sf.go = (t, text, g = {}) => {
       const domTo = g.domain || String(text).replace(/^https?:\/\//, '').split('/')[0];
+      // the loaded domain shrinks a little to show whole, measured now with the text it will show
+      if (dom.innerHTML !== undefined && typeof dom.offsetWidth === 'number') {
+        const keep = dom.innerHTML;
+        dom.innerHTML = `${G.lock('#000')} ${esc(domTo)}`;
+        fit(dom, 0.72);
+        dom.innerHTML = keep;
+      }
       tl.set(inp, { autoAlpha: 1 }, t);
       tl.set(addr.querySelector('.mk-sf-dom'), { autoAlpha: 0 }, t);
       const end = type(inp, text, t + num(g.delay, 0.3), { speed: g.speed, focus: t, until: null, replace: o.domain || '' });
@@ -241,8 +300,10 @@ SceneKit.part('mac', (ctx) => {
     const rows = [];
     for (const it of o.side || []) {
       if (it.header) { el('div', 'mk-sh', esc(it.header), side); continue; }
-      const r = el('div', 'mk-sr', `<span class="mk-si">${icon(it.icon || 'doc', it.color || '#0a7aff', 1.9)}</span><span>${esc(it.label || '')}</span>${it.badge != null ? `<em>${esc(it.badge)}</em>` : ''}`, side);
+      const r = el('div', 'mk-sr', `<span class="mk-si">${icon(it.icon || 'doc', it.color || '#0a7aff', 1.9)}</span><span class="mk-sl">${esc(it.label || '')}</span>${it.badge != null ? `<em>${esc(it.badge)}</em>` : ''}`, side);
       rows.push(r);
+      // a long label shrinks a little before macOS's ellipsis
+      fit(r.querySelector('.mk-sl'), 0.8);
     }
     const main = el('div', 'mk-main', null, win);
     const c = dk ? '#a9a9ad' : '#6e6d72';
@@ -327,7 +388,16 @@ SceneKit.part('mac', (ctx) => {
     const cols = Math.max(12, Math.floor((bw - padX * 2) / (fs * 0.602)));
     const cap = Math.max(2, Math.floor((bh - padY * 2) / lh));
     let rows = 0, scrolled = 0;
-    const prompt = o.prompt != null ? String(o.prompt) : `${o.user || 'alex'}@${o.host || 'MacBook-Pro'} ${o.dir || '~'} % `;
+    // zsh's prompt; when it would leave less than a third of the row for the command, it shortens like a themed
+    // prompt does: the folder only (%1~), then without the host, then the user name cut
+    let prompt = o.prompt != null ? String(o.prompt) : `${o.user || 'alex'}@${o.host || 'MacBook-Pro'} ${o.dir || '~'} % `;
+    if (o.prompt == null && prompt.length > cols * 0.66) {
+      const dir = String(o.dir || '~').replace(/\/+$/, '').split('/').pop() || '~';
+      const u = String(o.user || 'alex');
+      const tries = [`${u}@${o.host || 'MacBook-Pro'} ${dir} % `, `${u} ${dir} % `, `${dir} % `, '% '];
+      prompt = tries.find((p) => p.length <= cols * 0.66) || tries[tries.length - 1];
+      if (prompt.length > cols * 0.66) prompt = `${prompt.slice(0, Math.max(2, Math.floor(cols * 0.66) - 3))}% `;
+    }
     const T = { el: term, body: sc, cols, cap, lh, fs, caret: null, promptText: prompt };
     const capAfter = Math.max(2, Math.floor((bh - padY) / lh));
     const addRow = (html, t, cls = '') => {
@@ -574,6 +644,9 @@ SceneKit.part('mac', (ctx) => {
     const n = el('div', `mk-ntf${dk ? ' dk' : ''}`, `${appIcon(o.icon || 'spark', o.color || '#0a7aff', 38)}<div class="mk-nt"><div class="mk-nh"><b>${esc(o.title || o.app || '')}</b><em>${esc(o.time || 'now')}</em></div><p>${esc(o.text || '')}</p></div>`, d.cam);
     const nw = Math.min(344, d.W - 24);
     Object.assign(n.style, { width: `${nw}px`, left: `${d.W - nw - 10}px`, top: `${num(o.y, 34)}px` });
+    // long titles and texts shrink a little to stay whole (two lines of text, like the banner)
+    fit(n.querySelector('.mk-nh b'), 0.8);
+    fit(n.querySelector('p'), 0.8);
     tl.set(n, { autoAlpha: 0 }, 0);
     const N = { el: n };
     N.show = (t, hold) => {
@@ -673,15 +746,29 @@ SceneKit.part('mac', (ctx) => {
       if (svg && svg.style) svg.style.position = 'static';
       shapes[k] = n;
     }
+    let tag = null, tagW = 0, tagH = 0;
     if (o.name) {
-      const tag = el('span', 'mk-tag', esc(o.name), cs);
+      tag = el('span', 'mk-tag', esc(o.name), cs);
       tag.style.background = o.color || '#0a7aff';
-      tag.style.left = `${15 * size}px`;
-      tag.style.top = `${20 * size}px`;
+      tag.style.color = on(o.color || '#0a7aff');
+      tagW = num(tag.offsetWidth, 0);
+      tagH = num(tag.offsetHeight, 0);
     }
+    // the name tag sits below right of the pointer, and flips to the left / above near the screen's edges so it
+    // never leaves the screen (set at the start of each move, for where the pointer is going)
+    let side = '';
+    const tagAt = (px, py, t) => {
+      if (!tag) return;
+      const left = px + 15 * size + tagW > d.W - 6, up = py + 20 * size + tagH > d.H - 6;
+      const k = `${left}${up}`;
+      if (k === side) return;
+      side = k;
+      tl.set(tag, { left: left ? -(tagW + 6 * size) : 15 * size, top: up ? -(tagH + 4 * size) : 20 * size }, t);
+    };
     let x = num(o.x, d.W * 0.6), y = num(o.y, d.H * 0.6), cur = 'arrow', hidden = false;
     gsap.set(c, { x, y });
     tl.set(c, { x, y, autoAlpha: o.visible === false ? 0 : 1 }, 0);
+    tagAt(x, y, 0);
     if (o.visible === false && o.from != null) tl.to(c, { autoAlpha: 1, duration: 0.2 }, o.from);
     const C = { el: c, d };
     C.pos = () => ({ x, y });
@@ -698,6 +785,7 @@ SceneKit.part('mac', (ctx) => {
       const D = num(dur, clamp(0.38 + dist / 900, 0.38, 0.95));
       C.show(t);
       if (dist < 0.5) return t;
+      tagAt(tx, ty, t + D * 0.5);
       const bow = (tx - x) * (ty - y) >= 0 ? 'power2.inOut' : 'power3.inOut';
       tl.to(c, { x: tx, duration: D, ease: 'power3.inOut' }, t);
       tl.to(c, { y: ty, duration: D, ease: bow === 'power2.inOut' ? 'sine.inOut' : 'power2.inOut' }, t);
@@ -767,8 +855,10 @@ SceneKit.part('mac', (ctx) => {
     tl.set(node, { attr: { class: `${node.className || ''} ${cls}`.trim() } }, t);
     S('select', t);
   }
-  // shrink a text box's font size until its text fits its box (build time; widths and heights are measured)
+  // shrink a text box's font size until its text fits its box (build time; widths and heights are measured); the
+  // runtime's fit when there is one (it ends with an ellipsis when the smallest size still does not fit)
   function fit(node, minScale = 0.6) {
+    if (ctx.fit) return ctx.fit(node, minScale);
     if (!node || !node.style) return 1;
     const base = parseFloat(getComputedStyle(node).fontSize) || 0;
     if (!base) return 1;
@@ -783,6 +873,6 @@ SceneKit.part('mac', (ctx) => {
   return {
     finish: () => finishers.splice(0).forEach((f) => f()),
     desktop, window: plainWindow, safari, appWindow, finder, vscode, terminal, dialog, menu, notify, dock,
-    cursor, type, scroll, open, close, press, select, fit, blink, icon: appIcon, glyph: G, highlight, shade,
+    cursor, type, scroll, open, close, press, select, fit, blink, icon: appIcon, paint, glyph: G, highlight, shade,
   };
 });

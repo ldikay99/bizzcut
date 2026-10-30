@@ -188,7 +188,12 @@ export function sceneSounds(input: SceneSoundInput, vocab: SoundVocab | null): {
   };
   const x = inert();
   const [DW, DH] = input.spec.design || [1080, 1920];
-  const api: Record<string, unknown> = { root: x, tl: x, el: x, icon: x, drawLine: x, rgba: x, esc, P: params, C: JSON.parse(JSON.stringify(input.colors ?? {})), T, A, S, dur, W: DW, H: DH, gsap: x, $: x };
+  // the colour and fit helpers of the runtime (textOn / readable / fill / mix / contrast / fit / scaleText) only shape colours and
+  // font sizes: plain stand-ins here
+  const api: Record<string, unknown> = {
+    root: x, tl: x, el: x, icon: x, drawLine: x, rgba: x, esc, P: params, C: JSON.parse(JSON.stringify(input.colors ?? {})), T, A, S, dur, W: DW, H: DH, gsap: x, $: x,
+    textOn: () => '#ffffff', readable: (c: unknown) => c, fill: (c: unknown) => ({ fg: '#ffffff', edge: c, bg: c }), mix: (a: unknown) => a, contrast: () => 21, fit: () => 1, scaleText: () => undefined,
+  };
   const quiet = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
   const ctx = vm.createContext({ document: x, window: x, gsap: x, getComputedStyle: x, requestAnimationFrame: x, location: x, navigator: x, performance: x, console: quiet, __api: api });
   // the parts are built like the runtime does (one factory per part, given the same api), then the template, then the

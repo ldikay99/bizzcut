@@ -33,6 +33,9 @@ description: Design and build a code-animated scene (HTML + GSAP composition) fo
 - Text sizes for a phone: UI text 24 px minimum, important text 28-40 px, headlines 60-150 px.
 - Cards: generous padding, 24-32 px radius, one clear focal element per beat.
 - Backgrounds where white captions read without help. Never a dark gradient band at the bottom.
+- Text on a coloured surface is never a fixed white: a light accent (a yellow from the footage, the brand's) leaves it
+  unreadable. In the kit, use `C.onAccent` / `var(--on-accent)` or `textOn(surface)`, gradients under text to
+  `C.accentEdge`, and `readable(colour, grounds)` for an accent used as text (docs/SCENES.md section 3).
 
 ## Captions (when the video has burned-in captions)
 - Same font feel, size (about 70 px at 1080 wide), colour and height as the video's.

@@ -77,6 +77,8 @@ Runtime API inside a template:
 | `T(s)` | `s` scaled from the template's base duration to this scene's |
 | `P` / `C` | params (defaults filled) / colours: `bg0..bg3, bubbleIn, accent, accentSoft, accentDeep, accent2, accent2Soft, ink, ok` |
 | `el(tag, cls, html, parent)`, `esc(s)`, `icon(name, colour, stroke)`, `rgba(hex, a)`, `drawLine(tl, path, t, d)` | helpers; every client text goes through `esc` or `textContent` |
+| `textOn(surface, need)`, `fill(c)`, `readable(c, grounds, need)`, `mix(a, b, k)`, `contrast(a, b)` | colour that reads (WCAG 2): `textOn` gives the text colour for a surface (a colour or a gradient's stops): white when it reaches `need` (4.5 text, 3 large text / glyphs), else the palette's dark ink, else black; `fill(c)` = that colour plus the gradient's far end leaning away from it; `readable` moves a colour used as text (an accent on a white chip, on a dark card) toward black or white until it reads on every ground given. `C.onAccent`, `C.accentEdge`, `C.onAccent2`, `C.accent2Edge`, `C.onOk` and the CSS variables `--on-accent`, `--accent-edge`, `--on-accent-2`, `--accent-2-edge`, `--on-ok`, `--ink-dark` are set from them at boot |
+| `fit(node, min)`, `scaleText(node, k)` | text that must fit: `fit` shrinks a box's font (6 % steps, not below `min`) until its text fits, then an ellipsis; `scaleText` sets every font size inside a node to `k` times its first size (a stack of cards fitted to a height). Build time only |
 | `S(event, t, opts?)` | a sound event at local time `t` (the same expression as the tween it marks); `opts`: `gain_db`, `pan`, `dur` (typing / riser), `serie`. In the browser it only records into `window.__sceneSounds[id]`; the server runs scene.js in a Node `vm` with a stub DOM (`services/sceneSounds.ts`, 500 ms limit) to get the list without a browser |
 
 Rules that keep a render frame-exact (the gotchas):
@@ -153,6 +155,43 @@ Adding a template: a folder with the three files; param names must not shadow th
 `captions`, `display_font`, `ui_font`, `name`: the server refuses to load it). Params named `app_name`, `site` or
 `avatar` (string) are filled from the project's brand kit when a request leaves them out (name, initials). Check it with stills at its min, typical and max
 duration and with the longest texts its schema allows.
+
+Every template must pass `server/test/scene-templates-lint.test.ts` before it ships: the test builds each template at
+its min, typical and max duration, 9:16 and (with `design_wide`) 16:9, with default params and with every text at its
+schema maximum, with a light accent (#FFD60A), a dark one (#1E3A8A) and a brand kit (name, palette, a wider brand font),
+on captioned projects, and runs the lint (geometry always, contrast at the beats when the machine has a Chrome); any
+lint error fails it. The default run is a covering set (6 builds per format, 78 in all, about 2 min with Chrome);
+`REEL_TEMPLATE_LINT=all` runs the whole cross product in full mode (312 builds), `REEL_TEMPLATE_LINT_ONLY=<name>` one
+template, `REEL_TEMPLATE_LINT_REPORT=<file>` writes the reports (warnings and notes too) and `REEL_TEMPLATE_LINT_KEEP=<dir>`
+keeps the built scenes for stills.
+
+Rules the test enforces in practice:
+
+- **No fixed white on a coloured surface.** Text and glyphs on the accent (buttons, bubbles, chips, avatars, app
+  icons) take `C.onAccent` / `var(--on-accent)` (or `textOn` of their own surface), and a gradient under text runs
+  from the colour to `C.accentEdge`, never to `accentDeep`: a light accent (the flat project's #FFD60A, a yellow from
+  the footage or the brand) otherwise leaves white text at 1.3-1.8:1. An accent used as text goes through `readable`.
+  The parts do the same: `mac.paint(node, colour)` for a coloured macOS button; the phone sets `--iph-on-tint` (text on
+  the tint) and `--iph-ti` (the tint as text on a white or a black app), and its `palette` wallpaper is deepened where
+  the white status bar and clock sit.
+- **The schema's maxima fit.** A text at its `max` fits its box at the smallest of the formats: wrap it (two lines)
+  or `fit` it; where the box cannot hold it, the schema says less (the limits are layout limits). An ellipsis is a
+  lint warning, a cut glyph an error.
+- **Stacked cards flow.** Cards below a text that can grow are placed after it (`offsetTop + offsetHeight`), and a
+  stack that would reach the caption band (y 1300 of 1920) is shrunk with `scaleText`.
+- **Scrolling content never stops half cut.** A chat scrolled to its newest message pushes a piece the top edge would
+  cut through fully out (the newest stays whole).
+
+Measured (2026-10-30, this Linux PC, Chrome headless, 3 lints at a time): covering set 78 builds in 112 s, 0 errors,
+23 warnings; full cross product 312 builds in 806 s, 0 errors, 93 warnings (88 `text_density`, 3 ellipses with the
+wide brand font, 2 pointer passes).
+
+Accepted lint warnings: `text_density` on the
+templates that draw a real screen (a terminal's output, a phone chat thread: 9-12 blocks, 48-52 words at the
+defaults; the camera move and the highlight carry the focus, and a thinner screen would look fake) and on every
+template with all texts at their maxima (the lint tells the client to shorten them); an ellipsis with a much wider
+brand font at a text's maximum (the build already warns that brand fonts change text widths); a long pointer name tag
+passing over a list row at the still of a beat (`mac-app-window`, 0.5 s, only with a name tag).
 
 ## 4. IP protection (what is disclosed, and why)
 
@@ -260,9 +299,11 @@ What it is for: catch what makes a take look broken before anyone renders it, an
   `REEL_CHROME_NO_SANDBOX=1`.
 - **Probe** (in the page, never sent): seeks the timeline exactly like the renderer and, per moment, reports text
   blocks (text nodes grouped by their nearest non-inline ancestor: glyph boxes from `Range.getClientRects`, the box
-  that clips them, font size times the element's scale, colours, effective opacity, shown = inside its clip and on top
-  at its middle, under a blur, inside a zoomed layer bigger than the frame), the outermost elements crossing the frame
-  edge, and a signature of the content (`.stage` of built scenes: rect, opacity, colours, text, stroke-dashoffset;
+  that clips them, the part every clipping ancestor lets through, font size times the element's scale, colours,
+  effective opacity, shown = not clipped away by any ancestor and on top at its middle, under a blur, inside a zoomed
+  layer bigger than the frame), the outermost elements crossing the frame edge (not those whose own clipping box sits
+  inside the frame: a chat scrolled inside a phone, a dock pushed past a desktop by a zoom), and a signature of the
+  content (`.stage` of built scenes: rect, opacity, colours, text, stroke-dashoffset;
   blurred decor and the kit background excluded) for the motion check.
 - **Geometry pass**: samples every 0.25 s (at most 160). A problem counts when it lasts 0.4 s (entrances and exits pass
   through); caption clash 0.3 s; density 0.75 s.
@@ -270,7 +311,9 @@ What it is for: catch what makes a take look broken before anyone renders it, an
   region with text painted, at most 540 px wide, twice: as is and with every text made transparent (`color`,
   `-webkit-text-fill-color`, stroke, shadow). The text colour is the median of the most changed glyph pixels (overlays,
   blend modes and parent opacity are in it), the ground is the second shot; the ratio is the 10th percentile over the
-  ground pixels. Too few glyph pixels (under 2 % of the box) = not really drawn there: not judged. Not judged either:
+  ground pixels. Thin type in a half-scale still never covers a whole pixel, so when the measured colour lies on the way
+  from the ground to the text's own colour (style colour at its opacity) it is taken as that colour; anything else (an
+  overlay, a blend mode) keeps the pixels. Too few glyph pixels (under 2 % of the box) = not really drawn there: not judged. Not judged either:
   texts under 1.8 % of the frame width, under 3 characters (keys, initials), blurred, below 85 % opacity.
 - **Hints**: the param by matching the text against the template's own params (exact, the param contains it as typed so
   far, or the text contains it); the characters that fit = length x room / width; the beat to move from
@@ -283,7 +326,10 @@ What it is for: catch what makes a take look broken before anyone renders it, an
   `mac-terminal-run` sits in the caption band, and **white text on the accent fails contrast whenever the accent is
   light** (the flat project's fallback accent `#FFD60A`, a yellow from the footage): buttons, bubbles and chips of
   `lead-priority`, `mac-app-window`, `mac-browser-task`, `omnichannel-booking`, `phone-chat-assistant` at 1.3-1.8:1.
-  Follow-up for the templates: pick ink or white on the accent by its luminance (the engine's captions already do).
+  Fixed (2026-10-30): the kit's `textOn` picks the text colour of every coloured surface, and every template passes
+  `scene-templates-lint.test.ts` (section 3). Three lint false positives found on the way and fixed: text clipped away
+  by an outer box (the terminal's dock during the camera zoom, "inside the caption band") counted as shown, a chat
+  scrolled inside the phone counted as out of the frame, and thin type measured too pale at half scale.
   Noise removed while calibrating: off-screen and covered text (the mac menu bar under the zoomed window),
   blurred background notifications, keyboard keys and initials, line boxes taller than their glyphs, lists that
   arrive staggered (density counts what is on screen, not arrivals).

@@ -20,12 +20,12 @@
   const first = pick === 0 ? 1 : 0;
   const box = wide ? { x: 190, y: 40, w: 880, h: d.H - 118 } : { x: 12, y: 34, w: d.W - 24, h: Math.min(d.H - 60, 560) };
   const aw = mac.appWindow(d, {
-    ...box, title: secs[first].label, sideW: wide ? 200 : 158, selected: first,
+    ...box, title: secs[first].label, sideW: wide ? 200 : 176, selected: first,
     side: [{ header: P.side_header }, ...secs.map((s) => ({ label: s.label, icon: s.icon, color: acc }))], tools: ['search'],
   });
   const tools = aw.toolbar.querySelector('.mk-tools');
   const act = el('span', 'mk-btn mk-pri aw-act', esc(P.action), tools);
-  act.style.background = `linear-gradient(${mac.shade(acc, 0.12)}, ${acc})`;
+  mac.paint(act, acc);
   mac.fit(aw.titleEl, 0.7);
 
   // the first section is empty; the picked one has the list
@@ -60,7 +60,7 @@
   mac.press(act, tAct);
   const sw = Math.min(wide ? 360 : 330, box.w - 70);
   const sheet = mac.dialog(d, { sheet: aw, w: sw, title: P.sheet_title, text: P.sheet_text, icon: P.app_icon, color: acc, buttons: [P.deny, P.allow], primary: 1, cls: 'aw-sheet' });
-  sheet.buttons[1].style.background = `linear-gradient(${mac.shade(acc, 0.12)}, ${acc})`;
+  mac.paint(sheet.buttons[1], acc);
   sheet.show(tAct + 0.12);
   tl.to(list, { opacity: 0.55, duration: 0.25 }, tAct + 0.12);
 

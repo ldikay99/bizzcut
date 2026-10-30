@@ -45,6 +45,8 @@ export interface TextSample {
   box: Rect;
   clip: Rect | null;
   clipId: number;
+  /** the part of the text every box that clips it lets through (null: none of it can be drawn) */
+  vis?: Rect | null;
   lines: number;
   px: number;
   weight: number;
@@ -321,7 +323,21 @@ export function measureContrast(text: TextSample, shot: ReturnType<typeof decode
   const bgMed = median(bgs);
   // hardly any glyph pixels: the text is not really drawn here (covered, clipped, faded by something): not judged
   if (glyphs.length < Math.max(6, bgs.length * 0.02)) return null;
-  const fg = median(glyphs.sort((p, q) => q.d - p.d).slice(0, Math.max(3, Math.ceil(glyphs.length * 0.3))).map((g) => g.c));
+  let fg = median(glyphs.sort((p, q) => q.d - p.d).slice(0, Math.max(3, Math.ceil(glyphs.length * 0.3))).map((g) => g.c));
+  // thin type in a half-scale still never covers a whole pixel: its glyph pixels are blends of the text's colour and
+  // the ground. When the measured colour lies on the way from the ground to the text's own colour (its style colour at
+  // its opacity), it is that colour, partly drawn; anything else (an overlay, a blend mode, a filter) keeps the pixels.
+  if (text.color && !text.clipText) {
+    const a = Math.max(0, Math.min(1, text.color[3] * text.op));
+    const decl = [0, 1, 2].map((k) => text.color![k]! * a + bgMed[k]! * (1 - a)) as RGB;
+    const dg = [0, 1, 2].map((k) => decl[k]! - bgMed[k]!), mg = [0, 1, 2].map((k) => fg[k]! - bgMed[k]!);
+    const L2 = dg[0]! ** 2 + dg[1]! ** 2 + dg[2]! ** 2;
+    if (L2 > 100) {
+      const t = (mg[0]! * dg[0]! + mg[1]! * dg[1]! + mg[2]! * dg[2]!) / L2;
+      const resid = Math.hypot(mg[0]! - t * dg[0]!, mg[1]! - t * dg[1]!, mg[2]! - t * dg[2]!);
+      if (t > 0.15 && t < 1.15 && resid < 30) fg = decl;
+    }
+  }
   const alpha = 1;
   const blend = (c: RGB, b: RGB): RGB => [c[0] * alpha + b[0] * (1 - alpha), c[1] * alpha + b[1] * (1 - alpha), c[2] * alpha + b[2] * (1 - alpha)];
   const ratios = bgs.map((b) => contrastRatio(blend(fg!, b), b)).sort((p, q) => p - q);
@@ -396,7 +412,9 @@ export function analyze(samples: Sample[], contrast: ContrastSample[], ctx: Lint
       const m = new Map<string, Hit>();
       for (const x of s.texts) {
         if (x.op < 0.3) continue;
-        const [a, b, c, d] = x.r;
+        // what its own boxes let through: a chat scrolled up inside a phone is cut by the phone, not by the frame
+        if (x.vis === null) continue;
+        const [a, b, c, d] = x.vis ?? x.r;
         if (c <= 0 || a >= W || d <= 0 || b >= H) continue; // entirely off: on its way in or out
         const tol = Math.max(2, x.px * 0.1);
         const over = Math.max(0, -a, c - W, -b, d - H);

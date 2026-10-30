@@ -1,4 +1,4 @@
-({ el, esc, rgba, P, C, A, T, S, tl, W, H, dur, parts }) => {
+({ el, esc, rgba, P, C, A, T, S, tl, W, H, dur, parts, textOn }) => {
   // a Mac desktop with the browser: address typed, site loads, a field typed, the button pressed, success, a banner
   const mac = parts.mac;
   const wide = W > H;
@@ -22,13 +22,15 @@
   const site = el('div', `bt-site${dark ? ' dk' : ''}`, null, sf.scroll);
   site.style.setProperty('--bt-acc', C.accent);
   site.style.setProperty("--bt-acc-a", rgba(C.accent, 0.22));
+  // the text on the accent (button, avatar) and the check on the green: white or a dark ink, whichever reads
+  site.style.setProperty('--bt-on-acc', textOn(C.accent));
   site.innerHTML = `<div class="bt-nav"><span class="bt-logo">${mac.icon(P.site_icon, C.accent, 28)}<b>${esc(P.site)}</b></span>
     <span class="bt-links">${P.nav.map((n) => `<span>${esc(n)}</span>`).join('')}</span><span class="bt-av">${esc(P.initials)}</span></div>
     <div class="bt-card"><div class="bt-form"><h2>${esc(P.heading)}</h2><p class="bt-sub">${esc(P.subtitle)}</p>
       <label>${esc(P.field_label)}</label><div class="bt-in mk-field"><span class="mk-fi"><span class="mk-tx"></span><i class="mk-caret"></i></span><span class="bt-ph">${esc(P.placeholder)}</span></div>
       <label>${esc(P.field2_label)}</label><div class="bt-in bt-sel"><span>${esc(P.field2_value)}</span><svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1.5 1.5L6 6l4.5-4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div>
       <div class="bt-btn"><span class="bt-bl">${esc(P.button)}</span><span class="bt-busy"><i class="bt-spin"></i>${esc(P.busy)}</span></div></div>
-      <div class="bt-done"><span class="bt-ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="bt-done"><span class="bt-ok"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <h2>${esc(P.success_title)}</h2><p>${esc(P.success_text)}</p></div></div>`;
   const $ = (s) => site.querySelector(s);
   const form = $('.bt-form'), input = $('.bt-in'), ph = $('.bt-ph'), btn = $('.bt-btn'), done = $('.bt-done');
@@ -37,6 +39,21 @@
   mac.fit(form.querySelector('.bt-sub'), 0.72);
   mac.fit(done.querySelector('p'), 0.7);
   mac.fit(input.parentNode.querySelector('.bt-sel span'), 0.7);
+  // the typed value at its longest fits the field (it is measured with its final text, then emptied for the typing)
+  const vtx = input.querySelector('.mk-tx');
+  if (vtx && typeof input.offsetWidth === 'number') {
+    vtx.textContent = String(P.value);
+    mac.fit(input, 0.78);
+    vtx.textContent = '';
+  }
+  // the nav links shrink a little, then the ones that still do not fit are left out (a site's narrow header)
+  const links = site.querySelector('.bt-links');
+  mac.fit(links, 0.8);
+  if (links && typeof links.offsetWidth === 'number') {
+    links.style.overflow = 'hidden';
+    links.style.textOverflow = '';
+    for (const a of [...links.children].reverse()) if (links.scrollWidth > links.clientWidth) a.remove();
+  }
 
   const cur = mac.cursor(d, { x: d.W * 0.66, y: d.H * 0.62, name: P.cursor_name || null, color: C.accent });
 

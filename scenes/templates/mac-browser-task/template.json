@@ -37,7 +37,7 @@
     "busy": { "type": "string", "max": 24, "default": "Creating..." },
     "success_title": { "type": "string", "max": 36, "default": "Project created" },
     "success_text": { "type": "string", "max": 110, "default": "Spring launch campaign is ready and your team has been invited." },
-    "notify_title": { "type": "string", "max": 36, "default": "Northwind", "help": "banner title (empty: no banner)" },
+    "notify_title": { "type": "string", "max": 28, "default": "Northwind", "help": "banner title (empty: no banner)" },
     "notify_text": { "type": "string", "max": 90, "default": "4 teammates joined Spring launch campaign" },
     "notify_time": { "type": "string", "max": 10, "default": "now" },
     "cursor_name": { "type": "string", "max": 18, "default": "", "help": "a name tag on the cursor (an assistant or a person), empty for none" }

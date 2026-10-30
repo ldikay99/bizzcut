@@ -16,13 +16,107 @@ const SceneKit = (() => {
   };
 
   // ---------- colours ----------
+  // "#rrggbb", "#rgb" or "rgb(r, g, b)" -> [r, g, b]
   const hex = (h) => {
-    const m = /^#?([0-9a-f]{6})/i.exec(String(h || ''));
+    const s = String(h || '');
+    const f = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
+    if (f) return [+f[1], +f[2], +f[3]].map((v) => Math.max(0, Math.min(255, Math.round(v))));
+    const m3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(s.trim());
+    const m = m3 ? [0, m3[1] + m3[1] + m3[2] + m3[2] + m3[3] + m3[3]] : /^#?([0-9a-f]{6})/i.exec(s);
     const n = m ? parseInt(m[1], 16) : 0;
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   };
   const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
+  const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, k) => { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * k)); };
+
+  // ---------- text on colour (WCAG 2) ----------
+  // Every text drawn on a coloured surface (a button, a bubble, a chip, a badge) takes its colour from here, never a
+  // fixed white: a light accent (a yellow from the footage, the caption fallback #FFD60A, a brand's) would leave white
+  // text at 1.3-1.8:1. `need`: 4.5 for text (WCAG AA), 3 for large text (24 px and up, or 19 px bold, at the size it
+  // shows) and for glyphs.
+  const lin = (v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lum = (c) => { const [r, g, b] = hex(c); return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // the dark ink: the palette's darkest background once the scene boots (a near black in its hue)
+  let DARK = '#0e0e12';
+  // textOn(surface, need): white when it reads on every colour of the surface (one colour, or the stops of a
+  // gradient), else the dark ink, else black; when none reaches `need`, the one that reads best
+  function textOn(surface, need = 4.5) {
+    const list = [].concat(surface).filter((c) => c != null && c !== '');
+    if (!list.length) return '#ffffff';
+    const worst = (c) => Math.min(...list.map((s) => contrast(c, s)));
+    const cands = ['#ffffff', DARK, '#000000'];
+    for (const c of cands) if (worst(c) >= need) return c;
+    return cands.reduce((a, b) => (worst(b) > worst(a) ? b : a));
+  }
+  // readable(colour, grounds, need): a colour used as text or a glyph on known grounds (an accent on a white chip, on
+  // a dark card), moved toward black or white - whichever changes it less - until it reaches `need` on all of them
+  function readable(color, grounds, need = 4.5) {
+    const list = [].concat(grounds);
+    const ok = (c) => list.every((g) => contrast(c, g) >= need);
+    if (ok(color)) return toHex(hex(color));
+    let best = null;
+    for (const to of ['#000000', '#ffffff']) {
+      for (let k = 1; k <= 40; k++) {
+        const c = mix(color, to, k / 40);
+        if (ok(c)) { if (!best || k < best.k) best = { k, c }; break; }
+      }
+    }
+    return best ? best.c : textOn(list, need);
+  }
+  // a filled surface of colour c that carries text: the text colour, and the far end of its gradient leaning away
+  // from the text (deeper under white text, lighter under dark text) so the text reads on all of it
+  function fill(c, need = 4.5) {
+    const fg = textOn(c, need);
+    const edge = mix(c, fg === '#ffffff' ? '#000000' : '#ffffff', 0.24);
+    return { fg, edge, bg: `linear-gradient(150deg, ${c}, ${edge})` };
+  }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // ---------- text that must fit its box ----------
+  // fit(node, minScale): the font shrinks (6 % steps) until the text fits the node's box, not below minScale of its size;
+  // what still does not fit is cut with an ellipsis (a single line). Build time only: the fonts are loaded by then.
+  function fit(node, minScale = 0.7) {
+    if (!node || !node.style || typeof getComputedStyle !== 'function') return 1;
+    const base = parseFloat(getComputedStyle(node).fontSize) || 0;
+    if (!base) return 1;
+    // past its box: the scroll size (whole px), or the glyphs' own box against the content box (a part of a px that a
+    // scale up to the frame turns into a visible cut)
+    const over = () => {
+      if (node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1) return true;
+      if (!node.firstChild || typeof document.createRange !== 'function') return false;
+      const rg = document.createRange();
+      rg.selectNodeContents(node);
+      const a = rg.getBoundingClientRect(), b = node.getBoundingClientRect();
+      if (!b.width || !a.width) return false;
+      const cs = getComputedStyle(node), k = b.width / (node.offsetWidth || b.width);
+      const l = b.left + ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0)) * k;
+      const r = b.right - ((parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderRightWidth) || 0)) * k;
+      return a.left < l - 0.5 * k || a.right > r + 0.5 * k;
+    };
+    let k = 1;
+    for (let i = 0; i < 30 && k > minScale && over(); i++) {
+      k = Math.max(minScale, k * 0.94);
+      node.style.fontSize = `${base * k}px`;
+    }
+    // a near miss at the smallest size takes one more small step rather than an ellipsis for a letter's width
+    if (over() && node.scrollWidth <= node.clientWidth * 1.04 + 1 && node.scrollHeight <= node.clientHeight + 1) {
+      k *= 0.95;
+      node.style.fontSize = `${base * k}px`;
+    }
+    if (over()) Object.assign(node.style, { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
+    return k;
+  }
+
+  // scaleText(node, k): every font size inside node set to k times what it was at the first call (build time), so a
+  // card or a column with long texts can be made to fit a height: measure, scale down, measure again
+  function scaleText(node, k) {
+    if (!node || !node.querySelectorAll || typeof getComputedStyle !== 'function') return;
+    const all = [node, ...node.querySelectorAll('*')];
+    for (const e of all) if (e.__fs == null) e.__fs = parseFloat(getComputedStyle(e).fontSize) || 0;
+    for (const e of all) if (e.__fs && e.style) e.style.fontSize = `${e.__fs * k}px`;
+  }
 
   // ---------- drawn icons (24x24 strokes) ----------
   const ICONS = {
@@ -155,7 +249,13 @@ const SceneKit = (() => {
       window.__sceneSounds = window.__sceneSounds || {};
       const sounds = (window.__sceneSounds[cfg.id] = []);
       const S = (event, t, opts) => void sounds.push(Object.assign({}, opts || {}, { t: Math.max(0, Math.min(dur, Number(t) || 0)), event: String(event) }));
-      const ctx = { root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C: cfg.colors, T, A, S, dur, W: DW, H: DH, gsap, $ };
+      // the colours of text on the palette's filled surfaces (textOn): in C for the code, as CSS variables for the styles
+      const C = cfg.colors;
+      if (C.bg0 && lum(C.bg0) < 0.012) DARK = toHex(hex(C.bg0));
+      const fa = fill(C.accent), f2 = fill(C.accent2);
+      Object.assign(C, { onAccent: fa.fg, accentEdge: fa.edge, onAccent2: f2.fg, accent2Edge: f2.edge, onOk: textOn(C.ok || '#5fd39a'), dark: DARK });
+      for (const [k, v] of [['--on-accent', fa.fg], ['--accent-edge', fa.edge], ['--on-accent-2', f2.fg], ['--accent-2-edge', f2.edge], ['--on-ok', C.onOk], ['--ink-dark', DARK]]) root.style.setProperty(k, v);
+      const ctx = { root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C, T, A, S, dur, W: DW, H: DH, gsap, $, textOn, readable, fill, mix, contrast, fit, scaleText };
       ctx.parts = {};
       for (const [name, factory] of Object.entries(PARTS)) ctx.parts[name] = factory(ctx);
       T0.build(ctx);
@@ -168,5 +268,5 @@ const SceneKit = (() => {
     });
   }
 
-  return { template, part, boot, icon, el, rgba };
+  return { template, part, boot, icon, el, rgba, textOn, readable, fill };
 })();
