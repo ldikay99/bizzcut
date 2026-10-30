@@ -236,6 +236,29 @@ describe('attack: who may call (token off localhost, rebinding, origins, ?token=
   });
 });
 
+describe('attack: the signing-in proxy (REEL_PROXY_SECRET)', () => {
+  const SECRET = 'p'.repeat(40);
+  let w: World;
+  beforeAll(async () => {
+    w = await world({ token: 't'.repeat(40), localOpen: true, proxySecret: SECRET });
+  });
+  afterAll(() => w.close());
+
+  it('a call the proxy let through (its secret header) is the owner; a wrong, short or missing header is not', async () => {
+    const fwd = { 'x-forwarded-for': REMOTE, 'x-forwarded-host': 'reel.example.com' };
+    const ok = await w.app.inject({ url: '/api/projects', headers: { ...fwd, 'x-reel-proxy': SECRET }, remoteAddress: REMOTE });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().map((p: { id: string }) => p.id)).toEqual([w.owner]);
+    for (const v of [undefined, 'p'.repeat(39) + 'q', 'p'.repeat(39), '']) {
+      const headers = v === undefined ? fwd : { ...fwd, 'x-reel-proxy': v };
+      expect((await w.app.inject({ url: '/api/projects', headers, remoteAddress: REMOTE })).statusCode, String(v)).toBe(401);
+    }
+    // the header never widens a tenant: a tenant token stays a tenant
+    const t = await w.app.inject({ url: '/api/projects', headers: { ...fwd, 'x-reel-proxy': SECRET, ...bearer(TA) }, remoteAddress: REMOTE });
+    expect(t.json().map((p: { id: string }) => p.id)).not.toContain(w.owner);
+  });
+});
+
 describe('attack: replayed and forged credentials (sessions, signed links)', () => {
   let w: World;
   beforeAll(async () => {
