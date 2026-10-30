@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 const LANGUAGE = 'Write every on-screen text in the language the user wants; the catalogue is in English, translate it yourself.';
 
+const LINT = 'Every build_scene returns "lint": fix its errors and warnings (change the params it names, build again) and run lint_scene for contrast before you render or place a scene.';
+
 const text = (t: string) => ({ messages: [{ role: 'user' as const, content: { type: 'text' as const, text: t } }] });
 
 export function registerPrompts(server: McpServer) {
@@ -28,7 +30,7 @@ export function registerPrompts(server: McpServer) {
           'For each stretch: scene_brief, then list_recipes / get_recipe and list_scene_templates; build_scene (or design one with get_scene_guide); ' +
           'review stills at every beat; render; import_asset + place_media full; still at each edge and in the middle; check_edit. ' +
           'Captions inside a take must look like the video\'s and say the words actually said. No stock people, no invented numbers, no foreign-market details. ' +
-          `Variants vary the design, not only the colours. ${LANGUAGE}`,
+          `Variants vary the design, not only the colours. ${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -45,7 +47,7 @@ export function registerPrompts(server: McpServer) {
           'Steps: list_recipes and list_ideas; open the ones that fit (get_recipe up to 3 to combine, get_idea up to 5); write a beat plan (second by second: what is shown, ' +
           'what text, what sound event) and show it to the user before building when the request is open. Build each scene (build_scene or a new scene with get_scene_guide), ' +
           'review stills, render, import_asset and place them; add the sound events; check_edit; export with the preset the user needs. ' +
-          `Brand colours and logo from the user (ask once if missing). ${LANGUAGE}`,
+          `Brand colours and logo from the user (ask once if missing). ${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -76,7 +78,7 @@ export function registerPrompts(server: McpServer) {
           'mascot, character, person or face from it; no sentence, slogan, caption or on-screen text copied or translated from it; the layout and motion are rebuilt with our scenes, ' +
           'not traced; the result reads as the client\'s brand.\n' +
           '6. Show the beat plan to the user, then build (scene_brief, build_scene, review stills, render, import_asset + place_media, scene_sound), check_edit and export. ' +
-          LANGUAGE,
+          `${LINT} ${LANGUAGE}`,
       ),
   );
 
@@ -93,7 +95,7 @@ export function registerPrompts(server: McpServer) {
           'Script first, as text for the user to approve: 6-10 blocks with time ranges (hook, welcome and promise, concept with one analogy, steps or demo, wow moment, ' +
           'challenge and close), about 140 spoken words per minute, commands and URLs only in the video description. Then one support screen per block ' +
           '(real screens before invented ones; never the narration written on screen): list_recipes (class-screen, terminal-moment, analogy-concept...), scenes, review, place. ' +
-          LANGUAGE,
+          `${LINT} ${LANGUAGE}`,
       ),
   );
 }
