@@ -209,6 +209,9 @@ reference's footage, music, characters or texts:
   adapted piece built by a client AI from the two references.
 
 ## Phase 14 - Real devices and apps kit (owner decision, 2026-10-29; first task after the daily usage resets)
+Status 2026-10-30: steps 1-4 done for macOS and iPhone (parts `mac` and `phone`, six templates, recipes, tests;
+`docs/parts/`). Left: Android, a bundled monospace font, drag and drop / Spotlight / Safari tabs, image and voice
+bubbles, phone templates at 16:9, and step 5 beyond the templates (the visual-reviewer "real use" check).
 Scenes must look like someone is really using the product: the owner wants "it looks real" to be a default, not a
 one-off. Build a reusable kit of real-looking devices and apps for scenes (9:16 and 16:9), our own code and drawings:
 1. Bring in the macOS pieces already proven in the ai_challenge kit (`kit/componentes/componentes.py`,

@@ -655,6 +655,46 @@ El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTIT
   fuentes de usuario son por proyecto hasta la fase 4; la imagen Docker no se construyó en esta máquina (estimado
   +35 MB por las fuentes, +0,2 MB `libfribidi0`, +5 MB `brotli`).
 
+### Dispositivos y apps reales para las escenas (fase 14, rama `devices-kit`, 2026-10-30)
+Que todo video hecho con la plataforma se vea como uso real. Son piezas reutilizables del kit de escenas
+(`scenes/kit/parts/`): cada plantilla declara las que usa y solo esas entran en la escena. Todo está dibujado por
+nosotros, sin logos de Apple ni íconos de marcas.
+- **Mac (`mac`, `docs/parts/mac.md`):**
+  - escritorio con barra de menú, Safari, app nativa con barra lateral, Finder, editor tipo VS Code, Terminal,
+    diálogos y hojas, menú contextual, avisos arriba a la derecha y dock;
+  - cursor con trayectoria, clic con rebote y onda, cambio de forma y etiqueta de nombre;
+  - escritura con ritmo humano, scroll y ventanas que abren y cierran.
+  - Plantillas `mac-browser-task` (8-16 s), `mac-terminal-run` (5,5-14 s) y `mac-app-window` (6,5-14 s), en 9:16 y
+    16:9. Un lienzo horizontal real (`design_wide`) evita encoger el diseño vertical con barras.
+- **iPhone (`phone`, `docs/parts/phone.md`):**
+  - marco de titanio con reflejo, Dynamic Island con mensajes y barra de estado;
+  - pantalla de bloqueo con notificaciones, acciones y estado confirmado;
+  - pantalla de inicio con dock, y app que abre desde su ícono;
+  - chat con burbujas, puntitos, sugerencias y tarjetas (confirmación, lista, progreso);
+  - teclado con teclas que se iluminan, toques, deslizar, scroll calculado y avisos.
+  - Plantillas `phone-chat-assistant` (10,5-16 s), `phone-approval` (5,5-10 s) y `phone-notifications` (5-14 s).
+- **Sonidos:** el servidor calcula los de cada pieza sin navegador. Antes, las plantillas con piezas habrían salido
+  mudas. Eventos a duración típica:
+  - navegador 8;
+  - terminal 6-8;
+  - app nativa 12-13;
+  - chat 11;
+  - aprobación 5;
+  - notificaciones 7.
+- **Medidas:**
+  - `build_scene` tarda 0,43-0,84 s;
+  - una escena pesa 1,71 MB con las fuentes dentro;
+  - la pieza Mac suma unos 20 KB y la de iPhone unos 51 KB, solo en las plantillas que las usan.
+  - Pruebas: servidor 355 pasan, 3 omitidas.
+- **Falta:**
+  - fuente monoespaciada propia para la terminal;
+  - arrastrar y soltar, Spotlight y pestañas de Safari;
+  - plantillas que usen Finder y el menú contextual;
+  - Android;
+  - campo de texto de varias líneas y teclado de números y acentos;
+  - burbujas de imagen y audio;
+  - plantillas de teléfono en 16:9.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

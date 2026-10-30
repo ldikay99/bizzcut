@@ -149,6 +149,9 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [omnichannel-inbox](omnichannel-inbox.md) | Messages from every channel flow into one inbox, answered at any hour |
 | [connected-operation](connected-operation.md) | The business as a connected system: tools linked, data flowing to one result |
 | [phone-conversation](phone-conversation.md) | A chat on a phone, bubble by bubble, timed to the words |
+| [phone-chat-assistant](phone-chat-assistant.md) | Real use of an assistant on a real-looking iPhone: typed question, answers with cards |
+| [phone-approval](phone-approval.md) | An agent asks for approval on the lock screen; one tap and it confirms |
+| [phone-notifications](phone-notifications.md) | Orders, leads or payments arriving on a lock screen, a counter climbing |
 | [notification-storm](notification-storm.md) | Too many notifications pile up, then one action calms them |
 | [chaos-to-order](chaos-to-order.md) | Scattered items fly into a clean grid: mess to system |
 | [chart-builds](chart-builds.md) | A bar, line or donut chart that draws itself on the words |
@@ -173,6 +176,9 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [analogy-concept](analogy-concept.md) | A hard idea explained through one everyday analogy |
 | [icon-explainer](icon-explainer.md) | A concept told with drawn icons and arrows, no faces |
 | [terminal-moment](terminal-moment.md) | A command typed and its result, for tech and class videos |
+| [mac-terminal-run](mac-terminal-run.md) | A command run on a real-looking Mac: Terminal or a code editor opened from the dock, output streams, success lights up |
+| [mac-browser-task](mac-browser-task.md) | A task done in a web app on a real-looking Mac: address typed, field filled, button pressed, success and a banner |
+| [mac-app-window](mac-app-window.md) | A desktop app on a Mac: a section picked, an action, a permission sheet allowed, every row done |
 | [depth-cards](depth-cards.md) | Cards floating in 3D depth with parallax and focus pulls |
 | [light-sweep-reveal](light-sweep-reveal.md) | A band of light passes over a title, product or logo to reveal it |
 | [location-as-set](location-as-set.md) | The real place from the footage, blurred, as the backdrop for the graphics |

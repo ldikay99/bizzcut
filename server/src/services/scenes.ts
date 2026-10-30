@@ -175,11 +175,15 @@ export interface TemplateSpec {
   use_when: string;
   avoid_when?: string;
   design: [number, number];
+  /** the design canvas for landscape frames (e.g. 1920x1080), when the template lays itself out for both */
+  design_wide?: [number, number];
   base: number;
   duration: { min: number; typical: number; max: number };
   fonts: string[];
   beats: number[];
   beat_names: string[];
+  /** device / app parts of the kit the template draws with (scenes/kit/parts/<name>.js and .css) */
+  parts?: string[];
   params: Record<string, ParamSpec>;
 }
 
@@ -424,7 +428,7 @@ export interface BuildInput {
 
 export class SceneService {
   private library: Map<string, Template> | null = null;
-  private kit: { runtime: string; css: string; gsap: string } | null = null;
+  private kit: { runtime: string; css: string; gsap: string; parts: Map<string, { js: string; css: string }> } | null = null;
   readonly limiter: RateLimiter;
   readonly vault: IdeaVault;
   private builds = new Map<string, { file: string; project: string; name: string; expires: number }>();
@@ -462,7 +466,14 @@ export class SceneService {
       runtime: await fs.readFile(path.join(k, 'runtime.js'), 'utf8'),
       css: await fs.readFile(path.join(k, 'base.css'), 'utf8'),
       gsap: await fs.readFile(path.join(k, 'gsap.min.js'), 'utf8'),
+      parts: new Map<string, { js: string; css: string }>(),
     };
+    // parts: reusable real devices and apps (macOS, iPhone...), bundled only into the templates that declare them
+    const pd = path.join(k, 'parts');
+    for (const f of (await fs.readdir(pd).catch(() => [] as string[])).filter((n) => n.endsWith('.js')).sort()) {
+      const name = f.slice(0, -3);
+      this.kit.parts.set(name, { js: await fs.readFile(path.join(pd, f), 'utf8'), css: await fs.readFile(path.join(pd, `${name}.css`), 'utf8').catch(() => '') });
+    }
     return this.kit;
   }
 
@@ -495,7 +506,7 @@ export class SceneService {
       use_when: spec.use_when,
       ...(spec.avoid_when ? { avoid_when: spec.avoid_when } : {}),
       duration: spec.duration,
-      design: `${spec.design[0]}x${spec.design[1]} (scaled to fit the project's frame)`,
+      design: `${spec.design[0]}x${spec.design[1]}${spec.design_wide ? `, ${spec.design_wide[0]}x${spec.design_wide[1]} for landscape frames` : ''} (scaled to fit the project's frame)`,
       beats: spec.beat_names.map((what, i) => ({ what, at_typical: r3((spec.beats[i]! * spec.duration.typical) / spec.base) })),
       params: Object.fromEntries(
         Object.entries({ ...spec.params, ...COMMON_PARAMS }).map(([k, p]) => [
@@ -653,14 +664,22 @@ export class SceneService {
     const colors = paletteColours(palette);
     const mode = params.captions === 'baked' ? 'baked' : 'none';
     if (mode === 'baked' && brief.captions.coverage > 0) warnings.push('the project already captions this stretch: baked captions will show twice (use captions "auto")');
+    // landscape frames use the template's wide canvas when it has one
+    const design: [number, number] = brief.size.width > brief.size.height && spec.design_wide ? spec.design_wide : spec.design;
     // the project's caption band against the template's content (design px)
-    const k = Math.min(brief.size.width / spec.design[0], brief.size.height / spec.design[1]);
-    const offY = (brief.size.height - spec.design[1] * k) / 2;
-    if (brief.captions.band && mode !== 'baked' && (brief.captions.band.top - offY) / k < 1300) {
-      warnings.push(`the project's captions (band ${brief.captions.band.top}-${brief.captions.band.bottom} px) reach into the template's content (it uses the frame down to ~1300 of ${spec.design[1]} design px): check the stills`);
+    const k = Math.min(brief.size.width / design[0], brief.size.height / design[1]);
+    const offY = (brief.size.height - design[1] * k) / 2;
+    const contentBottom = design[1] > design[0] ? 1300 : Math.round(design[1] * 0.8);
+    if (brief.captions.band && mode !== 'baked' && (brief.captions.band.top - offY) / k < contentBottom) {
+      warnings.push(`the project's captions (band ${brief.captions.band.top}-${brief.captions.band.bottom} px) reach into the template's content (it uses the frame down to ~${contentBottom} of ${design[1]} design px): check the stills`);
     }
     const watermark = `rs-${crypto.randomBytes(6).toString('hex')}`;
     const kit = await this.loadKit();
+    const parts = (spec.parts ?? []).map((n) => {
+      const p = kit.parts.get(n);
+      if (!p) throw new HttpError(500, `scene template ${spec.name} uses an unknown part "${n}"`);
+      return p;
+    });
     const { palette: _p, captions: _c, display_font: _d, name: _n, ...own } = params;
     const cfg = {
       id: watermark,
@@ -673,9 +692,9 @@ export class SceneService {
       fontFaces: ['400 20px KitSans', '860 20px KitSans', ...(params.display_font === 'sans' ? [] : ['400 20px KitDisplay'])],
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
     };
-    const tSpec = { id: spec.name, design: spec.design, base: spec.base, beats: spec.beats };
+    const tSpec = { id: spec.name, design, base: spec.base, beats: spec.beats };
     const bundle = async (c: typeof cfg) => {
-      const js = `(()=>{${kit.runtime}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;
+      const js = `(()=>{${kit.runtime}\n${parts.map((p) => p.js).join('\n')}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;
       const m = await minify(js, { compress: { passes: 2 }, mangle: { toplevel: true }, format: { comments: false }, ecma: 2020 }).catch((err: Error) => {
         throw new HttpError(500, `could not assemble the scene: ${err.message}`);
       });
@@ -700,7 +719,7 @@ export class SceneService {
       [...sceneStrings(own), ...cfg.captions.chunks.map((c) => c.text)],
       typeof lang === 'string' ? lang : null,
     );
-    const css = cssVars(colors, String(params.display_font), fallback) + minifyCss(kit.css + '\n' + t.css);
+    const css = cssVars(colors, String(params.display_font), fallback) + minifyCss(kit.css + '\n' + parts.map((p) => p.css).join('\n') + '\n' + t.css);
     // `withFallback` false: the vault's copy, whose fallback subsets would carry the characters of the texts
     const html = async (inline: boolean, js = code, withFallback = true) =>
       `<!doctype html>\n<!-- ${licence} -->\n<html lang="en"><head><meta charset="utf-8"><meta name="reel-scene" content="${watermark}"><meta name="reel-licence" content="${licence}"><title>Scene ${watermark}</title>` +
@@ -714,7 +733,7 @@ export class SceneService {
     const full = await html(true);
     await writeFileAtomic(file, full);
     // the moments the template marks as sounds, in local seconds (= seconds of the rendered file), kept next to the html
-    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration }, await loadSoundVocab(this.studio.cfg.repoRoot));
+    const snd = sceneSounds({ source: t.scene, spec: tSpec, params: own, colors, duration: brief.duration, parts: parts.map((p) => p.js) }, await loadSoundVocab(this.studio.cfg.repoRoot));
     warnings.push(...snd.warnings);
     await writeFileAtomic(
       path.join(ref.dir, 'scenes', `${sceneBase}.sounds.json`),

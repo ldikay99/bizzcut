@@ -1,0 +1,30 @@
+{
+  "name": "phone-approval",
+  "title": "An approval asked on the phone's lock screen",
+  "purpose": "A real-looking phone on its lock screen (date, big time, an earlier notification): the assistant's notification arrives asking for approval, a long press opens it with its actions, a tap on approve, the notification turns into a green confirmation and the Dynamic Island shows the action running.",
+  "use_when": "an agent or automation that asks before acting (send, pay, publish, book), human in the loop, 'it asks you first', approvals from anywhere",
+  "avoid_when": "a conversation (phone-chat-assistant), many incoming items (phone-notifications)",
+  "design": [1080, 1920],
+  "base": 7,
+  "duration": { "min": 5.5, "typical": 7, "max": 10 },
+  "fonts": ["ui"],
+  "beats": [0.0, 0.8, 2.0, 3.6, 4.3],
+  "beat_names": ["the lock screen", "the approval notification arrives", "a long press opens it with its actions", "approve is tapped", "confirmed: the green line and the island"],
+  "parts": ["phone"],
+  "params": {
+    "app_name": { "type": "string", "max": 22, "default": "Assistant", "help": "who asks (the notification's title line)" },
+    "title": { "type": "string", "max": 40, "default": "Approval needed", "help": "first line of the notification text, bold" },
+    "body": { "type": "string", "max": 150, "default": "Send the November newsletter to 240 contacts? It is written and checked.", "help": "the question" },
+    "approve": { "type": "string", "max": 26, "default": "Approve and send" },
+    "decline": { "type": "string", "max": 26, "default": "Not now" },
+    "approved": { "type": "string", "max": 44, "default": "Approved - sending to 240 contacts", "help": "the confirmation line that replaces the question" },
+    "done": { "type": "string", "max": 24, "default": "Sending...", "help": "the Dynamic Island text at the end (empty: no island)" },
+    "earlier": { "type": "list", "min": 0, "max": 2, "itemMax": 90, "default": ["cal:Calendar|Design review at 11:00 a.m.|8m ago"], "help": "notifications already on the lock screen: glyph:Title|text|time" },
+    "now": { "type": "string", "max": 10, "default": "now", "help": "the time label of a new notification" },
+    "date": { "type": "string", "max": 30, "default": "Thursday, November 14" },
+    "clock": { "type": "string", "max": 8, "default": "9:41" },
+    "carrier": { "type": "string", "max": 16, "default": "Carrier", "help": "top left of the lock screen" },
+    "finish": { "type": "string", "max": 8, "default": "natural", "help": "frame: \"natural\", \"black\", \"white\" or \"blue\" titanium" },
+    "wallpaper": { "type": "string", "max": 8, "default": "palette", "help": "\"palette\", \"aurora\", \"dusk\", \"ocean\" or \"graphite\"" }
+  }
+}

@@ -1,0 +1,2 @@
+/* phone-notifications: a soft light behind the phone */
+.pnt-glow { position: absolute; left: 140px; top: 260px; width: 800px; height: 900px; border-radius: 50%; background: radial-gradient(circle, var(--accent-a22), transparent 68%); filter: blur(30px); }
