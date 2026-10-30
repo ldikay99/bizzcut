@@ -129,6 +129,12 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 
 El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente que ya pidió (detalle en ROADMAP 4.5):
 
+0. **Primero, apenas se reinicie el uso diario (8:30): fase 14, kit de dispositivos y apps reales** (PHASES.md).
+   Integrar al reel-studio los componentes de macOS del kit de ai_challenge (barra de menú, Safari, Finder, VS Code,
+   terminal, diálogos, cursor con clic) y sumar lo que falta: iPhone real (marco, Dynamic Island, pantalla de
+   bloqueo, notificaciones, app de chat, teclado), apps de uso común y las animaciones que dan realismo (cursor,
+   clics, escribir, abrir y cerrar ventanas, sonidos). Que cualquier IA los use; el usuario quiere que todo video se
+   vea como uso real.
 1. **Tiempos**: que nada se vuelva a cargar al reentrar al proyecto (video, clips, textos, subtítulos, transcripción,
    sonido, matte); que los efectos aparezcan al instante; exportación mucho más rápida (medir cada etapa);
    transcripción más rápida y mejor (investigar opciones: nube, modelos nuevos, GPU).

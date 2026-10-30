@@ -208,6 +208,25 @@ reference's footage, music, characters or texts:
   found within 1.1 frames. Left: OCR of on-screen text, animated motion-graphics changes as scene boundaries, an end-to-end
   adapted piece built by a client AI from the two references.
 
+## Phase 14 - Real devices and apps kit (owner decision, 2026-10-29; first task after the daily usage resets)
+Scenes must look like someone is really using the product: the owner wants "it looks real" to be a default, not a
+one-off. Build a reusable kit of real-looking devices and apps for scenes (9:16 and 16:9), our own code and drawings:
+1. Bring in the macOS pieces already proven in the ai_challenge kit (`kit/componentes/componentes.py`,
+   `kit/estilos/base.css`): menu bar, desktop wallpaper, Safari 18 window (address bar, loading bar, downloads ring),
+   Finder (sidebar, icons, list), VS Code, terminal with real output, open / new folder / trust dialogs, context
+   menus, the cursor with click ripple. Rewrite them as scene components, in English, scaled for reels too.
+2. A real iPhone: titanium frame, side buttons, Dynamic Island, status bar, lock screen with date and time,
+   iOS notification with actions, home screen, chat app (bubbles, typing dots, cards inside replies), composer,
+   keyboard; tap with ripple. A realistic Android phone later.
+3. App shells for the common uses: chat assistant (web and app), mail compose, calendar, CRM board, booking
+   form, desktop app window with sidebar, team / org chart, approval card.
+4. Motion that sells the realism: cursor paths with ease and click squash, typing with caret, scroll inside a
+   window, window open / close, notification drop, button press states, sound cues on each (clic, tic, ventana...).
+5. Exposed to any AI through the scene tools (task-scoped: the AI gets parameters and results, not the source),
+   one recipe per piece, and the visual-reviewer checklist gets "does it look like real use?".
+First user: `estudio-promo/proyectos/08-asistentes-ia/personajes.html` (Safari on macOS, iPhone chat and lock screen,
+desktop app window), which shows what is still hand-made.
+
 ## Next from the research (P1, build next)
 1. Brand kit (`set_brand_kit` / `get_brand_kit`: palette, fonts, logo, banned defaults) read by every scene tool.
 2. Scene lint (`lint_scene`: overflow, safe zones, caption clash, contrast, with fix hints).
