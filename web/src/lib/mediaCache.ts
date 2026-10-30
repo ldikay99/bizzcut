@@ -4,6 +4,8 @@
 // Until then the network URL plays as before. Only light copies, only up to MAX_BYTES; the last few are kept.
 const MAX_BYTES = 300 * 1024 * 1024;
 const KEEP = 3;
+/** the player's first frame goes first: on a slow link the whole-file download would hold it back (1.6 s -> 6.8 s) */
+const START_AFTER_MS = 2500;
 
 const ready = new Map<string, string>();
 const pending = new Set<string>();
@@ -14,7 +16,6 @@ function isLight(url: string): boolean {
 }
 
 function start(url: string) {
-  pending.add(url);
   fetch(url, { credentials: 'include' })
     .then((r) => {
       const len = Number(r.headers.get('content-length') || 0);
@@ -42,7 +43,10 @@ export function localMediaUrl(url: string | null): string | null {
   if (!url || !isLight(url)) return url;
   const hit = ready.get(url);
   if (hit) return hit;
-  if (!pending.has(url)) start(url);
+  if (!pending.has(url)) {
+    pending.add(url);
+    setTimeout(() => start(url), START_AFTER_MS);
+  }
   return url;
 }
 
