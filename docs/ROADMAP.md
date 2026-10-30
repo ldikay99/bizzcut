@@ -773,7 +773,9 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Ahora el VPS corre `main` completo:** fase 7, chat, emojis, copia liviana y sin procesos no pedidos.
 
 ### Chat de IA en el editor (rama `ai-chat`, 2026-10-30; en `main`, sin desplegar)
-- **Dónde está:** el panel derecho tiene "Inspector | Chat". El usuario pide en su idioma y la IA edita con las
+- **Dónde está:** el panel derecho muestra el inspector arriba y el chat debajo, los dos a la vez (sin pestañas, por
+  decisión del dueño); la línea entre ellos cambia la altura del chat y se recuerda. En la vista compacta siguen
+  como pestañas del panel izquierdo. El usuario pide en su idioma y la IA edita con las
   mismas herramientas del MCP (validación, deshacer, alcance y bóveda con `via: "chat"`).
 - **Herramientas:** 21, para leer el proyecto, la línea de tiempo y la transcripción, buscar y describir efectos,
   agregar, editar, mover y quitar clips, subtítulos, revisar, cuadro fijo y deshacer.

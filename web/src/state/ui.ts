@@ -1,15 +1,14 @@
 import { create } from 'zustand';
 
 export type LeftTab = 'effects' | 'styles' | 'templates' | 'transcript' | 'audio' | 'media' | 'brand' | 'history' | 'inspector' | 'chat';
-/** the right panel: the inspector of the selected clip, or the AI chat */
-export type RightTab = 'inspector' | 'chat';
 
 interface UiState {
   leftW: number;
   rightW: number;
   timelineH: number;
   leftTab: LeftTab;
-  rightTab: RightTab;
+  /** height of the AI chat under the inspector in the right panel */
+  chatH: number;
   set(p: Partial<Omit<UiState, 'set'>>): void;
 }
 
@@ -28,7 +27,7 @@ export const useUi = create<UiState>((set) => ({
   rightW: 320,
   timelineH: 300,
   leftTab: 'effects',
-  rightTab: 'inspector',
+  chatH: 320,
   ...loadUi(),
   set: (p) => set(p),
 }));
@@ -37,7 +36,7 @@ let t: number | undefined;
 useUi.subscribe((s) => {
   window.clearTimeout(t);
   t = window.setTimeout(() => {
-    const { leftW, rightW, timelineH, leftTab, rightTab } = s;
-    localStorage.setItem(KEY, JSON.stringify({ leftW, rightW, timelineH, leftTab, rightTab }));
+    const { leftW, rightW, timelineH, leftTab, chatH } = s;
+    localStorage.setItem(KEY, JSON.stringify({ leftW, rightW, timelineH, leftTab, chatH }));
   }, 300);
 });
