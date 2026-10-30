@@ -121,6 +121,14 @@ const SceneKit = (() => {
     TEMPLATES[spec.id] = { spec, build };
   }
 
+  // ---------- parts: real devices and apps (scenes/kit/parts/<name>.js), bundled only into templates that declare
+  // them in template.json "parts". A part registers a factory; each build gets parts.<name> made with the same
+  // helpers as the template (tl, el, S, T, A...), so a part animates on the scene's own timeline and sound list.
+  const PARTS = {};
+  function part(name, factory) {
+    PARTS[name] = factory;
+  }
+
   // the stage: templates are drawn on a design canvas (e.g. 1080x1920) scaled to fit the output, centred; the
   // background and the captions use the whole output frame
   function boot(cfg) {
@@ -147,7 +155,10 @@ const SceneKit = (() => {
       window.__sceneSounds = window.__sceneSounds || {};
       const sounds = (window.__sceneSounds[cfg.id] = []);
       const S = (event, t, opts) => void sounds.push(Object.assign({}, opts || {}, { t: Math.max(0, Math.min(dur, Number(t) || 0)), event: String(event) }));
-      T0.build({ root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C: cfg.colors, T, A, S, dur, W: DW, H: DH, gsap, $ });
+      const ctx = { root: stage, tl, el, icon, drawLine, rgba, esc, P: cfg.params, C: cfg.colors, T, A, S, dur, W: DW, H: DH, gsap, $ };
+      ctx.parts = {};
+      for (const [name, factory] of Object.entries(PARTS)) ctx.parts[name] = factory(ctx);
+      T0.build(ctx);
       if (cfg.captions && cfg.captions.mode === 'baked' && cfg.captions.chunks.length) captions(root, tl, cfg.captions.chunks, cfg.captions.style, W, H);
       tl.set({}, {}, dur);
       window.__timelines[cfg.id] = tl;
@@ -155,5 +166,5 @@ const SceneKit = (() => {
     });
   }
 
-  return { template, boot, icon, el, rgba };
+  return { template, part, boot, icon, el, rgba };
 })();
