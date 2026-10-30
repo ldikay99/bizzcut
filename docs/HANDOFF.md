@@ -128,6 +128,16 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
   dejar el final). Proyecto `dia-01-tu-stack-ia-...`, final `Dia_01_Tu_stack_IA_FINAL.mp4` (5:29, sin música).
 - Promo del editor: `Videos/reel-studio_promo_FINAL.mp4`.
 
+## 4b. Antes de abrir al público (decisión del usuario, 2026-10-30)
+Por ahora la plataforma la usa solo el equipo. Lo siguiente queda anotado y **no se trabaja hasta que se vaya a abrir
+al público**:
+1. Revisión legal de los términos de uso, incluido el registro anónimo del uso (bóveda, fase 5). Hoy hay solo un aviso
+   neutral en el MCP y en AI.md.
+2. Volver estable `server/test/uploads.test.ts` "interrupted chunk": falla a veces con la máquina cargada y pasa al
+   repetirla.
+3. Lo que quede de la fase 7 (seguridad para clientes externos) y calibrar las zonas seguras del revisor con
+   publicaciones reales.
+
 ## 5. Qué sigue (prioridad del usuario)
 
 El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente que ya pidió (detalle en ROADMAP 4.5):
