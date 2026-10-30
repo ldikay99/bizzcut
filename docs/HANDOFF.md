@@ -59,6 +59,9 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
   parpadean y reaccionan. No es 3D ni objetos abstractos (esferas, cromo), ni colores secos y planos. Antes de construir,
   mirar la hoja de contacto de la referencia. Ejemplo bueno: `estudio-promo/proyectos/08-asistentes-ia/personajes.html`.
 - **Antes de trabajar:** `git fetch` (en 2026-10-29 la copia local estaba 6 commits atrás de `origin`).
+- **Ritmo de trabajo (2026-10-30):** las tareas del plan van de a 2 agentes en paralelo, nunca más. Cuando terminan:
+  revisar su trabajo uno mismo, unir a `main`, desplegar al VPS (`scripts/deploy-vps.sh`, después de ver que no hay
+  trabajos activos) y lanzar las 2 siguientes del plan sin esperar a que el usuario lo pida.
 - **Uso de la cuenta:** cuando el usuario dice "hazlo tú", se hace en la sesión principal, sin lanzar agentes (cada
   agente gasta uso aparte). No lanzar agentes nuevos sin que lo pida si el uso diario está alto.
 - **Siempre revisar uno mismo** el trabajo de los agentes (hojas de contacto, cuadros, pruebas) antes de entregarlo o
