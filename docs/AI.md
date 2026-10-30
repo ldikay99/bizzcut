@@ -174,6 +174,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | **`search_fonts`** | the free font catalogue (about 1,960 families) by name, category, script / language, weight: the ref to put in a font param - see "Fonts and any language" |
 | `list_project_fonts`, **`add_project_font`**, `remove_project_font` | the user's own fonts of a project (base64 or an uploaded asset; private to the project), used as `user:<name>` |
 | **`export_captions`** | the captions as SRT / WebVTT text (any language), or a signed download link |
+| `report_limitation` | optional: say in a sentence what could not be done with these tools (a tool, param or effect missing, a wrong result, an unclear description); answers `{recorded: true}`, changes nothing - see "Usage recording" |
 
 Every UI feature and where it is reachable (MCP / REST / CLI): [COVERAGE.md](COVERAGE.md).
 
@@ -642,6 +643,19 @@ outside the project or arbitrary server files. The rules live in `server/src/ser
   its `exports/` folder - never over a file that is a project's original video (also through a link).
 - The editor UI, the REST API and the `reel` CLI act as the owner (`OWNER_ACTOR`): same service code, no media rule,
   but the same add_asset path / url limits and output guard.
+
+## Usage recording
+
+Anonymised usage of the tools is recorded to improve the product: which MCP tools and REST routes are called, their
+params with personal data removed, errors, retries and timings. No media, transcripts, caption texts, brand names,
+handles or calls to action, and no ids or names of projects or people (they are replaced by keyed pseudonyms). The
+editor's own calls are not recorded. Nothing of it is readable through MCP, REST or the editor. The MCP server
+instructions carry a one-line notice of this.
+
+`report_limitation {what, kind?, tool?}` is optional: when a request cannot be done with these tools, say what was
+missing in one or two short sentences, without personal data (`kind`: missing_tool, missing_param, missing_effect,
+wrong_result, unclear_docs, too_slow, other). It answers `{recorded: true}` and changes nothing; then tell the user
+what you can do instead.
 
 ## REST routes added for editing clients
 
