@@ -15,6 +15,7 @@ import { clipName } from '../../model/plan';
 import { KeyDiamond, useAnimated } from './Animation';
 import { useEditor } from '../../state/store';
 import { AssetDrop } from '../upload/AssetDrop';
+import { EmojiThumb, useEmojiCatalog } from '../left/EmojiLibrary';
 
 /** text params that name a file: assets can be dropped on them */
 const ASSET_KEYS = new Set(['source', 'file', 'lut', 'image', 'video', 'music', 'bg', 'broll', 'logo', 'audio']);
@@ -320,6 +321,12 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
           </AssetDrop>
         </Field>
       );
+    case 'emoji':
+      return (
+        <Field label={label} help={spec.help} htmlFor={id}>
+          <EmojiField id={id} value={v === undefined || v === null || v === '' ? String(def ?? '') : String(v)} style={String(clip.style ?? 'volume')} onChange={(s) => set(s, false)} />
+        </Field>
+      );
     case 'comments':
       return (
         <Field label={label} help="as people wrote them, or screenshots of them">
@@ -366,3 +373,38 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
       }
   }
 });
+
+/** an emoji of the library: its picture, and the name with suggestions from the library (English keywords) */
+function EmojiField({ id, value, style, onChange }: { id: string; value: string; style: string; onChange: (s: string) => void }) {
+  const { data } = useEmojiCatalog();
+  const [draft, setDraft] = useState<string | null>(null);
+  const known = !data || data.items.some((i) => i.name === (draft ?? value));
+  return (
+    <div className="emoji-field">
+      <EmojiThumb name={value} style={style} size={36} />
+      <input
+        id={id}
+        className={`input ${known ? '' : 'invalid'}`}
+        list={`${id}-names`}
+        value={draft ?? value}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (data?.items.some((i) => i.name === e.target.value)) {
+            onChange(e.target.value);
+            setDraft(null);
+          }
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => e.stopPropagation()}
+        title="a name of the emoji library: type to search (English); the Emojis tab of the library shows them all"
+      />
+      <datalist id={`${id}-names`}>
+        {(data?.items ?? []).map((i) => (
+          <option key={i.name} value={i.name}>
+            {i.keywords.slice(0, 4).join(', ')}
+          </option>
+        ))}
+      </datalist>
+    </div>
+  );
+}

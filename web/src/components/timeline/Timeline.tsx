@@ -16,6 +16,7 @@ import * as A from '../../state/actions';
 import { playback } from '../../state/playback';
 import { getDoc, useEditor, usePlan, useWords } from '../../state/store';
 import { DND_FX, DND_TEMPLATE } from '../left/EffectsLibrary';
+import { DND_FX_PARAMS } from '../left/EmojiLibrary';
 import { DND_ASSET } from '../../lib/uploads';
 import { dropAsset } from '../left/mediaActions';
 import { Lane, laneHeight } from './Lane';
@@ -765,7 +766,15 @@ export function Timeline() {
       if (template) A.insertTemplate(template, t);
       return;
     }
-    A.addEffect(fx, t, dropPlace(fx, hitAt(e.clientY)));
+    // a library drag may carry the clip's params (an emoji: its name and style)
+    let params: Record<string, string> | undefined;
+    try {
+      const raw = e.dataTransfer.getData(DND_FX_PARAMS);
+      if (raw) params = JSON.parse(raw) as Record<string, string>;
+    } catch {
+      params = undefined;
+    }
+    A.addEffect(fx, t, { ...dropPlace(fx, hitAt(e.clientY)), ...(params ? { params } : {}) });
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
