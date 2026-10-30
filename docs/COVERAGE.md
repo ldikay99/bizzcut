@@ -99,6 +99,7 @@ over REST through those whole-document routes; the matrix lists the specific rou
 | **Fonts (any language)** |
 | 91 | pick any catalogue font (search by name, category, script, weight) | inspector font field | `search_fonts` + `update_clip {font: "Family:700"}` | `GET /api/fonts`, `GET /api/fonts/file?ref=` | `fonts search` | missing | ok | 1,959 families; fallback per script is automatic |
 | 92 | the project's own fonts (upload, list, remove, use) | font field, Your fonts | `add_project_font`, `list_project_fonts`, `remove_project_font` | `GET` / `POST` / `DELETE .../fonts` | `fonts add` / `fonts rm` | missing | ok | `user:<name>`; ttf / otf / woff / woff2 up to 20 MB, validated |
+| 92a | emojis and stickers of our own library (search, both styles, recolour, entrance) | Effects tab > Emojis (drag to the timeline), inspector emoji field | `search_emojis`, `list_emojis` + `edit_clips` add `fx: "emoji"` | `GET /api/emojis`, `/api/emojis/search`, `/api/emoji-previews/:file` | `emojis`, `emojis search` | missing | ok | the editor also reads `/api/emojis/draw` (drawings for the live preview, 24 per request) |
 | 93 | the project's brand kit (name, palette, fonts, logo, tone, banned defaults, caption style, CTA, language) | Brand tab | `get_brand_kit`, `set_brand_kit` (merge / `replace` / `clear`) | `GET` / `PATCH` / `PUT` / `DELETE .../brand` | `brand` | missing | ok | read by `scene_brief`, `build_scene`, caption / text add ops and `check_edit`; per project (a per-user default comes with accounts) |
 | **Sound and look of the whole video** |
 | 68 | colour grade | audio panel | `set_settings {grade}` | `PUT .../settings` | `settings grade=` | ok | ok | |
@@ -187,6 +188,7 @@ Also open: user presets are not shown in the editor's Styles panel yet (Phase 4 
 | editing | `set_framing`, `edit_words`, `duplicate_clips` | `POST .../framing`, `PATCH .../words`, `POST .../clips/duplicate` | `tool` |
 | output | `list_downloads`, `list_export_presets` | `GET .../downloads`, signed `GET /media/:id/@final/:v` / `@exports/:file` | `downloads`, `download` |
 | any tool | | | `tools`, `tool <name>` |
+| emojis and stickers | `list_emojis`, `search_emojis` | `GET /api/emojis`, `GET /api/emojis/search`, `GET /api/emoji-previews/:file`, `GET /api/emojis/draw` | `emojis` |
 | fonts and captions (any script) | `search_fonts`, `list_project_fonts`, `add_project_font`, `remove_project_font`, `export_captions` | `GET /api/fonts`, `GET /api/fonts/file`, `GET` / `POST` / `DELETE .../fonts`, `GET .../fonts/file`, `GET .../captions.srt` / `.vtt`, `POST .../captions` | `fonts`, `captions` |
 
 Brand kit (research P1 item 1): 2 MCP tools (`get_brand_kit`, `set_brand_kit`), 4 REST routes (`GET` / `PATCH` / `PUT` /

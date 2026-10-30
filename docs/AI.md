@@ -171,6 +171,7 @@ on purpose or that row is locked); an effect of an unrelated kind takes its own 
 | `duplicate_clips` | copy clips (params, keyframes, name) right after them, at a time or by an offset |
 | **`list_downloads`** | finals and exports of a project with signed download links; `job_id` gives the file of a finished render / export |
 | `list_export_presets` | the export presets |
+| **`list_emojis`**, **`search_emojis`** | our own emoji and sticker library (219 items, flat and soft 3D): categories and a page of names, or a few items by English keyword with signed preview links (and preview images on request); place one with the `emoji` effect - see "Emojis and stickers" |
 | **`search_fonts`** | the free font catalogue (about 1,960 families) by name, category, script / language, weight: the ref to put in a font param - see "Fonts and any language" |
 | `list_project_fonts`, **`add_project_font`**, `remove_project_font` | the user's own fonts of a project (base64 or an uploaded asset; private to the project), used as `user:<name>` |
 | **`export_captions`** | the captions as SRT / WebVTT text (any language), or a signed download link |
@@ -202,6 +203,29 @@ where the script needs it. Keep texts in the language of the video.
 - Caption files: `export_captions {id, format: "srt" | "vtt"}` returns the text (UTF-8, chunked like the captions
   effect; Japanese / Chinese words joined without spaces); `link: true` saves it next to the exports and returns a
   signed download link.
+
+## Emojis and stickers
+
+Our own library (docs/EMOJI.md), never vendor emoji: 219 items in faces, hands, hearts, symbols, arrows, money, time,
+communication, tech, media, clinic, food and nature, each in two styles (`volume` = soft 3D, `flat`).
+
+1. Find it: `search_emojis {query: "money bag"}` (English keywords; translate the user's words) -> up to 8 items with
+   `name`, `category`, `keywords`, `preview` (a signed PNG link, 1 h); `images: true` also returns the previews as
+   images. Or browse: `list_emojis {category: "clinic"}` (categories with counts, pages of at most 40 names).
+2. Place it: `edit_clips {ops: [{op: "add", fx: "emoji", start: 3.2, end: 5, params: {name: "calendar-check",
+   style: "volume", anim: "pop", size: 0.2, anchor: "face-right"}}]}`.
+   - `anim`: `pop` (scale up with a small overshoot), `bounce` (drops in), `wiggle`, `float` (rises softly), `spin-in`,
+     `burst` (a stream of small ones floats up; `count`, `seed`), `none`; the same curves in the editor and the export.
+   - `color`, `color2`, `color3` recolour the item's main, second and accent colours: use the brand kit palette
+     (`get_brand_kit`) for objects and symbols, a skin tone for hands. Unset = the item's own colours.
+   - `outline: "1"` = a white die-cut sticker rim; `shadow: "0"` removes the drop shadow; `behind: "1"` puts it behind
+     the person.
+   - An unknown `name` is refused by `edit_clips` with the nearest names.
+3. Keep emojis off the face, one or two at a time, on the word they react to (find_phrase for its time).
+
+REST: `GET /api/emojis?category=&page=&page_size=`, `GET /api/emojis/search?query=&style=&category=&limit=`,
+`GET /api/emoji-previews/<name>.<volume|flat>.<64|128|256>.png`. CLI: `reel emojis [--category C]`,
+`reel emojis search <words>`. Scenes: the kit's `emoji()` / `emojiIn()` (docs/SCENES.md is internal).
 
 ## Keyframes
 
