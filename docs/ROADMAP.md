@@ -759,6 +759,32 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Reproducción al instante en el editor (rama `fix-playback`, 2026-10-30, desplegado)
+- **Lo que vio el usuario en el VPS:** el video tardaba en cargar, se trababa al reproducir y al adelantar no
+  respondía. Además se aplicaba solo un filtro de color.
+- **Medido antes**, en un video de 30 s: un salto tardaba 17 s, otros 4,1 s y 1,8 s, y la reproducción se cortaba.
+- **Causas:**
+  - El editor reproducía el corte maestro (`cut.mp4`, CRF 10: unos 30 Mbps a 1080x1920), con fotogramas clave cada
+    3-8 s. Por internet, cada salto obligaba a bajar segundos de video a 30 Mbps, y la reproducción normal pedía más
+    de lo que da una conexión común.
+  - La entrega en partes de 512 KB del día anterior multiplicaba las idas y vueltas.
+  - Todo proyecto nuevo nacía con el color "creator".
+- **Arreglo:**
+  - El corte genera en la misma pasada `cut.play.mp4`: mismo tamaño y cuadros por segundo, máximo 6 Mbps y un
+    fotograma clave cada 0,5 s. El editor reproduce esa copia, y las exportaciones, cuadros y renders siguen leyendo
+    el maestro (`cut_master`).
+  - Los proyectos viejos la reciben solos al abrirse (10 s para 30 s de video en el VPS).
+  - Las partes de 512 KB quedan apagadas; solo se activan con `REEL_MEDIA_CHUNK_KB` para quien use un túnel SSH.
+  - Ningún proyecto nuevo trae filtro (`grade: none`). Los proyectos existentes conservan el que tenían; se quita en
+    Ajustes.
+- **Medido después en el VPS:**
+  - saltos de 58 a 471 ms;
+  - reproducción continua (2 s en 2 s);
+  - editor listo en 1,6-2,0 s y video listo en 2,3-3,1 s.
+  - Prueba del editor en el despliegue: 5,3 s.
+- **Dónde está:** desplegado como a91e34d, construido sobre 8ac816c porque la fase 7 sigue esperando el token. También
+  unido a `main`.
+
 ### Emojis y stickers propios (fase 10, rama `emoji-library`, 2026-10-30)
 - **Catálogo:** 219 elementos dibujados por nosotros, cada uno en plano 2D y en volumen suave tipo 3D, sin copiar ningún
   set de marca.
