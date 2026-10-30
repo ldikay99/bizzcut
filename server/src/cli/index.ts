@@ -83,6 +83,10 @@ scenes (code-animated takes; the other scene tools: reel tool scene_brief / buil
                                                   stretches, too much text; each issue with the param to change
                                                   (--all: the notes too; exit code 2 when there are errors)
 
+emojis (our own library, two styles: volume = soft 3D, flat; place one with: reel add <id> emoji <start> <end> name=heart)
+  emojis [--category C] [--page N]               categories with counts and a page of names
+  emojis search <english words> [--style flat] [--category C]
+                                                  a few items with preview urls, e.g. reel emojis search money bag
 fonts (any language: font params take a bundled font, "Family:700" of the catalogue or user:<name>)
   fonts search [words] [--script S] [--category C] [--weight W]
                                                   the free catalogue, e.g. reel fonts search --script arabic
@@ -773,6 +777,21 @@ ${o.url}/?project=${r.id}`);
           ...(r.counts.info && !o.flags.has('all') ? [`(${r.counts.info} notes: --all lists them)`] : []),
           ...(r.more ? [`(${r.more} more)`] : []),
         ].join(NL),
+      );
+    }
+    case 'emojis': {
+      const [sub, ...rest] = o.args.slice(1);
+      const q = new URLSearchParams();
+      for (const k of ['category', 'page', 'style']) if (typeof o.flags.get(k) === 'string') q.set(k, o.flags.get(k) as string);
+      if (sub === 'search') {
+        if (!rest.length) throw new CliError('usage: reel emojis search <english words> [--style flat] [--category C]');
+        q.set('query', rest.join(' '));
+        const r = await api<{ items: { name: string; category: string; keywords: string[]; preview: string }[]; note?: string }>(o, 'GET', `/api/emojis/search?${q}`);
+        return print(o, r, () => (r.items.length ? r.items.map((i) => `${i.name.padEnd(20)} ${i.category.padEnd(14)} ${i.keywords.join(', ')}`).join(NL) : (r.note ?? 'nothing matched')));
+      }
+      const r = await api<{ total: number; categories: Record<string, { count: number; about: string }>; page: number; pages: number; items: { name: string; keywords: string[] }[] }>(o, 'GET', `/api/emojis?${q}`);
+      return print(o, r, () =>
+        [`${r.total} items`, ...Object.entries(r.categories).map(([c, v]) => `  ${c.padEnd(14)} ${String(v.count).padStart(3)}  ${v.about}`), `page ${r.page} / ${r.pages}`, ...r.items.map((i) => `  ${i.name.padEnd(20)} ${i.keywords.join(', ')}`)].join(NL),
       );
     }
     case 'fonts': {

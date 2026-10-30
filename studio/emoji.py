@@ -238,7 +238,7 @@ def main(argv=None):
     b.add_argument('--names'); b.add_argument('--category'); b.add_argument('--cols', type=int, default=10)
     c = sub.add_parser('previews', help='small PNG previews of several items (one file each) for the server cache')
     c.add_argument('dir'); c.add_argument('--names', required=True); c.add_argument('--style', default='volume'); c.add_argument('--size', type=int, default=128)
-    o = ap.parse_args(argv)
+    o, _ = ap.parse_known_args(argv)
     if o.cmd == 'png':
         over = {k: hex_rgb(v) for k, v in (('p', o.color), ('s', o.color2), ('a', o.color3)) if v}
         im = image(o.name, o.style, o.size, over)
