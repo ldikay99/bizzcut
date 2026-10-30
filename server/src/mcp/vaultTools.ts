@@ -28,7 +28,7 @@ const OMIT_PARAMS = new Set([
   'find_phrase', 'add_asset', 'upload_chunk', 'add_project_font', 'report_limitation',
 ]);
 /** Tools never recorded: private sound packs are the user's own (never in the shared bank or the vault). */
-const NOT_RECORDED = new Set(['list_sound_packs', 'sound_pack_add', 'sound_pack_assign', 'sound_pack_remove', 'set_sound_pack']);
+export const NOT_RECORDED = new Set(['list_sound_packs', 'sound_pack_add', 'sound_pack_assign', 'sound_pack_remove', 'set_sound_pack']);
 /** Tools whose free text is a search or a wish (kept without personal data), not the user's content. */
 const IDEA_PARAMS = new Set(['list_effects', 'search_fonts', 'list_ideas', 'describe_effect', 'get_guide', 'get_scene_guide']);
 

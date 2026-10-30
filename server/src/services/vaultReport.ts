@@ -198,7 +198,7 @@ export function buildReport(all: VaultEntry[], opts: ReportOptions): VaultReport
   const failing_params = [...fp.values()].sort((a, b) => b.count - a.count);
 
   // ---- never used ----
-  const used = new Set(calls.filter((e) => e.via === 'mcp').map((e) => e.tool));
+  const used = new Set([...calls.filter((e) => e.via === 'mcp'), ...limits].map((e) => e.tool));
   const never_used = calls.some((e) => e.via === 'mcp') ? opts.tools.filter((t) => !used.has(t)).sort() : [];
 
   // ---- ideas ----

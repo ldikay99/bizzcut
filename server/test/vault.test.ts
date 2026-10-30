@@ -279,6 +279,7 @@ describe('vault: the report', () => {
     expect(r.failing_params[0]).toMatchObject({ tool: 'edit_clips', param: 'ops[n].params.pos', count: 4 });
     expect(r.failing_params.find((p) => p.param === 'serch (unknown)')).toMatchObject({ count: 3 });
     expect(r.never_used).toEqual(['get_plan', 'render']);
+    expect(buildReport(synthetic, { since: new Date('2026-10-01T00:00:00Z'), until: new Date('2026-10-31T00:00:00Z'), tools: ['report_limitation', 'render'] }).never_used).toEqual(['render']);
     expect(r.templates[0]).toMatchObject({ template: 'stat-punch', builds: 4, failed: 1, projects: 3 });
     expect(r.ideas.scene_combos[0]).toMatchObject({ template: 'stat-punch', params: ['accent', 'label', 'value'], builds: 3, projects: 3 });
     expect(r.ideas.recipe_combos[0]).toEqual({ recipes: ['kinetic-hook', 'stat-punch'], count: 2 });

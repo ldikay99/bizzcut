@@ -842,6 +842,7 @@ ${o.url}/?project=${r.id}`);
       const { IdeaVault } = await import('../services/vault.js');
       const { buildReport, parseSince, reportMarkdown } = await import('../services/vaultReport.js');
       const { TOOL_NAMES } = await import('../mcp/server.js');
+      const { NOT_RECORDED } = await import('../mcp/vaultTools.js');
       let since: Date;
       try {
         since = parseSince(typeof o.flags.get('since') === 'string' ? (o.flags.get('since') as string) : '7d');
@@ -850,7 +851,7 @@ ${o.url}/?project=${r.id}`);
       }
       const dir = typeof o.flags.get('dir') === 'string' ? (o.flags.get('dir') as string) : path.join(loadConfig().stateDir, 'vault');
       if (!existsSync(dir)) throw new CliError(`no idea vault at ${dir}`);
-      const report = buildReport(await new IdeaVault(dir).read({ since }), { since, tools: TOOL_NAMES });
+      const report = buildReport(await new IdeaVault(dir).read({ since }), { since, tools: TOOL_NAMES.filter((t) => !NOT_RECORDED.has(t)) });
       const format = o.json ? 'json' : String(o.flags.get('format') ?? 'md');
       process.stdout.write(format === 'json' ? JSON.stringify(report, null, 1) + NL : reportMarkdown(report));
       return;
