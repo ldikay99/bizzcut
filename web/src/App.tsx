@@ -3,6 +3,7 @@ import { Toasts } from './components/Toasts';
 import { Boot } from './brand/Boot';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ConnectionBanner } from './components/Reconnecting';
+import { UpdateBanner } from './components/UpdateBanner';
 import { SignInGate } from './components/SignIn';
 import type { Route } from './lib/router';
 import { canonicalizeUrl, currentRoute, onNavigate } from './lib/router';
@@ -24,6 +25,7 @@ export function App() {
         </Suspense>
       </ErrorBoundary>
       <ConnectionBanner />
+      <UpdateBanner />
       <SignInGate />
       <Toasts />
     </>
