@@ -1,0 +1,4015 @@
+{
+ "grid": 128,
+ "styles": [
+  "flat",
+  "volume"
+ ],
+ "categories": {
+  "faces": "faces and expressions",
+  "hands": "hands and gestures",
+  "hearts": "hearts and love",
+  "symbols": "stars, sparkles, fire, checks, crosses, signs",
+  "arrows": "arrows and directions",
+  "money": "money and shopping",
+  "time": "time and calendar",
+  "communication": "chat, phone, mail, alerts",
+  "tech": "business, office and tech",
+  "media": "camera, music, video, party",
+  "clinic": "health, dental and clinic",
+  "food": "food and drink",
+  "nature": "weather, plants and nature"
+ },
+ "items": [
+  {
+   "name": "angry",
+   "category": "faces",
+   "keywords": [
+    "angry",
+    "mad",
+    "furious",
+    "annoyed",
+    "rage",
+    "frustrated",
+    "grumpy"
+   ],
+   "colors": {
+    "p": "#FF6B4A",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cool",
+   "category": "faces",
+   "keywords": [
+    "cool",
+    "sunglasses",
+    "confident",
+    "chill",
+    "awesome",
+    "boss",
+    "relaxed"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "crying",
+   "category": "faces",
+   "keywords": [
+    "crying",
+    "tears",
+    "sob",
+    "cry",
+    "heartbroken",
+    "sad",
+    "emotional"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "glasses-face",
+   "category": "faces",
+   "keywords": [
+    "glasses",
+    "face",
+    "smart",
+    "nerd",
+    "geek",
+    "study",
+    "reading",
+    "clever"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "grin",
+   "category": "faces",
+   "keywords": [
+    "grin",
+    "happy",
+    "big smile",
+    "excited",
+    "joy",
+    "cheerful",
+    "great"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "halo",
+   "category": "faces",
+   "keywords": [
+    "halo",
+    "angel",
+    "innocent",
+    "good",
+    "blessed",
+    "saint",
+    "kind"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FFE27A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-eyes",
+   "category": "faces",
+   "keywords": [
+    "heart",
+    "eyes",
+    "love",
+    "adore",
+    "crush",
+    "in love",
+    "amazing",
+    "obsessed"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "in-love",
+   "category": "faces",
+   "keywords": [
+    "in",
+    "love",
+    "hearts",
+    "romantic",
+    "blushing",
+    "sweet",
+    "cute"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "kiss",
+   "category": "faces",
+   "keywords": [
+    "kiss",
+    "kissing",
+    "love",
+    "mwah",
+    "affection",
+    "sweet",
+    "xoxo"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "laugh",
+   "category": "faces",
+   "keywords": [
+    "laugh",
+    "laughing",
+    "lol",
+    "funny",
+    "hilarious",
+    "tears of joy",
+    "haha"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "mind-blown",
+   "category": "faces",
+   "keywords": [
+    "mind",
+    "blown",
+    "shocked",
+    "explode",
+    "amazing",
+    "unbelievable",
+    "wow",
+    "boom"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "money-eyes",
+   "category": "faces",
+   "keywords": [
+    "money",
+    "eyes",
+    "rich",
+    "profit",
+    "greedy",
+    "dollar",
+    "cash"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#1E9E52",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "nervous",
+   "category": "faces",
+   "keywords": [
+    "nervous",
+    "sweat",
+    "awkward",
+    "phew",
+    "anxious",
+    "relief",
+    "oops"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "neutral",
+   "category": "faces",
+   "keywords": [
+    "neutral",
+    "meh",
+    "blank",
+    "expressionless",
+    "unimpressed",
+    "ok",
+    "flat"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "party",
+   "category": "faces",
+   "keywords": [
+    "party",
+    "celebrate",
+    "birthday",
+    "party hat",
+    "fun",
+    "congrats",
+    "woohoo"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#8B6CF2",
+    "a": "#FFC83D"
+   }
+  },
+  {
+   "name": "sad",
+   "category": "faces",
+   "keywords": [
+    "sad",
+    "unhappy",
+    "down",
+    "disappointed",
+    "sorry",
+    "blue",
+    "upset"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sick",
+   "category": "faces",
+   "keywords": [
+    "sick",
+    "ill",
+    "unwell",
+    "nausea",
+    "flu",
+    "fever",
+    "bad"
+   ],
+   "colors": {
+    "p": "#B9D86A",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "skeptical",
+   "category": "faces",
+   "keywords": [
+    "skeptical",
+    "doubt",
+    "suspicious",
+    "unsure",
+    "really",
+    "hmm",
+    "sceptical"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sleepy",
+   "category": "faces",
+   "keywords": [
+    "sleepy",
+    "tired",
+    "sleeping",
+    "zzz",
+    "bored",
+    "exhausted",
+    "night"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#6E7BF2",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "smile",
+   "category": "faces",
+   "keywords": [
+    "smile",
+    "happy",
+    "smiling",
+    "glad",
+    "friendly",
+    "pleased",
+    "positive"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "star-eyes",
+   "category": "faces",
+   "keywords": [
+    "star",
+    "eyes",
+    "starstruck",
+    "amazed",
+    "wow",
+    "excited",
+    "famous",
+    "dazzled"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF7A21",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "surprised",
+   "category": "faces",
+   "keywords": [
+    "surprised",
+    "shocked",
+    "wow",
+    "omg",
+    "astonished",
+    "no way",
+    "unexpected"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "thinking",
+   "category": "faces",
+   "keywords": [
+    "thinking",
+    "hmm",
+    "wondering",
+    "curious",
+    "pondering",
+    "considering",
+    "question"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F6C18F"
+   }
+  },
+  {
+   "name": "wink",
+   "category": "faces",
+   "keywords": [
+    "wink",
+    "winking",
+    "playful",
+    "flirt",
+    "joke",
+    "cheeky",
+    "kidding"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "call-me",
+   "category": "hands",
+   "keywords": [
+    "call",
+    "me",
+    "phone",
+    "shaka",
+    "hang loose",
+    "chill",
+    "contact"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "clap",
+   "category": "hands",
+   "keywords": [
+    "clap",
+    "applause",
+    "bravo",
+    "congrats",
+    "well done",
+    "clapping",
+    "celebrate"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "fist",
+   "category": "hands",
+   "keywords": [
+    "fist",
+    "power",
+    "strength",
+    "fight",
+    "solidarity",
+    "punch",
+    "raised fist"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "muscle",
+   "category": "hands",
+   "keywords": [
+    "muscle",
+    "strong",
+    "strength",
+    "gym",
+    "fitness",
+    "power",
+    "flex"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "ok-hand",
+   "category": "hands",
+   "keywords": [
+    "ok",
+    "hand",
+    "okay",
+    "perfect",
+    "fine",
+    "all good",
+    "nice",
+    "agreed"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "point-down",
+   "category": "hands",
+   "keywords": [
+    "point",
+    "down",
+    "below",
+    "here",
+    "look down",
+    "link below",
+    "index finger"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "point-left",
+   "category": "hands",
+   "keywords": [
+    "point",
+    "left",
+    "back",
+    "previous",
+    "look",
+    "direction",
+    "index finger"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "point-right",
+   "category": "hands",
+   "keywords": [
+    "point",
+    "right",
+    "next",
+    "this",
+    "look",
+    "direction",
+    "index finger"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "point-up",
+   "category": "hands",
+   "keywords": [
+    "point",
+    "up",
+    "above",
+    "attention",
+    "look up",
+    "this",
+    "index finger"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "pray",
+   "category": "hands",
+   "keywords": [
+    "pray",
+    "please",
+    "thanks",
+    "thank you",
+    "hope",
+    "grateful",
+    "namaste"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "raised-hand",
+   "category": "hands",
+   "keywords": [
+    "raised",
+    "hand",
+    "stop",
+    "hi",
+    "palm",
+    "high five",
+    "hand up",
+    "wait"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "thumbs-down",
+   "category": "hands",
+   "keywords": [
+    "thumbs",
+    "down",
+    "dislike",
+    "bad",
+    "no",
+    "disapprove",
+    "wrong",
+    "reject"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "thumbs-up",
+   "category": "hands",
+   "keywords": [
+    "thumbs",
+    "up",
+    "like",
+    "approve",
+    "good",
+    "yes",
+    "ok",
+    "agree",
+    "great"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "victory",
+   "category": "hands",
+   "keywords": [
+    "victory",
+    "peace",
+    "two",
+    "win",
+    "v sign",
+    "yeah",
+    "cheers"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "wave",
+   "category": "hands",
+   "keywords": [
+    "wave",
+    "hello",
+    "hi",
+    "bye",
+    "goodbye",
+    "greeting",
+    "waving"
+   ],
+   "colors": {
+    "p": "#F6C18F",
+    "s": "#3B8CFF",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "blue-heart",
+   "category": "hearts",
+   "keywords": [
+    "blue",
+    "heart",
+    "love",
+    "trust",
+    "loyalty",
+    "calm"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "broken-heart",
+   "category": "hearts",
+   "keywords": [
+    "broken",
+    "heart",
+    "heartbreak",
+    "breakup",
+    "sad",
+    "hurt",
+    "loss",
+    "split"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "green-heart",
+   "category": "hearts",
+   "keywords": [
+    "green",
+    "heart",
+    "love",
+    "nature",
+    "health",
+    "eco"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "growing-heart",
+   "category": "hearts",
+   "keywords": [
+    "growing",
+    "heart",
+    "love",
+    "more love",
+    "excitement",
+    "rising",
+    "hearts"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "love",
+    "like",
+    "favourite",
+    "care",
+    "romance",
+    "red heart"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-arrow",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "arrow",
+    "cupid",
+    "crush",
+    "valentine",
+    "in love",
+    "romance",
+    "struck"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FFC83D",
+    "a": "#8B5A3C"
+   }
+  },
+  {
+   "name": "heart-check",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "check",
+    "approved",
+    "loved",
+    "saved",
+    "favourite",
+    "liked",
+    "done"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-fire",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "fire",
+    "passion",
+    "burning love",
+    "hot",
+    "desire",
+    "intense",
+    "flame"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-plus",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "plus",
+    "add to favourites",
+    "like",
+    "love more",
+    "save",
+    "care",
+    "health"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-pulse",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "pulse",
+    "heartbeat",
+    "health",
+    "cardio",
+    "alive",
+    "ecg",
+    "care"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heart-ribbon",
+   "category": "hearts",
+   "keywords": [
+    "heart",
+    "ribbon",
+    "gift",
+    "love",
+    "present",
+    "valentine",
+    "special",
+    "bow"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FFC83D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "pink-heart",
+   "category": "hearts",
+   "keywords": [
+    "pink",
+    "heart",
+    "love",
+    "cute",
+    "sweet",
+    "soft",
+    "care"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "purple-heart",
+   "category": "hearts",
+   "keywords": [
+    "purple",
+    "heart",
+    "love",
+    "support",
+    "care",
+    "kindness"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sparkling-heart",
+   "category": "hearts",
+   "keywords": [
+    "sparkling",
+    "heart",
+    "love",
+    "special",
+    "magic",
+    "shine",
+    "adore",
+    "sparkle"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FFC83D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "two-hearts",
+   "category": "hearts",
+   "keywords": [
+    "two",
+    "hearts",
+    "love",
+    "couple",
+    "together",
+    "relationship",
+    "romance",
+    "pair"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF6FA0",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "boom",
+   "category": "symbols",
+   "keywords": [
+    "boom",
+    "explosion",
+    "bang",
+    "impact",
+    "pow",
+    "crash",
+    "burst"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF5A36",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "check",
+   "category": "symbols",
+   "keywords": [
+    "check",
+    "done",
+    "yes",
+    "correct",
+    "ok",
+    "approved",
+    "tick",
+    "complete"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "check-box",
+   "category": "symbols",
+   "keywords": [
+    "check",
+    "box",
+    "done",
+    "task",
+    "todo",
+    "completed",
+    "list",
+    "checked"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "check-circle",
+   "category": "symbols",
+   "keywords": [
+    "check",
+    "circle",
+    "done",
+    "verified",
+    "success",
+    "correct",
+    "approved",
+    "complete"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cross",
+   "category": "symbols",
+   "keywords": [
+    "cross",
+    "no",
+    "wrong",
+    "error",
+    "cancel",
+    "delete",
+    "incorrect",
+    "x"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cross-circle",
+   "category": "symbols",
+   "keywords": [
+    "cross",
+    "circle",
+    "error",
+    "wrong",
+    "failed",
+    "cancel",
+    "denied",
+    "close"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "crown",
+   "category": "symbols",
+   "keywords": [
+    "crown",
+    "king",
+    "queen",
+    "best",
+    "winner",
+    "premium",
+    "vip",
+    "royal"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#F2464B",
+    "a": "#3B8CFF"
+   }
+  },
+  {
+   "name": "exclamation",
+   "category": "symbols",
+   "keywords": [
+    "exclamation",
+    "important",
+    "alert",
+    "attention",
+    "wow",
+    "note",
+    "must"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "fire",
+   "category": "symbols",
+   "keywords": [
+    "fire",
+    "hot",
+    "lit",
+    "trending",
+    "flame",
+    "burning",
+    "popular"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF6A2B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "glowing-star",
+   "category": "symbols",
+   "keywords": [
+    "glowing",
+    "star",
+    "shine",
+    "bright",
+    "special",
+    "magic",
+    "highlight",
+    "superstar"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "hundred",
+   "category": "symbols",
+   "keywords": [
+    "hundred",
+    "100",
+    "perfect",
+    "score",
+    "full marks",
+    "keep it real",
+    "top"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "info",
+   "category": "symbols",
+   "keywords": [
+    "info",
+    "information",
+    "about",
+    "help",
+    "details",
+    "note",
+    "tip"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "lightning",
+   "category": "symbols",
+   "keywords": [
+    "lightning",
+    "fast",
+    "power",
+    "energy",
+    "electric",
+    "quick",
+    "flash"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "minus",
+   "category": "symbols",
+   "keywords": [
+    "minus",
+    "remove",
+    "less",
+    "subtract",
+    "negative",
+    "decrease",
+    "reduce"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "new-badge",
+   "category": "symbols",
+   "keywords": [
+    "new",
+    "badge",
+    "launch",
+    "fresh",
+    "latest",
+    "just added",
+    "label"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "no-entry",
+   "category": "symbols",
+   "keywords": [
+    "no",
+    "entry",
+    "stop",
+    "forbidden",
+    "blocked",
+    "not allowed",
+    "restricted",
+    "closed"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "plus",
+   "category": "symbols",
+   "keywords": [
+    "plus",
+    "add",
+    "more",
+    "new",
+    "positive",
+    "extra",
+    "increase"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "prohibited",
+   "category": "symbols",
+   "keywords": [
+    "prohibited",
+    "not allowed",
+    "ban",
+    "forbidden",
+    "avoid",
+    "never",
+    "no"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "question",
+   "category": "symbols",
+   "keywords": [
+    "question",
+    "ask",
+    "faq",
+    "help",
+    "unknown",
+    "why",
+    "doubt",
+    "what"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sparkle",
+   "category": "symbols",
+   "keywords": [
+    "sparkle",
+    "twinkle",
+    "shine",
+    "magic",
+    "star",
+    "glint",
+    "highlight"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sparkles",
+   "category": "symbols",
+   "keywords": [
+    "sparkles",
+    "magic",
+    "new",
+    "shiny",
+    "clean",
+    "special",
+    "ai",
+    "glitter"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "star",
+   "category": "symbols",
+   "keywords": [
+    "star",
+    "favourite",
+    "rating",
+    "best",
+    "top",
+    "gold star",
+    "excellent"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "warning",
+   "category": "symbols",
+   "keywords": [
+    "warning",
+    "caution",
+    "alert",
+    "attention",
+    "danger",
+    "careful",
+    "important"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-circle",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "circle",
+    "next",
+    "go",
+    "play",
+    "continue",
+    "forward",
+    "button"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-down",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "down",
+    "decrease",
+    "below",
+    "download",
+    "link below",
+    "direction"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-left",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "left",
+    "back",
+    "previous",
+    "return",
+    "direction"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-right",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "right",
+    "next",
+    "forward",
+    "go",
+    "continue",
+    "direction"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-up",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "up",
+    "increase",
+    "top",
+    "rise",
+    "direction",
+    "upload"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "arrow-up-right",
+   "category": "arrows",
+   "keywords": [
+    "arrow",
+    "up",
+    "right",
+    "growth",
+    "external link",
+    "up right",
+    "rise",
+    "diagonal",
+    "out"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chevrons",
+   "category": "arrows",
+   "keywords": [
+    "chevrons",
+    "fast forward",
+    "next",
+    "skip",
+    "more",
+    "swipe",
+    "go"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "curved-arrow",
+   "category": "arrows",
+   "keywords": [
+    "curved",
+    "arrow",
+    "turn",
+    "redirect",
+    "point",
+    "look here",
+    "swoosh",
+    "curve"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "double-arrow",
+   "category": "arrows",
+   "keywords": [
+    "double",
+    "arrow",
+    "both ways",
+    "resize",
+    "expand",
+    "width",
+    "compare",
+    "left right"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "refresh",
+   "category": "arrows",
+   "keywords": [
+    "refresh",
+    "reload",
+    "repeat",
+    "update",
+    "sync",
+    "cycle",
+    "again"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "swap",
+   "category": "arrows",
+   "keywords": [
+    "swap",
+    "exchange",
+    "switch",
+    "trade",
+    "convert",
+    "back and forth",
+    "transfer"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "trend-down",
+   "category": "arrows",
+   "keywords": [
+    "trend",
+    "down",
+    "decline",
+    "decrease",
+    "falling",
+    "loss",
+    "drop",
+    "crash"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "trend-up",
+   "category": "arrows",
+   "keywords": [
+    "trend",
+    "up",
+    "growth",
+    "increase",
+    "rising",
+    "profit",
+    "success",
+    "stonks"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "undo",
+   "category": "arrows",
+   "keywords": [
+    "undo",
+    "back",
+    "revert",
+    "return",
+    "previous",
+    "reply",
+    "go back"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "banknote",
+   "category": "money",
+   "keywords": [
+    "banknote",
+    "money",
+    "cash",
+    "bill",
+    "payment",
+    "dollar",
+    "pay"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cash-stack",
+   "category": "money",
+   "keywords": [
+    "cash",
+    "stack",
+    "money",
+    "rich",
+    "salary",
+    "earnings",
+    "payday"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#F2E8C9",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "coin",
+   "category": "money",
+   "keywords": [
+    "coin",
+    "money",
+    "cash",
+    "gold",
+    "payment",
+    "price",
+    "cents"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "coin-stack",
+   "category": "money",
+   "keywords": [
+    "coin",
+    "stack",
+    "savings",
+    "money",
+    "coins",
+    "wealth",
+    "budget",
+    "invest"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "credit-card",
+   "category": "money",
+   "keywords": [
+    "credit",
+    "card",
+    "payment",
+    "pay",
+    "bank",
+    "purchase",
+    "checkout"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#F2464B",
+    "a": "#F7B731"
+   }
+  },
+  {
+   "name": "gem",
+   "category": "money",
+   "keywords": [
+    "gem",
+    "diamond",
+    "premium",
+    "value",
+    "luxury",
+    "precious",
+    "vip"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "money-bag",
+   "category": "money",
+   "keywords": [
+    "money",
+    "bag",
+    "rich",
+    "savings",
+    "profit",
+    "wealth",
+    "fund",
+    "treasure"
+   ],
+   "colors": {
+    "p": "#E3B07A",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "money-wings",
+   "category": "money",
+   "keywords": [
+    "money",
+    "wings",
+    "spending",
+    "money gone",
+    "expensive",
+    "cost",
+    "flying money",
+    "pay out"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "piggy-bank",
+   "category": "money",
+   "keywords": [
+    "piggy",
+    "bank",
+    "savings",
+    "save money",
+    "budget",
+    "deposit",
+    "pig",
+    "finance"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#F7B731"
+   }
+  },
+  {
+   "name": "price-tag",
+   "category": "money",
+   "keywords": [
+    "price",
+    "tag",
+    "sale",
+    "discount",
+    "cost",
+    "label",
+    "offer"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "receipt",
+   "category": "money",
+   "keywords": [
+    "receipt",
+    "invoice",
+    "bill",
+    "purchase",
+    "order",
+    "payment",
+    "ticket"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "shopping-bag",
+   "category": "money",
+   "keywords": [
+    "shopping",
+    "bag",
+    "purchase",
+    "store",
+    "retail",
+    "buy",
+    "gift"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "shopping-cart",
+   "category": "money",
+   "keywords": [
+    "shopping",
+    "cart",
+    "shop",
+    "buy",
+    "ecommerce",
+    "checkout",
+    "store",
+    "add to cart"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#5B6577",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "wallet",
+   "category": "money",
+   "keywords": [
+    "wallet",
+    "money",
+    "payment",
+    "pay",
+    "finance",
+    "spend",
+    "purse"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#35C36B",
+    "a": "#F7B731"
+   }
+  },
+  {
+   "name": "alarm-clock",
+   "category": "time",
+   "keywords": [
+    "alarm",
+    "clock",
+    "wake up",
+    "morning",
+    "reminder",
+    "deadline",
+    "early"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "calendar",
+   "category": "time",
+   "keywords": [
+    "calendar",
+    "date",
+    "schedule",
+    "plan",
+    "event",
+    "month",
+    "agenda"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "calendar-check",
+   "category": "time",
+   "keywords": [
+    "calendar",
+    "check",
+    "appointment",
+    "booked",
+    "confirmed",
+    "scheduled",
+    "reservation",
+    "done"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "calendar-cross",
+   "category": "time",
+   "keywords": [
+    "calendar",
+    "cross",
+    "cancelled",
+    "missed",
+    "unavailable",
+    "closed",
+    "no appointment",
+    "busy"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "clock",
+   "category": "time",
+   "keywords": [
+    "clock",
+    "time",
+    "hour",
+    "schedule",
+    "deadline",
+    "wait",
+    "appointment"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "hourglass",
+   "category": "time",
+   "keywords": [
+    "hourglass",
+    "waiting",
+    "time",
+    "patience",
+    "loading",
+    "countdown",
+    "sand"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#F7B731",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "stopwatch",
+   "category": "time",
+   "keywords": [
+    "stopwatch",
+    "timer",
+    "speed",
+    "fast",
+    "sprint",
+    "race",
+    "measure"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "timer",
+   "category": "time",
+   "keywords": [
+    "timer",
+    "countdown",
+    "limited time",
+    "hurry",
+    "deadline",
+    "offer ends",
+    "ticking"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "watch",
+   "category": "time",
+   "keywords": [
+    "watch",
+    "wristwatch",
+    "time",
+    "smartwatch",
+    "wearable",
+    "fitness",
+    "hours"
+   ],
+   "colors": {
+    "p": "#C9D1DD",
+    "s": "#5B6577",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "at-sign",
+   "category": "communication",
+   "keywords": [
+    "at",
+    "sign",
+    "email",
+    "mention",
+    "contact",
+    "handle",
+    "username",
+    "address"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "bell",
+   "category": "communication",
+   "keywords": [
+    "bell",
+    "notification",
+    "alert",
+    "reminder",
+    "subscribe",
+    "ring",
+    "news"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chat-bubble",
+   "category": "communication",
+   "keywords": [
+    "chat",
+    "bubble",
+    "message",
+    "comment",
+    "talk",
+    "reply",
+    "text"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chat-heart",
+   "category": "communication",
+   "keywords": [
+    "chat",
+    "heart",
+    "love message",
+    "like",
+    "reaction",
+    "dm",
+    "sweet",
+    "comment"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chat-typing",
+   "category": "communication",
+   "keywords": [
+    "chat",
+    "typing",
+    "writing",
+    "message",
+    "waiting",
+    "reply soon",
+    "dots"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "conversation",
+   "category": "communication",
+   "keywords": [
+    "conversation",
+    "chat",
+    "talk",
+    "discuss",
+    "support",
+    "dialogue",
+    "messages"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#5EDBA8",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "envelope",
+   "category": "communication",
+   "keywords": [
+    "envelope",
+    "mail",
+    "email",
+    "letter",
+    "message",
+    "inbox",
+    "newsletter"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "inbox",
+   "category": "communication",
+   "keywords": [
+    "inbox",
+    "messages",
+    "mail",
+    "tray",
+    "received",
+    "leads",
+    "email"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "link",
+   "category": "communication",
+   "keywords": [
+    "link",
+    "url",
+    "chain",
+    "connect",
+    "link in bio",
+    "share",
+    "website"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "megaphone",
+   "category": "communication",
+   "keywords": [
+    "megaphone",
+    "announcement",
+    "promote",
+    "marketing",
+    "shout",
+    "news",
+    "loud"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#5B6577",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "microphone",
+   "category": "communication",
+   "keywords": [
+    "microphone",
+    "podcast",
+    "voice",
+    "record",
+    "speak",
+    "audio",
+    "interview"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#5B6577",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "mobile-phone",
+   "category": "communication",
+   "keywords": [
+    "mobile",
+    "phone",
+    "smartphone",
+    "app",
+    "device",
+    "screen"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#6CC6FF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "notification",
+   "category": "communication",
+   "keywords": [
+    "notification",
+    "new message",
+    "alert",
+    "badge",
+    "unread",
+    "update",
+    "ping"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "paper-plane",
+   "category": "communication",
+   "keywords": [
+    "paper",
+    "plane",
+    "send",
+    "message",
+    "deliver",
+    "launch",
+    "email sent",
+    "go"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "phone-call",
+   "category": "communication",
+   "keywords": [
+    "phone",
+    "call",
+    "contact",
+    "ring",
+    "support",
+    "hotline"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "bar-chart",
+   "category": "tech",
+   "keywords": [
+    "bar",
+    "chart",
+    "statistics",
+    "data",
+    "report",
+    "analytics",
+    "metrics",
+    "dashboard"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#1FC2B0",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "battery",
+   "category": "tech",
+   "keywords": [
+    "battery",
+    "energy",
+    "charge",
+    "power",
+    "full",
+    "level",
+    "recharge"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "briefcase",
+   "category": "tech",
+   "keywords": [
+    "briefcase",
+    "work",
+    "business",
+    "job",
+    "career",
+    "office",
+    "professional"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#F7B731",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chart-down",
+   "category": "tech",
+   "keywords": [
+    "chart",
+    "down",
+    "decline",
+    "loss",
+    "drop",
+    "decrease",
+    "falling",
+    "bad results"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#F2464B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "chart-up",
+   "category": "tech",
+   "keywords": [
+    "chart",
+    "up",
+    "growth",
+    "results",
+    "increase",
+    "analytics",
+    "sales up",
+    "progress"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "clipboard-check",
+   "category": "tech",
+   "keywords": [
+    "clipboard",
+    "check",
+    "tasks",
+    "checklist",
+    "done",
+    "plan",
+    "todo",
+    "audit"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#5B6577",
+    "a": "#35C36B"
+   }
+  },
+  {
+   "name": "desktop",
+   "category": "tech",
+   "keywords": [
+    "desktop",
+    "computer",
+    "monitor",
+    "screen",
+    "office",
+    "workstation",
+    "pc"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#2E3A59",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "document",
+   "category": "tech",
+   "keywords": [
+    "document",
+    "file",
+    "page",
+    "report",
+    "paper",
+    "contract",
+    "text"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#9AA6BA",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "folder",
+   "category": "tech",
+   "keywords": [
+    "folder",
+    "files",
+    "documents",
+    "archive",
+    "project",
+    "organize",
+    "storage"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "gear",
+   "category": "tech",
+   "keywords": [
+    "gear",
+    "settings",
+    "process",
+    "system",
+    "tools",
+    "engineering",
+    "setup"
+   ],
+   "colors": {
+    "p": "#AEB7C6",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "globe",
+   "category": "tech",
+   "keywords": [
+    "globe",
+    "web",
+    "website",
+    "internet",
+    "worldwide",
+    "online",
+    "language"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "house",
+   "category": "tech",
+   "keywords": [
+    "house",
+    "home",
+    "real estate",
+    "property",
+    "building",
+    "family",
+    "rent"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#B4784A",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "key",
+   "category": "tech",
+   "keywords": [
+    "key",
+    "access",
+    "password",
+    "unlock",
+    "solution",
+    "home",
+    "secret"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "laptop",
+   "category": "tech",
+   "keywords": [
+    "laptop",
+    "computer",
+    "work",
+    "online",
+    "remote",
+    "notebook",
+    "office"
+   ],
+   "colors": {
+    "p": "#C9D1DD",
+    "s": "#2E3A59",
+    "a": "#1FC2B0"
+   }
+  },
+  {
+   "name": "light-bulb",
+   "category": "tech",
+   "keywords": [
+    "light",
+    "bulb",
+    "idea",
+    "tip",
+    "insight",
+    "creative",
+    "think",
+    "solution"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#C9D1DD",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "location-pin",
+   "category": "tech",
+   "keywords": [
+    "location",
+    "pin",
+    "place",
+    "address",
+    "map",
+    "find us",
+    "local"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "lock",
+   "category": "tech",
+   "keywords": [
+    "lock",
+    "secure",
+    "privacy",
+    "locked",
+    "safe",
+    "password",
+    "protected"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#C9D1DD",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "magnifier",
+   "category": "tech",
+   "keywords": [
+    "magnifier",
+    "search",
+    "find",
+    "zoom",
+    "look",
+    "explore",
+    "research"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#5B6577",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "medal",
+   "category": "tech",
+   "keywords": [
+    "medal",
+    "award",
+    "first",
+    "winner",
+    "achievement",
+    "prize",
+    "best"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#3B8CFF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "pie-chart",
+   "category": "tech",
+   "keywords": [
+    "pie",
+    "chart",
+    "share",
+    "percentage",
+    "data",
+    "market share",
+    "report",
+    "breakdown"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#1FC2B0"
+   }
+  },
+  {
+   "name": "robot",
+   "category": "tech",
+   "keywords": [
+    "robot",
+    "ai",
+    "bot",
+    "automation",
+    "assistant",
+    "machine",
+    "chatbot"
+   ],
+   "colors": {
+    "p": "#C9D1DD",
+    "s": "#5B6577",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "rocket",
+   "category": "tech",
+   "keywords": [
+    "rocket",
+    "launch",
+    "startup",
+    "growth",
+    "fast",
+    "boost",
+    "takeoff"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#F2464B",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "shield-check",
+   "category": "tech",
+   "keywords": [
+    "shield",
+    "check",
+    "security",
+    "protection",
+    "safe",
+    "verified",
+    "trust",
+    "guarantee"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "store",
+   "category": "tech",
+   "keywords": [
+    "store",
+    "shop",
+    "business",
+    "local",
+    "retail",
+    "small business",
+    "open"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#B4784A",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "target",
+   "category": "tech",
+   "keywords": [
+    "target",
+    "goal",
+    "aim",
+    "bullseye",
+    "focus",
+    "objective",
+    "strategy"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#5B6577",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "team",
+   "category": "tech",
+   "keywords": [
+    "team",
+    "people",
+    "group",
+    "community",
+    "users",
+    "staff",
+    "audience"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#6CC6FF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "trophy",
+   "category": "tech",
+   "keywords": [
+    "trophy",
+    "winner",
+    "award",
+    "champion",
+    "first place",
+    "success",
+    "prize"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "unlock",
+   "category": "tech",
+   "keywords": [
+    "unlock",
+    "open",
+    "unlocked",
+    "access",
+    "free",
+    "available"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#C9D1DD",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "wifi",
+   "category": "tech",
+   "keywords": [
+    "wifi",
+    "internet",
+    "wireless",
+    "connection",
+    "online",
+    "signal",
+    "network"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "balloon",
+   "category": "media",
+   "keywords": [
+    "balloon",
+    "party",
+    "birthday",
+    "celebrate",
+    "fun",
+    "festive",
+    "anniversary"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "camera",
+   "category": "media",
+   "keywords": [
+    "camera",
+    "photo",
+    "picture",
+    "photography",
+    "snapshot",
+    "shoot",
+    "instagram"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#C9D1DD",
+    "a": "#FF8A3D"
+   }
+  },
+  {
+   "name": "clapperboard",
+   "category": "media",
+   "keywords": [
+    "clapperboard",
+    "film",
+    "movie",
+    "action",
+    "scene",
+    "production",
+    "take"
+   ],
+   "colors": {
+    "p": "#3A3540",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "confetti",
+   "category": "media",
+   "keywords": [
+    "confetti",
+    "celebrate",
+    "party",
+    "success",
+    "festive",
+    "congratulations",
+    "win"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#F7B731",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "game-controller",
+   "category": "media",
+   "keywords": [
+    "game",
+    "controller",
+    "gaming",
+    "play",
+    "video game",
+    "fun",
+    "gamer",
+    "console"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "gift",
+   "category": "media",
+   "keywords": [
+    "gift",
+    "present",
+    "birthday",
+    "giveaway",
+    "surprise",
+    "bonus",
+    "reward"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#F7B731",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "headphones",
+   "category": "media",
+   "keywords": [
+    "headphones",
+    "music",
+    "listen",
+    "audio",
+    "podcast",
+    "sound",
+    "focus"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#FF6FA0",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "music-note",
+   "category": "media",
+   "keywords": [
+    "music",
+    "note",
+    "song",
+    "audio",
+    "sound",
+    "melody",
+    "track"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "party-popper",
+   "category": "media",
+   "keywords": [
+    "party",
+    "popper",
+    "celebrate",
+    "congrats",
+    "launch",
+    "success",
+    "confetti"
+   ],
+   "colors": {
+    "p": "#8B6CF2",
+    "s": "#F7B731",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "play-button",
+   "category": "media",
+   "keywords": [
+    "play",
+    "button",
+    "video",
+    "watch",
+    "start",
+    "stream",
+    "youtube"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "ticket",
+   "category": "media",
+   "keywords": [
+    "ticket",
+    "event",
+    "admission",
+    "pass",
+    "concert",
+    "show",
+    "entry"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "tv",
+   "category": "media",
+   "keywords": [
+    "tv",
+    "television",
+    "show",
+    "watch",
+    "screen",
+    "broadcast",
+    "series"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#5B6577",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "video-camera",
+   "category": "media",
+   "keywords": [
+    "video",
+    "camera",
+    "record",
+    "film",
+    "vlog",
+    "shoot"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F4F6FA"
+   }
+  },
+  {
+   "name": "bandage",
+   "category": "clinic",
+   "keywords": [
+    "bandage",
+    "injury",
+    "first aid",
+    "plaster",
+    "heal",
+    "care",
+    "wound"
+   ],
+   "colors": {
+    "p": "#E3B07A",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "capsule-pill",
+   "category": "clinic",
+   "keywords": [
+    "capsule",
+    "pill",
+    "medicine",
+    "vitamin",
+    "supplement",
+    "pharmacy",
+    "dose"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "clipboard-medical",
+   "category": "clinic",
+   "keywords": [
+    "clipboard",
+    "medical",
+    "medical record",
+    "report",
+    "checkup",
+    "form",
+    "patient",
+    "history"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#5B6577",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "dental-chair",
+   "category": "clinic",
+   "keywords": [
+    "dental",
+    "chair",
+    "dentist",
+    "appointment",
+    "dental clinic",
+    "treatment",
+    "checkup",
+    "seat"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#C9D1DD",
+    "a": "#FFC83D"
+   }
+  },
+  {
+   "name": "dna",
+   "category": "clinic",
+   "keywords": [
+    "dna",
+    "genetics",
+    "science",
+    "biology",
+    "research",
+    "lab",
+    "health"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#C9D1DD",
+    "a": "#FF6FA0"
+   }
+  },
+  {
+   "name": "first-aid-kit",
+   "category": "clinic",
+   "keywords": [
+    "first",
+    "aid",
+    "kit",
+    "emergency",
+    "health",
+    "safety",
+    "care"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "heartbeat",
+   "category": "clinic",
+   "keywords": [
+    "heartbeat",
+    "ecg",
+    "cardiology",
+    "pulse",
+    "vital signs",
+    "health",
+    "monitor"
+   ],
+   "colors": {
+    "p": "#2E3A59",
+    "s": "#5EDBA8",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "hospital",
+   "category": "clinic",
+   "keywords": [
+    "hospital",
+    "clinic",
+    "medical center",
+    "emergency",
+    "care",
+    "building",
+    "health"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#6CC6FF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "medical-cross",
+   "category": "clinic",
+   "keywords": [
+    "medical",
+    "cross",
+    "health",
+    "clinic",
+    "hospital",
+    "first aid",
+    "care",
+    "emergency"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "pill",
+   "category": "clinic",
+   "keywords": [
+    "pill",
+    "medicine",
+    "tablet",
+    "pharmacy",
+    "treatment",
+    "dose",
+    "drug"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "stethoscope",
+   "category": "clinic",
+   "keywords": [
+    "stethoscope",
+    "doctor",
+    "checkup",
+    "medical",
+    "health",
+    "exam",
+    "physician"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#C9D1DD",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "syringe",
+   "category": "clinic",
+   "keywords": [
+    "syringe",
+    "vaccine",
+    "injection",
+    "shot",
+    "vaccination",
+    "dose",
+    "needle"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#5B6577",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "thermometer",
+   "category": "clinic",
+   "keywords": [
+    "thermometer",
+    "fever",
+    "temperature",
+    "sick",
+    "flu",
+    "health",
+    "measure"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "tooth",
+   "category": "clinic",
+   "keywords": [
+    "tooth",
+    "dentist",
+    "dental",
+    "teeth",
+    "smile",
+    "oral care",
+    "molar"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "tooth-sparkle",
+   "category": "clinic",
+   "keywords": [
+    "tooth",
+    "sparkle",
+    "clean teeth",
+    "whitening",
+    "healthy smile",
+    "dental care",
+    "bright",
+    "fresh"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#6CC6FF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "toothbrush",
+   "category": "clinic",
+   "keywords": [
+    "toothbrush",
+    "brush",
+    "dental hygiene",
+    "teeth",
+    "clean",
+    "oral care",
+    "routine"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#F4F6FA",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "apple",
+   "category": "food",
+   "keywords": [
+    "apple",
+    "fruit",
+    "healthy",
+    "school",
+    "nutrition",
+    "fresh",
+    "snack"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#35C36B",
+    "a": "#B4784A"
+   }
+  },
+  {
+   "name": "avocado",
+   "category": "food",
+   "keywords": [
+    "avocado",
+    "healthy",
+    "fruit",
+    "guacamole",
+    "keto",
+    "vegan",
+    "fresh"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#D7EB8A",
+    "a": "#B4784A"
+   }
+  },
+  {
+   "name": "banana",
+   "category": "food",
+   "keywords": [
+    "banana",
+    "fruit",
+    "snack",
+    "energy",
+    "healthy",
+    "yellow",
+    "potassium"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#B4784A"
+   }
+  },
+  {
+   "name": "burger",
+   "category": "food",
+   "keywords": [
+    "burger",
+    "hamburger",
+    "fast food",
+    "lunch",
+    "dinner",
+    "meal",
+    "food"
+   ],
+   "colors": {
+    "p": "#E3B07A",
+    "s": "#35C36B",
+    "a": "#B4784A"
+   }
+  },
+  {
+   "name": "cake",
+   "category": "food",
+   "keywords": [
+    "cake",
+    "birthday cake",
+    "celebrate",
+    "dessert",
+    "anniversary",
+    "party",
+    "sweet"
+   ],
+   "colors": {
+    "p": "#B4784A",
+    "s": "#FFE7EF",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "coffee",
+   "category": "food",
+   "keywords": [
+    "coffee",
+    "cafe",
+    "morning",
+    "latte",
+    "espresso",
+    "break",
+    "energy"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cookie",
+   "category": "food",
+   "keywords": [
+    "cookie",
+    "biscuit",
+    "snack",
+    "sweet",
+    "treat",
+    "bakery",
+    "chocolate chip"
+   ],
+   "colors": {
+    "p": "#E3B07A",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "croissant",
+   "category": "food",
+   "keywords": [
+    "croissant",
+    "bakery",
+    "breakfast",
+    "pastry",
+    "french",
+    "morning",
+    "bread"
+   ],
+   "colors": {
+    "p": "#F7B731",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cupcake",
+   "category": "food",
+   "keywords": [
+    "cupcake",
+    "muffin",
+    "sweet",
+    "dessert",
+    "bakery",
+    "treat",
+    "birthday"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#F2464B",
+    "a": "#6CC6FF"
+   }
+  },
+  {
+   "name": "donut",
+   "category": "food",
+   "keywords": [
+    "donut",
+    "doughnut",
+    "sweet",
+    "treat",
+    "dessert",
+    "snack",
+    "sugar"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#E3B07A"
+   }
+  },
+  {
+   "name": "egg",
+   "category": "food",
+   "keywords": [
+    "egg",
+    "breakfast",
+    "fried egg",
+    "protein",
+    "cooking",
+    "morning",
+    "brunch"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#FFB52E",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "fries",
+   "category": "food",
+   "keywords": [
+    "fries",
+    "french fries",
+    "fast food",
+    "snack",
+    "chips",
+    "side",
+    "takeaway"
+   ],
+   "colors": {
+    "p": "#F2464B",
+    "s": "#FFC83D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "ice-cream",
+   "category": "food",
+   "keywords": [
+    "ice",
+    "cream",
+    "dessert",
+    "summer",
+    "sweet",
+    "cone",
+    "treat",
+    "gelato"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FF8A3D",
+    "a": "#E3B07A"
+   }
+  },
+  {
+   "name": "juice",
+   "category": "food",
+   "keywords": [
+    "juice",
+    "orange juice",
+    "drink",
+    "fresh",
+    "vitamin",
+    "smoothie",
+    "breakfast"
+   ],
+   "colors": {
+    "p": "#FF8A3D",
+    "s": "#FF6FA0",
+    "a": "#A5D93A"
+   }
+  },
+  {
+   "name": "pizza",
+   "category": "food",
+   "keywords": [
+    "pizza",
+    "pizza slice",
+    "food",
+    "italian",
+    "dinner",
+    "takeaway",
+    "party"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#F2464B",
+    "a": "#E3B07A"
+   }
+  },
+  {
+   "name": "salad",
+   "category": "food",
+   "keywords": [
+    "salad",
+    "healthy",
+    "bowl",
+    "vegan",
+    "lunch",
+    "diet",
+    "greens"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "tea",
+   "category": "food",
+   "keywords": [
+    "tea",
+    "cup of tea",
+    "drink",
+    "calm",
+    "herbal",
+    "break",
+    "relax"
+   ],
+   "colors": {
+    "p": "#1FC2B0",
+    "s": "#C88A3C",
+    "a": "#FFC83D"
+   }
+  },
+  {
+   "name": "water-glass",
+   "category": "food",
+   "keywords": [
+    "water",
+    "glass",
+    "drink",
+    "hydrate",
+    "fresh",
+    "healthy"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "cloud",
+   "category": "nature",
+   "keywords": [
+    "cloud",
+    "weather",
+    "cloudy",
+    "sky",
+    "storage",
+    "soft",
+    "overcast"
+   ],
+   "colors": {
+    "p": "#F4F6FA",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "droplet",
+   "category": "nature",
+   "keywords": [
+    "droplet",
+    "water",
+    "drop",
+    "liquid",
+    "hydrate",
+    "oil",
+    "rain"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "earth",
+   "category": "nature",
+   "keywords": [
+    "earth",
+    "world",
+    "global",
+    "planet",
+    "international",
+    "globe",
+    "environment"
+   ],
+   "colors": {
+    "p": "#3B8CFF",
+    "s": "#35C36B",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "flower",
+   "category": "nature",
+   "keywords": [
+    "flower",
+    "blossom",
+    "spring",
+    "gift",
+    "beauty",
+    "garden",
+    "bloom"
+   ],
+   "colors": {
+    "p": "#FF6FA0",
+    "s": "#FFC83D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "leaf",
+   "category": "nature",
+   "keywords": [
+    "leaf",
+    "nature",
+    "eco",
+    "green",
+    "organic",
+    "natural",
+    "plant"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "moon",
+   "category": "nature",
+   "keywords": [
+    "moon",
+    "night",
+    "sleep",
+    "crescent",
+    "evening",
+    "dark mode",
+    "dream"
+   ],
+   "colors": {
+    "p": "#FFD866",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "mountain",
+   "category": "nature",
+   "keywords": [
+    "mountain",
+    "adventure",
+    "peak",
+    "goal",
+    "outdoor",
+    "travel",
+    "summit"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#7C8799",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "rain",
+   "category": "nature",
+   "keywords": [
+    "rain",
+    "rainy",
+    "weather",
+    "storm",
+    "wet",
+    "umbrella",
+    "shower"
+   ],
+   "colors": {
+    "p": "#C9D1DD",
+    "s": "#6CC6FF",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "rainbow",
+   "category": "nature",
+   "keywords": [
+    "rainbow",
+    "hope",
+    "colourful",
+    "pride",
+    "happy",
+    "after rain",
+    "magic"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "snowflake",
+   "category": "nature",
+   "keywords": [
+    "snowflake",
+    "winter",
+    "cold",
+    "snow",
+    "frozen",
+    "christmas",
+    "ice"
+   ],
+   "colors": {
+    "p": "#6CC6FF",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sprout",
+   "category": "nature",
+   "keywords": [
+    "sprout",
+    "grow",
+    "growth",
+    "plant",
+    "seedling",
+    "start",
+    "eco"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "storm",
+   "category": "nature",
+   "keywords": [
+    "storm",
+    "thunder",
+    "lightning",
+    "weather",
+    "power",
+    "dramatic",
+    "bad weather"
+   ],
+   "colors": {
+    "p": "#5B6577",
+    "s": "#FFC83D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "sun",
+   "category": "nature",
+   "keywords": [
+    "sun",
+    "sunny",
+    "summer",
+    "bright",
+    "morning",
+    "hot",
+    "weather"
+   ],
+   "colors": {
+    "p": "#FFC83D",
+    "s": "#FF8A3D",
+    "a": "#F2464B"
+   }
+  },
+  {
+   "name": "tree",
+   "category": "nature",
+   "keywords": [
+    "tree",
+    "nature",
+    "forest",
+    "park",
+    "eco",
+    "green",
+    "growth"
+   ],
+   "colors": {
+    "p": "#35C36B",
+    "s": "#B4784A",
+    "a": "#F2464B"
+   }
+  }
+ ]
+}
