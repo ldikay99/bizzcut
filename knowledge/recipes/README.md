@@ -173,6 +173,9 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [analogy-concept](analogy-concept.md) | A hard idea explained through one everyday analogy |
 | [icon-explainer](icon-explainer.md) | A concept told with drawn icons and arrows, no faces |
 | [terminal-moment](terminal-moment.md) | A command typed and its result, for tech and class videos |
+| [mac-terminal-run](mac-terminal-run.md) | A command run on a real-looking Mac: Terminal or a code editor opened from the dock, output streams, success lights up |
+| [mac-browser-task](mac-browser-task.md) | A task done in a web app on a real-looking Mac: address typed, field filled, button pressed, success and a banner |
+| [mac-app-window](mac-app-window.md) | A desktop app on a Mac: a section picked, an action, a permission sheet allowed, every row done |
 | [depth-cards](depth-cards.md) | Cards floating in 3D depth with parallax and focus pulls |
 | [light-sweep-reveal](light-sweep-reveal.md) | A band of light passes over a title, product or logo to reveal it |
 | [location-as-set](location-as-set.md) | The real place from the footage, blurred, as the backdrop for the graphics |
