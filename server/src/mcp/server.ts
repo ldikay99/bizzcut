@@ -22,6 +22,7 @@ import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
 import { COVERAGE_TOOL_NAMES, registerCoverageTools } from './coverage.js';
 import { withBrandCheck } from '../services/brand.js';
+import { runToolsAs } from './actorScope.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -104,10 +105,13 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
     { instructions: INSTRUCTIONS },
   );
   scopeToolsToVersions(server);
+  runToolsAs(server, studio, actor);
   // a tool that names a project ("id") only reaches the projects of this session's actor
   const safe = <A>(fn: (args: A, extra: Extra) => Promise<CallToolResult>) =>
     safeTool<A>(async (args, extra) => {
       const pid = (args as { id?: unknown } | undefined)?.id;
+      // a project not seen since the start is looked up first, so its tenant is known before the check
+      if (typeof pid === 'string') await studio.projects.resolve(pid).catch(() => undefined);
       if (typeof pid === 'string') assertInScope(actor, pid);
       return fn(args, extra);
     });

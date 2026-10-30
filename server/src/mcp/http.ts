@@ -11,7 +11,14 @@ interface Session {
   close: () => Promise<void>;
   /** hash of the bearer token that opened it: a session id never carries one token's scope to another */
   auth: string;
+  /** last request, ms: idle sessions are closed */
+  seen: number;
 }
+
+/** open sessions per token (a client that never closes its sessions cannot pile them up) */
+export const MCP_SESSIONS_PER_TOKEN = 64;
+/** a session without a request for this long is closed (its client opens a new one) */
+export const MCP_IDLE_MS = 2 * 3600 * 1000;
 
 const authKey = (req: FastifyRequest) => createHash('sha256').update(bearerOf(req)).digest('hex');
 
@@ -20,6 +27,11 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 /** MCP over Streamable HTTP at /mcp (stateful sessions, one MCP server per session, same service layer). */
 export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAll: () => Promise<void> } {
   const sessions = new Map<string, Session>();
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const [id, s] of sessions) if (now - s.seen > MCP_IDLE_MS) void s.close().catch(() => undefined).finally(() => sessions.delete(id));
+  }, 60_000);
+  sweep.unref();
   // DNS-rebinding protection: on a loopback bind only loopback Host headers are accepted
   // (or, with REEL_ALLOWED_HOSTS, only those names: a container binds every interface but is published on loopback)
   const allowed = studio.cfg.allowedHosts ?? [];
@@ -33,7 +45,9 @@ export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAl
   const sessionOf = (req: FastifyRequest) => {
     const h = req.headers['mcp-session-id'];
     const s = typeof h === 'string' ? sessions.get(h) : undefined;
-    return s && s.auth === authKey(req) ? s : undefined;
+    if (!s || s.auth !== authKey(req)) return undefined;
+    s.seen = Date.now();
+    return s;
   };
 
   const post = async (req: FastifyRequest, reply: FastifyReply) => {
@@ -43,22 +57,28 @@ export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAl
       if (req.headers['mcp-session-id'] || !isInitializeRequest(req.body)) {
         return reply.code(req.headers['mcp-session-id'] ? 404 : 400).send({ jsonrpc: '2.0', error: { code: -32000, message: 'no valid MCP session; send initialize first' }, id: null });
       }
-      // the session's actor: the scope of its token (REEL_MCP_TOKENS) or REEL_MCP_PROJECTS, narrowed by X-Reel-Project
+      // the session's actor: the tenant the request signed in as (http/auth.ts), the scope of its token
+      // (REEL_MCP_TOKENS) or REEL_MCP_PROJECTS, narrowed by X-Reel-Project
       const header = req.headers['x-reel-project'];
-      const actor = mcpActorFor(studio.cfg, { token: bearerOf(req), header: typeof header === 'string' ? header : null });
-      const server = createMcpServer(studio, actor);
+      const actor = mcpActorFor(studio.cfg, { token: bearerOf(req), header: typeof header === 'string' ? header : null, owner: req.actor?.owner });
       const auth = authKey(req);
+      let open = 0;
+      for (const x of sessions.values()) if (x.auth === auth) open++;
+      if (bearerOf(req) && open >= MCP_SESSIONS_PER_TOKEN) {
+        return reply.code(429).send({ jsonrpc: '2.0', error: { code: -32000, message: `too many open MCP sessions for this token (${MCP_SESSIONS_PER_TOKEN}): close some (DELETE /mcp) or wait for idle ones to expire` }, id: null });
+      }
+      const server = createMcpServer(studio, actor);
       const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
         onsessioninitialized: (id) => {
-          sessions.set(id, { transport, close: () => server.close(), auth });
+          sessions.set(id, { transport, close: () => server.close(), auth, seen: Date.now() });
         },
       });
       transport.onclose = () => {
         if (transport.sessionId) sessions.delete(transport.sessionId);
       };
       await server.connect(transport);
-      s = { transport, close: () => server.close(), auth };
+      s = { transport, close: () => server.close(), auth, seen: Date.now() };
     }
     reply.hijack();
     await s.transport.handleRequest(req.raw, reply.raw, req.body);
@@ -79,6 +99,7 @@ export function registerMcpHttp(app: FastifyInstance, studio: Studio): { closeAl
 
   return {
     closeAll: async () => {
+      clearInterval(sweep);
       await Promise.all([...sessions.values()].map((s) => s.close().catch(() => undefined)));
       sessions.clear();
     },

@@ -21,7 +21,10 @@ import { BUNDLED_KINDS } from '../services/fonts.js';
 import type { Studio } from '../services/studio.js';
 import type { ProjectRef } from '../types.js';
 import { HttpError } from '../types.js';
-import { isInside, statOrNull } from '../util/fsx.js';
+import { statOrNull } from '../util/fsx.js';
+import { normPath } from '../util/ids.js';
+import { ASSET_EXT } from '../services/formats.js';
+import { DEFAULT_OWNER, projectOwner, realInside, realResolve } from '../services/scope.js';
 import { localPath } from '../util/pathmap.js';
 import { IMMUTABLE, sendFile } from './media.js';
 
@@ -247,9 +250,25 @@ export function planVideos(plan: unknown): string[] {
 }
 
 /** may this project's preview read `abs`? (inside the project / a media root, or a file its plan references) */
-function allowedBy(studio: Studio, ref: ProjectRef, listed: string[], abs: string): boolean {
-  if ([ref.dir, ...studio.cfg.mediaRoots].some((r) => isInside(r, abs))) return true;
-  return listed.some((p) => p === abs || isInside(p, abs));
+/**
+ * May the live preview of `ref` read `abs`? On the real path (links resolved): files of the project folder, the
+ * bundled library and the project's own source video. A project of the server's owner may also read a media file
+ * its plan names (the owner put it there: B-roll from another folder), exactly that file or one directly inside a
+ * folder the plan names - never the server state, a tenant's folder, or anything that is not a media / font /
+ * subtitle file. Nothing else: not the media roots, not a folder above a path the plan names.
+ */
+export function allowedBy(studio: Studio, ref: ProjectRef, listed: string[], abs: string): boolean {
+  if (realInside([ref.dir, path.join(studio.cfg.repoRoot, 'library')], abs)) return true;
+  const real = normPath(realResolve(abs));
+  if (ref.source && normPath(realResolve(ref.source)) === real) return true;
+  if (projectOwner(ref.id) !== DEFAULT_OWNER) return false;
+  if (!ASSET_EXT.has(path.extname(abs).toLowerCase())) return false;
+  if (realInside([studio.cfg.stateDir, ...(studio.cfg.tenantRoot ? [studio.cfg.tenantRoot] : [])], abs)) return false;
+  const parent = normPath(path.dirname(realResolve(abs)));
+  return listed.some((p) => {
+    const rp = normPath(realResolve(p));
+    return rp === real || rp === parent;
+  });
 }
 
 /** at most two font builds at once (a first page load may ask for every font at the same moment) */

@@ -1,8 +1,8 @@
 // REST doors of the scene tools (services/scenes.ts), the same ones MCP uses. The REST API acts as the owner; the
 // download of a built scene is the only route whose credential is in the url (one build, 15 minutes).
+import { callerOf } from './auth.js';
 import type { FastifyRequest } from 'fastify';
 import type { Studio } from '../services/studio.js';
-import { OWNER_ACTOR } from '../services/scope.js';
 import { HttpError } from '../types.js';
 import { idParams, obj } from './schemas.js';
 import type { Def, Handler } from './routes.js';
@@ -22,7 +22,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const t = String((req.query as Record<string, string>).topics ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-      return studio.scenes.guide(OWNER_ACTOR, t);
+      return studio.scenes.guide(callerOf(req), t);
     },
   );
   def(
@@ -36,16 +36,16 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const q = req.query as Record<string, string>;
-      return studio.knowledge.search(OWNER_ACTOR, { query: q.q ?? '', category: q.category || undefined, format: q.format || undefined, max_duration: q.max_duration ? Number(q.max_duration) : undefined, limit: q.limit ? Number(q.limit) : undefined });
+      return studio.knowledge.search(callerOf(req), { query: q.q ?? '', category: q.category || undefined, format: q.format || undefined, max_duration: q.max_duration ? Number(q.max_duration) : undefined, limit: q.limit ? Number(q.limit) : undefined });
     },
   );
   def(
     { method: 'GET', url: '/api/knowledge/recipes', summary: 'The recipe catalogue: name, title, one-line summary, duration (list_recipes)', tags: ['scenes'], operationId: 'listRecipes' },
-    () => studio.knowledge.listRecipes(OWNER_ACTOR),
+    (req) => studio.knowledge.listRecipes(callerOf(req)),
   );
   def(
     { method: 'GET', url: '/api/knowledge/recipes/:name', summary: 'One recipe in full (get_recipe)', tags: ['scenes'], operationId: 'getRecipe', params: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } },
-    (req) => studio.knowledge.recipe(OWNER_ACTOR, P(req).name!),
+    (req) => studio.knowledge.recipe(callerOf(req), P(req).name!),
   );
   def(
     {
@@ -58,7 +58,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const q = req.query as Record<string, string>;
-      return studio.knowledge.listIdeas(OWNER_ACTOR, { category: q.category || undefined, page: q.page ? Number(q.page) : undefined, page_size: q.page_size ? Number(q.page_size) : undefined });
+      return studio.knowledge.listIdeas(callerOf(req), { category: q.category || undefined, page: q.page ? Number(q.page) : undefined, page_size: q.page_size ? Number(q.page_size) : undefined });
     },
   );
   def(
@@ -70,11 +70,11 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
       operationId: 'getIdeas',
       params: { type: 'object', properties: { ids: { type: 'string' } }, required: ['ids'] },
     },
-    (req) => studio.knowledge.getIdeas(OWNER_ACTOR, P(req).ids!.split(',')),
+    (req) => studio.knowledge.getIdeas(callerOf(req), P(req).ids!.split(',')),
   );
   def(
     { method: 'GET', url: '/api/scenes/templates', summary: 'Scene templates: purpose, when to use, duration, beats, parameter schema (no source)', tags: ['scenes'], operationId: 'listSceneTemplates' },
-    () => studio.scenes.listTemplates(OWNER_ACTOR),
+    (req) => studio.scenes.listTemplates(callerOf(req)),
   );
   def(
     {
@@ -88,7 +88,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const b = B<{ start: number; end: number }>(req);
-      return studio.scenes.brief(OWNER_ACTOR, P(req).id!, Number(b.start), Number(b.end));
+      return studio.scenes.brief(callerOf(req), P(req).id!, Number(b.start), Number(b.end));
     },
   );
   def(
@@ -106,7 +106,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const b = B<{ template: string; start: number; end: number; params?: Record<string, unknown>; inline?: boolean; request?: string }>(req);
-      return studio.scenes.build(OWNER_ACTOR, { id: P(req).id!, ...b });
+      return studio.scenes.build(callerOf(req), { id: P(req).id!, ...b });
     },
   );
   def(
@@ -121,7 +121,7 @@ export function registerSceneRoutes(def: (d: Def, h: Handler) => unknown, studio
     },
     (req) => {
       const b = B<{ scene: string; mode?: 'full' | 'geometry'; platforms?: string[] }>(req);
-      return studio.scenes.lint(OWNER_ACTOR, P(req).id!, b.scene, { mode: b.mode, platforms: b.platforms });
+      return studio.scenes.lint(callerOf(req), P(req).id!, b.scene, { mode: b.mode, platforms: b.platforms });
     },
   );
   def(
