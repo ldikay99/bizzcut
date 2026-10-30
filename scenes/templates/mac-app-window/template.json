@@ -20,7 +20,7 @@
     "theme": { "type": "string", "max": 5, "default": "light", "help": "\"light\" or \"dark\"" },
     "wallpaper": { "type": "string", "max": 8, "default": "ocean", "help": "dawn, dusk, ocean or graphite (our own gradients)" },
     "side_header": { "type": "string", "max": 16, "default": "Workspace" },
-    "sections": { "type": "list", "min": 3, "max": 6, "itemMax": 22, "default": ["mail:Inbox", "cal:Today", "team:Clients", "chart:Reports", "bolt:Automations"], "help": "icon:label of the sidebar" },
+    "sections": { "type": "list", "min": 3, "max": 6, "itemMax": 20, "default": ["mail:Inbox", "cal:Today", "team:Clients", "chart:Reports", "bolt:Automations"], "help": "icon:label of the sidebar" },
     "pick": { "type": "number", "min": 0, "max": 5, "default": 2, "help": "the section the cursor picks (0-based); the list shown is its" },
     "action": { "type": "string", "max": 20, "default": "Send reminders", "help": "the toolbar button" },
     "rows": { "type": "list", "min": 2, "max": 5, "itemMax": 56, "default": ["Maria Gomez|Appointment tomorrow 10:00", "Daniel Ruiz|Invoice 2041 due Friday", "Sofia Herrera|Renewal this week", "Lucas Moreno|Follow-up after the demo"], "help": "Name|detail per row (no real people's data)" },
@@ -30,7 +30,7 @@
     "sheet_text": { "type": "string", "max": 140, "default": "It will send 4 reminders from your account. You can review them in Sent." },
     "deny": { "type": "string", "max": 14, "default": "Not now" },
     "allow": { "type": "string", "max": 14, "default": "Allow" },
-    "notify_title": { "type": "string", "max": 36, "default": "", "help": "banner title (default: the app name)" },
+    "notify_title": { "type": "string", "max": 28, "default": "", "help": "banner title (default: the app name)" },
     "notify_text": { "type": "string", "max": 90, "default": "4 reminders sent. 2 clients already replied.", "help": "banner text (empty: no banner)" },
     "notify_time": { "type": "string", "max": 10, "default": "now" },
     "cursor_name": { "type": "string", "max": 18, "default": "", "help": "a name tag on the cursor, empty for none" }

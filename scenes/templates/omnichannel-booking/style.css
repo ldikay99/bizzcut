@@ -1,18 +1,18 @@
 .chan { position: absolute; width: 150px; text-align: center; }
 .chan .c { width: 132px; height: 132px; margin: 0 auto; border-radius: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
 .chan .c .ico { width: 66px; height: 66px; }
-.chan .l { margin-top: 14px; font-family: var(--font-ui); font-weight: 600; font-size: 25px; color: var(--ink-2); white-space: nowrap; }
+.chan .l { margin-top: 14px; font-family: var(--font-ui); font-weight: 600; font-size: 25px; line-height: 1.15; color: var(--ink-2); max-height: 2.35em; overflow: hidden; }
 .inbox { left: 90px; top: 640px; width: 900px; padding: 34px 36px 30px; }
 .inbox .top { display: flex; align-items: center; gap: 24px; }
 .inbox .tt { font-family: var(--font-ui); font-weight: 700; font-size: 34px; }
 .inbox .st { font-family: var(--font-ui); font-weight: 500; font-size: 24px; color: var(--ok); margin-top: 6px; display: flex; align-items: center; gap: 10px; }
 .badge { margin-left: auto; width: 150px; height: 150px; position: relative; flex: none; }
 .badge svg { position: absolute; inset: 0; }
-.badge .n { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 50px; }
+.badge .n { position: absolute; inset: 20px; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 50px; white-space: nowrap; overflow: hidden; }
 .rows { margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: 22px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); }
 .row .ico { width: 40px; height: 40px; }
-.row .tx { font-family: var(--font-ui); font-size: 24px; color: var(--ink-2); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .tx { font-family: var(--font-ui); font-size: 24px; line-height: 1.25; color: var(--ink-2); flex: 1; min-width: 0; max-height: 2.55em; overflow: hidden; }
 .row .tx b { color: #fff; font-weight: 600; }
 .row .ok { font-family: var(--font-ui); font-weight: 600; font-size: 21px; color: var(--ok); display: flex; align-items: center; gap: 8px; }
 .row .ok .ico { width: 26px; height: 26px; }
@@ -23,7 +23,7 @@
 .sep .ico { width: 24px; height: 24px; }
 .slots { align-self: flex-start; display: flex; gap: 14px; }
 .slot { padding: 16px 22px; border-radius: 20px; border: 2px solid var(--accent-soft-a55); color: var(--accent-soft); font-family: var(--font-ui); font-weight: 600; font-size: 23px; background: var(--accent-a22); }
-.slot.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.slot.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .conf { align-self: flex-start; width: 84%; padding: 24px 26px; border-radius: 26px; background: linear-gradient(150deg, rgba(95,211,154,.18), rgba(95,211,154,.06)); border: 1.5px solid rgba(95,211,154,.45); font-family: var(--font-ui); }
 .conf .h { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 28px; color: #c9f5dd; }
 .conf .h .ico { width: 42px; height: 42px; padding: 8px; border-radius: 50%; background: var(--ok); }

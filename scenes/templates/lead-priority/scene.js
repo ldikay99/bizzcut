@@ -1,4 +1,8 @@
-({ root, tl, el, icon, esc, P, C, A, S, gsap }) => {
+({ root, tl, el, icon, esc, P, C, A, S, gsap, readable, mix, fit, scaleText }) => {
+  // text colours on the accent: the hot column's title reads on its tinted ground (and under the lead's glow), the
+  // marker on the accent bubbles leans away from the bubble's text colour
+  root.style.setProperty('--lp-hot-ink', readable(C.accentSoft, [mix(C.bg2, C.accent, 0.22), mix(C.bg2, C.accent, 0.4)]));
+  root.style.setProperty('--lp-mark', C.onAccent === '#ffffff' ? 'rgba(0,0,0,.26)' : 'rgba(255,255,255,.45)');
   // [[phrase]] -> a highlight span (numbered in reading order)
   let hn = 0;
   const marks = (s) => esc(s).replace(/\[\[(.+?)\]\]/g, (_, x) => `<span class="hl h${++hn}">${x}</span>`);
@@ -14,7 +18,19 @@
   const board = el('div', 'board abs', `<div class="col"><div class="h">${esc(P.columns[0])}</div><div class="mini"></div><div class="mini"></div></div>
     <div class="col hot"><div class="h">${esc(P.columns[1])}</div><div class="slotLead" style="height:86px;margin-bottom:10px"></div><div class="mini"></div></div>
     <div class="col"><div class="h">${esc(P.columns[2])}</div><div class="mini"></div><div class="mini"></div></div>`, root);
-  const lead = el('div', 'lead', `<div class="a">${esc(P.lead_name)}</div><div class="b2"><span class="ico">${icon('team', '#fff', 2)}</span>${esc(P.team)}</div>`, root);
+  const lead = el('div', 'lead', `<div class="a">${esc(P.lead_name)}</div><div class="b2"><span class="ico">${icon('team', 'currentColor', 2)}</span><span>${esc(P.team)}</span></div>`, root);
+
+  // the three cards flow down the frame (conversation, profile, board) and keep above the caption band (y 1300): long
+  // messages or tags push the next card down, and when the stack is still too tall every text in it shrinks a little
+  const stackUp = (k) => {
+    for (const c of [conv, prof, board]) scaleText(c, k);
+    prof.style.top = `${Math.max(690, conv.offsetTop + conv.offsetHeight + 28)}px`;
+    board.style.top = `${Math.max(1040, prof.offsetTop + prof.offsetHeight + 28)}px`;
+    return board.offsetTop + board.offsetHeight;
+  };
+  for (let k = 1, i = 0; stackUp(k) > 1300 && i < 8; i++) k *= 0.95;
+  fit(prof.querySelector('.prio .lb'), 0.7);
+  fit(prof.querySelector('.prio .vl'), 0.7);
 
   // beat 0: the conversation and the scan; the marked phrases light up one after the other
   tl.fromTo(conv, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out' }, A(0, 0.0));
@@ -31,6 +47,8 @@
 
   // beat 1: the phrases become tags of the profile
   tl.fromTo(prof, { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power3.out' }, A(1, 2.45));
+  // the conversation has been read: it steps back so the profile is the one thing to read
+  tl.to(conv, { opacity: 0.4, duration: 0.45, ease: 'power2.out' }, A(1, 2.45));
   ['.t1', '.t2', '.t3'].forEach((s, i) => {
     tl.fromTo(prof.querySelector(s), { autoAlpha: 0, y: -90, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.45, ease: 'back.out(1.6)' }, A(1, 2.7 + i * 0.22));
     S('pop', A(1, 2.7 + i * 0.22));
@@ -49,6 +67,9 @@
   const hot = board.querySelector('.hot');
   const tx = board.offsetLeft + hot.offsetLeft + target.offsetLeft, ty = board.offsetTop + hot.offsetTop + target.offsetTop;
   lead.style.width = target.offsetWidth + 'px';
+  // the lead's name and team at their longest still fit the card
+  fit(lead.querySelector('.a'), 0.7);
+  fit(lead.querySelector('.b2 span:last-child'), 0.75);
   tl.set(lead, { autoAlpha: 0 }, 0).fromTo(lead, { left: 398, top: 760, scale: 0.6, autoAlpha: 0 }, { left: tx, top: ty, scale: 1, autoAlpha: 1, duration: 0.65, ease: 'power3.inOut', immediateRender: false }, A(3, 4.75));
   tl.to(hot, { boxShadow: `0 0 0 3px ${C.accentSoft}b3, 0 0 60px ${C.accent}73`, duration: 0.3, yoyo: true, repeat: 1 }, A(3, 5.35));
   // the flight is silent; the lead lands, then the column glows: the payoff

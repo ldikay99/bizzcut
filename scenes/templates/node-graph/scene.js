@@ -1,4 +1,4 @@
-({ root, tl, el, icon, drawLine, rgba, P, C, A, S, gsap }) => {
+({ root, tl, el, icon, drawLine, rgba, P, C, A, S, gsap, fit, readable }) => {
   const CX = 540, CY = 670;
   const LEFT = [[175, 400], [120, 655], [175, 910], [340, 1110]];
   const RIGHT = [[905, 400], [960, 655], [905, 910], [740, 1110]];
@@ -14,15 +14,27 @@
     <linearGradient id="lgr" x1="0" x2="1"><stop offset="0" stop-color="${C.accent2}"/><stop offset="1" stop-color="${C.accent2}" stop-opacity=".35"/></linearGradient></defs></svg>`, root);
   const nodes = NODES.map(([ic, label, x, y, g]) => {
     const n = el('div', 'node', `<div class="halo"></div><div class="c"><span class="ico">${icon(ic, col(g), 1.7)}</span></div><div class="l"></div>`, root);
-    n.querySelector('.l').textContent = label;
+    const l = n.querySelector('.l');
+    l.textContent = label;
     n.style.left = (x - 95) + 'px'; n.style.top = y + 'px';
+    // the label: up to two lines, centred under its module and kept inside the frame (a long name shrinks a little)
+    const lw = Math.min(250, 2 * Math.min(x - 30, 1050 - x));
+    Object.assign(l.style, { width: lw + 'px', marginLeft: (190 - lw) / 2 + 'px' });
+    fit(l, 0.8);
     n.querySelector('.halo').style.background = `radial-gradient(circle, ${rgba(g === 'l' ? C.accent : C.accent2, 0.55)}, transparent 68%)`;
     return n;
   });
   const core = el('div', 'core', '<div class="bloom"></div><div class="ring"></div><div class="disc"><div class="ia"></div><div class="sub"></div></div>', root);
   core.querySelector('.ia').textContent = P.core; core.querySelector('.sub').textContent = P.core_sub;
-  const gl = el('div', 'group', '', root); gl.textContent = P.left_label; gl.style.left = '96px'; gl.style.color = C.accentSoft;
-  const gr = el('div', 'group', '', root); gr.textContent = P.right_label; gr.style.right = '96px'; gr.style.color = C.accent2Soft;
+  // the core's word and its line stay inside the disc
+  fit(core.querySelector('.ia'), 0.45);
+  fit(core.querySelector('.sub'), 0.7);
+  // the line under the core's word reads on the disc (a dark or a light accent alike)
+  core.querySelector('.sub').style.color = readable(C.accentSoft, [C.accentDeep, C.bg1]);
+  const gl = el('div', 'group', '', root); gl.textContent = P.left_label; gl.style.left = '96px'; gl.style.color = readable(C.accentSoft, [C.bg2, C.bg3]);
+  const gr = el('div', 'group', '', root); gr.textContent = P.right_label; gr.style.right = '96px'; gr.style.color = readable(C.accent2Soft, [C.bg2, C.bg3]);
+  // the two group names share the width (each its half)
+  for (const g of [gl, gr]) fit(g, 0.7);
   const lonely = el('div', 'card lonely', `<div class="hd"><span class="ico" style="width:40px;height:40px">${icon('chat', C.accentSoft)}</span><span class="tt"></span></div>
     <div class="bd"><div class="b in" style="max-width:88%"></div><div class="typing"><i></i><i></i><i></i></div></div>`, root);
   lonely.querySelector('.tt').textContent = P.chat_title; lonely.querySelector('.b').textContent = P.chat_message;

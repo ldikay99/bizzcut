@@ -3,8 +3,8 @@
 .call .ph { width: 66px; height: 66px; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; flex: none; position: relative; }
 .call .ph .ico { width: 34px; height: 34px; }
 .call .n { font-weight: 600; font-size: 28px; white-space: nowrap; }
-.call .s { font-size: 21px; color: var(--ink-3); margin-top: 4px; }
-.call .ring { margin-left: auto; font-weight: 600; font-size: 21px; color: var(--accent-soft); }
+.call .s { font-size: 21px; color: var(--ink-2); margin-top: 4px; }
+.call .ring { margin-left: auto; font-weight: 600; font-size: 21px; color: var(--va-ring-ink); }
 .count { position: absolute; left: 540px; top: 200px; }
 .agent { position: absolute; left: 540px; top: 760px; width: 420px; height: 420px; margin: -210px; }
 .agent .disc { position: absolute; inset: 70px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--accent-deep), var(--bg-1) 72%); box-shadow: 0 0 120px var(--accent-a55), inset 0 0 30px var(--accent-a35);
@@ -17,4 +17,4 @@
 .alabel .s { font-weight: 600; font-size: 24px; color: var(--ok); margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .say { position: absolute; left: 120px; top: 1120px; width: 840px; padding: 22px 28px; border-radius: 26px; background: rgba(255,255,255,.07); border: 1px solid var(--line);
   font-family: var(--font-ui); font-size: 25px; line-height: 1.4; color: #fff; }
-.say .who { font-weight: 700; font-size: 19px; letter-spacing: .14em; color: var(--accent-soft); margin-bottom: 6px; }
+.say .who { font-weight: 700; font-size: 19px; letter-spacing: .14em; color: var(--va-acc-ink); margin-bottom: 6px; }

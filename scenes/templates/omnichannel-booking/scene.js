@@ -1,4 +1,4 @@
-({ root, tl, el, icon, drawLine, esc, P, C, A, S }) => {
+({ root, tl, el, icon, drawLine, esc, P, C, A, S, fit }) => {
   const split = (s, d = ':') => { const i = s.indexOf(d); return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : ['spark', s.trim()]; };
   const BG = { wa: 'linear-gradient(150deg,#2fe07a,#15a34a)', ig: 'linear-gradient(45deg,#f9a03f,#e1306c 45%,#833ab4)', msg: 'linear-gradient(150deg,#00b2ff,#a334fa)', mail: 'linear-gradient(150deg,#5b8cff,#3a55d8)' };
   const DOT = { wa: '#2fe07a', ig: '#e1306c', msg: '#00b2ff', mail: '#5b8cff' };
@@ -6,8 +6,13 @@
   const CH = P.channels.map((s) => split(s));
   const n = CH.length, X = CH.map((_, i) => Math.round(540 + (i - (n - 1) / 2) * (n === 4 ? 240 : 280))), Y = 300;
   const chans = CH.map(([ic, l], i) => {
-    const c = el('div', 'chan', `<div class="c" style="background:${BG[ic] || `linear-gradient(150deg,${C.accent},${C.accentDeep})`}"><span class="ico">${icon(ic, '#fff', 1.8)}</span></div><div class="l">${esc(l)}</div>`, root);
-    c.style.left = (X[i] - 75) + 'px'; c.style.top = (Y - 66) + 'px'; return c;
+    const c = el('div', 'chan', `<div class="c" style="background:${BG[ic] || `linear-gradient(150deg,${C.accent},${C.accentEdge})`}"><span class="ico">${icon(ic, BG[ic] ? '#fff' : C.onAccent, 1.8)}</span></div><div class="l">${esc(l)}</div>`, root);
+    c.style.left = (X[i] - 75) + 'px'; c.style.top = (Y - 66) + 'px';
+    // the name: up to two lines in the room between its neighbours, a little smaller when long
+    const lw = Math.min(n === 4 ? 226 : 260, 2 * Math.min(X[i] - 24, 1056 - X[i]));
+    Object.assign(c.querySelector('.l').style, { width: lw + 'px', marginLeft: (150 - lw) / 2 + 'px' });
+    fit(c.querySelector('.l'), 0.8);
+    return c;
   });
   const svg = el('div', 'abs', `<svg width="1080" height="1920" style="position:absolute;left:0;top:0">${X.map((x, i) =>
     `<path id="cl${i}" d="M${x} ${Y + 120} C ${x} ${Y + 250}, 540 ${Y + 200}, 540 640" stroke="${C.accentSoft}" stroke-opacity=".55" stroke-width="3" fill="none" stroke-dasharray="2 10" stroke-linecap="round"/>`).join('')}</svg>`, root);
@@ -17,6 +22,10 @@
       <div class="badge"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="66" stroke="rgba(255,255,255,.12)" stroke-width="8" fill="none"/>
         <circle id="sweep" cx="75" cy="75" r="66" stroke="${C.accent}" stroke-width="8" fill="none" stroke-linecap="round" transform="rotate(-90 75 75)"/></svg><div class="n">${esc(P.badge)}</div></div></div>
     <div class="rows">${rows.map(([ic, who, txt]) => `<div class="row"><span class="ico">${icon(ic, ROWC[ic] || C.accentSoft)}</span><div class="tx">${who ? `<b>${esc(who)}</b> - ` : ''}${esc(txt)}</div><div class="ok"><span class="ico">${icon('check', C.ok, 2.6)}</span>${esc(P.answered)}</div></div>`).join('')}</div>`, root);
+
+  // the badge's word fits its ring; a long preview takes two lines and shrinks a little
+  fit(inbox.querySelector('.badge .n'), 0.6);
+  for (const t of inbox.querySelectorAll('.row .tx')) fit(t, 0.85);
 
   // beat 0: channels pop in, the inbox rises
   tl.set(inbox, { autoAlpha: 0 }, 0);
@@ -80,10 +89,17 @@
   const viewH = msgs.clientHeight - 30;
   const typing = stack.querySelector('.t1');
   const typH = typing.offsetHeight + 16;
+  // where each piece sits once the typing dots are gone (they leave before the answers come in)
+  const span = M.map((m, i) => [m.offsetTop - (i > 2 ? typH : 0), m.offsetTop + m.offsetHeight - (i > 2 ? typH : 0)]);
+  let scrolled = 0;
   M.forEach((m, i) => {
     tl.set(m, { autoAlpha: 0 }, 0).fromTo(m, { autoAlpha: 0, y: 24, scale: 0.97 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.32, ease: 'power2.out', immediateRender: false }, TIMES[i]);
-    const bottom = m.offsetTop + m.offsetHeight + 26 - (i > 2 ? typH : 0);
-    if (bottom > viewH) tl.to(stack, { y: viewH - bottom, duration: 0.4, ease: 'power2.out' }, TIMES[i] - 0.05);
+    let off = span[i][1] + 26 - viewH;
+    if (off <= scrolled) return;
+    // a piece the top edge would cut through scrolls fully out (the newest one stays whole at the bottom)
+    for (let k = 0; k < i; k++) if (k !== 2 && span[k][0] < off && span[k][1] > off) off = Math.min(span[k][1] + 8, span[i][0]);
+    scrolled = off;
+    tl.to(stack, { y: -off, duration: 0.4, ease: 'power2.out' }, TIMES[i] - 0.05);
   });
   typing.querySelectorAll('i').forEach((d, i) => tl.fromTo(d, { y: 0 }, { y: -9, duration: 0.28, repeat: 3, yoyo: true, ease: 'sine.inOut' }, A(2, 5.95 + i * 0.1)));
   tl.to(typing, { autoAlpha: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginTop: -16, duration: 0.2 }, A(3, 7.15));
@@ -92,7 +108,7 @@
   S('highlight', A(3, 6.45), { gain_db: -6 });
   // beat 4: the slot is picked (GSAP 3 has no className tweens: set the colours), the confirmation ticks
   const pick = phone.querySelector('.s' + (P.pick ? 1 : 0));
-  tl.set(pick, { backgroundColor: C.accent, color: '#fff', borderColor: C.accent }, A(4, 9.2)).to(pick, { scale: 0.94, duration: 0.1, yoyo: true, repeat: 1 }, A(4, 9.2));
+  tl.set(pick, { backgroundColor: C.accent, color: C.onAccent, borderColor: C.accent }, A(4, 9.2)).to(pick, { scale: 0.94, duration: 0.1, yoyo: true, repeat: 1 }, A(4, 9.2));
   S('tap', A(4, 9.2));
   S('message_out', TIMES[6]);
   tl.fromTo(phone.querySelector('.conf .h .ico'), { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: 0.45, ease: 'back.out(2.2)', immediateRender: false }, A(4, 10.05));

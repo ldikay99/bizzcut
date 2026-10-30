@@ -30,7 +30,7 @@
     "files": { "type": "list", "min": 1, "max": 8, "itemMax": 24, "default": ["checkout.ts", "cart.ts", "payments.ts", "package.json", "README.md"], "help": "editor: files in the explorer" },
     "file": { "type": "string", "max": 24, "default": "checkout.ts", "help": "editor: the open file" },
     "code": { "type": "list", "min": 1, "max": 14, "itemMax": 64, "default": ["import { cart } from './cart';", "import { charge } from './payments';", "", "export async function checkout(id: string) {", "  const items = await cart.items(id);", "  const total = cart.total(items);", "  // charge once, then confirm the order", "  const receipt = await charge(id, total);", "  return { id, total, receipt };", "}"], "help": "editor: the code on screen" },
-    "notify_title": { "type": "string", "max": 36, "default": "", "help": "a banner after the success (empty: none)" },
+    "notify_title": { "type": "string", "max": 28, "default": "", "help": "a banner after the success (empty: none)" },
     "notify_text": { "type": "string", "max": 90, "default": "" },
     "cursor_name": { "type": "string", "max": 18, "default": "", "help": "a name tag on the cursor, empty for none" }
   }
