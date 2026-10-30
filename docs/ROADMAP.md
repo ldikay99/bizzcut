@@ -759,6 +759,53 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Emojis y stickers propios (fase 10, rama `emoji-library`, 2026-10-30)
+- **Catálogo:** 219 elementos dibujados por nosotros, cada uno en plano 2D y en volumen suave tipo 3D, sin copiar ningún
+  set de marca.
+  - Por categoría: caras 24, manos 15, corazones 15, símbolos 23, flechas 14, dinero 14, tiempo 9, comunicación 15,
+    tecnología 29, medios 13, clínica 16, comida 18 y naturaleza 14.
+  - Generador en código (`tools/emoji/`): cuadrícula de 128 y colores recoloreables con la marca o el tono de piel.
+  - Biblioteca en `library/emoji/`.
+- **Efecto `emoji`** en el motor y en la vista previa: animaciones pop, bounce, wiggle, float, spin-in y burst, borde
+  de sticker y sombra.
+- **Para la IA:**
+  - `list_emojis`: páginas de 40;
+  - `search_emojis`: hasta 8, con vista previa firmada por 1 h;
+  - `reel emojis` en la línea de comandos.
+- **En el editor:** vista Emojis en Efectos, con búsqueda, plano/3D y categorías. En las escenas, `emoji()` y
+  `emojiIn()`.
+- **Coincidencia entre motor y vista previa** (0-255):
+  - a 96 px: 1,79 plano y 1,89 volumen;
+  - a 192 px: 0,97 y 1,03.
+  - Se arregló un desfase de 1/8 de píxel en el motor.
+- **Peso:** `draw.json` 707 KB (144 KB comprimido). El editor pide de a 24.
+- **Pruebas:** motor 235, servidor 403 y editor 419 pasan. Desplegado (8ac816c) con la prueba del editor en 4,9 s.
+- **Pulir después:** croissant, toldo de tienda, enlace, velas del pastel y la taza blanca sobre fondos claros.
+
+### Seguridad para clientes externos (fase 7, rama `phase7-security`, 2026-10-30; en `main`, SIN desplegar)
+- **Cada llamada corre como quien la hace,** en todas las capas: rutas, herramientas MCP y trabajos.
+  - Un proyecto de otro cliente responde 404.
+  - Los clientes (`REEL_TENANTS`) tienen su carpeta y nunca ven lo del dueño ni lo de otros.
+- **Token fuera de esta máquina:**
+  - por cabecera, cookie de sesión del editor o enlace firmado; `?token=` ya no se acepta;
+  - 10 intentos fallidos dan 429;
+  - se rechazan llamadas desde páginas de otros sitios.
+- **Sin rutas del servidor en las respuestas:** se usa `media:/…`, `uploads:/…`, etc.
+- **Eventos:** solo llegan los de los proyectos que cada uno puede ver.
+- **Motor:** corre con entorno limpio, sin tokens ni llaves.
+- **Miniaturas de efectos:** siempre desde la muestra propia.
+- **Cuotas por cliente:**
+  - almacenamiento y tamaño de subida (413);
+  - trabajos a la vez, minutos de exportación y escenas (429).
+- **Pruebas:** 39 de ataque. MULTITENANT.md queda completo. Servidor 442 y editor 422 pasan.
+- **Costo:** el detalle de un proyecto de 300 KB pasa de 15-18 a 20-24 ms.
+- **Para desplegarla falta una decisión del dueño:** el VPS necesita `REEL_TOKEN` en su `.env` (recomendado también
+  `REEL_LOCAL_OPEN=1`, para que el túnel y las pruebas sigan sin token).
+  - Sin token, el editor detrás de Traefik respondería 401.
+  - Con token, cada persona del equipo entra una vez con él.
+  - `deploy-vps.sh` se niega a desplegar si el servidor no tiene token.
+  - Hasta decidir, el VPS sigue en 8ac816c, sin la fase 7.
+
 ### Bóveda de ideas y señales de fricción (fase 5, rama `vault-friction`, 2026-10-30)
 - **Una sola bóveda.** Se registra cada llamada de una IA, por MCP o REST:
   - herramienta, duración, estado y clase de error;

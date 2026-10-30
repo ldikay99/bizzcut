@@ -141,6 +141,11 @@ al público**:
 
 ## 5. Qué sigue (prioridad del usuario)
 
+**Decisión pendiente del usuario (2026-10-30):** la fase 7 está en `main` pero no desplegada. Para desplegar cualquier
+cosa nueva hace falta `REEL_TOKEN` en el `.env` del VPS (y `REEL_LOCAL_OPEN=1` para que el túnel y las pruebas sigan
+sin token): `deploy-vps.sh` se niega sin él. Con token, el equipo entra una vez al editor con ese token. Ver ROADMAP
+"Seguridad para clientes externos".
+
 El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente que ya pidió (detalle en ROADMAP 4.5):
 
 0. **Primero, apenas se reinicie el uso diario (8:30): fase 14, kit de dispositivos y apps reales** (PHASES.md).
