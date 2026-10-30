@@ -50,7 +50,7 @@ export const FILES = {
   analysis: 'analysis.json',
   cut: 'cut.mp4',
   /** the editor's playback copy of the cut (light, a keyframe every half second): studio/cut.py; exports read cut.mp4 */
-  play: 'cut.play.mp4',
+  play: 'cut.light.mp4',
   /** draft preview of the default version before previews were kept per version (renders/preview_<id>.mp4) */
   preview: 'renders/preview.mp4',
   /** browser-playable copy of a source the browser cannot decode (made by the analysis) */
@@ -74,8 +74,8 @@ export interface VersionTarget {
 const laneOf = (t: VersionTarget): LaneRef => ({ version: t.id, def: t.def });
 
 export function emptyPlan(): Plan {
-  // no colour grade until the user asks for one: the footage looks as it was shot
-  return { version: 2, grade: 'none', sfx: true, loudness: 'loud', effects: [] };
+  // nothing the user did not ask for: no colour grade (the footage as it was shot), no automatic sound effects
+  return { version: 2, grade: 'none', sfx: false, loudness: 'loud', effects: [] };
 }
 
 /**

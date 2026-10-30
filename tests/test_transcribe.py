@@ -116,6 +116,17 @@ class ProxyTest(unittest.TestCase):
         self.assertEqual(len(dead), 1); self.assertTrue(4.0 <= dead[0]['s'] < dead[0]['e'] <= 6.0)
         self.assertAlmostEqual(keep[0]['s'], 0.0); self.assertAlmostEqual(keep[-1]['e'], 10.0)
 
+    def test_a_stretch_the_transcript_skipped_is_not_a_pause_when_there_is_sound(self):
+        # words up to 3 s and after 8 s, nothing between, but the sound never goes quiet there: keep it all
+        words = [{'w': 'a', 's': 0.2, 'e': 2.8}, {'w': 'b', 's': 8.2, 'e': 9.8}]
+        shots = [{'s': 0.0, 'e': 10.0}]
+        keep, dead, flags = A.suggest(shots, words, [0.0] * 40, 10.0, 30, 0.9, silences=[{'s': 9.85, 'e': 10.0}])
+        self.assertEqual(dead, [])
+        self.assertTrue(any(f['reason'] == 'sound' for f in flags))
+        # the same gap really silent: proposed as a pause
+        keep, dead, _ = A.suggest(shots, words, [0.0] * 40, 10.0, 30, 0.9, silences=[{'s': 3.0, 'e': 8.1}])
+        self.assertEqual(len(dead), 1)
+
 
 class SmallTest(unittest.TestCase):
     def test_wer(self):
