@@ -72,6 +72,8 @@ Users (or their AI) create effects and styles; only they see and use them.
   and another user cannot list or use it.
 
 ## Phase 5 - Idea vault and friction signals
+Status 2026-10-30: built and deployed (one vault, stripping, friction signals, `report_limitation`, `reel vault
+report`). Left: legal review of the terms of use; the "done when" needs a report on real usage turned into roadmap items.
 What the AIs do stays with us, as ideas, to improve the product.
 - Append-only store, separate from user data, owner-only access, no time limit, never exposed through MCP / REST:
   - requests;

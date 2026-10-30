@@ -759,6 +759,42 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Bóveda de ideas y señales de fricción (fase 5, rama `vault-friction`, 2026-10-30)
+- **Una sola bóveda.** Se registra cada llamada de una IA, por MCP o REST:
+  - herramienta, duración, estado y clase de error;
+  - parámetros sin datos personales;
+  - marcas de fricción.
+
+  Las llamadas propias del editor no se registran, salvo un deshacer del usuario dentro de 120 s de una edición de la
+  IA.
+- **Privacidad:**
+  - cliente, actor y proyecto quedan como hashes con llave (`.key` en la bóveda; va en el respaldo del volumen de
+    estado);
+  - archivos solo del dueño (0700/0600), por mes, partidos a los 64 MiB y nunca se borran;
+  - nunca se guardan medios, transcripciones, subtítulos, nombres de marca, usuario o CTA, ni fuentes o sonidos del
+    usuario.
+  - La limpieza de texto quita correos, teléfonos, documentos, URLs (deja el dominio), rutas, usuarios, tokens y
+    nombres de personas. Prefiere quitar de más.
+- **Fricción:**
+  - errores de validación, y herramientas, rutas o parámetros que no existen ("¿quisiste decir?");
+  - reintentos;
+  - la IA o el usuario deshaciendo una edición de la IA;
+  - tiempos agotados, límites y errores del servidor.
+  - `report_limitation` deja que la IA diga qué no pudo hacer.
+- **Reporte:**
+  - `reel vault report [--since 7d|30d] [--format md|json]` en local;
+  - `scripts/vault-report.sh --host=bidflow` en el VPS, ya probado. Hoy solo muestra la marca, porque los registros por
+    llamada empiezan con este despliegue.
+- **Medido:**
+  - la sobrecarga por llamada MCP es de 2,8 µs (p95 6,6 µs);
+  - la escritura va en lote fuera del camino de la petición, a 23 µs por registro;
+  - la bóveda crece unos 320 KiB por cada 1000 llamadas;
+  - servidor: 395 pruebas pasan.
+- **Pendiente:**
+  - **revisión legal de los términos de uso** (por ahora hay un aviso neutral en el MCP y en AI.md);
+  - `uploads.test` "interrupted chunk" falla a veces con la máquina cargada (pasa al repetirla 3 veces): volverla
+    estable.
+
 ### Plantillas arregladas según el revisor (rama `template-lint-fixes`, 2026-10-30)
 - **Las 10 plantillas pasan el revisor sin errores** en 312 variantes:
   - duración mínima, típica y máxima;
