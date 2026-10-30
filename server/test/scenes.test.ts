@@ -86,7 +86,7 @@ describe('scenes', () => {
   it('templates come as descriptions and schemas, never as source', async () => {
     const r = await client.callTool({ name: 'list_scene_templates', arguments: {} });
     const list = JSON.parse(text(r)) as { name: string; params: Record<string, unknown>; duration: { min: number } }[];
-    expect(list.map((t) => t.name).sort()).toEqual(['lead-priority', 'node-graph', 'omnichannel-booking', 'voice-agent']);
+    expect(list.map((t) => t.name).sort()).toEqual(['lead-priority', 'node-graph', 'omnichannel-booking', 'phone-approval', 'phone-chat-assistant', 'phone-notifications', 'voice-agent']);
     expect(list.find((t) => t.name === 'node-graph')!.params.nodes).toMatchObject({ type: 'list' });
     const guide = text(await client.callTool({ name: 'get_scene_guide', arguments: { topics: ['contract', 'workflow', 'render', 'review', 'captions', 'timing', 'place'] } }));
     for (const m of await sourceMarkers()) {

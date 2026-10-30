@@ -1,0 +1,26 @@
+{
+  "name": "phone-notifications",
+  "title": "Notifications pouring into a real phone",
+  "purpose": "A real-looking phone on its lock screen with a counter widget under the time: orders, leads and payments arrive one after another as notifications (each with its own icon and sound), the newest on top, the older ones folding into a stack; the counter climbs with each one and pulses at the end.",
+  "use_when": "sales or leads coming in, 'my phone does not stop', results of a campaign, an automation that brings orders, payments or bookings",
+  "avoid_when": "one conversation (phone-chat-assistant), one decision (phone-approval), too many notifications as a problem (notification-storm recipe)",
+  "design": [1080, 1920],
+  "base": 8,
+  "duration": { "min": 5, "typical": 8, "max": 14 },
+  "fonts": ["ui"],
+  "beats": [0.0, 0.7, 5.6, 6.5],
+  "beat_names": ["the lock screen with the counter", "the notifications start arriving", "the last one arrives", "the counter pulses: the payoff"],
+  "parts": ["phone"],
+  "params": {
+    "items": { "type": "list", "min": 3, "max": 8, "itemMax": 100, "default": ["cart:Shop|New order #1042|2 x Linen shirt, ready to ship", "user:Leads|New lead|Laura wants a quote for 40 units", "dollar:Payments|Payment received|Invoice 2318 was paid", "cart:Shop|New order #1043|1 x Canvas tote bag", "user:Leads|New lead|Andres asked about delivery times", "dollar:Payments|Payment received|Invoice 2319 was paid"], "help": "glyph:App|Title|text, in arrival order (glyphs: cart, user, dollar, cal, mail, chat, star, box, phone, heart)" },
+    "counter_label": { "type": "string", "max": 22, "default": "New today", "help": "the widget's label" },
+    "counter_from": { "type": "number", "min": 0, "max": 99999, "default": 12, "help": "the widget's value before the first notification (+1 each)" },
+    "counter_icon": { "type": "string", "max": 8, "default": "bell", "help": "the widget's glyph" },
+    "now": { "type": "string", "max": 10, "default": "now", "help": "the time label of a new notification" },
+    "date": { "type": "string", "max": 30, "default": "Thursday, November 14" },
+    "clock": { "type": "string", "max": 8, "default": "9:41" },
+    "carrier": { "type": "string", "max": 16, "default": "Carrier" },
+    "finish": { "type": "string", "max": 8, "default": "natural", "help": "frame: \"natural\", \"black\", \"white\" or \"blue\" titanium" },
+    "wallpaper": { "type": "string", "max": 8, "default": "palette", "help": "\"palette\", \"aurora\", \"dusk\", \"ocean\" or \"graphite\"" }
+  }
+}
