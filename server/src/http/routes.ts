@@ -21,6 +21,7 @@ import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
 import { registerFontRoutes } from './fontRoutes.js';
 import { registerEmojiRoutes } from './emojiRoutes.js';
+import { registerChatRoutes, type ChatOptions } from './chatRoutes.js';
 import { withBrandCheck } from '../services/brand.js';
 import path from 'node:path';
 
@@ -79,7 +80,7 @@ const clipParams = {
   required: ['id', 'clipId'],
 };
 
-export function registerRoutes(app: FastifyInstance, studio: Studio): void {
+export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { chat?: ChatOptions } = {}): void {
   registerUploads(app, studio);
   registerTrimRoutes(app, studio);
   registerSoundtrackRoutes(app, studio);
@@ -651,6 +652,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
   registerEmojiRoutes(def, studio);
+  registerChatRoutes(def, studio, opts.chat);
   registerFontRoutes(app, def, studio);
 
   // ---------- versions ----------

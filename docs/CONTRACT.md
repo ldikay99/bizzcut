@@ -625,7 +625,8 @@ Every record: `time`, `tenant` (`t-` + 16 hex), `actor` (`a-` + 16 hex; never a 
 owner: REST and CLI clients act as the owner), `tool`, `project` (`p-` + 16 hex, or null), `ok`. Kinds:
 
 ```jsonc
-// type "call": every MCP tool call and every REST call of an AI client (not the editor's own calls)
+// type "call": every MCP tool call, every tool call of the editor's AI chat ("via": "chat", same tools, kind mcp)
+// and every REST call of an AI client (not the editor's own calls)
 {"type": "call", "via": "mcp", "tool": "edit_clips", "ms": 12.4, "ok": false, "status": 400, "edit": true,
  "error_class": "validation", "error": "1 problem, nothing was saved: ... did you mean \"top\"?",
  "friction": ["validation", "retry"], "attempt": 2, "suggest": ["\"top\""], "bad_params": ["ops[n].params.pos"],
@@ -666,6 +667,19 @@ owner: REST and CLI clients act as the owner), `tool`, `project` (`p-` + 16 hex,
   (`server/scripts/vault-bench.ts`).
 - Report: `reel vault report [--since 7d|30d|DATE] [--format md|json] [--dir DIR]` on the machine that has the state
   dir; `scripts/vault-report.sh --host=bidflow` runs it in the VPS container and prints the Markdown.
+
+### AI chat conversations (`<REEL_STATE_DIR>/chat`, owner only)
+The editor's AI chat (docs/AI.md "AI chat in the editor") keeps each user's conversation per project, small: the
+last `REEL_AI_HISTORY_TURNS` turns (default 6). Never inside the project folder (not part of the edit, versions or
+exports), never readable by another user: `GET /api/projects/:id/chat` answers the caller's own turns only.
+
+- `<REEL_STATE_DIR>/chat/<hash of tenant + user>/<hash of project id>.json` (sha256, 32 hex each: no tenant, user or
+  project id in a path); directories 0700, files 0600, written atomically (temp file + rename).
+- `{"project": "<id>", "turns": [{"at": ISO, "user": "<message>", "reply": "<answer, at most 4000 chars>",
+  "actions": [{"tool": "add_clip", "ok": true, "summary": "added text 0.00-3.00 s", "edit": true, "rev": 3}],
+  "usage": {"input", "output", "total"}, "stopped"?: "max_steps|max_tokens|aborted|safety|error", "error"?}]}`
+- `DELETE /api/projects/:id/chat` removes the file. Deleting a project does not (a restored project keeps its
+  conversation).
 
 ### Deleting projects, trash, failed analyses
 `DELETE /api/projects/:id {deleteSource?, deleteFinals?}` cancels the project's jobs and moves `<stem>.studio/` to

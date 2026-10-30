@@ -34,7 +34,7 @@ interface FrictionRow {
 export interface VaultReport {
   period: { since: string; until: string; days: number };
   totals: {
-    calls: number; mcp: number; rest: number; actors: number; projects: number; errors: number; error_rate: number;
+    calls: number; mcp: number; rest: number; chat: number; actors: number; projects: number; errors: number; error_rate: number;
     edits: number; edits_undone: number; kept_rate: number | null; limitations: number; detail_records: number;
   };
   tools: ToolRow[];
@@ -198,7 +198,7 @@ export function buildReport(all: VaultEntry[], opts: ReportOptions): VaultReport
   const failing_params = [...fp.values()].sort((a, b) => b.count - a.count);
 
   // ---- never used ----
-  const used = new Set([...calls.filter((e) => e.via === 'mcp'), ...limits].map((e) => e.tool));
+  const used = new Set([...calls.filter((e) => e.via === 'mcp' || e.via === 'chat'), ...limits].map((e) => e.tool));
   const never_used = calls.some((e) => e.via === 'mcp') ? opts.tools.filter((t) => !used.has(t)).sort() : [];
 
   // ---- ideas ----
@@ -254,6 +254,7 @@ export function buildReport(all: VaultEntry[], opts: ReportOptions): VaultReport
       calls: calls.length,
       mcp: calls.filter((e) => e.via === 'mcp').length,
       rest: calls.filter((e) => e.via === 'rest').length,
+      chat: calls.filter((e) => e.via === 'chat').length,
       actors: new Set(usage.map((e) => e.actor)).size,
       projects: new Set(usage.map((e) => e.project).filter(Boolean)).size,
       errors,
@@ -291,7 +292,7 @@ export function reportMarkdown(r: VaultReport): string {
   out.push(`# Idea vault report`, '', `${r.period.since.slice(0, 10)} to ${r.period.until.slice(0, 10)} (${r.period.days} days)`, '');
   out.push(
     t.calls
-      ? `- Calls: ${t.calls} (MCP ${t.mcp}, REST ${t.rest}) from ${t.actors} clients on ${t.projects} projects; errors ${t.errors} (${t.error_rate}%).`
+      ? `- Calls: ${t.calls} (MCP ${t.mcp}, chat ${t.chat}, REST ${t.rest}) from ${t.actors} clients on ${t.projects} projects; errors ${t.errors} (${t.error_rate}%).`
       : `- No call records in this period (a vault from before them): the tables below use the detail records.`,
     `- AI edits: ${t.edits}; undone right after (by the user or the AI): ${t.edits_undone}${t.kept_rate === null ? '' : `; kept ${t.kept_rate}%`}.`,
     `- Limitations reported: ${t.limitations}. Detail records (scenes, ideas, references, brand): ${t.detail_records}.`,

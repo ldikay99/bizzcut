@@ -112,7 +112,7 @@ function jobView(j: JobInfo) {
  * MCP server exposing the same service layer as the REST API: edits appear live in open editors. Every tool runs as
  * `actor` (services/scope.ts): only projects in its scope, their jobs and trash entries, media inside the project.
  */
-export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studio.cfg)): McpServer {
+export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studio.cfg), opts: { via?: 'mcp' | 'chat' } = {}): McpServer {
   const server = new McpServer(
     { name: 'reel-studio', version: VERSION },
     { instructions: INSTRUCTIONS },
@@ -1122,7 +1122,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   registerPrompts(server);
   registerVaultTools(server, { safe: safe as never, json });
   // last: every tool above is recorded in the idea vault (services/vault.ts)
-  recordToolCalls(server, studio, actor);
+  recordToolCalls(server, studio, actor, opts.via);
 
   return server;
 }

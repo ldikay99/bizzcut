@@ -9,6 +9,7 @@ validation, and look at the result. Three doors, one service layer:
 | MCP | Streamable HTTP at `/mcp` on the server, or stdio with `reel mcp` | tools below; `instructions`, the `guide://editing` resource and the `edit_video` prompt explain the workflow |
 | REST + OpenAPI 3.1 | `GET /api/openapi.json` | every route below is in the spec (operationIds match the tool names) |
 | `reel` CLI | `pnpm reel <command>` in `server/` | talks to the running server (`REEL_URL`, `REEL_TOKEN`) |
+| AI chat in the editor | `POST /api/projects/:id/chat` (the editor's Chat tab) | the server runs a model with a curated set of the MCP tools for the signed-in user on one project - see "AI chat in the editor" |
 
 **Connecting from another machine.** A server answers calls without a token only from its own machine. From
 anywhere else send the token you were given: `Authorization: Bearer <token>` (MCP clients: the `headers` of the
@@ -685,9 +686,91 @@ outside the project or arbitrary server files. The rules live in `server/src/ser
 - The editor UI, the REST API and the `reel` CLI run as their caller: the owner (`OWNER_ACTOR`: no media rule) or a
   tenant (`tenantActor`: the same media rule as a model); the same add_asset path / url limits and output guard.
 
+## AI chat in the editor
+
+The editor's right panel has two tabs, Inspector and Chat. In the chat the user writes what to change in plain
+language (any language; the answer comes back in the language of the message) and a model on the server edits the
+project through the platform's own tools. The edits land like any other edit: one history revision per edit call,
+live in the timeline and the player of every open editor, undo / redo / History as usual. In the compact layout the
+chat is a tab of the left panel. Picking a clip brings the inspector forward unless the user is writing in the chat
+(its input has the focus or holds a draft).
+
+**One source of truth.** The chat's tools are the MCP tools (server/src/chat/tools.ts): each turn opens an in-process
+MCP session (`createMcpServer` over an in-memory transport) and calls the tools through it, so validation, the
+actor's scope, path names, the version scope, undo history and the idea vault (records with `"via": "chat"`) are the
+same code path as a connected model. The model sees a curated subset: `get_project`, `get_timeline`,
+`get_transcript`, `find_phrase`, `get_clip`, `list_effects`, `describe_effect`, `list_presets`, `edit_clips`,
+`add_clip`, `update_clip`, `move_clip`, `remove_clip`, `swap_effect`, `apply_preset`, `edit_words`, `check_edit`,
+`still`, `undo`, `redo`, `report_limitation`. Their schemas come from the registry with `id`, `version` and
+`base_rev` removed: the server fills the project id and the editor tab's version on every call, so an id the model
+writes is replaced, and a tool outside the set is answered "unknown tool" without running.
+
+**Who it acts as.** The signed-in user (phase 7 principal), narrowed: an `mcp` actor of the user's tenant, scoped to
+this one project, strict media, never admin (`chatActor`, http/chatRoutes.ts). A user reaches only the chat of
+projects in their own scope (others answer 404, like a missing project), and only their own conversation.
+
+**System prompt.** Short and task-scoped (chat/agent.ts `systemPrompt`): the project's name, length, size, clip and
+word counts; edit through the tools; how to work (read only what is needed, `list_effects {search}` +
+`describe_effect` before using an effect, `edit_clips` per idea, `check_edit` after big changes); the basic rules
+(only what was asked, no removals unless asked, one graphic at a time, never cover the face); answer short in the
+user's language with times, no ids or tool names. The full guide, skills, catalog and templates are not sent: the
+model reads what a step needs through the tools.
+
+**Context from the editor.** The panel sends the selected clip ids and the playhead with each message; the model
+reads them as a line after the message (`[Editor: playhead at 4.50 s; selected on the timeline: c1 ...]`), so "this
+clip" and "here" work. The kept conversation stores the message only.
+
+### Endpoint
+
+```
+GET    /api/projects/:id/chat    {available, limits: {max_steps, max_message, turns_per_hour, history_turns}, turns: [...]}
+DELETE /api/projects/:id/chat    forget this user's conversation on this project (the edits stay) -> {ok: true}
+POST   /api/projects/:id/chat    body {message, selected?: [clip ids], playhead?: s, version?} (or X-Reel-Version)
+                                 -> 200 text/event-stream, one turn:
+  event: start        {steps}
+  event: text         {delta}                                  the answer as it is written
+  event: tool         {id, name, edit}                         a tool call starts
+  event: tool_result  {id, name, ok, edit, summary, changes: [{action, fx, start, end, clipId}], rev, ms}
+  event: done         {reply, usage: {input, output, total}, steps, stopped?: max_steps | max_tokens | aborted | safety}
+  event: error        {error, code: provider | server}        the turn ended on an error (edits made before it stay)
+  refused before the stream: 400 empty / too long message, 404 project not in scope, 409 {code: "busy"} a turn of
+  this user is already running on the project, 429 {code: "rate_limit", retry_after} too many turns this hour,
+  503 {code: "no_key"} no key on the server, 501 a provider without an adapter yet
+```
+
+`: ping` comments keep the stream open through proxies every 15 s. Closing the request (the panel's stop button)
+stops the turn after the tool call in progress. Each `tool_result` of an edit carries the plan revision it made: the
+panel's undo button on that card steps the saved history back when it is still the project's last change (otherwise
+it points to the History tab).
+
+### Model, key and limits (server environment)
+
+| variable | default | meaning |
+|---|---|---|
+| `REEL_AI_API_KEY` | empty | the key; empty = the chat answers "not set up" (503) and the panel says so. Never sent to the browser, never logged, never in the engine's environment (`cleanEnv` drops it) |
+| `REEL_AI_PROVIDER` | `gemini` | `gemini` = the Gemini API (`generativelanguage.googleapis.com`), `vertex` = Vertex AI express mode (`aiplatform.googleapis.com`); `anthropic`, `openai`, `openrouter` answer 501 until their adapter exists (chat/provider.ts is the interface, chat/setup.ts picks it) |
+| `REEL_AI_MODEL` | `gemini-3.5-flash-lite` | the model |
+| `REEL_AI_MAX_STEPS` | `8` | tool steps per turn (model calls that asked for tools); past it the turn ends `stopped: max_steps` |
+| `REEL_AI_TURN_TOKENS` | `150000` | tokens per turn (input + output, every step summed); past it `stopped: max_tokens` |
+| `REEL_AI_MAX_OUTPUT_TOKENS` | `4096` | output tokens per model step |
+| `REEL_AI_TURNS_PER_HOUR` | `30` | turns per user per hour (429 past it) |
+| `REEL_AI_HISTORY_TURNS` | `6` | turns kept per user and project, and sent back to the model |
+| `REEL_AI_THINKING` | empty | a Gemini thinking level (`low`, ...); empty = the model's default |
+
+Fixed: a message is at most 4000 characters, a tool answer sent to the model at most 12000 characters (a longer one
+is cut and the model is told to ask for less), at most 10 tool calls per model step, at most 2 images per tool answer
+(`still`), one turn at a time per user and project. The conversation is stored in the state folder, owner-only
+(docs/CONTRACT.md "AI chat conversations").
+
+Measured (2026-10-30, `gemini-3.5-flash-lite` on the Gemini API, a 6 s test project, "agrega un título que diga Hola
+al inicio"): 3 model steps (`list_effects`, `add_clip`, the answer), 20,150 input + 80 output = 20,230 tokens, 3.7 s
+end to end; the plan got a `text` clip "Hola" 0-3 s as one revision. The 21 tool declarations are about 21,000
+characters, most of the input of every step.
+
 ## Usage recording
 
-Anonymised usage of the tools is recorded to improve the product: which MCP tools and REST routes are called, their
+Anonymised usage of the tools is recorded to improve the product: which MCP tools (also those the editor's AI chat
+calls, `"via": "chat"`) and REST routes are called, their
 params with personal data removed, errors, retries and timings. No media, transcripts, caption texts, brand names,
 handles or calls to action, and no ids or names of projects or people (they are replaced by keyed pseudonyms). The
 editor's own calls are not recorded. Nothing of it is readable through MCP, REST or the editor. The MCP server
