@@ -731,8 +731,9 @@ normal priority, in parallel only when the hardware profile has more than one wo
   ]
 }
 ```
-param types: `int | float | text | color | enum | font | bool | time | media | words | comments` (`font`: see "Fonts and any
-script"; its `options` are quick picks, not a closed list).
+param types: `int | float | text | color | enum | font | bool | time | media | words | comments | emoji` (`font`: see "Fonts and any
+script"; its `options` are quick picks, not a closed list; `emoji`: a name of the emoji library, docs/EMOJI.md, checked
+by the server with suggestions).
 `media`: pictures in order, separated by `|`. `@12.5` = the frame of this video at edit time 12.5 s, `clip.mp4@3` = the
 frame of another clip at 3 s (live cards / B-roll play from there), an image file (photo, screenshot; uploaded assets are
 absolute paths in `<project>/assets/`), a video file (its frame at 1 s), or a folder (every image in it, by name). Lists

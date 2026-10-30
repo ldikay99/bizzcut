@@ -19,8 +19,8 @@ import { registerPreview } from './preview.js';
 import { scopeProjectRoutes } from './versionRoutes.js';
 import { registerVaultHook } from './vaultHook.js';
 
-/** paths a signed link may open: one resumable upload, a final render or an export of a project */
-const SIGNABLE = /^\/(api\/uploads\/u_[0-9a-f]{24}|media\/(?:[a-z0-9-]|%[0-9A-F]{2})+\/@(final\/[a-z0-9]+|exports\/[^/]+))$/;
+/** paths a signed link may open: one resumable upload, a final render or an export of a project, an emoji preview */
+const SIGNABLE = /^\/(api\/uploads\/u_[0-9a-f]{24}|api\/emoji-previews\/[a-z0-9-]+\.(?:volume|flat)\.(?:64|128|256)\.png|media\/(?:[a-z0-9-]|%[0-9A-F]{2})+\/@(final\/[a-z0-9]+|exports\/[^/]+))$/;
 
 export interface AppOptions {
   logger?: boolean;

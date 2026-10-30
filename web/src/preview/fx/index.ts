@@ -16,3 +16,4 @@ import './port_f';
 import './port_g';
 import './background';
 import "./media";
+import "./emoji";

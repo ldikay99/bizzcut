@@ -98,7 +98,7 @@ export interface TrackEntry {
 }
 
 /** `font`: a bundled kind (one of `options`), a catalogue family ref ("Roboto:700i") or a project font ("user:<name>") */
-export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'font' | 'bool' | 'time' | 'media' | 'words' | 'comments';
+export type ParamType = 'int' | 'float' | 'text' | 'color' | 'enum' | 'font' | 'bool' | 'time' | 'media' | 'words' | 'comments' | 'emoji';
 
 export interface ParamSpec {
   key: string;

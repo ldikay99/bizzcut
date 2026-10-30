@@ -19,6 +19,7 @@ FONTS = ['montb', 'anton', 'inter', 'archivo', 'serif', 'didone', 'hand', 'mono'
 BASE_FONTS = ['bold', 'anton', 'serif', 'ui', 'uib', 'mont', 'montb', 'didone', 'didoneb', 'hand', 'mono']
 GRADES = ['moody', 'bw', 'warm', 'cool', 'pop']
 DIRS = ['left', 'right', 'up', 'down']
+EMOJI_ANIMS = ('pop', 'bounce', 'wiggle', 'float', 'spin-in', 'burst', 'none')
 
 
 def p(key, type, default=None, label=None, help=None, **kw):
@@ -332,6 +333,18 @@ SPECS = {s['name']: s for s in [
        p('outline', 'bool', None, 'White rim', 'default: on for illustrations, off for line doodles'), b('behind', False, 'Behind me'),
        b('boil', False, 'Boil', 'the line redraws itself a few times a second, like hand-drawn animation'),
        i('count', 9, 1, 40, 'Count (burst)'), i('seed', 3, 0, 9999, 'Seed (burst)')]),
+    S('emoji', 'Emoji', 'social', 'overlay', 'an emoji or sticker from our own library (faces, hands, hearts, symbols, money, time, business, clinic, food...) pops in, flat or 3D-style', 2.0,
+      [p('name', 'emoji', 'smile', 'Emoji', 'an item of the emoji library by name (list_emojis / search_emojis), e.g. heart, thumbs-up, rocket, tooth, calendar-check'),
+       e('style', 'volume', ['volume', 'flat'], 'Style', 'volume = soft 3D (gradients, light and shadow); flat = solid 2D colours'),
+       e('anim', 'pop', list(EMOJI_ANIMS), 'Animation', 'how it comes in: pop, bounce (drops in), wiggle, float (rises softly), spin-in, burst (a stream floats up), none'),
+       f('size', 0.18, 0.04, 0.8, 'Size', 'x frame width', 0.01), f('angle', 0, -45, 45, 'Angle'),
+       e('anchor', 'face-right', ['face-right', 'face-left', 'above-head', 'top-left', 'top-right', 'bottom-left', 'bottom-right', 'center', 'custom'], 'Position'),
+       f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01),
+       p('color', 'color', None, 'Main colour', "recolours the item's main colour (a brand colour; a hand's skin tone); default: the item's own"),
+       p('color2', 'color', None, 'Second colour', "recolours the item's second colour; default: the item's own"),
+       p('color3', 'color', None, 'Accent colour', "recolours the item's accent colour; default: the item's own"),
+       b('outline', False, 'White rim', 'a white die-cut sticker rim around it'), b('shadow', True, 'Shadow', 'a soft drop shadow under it'),
+       b('behind', False, 'Behind me'), i('count', 9, 1, 40, 'Count (burst)'), i('seed', 3, 0, 9999, 'Seed (burst)')]),
     S('callout', 'Callout', 'motion', 'overlay', 'a circle, arrow, box or corner brackets draw themselves around your face (or a point), with a label', 2.5,
       [e('shape', 'circle', ['circle', 'arrow', 'underline', 'box', 'brackets'], 'Shape'), e('style', 'clean', ['clean', 'marker'], 'Style', 'marker = hand-drawn, variable-width line'), t('text', 'this', 'Label'),
        e('target', 'face', ['face', 'point'], 'Target'), f('x', 0.5, 0, 1, 'X (point)', step=0.01), f('y', 0.5, 0, 1, 'Y (point)', step=0.01), f('size', 1.0, 0.4, 3, 'Size', step=0.05),
@@ -542,6 +555,21 @@ STICKER_ANIMS = [('draw', 'Draw on', '0'), ('pop', 'Pop', '0'), ('bounce', 'Boun
                  ('burst', 'Burst', '0'), ('draw', 'Hand-drawn boil', '1')]
 
 
+EMOJI_LOOKS = [('heart', 'Heart'), ('thumbs-up', 'Thumbs up'), ('fire', 'Fire'), ('star', 'Star'), ('sparkles', 'Sparkles'), ('check-circle', 'Check'),
+               ('cross-circle', 'Cross'), ('laugh', 'Laughing'), ('heart-eyes', 'Heart eyes'), ('mind-blown', 'Mind blown'), ('rocket', 'Rocket'),
+               ('money-bag', 'Money bag'), ('light-bulb', 'Idea'), ('calendar-check', 'Booked'), ('tooth-sparkle', 'Clean tooth'), ('trophy', 'Trophy')]
+
+
+def emoji_presets():
+    out = [P('Looks', label, {'name': n, 'anim': EMOJI_ANIMS[k % 5]}) for k, (n, label) in enumerate(EMOJI_LOOKS)]
+    out += [P('Styles', 'Soft 3D', {'style': 'volume'}), P('Styles', 'Flat', {'style': 'flat'}), P('Styles', 'Sticker rim', {'outline': '1'}),
+            P('Styles', 'No shadow', {'shadow': '0'})]
+    out += [P('Animations', a.capitalize().replace('-', ' '), {'anim': a}) for a in EMOJI_ANIMS]
+    out += [P('Sizes', n, {'size': v}) for n, v in (('Small', 0.12), ('Medium', 0.18), ('Large', 0.3), ('Huge', 0.5))]
+    out += [P('Colours', 'Original', {'color': None})] + [P('Colours', n, {'color': c}) for n, c in ACCENTS]
+    return out
+
+
 def sticker_presets():
     out = []
     for k, (icon, label) in enumerate(STICKER_ICONS):                               # looks: every drawing, animations and colours cycled
@@ -595,7 +623,7 @@ def transition_presets():
 
 
 PRESETS = {'text': text_presets(), 'captions': captions_presets(), 'kinetic': kinetic_presets(), 'lower-third': lower_third_presets(),
-           'sticker': sticker_presets(), 'callout': callout_presets(), 'highlight-box': highlight_box_presets(),
+           'sticker': sticker_presets(), 'emoji': emoji_presets(), 'callout': callout_presets(), 'highlight-box': highlight_box_presets(),
            'messages': messages_presets(), 'comment-box': comment_box_presets(), **transition_presets()}
 for _name, _ps in PRESETS.items():
     SPECS[_name]['presets'] = _ps

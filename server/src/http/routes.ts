@@ -18,6 +18,7 @@ import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
 import { registerFontRoutes } from './fontRoutes.js';
+import { registerEmojiRoutes } from './emojiRoutes.js';
 import { withBrandCheck } from '../services/brand.js';
 import path from 'node:path';
 
@@ -643,6 +644,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio): void {
   registerReferenceRoutes(def, studio);
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
+  registerEmojiRoutes(def, studio);
   registerFontRoutes(app, def, studio);
 
   // ---------- versions ----------

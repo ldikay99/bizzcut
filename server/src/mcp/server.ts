@@ -16,6 +16,7 @@ import { registerSceneTools, SCENE_TOOL_NAMES } from './sceneTools.js';
 import { KNOWLEDGE_TOOL_NAMES, registerKnowledgeTools } from './knowledgeTools.js';
 import { registerPrompts } from './prompts.js';
 import { registerSoundTools, SOUND_TOOL_NAMES } from './soundTools.js';
+import { EMOJI_TOOL_NAMES, registerEmojiTools } from './emojiTools.js';
 import { REFERENCE_TOOL_NAMES, registerReferenceTools } from './referenceTools.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
@@ -888,6 +889,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   registerMediaTools(server, studio, { safe: safe as never, json, projectId, actor });
   registerSceneTools(server, studio, { safe: safe as never, json, projectId, actor });
   registerKnowledgeTools(server, studio, { safe: safe as never, json, actor });
+  registerEmojiTools(server, studio, { safe: safe as never, json, actor });
   registerSoundTools(server, studio, { safe: safe as never, json, projectId, actor });
   registerReferenceTools(server, studio, { safe: safe as never, json, projectId, actor, track: (job, extra, w) => track(studio, job, extra as Extra, w) });
 
@@ -1158,7 +1160,7 @@ export const TOOL_NAMES = [
   'list_projects', 'open_project', 'delete_project', 'list_trash', 'restore_project', 'retry_project', 'transcribe', 'get_project', 'get_plan', 'set_plan',
   'edit_clips', 'add_clip', 'update_clip', 'move_clip', 'remove_clip', 'list_rows', 'add_row', 'update_row', 'remove_row', 'swap_effect', 'apply_preset', 'get_clip', 'check_edit',
   'set_settings', 'list_effects', 'describe_effect', 'list_presets', 'get_guide', 'list_templates', 'apply_template', 'list_music',
-  'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets', ...MEDIA_TOOL_NAMES, ...SCENE_TOOL_NAMES, ...KNOWLEDGE_TOOL_NAMES, ...SOUND_TOOL_NAMES, ...REFERENCE_TOOL_NAMES,
+  'get_transcript', 'find_phrase', 'get_timeline', 'set_words', 'set_edl', 'grab_frame', 'add_asset', 'list_assets', ...MEDIA_TOOL_NAMES, ...SCENE_TOOL_NAMES, ...KNOWLEDGE_TOOL_NAMES, ...EMOJI_TOOL_NAMES, ...SOUND_TOOL_NAMES, ...REFERENCE_TOOL_NAMES,
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',

@@ -15,6 +15,7 @@ import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { emojis, sceneEmojiUses } from './emoji.js';
 import { minify } from 'terser';
 import { HttpError, type Clip, type ProjectRef, type Word } from '../types.js';
 import { readJson, statOrNull, writeFileAtomic } from '../util/fsx.js';
@@ -679,6 +680,8 @@ export class SceneService {
         ...(params.ui_font === 'brand' ? ['400 20px BrandUI', '860 20px BrandUI'] : []),
       ],
       captions: { mode, chunks: mode === 'baked' ? brief.captions.chunks : [], style: brief.captions.style },
+      // the emojis of our library this scene uses, as inline SVG (only those: services/emoji.ts)
+      emoji: emojis(this.studio).sceneSvgs(sceneEmojiUses(t.scene, spec.params as never, own, colors as never)),
     };
     const tSpec = { id: spec.name, design, base: spec.base, beats: spec.beats };
     const source = (c: typeof cfg) => `(()=>{${kit.runtime}\n${parts.map((p) => p.js).join('\n')}\nSceneKit.template(${JSON.stringify(tSpec)},(${t.scene}));\nSceneKit.boot(${JSON.stringify(c)});})();`;

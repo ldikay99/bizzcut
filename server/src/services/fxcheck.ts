@@ -9,6 +9,7 @@ import { CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
 import { defaultRow, isKind, kindOf, planRows, resolveTrack, rowForKind, rowOrder } from './rows.js';
 import { checkTrack, keyframeable } from './keyframes.js';
 import { checkFontValue } from './fonts.js';
+import { checkEmojiName } from './emoji.js';
 
 export interface Problem {
   /** where: "params.amount", "start", "fx", ... */
@@ -234,6 +235,15 @@ function checkValue(
     case 'font': {
       // a bundled quick pick (the options), any catalogue family (canonical spelling) or user:<name> of this project
       const r = checkFontValue(value, (Array.isArray(p.options) ? p.options : []).map(String), ctx.dir);
+      if (r.error) {
+        err(`${p.key}: ${r.error}`, r.hint);
+        return value;
+      }
+      return r.value;
+    }
+    case 'emoji': {
+      // a name of our emoji library (services/emoji.ts): unknown names are refused with the nearest ones
+      const r = checkEmojiName(undefined, value);
       if (r.error) {
         err(`${p.key}: ${r.error}`, r.hint);
         return value;

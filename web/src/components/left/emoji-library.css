@@ -1,0 +1,95 @@
+/* ---------- Emoji library (Effects tab): search, styles, categories, a grid of live-drawn items ---------- */
+.emoji-lib {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.emoji-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.emoji-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.emoji-cat {
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+.emoji-cat.on {
+  background: var(--bg-3);
+  color: var(--fg);
+  border-color: var(--fg-3, var(--line));
+}
+.emoji-cat .chip-n {
+  opacity: 0.6;
+  margin-left: 2px;
+}
+.emoji-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+  padding: 10px;
+  align-content: start;
+}
+.emoji-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px 4px;
+  border-radius: 8px;
+  cursor: grab;
+  min-width: 0;
+}
+.emoji-cell:hover {
+  background: var(--bg-3);
+}
+.emoji-cell .add {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  opacity: 0;
+}
+.emoji-cell:hover .add,
+.emoji-cell:focus-within .add {
+  opacity: 1;
+}
+.emoji-name {
+  font-size: 10.5px;
+  color: var(--fg-2);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.emoji-thumb {
+  display: block;
+}
+.emoji-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.emoji-field input {
+  flex: 1;
+  min-width: 0;
+}
+.lib-switch {
+  flex: none;
+  padding: 8px 10px 0;
+}

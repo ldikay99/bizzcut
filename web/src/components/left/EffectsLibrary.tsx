@@ -12,6 +12,7 @@ import type { GridItem, GridSection } from './ThumbGrid';
 import { ThumbGrid } from './ThumbGrid';
 import { prefetchLoops } from './fxLoops';
 import { useThumbScene } from './thumbScene';
+import { EmojiLibrary } from './EmojiLibrary';
 import './styles-panel.css';
 
 const ORDER = ['captions', 'text', 'motion', 'cards', 'social', 'data', 'camera', 'transition', 'grade', 'background', 'audio'];
@@ -58,7 +59,27 @@ function item(e: EffectSpec): GridItem {
   };
 }
 
+/** the Effects tab: every effect, or the emoji and sticker library */
 export function EffectsLibrary() {
+  const [view, setView] = useState<'effects' | 'emojis'>('effects');
+  return (
+    <div className="styles-panel lib">
+      <div className="lib-switch">
+        <div className="seg" role="tablist" aria-label="Library">
+          <button className={view === 'effects' ? 'active' : ''} onClick={() => setView('effects')} role="tab" aria-selected={view === 'effects'}>
+            Effects
+          </button>
+          <button className={view === 'emojis' ? 'active' : ''} onClick={() => setView('emojis')} role="tab" aria-selected={view === 'emojis'}>
+            Emojis
+          </button>
+        </div>
+      </div>
+      {view === 'effects' ? <EffectsGrid /> : <EmojiLibrary />}
+    </div>
+  );
+}
+
+function EffectsGrid() {
   const effects = useEditor((s) => s.effects);
   const words = useWords();
   const sceneAspect = useThumbScene();
@@ -87,7 +108,7 @@ export function EffectsLibrary() {
   const opts = useMemo(() => ({ overlayBg: 'scene' as const, sceneAspect }), [sceneAspect]);
 
   return (
-    <div className="styles-panel lib">
+    <div className="styles-panel">
       <div className="styles-head">
         <label className="search block">
           <Search size={14} />
