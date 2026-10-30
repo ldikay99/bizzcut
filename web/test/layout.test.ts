@@ -42,3 +42,18 @@ describe('revealRowsScroll', () => {
     expect(revealRowsScroll(400, 300, 100, 180)).toBe(0);
   });
 });
+
+describe('inspector column', () => {
+  for (const [width, height] of sizes) {
+    it(`${width}x${height}: with the inspector open the columns still fit and the player keeps its minimum`, () => {
+      const r = computeLayout({ width, height, leftW: 560, rightW: 600, timelineH: 300, inspW: 520, inspector: true });
+      if (r.compact) return expect(r.inspW).toBe(0);
+      expect(r.inspW).toBeGreaterThanOrEqual(240);
+      expect(width - (r.leftW + r.rightW + r.inspW + 3 * SPLIT)).toBeGreaterThanOrEqual(PLAYER_MIN_W);
+    });
+  }
+  it('takes no room while nothing is selected', () => {
+    const r = computeLayout({ width: 1920, height: 1080, leftW: 300, rightW: 360, timelineH: 300, inspW: 300 });
+    expect(r).toMatchObject({ leftW: 300, rightW: 360, inspW: 0 });
+  });
+});

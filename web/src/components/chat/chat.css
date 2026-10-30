@@ -1,26 +1,19 @@
-/* ---------- right panel: the inspector on top, the AI chat under it ---------- */
-.right-panel .right-inspector {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+/* ---------- the inspector column (open while a clip is selected) and the chat column ---------- */
+.inspector-column .panel-title {
+  justify-content: space-between;
+  padding-right: 6px;
 }
-.right-panel > .resizer-y {
-  flex: none;
-  height: 5px;
+.inspector-close {
+  width: 26px;
+  height: 26px;
 }
-.right-panel .right-chat {
-  flex: none;
-  height: var(--chat-h, 320px);
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
+.chat-column {
+  border-left: 1px solid var(--line);
 }
 .chat-title {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-weight: 600;
   font-size: 12px;
   text-transform: uppercase;
@@ -42,6 +35,7 @@
   flex-direction: column;
 }
 .chat-head {
+  min-height: 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -54,10 +48,10 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  padding: 14px 14px 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -97,103 +91,182 @@
   border-color: var(--accent);
 }
 .chat-msg {
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   max-width: 100%;
 }
 .chat-msg.user {
   align-self: flex-end;
-  max-width: 88%;
+  max-width: 85%;
   background: var(--bg-3);
   border: 1px solid var(--line-2);
-  border-radius: 12px 12px 4px 12px;
-  padding: 7px 10px;
+  border-radius: 14px 14px 4px 14px;
+  padding: 8px 12px;
   white-space: pre-wrap;
+  color: var(--fg);
 }
 .chat-msg.assistant {
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .chat-text {
   white-space: pre-wrap;
   color: var(--fg);
 }
+.chat-text strong {
+  font-weight: 600;
+}
 .chat-thinking {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  color: var(--fg-2);
 }
 .chat-note {
+  font-size: 13px;
+  color: var(--fg-2);
   font-style: italic;
 }
 .chat-error {
+  font-size: 13px;
   color: var(--err);
   background: rgba(255, 91, 91, 0.08);
   border: 1px solid rgba(255, 91, 91, 0.35);
   border-radius: var(--radius);
-  padding: 6px 8px;
+  padding: 8px 10px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.chat-cards {
+/* the model's reading steps: one quiet line that opens into the list */
+.chat-steps {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.chat-steps-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.chat-steps-toggle:hover {
+  color: var(--fg-2);
+}
+.chat-steps-toggle svg.open {
+  transform: rotate(90deg);
+}
+.chat-steps-failed {
+  color: var(--fg-3);
+  opacity: 0.8;
+}
+.chat-steps-failed::before {
+  content: '- ';
+}
+.chat-steps-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0 0 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-left: 1px solid var(--line-2);
+}
+.chat-steps-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 8px;
+  overflow-wrap: anywhere;
+}
+.chat-steps-list li svg {
+  flex: none;
+  margin-top: 3px;
+}
+.chat-steps-list li.error {
+  color: var(--err);
+}
+/* what the AI changed in the edit: grouped lines, times that move the playhead, one undo */
+.chat-change {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-change.undone {
+  opacity: 0.55;
+  border-left-color: var(--fg-3);
+}
+.chat-change-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.chat-change-head > svg {
+  color: var(--accent);
+}
+.chat-undo {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 12px;
+}
+.chat-change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.chat-change-list li {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.chat-card {
+.chat-change-what b {
+  font-weight: 600;
+}
+.chat-change-times {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 5px 6px 5px 8px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chat-time {
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  color: var(--fg-2);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: inherit;
   font-size: 12px;
-  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
-.chat-card.edit {
-  border-color: rgba(255, 214, 10, 0.35);
-}
-.chat-card.error {
-  border-color: rgba(255, 91, 91, 0.35);
-}
-.chat-card.undone {
-  opacity: 0.6;
-}
-.chat-card-icon {
-  flex: none;
-  margin-top: 2px;
-  color: var(--fg-3);
-  display: inline-flex;
-}
-.chat-card.ok.edit .chat-card-icon {
-  color: var(--accent);
-}
-.chat-card.ok:not(.edit) .chat-card-icon {
-  color: var(--ok);
-}
-.chat-card.error .chat-card-icon {
-  color: var(--err);
-}
-.chat-card-body {
-  flex: 1;
-  min-width: 0;
-}
-.chat-card-title {
+.chat-time:hover {
   color: var(--fg);
-  font-weight: 500;
+  border-color: var(--accent);
 }
-.chat-card-sum {
-  color: var(--fg-3);
+.chat-change-raw {
+  font-size: 13px;
+  color: var(--fg-2);
   overflow-wrap: anywhere;
-}
-.chat-undo {
-  flex: none;
-  width: 24px;
-  height: 24px;
 }
 .chat-input {
   display: flex;
@@ -217,7 +290,7 @@
 }
 @media (pointer: fine) {
   .chat-input textarea.input {
-    font-size: 13px;
+    font-size: 14px;
   }
 }
 .chat-send {

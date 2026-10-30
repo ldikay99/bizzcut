@@ -1,49 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { Inspector } from './inspector/Inspector';
 import { ChatPanel } from './chat/ChatPanel';
-import { Resizer } from './Resizer';
-import { useUi } from '../state/ui';
+import { useEditor } from '../state/store';
 
-/** room the inspector always keeps above the chat, and the chat's own minimum */
-const INSPECTOR_MIN = 140;
-const CHAT_MIN = 150;
-
-/** The right side of the editor: the inspector of the selected clip on top and the AI chat under it, both in view
- *  at once; the line between them sets how tall the chat is. */
-export function RightPanel() {
-  const chatH = useUi((s) => s.chatH);
-  const set = useUi((s) => s.set);
-  const box = useRef<HTMLElement>(null);
-  const [room, setRoom] = useState(600);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setRoom(el.clientHeight));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const max = Math.max(CHAT_MIN, room - INSPECTOR_MIN);
-  const h = Math.max(CHAT_MIN, Math.min(max, chatH));
+/** The inspector's own column, between the player and the chat: open while a clip is selected (Editor.tsx). */
+export function InspectorColumn() {
   return (
-    <aside className="panel inspector right-panel" ref={box} style={{ '--chat-h': `${h}px` } as React.CSSProperties}>
-      <section className="right-inspector" aria-label="Inspector">
-        <div className="panel-title">Inspector</div>
-        <div className="panel-body">
-          <Inspector embedded />
-        </div>
-      </section>
-      <Resizer
-        axis="y"
-        value={h}
-        min={CHAT_MIN}
-        max={max}
-        invert
-        onPreview={(v) => box.current?.style.setProperty('--chat-h', `${v}px`)}
-        onChange={(v) => set({ chatH: v })}
-      />
-      <section className="right-chat" aria-label="AI chat">
-        <ChatPanel title="Chat" />
-      </section>
+    <aside className="panel inspector inspector-column" aria-label="Inspector">
+      <div className="panel-title">
+        <span>Inspector</span>
+        <button className="icon-btn inspector-close" title="Close (deselect)" aria-label="Close the inspector" onClick={() => useEditor.setState({ selection: [] })}>
+          <X size={14} />
+        </button>
+      </div>
+      <div className="panel-body">
+        <Inspector embedded />
+      </div>
+    </aside>
+  );
+}
+
+/** The AI chat: always in view, the right-most column at full height of the work area. */
+export function ChatColumn() {
+  return (
+    <aside className="panel chat-column" aria-label="AI chat">
+      <ChatPanel title="AI Chat" />
     </aside>
   );
 }

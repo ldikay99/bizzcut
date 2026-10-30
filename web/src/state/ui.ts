@@ -7,8 +7,8 @@ interface UiState {
   rightW: number;
   timelineH: number;
   leftTab: LeftTab;
-  /** height of the AI chat under the inspector in the right panel */
-  chatH: number;
+  /** width of the inspector column (it opens while a clip is selected) */
+  inspW: number;
   set(p: Partial<Omit<UiState, 'set'>>): void;
 }
 
@@ -24,10 +24,10 @@ function loadUi(): Partial<UiState> {
 
 export const useUi = create<UiState>((set) => ({
   leftW: 320,
-  rightW: 320,
+  rightW: 360,
   timelineH: 300,
   leftTab: 'effects',
-  chatH: 320,
+  inspW: 300,
   ...loadUi(),
   set: (p) => set(p),
 }));
@@ -36,7 +36,7 @@ let t: number | undefined;
 useUi.subscribe((s) => {
   window.clearTimeout(t);
   t = window.setTimeout(() => {
-    const { leftW, rightW, timelineH, leftTab, chatH } = s;
-    localStorage.setItem(KEY, JSON.stringify({ leftW, rightW, timelineH, leftTab, chatH }));
+    const { leftW, rightW, timelineH, leftTab, inspW } = s;
+    localStorage.setItem(KEY, JSON.stringify({ leftW, rightW, timelineH, leftTab, inspW }));
   }, 300);
 });

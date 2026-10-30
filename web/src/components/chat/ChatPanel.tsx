@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { AlertTriangle, ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Square, Undo2 } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AlertTriangle, ArrowUp, Check, ChevronRight, Loader2, MessageSquarePlus, Sparkles, Square, Undo2 } from 'lucide-react';
 import { clearChatHistory, loadChat, sendChat, stopChat, undoCard, useChat, type ChatCard, type ChatMessage } from '../../state/chat';
 import { useEditor } from '../../state/store';
 import { onReconnect } from '../../state/connection';
+import { playback } from '../../state/playback';
 import './chat.css';
 
 /** What each tool call is, in a few words (the server's summary says what it did). */
@@ -37,30 +38,119 @@ const STOPPED: Record<string, string> = {
   safety: 'The AI did not answer this message.',
 };
 
-/** **bold** in the AI's text; everything else as written (line breaks kept). */
+/** **bold** and *emphasis* in the AI's text; everything else as written (line breaks kept). */
 function RichText({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*\n]+\*\*)/g);
+  const parts = text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
   return (
     <>
-      {parts.map((p, i) => (p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong> : <span key={i}>{p}</span>))}
+      {parts.map((p, i) =>
+        p.startsWith('**') && p.endsWith('**') && p.length > 4 ? (
+          <strong key={i}>{p.slice(2, -2)}</strong>
+        ) : p.length > 2 && p.startsWith('*') && p.endsWith('*') ? (
+          <em key={i}>{p.slice(1, -1)}</em>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
     </>
   );
 }
 
-export function ChatCardView({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
+const VERB: Record<string, string> = { added: 'Added', removed: 'Removed', updated: 'Changed', moved: 'Moved', swapped: 'Swapped', preset: 'Styled', applied: 'Applied' };
+
+export interface ChangeLine {
+  verb: string;
+  fx: string;
+  times: number[];
+  count: number;
+}
+
+/** An edit card's summary ("added zoom-in 2.57-2.97 s; removed lean-in; ...") as grouped lines a person reads:
+ *  one line per action and effect, with the start times. Null when the summary is not in that form. */
+export function changeLines(summary: string): ChangeLine[] | null {
+  const out: ChangeLine[] = [];
+  for (const part of summary.split(';').map((x) => x.trim()).filter(Boolean)) {
+    const m = /^([a-z]+)\s+([a-z0-9-]+)(?:\s+([\d.]+)-([\d.]+)\s*s)?$/i.exec(part);
+    if (!m) return null;
+    const verb = m[1]!.toLowerCase();
+    const fx = m[2]!;
+    let line = out.find((l) => l.verb === verb && l.fx === fx);
+    if (!line) out.push((line = { verb, fx, times: [], count: 0 }));
+    line.count++;
+    if (m[3] !== undefined) line.times.push(Number(m[3]));
+  }
+  return out.length ? out : null;
+}
+
+const fmtT = (t: number) => `${t < 10 ? t.toFixed(1) : Math.round(t * 10) / 10} s`;
+
+function ChangeCard({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
+  const catalog = useEditor((s) => s.catalog);
+  const lines = changeLines(card.summary);
   return (
-    <div className={`chat-card ${card.status} ${card.edit ? 'edit' : ''} ${card.undone ? 'undone' : ''}`}>
-      <span className="chat-card-icon" aria-hidden>
-        {card.status === 'running' ? <Loader2 size={12} className="spin" /> : card.status === 'error' ? <AlertTriangle size={12} /> : card.edit ? <Sparkles size={12} /> : <Check size={12} />}
-      </span>
-      <div className="chat-card-body">
-        <div className="chat-card-title">{TOOL_LABEL[card.tool] ?? card.tool}</div>
-        {card.summary && <div className="chat-card-sum">{card.undone ? `Undone - ${card.summary}` : card.summary}</div>}
+    <div className={`chat-change ${card.undone ? 'undone' : ''}`}>
+      <div className="chat-change-head">
+        <Sparkles size={13} />
+        <span>{card.undone ? 'Changes undone' : 'Changes in the edit'}</span>
+        {card.status === 'ok' && !card.undone && onUndo && (
+          <button className="btn btn-ghost chat-undo" title="Undo these changes" onClick={onUndo}>
+            <Undo2 size={13} /> Undo
+          </button>
+        )}
       </div>
-      {card.edit && card.status === 'ok' && !card.undone && onUndo && (
-        <button className="icon-btn chat-undo" title="Undo this change" aria-label="Undo this change" onClick={onUndo}>
-          <Undo2 size={13} />
-        </button>
+      {lines ? (
+        <ul className="chat-change-list">
+          {lines.map((l) => (
+            <li key={`${l.verb}-${l.fx}`}>
+              <span className="chat-change-what">
+                {VERB[l.verb] ?? l.verb} <b>{catalog.get(l.fx)?.label ?? l.fx}</b>
+                {l.count > 1 && !l.times.length ? ` x${l.count}` : ''}
+              </span>
+              {l.times.length > 0 && (
+                <span className="chat-change-times">
+                  {l.times.map((t, i) => (
+                    <button key={i} className="chat-time" title="Go to this moment" onClick={() => playback.seek(t)}>
+                      {fmtT(t)}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="chat-change-raw">{card.summary}</div>
+      )}
+    </div>
+  );
+}
+
+/** The model's reading steps (and failed calls) in one quiet line that opens into the list. */
+function Steps({ cards, live }: { cards: ChatCard[]; live: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!cards.length) return null;
+  const running = cards.find((c) => c.status === 'running');
+  const failed = cards.filter((c) => c.status === 'error').length;
+  const label = live && running ? `${TOOL_LABEL[running.tool] ?? running.tool}...` : `${cards.length} step${cards.length > 1 ? 's' : ''}`;
+  return (
+    <div className="chat-steps">
+      <button className="chat-steps-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {live && running ? <Loader2 size={12} className="spin" /> : <ChevronRight size={12} className={open ? 'open' : ''} />}
+        <span>{label}</span>
+        {failed > 0 && <span className="chat-steps-failed">{failed} retried</span>}
+      </button>
+      {open && (
+        <ul className="chat-steps-list">
+          {cards.map((c) => (
+            <li key={c.id} className={c.status}>
+              {c.status === 'error' ? <AlertTriangle size={11} /> : c.status === 'running' ? <Loader2 size={11} className="spin" /> : <Check size={11} />}
+              <span>
+                {TOOL_LABEL[c.tool] ?? c.tool}
+                {c.summary && c.status === 'error' ? ` - ${c.summary}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -68,28 +158,28 @@ export function ChatCardView({ card, onUndo }: { card: ChatCard; onUndo?: () => 
 
 export function ChatMessageView({ m, onUndo }: { m: ChatMessage; onUndo?: (card: ChatCard) => void }) {
   if (m.role === 'user') return <div className="chat-msg user">{m.text}</div>;
-  const thinking = m.status === 'streaming' && !m.text && !m.cards.some((c) => c.status === 'running');
+  const live = m.status === 'streaming';
+  const thinking = live && !m.text && !m.cards.some((c) => c.status === 'running');
+  const steps = m.cards.filter((c) => !(c.edit && c.status === 'ok'));
+  const edits = m.cards.filter((c) => c.edit && c.status === 'ok');
   return (
     <div className={`chat-msg assistant ${m.status}`}>
-      {m.cards.length > 0 && (
-        <div className="chat-cards">
-          {m.cards.map((c) => (
-            <ChatCardView key={c.id} card={c} onUndo={onUndo ? () => onUndo(c) : undefined} />
-          ))}
-        </div>
-      )}
+      <Steps cards={steps} live={live} />
       {m.text && (
         <div className="chat-text">
           <RichText text={m.text} />
         </div>
       )}
       {thinking && (
-        <div className="chat-thinking muted small">
+        <div className="chat-thinking">
           <Loader2 size={12} className="spin" /> Thinking...
         </div>
       )}
-      {m.status === 'stopped' && m.stopped && <div className="chat-note muted small">{STOPPED[m.stopped] ?? 'Stopped.'}</div>}
-      {m.status === 'error' && <div className="chat-error small">{m.error ?? 'The AI chat failed.'}</div>}
+      {edits.map((c) => (
+        <ChangeCard key={c.id} card={c} onUndo={onUndo ? () => onUndo(c) : undefined} />
+      ))}
+      {m.status === 'stopped' && m.stopped && <div className="chat-note">{STOPPED[m.stopped] ?? 'Stopped.'}</div>}
+      {m.status === 'error' && <div className="chat-error">{m.error ?? 'The AI chat failed.'}</div>}
     </div>
   );
 }
@@ -97,8 +187,8 @@ export function ChatMessageView({ m, onUndo }: { m: ChatMessage; onUndo?: (card:
 const EXAMPLES = ['agrega un título que diga Hola al inicio', 'add captions to the whole video', 'pon una transición en cada corte'];
 
 /** The AI chat: tell the AI what to change, in any language; its edits appear in the timeline as it makes them. */
-/** `title`: the panel's name shown in its head (the right panel, where it sits under the inspector); without it the
- *  head says what the chat does (the compact layout's tab already names it). */
+/** `title`: the panel's name shown in its head (its own column); without it the head says what the chat does (the
+ *  compact layout's tab already names it). */
 export function ChatPanel({ title }: { title?: string }) {
   const project = useEditor((s) => s.projectId);
   const { available, messages, busy, draft, loadError } = useChat();
