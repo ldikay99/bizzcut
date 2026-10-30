@@ -23,7 +23,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      target: 'es2022',
+      // older Safari / Firefox / Chrome still parse the bundle (modern syntax is lowered; APIs they lack have fallbacks, lib/compat.ts)
+      target: ['es2020', 'safari14', 'firefox90', 'chrome90', 'edge90'],
       sourcemap: true,
       chunkSizeWarningLimit: 600,
       // no manual chunks: hand-split vendor/react/icons chunks imported each other in a cycle and the

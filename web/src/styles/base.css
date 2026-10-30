@@ -715,14 +715,26 @@ select.input {
   gap: 10px;
 }
 .brand-link {
+  /* the way back to the projects: a comfortable target (at least 36 px tall), not just the small chevron */
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px 4px 2px 0;
-  border-radius: 6px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
   color: var(--fg-3);
   text-decoration: none;
   flex: none;
+}
+.brand-link-text {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .brand-link-text {
+    display: none;
+  }
 }
 .brand-link:hover {
   color: var(--fg);

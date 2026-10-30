@@ -202,9 +202,10 @@ export function TopBar() {
   const versionName = useEditor(activeVersionName);
   return (
     <header className="topbar">
-      <a className="brand-link" {...linkProps(pickerHref())} title="All projects">
-        <ChevronLeft size={15} className="brand-back" />
+      <a className="brand-link" {...linkProps(pickerHref())} title="All projects" aria-label="Back to all projects">
+        <ChevronLeft size={20} className="brand-back" />
         <BrandMark size={24} />
+        <span className="brand-link-text">Projects</span>
       </a>
       <div className="project-title ellipsis" title={name}>
         {name}
