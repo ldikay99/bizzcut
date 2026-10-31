@@ -37,3 +37,6 @@ backups/
 # agent worktrees (temporary)
 .claude/worktrees/
 vendor/fonts/cache/
+# object and depth models (fetched on first use, models.json groups objects / depth)
+vendor/models/sam21_tiny_512/
+vendor/models/depth_*/

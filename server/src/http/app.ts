@@ -17,6 +17,7 @@ import { buildOpenApi, collectRoutes, type RouteDoc } from './openapi.js';
 import { registerRoutes } from './routes.js';
 import type { ChatOptions } from './chatRoutes.js';
 import { registerPreview } from './preview.js';
+import { registerObjectRoutes } from './objectRoutes.js';
 import { scopeProjectRoutes } from './versionRoutes.js';
 import { registerVaultHook } from './vaultHook.js';
 
@@ -75,6 +76,7 @@ export async function buildApp(studio: Studio, opts: AppOptions = {}): Promise<{
   registerJsonCompression(app);
   registerRoutes(app, studio, { chat: opts.chat });
   registerPreview(app, studio); // live preview assets (web/src/preview)
+  registerObjectRoutes(app, studio); // objects and depth (services/objects.ts, services/depth.ts)
   const mcp = registerMcpHttp(app, studio);
 
   app.get('/api/openapi.json', { config: { openapi: { hidden: true } } }, async (req) => {

@@ -18,3 +18,5 @@ import './background';
 import "./media";
 import "./emoji";
 import "./chroma";
+import "./objects";
+import "./depth";

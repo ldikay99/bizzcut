@@ -22,6 +22,7 @@ import { EMOJI_TOOL_NAMES, registerEmojiTools } from './emojiTools.js';
 import { REFERENCE_TOOL_NAMES, registerReferenceTools } from './referenceTools.js';
 import { BODY_TOOL_NAMES, registerBodyTools } from './bodyTools.js';
 import { KEY_TOOL_NAMES, registerKeyTools } from './keyTools.js';
+import { OBJECT_TOOL_NAMES, registerObjectTools } from './objectTools.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
@@ -905,6 +906,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   registerReferenceTools(server, studio, { safe: safe as never, json, projectId, actor, track: (job, extra, w) => track(studio, job, extra as Extra, w) });
   registerBodyTools(server, studio, { safe: safe as never, json, projectId });
   registerKeyTools(server, studio, { safe: safe as never, projectId });
+  registerObjectTools(server, studio, { safe: safe as never, json, projectId });
 
   server.registerTool(
     'export',
@@ -1180,6 +1182,7 @@ export const TOOL_NAMES = [
   'history', 'revert', 'undo', 'redo',
   ...BODY_TOOL_NAMES,
   ...KEY_TOOL_NAMES,
+  ...OBJECT_TOOL_NAMES,
   ...TRIM_TOOL_NAMES,
   ...COVERAGE_TOOL_NAMES,
   ...CONTROL_TOOL_NAMES,

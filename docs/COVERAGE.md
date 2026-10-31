@@ -241,3 +241,23 @@ the chat's `check_sound`; the engine's export adds the same check of the written
 | frame-exact sound design | `sfx_moments`, `sfx_place`, `sfx_verify`, `sfx_clear`, `get_sfx_guide` | `GET .../sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx` | `tool` |
 | the user's sound library | `sound_library_import`, `sound_library_search` | `POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search` | `tool` |
 | the CC0 interface set | `list_interface_sounds` | `GET /api/ui-sounds` | `tool` |
+
+## Objects and depth (branch `objects-depth`: 6 MCP tools, 9 REST routes, CLI through `tool`)
+
+| area | MCP | REST | CLI |
+|---|---|---|---|
+| cut out and follow an object from a point or a box | `track_object` | `POST /api/projects/:id/objects` | `tool` |
+| the tracked objects (on screen at t, with boxes) | `list_objects` | `GET /api/projects/:id/objects[?t=]` | `tool` |
+| a still with the objects outlined | `see_objects` | `GET /api/projects/:id/objects/see?t=` | `tool` |
+| forget an object / whether find_space protects it | `remove_object {object, protect?}` | `DELETE` / `PATCH /api/projects/:id/objects/:object` | `tool` |
+| depth at a moment (layers, person, objects, a still) | `depth_at` | `GET /api/projects/:id/depth?t=` | `tool` |
+| the task guide (track, hide, behind, highlight, depth, photo) | `get_object_guide` | - | `tool` |
+| the AI view's outlines (editor only) | - | `GET /api/projects/:id/objects/frames?from&to` | - |
+| the live preview's masks and depth maps (editor only) | - | `GET .../objects/:object/atlas`, `GET .../depth/atlas?from&to`, `GET .../depth/still?path=` | - |
+
+The effects that use them are ordinary clips (`add_clip`, `edit_clips`, `set_params`, keyframes): `object-hide`,
+`object-spotlight`, `object-outline`, `object-sticker`, `object-front`, `depth-focus`, `depth-front`, `photo-depth`;
+every parameter is in the catalog (`describe_effect`) and drawn live in the editor like in the export. The editor has no
+tracking UI yet: the AI tracks, the user sees the outlines in the player's AI view (the person button) and the effects
+in the timeline. Every route and tool that names a project refuses another tenant's (the REST and MCP family sweeps of
+`server/test/attack.test.ts` include them); answers carry no server paths.

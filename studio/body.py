@@ -154,7 +154,7 @@ def load(video):
 def save(video, d):
     f = workdir(video) / 'body.json'
     tmp = f.with_suffix('.tmp')
-    tmp.write_text(json.dumps(d, separators=(',', ':')), encoding='utf-8')
+    tmp.write_text(json.dumps({k: v for k, v in d.items() if not k.startswith('_')}, separators=(',', ':')), encoding='utf-8')
     tmp.replace(f)
 
 
@@ -415,6 +415,7 @@ def ensure(video, t0=0.0, t1=1e9, log=print, workers=None):
     """Make sure every sample of [t0, t1] is in the cache (only the missing ones are computed; long ranges are split
     over a few processes). Returns the cache."""
     d = load(video)
+    d['_video'] = str(video)                                     # tracked objects of this video are protected too
     want = [i for i in samples(d, t0, t1) if str(i) not in d['frames']]
     if not want:
         return d
@@ -570,6 +571,9 @@ def occupancy(d, idx, protect=True):
     rows = d['rows']
     aspect = d['H'] / d['W']
     occ = np.zeros((rows, COLS), bool)
+    if protect and d.get('_video'):                              # tracked objects (studio.objects): a held laptop is not free
+        from .objects import occupancy as objects_occupancy
+        occ |= objects_occupancy(d['_video'], [i * d['step'] for i in idx], COLS, rows)
     for i in idx:
         fr = view(d, i)
         if not fr:

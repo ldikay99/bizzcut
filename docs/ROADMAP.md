@@ -1773,6 +1773,92 @@ propia: lo usa cualquier IA conectada), más el cierre de lo que faltaba para co
   4. Mejorar retakes con un transcriptor literal (muletillas) y medir de nuevo con otro take crudo.
   5. Subtítulos quemados: detección más fiable (OCR) para que el estilo los mida sin ayuda.
 
+### Objetos y profundidad: recortar y seguir cualquier objeto, y qué tan cerca está cada cosa (rama `objects-depth`, 2026-10-31)
+- **Licencias (revisadas el 2026-10-31 en las páginas originales):**
+  - SAM 2.1: el README de https://github.com/facebookresearch/sam2 dice que "los checkpoints del modelo SAM 2, el
+    código de la demo y el de entrenamiento están bajo Apache 2.0" (las fuentes Inter y Noto de la demo, OFL; no las
+    usamos); la ficha https://huggingface.co/facebook/sam2.1-hiera-tiny dice Apache-2.0. **Se usa.**
+  - La versión ONNX que usamos (https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx): Apache-2.0,
+    pesos sin cambios, con su `LICENSE` y `NOTICE` (aviso de modificación). Se bajan junto al modelo y quedan anotados
+    en THIRD_PARTY_NOTICES.md.
+  - Video Depth Anything: el README de https://github.com/DepthAnything/Video-Depth-Anything dice "Small bajo
+    Apache-2.0; Base / Large bajo CC-BY-NC-4.0" (y la ficha de Small en Hugging Face, Apache-2.0). Base / Large **no se
+    usan**. Las versiones métricas no dicen licencia: **no se usan**.
+  - Depth Anything V2: el README de https://github.com/DepthAnything/Depth-Anything-V2 dice "Small bajo Apache-2.0;
+    Base / Large / Giant bajo CC-BY-NC-4.0"; la ficha de Small y la de su conversión ONNX (onnx-community) dicen
+    Apache-2.0. **Se usa solo Small.**
+- **Qué hace:**
+  - `track_object` (MCP / REST / CLI): con un clic o una caja en un momento, recorta el objeto y lo sigue hacia
+    adelante y hacia atrás hasta el corte, hasta que sale de cuadro 1 s o 15 s por lado (máximo 60 s por llamada).
+    Devuelve el id, el tramo, cuánto se ve, el recorrido de la caja y una hoja de contacto con 6 momentos.
+    Además `list_objects`, `see_objects`, `remove_object` (o solo quitarle la protección) y `get_object_guide`.
+  - `depth_at`: la profundidad en un momento (un cuadro con la imagen y su mapa), cuánto es cerca / medio / lejos y la
+    profundidad de la persona y de cada objeto.
+  - 8 efectos nuevos, como clips normales: `object-hide` (difuminar, pixelar o tapar un logo o una pantalla),
+    `object-outline`, `object-spotlight`, `object-sticker` (copia recortada en vivo con borde y sombra),
+    `object-front` (textos con `behind=1` quedan DETRÁS del objeto), `depth-focus` (cambio de foco por profundidad,
+    con keyframes), `depth-front` (textos detrás de todo lo que está más cerca que un plano) y `photo-depth` (foto con
+    movimiento 2.5D). Van primero en el cuadro, antes de los movimientos de cámara.
+  - `find_space` y las zonas libres tratan los objetos seguidos como protegidos: el laptop que tiene Laura ya no
+    cuenta como espacio libre (en laura_02, 12-13 s, la zona izquierda de 300 x 983 px que pasaba por el laptop ahora se
+    parte en 120 x 387 y en la de abajo del laptop).
+  - Vista de la IA en el reproductor (el botón de la persona): los objetos seguidos aparecen con su contorno teñido y
+    su nombre, nunca en la exportación.
+  - En vivo = exportación: el reproductor usa las mismas máscaras y mapas guardados (texturas en WebGL) y la misma
+    mezcla entre cuadros clave.
+- **Cómo corre:** ONNX Runtime, sin torch. Nada se carga al abrir un proyecto; los modelos se bajan la primera vez que
+  se usan (grupos `objects`, 168 MB, y `depth`, 99 MB, en models.json; `required: false`, así la imagen del VPS no
+  crece hasta que se usan). Caché junto al corte (`cut.studio/objects/`, `cut.studio/depth/`); si el corte cambia, los
+  objetos quedan "stale" y se vuelven a seguir con el mismo id.
+  - Proveedor: se usa la GPU solo si da los mismos números que la CPU (una comprobación de una vez por modelo). En esta
+    PC, DirectML (Intel Graphics del Core Ultra 7 155U) da el encoder y la atención de memoria del modelo de objetos
+    **mal** (error mayor que la escala de la salida): ese modelo corre en CPU; el de profundidad sí pasa en DirectML.
+- **Medido** (esta PC, Windows, con otros agentes cargando la CPU al 73-94 %):
+  - Objetos, por cuadro clave en CPU: encoder 570-1330 ms, atención de memoria 470-1440 ms, codificador de memoria
+    95-140 ms, decoder 10-90 ms: **1,2-3 s por cuadro clave** sin otra carga pesada, 3,7-4,7 s con la máquina
+    cargada (1,3 s si DirectML diera bien: 95 + 107 + 8 + 13 ms). A 5 cuadros clave por segundo, seguir 6 s de un
+    objeto toma 1,5-2 min en esta laptop.
+  - Calidad de máscara, con un disco de forma conocida moviéndose 4 s sobre un fondo con ruido: IoU 0,985 en los
+    cuadros clave y 0,977 de media entre ellos (mínimo 0,951). En laura_02 sigue el laptop de 10,1 a 15,6 s (hasta
+    con el barrido borroso de 10,1 s) y se detiene sola en el corte.
+  - RAM: 920 MB de pico al seguir un objeto; 560 MB la profundidad.
+  - Caché: 47 KB para 5,5 s del laptop (unos 510 KB por minuto de objeto; el paquete del reproductor, 46 KB).
+  - Profundidad: 884 ms por muestra (364 px, DirectML comprobado; ~0,9 s en CPU), 1 muestra cada 0,5 s; 21
+    muestras de 10 s en 67 s incluyendo la silueta de la persona. Caché: 20 KB por muestra (2,4 MB por minuto).
+  - Efectos en exportación: 6 cuadros de prueba de los 5 efectos de objetos en 57 s (incluye seguir a la persona por
+    primera vez), luego 3 en 9 s.
+  - **En vivo = exportación** (`run.mjs` de parity en Chrome, servidor de prueba, laura_02, cuadro completo motor vs
+    vivo): diferencia media 0,7-1,9 niveles de 255 en los 9 cuadros (1,8 fuera de los efectos: es la del video),
+    PSNR 38-47 dB. Por efecto, diferencia dentro del efecto: object-spotlight 0,8, photo-depth 0,7, object-outline 1,0,
+    depth-focus 1,5, object-sticker 1,9, depth-front 2,9, object-hide 4,8 (el pixelado: 5,9 % de sus píxeles cambian de
+    celda por medio píxel), object-front con texto 6,6 (el borde del texto).
+  - Reproducción con los 8 clips en el reproductor (10,5-18 s, 405 x 726): 29,6 cuadros por segundo de 30, 1 ms por
+    cuadro (p95 1,2 ms) en la GPU integrada.
+  - Encontrado al medir: el interruptor de la máscara en el shader se llamaba como un uniform entero de la capa GL y
+    quedaba en 0 (en vivo no se dibujaba nada de los objetos): arreglado.
+- **Pruebas:** motor 12 nuevas (`tests/test_objects.py`, una sigue un cuadrado real con el modelo); servidor 6 nuevas
+  (`server/test/objects.test.ts`, 3 con el motor y los modelos reales) y los barridos de inquilinos de
+  `attack.test.ts` cubren las rutas y herramientas nuevas; web 4 nuevas (`web/test/objects.test.ts`).
+  Totales: motor 295 pasan, 1 omitida; web 463 pasan; servidor 523 pasan, 16 fallan en la corrida completa con la
+  máquina cargada: las conocidas de Windows (`attack` traversal por symlink, `previewclips` 2, `api` catálogo de
+  música en un worktree) y escenas / Chrome por tiempo; repetidas solas pasan `parts-phone`, `parts`, `scenes`,
+  `scenesounds`, `sheets` y `brand`. Tipos bien en server y web; `pnpm build` bien.
+- **Recetas y guías (inglés):** `title-behind-an-object`, `hide-an-object`, `depth-focus-and-photo-moves`;
+  `get_object_guide` por tarea (track, hide, behind, highlight, depth, photo); secciones en AI.md y COVERAGE.md.
+- **Lo que no entró y por qué:**
+  - Video Depth Anything Small como modelo: sus versiones ONNX publicadas son fp16 de tamaño fijo (518 x 910
+    horizontal o 154 x 266), lentas o malas en CPU y sin vertical. Se usa Depth Anything V2 Small por muestra con
+    una corrección por muestra según sus vecinas de la toma (la misma licencia y el mismo resultado estable en tomas
+    quietas). Queda como mejora si se exporta una versión fp32 vertical.
+  - Seguir objetos con GPU en esta PC (DirectML calcula mal el modelo); en el VPS no hay GPU: CPU.
+  - No hay botón para seguir objetos desde el editor: lo hace la IA; el usuario ve los contornos y los efectos.
+- **Falta:**
+  - medir en el VPS (8 vCPU) los tiempos por cuadro clave y por muestra;
+  - un botón "seguir este objeto" en el editor (clic sobre el cuadro);
+  - que el revisor del chat (`check_edit`) avise si un gráfico tapa un objeto protegido;
+  - una versión int8 de la atención de memoria (1,6 veces más rápida en CPU con 1 % de diferencia) tras medir la
+    calidad de la máscara con ella.
+
 ---
 
 ## 3. Servidor del equipo e IA (2026-10-29)

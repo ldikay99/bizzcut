@@ -77,6 +77,7 @@ def install(name, spec):
                     if Path(m).name in want: (folder / Path(m).name).write_bytes(z.read(m))
         arc.unlink()
     else:
+        (MODELS / spec['file']).parent.mkdir(parents=True, exist_ok=True)      # models made of several files share a folder
         download(spec['url'], MODELS / spec['file'], spec.get('bytes'))
     if not installed(spec): raise RuntimeError(f'{name}: checksum mismatch after download')
     if spec.get('post'):

@@ -13,6 +13,7 @@ import type { PreviewDrawn } from '../../preview/api';
 import { stageBus } from '../../preview/stageBus';
 import { playback } from '../../state/playback';
 import { useEditor } from '../../state/store';
+import { ObjectsView } from './ObjectsView';
 
 const WINDOW = 30;
 const COLORS = {
@@ -246,6 +247,7 @@ export function BodyView({ width, height }: { width: number; height: number }) {
   return (
     <div className="body-view" style={{ width, height }}>
       <canvas ref={canvas} style={{ width, height }} />
+      <ObjectsView width={width} height={height} />
       <div className="body-view-badge" role="status">
         {busy && <Loader2 size={11} className="spin" />}
         <span>{failed ? 'AI view unavailable on this server' : busy ? 'AI view: reading the body' : 'AI view: not in the export'}</span>

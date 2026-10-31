@@ -55,6 +55,54 @@
       "sha256": "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402", "bytes": 114538221,
       "desc": "high-detail segmentation, 1024 px (evaluated, optional: 4-5 s/frame without a discrete GPU)"
     },
+    "objects_enc": {
+      "file": "sam21_tiny_512/enc.onnx", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/enc.onnx",
+      "sha256": "dc0b5a163d35ac94f2f6f9495acd08b07d01727fa9f51d9339aabae85b278aa4", "bytes": 109379516,
+      "desc": "object tracking, image encoder (tiny video segmentation model 2.1, 512 px, ONNX export; fetched on first use)"
+    },
+    "objects_dec": {
+      "file": "sam21_tiny_512/dec.onnx", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/dec.onnx",
+      "sha256": "5bae8dcc82db7c640e80791f207c700b0c99ed9455fd3aa44bbfccc5102e8d77", "bytes": 19863129,
+      "desc": "object tracking, prompt encoder and mask decoder"
+    },
+    "objects_menc": {
+      "file": "sam21_tiny_512/menc.onnx", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/menc.onnx",
+      "sha256": "db9fefce908f5402f0838f9317545b4029ac496c45d6c54db2a1c552bd00fe43", "bytes": 5573659,
+      "desc": "object tracking, memory encoder"
+    },
+    "objects_mattn": {
+      "file": "sam21_tiny_512/mattn.onnx", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/mattn.onnx",
+      "sha256": "c18925fa3e961591dd5ea7fa3dcbcc4f210c779fa4e2d39c57f09f7b84a412cb", "bytes": 32212562,
+      "desc": "object tracking, memory attention (7 frame slots, 16 object pointers)"
+    },
+    "objects_consts": {
+      "file": "sam21_tiny_512/consts.npz", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/consts.npz",
+      "sha256": "4c7f2efb06b3f1bf79d349762354091ce4cfe78672f07784d8b3d47380db598e", "bytes": 1315852,
+      "desc": "object tracking, constant tensors (position encodings, no-memory and no-object embeddings)"
+    },
+    "objects_licence": {
+      "file": "sam21_tiny_512/LICENSE", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4", "bytes": 11357,
+      "desc": "object tracking model: licence text, kept next to the model (Apache-2.0 section 4)"
+    },
+    "objects_notice": {
+      "file": "sam21_tiny_512/NOTICE", "group": "objects", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Extreme-Media/video-redactor-sam2.1-tiny-onnx/resolve/main/NOTICE",
+      "sha256": "0218ceac777d456af4316d922d15d6ff1269708cb2262ee06bb3327b26919959", "bytes": 2749,
+      "desc": "object tracking model: attribution and modification notice, kept next to the model (Apache-2.0 section 4)"
+    },
+    "depth_small": {
+      "file": "depth_v2_small/model.onnx", "group": "depth", "required": false, "licence": "Apache-2.0",
+      "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx",
+      "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c", "bytes": 99060839,
+      "desc": "relative depth of a frame or a photo (small model, ONNX; depth effects, 2.5D photo moves; fetched on first use)"
+    },
     "modnet": {
       "file": "modnet.onnx", "group": "matting", "required": false, "licence": "Apache-2.0",
       "url": "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx",
