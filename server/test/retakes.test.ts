@@ -44,7 +44,7 @@ describe('retake candidates', () => {
     expect(run('it costs a lot of tokens and a lot of money.')).toEqual([]);
   });
   it('a comparison "like" stays, a hesitation "like" is a candidate', () => {
-    expect(run('models like Claude are fast.')).toEqual([]);
+    expect(run('cars like this one are fast.')).toEqual([]);
     expect(run('and like, it works.').map(([k]) => k)).toContain('filler');
   });
   it('works in any language: accents fold, the caller gives the fillers and meta of the language', () => {
