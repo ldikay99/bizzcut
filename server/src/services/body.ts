@@ -84,3 +84,29 @@ export async function bodyShots(studio: Studio, id: string, cuts: number[]): Pro
   const r = await run(studio, ['shots', cut, '--cuts', cuts.map((c) => c.toFixed(3)).join(',')]);
   return (r.shots as ShotBody[] | undefined) ?? null;
 }
+
+/** Longest range the editor's AI view asks for at once (s). */
+export const BODY_VIEW_RANGE = 60;
+
+export interface BodySample {
+  t: number;
+  /** the main person's 33 points (fractions of the frame), null where not visible; null = nobody */
+  p: ([number, number] | null)[] | null;
+  /** hands: 21 points each */
+  h: [number, number][][];
+  /** protected regions: k = face | head | chest | hand, b = [x0, y0, x1, y1] fractions */
+  r: { k: string; b: [number, number, number, number] }[];
+  /** the largest free zones of that moment, [x0, y0, x1, y1] fractions */
+  z: [number, number, number, number][];
+}
+
+/** Every body sample of a range, for the player's AI view (drawn in the editor only, never exported). */
+export async function bodyFrames(studio: Studio, id: string, from: number, to: number) {
+  const { cut, duration } = await cutOf(studio, id);
+  const a = Math.max(0, from);
+  const b = Math.min(duration ?? to, to);
+  if (!(b >= a)) throw new HttpError(400, `bad range ${from}-${to}: from and to in seconds of the edit, from <= to`);
+  if (b - a > BODY_VIEW_RANGE) throw new HttpError(400, `at most ${BODY_VIEW_RANGE} s at once`);
+  const r = await run(studio, ['frames', cut, '--from', String(a), '--to', String(b)]);
+  return r as { step: number; skeleton: [number, number][]; hand_bones: [number, number][]; samples: BodySample[] };
+}

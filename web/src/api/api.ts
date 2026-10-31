@@ -19,6 +19,22 @@ export interface EventChannel {
 }
 
 /** Everything the editor needs from the server. Implemented over HTTP (http.ts) and in memory (mock/). */
+/** One body sample (fractions of the frame). p: 33 points of the main person (null where not visible, null = nobody);
+ *  h: hands of 21 points; r: protected regions (k = face | head | chest | hand, b = [x0, y0, x1, y1]); z: free zones. */
+export interface BodySample {
+  t: number;
+  p: ([number, number] | null)[] | null;
+  h: [number, number][][];
+  r: { k: string; b: [number, number, number, number] }[];
+  z: [number, number, number, number][];
+}
+export interface BodyFrames {
+  step: number;
+  skeleton: [number, number][];
+  hand_bones: [number, number][];
+  samples: BodySample[];
+}
+
 export interface Api {
   readonly mock: boolean;
   health(): Promise<{ ok: boolean; [k: string]: unknown }>;
@@ -61,6 +77,9 @@ export interface Api {
   job(jobId: string): Promise<Job>;
   cancelJob(jobId: string): Promise<void>;
   exportPresets(): Promise<ExportPreset[]>;
+  /** the person's body, hands, protected regions and free zones every 0.2 s of [from, to] (at most 60 s), for the
+   *  player's AI view; null when the server cannot track bodies */
+  bodyFrames(id: string, from: number, to: number): Promise<BodyFrames | null>;
   exportProject(id: string, body: { preset?: string; options?: ExportOptions }): Promise<Job>;
   listMusic(): Promise<MusicTrack[]>;
   /** server-computed peaks if available: {rate: buckets per second, peaks: [max0, max1, ...] 0..1} */

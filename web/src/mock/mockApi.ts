@@ -473,6 +473,9 @@ export function createMockApi(): Api {
       jobs.set(jobId, c);
       events.emit({ type: 'job', job: c });
     },
+    async bodyFrames() {
+      return null;
+    },
     async exportPresets() {
       await sleep(50);
       return clone(PRESETS);

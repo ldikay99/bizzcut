@@ -16,6 +16,8 @@ interface PlayerUi {
   split: number;
   /** a source video URL this browser could not play (HEVC, ProRes ...): the player keeps the cut for it */
   sourceFailed: string | null;
+  /** the AI view over the picture (BodyView): body, hands, protected regions, free zones; editor only */
+  eyes: boolean;
   set(p: Partial<Omit<PlayerUi, 'set'>>): void;
 }
 
@@ -35,6 +37,7 @@ export const usePlayerUi = create<PlayerUi>((set) => ({
   hold: false,
   split: 0.5,
   sourceFailed: null,
+  eyes: false,
   set: (p) => set(p),
 }));
 

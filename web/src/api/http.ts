@@ -405,6 +405,13 @@ export function createHttpApi(base = ''): Api {
     cancelJob: async (jobId) => {
       await req('DELETE', `${base}/api/jobs/${enc(jobId)}`);
     },
+    bodyFrames: async (id, from, to) => {
+      try {
+        return await req<import('./api').BodyFrames>('GET', `${base}/api/projects/${enc(id)}/body?from=${from.toFixed(2)}&to=${to.toFixed(2)}`);
+      } catch {
+        return null;
+      }
+    },
     exportPresets: async () => {
       const r = await req<unknown>('GET', `${base}/api/export/presets`);
       // accepted shapes: [{name, label, desc, options:{width,height,codec,...}}], [{id,...}], {"reels-1080": {...}}

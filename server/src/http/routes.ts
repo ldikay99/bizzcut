@@ -7,6 +7,7 @@ import { idParams, obj, S } from './schemas.js';
 import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
 import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats.js';
 import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
+import { bodyFrames } from '../services/body.js';
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
@@ -559,6 +560,18 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
       query: obj({ q: { type: 'string' }, max: { type: 'string' } }, ['q']),
     },
     (req) => findPhrase(studio, P(req).id!, String(Q(req).q ?? ''), Math.min(50, Number(Q(req).max ?? 10)) || 10),
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/body',
+      summary: "The person's body, hands, protected regions and free zones every 0.2 s of a range (the player's AI view; at most 60 s per call, tracked on first use)",
+      tags: ['render'],
+      operationId: 'bodyFrames',
+      params: idParams,
+      query: obj({ from: { type: 'string' }, to: { type: 'string' } }, ['from', 'to']),
+    },
+    (req) => bodyFrames(studio, P(req).id!, Number(Q(req).from), Number(Q(req).to)),
   );
   def(
     {

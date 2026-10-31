@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMcpServer } from '../src/mcp/server.js';
 import { BODY_TOOL_NAMES } from '../src/mcp/bodyTools.js';
 import { Studio } from '../src/services/studio.js';
+import { bodyFrames } from '../src/services/body.js';
 import { hasFfmpeg, makeFixture, makeVideo, type Fixture } from './helpers.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -71,11 +72,12 @@ describe.skipIf(!venvPython || !hasModels || !hasFfmpeg)('body tools with the en
   let fx: Fixture;
   let client: Client;
   let id: string;
+  let studio: Studio;
 
   beforeAll(async () => {
     fx = await makeFixture();
     makeVideo(path.join(fx.dir, 'cut.mp4'));
-    const studio = new Studio({ ...fx.cfg, python: venvPython! });
+    studio = new Studio({ ...fx.cfg, python: venvPython! });
     await studio.projects.scan();
     id = (await studio.projects.list())[0]!.id;
     client = await connect(studio);
@@ -99,5 +101,17 @@ describe.skipIf(!venvPython || !hasModels || !hasFfmpeg)('body tools with the en
     expect(info).toContain('/media/');
     expect(info).not.toContain(fx.root);
     expect(info).not.toMatch(/[A-Za-z]:\\\\/);
+  }, 120_000);
+
+  it("the player's AI view gets every sample of a range with the skeleton's bones", async () => {
+    const r = await bodyFrames(studio, id, 0, 1.5);
+    expect(r.step).toBe(0.2);
+    expect(r.skeleton.length).toBeGreaterThan(10);
+    expect(r.hand_bones.length).toBe(21);
+    expect(r.samples.length).toBeGreaterThanOrEqual(7);
+    expect(r.samples[0]!.p).toBeNull();
+    expect(r.samples[0]!.z.length).toBeGreaterThan(0);
+    // the range is cut to the video's length; a backwards range is refused
+    await expect(bodyFrames(studio, id, 5, 2)).rejects.toThrow(/from <= to/);
   }, 120_000);
 });

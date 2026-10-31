@@ -12,8 +12,9 @@ if (loadPreview) void loadPreview().catch(() => undefined);
 import { capturePointer } from '../../lib/pointer';
 import { EmptyMedia } from '../../brand/Illustrations';
 import {
-  Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, SplitSquareHorizontal,
+  Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, PersonStanding, SplitSquareHorizontal,
 } from 'lucide-react';
+import { BodyView } from './BodyView';
 import { api } from '../../api';
 import { frameAt, seekTimeForFrame } from '../../model/time';
 import { buildEdlMap } from '../../model/edlMap';
@@ -227,6 +228,7 @@ export function Player() {
   const mode = usePlayerUi((s) => s.mode);
   const hold = usePlayerUi((s) => s.hold);
   const split = usePlayerUi((s) => s.split);
+  const eyes = usePlayerUi((s) => s.eyes);
   const setUi = usePlayerUi((s) => s.set);
   const section = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -420,6 +422,7 @@ export function Player() {
             {/* select / move / scale what is on the picture (not over a draft render, which is a finished video) */}
             {url && !isPreview && size.w > 0 && <StageEdit width={size.w} height={size.h} />}
             {overlayOn && !still && <Overlay width={size.w} height={size.h} />}
+            {eyes && url && !showOriginal && size.w > 0 && <BodyView width={size.w} height={size.h} />}
           </div>
           {splitOn && <SplitDivider width={size.w} />}
           {error && <div className="player-error">{error}</div>}
@@ -472,6 +475,14 @@ export function Player() {
       </div>
       <ScrubBar />
       <Transport>
+        <button
+          className={`icon-btn opt-eyes ${eyes ? 'on' : ''}`}
+          onClick={() => setUi({ eyes: !eyes })}
+          title="AI view: the body, hands, protected regions (red) and free space (green) the AI sees. Only in the editor, never in the export"
+          aria-pressed={eyes}
+        >
+          <PersonStanding size={15} />
+        </button>
         <button className={`icon-btn opt-overlay ${overlayOn ? 'on' : ''}`} onClick={() => setOverlayOn(!overlayOn)} title="Clip overlay (labels, safe areas)">
           <Layers size={15} />
         </button>

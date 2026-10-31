@@ -8,6 +8,7 @@
     python -m studio.body see   <video> --t S --out frame.jpg [--w PX --h PX]  a still with skeleton, protected
                                                                             regions and free space drawn on it
     python -m studio.body shots <video>                                     a summary per shot (body, hands, room)
+    python -m studio.body frames <video> --from S --to S                     every sample for the editor's AI view
 
 Models (models.json, group "body"): the pose landmarker (33 body points and a person mask) and the hand landmarker
 (21 points per hand), both Apache-2.0. CPU, no GPU needed. Samples every 0.2 s by default and only the range asked
@@ -245,7 +246,12 @@ def regions(fr, aspect):
             mouth_y = P[[M_L, M_R], 1].mean()
             unit = max(mouth_y - eyes_y, w / aspect * 0.18)
             face = [cx - w * 0.75, eyes_y - unit * 1.2, cx + w * 0.75, mouth_y + unit * 1.3]
-            headb = [cx - w * 0.95, eyes_y - unit * 3.4, cx + w * 0.95, mouth_y + unit * 1.6]
+            # the top of the head (hair, a helmet) from the person's mask above the eyes; without a mask a fixed
+            # proportion of the eyes-to-mouth distance
+            top = _mask_top(fr.get('m'), cx - w * 0.6, cx + w * 0.6, eyes_y)
+            top = top - 0.012 if top is not None else eyes_y - unit * 2.6
+            top = min(top, eyes_y - unit * 1.6)
+            headb = [cx - w * 0.95, top, cx + w * 0.95, mouth_y + unit * 1.6]
             out.append({'kind': 'face', 'box': _clip(face)})
             out.append({'kind': 'head', 'box': _clip(headb)})
         if vis[L_SH] and vis[R_SH]:
@@ -263,6 +269,20 @@ def regions(fr, aspect):
         if b:
             out.append({'kind': 'hand', 'side': h.get('s'), 'box': _clip(b)})
     return out
+
+
+def _mask_top(hexs, x0, x1, below):
+    """Top of the person's mask (fraction) in the columns x0..x1, searched above `below`; None without a mask there."""
+    if not hexs:
+        return None
+    rows = (len(hexs) * 4) // COLS
+    m = unpack_mask(hexs, rows)
+    c0, c1 = max(0, math.floor(x0 * COLS)), min(COLS, math.ceil(x1 * COLS))
+    r1 = min(rows, math.ceil(below * rows))
+    if c1 <= c0 or r1 <= 0:
+        return None
+    hit = np.argwhere(m[:r1, c0:c1].any(axis=1))
+    return float(hit[0][0]) / rows if len(hit) else None
 
 
 def _clip(b):
@@ -551,6 +571,35 @@ def summary(d, t0, t1):
             'free': zones(d, t0, t1, top=3)['zones']}
 
 
+def frames(d, t0, t1):
+    """Every sample of a range in the form the editor's player draws (fractions of the frame): the main person's
+    points (null where not visible), the hands, the protected regions and the free zones of that moment."""
+    aspect = d['H'] / d['W']
+    out = []
+    for i in samples(d, t0, t1):
+        fr = d['frames'].get(str(i))
+        if fr is None:
+            continue
+        t = round(i * d['step'], 3)
+        pts = None
+        if fr.get('p'):
+            pts = [[round(x, 3), round(y, 3)] if v >= VIS else None for x, y, v in fr['p'][0]]
+        regs = [{'k': r['kind'], 'b': [round(v, 3) for v in r['box']]} for r in regions(fr, aspect) if r['kind'] != 'person']
+        zs = []
+        occ = occupancy(d, [i])
+        rows = d['rows']
+        for _ in range(3):
+            best = _max_rect(occ)
+            if not best or best[0] / (rows * COLS) < 0.02:
+                break
+            _, r0, c0, r1, c1 = best
+            occ[r0:r1, c0:c1] = True
+            zs.append([round(c0 / COLS, 3), round(r0 / rows, 3), round(c1 / COLS, 3), round(r1 / rows, 3)])
+        out.append({'t': t, 'p': pts, 'h': [[[round(x, 3), round(y, 3)] for x, y in h['p']] for h in fr.get('h', [])],
+                    'r': regs, 'z': zs})
+    return out
+
+
 # -------------------------------------------------------------------------------------------------------- drawing
 
 def draw(video, d, t, out, find=None, platform=None):
@@ -603,7 +652,7 @@ def draw(video, d, t, out, find=None, platform=None):
 def main(argv=None):
     as_json = json_cli(argv)
     ap = argparse.ArgumentParser(prog='python -m studio.body', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['track', 'at', 'space', 'zones', 'see', 'shots'])
+    ap.add_argument('cmd', choices=['track', 'at', 'space', 'zones', 'see', 'shots', 'frames'])
     ap.add_argument('video')
     ap.add_argument('--from', dest='t0', type=float, default=0.0)
     ap.add_argument('--to', dest='t1', type=float, default=1e9)
@@ -637,6 +686,8 @@ def main(argv=None):
         res = find_space(d, a.t0, a.t1, a.w, a.h, a.platform)
     elif a.cmd == 'zones':
         res = zones(d, a.t0, a.t1, a.platform)
+    elif a.cmd == 'frames':
+        res = {'step': d['step'], 'skeleton': SKELETON, 'hand_bones': HAND_BONES, 'samples': frames(d, a.t0, a.t1)}
     elif a.cmd == 'see':
         res = draw(video, d, a.t, a.out or str(workdir(video) / f'body_{a.t:.2f}.jpg'), (a.w, a.h) if a.w and a.h else None, a.platform)
     else:

@@ -3008,3 +3008,28 @@
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
+
+/* the AI view over the picture (BodyView): drawn in the editor only */
+.body-view {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.body-view canvas {
+  position: absolute;
+  inset: 0;
+}
+.body-view-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.72);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  line-height: 1.3;
+}
