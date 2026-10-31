@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: #000; }
+  #root { position: relative; width: 540px; height: 960px; overflow: hidden; background: #101820; font-family: Arial, sans-serif; }
+  .card { position: absolute; left: 60px; top: 120px; width: 300px; height: 160px; background: #2a6df4; border-radius: 24px; border: 4px solid #ffffff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4); }
+  .glow { position: absolute; left: 80px; top: 600px; width: 380px; height: 120px; border-radius: 16px; background: linear-gradient(90deg, #e0609f, #5b8cff); }
+  .num { position: absolute; left: 70px; top: 330px; font-size: 64px; font-weight: 700; color: #ffd60a; }
+  .typed { position: absolute; left: 70px; top: 440px; font-size: 36px; color: #ffffff; }
+  .well { position: absolute; left: 60px; top: 780px; width: 420px; height: 40px; overflow: hidden; background: #22303c; border-radius: 20px; }
+  .bar { position: absolute; left: 0; top: 0; width: 420px; height: 40px; background: #3ddc84; }
+  .part { position: absolute; left: 0; top: 0; width: 540px; height: 960px; }
+  .late { position: absolute; left: 300px; top: 60px; font-size: 30px; color: #ffffff; }
+</style></head>
+<body>
+<div id="root" data-composition-id="ae-test" data-width="540" data-height="960" data-duration="2" data-fps="30">
+  <div class="glow"></div>
+  <div class="card"></div>
+  <div class="num">0%</div>
+  <div class="typed"></div>
+  <div class="well"><div class="bar"></div></div>
+  <div class="part" data-start="1" data-duration="1"><div class="late">Later</div></div>
+</div>
+<script src="gsap.min.js"></script>
+<script>
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('.card', { x: -40, rotation: -8, opacity: 0 }, { x: 40, rotation: 6, opacity: 1, duration: 1.4, ease: 'power2.out' }, 0);
+  // a scene is a pure function of time (no onUpdate side effects): changing text is a series of sets
+  for (let k = 1; k <= 20; k++) tl.set('.num', { textContent: (k * 5) + '%' }, 0.2 + k * 0.07);
+  const word = 'Hello there';
+  for (let k = 1; k <= word.length; k++) tl.set('.typed', { textContent: word.slice(0, k) }, 0.3 + k * 0.1);
+  tl.fromTo('.bar', { x: -420 }, { x: -60, duration: 1.8, ease: 'none' }, 0);
+  tl.fromTo('.glow', { scale: 0.8 }, { scale: 1, duration: 1, ease: 'power1.out' }, 0.5);
+  tl.fromTo('.late', { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 }, 1);
+  window.__timelines = { 'ae-test': tl };
+</script>
+</body></html>
