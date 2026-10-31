@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, ArrowUp, Check, ChevronRight, Loader2, MessageSquarePlus, Sparkles, Square, Undo2 } from 'lucide-react';
-import { clearChatHistory, loadChat, sendChat, stopChat, undoCard, useChat, type ChatCard, type ChatMessage } from '../../state/chat';
+import { AlertTriangle, ArrowUp, Check, ChevronRight, ImagePlus, Loader2, MessageSquarePlus, Sparkles, Square, Undo2, X } from 'lucide-react';
+import { attachPictures, clearChatHistory, loadChat, MAX_PICTURES, removePicture, sendChat, stopChat, undoCard, useChat, type ChatCard, type ChatMessage, type ChatPicture } from '../../state/chat';
 import { useEditor } from '../../state/store';
 import { onReconnect } from '../../state/connection';
 import { playback } from '../../state/playback';
@@ -29,6 +29,12 @@ const TOOL_LABEL: Record<string, string> = {
   undo: 'Undid a change',
   redo: 'Redid a change',
   report_limitation: 'Noted a limit',
+  analyze_video: 'Looked at the video',
+  grab_frame: 'Looked at frames',
+  research: 'Researched on the web',
+  find_images: 'Searched open images',
+  add_web_image: 'Added an open image',
+  import_link: 'Imported a link',
 };
 
 const STOPPED: Record<string, string> = {
@@ -38,7 +44,27 @@ const STOPPED: Record<string, string> = {
   safety: 'The AI did not answer this message.',
 };
 
-/** **bold** and *emphasis* in the AI's text; everything else as written (line breaks kept). */
+const URL_RE = /(https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]}])/g;
+
+/** Text with its links clickable (they open in a new tab). */
+export function Linked({ text }: { text: string }) {
+  const parts = text.split(URL_RE);
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 === 1 ? (
+          <a key={i} className="chat-link" href={p} target="_blank" rel="noopener noreferrer">
+            {p}
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** **bold** and *emphasis* in the AI's text, links clickable; everything else as written (line breaks kept). */
 function RichText({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g);
   return (
@@ -46,13 +72,31 @@ function RichText({ text }: { text: string }) {
       {parts.map((p, i) =>
         p.startsWith('**') && p.endsWith('**') && p.length > 4 ? (
           <strong key={i}>{p.slice(2, -2)}</strong>
-        ) : p.length > 2 && p.startsWith('*') && p.endsWith('*') ? (
+        ) : p.length > 2 && p.startsWith('*') && p.endsWith('*') && !p.includes('://') ? (
           <em key={i}>{p.slice(1, -1)}</em>
         ) : (
-          <span key={i}>{p}</span>
+          <Linked key={i} text={p} />
         ),
       )}
     </>
+  );
+}
+
+function Pictures({ list, onRemove }: { list: ChatPicture[]; onRemove?: (i: number) => void }) {
+  if (!list.length) return null;
+  return (
+    <div className="chat-pictures">
+      {list.map((p, i) => (
+        <span key={`${p.url}-${i}`} className="chat-picture" title={p.name}>
+          <img src={p.url} alt={p.name} draggable={false} />
+          {onRemove && (
+            <button type="button" className="chat-picture-x" title="Remove this picture" aria-label={`Remove ${p.name}`} onClick={() => onRemove(i)}>
+              <X size={11} />
+            </button>
+          )}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -98,6 +142,7 @@ function ChangeCard({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
           </button>
         )}
       </div>
+      {card.plan && <ChangePlan plan={card.plan} fixed={card.fixed} />}
       {lines ? (
         <ul className="chat-change-list">
           {lines.map((l) => (
@@ -120,6 +165,25 @@ function ChangeCard({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
         </ul>
       ) : (
         <div className="chat-change-raw">{card.summary}</div>
+      )}
+    </div>
+  );
+}
+
+/** The plan the AI wrote for an edit (and what the editing rules moved), folded. */
+function ChangePlan({ plan, fixed }: { plan: string; fixed?: string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="chat-plan">
+      <button className="chat-steps-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ChevronRight size={12} className={open ? 'open' : ''} />
+        <span>Plan</span>
+      </button>
+      {open && (
+        <div className="chat-plan-text">
+          {plan}
+          {fixed?.length ? <div className="chat-plan-fixed">{fixed.map((f, i) => <div key={i}>Adjusted: {f}</div>)}</div> : null}
+        </div>
       )}
     </div>
   );
@@ -157,7 +221,13 @@ function Steps({ cards, live }: { cards: ChatCard[]; live: boolean }) {
 }
 
 export function ChatMessageView({ m, onUndo }: { m: ChatMessage; onUndo?: (card: ChatCard) => void }) {
-  if (m.role === 'user') return <div className="chat-msg user">{m.text}</div>;
+  if (m.role === 'user')
+    return (
+      <div className="chat-msg user">
+        <Pictures list={m.pictures ?? []} />
+        {m.text && <Linked text={m.text} />}
+      </div>
+    );
   const live = m.status === 'streaming';
   const thinking = live && !m.text && !m.cards.some((c) => c.status === 'running');
   const steps = m.cards.filter((c) => !(c.edit && c.status === 'ok'));
@@ -191,10 +261,13 @@ const EXAMPLES = ['agrega un título que diga Hola al inicio', 'add captions to 
  *  compact layout's tab already names it). */
 export function ChatPanel({ title }: { title?: string }) {
   const project = useEditor((s) => s.projectId);
-  const { available, messages, busy, draft, loadError } = useChat();
+  const { available, messages, busy, draft, pending, loadError } = useChat();
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const stick = useRef(true);
+  const [dropping, setDropping] = useState(false);
+  const canSend = available === true && (!!draft.trim() || pending.length > 0);
 
   useEffect(() => {
     if (project) void loadChat(project);
@@ -231,8 +304,27 @@ export function ChatPanel({ title }: { title?: string }) {
       </div>
     );
 
+  const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
   return (
-    <div className="chat-panel">
+    <div
+      className={`chat-panel ${dropping ? 'dropping' : ''}`}
+      onDragOver={(e) => {
+        if (!hasFiles(e) || available !== true) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        if (!dropping) setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setDropping(false);
+      }}
+      onDrop={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        setDropping(false);
+        if (available === true) void attachPictures(Array.from(e.dataTransfer.files));
+      }}
+    >
       <div className="chat-head">
         {title ? (
           <span className="chat-title" title="Ask in any language: the AI edits this project.">
@@ -274,6 +366,11 @@ export function ChatPanel({ title }: { title?: string }) {
           <ChatMessageView key={m.id} m={m} onUndo={(c) => void undoCard(m.id, c)} />
         ))}
       </div>
+      {pending.length > 0 && (
+        <div className="chat-pending">
+          <Pictures list={pending} onRemove={removePicture} />
+        </div>
+      )}
       <form
         className="chat-input"
         onSubmit={(e) => {
@@ -281,6 +378,28 @@ export function ChatPanel({ title }: { title?: string }) {
           if (!busy) send();
         }}
       >
+        <input
+          ref={picker}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.currentTarget.files ?? []);
+            e.currentTarget.value = '';
+            void attachPictures(files);
+          }}
+        />
+        <button
+          type="button"
+          className="btn btn-ghost chat-attach"
+          title={`Attach pictures (or paste / drop them), up to ${MAX_PICTURES}`}
+          aria-label="Attach pictures"
+          disabled={available !== true || pending.length >= MAX_PICTURES}
+          onClick={() => picker.current?.click()}
+        >
+          <ImagePlus size={15} />
+        </button>
         <textarea
           ref={input}
           className="input"
@@ -290,6 +409,12 @@ export function ChatPanel({ title }: { title?: string }) {
           value={draft}
           maxLength={4000}
           onChange={(e) => useChat.setState({ draft: e.target.value })}
+          onPaste={(e) => {
+            const files = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
+            if (!files.length) return;
+            e.preventDefault();
+            void attachPictures(files);
+          }}
           onFocus={() => useChat.setState({ focused: true })}
           onBlur={() => useChat.setState({ focused: false })}
           onKeyDown={(e) => {
@@ -307,7 +432,7 @@ export function ChatPanel({ title }: { title?: string }) {
             <Square size={13} />
           </button>
         ) : (
-          <button type="submit" className="btn btn-primary chat-send" title="Send (Enter)" aria-label="Send" disabled={!draft.trim() || available !== true}>
+          <button type="submit" className="btn btn-primary chat-send" title="Send (Enter)" aria-label="Send" disabled={!canSend}>
             <ArrowUp size={15} />
           </button>
         )}

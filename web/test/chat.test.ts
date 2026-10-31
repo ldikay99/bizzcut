@@ -144,4 +144,41 @@ describe('AI chat: messages and cards', () => {
     expect(html).toContain('Removed <b>text</b>');
     expect(html).toContain('the AI answer was cut off');
   });
+
+  it('shows attached pictures and clickable links in the user message, and the plan of an edit folded', () => {
+    const user = renderToStaticMarkup(
+      createElement(ChatMessageView, { m: { id: 'u', role: 'user', text: 'usa este estilo https://youtu.be/abc', pictures: [{ name: 'chat-logo.png', url: '/media/p/assets/chat-logo.png' }], cards: [], status: 'done' } }),
+    );
+    expect(user).toContain('<img src="/media/p/assets/chat-logo.png"');
+    expect(user).toContain('<a class="chat-link" href="https://youtu.be/abc" target="_blank" rel="noopener noreferrer">');
+    const html = renderToStaticMarkup(
+      createElement(ChatMessageView, {
+        m: { id: 'a', role: 'assistant', text: 'Fuente: https://example.com/a.', status: 'done', cards: [{ id: 't1', tool: 'edit_clips', status: 'ok', summary: 'added zoom-point 5.10-7.00 s', edit: true, rev: 3, plan: '5.1 s: zoom inside shot 2' }] },
+      }),
+    );
+    expect(html).toContain('>Plan<');
+    expect(html).not.toContain('zoom inside shot 2'); // folded until opened
+    expect(html).toContain('href="https://example.com/a"');
+  });
+
+  it('keeps the plan and the rule fixes of an edit, and the pictures of a kept turn', () => {
+    let m: ChatMessage = { id: 'a', role: 'assistant', text: '', cards: [], status: 'streaming' };
+    m = applyChatEvent(m, { event: 'tool', data: { id: 't1', name: 'edit_clips', edit: true } });
+    m = applyChatEvent(m, { event: 'tool_result', data: { id: 't1', name: 'edit_clips', ok: true, edit: true, summary: 'added lean-in 23.50-24.10 s', rev: 9, plan: 'p', fixed: ['moved inside shot 5'] } });
+    expect(m.cards[0]).toMatchObject({ plan: 'p', fixed: ['moved inside shot 5'], rev: 9 });
+    const msgs = turnsToMessages([{ at: 't', user: 'mira', attachments: [{ name: 'chat-a.png', url: '/media/p/assets/chat-a.png' }], reply: 'ok', actions: [{ tool: 'edit_clips', ok: true, summary: 's', edit: true, rev: 1, plan: 'q' }] }]);
+    expect(msgs[0]!.pictures).toEqual([{ name: 'chat-a.png', url: '/media/p/assets/chat-a.png' }]);
+    expect(msgs[1]!.cards[0]!.plan).toBe('q');
+  });
+
+  it('streamChat sends the attached pictures with the message', async () => {
+    const sent: RequestInit[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent.push(init);
+      return new Response(sse('done', { reply: 'ok' }), { status: 200 });
+    });
+    await streamChat('p1', 'mira', { signal: new AbortController().signal, attachments: [{ name: 'a.png', mime: 'image/png', data: 'AAAA' }], onEvent: () => undefined });
+    expect(JSON.parse(String(sent[0]!.body))).toMatchObject({ message: 'mira', attachments: [{ name: 'a.png', mime: 'image/png', data: 'AAAA' }] });
+    vi.unstubAllGlobals();
+  });
 });

@@ -3,7 +3,7 @@
 // timeline and the player like any other outside edit (sync.ts); here only the conversation lives.
 import { create } from 'zustand';
 import { ApiError } from '../api/http';
-import { clearChat, getChat, streamChat, type ChatEvent, type ChatTurn } from '../api/chat';
+import { clearChat, getChat, streamChat, type ChatEvent, type ChatTurn, type ChatUpload } from '../api/chat';
 import { serverRev, serverStep } from './sync';
 import { toast, useEditor } from './store';
 import { playback } from './playback';
@@ -17,12 +17,35 @@ export interface ChatCard {
   edit: boolean;
   rev: number | null;
   undone?: boolean;
+  /** the plan the AI wrote for this edit */
+  plan?: string;
+  /** what the editing rules moved in it */
+  fixed?: string[];
 }
+
+/** A picture shown in a message: a server url (kept conversation) or a local preview (just sent). */
+export interface ChatPicture {
+  name: string;
+  url: string;
+}
+
+/** A picture waiting in the input, ready to send (data is base64). */
+export interface PendingPicture extends ChatUpload {
+  /** local preview (object url) */
+  url: string;
+}
+
+/** Pictures one message may carry (the server's limit). */
+export const MAX_PICTURES = 4;
+/** Longest side a picture is sent at (bigger ones are scaled down in the browser first). */
+const MAX_SIDE = 1600;
 
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  /** pictures the user attached */
+  pictures?: ChatPicture[];
   cards: ChatCard[];
   status: 'streaming' | 'done' | 'error' | 'stopped';
   /** why it ended early: max_steps, max_tokens, aborted, safety */
@@ -38,12 +61,14 @@ interface ChatState {
   messages: ChatMessage[];
   busy: boolean;
   draft: string;
+  /** pictures attached to the draft */
+  pending: PendingPicture[];
   /** the chat's input has the focus */
   focused: boolean;
   loadError: string | null;
 }
 
-export const useChat = create<ChatState>(() => ({ project: null, available: null, messages: [], busy: false, draft: '', focused: false, loadError: null }));
+export const useChat = create<ChatState>(() => ({ project: null, available: null, messages: [], busy: false, draft: '', pending: [], focused: false, loadError: null }));
 
 let seq = 0;
 const nextId = (p: string) => `${p}${++seq}`;
@@ -53,12 +78,21 @@ let controller: AbortController | null = null;
 export function turnsToMessages(turns: ChatTurn[]): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const t of turns) {
-    out.push({ id: nextId('u'), role: 'user', text: t.user, cards: [], status: 'done' });
+    out.push({ id: nextId('u'), role: 'user', text: t.user, ...(t.attachments?.length ? { pictures: t.attachments.map((a) => ({ name: a.name, url: a.url })) } : {}), cards: [], status: 'done' });
     out.push({
       id: nextId('a'),
       role: 'assistant',
       text: t.reply,
-      cards: t.actions.map((a) => ({ id: nextId('k'), tool: a.tool, status: a.ok ? 'ok' : 'error', summary: a.summary, edit: !!a.edit, rev: a.rev ?? null })),
+      cards: t.actions.map((a) => ({
+        id: nextId('k'),
+        tool: a.tool,
+        status: a.ok ? 'ok' : 'error',
+        summary: a.summary,
+        edit: !!a.edit,
+        rev: a.rev ?? null,
+        ...(a.plan ? { plan: a.plan } : {}),
+        ...(a.fixed?.length ? { fixed: a.fixed } : {}),
+      })),
       status: t.error ? 'error' : t.stopped && t.stopped !== 'error' ? 'stopped' : 'done',
       ...(t.stopped && t.stopped !== 'error' ? { stopped: t.stopped } : {}),
       ...(t.error ? { error: t.error } : {}),
@@ -80,7 +114,17 @@ export function applyChatEvent(m: ChatMessage, e: ChatEvent): ChatMessage {
       return {
         ...m,
         cards: m.cards.map((c) =>
-          c.id === String(d.id) ? { ...c, status: d.ok ? 'ok' : 'error', summary: String(d.summary ?? ''), edit: !!d.edit, rev: typeof d.rev === 'number' ? d.rev : null } : c,
+          c.id === String(d.id)
+            ? {
+                ...c,
+                status: d.ok ? 'ok' : 'error',
+                summary: String(d.summary ?? ''),
+                edit: !!d.edit,
+                rev: typeof d.rev === 'number' ? d.rev : null,
+                ...(typeof d.plan === 'string' && d.plan ? { plan: d.plan } : {}),
+                ...(Array.isArray(d.fixed) && d.fixed.length ? { fixed: d.fixed.map(String) } : {}),
+              }
+            : c,
         ),
       };
     case 'done': {
@@ -123,7 +167,8 @@ export async function loadChat(project: string, force = false): Promise<void> {
   if (!force && s.project === project && s.available !== null) return;
   if (s.project !== project) {
     controller?.abort();
-    useChat.setState({ project, available: null, messages: [], busy: false, draft: '', loadError: null });
+    dropPending();
+    useChat.setState({ project, available: null, messages: [], busy: false, draft: '', pending: [], loadError: null });
   }
   try {
     const info = await getChat(project);
@@ -144,21 +189,86 @@ function patchLast(fn: (m: ChatMessage) => ChatMessage) {
   });
 }
 
-/** Send the draft (or `text`) to the AI. */
+function dropPending() {
+  for (const p of useChat.getState().pending) URL.revokeObjectURL(p.url);
+}
+
+/** A picture file as it is sent: scaled down to MAX_SIDE when bigger (JPEG, or PNG when it has transparency). */
+export async function preparePicture(file: File): Promise<PendingPicture> {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error('only pictures (PNG, JPEG, WebP, GIF) can be attached');
+  const name = file.name || 'image';
+  const toBase64 = (b: Blob) =>
+    new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
+      r.onerror = () => reject(r.error ?? new Error('could not read the picture'));
+      r.readAsDataURL(b);
+    });
+  let blob: Blob = file;
+  let mime = file.type;
+  if (file.type !== 'image/gif') {
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      if (k < 1 || file.size > 3 * 1024 * 1024) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(bmp.width * k));
+        c.height = Math.max(1, Math.round(bmp.height * k));
+        c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height);
+        mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        blob = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('could not scale the picture'))), mime, 0.88));
+      }
+      bmp.close();
+    } catch {
+      /* sent as it is */
+    }
+  }
+  if (blob.size > 8 * 1024 * 1024) throw new Error('the picture is too large (at most 8 MB)');
+  return { name, mime, data: await toBase64(blob), url: URL.createObjectURL(blob) };
+}
+
+/** Attach pictures to the draft (at most MAX_PICTURES). */
+export async function attachPictures(files: File[]): Promise<void> {
+  const room = MAX_PICTURES - useChat.getState().pending.length;
+  const list = files.filter((f) => f.type.startsWith('image/')).slice(0, Math.max(0, room));
+  if (files.length && !list.length) {
+    toast(room <= 0 ? `At most ${MAX_PICTURES} pictures per message` : 'Only pictures can be attached', 'info');
+    return;
+  }
+  for (const f of list) {
+    try {
+      const p = await preparePicture(f);
+      useChat.setState((s) => ({ pending: [...s.pending, p].slice(0, MAX_PICTURES) }));
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    }
+  }
+}
+
+/** Take one picture off the draft. */
+export function removePicture(i: number): void {
+  const p = useChat.getState().pending[i];
+  if (p) URL.revokeObjectURL(p.url);
+  useChat.setState((s) => ({ pending: s.pending.filter((_, k) => k !== i) }));
+}
+
+/** Send the draft (or `text`) to the AI, with the pictures attached to the draft. */
 export async function sendChat(text?: string): Promise<void> {
   const s = useChat.getState();
   const project = s.project ?? useEditor.getState().projectId;
+  const pictures = text === undefined ? s.pending : [];
   const message = (text ?? s.draft).trim();
-  if (!project || !message || s.busy) return;
+  if (!project || (!message && !pictures.length) || s.busy) return;
   controller = new AbortController();
   const ctl = controller;
   const sel = useEditor.getState().selection.filter((x) => !x.includes(':'));
   useChat.setState((st) => ({
     busy: true,
     draft: text === undefined ? '' : st.draft,
+    pending: text === undefined ? [] : st.pending,
     messages: [
       ...st.messages,
-      { id: nextId('u'), role: 'user', text: message, cards: [], status: 'done' },
+      { id: nextId('u'), role: 'user', text: message, ...(pictures.length ? { pictures: pictures.map((p) => ({ name: p.name, url: p.url })) } : {}), cards: [], status: 'done' },
       { id: nextId('a'), role: 'assistant', text: '', cards: [], status: 'streaming' },
     ],
   }));
@@ -166,6 +276,7 @@ export async function sendChat(text?: string): Promise<void> {
     await streamChat(project, message, {
       signal: ctl.signal,
       context: { selected: sel, playhead: Math.round(playback.time * 100) / 100 },
+      ...(pictures.length ? { attachments: pictures.map(({ name, mime, data }) => ({ name, mime, data })) } : {}),
       onEvent: (e) => patchLast((m) => applyChatEvent(m, e)),
     });
     patchLast((m) => (m.status === 'streaming' ? { ...m, status: ctl.signal.aborted ? 'stopped' : 'done', ...(ctl.signal.aborted ? { stopped: 'aborted' } : {}) } : m));

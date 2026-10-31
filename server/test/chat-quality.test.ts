@@ -163,6 +163,6 @@ describe('chat: the turn always ends with an honest answer', () => {
   it('the system prompt carries the playbook and the rules', () => {
     const s = systemPrompt({ name: 'p', duration: 30, width: 1080, height: 1920, clips: 2, words: 50, language: 'es' });
     expect(s).toContain('1080x1920 (vertical)');
-    for (const k of ['zoom-point', 'find_phrase', 'pos: "auto"', 'search_emojis', 'trimmed AUTOMATICALLY', 'language of the user\'s LAST message']) expect(s).toContain(k);
+    for (const k of ['zoom-point', 'analyze_video', 'pos "auto"', 'search_emojis', 'trimmed AUTOMATICALLY', 'language of the user\'s LAST message', 'never on a cut', 'ask ONE short question']) expect(s).toContain(k);
   });
 });

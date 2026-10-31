@@ -706,39 +706,84 @@ chat is a tab of the left panel. Picking a clip brings the inspector forward unl
 **One source of truth.** The chat's tools are the MCP tools (server/src/chat/tools.ts): each turn opens an in-process
 MCP session (`createMcpServer` over an in-memory transport) and calls the tools through it, so validation, the
 actor's scope, path names, the version scope, undo history and the idea vault (records with `"via": "chat"`) are the
-same code path as a connected model. The model is offered a curated subset: `get_project`, `get_timeline`,
-`get_transcript`, `find_phrase`, `get_clip`, `list_effects`, `describe_effect`, `list_presets`, `search_emojis`,
-`list_assets`, `edit_clips`, `remove_clip`, `set_keyframes`, `edit_words`, `check_edit`, `still`, `undo`, `redo`,
-`report_limitation` (the single-op shortcuts `add_clip`, `update_clip`, `move_clip`, `swap_effect`, `apply_preset` are
-not declared, to save tokens on every step, but still answered when called). Their schemas come from the registry
-with `id`, `version`, `base_rev`, `dry_run` removed and shorter descriptions where the MCP ones are long; `edit_clips`
+same code path as a connected model. The model is offered a curated subset: `get_project`, `get_clip`,
+`grab_frame`, `list_effects`, `describe_effect` (several effects in one call: `names`), `list_presets`,
+`search_emojis` (several words in one call: `queries`), `list_assets`, `edit_clips`, `remove_clip`, `set_keyframes`,
+`edit_words`, `check_edit`, `still`, `undo`, `redo`, `report_limitation`, plus the chat's own tools (below):
+`analyze_video`, `research`, `find_images`, `add_web_image`, `import_link`. Not declared, to keep every step small,
+but still answered when called: the single-op shortcuts `add_clip`, `update_clip`, `move_clip`, `swap_effect`,
+`apply_preset`, and the reads `analyze_video` already covers (`get_timeline`, `get_transcript`, `find_phrase`). With
+Gemini every step must call a tool (function calling mode `ANY`) and the model answers through an `answer` tool
+(chat/agent.ts `ANSWER_TOOL`), so it cannot end a turn with its plan in plain text; schema bounds Gemini refuses in
+that mode (`maxItems` over 100, numbers past 1e9) are left out of the declarations. Their schemas come from the
+registry with `id`, `version`, `base_rev`, `dry_run` removed and shorter descriptions where the MCP ones are long; `edit_clips`
 shows only the six clip ops. The server fills the project id and the editor tab's version on every call, so an id the
 model writes is replaced, and a tool outside the set is answered "unknown tool" without running.
 
 **What the chat fixes before a call runs** (chat/tools.ts `normaliseArgs`): op aliases (`delete` -> `remove`,
 `add_clip` -> `add`...), a clip id given as `id`, effect params written next to `op` instead of inside `params`,
 stray whitespace in values, a one-line title over 18 characters broken in two lines, a text shorter than 1.2 s
-lengthened, `get_transcript` without every word unless asked. **Captions make room** (chat/captionRoom.ts): an
+lengthened, `get_transcript` without every word unless asked, `grab_frame` at most 4 frames of 240 px (360 at most) per
+call (frames stay in the conversation for every later step). **Captions make room** (chat/captionRoom.ts): an
 `edit_clips` batch that adds or moves a text / overlay clip gets the ops that trim, split (a copy with the same
 params, never past the old end) or remove the captions clips under it, in the same batch (one undo step); captions
 the batch adds skip the graphics already there. **Compact answers**: `describe_effect` without preset params, pixel
 notes and duplicated help; `get_timeline` shots without their text; `get_project` without media urls, versions and
 history; `list_effects` the first 12.
 
+**The chat's own tools** (chat/tools.ts `LOCAL_TOOLS`, not MCP tools):
+- `analyze_video` (chat/analysis.ts): the shots of the edited video with their cut times (the analysis shots merged
+  with the edit's own cuts), per shot the framing (close-up / medium / wide from the height of the head), where the
+  face, the eyes, the top of the head and the chin are and the free room around them (fractions of the frame, medians
+  of the project's face track; a shot where the framing changes inside says so), the window inside the shot where a
+  camera move fits (0.3 s from each cut), `cuts` (every change of picture) and `transition_cuts` (the cuts of the
+  edit, where a transition can go), a placement hint (above the head when 20 % or more is free, else behind the
+  person / split / low), the sentences with times, the clips already on the timeline, whether the person cut-out for
+  behind-the-head effects is ready, and ONE contact sheet image (a frame from the middle of each shot, at most 12).
+- `research`: one grounded call of the provider (`ChatProvider.ground`, Gemini: `googleSearch` + `urlContext` on
+  `REEL_AI_RESEARCH_MODEL`, default `gemini-3.8-flash`; a YouTube link is watched as video input at low media
+  resolution) answered in text with its sources. Function calling and the built-in tools are not combined in one call
+  (the Gemini API only allows that through its Interactions API in preview), so research is a separate call whose
+  findings feed the editing turn. Only links the user wrote in the conversation are read. Its tokens count in the turn.
+- `find_images` / `add_web_image` (chat/webmedia.ts): openly licensed images from Openverse, filtered to CC0, Public
+  Domain Mark and CC BY (never BY-SA, NC or ND, never mature), up to 6 results with ONE thumbnail sheet image;
+  `add_web_image` copies only an image the search returned in this turn (the full file through the public-only fetch,
+  else its preview) and records its title, source page, licence, author and, for CC BY, the credit line in
+  `<project>.studio/asset-sources.json`; `list_assets` answers show it.
+- `import_link`: a link the USER wrote and asked to use: a media file through the public-only fetch (netguard), or a
+  video page of a platform (YouTube, Vimeo, TikTok... `socialPlatform`) with yt-dlp (`REEL_YTDLP` or `yt-dlp` on the
+  PATH; mp4, at most 1080p and 500 MB, no playlist, no config files, 5 minutes) into the project's files, recorded as
+  `user-link` with a note that the rights are the user's responsibility (the answer says so). Links the model found
+  itself are refused. Without yt-dlp a platform link answers 501 and the user is asked for the file.
+
+**Editing rules, applied to every `edit_clips` batch before it runs** (chat/rules.ts, from the same shots and cuts):
+a camera move (catalog track `camera`, category `camera`) that crosses a cut, sits on one or comes closer than 0.3 s
+is moved inside the shot it overlaps most (same length when it fits; a shot too short refuses the batch); a camera
+move longer than 5 s ends at 5 s (ken-burns, pan, handheld, locked-on may last); a transition snaps onto the nearest
+cut of the edit (between two pieces: the only places the editor takes one) within 0.6 s, one per cut, else the batch is
+refused with the list of those cuts (a camera change recorded inside one piece is named as such); a batch that leaves two graphics (text / overlay
+rows) on screen together for more than 0.3 s is refused (pairs the batch does not touch are not). What was moved comes
+back as `rules_applied` and is kept with the card (`fixed`). A batch that adds clips before `analyze_video` ran in the
+turn is refused ("look first"); a batch that adds 3 or more clips needs its `plan` (one line per item: time, shot and
+framing, what and why, layout), which the panel shows folded under the change card and later turns read back.
+
 **Who it acts as.** The signed-in user (phase 7 principal), narrowed: an `mcp` actor of the user's tenant, scoped to
 this one project, strict media, never admin (`chatActor`, http/chatRoutes.ts). A user reaches only the chat of
 projects in their own scope (others answer 404, like a missing project), and only their own conversation.
 
-**System prompt.** The project's facts, then the playbook (chat/playbook.ts), then the rules. The playbook is the
-part of the reel-edit workflow a model needs for everyday requests, with values that look right: how to work (list
-every part of the request, read once and in parallel, one `edit_clips` batch, fix warnings, a `still` after placing
-text, answer with what was really done), recipes by intent (soft zoom = `zoom-point` 1.18 with eased in / out on the
-words; emphasis = `punch-in` / `lean-in`; zoom 1.1-1.25, at most 5 s, never over the whole video; title / keyword /
-labels with `text` `pos: "auto"`; kinetic; captions restyle; apps and brands as the user's files or stickers; hook;
-whole edit; transitions on the cuts only; corrections with undo / remove / update), placement (never cover the face:
-`pos: "auto"`, emoji `anchor`, other graphics by the position params `describe_effect` reports, checked with
-`still`). The full guide, skills, catalog and templates are not sent: the model reads an effect it does not know
-through `describe_effect`.
+**System prompt.** The project's facts, then the playbook (chat/playbook.ts). How to work: read the request in the
+context of the conversation (a message about what the user does not see or what is missing asks to ADD; remove only
+on an explicit remove word; a truly ambiguous add-or-remove gets one short question and no change), list every part
+and say plainly what cannot be done, look first (`analyze_video`, plus `list_assets` / `research` / `find_images` when
+images or references are involved), plan, one batch, check (`check_edit` and 2-4 stills of the graphics placed), then
+answer. Editing rules: camera moves inside one shot and chosen by framing (close-up: a slow push or none; medium:
+punch-in / lean-in / zoom-point; wide: zoom-point toward the face), transitions only on the cuts that need one,
+graphics never over the face or head (above the head when there is room, else behind the person: kinetic,
+backdrop-word, spotlight; a split layout: split-screen, broll-split, split-headline; or a short cutaway), one graphic
+at a time, no colour filters unless asked. Recipes by intent with values that look right. Answer: in the language of
+the user's last message, one line per item with its time, then what was not done and why, then at most one question;
+what was checked as a fact; no self-praise. The full guide, skills, catalog and templates are not sent: the model
+reads an effect it does not know through `describe_effect`.
 
 **Honest answers.** Every turn ends with an answer that matches what the tools did (chat/agent.ts): while nothing is
 saved the model's text is held back; a reply that claims a change with no edit saved is never shown, the model is
@@ -746,7 +791,18 @@ asked once to make the change or say plainly that nothing changed; a model that 
 limit stops the turn, the pending calls are answered "not run" and the model writes its answer in one last step
 without tools; if it still writes nothing, the server answers with the saved changes (the cards' summaries) and why it
 stopped. The same read twice in a turn with no edit between is answered "already read above" without running. The
-message sent to the model ends with "[Reply in the language of this message.]" (not stored).
+message sent to the model ends with "[Reply in the language of this message.]" (not stored). Graphics placed and
+never looked at: before the model may answer it is asked once to look at them with stills (`LOOK_CHECK`). The answer
+is the text of the model's last step (earlier steps' text is it thinking aloud between tools), and self-praise is
+taken out on the server (`plainReply`: an opening "¡Listo!" / "Done!", sentences like "¡Quedó impecable!", "fluye
+perfecto", "ready to post", the word "perfectamente" / "perfectly"), keeping the facts. A model step that streams for
+more than 180 s is stopped as an error.
+
+**Pictures and links in a message.** The panel attaches up to 4 pictures (button, paste or drop; scaled in the
+browser to 1600 px), sent as `attachments`; the server saves each as a project file (`chat-<name>.<ext>`, the normal
+asset path) before the turn, the model sees them (Gemini inline images) and reads their paths, and the kept turn lists
+them (`attachments: [{name, path, url}]`) so the panel shows thumbnails. Links in a message are shown as links; the
+model may read them (`research`) and import one only when asked (`import_link`).
 
 **Context from the editor.** The panel sends the selected clip ids and the playhead with each message; the model
 reads them as a line after the message (`[Editor: playhead at 4.50 s; selected on the timeline: c1 ...]`), so "this
@@ -757,12 +813,12 @@ clip" and "here" work. The kept conversation stores the message only.
 ```
 GET    /api/projects/:id/chat    {available, limits: {max_steps, max_message, turns_per_hour, history_turns}, turns: [...]}
 DELETE /api/projects/:id/chat    forget this user's conversation on this project (the edits stay) -> {ok: true}
-POST   /api/projects/:id/chat    body {message, selected?: [clip ids], playhead?: s, version?} (or X-Reel-Version)
+POST   /api/projects/:id/chat    body {message, selected?: [clip ids], playhead?: s, version?, attachments?: [{name, mime: image/png | jpeg | webp | gif, data: base64}] (at most 4, 8 MB each)} (or X-Reel-Version)
                                  -> 200 text/event-stream, one turn:
-  event: start        {steps}
+  event: start        {steps, attachments?: [{name, path, url}]}
   event: text         {delta}                                  the answer as it is written
   event: tool         {id, name, edit}                         a tool call starts
-  event: tool_result  {id, name, ok, edit, summary, changes: [{action, fx, start, end, clipId}], rev, ms}
+  event: tool_result  {id, name, ok, edit, summary, changes: [{action, fx, start, end, clipId}], rev, ms, plan?, fixed?}
   event: done         {reply, usage: {input, output, total, cached?}, steps, stopped?: max_steps | max_tokens | aborted | safety}
   event: error        {error, code: provider | server}        the turn ended on an error (edits made before it stay)
   refused before the stream: 400 empty / too long message, 404 project not in scope, 409 {code: "busy"} a turn of
@@ -781,29 +837,32 @@ it points to the History tab).
 |---|---|---|
 | `REEL_AI_API_KEY` | empty | the key; empty = the chat answers "not set up" (503) and the panel says so. Never sent to the browser, never logged, never in the engine's environment (`cleanEnv` drops it) |
 | `REEL_AI_PROVIDER` | `gemini` | `gemini` = the Gemini API (`generativelanguage.googleapis.com`), `vertex` = Vertex AI express mode (`aiplatform.googleapis.com`); `anthropic`, `openai`, `openrouter` answer 501 until their adapter exists (chat/provider.ts is the interface, chat/setup.ts picks it) |
-| `REEL_AI_MODEL` | `gemini-3.5-flash-lite` | the model |
+| `REEL_AI_MODEL` | `gemini-4-argon` | the model (measured below) |
 | `REEL_AI_MAX_STEPS` | `20` | tool steps per turn (model calls that asked for tools); past it the model answers once without tools and the turn ends `stopped: max_steps` |
-| `REEL_AI_TURN_TOKENS` | `300000` | tokens per turn (input + output, every step summed): the cost cap; past it the model answers once without tools, `stopped: max_tokens` |
-| `REEL_AI_MAX_OUTPUT_TOKENS` | `4096` | output tokens per model step |
+| `REEL_AI_TURN_TOKENS` | `400000` | tokens per turn (input + output, every step summed): the cost cap; past it the model answers once without tools, `stopped: max_tokens` |
+| `REEL_AI_MAX_OUTPUT_TOKENS` | `16384` | output tokens per model step (thinking included); a step cut by it before its call is complete is told once to send a smaller batch |
 | `REEL_AI_TURNS_PER_HOUR` | `30` | turns per user per hour (429 past it) |
 | `REEL_AI_HISTORY_TURNS` | `6` | turns kept per user and project, and sent back to the model |
-| `REEL_AI_THINKING` | empty | a Gemini thinking level (`low`, ...); empty = the model's default |
+| `REEL_AI_THINKING` | empty | a Gemini thinking level (`minimal`, `low`, `medium`, `high`); empty = `low` for the default model, else the model's default |
+| `REEL_AI_RESEARCH_MODEL` | `gemini-3.8-flash` | the model of `research` (web search, url context, YouTube video) |
+| `REEL_YTDLP` | `yt-dlp` | the yt-dlp program `import_link` uses for a platform video page; absent = those links are refused with a message |
 
 Fixed: a message is at most 4000 characters, a tool answer sent to the model at most 12000 characters (a longer one
 is cut and the model is told to ask for less), at most 10 tool calls per model step, at most 2 images per tool answer
 (`still`), one turn at a time per user and project. The conversation is stored in the state folder, owner-only
 (docs/CONTRACT.md "AI chat conversations").
 
-Measured (2026-10-30, Gemini API, an 87 s vertical talking-head project with captions, 13 eval requests in Spanish
-and English: zoom on a phrase, remove it, title, caption style, keyword, hook, "play with the camera" + "more subtle",
-labels, an English callout, the owner's full-edit prompt, "a professional edit", transitions): with
-`gemini-3.5-flash-lite` every request is done in 2-5 steps, 0 failed tool calls, 3-24 s, 17,000-74,000 input tokens
-(most of it served from Gemini's implicit cache), USD 0.004-0.012 per request (0.007 on average; prices: input 0.30,
-cached input 0.03, output 2.50 per million tokens). Before these changes the same requests averaged USD 0.018 and 4
-of 10 ended without an answer or with failed calls. `gemini-3.8-flash` (input 0.75 / output 3.75 per million in 2026)
-used the project's own B-roll for the apps named but read every effect description, hit the 300,000-token cap and
-cost about USD 0.13 and 2 minutes per full edit: the default stays `gemini-3.5-flash-lite`. `usage.cached` in the
-`done` event is the cached part of the input when the provider reports it.
+Measured (2026-10-30, Gemini API, an 87 s vertical talking-head project with captions; docs/ROADMAP.md has the
+table): the owner's five-message conversation (a full edit; camera by angle with nothing over the head and images from
+the internet; camera moves that clash with cuts; "I don't see overlays or transitions"; transitions on the cuts that
+need them). With `gemini-4-argon` at thinking `low` (the default; input 2.00 / cached 0.10 / output 10.00 USD per
+million tokens until 2026-11-30, double after) every message was done and checked with stills: the full edit in 7
+steps, 169 s, USD 0.164; the ambiguous message answered with one question (USD 0.038); the five messages USD 0.94 in
+all. With its default thinking the full edit cost USD 0.247 (6 steps). `gemini-3.8-flash` (0.75 / 0.075 / 3.75) read
+one thing per step, reached the token cap twice and saved nothing on one message (USD 0.15-0.19 each);
+`gemini-3.5-flash-lite` (0.30 / 0.03 / 2.50) costs USD 0.025 per full edit but still read "I don't see overlays" as
+"remove everything". Small requests with the default: USD 0.02-0.06, 14-42 s. `usage.cached` in the `done` event is
+the cached part of the input when the provider reports it; `usage` includes the tokens of `research` calls.
 
 ## Usage recording
 

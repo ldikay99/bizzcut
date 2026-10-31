@@ -20,11 +20,24 @@ export interface ChatAction {
   edit?: boolean;
   /** ids of the clips the call added, changed or removed (for the model's later turns: "remove that zoom") */
   clips?: string[];
+  /** the plan the model wrote for this edit (the panel shows it folded; later turns read it) */
+  plan?: string;
+  /** what the editing rules moved in this edit */
+  fixed?: string[];
+}
+
+/** A picture the user attached to a message (a project file now). */
+export interface ChatAttachment {
+  name: string;
+  path: string;
+  url: string;
 }
 
 export interface ChatTurn {
   at: string;
   user: string;
+  /** pictures attached to the message */
+  attachments?: ChatAttachment[];
   reply: string;
   actions: ChatAction[];
   usage?: Usage;
@@ -90,8 +103,11 @@ export class ChatHistory {
 export function historyMessages(turns: ChatTurn[], last: number): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const t of last > 0 ? turns.slice(-last) : []) {
-    out.push({ role: 'user', text: t.user });
-    const done = t.actions.map((a) => `- ${a.tool}: ${a.ok ? '' : 'failed: '}${a.summary}${a.clips?.length ? ` [clips ${a.clips.join(', ')}]` : ''}`).join('\n');
+    const files = t.attachments?.length ? `\n[Attached: ${t.attachments.map((a) => a.path).join(', ')}]` : '';
+    out.push({ role: 'user', text: `${t.user}${files}` });
+    const done = t.actions
+      .map((a) => `- ${a.tool}: ${a.ok ? '' : 'failed: '}${a.summary}${a.clips?.length ? ` [clips ${a.clips.join(', ')}]` : ''}${a.plan ? `\n  plan: ${a.plan.replace(/\s*\n\s*/g, ' / ').slice(0, 600)}` : ''}`)
+      .join('\n');
     const text = [t.reply, done ? `[tool calls of this turn]\n${done}` : '', t.stopped ? `[stopped: ${t.stopped}]` : ''].filter(Boolean).join('\n');
     out.push({ role: 'assistant', text: text || '(no answer)' });
   }
