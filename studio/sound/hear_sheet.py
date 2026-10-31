@@ -80,7 +80,7 @@ def sheet(x, out_png, tl=None, ctx=None, stems=None, t0=0.0, title=''):
     for s in (tl or {}).get('sounds') or []:
         t = s['t'] - t0
         if not 0 <= t <= dur: continue
-        c = OK if s['status'] in ('on time', 'swell peak') else BAD
+        c = OK if s['status'] in ('on time', 'swell peak') else (150, 150, 150) if s['status'] == 'shared' else BAD
         d.polygon([(px(t), ys - 2), (px(t) - 5, ys - 10), (px(t) + 5, ys - 10)], fill=c)
     for g in lo.get('silences') or []:
         a, b = g['start'] - t0, g['end'] - t0
@@ -90,7 +90,7 @@ def sheet(x, out_png, tl=None, ctx=None, stems=None, t0=0.0, title=''):
     t = 0.0
     while t <= dur + 1e-6:
         d.line([(px(t), yt), (px(t), yt + 5)], fill=TXT); d.text((px(t) - 10, yt + 6), H.fmt_t(t + t0)[:-3], fill=TXT, font=fs); t += step
-    d.text((x0, Hh - 18), 'cuts: green = a sound within one frame, amber = within 100 ms / a swell, red = none; triangles = placed sounds (green on time, red off or unheard); red boxes = silent gaps',
+    d.text((x0, Hh - 18), 'cuts: green = a sound within one frame, amber = within 100 ms / a swell, red = none; triangles = placed sounds (green on time, red off or unheard, grey two at once); red boxes = silent gaps',
            fill=TXT, font=fs)
     img.save(out_png, optimize=True)
     return out_png

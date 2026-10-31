@@ -33,6 +33,35 @@ def words_of(path):
     return [x for x in (w or []) if isinstance(x, dict) and 's' in x and 'e' in x]
 
 
+_SELF = {}
+
+
+def self_offset(name, kw):
+    """Where the listening timeline hears this engine sound when it is alone, relative to its key moment (s): the
+    first onset of a hit, the level peak of a swell. Sync is then judged against the sound's own shape (an impact's
+    first grain, a whoosh's smoothed peak), not against an ideal one. Cached per sound; None when it cannot render."""
+    from .. import sfx as SFX
+    from . import hear_timeline as T
+    key = (name, json.dumps(kw, sort_keys=True, default=str))
+    if key in _SELF: return _SELF[key]
+    v = None
+    try:
+        items = tuple(sorted({**{k: (tuple(x) if isinstance(x, list) else x) for k, x in kw.items()}, 'seed': 0}.items()))
+        y = H.mono(SFX._synth(name, items)); pad = int(0.5 * SR)
+        x = np.zeros(pad + len(y) + pad, np.float32); x[pad:pad + len(y)] = y; x = np.stack([x, x], 1)
+        mom = SFX.moment(name, kw) if name in SFX.MOMENT else 0.0
+        if name in SFX.MOMENT:
+            pk = T.level_peak(T.level_envs(x), 0.5 + mom, radius=0.3, min_rise=2.0)
+            v = None if pk is None else round(pk['t'] - (0.5 + mom), 3)
+        else:
+            ev = T.detect_events(x)
+            v = round(ev[0]['t'] - 0.5, 3) if ev else None
+    except Exception:
+        v = None
+    _SELF[key] = v
+    return v
+
+
 def planned_sounds(plan_path, cut):
     """Every sound the engine will mix for this plan: [{t (the moment it is meant to land: a swell's peak, a hit's
     onset), start (file start), sound, event?, gain_db}]. Uses the export's own sound_parts (studio.render)."""
@@ -49,8 +78,9 @@ def planned_sounds(plan_path, cut):
             out.append({'t': round(float(t), 3), 'start': round(float(t), 3), 'sound': str(kw.get('event') or 'bank'), 'event': kw.get('event'), 'gain_db': round(float(g), 1)})
         else:
             key = float(t) + (SFX.moment(name, kw) if name in SFX.MOMENT else 0.0)
+            ex = self_offset(name, kw)
             out.append({'t': round(key, 3), 'start': round(float(t), 3), 'sound': name, 'gain_db': round(float(g), 1),
-                        **({'swell': True} if name in SFX.MOMENT else {})})
+                        **({'swell': True} if name in SFX.MOMENT else {}), **({'expect': ex} if ex else {})})
     return sorted(out, key=lambda s: s['t']), meta, mcfg
 
 

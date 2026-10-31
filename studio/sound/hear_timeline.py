@@ -29,6 +29,7 @@ PEAK_S, PEAK_RISE_DB = 0.15, 3.0
 BED_FLOOR = 10 ** (-80 / 20)
 ON_BEAT_S = 0.05
 SWELL_TOL_MS = 60.0          # a swell's peak is measured on a smoothed level: its timing is good to about this
+SHARED_S = 0.4               # two placed sounds this close: which one is heard is ambiguous, neither is judged
 
 
 # ------------------------------------------------------------------ events
@@ -319,32 +320,37 @@ def sync(cuts, events, levels=None, frame_s=1 / 30, beats=None):
 
 
 def placed(sounds, events, levels=None, frame_s=1 / 30):
-    """each sound the engine placed -> the heard event nearest its key moment (within 120 ms): landed / late / early /
-    not heard (masked by the mix, or too quiet)"""
+    """each sound the engine placed -> the heard event nearest its key moment (within 120 ms): on time / late / early /
+    not heard (masked by the mix, or too quiet). A sound may carry `expect` (s): where this same sound alone is heard
+    against its key moment (hear_edit.self_offset); the offset is then measured against that, so it says how far the
+    PLACEMENT is off, not how the sound is shaped."""
     ts = np.array([e['t'] for e in events]); out = []
     sw = [e for e in events if e['shape'] == 'swell']; swt = np.array([e['t'] for e in sw])
+    keep = ('t', 'sound', 'event', 'clip', 'source', 'swell', 'expect')
+    keys = np.array(sorted(float(s['t']) for s in sounds))
     for s in sounds:
-        t = float(s['t']); st = 'not heard'
+        t = float(s['t']); te = t + float(s.get('expect') or 0.0); st = 'not heard'; e = None
+        if np.sum(np.abs(keys - t) < SHARED_S) > 1:          # another placed sound within 0.4 s: which one is heard is
+            out.append({**{k: v for k, v in s.items() if k in keep}, 'status': 'shared', 'offset_ms': None, 'prominence_db': None})
+            continue                                        # ambiguous on a mix, so it is not judged
+
         if s.get('swell'):                                  # a whoosh / riser is meant to PEAK on its moment
-            e = _nearest(t, sw, swt, 0.15)
-            pk = level_peak(levels, t, radius=0.15, min_rise=2.0) if e is None and levels else None
+            pk = level_peak(levels, te, radius=0.15, min_rise=2.0) if levels else None
             if pk: e = {'t': pk['t'], 'prominence_db': pk['rise_db']}
-            if e is None: e = _nearest(t, events, ts, 0.12)
-            if e is not None:                               # a swell's peak is read on a 90 ms smoothed level: +-60 ms
-                off = (e['t'] - t) * 1000
-                st = 'on time' if abs(off) <= max(frame_s * 1000, SWELL_TOL_MS) else 'late' if off > 0 else 'early'
-            out.append({**{k: v for k, v in s.items() if k in ('t', 'sound', 'event', 'clip', 'source', 'swell')}, 'status': st,
-                        'offset_ms': None if e is None else round((e['t'] - t) * 1000, 1), 'prominence_db': None if e is None else e.get('prominence_db')})
-            continue
-        e = _nearest(t, events, ts, 0.12)
-        if e is not None:
-            off = (e['t'] - t) * 1000
-            st = 'on time' if abs(off) <= frame_s * 1000 + 1 else 'late' if off > 0 else 'early'
-        elif levels:
-            pk = level_peak(levels, t, radius=0.12, min_rise=2.0)
-            if pk: e, st = {'t': pk['t'], 'prominence_db': pk['rise_db']}, 'swell peak'
-        out.append({**{k: v for k, v in s.items() if k in ('t', 'sound', 'event', 'clip', 'source')}, 'status': st,
-                    'offset_ms': None if e is None else round((e['t'] - t) * 1000, 1),
+            if e is None: e = _nearest(te, sw, swt, 0.15)
+            if e is None: e = _nearest(te, events, ts, 0.12)
+            tol = max(frame_s * 1000, SWELL_TOL_MS)         # a swell's peak is read on a 90 ms smoothed level
+        else:
+            e = _nearest(te, events, ts, 0.12)
+            if e is None and levels:
+                pk = level_peak(levels, te, radius=0.12, min_rise=2.0)
+                if pk: e, st = {'t': pk['t'], 'prominence_db': pk['rise_db'], 'peak': True}, 'swell peak'
+            tol = frame_s * 1000 + 1
+        if e is not None and not e.get('peak'):
+            off = (e['t'] - te) * 1000
+            st = 'on time' if abs(off) <= tol else 'late' if off > 0 else 'early'
+        out.append({**{k: v for k, v in s.items() if k in keep}, 'status': st,
+                    'offset_ms': None if e is None else round((e['t'] - te) * 1000, 1),
                     'prominence_db': None if e is None else e.get('prominence_db')})
     return out
 
@@ -437,7 +443,7 @@ def timeline(x, cuts=None, sounds=None, words=None, fps=30.0, t0=0.0, detail=Tru
 def stem_levels(stems, words):
     """While words are said: the voice, the music and the effects (K-weighted, LUFS scale) and how far the music sits
     under the voice - exact, from the edit's own parts."""
-    n = min(len(v) for v in stems.values() if v is not None)
+    n = min(len(stems[k]) for k in ('voice', 'music', 'fx') if isinstance(stems.get(k), np.ndarray))
     talk = np.zeros(n // 480, bool)
     for w in words:
         a, b = int(float(w['s']) * 100), int(float(w['e']) * 100); talk[max(0, a):min(len(talk), b)] = True

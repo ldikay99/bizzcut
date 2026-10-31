@@ -192,7 +192,8 @@ class CritiqueTest(unittest.TestCase):
     def test_music_under_the_voice_from_the_parts(self):
         v, words = voice_like(8.0); n = len(v)
         music = tone(220, 8.0, 0.25)[:n]
-        stems = {'voice': np.stack([v, v], 1), 'music': np.stack([music, music], 1), 'fx': np.zeros((n, 2), np.float32)}
+        stems = {'voice': np.stack([v, v], 1), 'music': np.stack([music, music], 1), 'fx': np.zeros((n, 2), np.float32),
+                 'master': {'lufs': -10.0}}                         # hear_edit.stems also carries the master's numbers
         r = C.critique(stems['voice'] + stems['music'], self.ctx(words), stems)
         row = {x['metric']: x for x in r['rows']}['music_level']
         self.assertEqual(row['status'], 'fix'); self.assertEqual(row['fix'][0]['tool'], 'set_music')

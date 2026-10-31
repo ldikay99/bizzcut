@@ -102,7 +102,7 @@ def main():
                 from .sound import hear_sheet as S
                 tl = tl or T.timeline(x, cuts=(ctx or {}).get('cuts'), sounds=(ctx or {}).get('sounds'), words=(ctx or {}).get('words'),
                                       fps=(ctx or {}).get('fps') or 30.0, t0=off, stems=stems, detail=False)
-                S.sheet(x, a.sheet, tl, ctx, stems, t0=off, title=f'{label}: {r.get("summary", "")[:150]}')
+                S.sheet(x, a.sheet, tl, ctx, stems, t0=off, title=(r.get('summary') or label)[:170])
                 r['sheet'] = True
             r['offset_s'] = off
         r['seconds'] = round(time.perf_counter() - t0, 2)

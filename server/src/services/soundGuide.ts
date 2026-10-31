@@ -61,8 +61,8 @@ measured there; an export is read as one mix.`,
 - Master: the plan's loudness target (loud -10, social -12, reference -14 LUFS integrated), true peak <= -1 dBTP;
   a decoded AAC / MP3 export may read up to -0.5 dBTP.
 - Music under the voice while it talks: 6-20 LU (the default arrangement sits ~9 LU under, ducked 4 dB more).
-- Effects: under the voice on words (at least 3 dB under); over music they read at 3-10 dB over the bed (ticks and
-  light taps ~3, pops and knocks ~8, whooshes ~9).
+- Effects: under the voice on words (at least 3 dB under); over music playing on its own they read at 3-10 dB over
+  the bed (ticks and light taps ~3, pops and knocks ~8, whooshes ~9).
 - Loudness range (LRA) <= 8 LU; the loudest 3 s at most 5 LU over the integrated level.
 - No silence over 0.5 s at the start, 1 s at the end or 0.7 s inside unless it is a deliberate stop-down.`,
   limits: `# What listening can and cannot tell

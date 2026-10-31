@@ -18,7 +18,7 @@ Rows (weights: critical 3, major 2, minor 1; info rows are shown, not scored):
   consistency    loudness range (LRA) <= 8 LU for a talking video                               minor
   peak_moment    the loudest 3 s at most 5 LU over the integrated level                         minor
   placement      sounds on a cut follow the kit rules (taps lead, whoosh peaks after)           minor
-  over_bed       effects ride 3-10 dB over the music bed where music plays                      minor
+  over_bed       effects ride 3-10 dB over the music bed where the music plays without the voice  minor
   ending         the music does not stop abruptly; the last word is not cut                     minor
   mono           L / R correlation >= 0.2 (phones play mono)                                    minor
   busy           at most 12 effects in any 10 s                                                 minor
@@ -103,7 +103,8 @@ def critique(x, ctx=None, stems=None, lossy=False, label='the mix'):
         lim = 0 if stems is not None else 2000 / (ctx.get('fps') or 30)
         bad = [s for s in snd if s['status'] in ('late', 'early') and abs(s['offset_ms'] or 0) > lim]
         quiet = [s for s in snd if s['status'] == 'not heard'] if stems is not None else []
-        share = round(1 - (len(bad) + len(quiet)) / len(snd), 2)
+        judged = [s for s in snd if s['status'] != 'shared'] or snd       # two sounds within 0.4 s are not judged
+        share = round(1 - (len(bad) + len(quiet)) / len(judged), 2)
         fx_ = [_f(f"{s.get('sound')} meant for {H.fmt_t(s['t'])} is heard {s['offset_ms']:+.0f} ms off: move its clip (or the sound's `at`) by {-s['offset_ms'] / 1000:+.3f} s", t=s['t']) for s in bad[:6]]
         fx_ += [_f(f"{s.get('sound')} at {H.fmt_t(s['t'])} is not heard over the mix: raise it (sfx_gain +6) or remove it", t=s['t']) for s in quiet[:6]]
         rows.append(_row('sound_sync', share, [0.9, 1.0], share >= 0.9, 'major' if stems is not None else 'minor',
@@ -131,7 +132,7 @@ def critique(x, ctx=None, stems=None, lossy=False, label='the mix'):
             if rule is None or s.get('offset_ms') is None: continue
             near = [c for c in cuts if abs(c - s['t']) <= 0.3]
             if not near: continue
-            c = min(near, key=lambda c: abs(c - s['t'])); heard = (s['t'] + s['offset_ms'] / 1000 - c) * 1000
+            c = min(near, key=lambda c: abs(c - s['t'])); heard = (s['t'] + (s.get('expect') or 0.0) + s['offset_ms'] / 1000 - c) * 1000
             tol = max(K.TOL_MS, 1000 / (ctx.get('fps') or 30), T.SWELL_TOL_MS if s.get('swell') else 0)
             if abs(heard - rule) > tol:
                 off_rule.append((s, c, heard, rule))
@@ -140,16 +141,19 @@ def critique(x, ctx=None, stems=None, lossy=False, label='the mix'):
                           for s, c, heard, rule in off_rule[:6]]))
     # ---------- effects against the music bed
     if stems is not None and snd and np.abs(stems['music']).max() > 1e-4:
-        lows = []
+        lows = []; talk = [(float(w['s']), float(w['e'])) for w in ctx.get('words') or []]
         for s in snd:
             want = K.bed_db(s.get('sound'))
             if want is None: continue
+            # the rule is for music on its own: while the voice talks the bed is ducked under it, and what an effect
+            # must clear there is the voice (over_words), not the bed
+            if any(a - 0.3 <= s['t'] <= b + 0.3 for a, b in talk): continue
             bed = K.bed_level(stems['music'], s['t'])
             if bed is None: continue
             mixlvl = K._l50(stems['music'] + stems['fx'], int((s['t'] - 0.02) * H.SR), int((s['t'] + 0.15) * H.SR))
             if mixlvl is None: continue
             over = mixlvl - bed
-            if over < want - 4 or over > want + 6: lows.append((s, round(over, 1), want))
+            if over < want - 4 or over > want + 8: lows.append((s, round(over, 1), want))
         rows.append(_row('over_bed', len(lows), [0, 0], not lows, 'minor', 'over music an effect reads when it rides 3-10 dB over the bed: lower is buried, higher sticks out',
                          [_f(f"{s.get('sound')} at {H.fmt_t(s['t'])} is {o:+.1f} dB over the music bed (aim {w:+.1f}): {'raise' if o < w else 'lower'} it {abs(w - o):.0f} dB (sfx_gain on its clip)", t=s['t']) for s, o, w in lows[:6]]))
     # ---------- ending
