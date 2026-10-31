@@ -999,10 +999,15 @@ export class Studio {
   /** Write the engine's view of a version's plan (disabled clips dropped, render order) next to the renders. */
   private async writeRenderPlan(ref: ProjectRef, tag: string, version: string): Promise<string> {
     const plan = renderPlan(await this.projects.readPlan(ref, version));
-    // captions without a words file read the project's words, as the live preview does
-    if (plan.effects.some((c) => c.fx === 'captions' && !c.words)) {
+    // captions without a words file read the project's words, as the live preview does; so do captions that name the
+    // project's words_out.json before it exists (edit_clips adds that path; nobody corrected a word yet, so the
+    // transcript was never written there and the engine would draw no captions at all)
+    const own = slashPath(path.join(ref.dir, FILES.words));
+    const ownMissing = !(await statOrNull(own));
+    const needs = (c: { fx: string; words?: unknown }) => c.fx === 'captions' && (!c.words || (ownMissing && slashPath(String(c.words)) === own));
+    if (plan.effects.some(needs)) {
       const words = await this.projectWordsFile(ref);
-      if (words) plan.effects = plan.effects.map((c) => (c.fx === 'captions' && !c.words ? { ...c, words } : c));
+      if (words) plan.effects = plan.effects.map((c) => (needs(c) ? { ...c, words } : c));
     }
     // a tenant's project: the engine never gets a plan that names media outside the project (defence in depth
     // behind the write-time check of services/projects.ts; also plans written by hand into the folder)
