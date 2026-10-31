@@ -117,7 +117,10 @@ def export(cut, plan_path, out, preset=None, **opts):
     secs = time.perf_counter() - t0; size = os.path.getsize(out) if os.path.exists(out) else 0
     if stages: stages['total'] = round(secs, 2)
     log(f'exported {out} ({size / 1e6:.1f} MB) in {secs:.1f}s' + ('  stages: ' + ', '.join(f'{k} {v:.1f}s' for k, v in stages.items()) if stages else ''))
-    emit('result', ok=True, out=str(out), seconds=round(secs, 2), bytes=size, **extra, **({'stages': stages} if stages else {}))
+    from .sound.hear_critique import export_check                # the sound check of the file (never fails the export)
+    sound = export_check(out, cut, plan_path, cfg.get('loudness'), log=log)
+    emit('result', ok=True, out=str(out), seconds=round(secs, 2), bytes=size, **extra, **({'stages': stages} if stages else {}),
+         **({'sound': sound} if sound else {}))
     return out
 
 

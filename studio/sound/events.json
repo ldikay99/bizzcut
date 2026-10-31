@@ -207,6 +207,42 @@
   "close": {
    "use": "something closes: the click carries it",
    "sound": null
+  },
+  "pop_soft": {
+   "use": "a soft rounded pop: a chip, a row or a bubble arriving (the most used UI sound in edits cut to music)",
+   "sound": "pop_soft"
+  },
+  "knock": {
+   "use": "a wooden or plastic knock: a tile or a card tapped down, a knuckle on a desk",
+   "sound": "knock"
+  },
+  "cut_hit": {
+   "use": "a short sub hit with a kick on a hard cut or a reveal (at most one per section)",
+   "sound": "cut_hit"
+  },
+  "note": {
+   "use": "one soft mallet note (glockenspiel, celesta, marimba, a pluck): a fragment resolves, a gentle accent",
+   "sound": "mallet"
+  },
+  "chime": {
+   "use": "a quick run of chime notes: a playful reveal, a step completed",
+   "sound": "chime"
+  },
+  "drip": {
+   "use": "a water drop",
+   "sound": "drip"
+  },
+  "swell": {
+   "use": "a reverse cymbal swell peaking just after a cut: the event is the PEAK (one per video)",
+   "sound": "swell"
+  },
+  "glitch": {
+   "use": "a digital glitch that hits first: a glitch transition, a data error",
+   "sound": "glitch"
+  },
+  "whoosh_thump": {
+   "use": "a big low whoosh that lands with a thump: a scene or section change",
+   "sound": "whoosh_thump"
   }
  },
  "aliases": {
@@ -236,22 +272,44 @@
   "swatch_tick": "tick",
   "construct_tick": "tick",
   "pen_scribble": "highlight",
-  "water_drop": "pop",
-  "bit_blip": "pop"
+  "water_drop": "drip",
+  "bit_blip": "pop",
+  "ui_pop": "pop_soft",
+  "soft_pop": "pop_soft",
+  "tock": "knock",
+  "wood_knock": "knock",
+  "sub_hit": "cut_hit",
+  "mallet": "note",
+  "bell": "note",
+  "ding": "note",
+  "chime_run": "chime",
+  "droplet": "drip",
+  "reverse_cymbal": "swell",
+  "reverse_swell": "swell",
+  "transition_glitch": "glitch",
+  "big_whoosh": "whoosh_thump",
+  "transition_big": "whoosh_thump"
  },
  "types": [
   "answer",
   "bubble",
   "card",
+  "chime",
   "click",
+  "cut_hit",
+  "drip",
   "drop",
   "error",
+  "glitch",
   "impact",
   "key",
+  "knock",
+  "mallet",
   "notify",
   "paper",
   "pick",
   "pop",
+  "pop_soft",
   "reveal",
   "ring",
   "riser",
@@ -261,6 +319,7 @@
   "stamp",
   "sub_drop",
   "success",
+  "swell",
   "swish",
   "swoosh_down",
   "swoosh_up",
@@ -270,6 +329,7 @@
   "toggle_on",
   "typing",
   "whip",
-  "whoosh"
+  "whoosh",
+  "whoosh_thump"
  ]
 }

@@ -1347,6 +1347,84 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - Exportado antes de la cabeza sobre el panel: `~/Vídeos/Dayan Grok - edicion Claude v3.mp4` (en esta PC). El dueño
   siguió editando la versión b él mismo; volver a exportar solo cuando lo pida.
 
+### Oídos para la IA y banco de sonidos más grande (rama `sound-ears`, 2026-10-31)
+- **Qué es:** la IA conectada no oye; ahora el servidor escucha por ella y le devuelve evidencia con números. Todo sin
+  modelos (numpy + ffmpeg): nada se carga al abrir un proyecto ni cuesta nada hasta que se llama una herramienta.
+  Código adaptado de un proyecto MIT (aviso de licencia en THIRD_PARTY_NOTICES.md), reescrito sin scipy, librosa,
+  numba ni torch.
+- **Herramientas (MCP + REST + CLI):** `check_sound` (chequeo de sonido con veredicto listo / cerca / falta, filas con
+  valor y rango, y acciones ordenadas críticas primero, cada una con la herramienta y los argumentos que la arreglan),
+  `listen_timeline` (eventos, loudness, huecos, grilla de pulso, cada corte con el sonido que lo responde, cada sonido
+  colocado y si cayó a tiempo, efectos encima de palabras), `listen_describe`, `listen_match`, `listen_find`,
+  `listen_compare`, `get_sound_guide` (guía por tema en inglés: listen, check, fix, placement, levels, limits) y el
+  prompt `fix_sound`. Las dos primeras devuelven además una **hoja de escucha PNG** (ondas de voz / música / efectos,
+  espectrograma, loudness contra el objetivo, palabras, cortes en verde / ámbar / rojo según la sincronía).
+  REST `POST /api/projects/:id/listen/:cmd`, `GET /api/sound-guide`; motor `python -m studio listen ...`.
+- **La edición se escucha por partes:** se arma la mezcla con la misma cadena que la exportación y se separa exacto
+  (voz = master - música - efectos). Así mide la música bajo la voz mientras habla, cada efecto contra la voz cuando
+  cae en una palabra, cada sonido colocado sobre el bus de efectos solo (una sílaba nunca se confunde con un efecto) y
+  los clics en las uniones del corte sobre la voz sola. Cada sonido del motor se compara con un render de sí mismo
+  solo (un impacto tiene granos, un whoosh tiene su pico suavizado): el desfase dice cuánto está mal colocado, no cómo
+  es el sonido; dos sonidos a menos de 0,4 s no se juzgan.
+- **Dónde se engancha:** la exportación del motor corre el mismo chequeo sobre el archivo escrito y agrega `sound`
+  (veredicto, puntaje, resumen, 5 acciones) a su resultado, sin fallar nunca la exportación
+  (`REEL_EXPORT_SOUND_CHECK=0` lo apaga; más de 15 min se deja a `check_sound`). El chat del editor tiene
+  `check_sound` y su playbook lo corre después de tocar efectos con sonido, transiciones o música, y cuando el usuario
+  habla del sonido. Skill `reel-edit` con sección de sonido.
+- **Reglas de colocación ("kit", `studio/sound/kit.py`):** medianas medidas en mezclas profesionales: los taps se
+  adelantan al corte ~60 ms, knocks ~40, clicks ~11; el pico del whoosh cae ~37 ms después, el del reverse swell ~42,
+  el del riser ~23 antes; separación mínima en ráfagas (ticks 66 ms, teclas 87, clicks 85, pops 114, taps 115);
+  efectos 3-10 dB sobre la música donde suena sola; la música baja 6-12 dB 0,3-0,5 s antes de un golpe grande. Hoy se
+  usan como chequeos suaves con la corrección exacta ("muévelo +0,094 s"); no cambian la mezcla por su cuenta.
+- **Banco: 145 -> 190 archivos, 31 -> 40 tipos, 4,49 -> 6,23 MB (+1,73 MB)**, 9 tipos nuevos hechos en código
+  (`studio/sound/designs.py` + kit de síntesis `forge.py`): `pop_soft` (pop suave redondeado), `knock` (madera /
+  plástico), `cut_hit` (sub con kick), `mallet` (nota de glockenspiel, celesta, marimba, pluck; evento `note`),
+  `chime` (corrida de notas), `drip` (gota de agua; el alias `water_drop` ahora suena a gota), `swell` (platillo
+  invertido, el evento es su pico), `glitch`, `whoosh_thump`; 5 variaciones cada uno. **190 / 190 pasan los controles
+  de calidad** (pico real -6,9 a -17,5 dBTP en los nuevos, > 15 kHz <= -21,6 dB, 0 ecos en los one-shots); construir
+  los 9 tipos: 16,6 s. Eventos 52 -> 61 (+16 alias). Muestrario de los nuevos para aprobar de oído:
+  `Videos/reel-studio - muestrario sonidos nuevos.mp4` (121 s, 45 sonidos + los 61 eventos) con su índice `.txt`.
+- **Medido** (esta PC, compartida con otros 2 agentes al mismo tiempo; cada número incluye ~5 s de arranque del
+  proceso del motor; RAM = pico del proceso):
+  - archivo de 30 s / 90 s: describe 10,6 s 333 MB / 17,1 s 474 MB; find 8,3 s 153 MB / 11,4 s 216 MB; timeline
+    10,3 s 218 MB / 22,9 s 495 MB; check 10,2 s 218 MB / 26,2 s 494 MB; match de 1 s 9,6 s 62 MB; compare 5,5 s 67 MB.
+  - la edición misma (por partes): 30 s (laura_02) 36,8 s en frío / 17,7 s con caché, 291 MB; timeline 12,3 s;
+    42 s con música (IMG_9749) 47,2 s en frío / 20,0 s, 495 MB; 329 s (clase Dia_01) 293,6 s en frío y 2,1 GB.
+  - chequeo después de exportar (archivo de 30 s): 24,5 s.
+  - tipo de sonido por perfil (sin modelo), dejando uno afuera sobre el banco: con 31 tipos 81,9 % acierta primero;
+    con 40 tipos 72,5 % primero y 93,1 % entre los 3 primeros (se confunden parientes: gota / nota, card / tap).
+  - clics en uniones: escalones de -20 dBFS 26 / 30 encontrados, de -30 dBFS 8 / 30; 1 falsa alarma en 300 puntos.
+  - en proyectos reales: laura_02 -> clic en la unión de 0:03,57 (10,6 dB sobre su entorno); IMG_9749 -> música
+    14,7 LU bajo la voz, -10,2 LUFS, -1,3 dBTP, "listo".
+  - imagen Docker: +~1,95 MB (banco 1,73 + código 0,17 + perfiles 0,05); **ningún paquete nuevo** (Python ni Node).
+- **Pruebas:** motor 264 ok + 1 falla ajena (`test_reference` imagen: los dos puntos de la unidad C: en el drawtext
+  de ffmpeg de la propia prueba, solo Windows), 20 nuevas; servidor `listen.test.ts` 6 nuevas (reglas, aislamiento
+  entre clientes por id / ruta / nombre / `..` / `tenants:/`, REST, motor real) + las de ataque genéricas que ya
+  recorren todas las herramientas y rutas con `:id`.
+- **Lo que quedó afuera y por qué:**
+  - **CLAP (texto <-> audio) para describir / buscar con cualquier frase:** los pesos `laion/larger_clap_general`
+    dicen Apache-2.0, pero su entrenamiento (LAION-Audio-630K) incluye BBC Sound Effects (licencia no comercial) y
+    material de Epidemic Sound: con la regla del dueño sobre librerías comerciales y entrenamiento, no entra sin
+    revisión legal. Camino ONNX medido (sin torch): versión cuantizada 78 + 127 MB, carga 17-34 s, 1,0-1,6 s por
+    ventana de 10 s, 412 MB de RAM; iría a `vendor/models` (fuera de la imagen) y solo se cargaría al llamarlo.
+    Queda como pendiente opcional.
+  - **AST (etiquetas AudioSet):** pesos BSD-3 pero entrenados sobre AudioSet (videos de YouTube) con preentrenamiento
+    ImageNet y ontología CC BY-SA: afuera; la voz la sabemos por la transcripción y la música por el plan.
+  - **Modelo de "realness" y el perfil de 7 películas de lanzamiento:** el primero no sirve a un banco sintetizado a
+    propósito; el segundo describe películas con música al frente, no reels hablados: se escribieron reglas propias.
+  - **"fit" (grabación -> código) y sus 15 sonidos de grabaciones CC0:** licencia limpia, pero el renderizador son
+    ~7.000 líneas con numba / scipy; pendiente si el dueño los quiere.
+  - **Otras recetas** (whoosh de paso, shimmer, sting, downlifter, zip, teclas): pendientes; el banco ya cubre esos
+    usos.
+  - **Colocación automática del kit en la mezcla:** solo chequeos por ahora, para no chocar con la rama de colocación
+    de SFX que corre en paralelo.
+  - Ojo: los valores de partida de los 9 tipos nuevos vienen del código MIT, que su autor ajustó hacia medidas
+    agregadas de clips con licencia privada (sin copiar audio). Se usan con variaciones propias y pasan nuestros
+    controles; queda anotado para que el dueño decida.
+- **Pendiente:** aprobar de oído el muestrario nuevo (y vetar lo que no guste); RAM y tiempo en ediciones largas
+  (329 s = 2,1 GB): escuchar por tramos o partes más livianas; conectar las reglas del kit a la mezcla cuando se una la
+  rama de colocación de SFX.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

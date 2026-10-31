@@ -36,7 +36,7 @@ export const CHAT_TOOLS = [
   'list_effects', 'describe_effect', 'list_presets',
   'search_emojis', 'list_assets',
   'edit_clips', 'remove_clip', 'set_keyframes', 'edit_words',
-  'check_edit', 'still', 'undo', 'redo', 'report_limitation',
+  'check_edit', 'check_sound', 'still', 'undo', 'redo', 'report_limitation',
   'research', 'find_images', 'add_web_image', 'import_link',
 ] as const;
 /** The chat's own tools (not MCP tools). */
@@ -159,6 +159,8 @@ const DESCRIPTIONS: Record<string, string> = {
     'Where a graphic of size w x h (pixels of a 1080-wide frame) stays clear of the head, face, chest and hands from "from" to "to" (seconds): up to 3 places, best first, with x, y (top-left) to put in its params. Call it before placing any text, logo or sticker over the person; fits: false = make it smaller, shorter, or put it behind the person / in a split layout.',
   see_body:
     'A frame at t with the skeleton, hands, protected regions (red) and free space (green) drawn; with w, h also the best place for that graphic. Use it when a layout is tight.',
+  check_sound:
+    'Listen to the edit (you cannot hear): the sound check of the mix with its parts - loudness, true peak, music under the voice, effects on top of words, sounds off their moment, clicks at the joins, silences - a verdict and actions (critical first, each naming the tool and arguments that fix it), plus one sheet image. Use it after changing effects with sound, transitions, music or audio settings, and when the user talks about the sound. About 20 s.',
   still: 'Render one finished frame at time t with every effect and return it as an image (and the clips active at t). Use it to check what you placed: face and head not covered, text readable and inside the frame, nothing stacked. Several stills = several calls in one step.',
 };
 

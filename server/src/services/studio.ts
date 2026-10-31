@@ -980,7 +980,7 @@ export class Studio {
 
   // ---------- renders ----------
 
-  private async requireCut(ref: ProjectRef): Promise<string> {
+  async requireCut(ref: ProjectRef): Promise<string> {
     const cut = path.join(ref.dir, FILES.cut);
     // a cut on its way is enough (the job that reads it waits for the one that writes it); a project that has
     // pieces but no cut yet gets it now - it is only made when something needs it or the video was read; a stale
@@ -997,7 +997,7 @@ export class Studio {
   }
 
   /** Write the engine's view of a version's plan (disabled clips dropped, render order) next to the renders. */
-  private async writeRenderPlan(ref: ProjectRef, tag: string, version: string): Promise<string> {
+  async writeRenderPlan(ref: ProjectRef, tag: string, version: string): Promise<string> {
     const plan = renderPlan(await this.projects.readPlan(ref, version));
     // captions without a words file read the project's words, as the live preview does; so do captions that name the
     // project's words_out.json before it exists (edit_clips adds that path; nobody corrected a word yet, so the

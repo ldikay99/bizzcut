@@ -228,3 +228,8 @@ read from an edit and applied to a clean new version, with ripple delete, ripple
 tests: another tenant never lists, reads, changes or applies a style; `set_params` refuses music and images from another
 tenant, a server path or a url; `measure_style` refuses files outside the project; every new tool that names a project
 refuses another tenant's (the MCP family sweep).
+
+Listening (no UI counterpart: what a model cannot do by ear; docs/AI.md "Listening"): 7 MCP tools (`check_sound`,
+`listen_timeline`, `listen_describe`, `listen_match`, `listen_find`, `listen_compare`, `get_sound_guide`), the prompt
+`fix_sound`, 2 REST routes (`POST /api/projects/:id/listen/:cmd`, `GET /api/sound-guide`), the CLI through `tool`, and
+the chat's `check_sound`; the engine's export adds the same check of the written file to its result (`sound`).
