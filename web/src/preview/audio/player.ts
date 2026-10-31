@@ -142,6 +142,14 @@ export class SoundtrackPlayer {
       this.limiter.disconnect();
       this.sum.connect(node).connect(this.trim);
       this.limiter = node;
+      // a worklet that fails outputs silence: the compressor takes over again
+      (node as AudioWorkletNode).onprocessorerror = () => {
+        if (this.ctx !== ctx || this.limiter !== node) return;
+        this.sum.disconnect();
+        node.disconnect();
+        this.sum.connect(comp).connect(this.trim);
+        this.limiter = comp;
+      };
     });
     this.master = ctx.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;

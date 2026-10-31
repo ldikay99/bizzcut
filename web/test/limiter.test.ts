@@ -37,3 +37,43 @@ describe('live limiter (look-ahead brick wall, the engine design)', () => {
     expect(early).toBeGreaterThan(0.39);
   });
 });
+
+describe('live limiter worklet (its source runs alone in the audio worklet scope)', () => {
+  it('still limits when the class is compiled as the production bundle compiles it (no bundler helpers)', async () => {
+    const { readFileSync, writeFileSync, mkdtempSync, rmSync } = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const vm = await import('node:vm');
+    const { pathToFileURL } = await import('node:url');
+    const { transformWithOxc } = await import('vite');
+    const file = path.resolve(__dirname, '../src/preview/audio/limiter.ts');
+    // the build's oldest target (vite.config.ts build.target): class fields are lowered there
+    const out = await transformWithOxc(readFileSync(file, 'utf8'), file, { target: 'es2020' });
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'rs-limiter-'));
+    try {
+      const js = path.join(dir, 'limiter.mjs');
+      writeFileSync(js, out.code);
+      const mod = (await import(pathToFileURL(js).href)) as typeof import('../src/preview/audio/limiter');
+      let Proc: (new () => { process(i: Float32Array[][], o: Float32Array[][]): boolean }) | null = null;
+      const scope = {
+        sampleRate: SR,
+        AudioWorkletProcessor: class {},
+        registerProcessor: (_name: string, c: typeof Proc) => (Proc = c),
+        Float32Array, Float64Array, Int32Array, Math,
+      };
+      vm.runInNewContext(mod.workletSource(), scope);
+      expect(Proc).not.toBeNull();
+      const p = new Proc!();
+      const x = new Float32Array(128 * 8).map((_, i) => 0.5 * Math.sin(i / 7));
+      let peak = 0;
+      for (let i = 0; i < x.length; i += 128) {
+        const o = [new Float32Array(128), new Float32Array(128)];
+        p.process([[x.subarray(i, i + 128), x.subarray(i, i + 128)]], [o]);
+        for (const v of o[0]!) peak = Math.max(peak, Math.abs(v));
+      }
+      expect(peak).toBeGreaterThan(0.45);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -8,31 +8,38 @@ export const LIMITER_CEILING_DB = -1.2;
 
 /** One block of the limiter in plain JS (the worklet runs exactly this; exported for the unit test). */
 export class LimiterCore {
-  private L: number;
-  private rate: number;
-  private ceil: number;
-  private n = 0;
+  // `declare`d fields, all set in the constructor: a class field compiled for an older browser becomes a call to a
+  // bundler helper, and the worklet (which runs this class's own source, see workletSource) has no such helper
+  declare private L: number;
+  declare private rate: number;
+  declare private ceil: number;
+  declare private n: number;
   /** delay lines: input samples (2L) and held reductions (2L+1 for the box) */
-  private dl: Float32Array;
-  private dr: Float32Array;
-  private held: Float64Array;
-  private needs: Float64Array;
-  private dq: Int32Array;
-  private dqHead = 0;
-  private dqTail = 0;
-  private prevHeld = 0;
-  private boxSum = 0;
+  declare private dl: Float32Array;
+  declare private dr: Float32Array;
+  declare private held: Float64Array;
+  declare private needs: Float64Array;
+  declare private dq: Int32Array;
+  declare private dqHead: number;
+  declare private dqTail: number;
+  declare private prevHeld: number;
+  declare private boxSum: number;
 
   constructor(sr: number, ceilingDb = LIMITER_CEILING_DB, lookaheadMs = 2, releaseDbS = 40) {
     this.L = Math.max(1, Math.round((lookaheadMs * sr) / 1000));
     this.rate = releaseDbS / sr;
     this.ceil = ceilingDb;
+    this.n = 0;
     const D = 2 * this.L;
     this.dl = new Float32Array(D);
     this.dr = new Float32Array(D);
     this.held = new Float64Array(D + 1);
     this.needs = new Float64Array(2 * this.L + 1);
     this.dq = new Int32Array(4 * this.L + 4);
+    this.dqHead = 0;
+    this.dqTail = 0;
+    this.prevHeld = 0;
+    this.boxSum = 0;
   }
 
   /** latency in samples */
@@ -80,8 +87,10 @@ export class LimiterCore {
   }
 }
 
-/** The worklet's source: LimiterCore + a processor around it (loaded from a Blob, no extra build step). */
-function workletSource(): string {
+/** The worklet's source: LimiterCore + a processor around it (loaded from a Blob, no extra build step). It runs in the
+ * worklet's own scope, so the class must not use anything of the bundle (test/limiter.test.ts builds it as the
+ * production bundle does and runs it there). */
+export function workletSource(): string {
   return `${LimiterCore.toString().replace(/^class\s*[\w$]*/, 'class LimiterCore')}
 const LIMITER_CEILING_DB = ${LIMITER_CEILING_DB};
 class RsLimiter extends AudioWorkletProcessor {
