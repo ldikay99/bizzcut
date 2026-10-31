@@ -81,11 +81,17 @@ const H = { head: 32, file: 62, use: 28, clip: 50, note: 30, look: 50 };
 
 /** The whole-video colour looks (plan.grade); 'none' = the footage as it was shot. */
 const LOOKS = [
-  { value: 'none', label: 'No colour (as shot)' },
-  { value: 'creator', label: 'Creator (clean, warm, punchy)' },
-  { value: 'cinematic', label: 'Cinematic (darker, toned)' },
-  { value: 'natural', label: 'Natural (balance only)' },
+  { value: 'none', label: 'None' },
+  { value: 'creator', label: 'Creator' },
+  { value: 'cinematic', label: 'Cinematic' },
+  { value: 'natural', label: 'Natural' },
 ];
+const LOOK_SAYS: Record<string, string> = {
+  none: 'none: the video keeps its own colour',
+  creator: 'clean, warm, punchy - on every frame',
+  cinematic: 'darker, toned - on every frame',
+  natural: 'balance only - on every frame',
+};
 
 function flatten(bin: Bin, closed: Set<string>, expanded: Set<string>, searching: boolean, look: string): Row[] {
   const rows: Row[] = [];
@@ -346,7 +352,7 @@ function LookRow({ look }: { look: string }) {
       </span>
       <span className="bin-text">
         <span className="bin-name ellipsis">Whole video look</span>
-        <span className="bin-sub ellipsis">{on ? 'on every frame; filters on the timeline stack on top' : 'none: the video keeps its own colour'}</span>
+        <span className="bin-sub ellipsis" title="Filters placed on the Grade row of the timeline stack on top of this look">{LOOK_SAYS[look] ?? 'on every frame'}</span>
       </span>
       <Select small ariaLabel="Whole video colour look" value={look} options={LOOKS} onChange={(v) => updateSettings({ grade: v || 'none' }, 'Look')} />
       {on && (

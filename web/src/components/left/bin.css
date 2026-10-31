@@ -331,6 +331,6 @@
 }
 .bin-look > .select,
 .bin-look > button:not(.icon-btn) {
-  flex: 0 1 150px;
-  min-width: 96px;
+  flex: 0 0 auto;
+  min-width: 104px;
 }
