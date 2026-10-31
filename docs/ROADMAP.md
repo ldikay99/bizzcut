@@ -1267,6 +1267,44 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
   (sección 4.5).
 
+### Capas que desaparecían y gráficos que no se dejaban mover en el reproductor (rama `timeline-fixes`, 2026-10-31)
+- **Reportado por el dueño:** (1) en el reproductor no se podían mover hacia arriba ni hacia abajo los videos y
+  overlays; (2) con varios clips encimados, a veces se veían y a veces no: al adelantar o repetir desaparecían,
+  también algunos efectos.
+- **Reproducido en Chrome** (servidor de prueba, un video de 30 s con un video en recuadro, un texto y un sticker a
+  los 2-7 s):
+  - (2) a los 0,5 s de saltar a 4,16 s el texto se veía; a los 6 s, en pausa y sin tocar nada, ya no estaba, y no
+    volvía al reproducir ni al volver a saltar. **Causa:** cuando terminaba de bajarse la copia liviana del corte, el
+    reproductor pasaba a reproducirla desde memoria (`blob:`) y el preview en vivo, al no reconocer esa dirección como
+    el corte, se apartaba y ocultaba su lienzo: quedaba el video solo, sin ninguna capa. **Arreglo:** la copia en
+    memoria cuenta como el corte (`mediaOrigin`) y el preview se entera en cuanto termina la descarga. Después del
+    arreglo, el texto y el sticker siguen a los 6 s, al reproducir y al volver a saltar; el video en recuadro aparece
+    en cuanto carga su archivo.
+  - (1) al presionar un gráfico se selecciona y se abre el Inspector, que achica y corre el reproductor unos 150 px
+    a la izquierda debajo del puntero: el arrastre se medía contra el reproductor ya movido y el gráfico saltaba de
+    lado o no seguía hacia arriba o abajo. **Arreglo:** el gesto mide siempre contra donde estaba la imagen al
+    empezar. Probado con mouse real (CDP): video en recuadro, texto y sticker se mueven hacia arriba y abajo y quedan
+    guardados (`pos` / `anchor` = `custom`).
+- **Pruebas:** web 463 pasan.
+
+### El cuerpo que sigue a la persona en cortes y zooms (2026-10-31)
+- **Reportado por el dueño:** en los cortes el seguimiento se perdía, quedaba por encima o se deformaba; en los
+  zooms de cámara no se reposicionaba.
+- **Causas y arreglos:**
+  - los modelos seguían a la persona de una muestra a la siguiente también a través de un corte: ahora empiezan de
+    cero en cada toma (0,22 s por toma) y nunca se mezcla una muestra de otra toma (versión 2 de la caché);
+  - una detección deformada (los hombros cambian de tamaño más de 35 % contra sus vecinas) se reemplaza por sus
+    vecinas; los puntos son la mediana de 5 muestras de la misma toma;
+  - las respuestas a las IAs (`find_space`, `body_at`, `free_zones`, `see_body`, `analyze_video`) son posiciones del
+    cuadro TERMINADO: el motor corre sus propios efectos de cámara (27 detectados: punch-in, zoom-point,
+    slow-push, transiciones de zoom, efectos que empujan hacia la cara...) sobre un cuadro miniatura y mide cómo
+    movieron la cara; en laura_02 con un zoom-point de 1,5 la cara pasa de 223 a 356 px de ancho y el dibujo coincide
+    con el cuadro que exporta el motor;
+  - la vista de la IA del reproductor pasa cada punto por el movimiento de la imagen que dibuja el preview en vivo
+    (encuadre, cámara, transiciones), desliza entre muestras de la misma toma y conserva sus datos cuando el
+    reproductor cambia de tamaño (antes podía quedarse para siempre en "reading the body").
+- **Pruebas:** motor 7, servidor 4, web 4 nuevas; desplegado 1f33db4.
+
 ### El color de todo el video, donde se ve (rama `grade-look`, 2026-10-31)
 - **Qué pasaba** (reportado por el dueño: "a veces los videos tienen efecto de color que no pedí y no se ve dónde se
   quita"):
