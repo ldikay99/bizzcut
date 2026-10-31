@@ -69,7 +69,7 @@
    "sound": "sub_drop"
   },
   "riser": {
-   "use": "tension before a reveal: the event is the END of the rise (0.6-1.2 s long)",
+   "use": "tension before a reveal: the event is the END of the rise (1.8-3 s long, then a short bloom)",
    "sound": "riser"
   },
   "shutter": {
