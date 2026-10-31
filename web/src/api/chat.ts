@@ -18,9 +18,23 @@ export interface ChatAction {
   fixed?: string[];
 }
 
+/** A picture attached to a message, as the server kept it (a project file). */
+export interface ChatAttachmentRef {
+  name: string;
+  url: string;
+}
+
+/** A picture to send with a message: base64 data. */
+export interface ChatUpload {
+  name: string;
+  mime: string;
+  data: string;
+}
+
 export interface ChatTurn {
   at: string;
   user: string;
+  attachments?: ChatAttachmentRef[];
   reply: string;
   actions: ChatAction[];
   usage?: { input: number; output: number; total: number };
@@ -120,7 +134,7 @@ export async function clearChat(project: string, base = ''): Promise<void> {
 export async function streamChat(
   project: string,
   message: string,
-  o: { signal: AbortSignal; context?: ChatContext; onEvent: (e: ChatEvent) => void; base?: string },
+  o: { signal: AbortSignal; context?: ChatContext; attachments?: ChatUpload[]; onEvent: (e: ChatEvent) => void; base?: string },
 ): Promise<void> {
   if (MOCK) throw new ApiError(503, 'The AI chat needs the server (not available in the mock editor).');
   await sessionReady();
@@ -129,7 +143,7 @@ export async function streamChat(
     method: 'POST',
     headers: headers(url, true),
     credentials: 'same-origin',
-    body: JSON.stringify({ message, ...(o.context ?? {}) }),
+    body: JSON.stringify({ message, ...(o.context ?? {}), ...(o.attachments?.length ? { attachments: o.attachments } : {}) }),
     signal: o.signal,
   });
   if (!res.ok || !res.body) throw await failure(res);

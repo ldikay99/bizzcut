@@ -302,6 +302,23 @@ describe('AI chat (server)', () => {
     expect(names).toContain('analyze_video');
   });
 
+  it('attached pictures become project files, the model sees them, the kept turn lists them', async () => {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    provider = scripted(() => said('Veo la imagen.'));
+    const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'usa este logo', attachments: [{ name: 'Logo.png', mime: 'image/png', data: png }] } });
+    expect(r.statusCode).toBe(200);
+    const first = provider.seen.at(-1)!.messages.at(-1) as { text: string; images?: { mimeType: string; data: string }[] };
+    expect(first.images).toEqual([{ mimeType: 'image/png', data: png }]);
+    expect(first.text).toContain('[Attached by the user to THIS message (the pictures above, in order), now project files to use when they say "this image": 1. ');
+    expect(first.text).toContain('chat-Logo.png');
+    expect(first.text).not.toContain(fx.root);
+    const turn = (await app.inject({ url: `/api/projects/${id}/chat` })).json().turns.at(-1);
+    expect(turn.attachments[0]).toMatchObject({ name: 'chat-Logo.png', url: expect.stringContaining('/assets/chat-Logo.png') });
+    const assets = (await app.inject({ url: `/api/projects/${id}/assets` })).json() as { assets?: { name: string }[] } | { name: string }[];
+    expect(JSON.stringify(assets)).toContain('chat-Logo.png');
+    const bad = await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'x', attachments: [{ mime: 'text/html', data: 'AAAA' }] } });
+    expect(bad.statusCode).toBe(415);
+  });
 });
 
 describe('AI chat limits per user', () => {

@@ -1,14 +1,17 @@
 // The chat that thinks before it edits: the video's shots and cuts, the editing rules applied to every batch (camera
-// moves inside one shot, transitions on cuts), a look at the graphics before answering, answers without self-praise.
+// moves inside one shot, transitions on cuts), a look at the graphics before answering, answers without self-praise,
+// attached pictures, research and open-licence images.
 import { describe, expect, it } from 'vitest';
 import { ANSWER_TOOL, LOOK_CHECK, OUTPUT_CUT, READ_ENOUGH, READ_STEPS, plainReply, runTurn } from '../src/chat/agent.js';
 import { boundsFrom, cameraWindow, framingOf, timedText } from '../src/chat/analysis.js';
-import { geminiSchema } from '../src/chat/gemini.js';
+import { geminiContents, geminiProvider, geminiSchema, groundedAnswer } from '../src/chat/gemini.js';
 import { historyMessages } from '../src/chat/history.js';
 import type { ChatProvider, StepRequest, StepResult } from '../src/chat/provider.js';
 import { applyRules, cutsHit, fitCameraMove, fxKinds } from '../src/chat/rules.js';
 import { chatLimits } from '../src/chat/setup.js';
 import { normaliseArgs, type ToolRun, type ToolSession } from '../src/chat/tools.js';
+import { commonsImages, commonsLicence, isYouTube, openverseImages, urlsIn } from '../src/chat/webmedia.js';
+import { readAttachments } from '../src/http/chatRoutes.js';
 
 const KINDS = fxKinds([
   { name: 'zoom-point', track: 'camera', category: 'camera' },
@@ -153,15 +156,17 @@ function tools(): ToolSession & { ran: string[] } {
       const result =
         name === 'edit_clips'
           ? { ok: true, rev: 8, results: [{ op: 0, action: 'added text', fx: 'text', start: 1, end: 3, clipId: 'c_9' }] }
-          : { name, args };
-      return { id: '', name, result, text: JSON.stringify(result), isError: false, ms: 1, ...(name === 'edit_clips' ? { plan: '1-3 s: title above the head' } : {}) };
+          : name === 'research'
+            ? { answer: 'a style', sources: [] }
+            : { name, args };
+      return { id: '', name, result, text: JSON.stringify(result), isError: false, ms: 1, ...(name === 'edit_clips' ? { plan: '1-3 s: title above the head' } : {}), ...(name === 'research' ? { usage: { input: 100, output: 20, total: 120 } } : {}) };
     },
     async close() {},
   };
 }
 
-const turn = (provider: ChatProvider, t: ToolSession, message = 'pon un título') =>
-  runTurn({ provider, tools: t, system: 'sys', history: [], message, limits: { ...chatLimits({}), maxSteps: 6 }, signal: new AbortController().signal, emit: () => undefined });
+const turn = (provider: ChatProvider, t: ToolSession, message = 'pon un título', images?: { mimeType: string; data: string }[]) =>
+  runTurn({ provider, tools: t, system: 'sys', history: [], message, ...(images ? { images } : {}), limits: { ...chatLimits({}), maxSteps: 6 }, signal: new AbortController().signal, emit: () => undefined });
 
 describe('chat v2: the turn', () => {
   it('graphics placed and never looked at: the model is asked once to look before answering', async () => {
@@ -204,6 +209,14 @@ describe('chat v2: the turn', () => {
     expect(notes.length).toBeGreaterThan(0);
     expect(JSON.stringify(provider.seen[READ_STEPS]!.messages.at(-1))).toContain(READ_ENOUGH.slice(0, 30));
   });
+
+  it('a tool that spends model tokens (research) counts in the turn; attached pictures go to the model', async () => {
+    const provider = model((req, n) => (n === 1 ? asks('', ['research', { question: 'q' }]) : said('Investigué el estilo.')));
+    const r = await turn(provider, tools(), 'mira esta referencia', [{ mimeType: 'image/png', data: 'AAAA' }]);
+    expect(r.usage.total).toBe(12 + 12 + 120);
+    expect(provider.seen[0]!.messages[0]).toMatchObject({ role: 'user', images: [{ mimeType: 'image/png', data: 'AAAA' }] });
+    expect(geminiContents(provider.seen[0]!.messages)[0]!.parts).toEqual([{ inlineData: { mimeType: 'image/png', data: 'AAAA' } }, { text: expect.stringContaining('mira esta referencia') }]);
+  });
 });
 
 describe('chat v2: answers without self-praise', () => {
@@ -217,18 +230,88 @@ describe('chat v2: answers without self-praise', () => {
   });
 });
 
-describe('chat v2: the Gemini declarations and the kept turns', () => {
+describe('chat v2: attachments, links and open images', () => {
+  it('attachments: pictures only, at most 4, size checked, safe names', () => {
+    expect(readAttachments({})).toEqual([]);
+    expect(readAttachments({ attachments: [{ name: 'Mi Logo.PNG', mime: 'image/png', data: 'data:image/png;base64,AAAA' }] })).toEqual([{ name: 'chat-Mi-Logo.png', mime: 'image/png', data: 'AAAA' }]);
+    expect(() => readAttachments({ attachments: [{ mime: 'application/pdf', data: 'AAAA' }] })).toThrow(/only pictures/);
+    expect(() => readAttachments({ attachments: Array(5).fill({ mime: 'image/png', data: 'AAAA' }) })).toThrow(/at most 4/);
+    expect(() => readAttachments({ attachments: [{ mime: 'image/png', data: 'not base64!' }] })).toThrow(/base64/);
+  });
+
+  it('finds the links of a message and knows a YouTube one', () => {
+    expect(urlsIn('mira https://youtu.be/abc123, y esta (https://example.com/a.png).')).toEqual(['https://youtu.be/abc123', 'https://example.com/a.png']);
+    expect(isYouTube('https://www.youtube.com/shorts/x')).toBe(true);
+    expect(isYouTube('https://example.com/youtube.com')).toBe(false);
+  });
+
+  it('open images: only CC0, public domain and CC BY (with its credit); never share-alike, non-commercial or mature', () => {
+    const r = openverseImages({
+      results: [
+        { id: 'a', title: 'Phone', url: 'https://x/a.jpg', license: 'cc0', creator: 'Ann' },
+        { id: 'b', title: 'Cloud', url: 'https://x/b.jpg', license: 'by', license_version: '4.0', creator: 'Bo', license_url: 'https://creativecommons.org/licenses/by/4.0/' },
+        { id: 'c', title: 'SA', url: 'https://x/c.jpg', license: 'by-sa' },
+        { id: 'd', title: 'NC', url: 'https://x/d.jpg', license: 'by-nc' },
+        { id: 'e', title: 'M', url: 'https://x/e.jpg', license: 'cc0', mature: true },
+      ],
+    });
+    expect(r.map((x) => x.id)).toEqual(['a', 'b']);
+    expect(r[0]).toMatchObject({ license: 'CC0 1.0 (public domain dedication)', attribution: null });
+    expect(r[1]!.attribution).toBe('"Cloud" by Bo, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)');
+  });
+
+  it('Wikimedia Commons: CC0, public domain and CC BY only, a 1280 px file, a small thumbnail, one photo of a series', () => {
+    expect(commonsLicence('CC BY 2.0')).toEqual({ license: 'CC BY 2.0', by: true });
+    expect(commonsLicence('CC0')).toMatchObject({ by: false });
+    expect(commonsLicence('Public domain')).toMatchObject({ by: false });
+    expect(commonsLicence('CC BY-SA 4.0')).toBeNull();
+    expect(commonsLicence('CC BY-NC 2.0')).toBeNull();
+    expect(commonsLicence('GFDL')).toBeNull();
+    const meta = (lic: string, name: string) => ({ LicenseShortName: { value: lic }, ObjectName: { value: name }, Artist: { value: '<a href="x">Ann</a>' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by/2.0' } });
+    const page = (i: number, lic: string, name: string) => ({ pageid: i, index: i, title: `File:${name}.jpg`, imageinfo: [{ mime: 'image/jpeg', width: 4000, height: 3000, thumburl: `https://up/thumb/a/b/${i}.jpg/1280px-${i}.jpg`, descriptionurl: `https://commons/File:${i}`, extmetadata: meta(lic, name) }] });
+    const r = commonsImages({ query: { pages: { a: page(1, 'CC BY 2.0', 'Hand holding a smartphone with a chat app, flag one'), b: page(2, 'CC BY-SA 4.0', 'Other'), c: page(3, 'CC BY 2.0', 'Hand holding a smartphone with a chat app, flag two'), d: page(4, 'CC0', 'Cloud') } } });
+    expect(r.map((x) => x.title)).toEqual(['Hand holding a smartphone with a chat app, flag one', 'Cloud']);
+    expect(r[0]).toMatchObject({ url: 'https://up/thumb/a/b/1.jpg/1280px-1.jpg', thumbnail: 'https://up/thumb/a/b/1.jpg/330px-1.jpg', creator: 'Ann', provider: 'wikimedia commons' });
+    expect(r[0]!.attribution).toBe('"Hand holding a smartphone with a chat app, flag one" by Ann, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0), via Wikimedia Commons');
+    expect(r[1]!.attribution).toBeNull();
+  });
+
+  it('research: a grounded call with web search and the pages, or a linked video alone; its sources come back', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const urls: string[] = [];
+    const fake = (async (url: string, init: { body: string }) => {
+      urls.push(url);
+      bodies.push(JSON.parse(init.body) as Record<string, unknown>);
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: 'thinking', thought: true }, { text: 'Fast cuts.' }] }, groundingMetadata: { groundingChunks: [{ web: { uri: 'https://a', title: 'A' } }] } }],
+          usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 10, totalTokenCount: 60 },
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const p = geminiProvider({ key: 'k', model: 'm', fetch: fake, researchModel: 'r-model' });
+    const g = await p.ground!({ prompt: 'style?', urls: ['https://site/page'], signal: new AbortController().signal });
+    expect(g).toEqual({ text: 'Fast cuts.', sources: [{ title: 'A', url: 'https://a' }], usage: { input: 50, output: 10, total: 60 }, model: 'r-model' });
+    expect(urls[0]).toContain('/r-model:generateContent');
+    expect(bodies[0]!.tools).toEqual([{ googleSearch: {} }, { urlContext: {} }]);
+    await p.ground!({ prompt: 'style?', video: 'https://youtu.be/x', signal: new AbortController().signal });
+    expect(bodies[1]!.tools).toBeUndefined();
+    expect(JSON.stringify(bodies[1]!.contents)).toContain('"fileUri":"https://youtu.be/x"');
+    expect(groundedAnswer({}).text).toBe('');
+  });
+
   it('schemas without the large bounds Gemini refuses when every step must call a tool', () => {
     expect(geminiSchema({ type: 'array', minItems: 1, maxItems: 500, items: { type: 'integer', minimum: 0, maximum: 9007199254740991 } })).toEqual({ type: 'array', minItems: 1, items: { type: 'integer', minimum: 0 } });
     expect(geminiSchema({ type: 'array', maxItems: 8 })).toEqual({ type: 'array', maxItems: 8 });
   });
 
-  it('later turns read the plan of each edit', () => {
+  it('later turns read the plan of each edit and the files the user attached', () => {
     const m = historyMessages(
-      [{ at: '', user: 'pon un título', reply: 'Hecho.', actions: [{ tool: 'edit_clips', ok: true, summary: 'added text 0.00-2.00 s', edit: true, plan: '0-2 s: title\nabove the head' }] }],
+      [{ at: '', user: 'pon un título', attachments: [{ name: 'chat-a.png', path: 'media:/p/assets/chat-a.png', url: '/media/p/assets/chat-a.png' }], reply: 'Hecho.', actions: [{ tool: 'edit_clips', ok: true, summary: 'added text 0.00-2.00 s', edit: true, plan: '0-2 s: title\nabove the head' }] }],
       6,
     );
-    expect(m[0]).toEqual({ role: 'user', text: 'pon un título' });
+    expect(m[0]).toEqual({ role: 'user', text: 'pon un título\n[Attached: media:/p/assets/chat-a.png]' });
     expect((m[1] as { text: string }).text).toContain('plan: 0-2 s: title / above the head');
   });
 });

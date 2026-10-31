@@ -675,10 +675,17 @@ exports), never readable by another user: `GET /api/projects/:id/chat` answers t
 
 - `<REEL_STATE_DIR>/chat/<hash of tenant + user>/<hash of project id>.json` (sha256, 32 hex each: no tenant, user or
   project id in a path); directories 0700, files 0600, written atomically (temp file + rename).
-- `{"project": "<id>", "turns": [{"at": ISO, "user": "<message>", "reply": "<answer, at most 4000 chars>",
+- `{"project": "<id>", "turns": [{"at": ISO, "user": "<message>", "attachments"?: [{"name", "path", "url"}],
+  "reply": "<answer, at most 4000 chars>",
   "actions": [{"tool": "add_clip", "ok": true, "summary": "added text 0.00-3.00 s", "edit": true, "rev": 3,
   "plan"?: "<the plan the model wrote for the edit>", "fixed"?: ["<what the editing rules moved>"]}],
   "usage": {"input", "output", "total"}, "stopped"?: "max_steps|max_tokens|aborted|safety|error", "error"?}]}`
+- Pictures attached to a message are project files (`<project>.studio/assets/chat-<name>.<ext>`, like an upload);
+  the turn keeps only their names and paths.
+- Where an outside file of a project came from: `<project>.studio/asset-sources.json`
+  `{"files": [{"file": "<asset name>", "origin": "open-licence | user-link", "library"?: "wikimedia commons | flickr | ...", "at": ISO, "title"?, "url"?,
+  "source_page"?, "license"?, "license_url"?, "creator"?, "attribution"?: "<credit a CC BY licence asks for>" | null,
+  "note"?}]}` (the last 500; written atomically).
 - `DELETE /api/projects/:id/chat` removes the file. Deleting a project does not (a restored project keeps its
   conversation).
 

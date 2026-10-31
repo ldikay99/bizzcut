@@ -827,7 +827,36 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - tarda 15 s a 5 min.
   - **Ojo:** Google duplica el precio de `gemini-4-argon` el 1 de diciembre de 2026 (USD 4 / 20 por millón): la edición
     completa pasaría a unos USD 0,33. `gemini-3.8-flash` lo duplica el 1 de enero de 2027.
-- **Pruebas:** servidor 486 pasan (21 nuevas; la de música falla solo en un worktree sin `library/music`), editor 442 pasan (1 nueva), tipos y build bien.
+- **Parte B: imágenes, enlaces e investigación en el chat** (mismo branch, segundo commit):
+  - **Adjuntar imágenes:**
+    - en el chat hay un botón de adjuntar; también se puede pegar o soltar (hasta 4 por mensaje, se reducen a 1600 px
+      en el navegador);
+    - el mensaje muestra miniaturas y los enlaces se pueden abrir;
+    - cada imagen queda como archivo del proyecto (`chat-<nombre>`) y el modelo la ve;
+    - medido con el modelo nuevo: describió bien un mosaico de 6 fotos y lo puso en pantalla dividida cuando ella dice
+      "computador hosteado en la nube" (USD 0,047, 34 s).
+  - **Investigar (`research`):** una llamada aparte con búsqueda de Google y lectura de páginas
+    (`REEL_AI_RESEARCH_MODEL`, por defecto `gemini-3.8-flash`).
+    - La API de Gemini no deja usar esas herramientas junto con las nuestras en la misma llamada (solo en su API de
+      Interactions, en prueba).
+    - Un enlace de YouTube se mira como video, para entender un estilo.
+    - Solo lee enlaces que escribió el usuario.
+    - Medido: un video de 19 s descrito en 4,7 s (unos 2.000 tokens); una búsqueda con fuentes en 13,9 s.
+  - **Fotos de internet sin riesgo legal (`find_images` → `add_web_image`):**
+    - busca primero en Wikimedia Commons (1 a 3,5 s) y luego en Openverse (lento, 12 a más de 30 s);
+    - solo ofrece CC0, dominio público y CC BY: nunca BY-SA, no comercial, sin derivadas ni contenido adulto;
+    - el modelo ve una hoja con las miniaturas y elige;
+    - el archivo baja a 1280 px y se guarda su origen, licencia, autor y crédito en `asset-sources.json`;
+    - para CC BY, la respuesta pide poner el crédito en la descripción del post;
+    - logos de marcas: no hay; pide subirlos.
+  - **Enlaces del usuario (`import_link`):** solo un enlace que el usuario escribió y pidió usar.
+    - Un archivo de imagen o video baja por la descarga pública segura.
+    - Un video de plataforma (YouTube, Vimeo, TikTok...) baja con yt-dlp, si el servidor lo tiene. La respuesta avisa
+      que los derechos son responsabilidad del usuario.
+    - Probado: rechaza enlaces que no escribió el usuario e importa un PNG de Wikimedia.
+    - **Falta:** yt-dlp no está en la imagen Docker. Sin él, esos enlaces se rechazan con un mensaje. No se probó una
+      descarga de YouTube real.
+- **Pruebas:** servidor 492 pasan (28 nuevas). Fallan solo las dos conocidas: la de música (en un worktree sin `library/music`) y la subida por socket real con la máquina cargada, que pasa sola. Editor 444 pasan (3 nuevas). Tipos y build bien.
 - **Falta:**
   - los cortes grabados dentro de una sola pieza del video no aceptan transición: hay que cortar ahí primero;
   - el análisis no ve saltos de encuadre dentro de una toma (el modelo los encontró mirando cuadros, con más costo);

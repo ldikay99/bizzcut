@@ -48,13 +48,15 @@ services:
       REEL_AI_MODEL: ${REEL_AI_MODEL:-}
       # its limits (empty = defaults: 20 tool steps and 400000 tokens per turn, 16384 output tokens per step,
       # 30 turns per user per hour, the last 6 turns kept); REEL_AI_THINKING = a Gemini thinking level (default low for
-      # the default model)
+      # the default model); REEL_AI_RESEARCH_MODEL = the model of web research; REEL_YTDLP = yt-dlp for a linked video
       REEL_AI_MAX_STEPS: ${REEL_AI_MAX_STEPS:-}
       REEL_AI_TURN_TOKENS: ${REEL_AI_TURN_TOKENS:-}
       REEL_AI_MAX_OUTPUT_TOKENS: ${REEL_AI_MAX_OUTPUT_TOKENS:-}
       REEL_AI_TURNS_PER_HOUR: ${REEL_AI_TURNS_PER_HOUR:-}
       REEL_AI_HISTORY_TURNS: ${REEL_AI_HISTORY_TURNS:-}
       REEL_AI_THINKING: ${REEL_AI_THINKING:-}
+      REEL_AI_RESEARCH_MODEL: ${REEL_AI_RESEARCH_MODEL:-}
+      REEL_YTDLP: ${REEL_YTDLP:-}
       # bind mounts from Windows / macOS raise no inotify events for edits made on the host: poll (ms)
       REEL_WATCH_POLL: ${REEL_WATCH_POLL:-1000}
       REEL_ALLOWED_HOSTS: ${REEL_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}

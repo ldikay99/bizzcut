@@ -26,9 +26,18 @@ export interface ChatAction {
   fixed?: string[];
 }
 
+/** A picture the user attached to a message (a project file now). */
+export interface ChatAttachment {
+  name: string;
+  path: string;
+  url: string;
+}
+
 export interface ChatTurn {
   at: string;
   user: string;
+  /** pictures attached to the message */
+  attachments?: ChatAttachment[];
   reply: string;
   actions: ChatAction[];
   usage?: Usage;
@@ -94,7 +103,8 @@ export class ChatHistory {
 export function historyMessages(turns: ChatTurn[], last: number): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const t of last > 0 ? turns.slice(-last) : []) {
-    out.push({ role: 'user', text: t.user });
+    const files = t.attachments?.length ? `\n[Attached: ${t.attachments.map((a) => a.path).join(', ')}]` : '';
+    out.push({ role: 'user', text: `${t.user}${files}` });
     const done = t.actions
       .map((a) => `- ${a.tool}: ${a.ok ? '' : 'failed: '}${a.summary}${a.clips?.length ? ` [clips ${a.clips.join(', ')}]` : ''}${a.plan ? `\n  plan: ${a.plan.replace(/\s*\n\s*/g, ' / ').slice(0, 600)}` : ''}`)
       .join('\n');

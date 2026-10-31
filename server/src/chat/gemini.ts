@@ -3,7 +3,7 @@
 // is a streamed `streamGenerateContent` (server-sent events), so the user sees the answer as it is written.
 // Gemini 3 models sign their tool calls (`thoughtSignature`): the parts of a step are sent back exactly as they came
 // while the same turn goes on (ChatMessage.native).
-import { ProviderError, type ChatMessage, type ChatProvider, type StepRequest, type StepResult, type ToolCall, type ToolDecl } from './provider.js';
+import { ProviderError, type ChatMessage, type ChatProvider, type GroundRequest, type GroundResult, type StepRequest, type StepResult, type ToolCall, type ToolDecl } from './provider.js';
 
 type Part = Record<string, unknown> & {
   text?: string;
@@ -71,7 +71,7 @@ function declaration(t: ToolDecl) {
 export function geminiContents(messages: ChatMessage[]): Content[] {
   const out: Content[] = [];
   for (const m of messages) {
-    if (m.role === 'user') out.push({ role: 'user', parts: [{ text: m.text }] });
+    if (m.role === 'user') out.push({ role: 'user', parts: [...(m.images ?? []).map((img) => ({ inlineData: { mimeType: img.mimeType, data: img.data } })), { text: m.text }] });
     else if (m.role === 'assistant') {
       if (Array.isArray(m.native) && m.native.length) out.push({ role: 'model', parts: m.native as Part[] });
       else {
@@ -146,14 +146,64 @@ async function readEvents(body: ReadableStream<Uint8Array>, onData: (obj: unknow
   if (buf.trim()) flush(buf);
 }
 
-export function geminiProvider(o: { key: string; model: string; vertex?: boolean; fetch?: typeof fetch; thinking?: string }): ChatProvider {
+/** The research model: one with Google Search grounding, url context and video understanding. */
+export const RESEARCH_MODEL = 'gemini-3.8-flash';
+
+/** A grounded answer: its text and the pages it used (search results, read urls). */
+export function groundedAnswer(j: unknown): { text: string; sources: { title?: string; url: string }[]; usage: { input: number; output: number; total: number } } {
+  const r = (j ?? {}) as {
+    candidates?: { content?: { parts?: Part[] }; groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] }; urlContextMetadata?: { urlMetadata?: { retrievedUrl?: string; urlRetrievalStatus?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; totalTokenCount?: number };
+  };
+  const c = r.candidates?.[0];
+  const text = (c?.content?.parts ?? []).filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim();
+  const sources: { title?: string; url: string }[] = [];
+  for (const g of c?.groundingMetadata?.groundingChunks ?? []) if (g.web?.uri) sources.push({ ...(g.web.title ? { title: g.web.title } : {}), url: g.web.uri });
+  for (const u of c?.urlContextMetadata?.urlMetadata ?? []) if (u.retrievedUrl && !/ERROR|UNSAFE|PAYWALL/.test(String(u.urlRetrievalStatus ?? ''))) sources.push({ url: u.retrievedUrl });
+  const u = r.usageMetadata ?? {};
+  const input = u.promptTokenCount ?? 0;
+  const output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
+  return { text, sources: sources.slice(0, 12), usage: { input, output, total: u.totalTokenCount ?? input + output } };
+}
+
+export function geminiProvider(o: { key: string; model: string; vertex?: boolean; fetch?: typeof fetch; thinking?: string; researchModel?: string }): ChatProvider {
   const doFetch = o.fetch ?? fetch;
   const base = o.vertex ? BASES.vertex : BASES.gemini;
   const thinking = o.thinking ?? process.env.REEL_AI_THINKING?.trim();
   // (an empty thinking level = the model's own default)
+  const researchModel = o.researchModel ?? (process.env.REEL_AI_RESEARCH_MODEL?.trim() || RESEARCH_MODEL);
   return {
     name: o.vertex ? 'vertex' : 'gemini',
     model: o.model,
+    async ground(req: GroundRequest): Promise<GroundResult> {
+      const urls = (req.urls ?? []).slice(0, 20);
+      const parts: Part[] = [];
+      if (req.video) parts.push({ fileData: { fileUri: req.video, mimeType: 'video/mp4' } });
+      parts.push({ text: [req.prompt, urls.length ? `Pages to read:\n${urls.join('\n')}` : ''].filter(Boolean).join('\n\n') });
+      const tools: Record<string, unknown>[] = [];
+      if (!req.video && req.search !== false) tools.push({ googleSearch: {} });
+      if (!req.video && urls.length) tools.push({ urlContext: {} });
+      const body = {
+        contents: [{ role: 'user', parts }],
+        ...(tools.length ? { tools } : {}),
+        generationConfig: { maxOutputTokens: 4096, ...(req.video ? { mediaResolution: 'MEDIA_RESOLUTION_LOW' } : {}) },
+      };
+      let res: Response;
+      try {
+        res = await doFetch(`${base}/${encodeURIComponent(researchModel)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': o.key },
+          body: JSON.stringify(body),
+          signal: AbortSignal.any([req.signal, AbortSignal.timeout(STEP_TIMEOUT_MS)]),
+        });
+      } catch (err) {
+        if (req.signal.aborted) throw new ProviderError('stopped', 'aborted');
+        throw new ProviderError(`could not reach the AI provider: ${readable(String((err as Error)?.message ?? err), o.key)}`, 'network');
+      }
+      if (!res.ok) throw httpError(res.status, await res.text().catch(() => ''), o.key, researchModel);
+      const a = groundedAnswer(await res.json());
+      return { ...a, model: researchModel };
+    },
     async step(req: StepRequest): Promise<StepResult> {
       const body = {
         systemInstruction: { parts: [{ text: req.system }] },

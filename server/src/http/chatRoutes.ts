@@ -13,7 +13,8 @@ import { HttpError } from '../types.js';
 import { assertInScope, mcpActor, type Actor } from '../services/scope.js';
 import { runAs } from '../services/principal.js';
 import { runTurn, systemPrompt, type ProjectFacts } from '../chat/agent.js';
-import { ChatHistory, historyMessages, type ChatTurn } from '../chat/history.js';
+import { ChatHistory, historyMessages, type ChatAttachment, type ChatTurn } from '../chat/history.js';
+import { addAsset } from '../services/assist.js';
 import type { ChatProvider } from '../chat/provider.js';
 import { chatLimits, providerFromEnv, type ChatLimits } from '../chat/setup.js';
 import { openTools } from '../chat/tools.js';
@@ -30,6 +31,37 @@ const NO_KEY =
 /** The chat's actor: the signed-in user, narrowed to this one project, strict media, never admin. */
 export function chatActor(user: Actor, project: string): Actor {
   return mcpActor({ owner: user.owner, projects: new Set([project]), key: `chat:${user.key ?? user.owner}` });
+}
+
+/** Pictures a message may carry, and the largest one (bytes, decoded). */
+export const MAX_ATTACHMENTS = 4;
+export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+const ATTACH_TYPES: Record<string, string> = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
+
+export interface Attachment {
+  name: string;
+  mime: string;
+  /** base64 */
+  data: string;
+}
+
+/** The pictures of a message, checked: at most MAX_ATTACHMENTS images (png, jpeg, webp, gif) of MAX_ATTACHMENT_BYTES. */
+export function readAttachments(body: unknown): Attachment[] {
+  const raw = (body as { attachments?: unknown } | null)?.attachments;
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) throw new HttpError(400, 'attachments must be a list of {name, mime, data}');
+  if (raw.length > MAX_ATTACHMENTS) throw new HttpError(400, `at most ${MAX_ATTACHMENTS} pictures per message`);
+  return raw.map((a, i) => {
+    const x = (a ?? {}) as { name?: unknown; mime?: unknown; data?: unknown };
+    const mime = String(x.mime ?? '').toLowerCase();
+    if (!ATTACH_TYPES[mime]) throw new HttpError(415, `attachment ${i + 1}: only pictures (png, jpeg, webp, gif) can be attached`);
+    const m = /^data:[\w/+.-]+;base64,(.*)$/s.exec(String(x.data ?? ''));
+    const data = (m ? m[1]! : String(x.data ?? '')).replace(/\s+/g, '');
+    if (!data || !/^[A-Za-z0-9+/=]+$/.test(data)) throw new HttpError(400, `attachment ${i + 1}: data must be base64`);
+    if (Math.floor((data.length * 3) / 4) > MAX_ATTACHMENT_BYTES) throw new HttpError(413, `attachment ${i + 1} is too large (at most ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB)`);
+    const base = String(x.name ?? 'image').replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'image';
+    return { name: `chat-${base}${ATTACH_TYPES[mime]}`, mime, data };
+  });
 }
 
 /** Turns per user per hour (sliding window, in memory). */
@@ -123,13 +155,20 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
           selected: { type: 'array', items: { type: 'string' }, maxItems: 50, description: 'clip ids selected in the editor ("this clip")' },
           playhead: { type: 'number', description: 'the playhead in edit seconds ("here")' },
           version: { type: 'string', description: 'the version to work on (default: the X-Reel-Version of the request)' },
+          attachments: {
+            type: 'array',
+            maxItems: MAX_ATTACHMENTS,
+            description: `pictures for the AI (it sees them; they become project files it can place): [{name, mime: image/png | image/jpeg | image/webp | image/gif, data: base64}], at most ${MAX_ATTACHMENT_BYTES / 1024 ** 2} MB each`,
+            items: obj({ name: { type: 'string' }, mime: { type: 'string' }, data: { type: 'string' } }, ['mime', 'data']),
+          },
         },
         ['message'],
       ),
     },
     async (req, reply) => {
       const { user, id } = await reach(req);
-      const message = String((req.body as { message?: unknown }).message ?? '').trim();
+      const attachments = readAttachments(req.body);
+      const message = String((req.body as { message?: unknown }).message ?? '').trim() || (attachments.length ? '(see the attached pictures)' : '');
       if (!message) throw new HttpError(400, 'message is empty');
       if (message.length > limits.maxMessage) throw new HttpError(400, `message too long: at most ${limits.maxMessage} characters`);
       const provider = getProvider();
@@ -142,7 +181,7 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
       const version = requestVersion(req);
       busy.add(key);
       try {
-        await stream(req, reply, { studio, provider, actor, id, version, message, context: editorContext(req.body), limits, history });
+        await stream(req, reply, { studio, provider, actor, id, version, message, attachments, context: editorContext(req.body), limits, history });
       } finally {
         busy.delete(key);
       }
@@ -153,7 +192,7 @@ export function registerChatRoutes(def: (d: Def, h: Handler) => unknown, studio:
 async function stream(
   req: FastifyRequest,
   reply: FastifyReply,
-  o: { studio: Studio; provider: ChatProvider; actor: Actor; id: string; version?: string; message: string; context: string; limits: ChatLimits; history: ChatHistory },
+  o: { studio: Studio; provider: ChatProvider; actor: Actor; id: string; version?: string; message: string; attachments: Attachment[]; context: string; limits: ChatLimits; history: ChatHistory },
 ): Promise<void> {
   const { studio, actor, id } = o;
   const abort = new AbortController();
@@ -181,14 +220,31 @@ async function stream(
   try {
     const earlier = await o.history.read(actor, id);
     const facts = await runAs(actor, () => projectFacts(studio, id, o.version));
-    tools = await openTools(studio, actor, { project: id, version: o.version, maxChars: o.limits.maxToolChars });
-    send('start', { steps: o.limits.maxSteps });
+    // attached pictures become project files first (the model sees them and can place them)
+    const saved: ChatAttachment[] = [];
+    for (const a of o.attachments) {
+      const added = await runAs(actor, () => addAsset(studio, id, { data: a.data, name: a.name }, { actor }));
+      saved.push({ name: added.name, path: String(studio.paths.clientDeep(added.path)), url: added.url });
+    }
+    if (saved.length) turn.attachments = saved;
+    tools = await openTools(studio, actor, {
+      project: id,
+      version: o.version,
+      maxChars: o.limits.maxToolChars,
+      provider: o.provider,
+      userUrls: [...earlier.map((t) => t.user), o.message],
+    });
+    send('start', { steps: o.limits.maxSteps, ...(saved.length ? { attachments: saved } : {}) });
+    const files = saved.length
+      ? `\n\n[Attached by the user to THIS message (the pictures above, in order), now project files to use when they say "this image": ${saved.map((a, i) => `${i + 1}. ${a.path}`).join('; ')}]`
+      : '';
     const r = await runTurn({
       provider: o.provider,
       tools,
       system: systemPrompt(facts),
       history: historyMessages(earlier, o.limits.historyTurns),
-      message: o.context ? `${o.message}\n\n${o.context}` : o.message,
+      message: `${o.message}${files}${o.context ? `\n\n${o.context}` : ''}`,
+      ...(o.attachments.length ? { images: o.attachments.map((a) => ({ mimeType: a.mime, data: a.data })) } : {}),
       limits: o.limits,
       signal: abort.signal,
       emit: send,

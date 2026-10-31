@@ -30,7 +30,8 @@ export interface ToolOutcome {
 
 /** One message of the conversation in the provider-neutral shape. */
 export type ChatMessage =
-  | { role: 'user'; text: string }
+  /** `images`: pictures the user attached to this message (the model sees them) */
+  | { role: 'user'; text: string; images?: { mimeType: string; data: string }[] }
   /** `native`: the provider's own record of this step (e.g. Gemini parts with their thought signatures), sent back as
    *  it came when the same turn goes on */
   | { role: 'assistant'; text: string; calls?: ToolCall[]; native?: unknown }
@@ -65,10 +66,32 @@ export interface StepResult {
   native?: unknown;
 }
 
+/** A research call: the web (search) and pages or a video the user linked, answered in text with its sources. */
+export interface GroundRequest {
+  /** what to find out */
+  prompt: string;
+  /** pages to read (url context) */
+  urls?: string[];
+  /** a video to watch (a YouTube url) */
+  video?: string;
+  /** search the web (default true when no video) */
+  search?: boolean;
+  signal: AbortSignal;
+}
+
+export interface GroundResult {
+  text: string;
+  sources: { title?: string; url: string }[];
+  usage: Usage;
+  model: string;
+}
+
 export interface ChatProvider {
   readonly name: string;
   readonly model: string;
   step(req: StepRequest): Promise<StepResult>;
+  /** research with the provider's own web search / url reading / video understanding (absent = not available) */
+  ground?(req: GroundRequest): Promise<GroundResult>;
 }
 
 /** A provider error the user can read: what happened and what to do, never the key or the raw answer. */

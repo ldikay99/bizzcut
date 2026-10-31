@@ -149,6 +149,7 @@ with the rest of the state, never delete it with a project.
 | `REEL_AI_API_KEY` | empty | the key of the editor's AI chat (docs/AI.md "AI chat in the editor"); empty = the chat says it is not set up. It stays on the server: never sent to the browser or logged, and the engine's environment never inherits it. Put it in `.env` only (git-ignored) |
 | `REEL_AI_PROVIDER` / `REEL_AI_MODEL` | `gemini` / `gemini-4-argon` | `gemini` = the Gemini API, `vertex` = Vertex AI express mode; the model |
 | `REEL_AI_MAX_STEPS`, `REEL_AI_TURN_TOKENS`, `REEL_AI_MAX_OUTPUT_TOKENS`, `REEL_AI_TURNS_PER_HOUR`, `REEL_AI_HISTORY_TURNS`, `REEL_AI_THINKING` | `20`, `400000`, `16384`, `30`, `6`, empty (`low` for the default model) | the chat's limits: tool steps and tokens per turn, output tokens per step, turns per user per hour, turns kept per user and project, a Gemini thinking level |
+| `REEL_AI_RESEARCH_MODEL`, `REEL_YTDLP` | `gemini-3.8-flash`, `yt-dlp` | the chat's web research model; the yt-dlp program for a video page the user linked and asked to use (not in the image: without it those links are refused with a message) |
 | `UPLOAD_MAX` | `20GB` | largest upload |
 | `REEL_WITH_OPENVINO` | `1` | build arg: `0` drops the OpenVINO transcription backend (~200 MB smaller) |
 | `REEL_WITH_CHROMIUM` | `1` | build arg: `0` drops the headless Chromium of the scene lint (~380 MB uncompressed) |

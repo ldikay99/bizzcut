@@ -5,12 +5,19 @@
 // itself (the project id, the editor tab's version, base revisions), with shorter descriptions where the MCP ones
 // are long (every declaration is sent on every model step), and answers made compact for it (chat-only trimming of
 // what it does not need: preset params, pixel notes, duplicated help).
-// One tool is the chat's own (LOCAL_TOOLS): analyze_video (shots, framing, face, cuts, transcript and a contact sheet:
-// chat/analysis.ts). Every edit_clips batch follows the editing rules (chat/rules.ts) before it runs.
+// A few tools are the chat's own (LOCAL_TOOLS): analyze_video (shots, framing, face, cuts, transcript and a contact
+// sheet: chat/analysis.ts), research (web search, pages and videos the user linked, through the provider),
+// find_images / add_web_image (openly licensed images) and import_link (a link the user asked to use:
+// chat/webmedia.ts). Every edit_clips batch follows the editing rules (chat/rules.ts) before it runs.
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createMcpServer } from '../mcp/server.js';
+import { addAsset } from '../services/assist.js';
 import { runAs } from '../services/principal.js';
+import { socialPlatform } from '../services/references.js';
 import type { Actor } from '../services/scope.js';
 import type { Studio } from '../services/studio.js';
 import { VERSION } from '../services/studio.js';
@@ -18,20 +25,22 @@ import { EDIT_TOOLS } from '../services/vault.js';
 import { HttpError } from '../types.js';
 import { analyzeVideo, projectBounds, type Bounds } from './analysis.js';
 import { laneOf, makeRoomForCaptions, type RoomClip } from './captionRoom.js';
-import type { ToolDecl, ToolOutcome, Usage } from './provider.js';
+import type { ChatProvider, ToolDecl, ToolOutcome, Usage } from './provider.js';
 import { applyRules, fxKinds, type FxKinds } from './rules.js';
+import { downloadPlatformVideo, isYouTube, readSources, recordSource, searchOpenImages, thumbSheet, urlsIn, type WebImage } from './webmedia.js';
 
 /** The tools the chat's model is offered (look at the video, read the project, choose effects, edit, animate, check,
- *  undo). */
+ *  undo, research and outside media). */
 export const CHAT_TOOLS = [
   'analyze_video', 'get_project', 'get_clip', 'grab_frame',
   'list_effects', 'describe_effect', 'list_presets',
   'search_emojis', 'list_assets',
   'edit_clips', 'remove_clip', 'set_keyframes', 'edit_words',
   'check_edit', 'still', 'undo', 'redo', 'report_limitation',
+  'research', 'find_images', 'add_web_image', 'import_link',
 ] as const;
 /** The chat's own tools (not MCP tools). */
-export const LOCAL_TOOLS = new Set(['analyze_video']);
+export const LOCAL_TOOLS = new Set(['analyze_video', 'research', 'find_images', 'add_web_image', 'import_link']);
 /** Single-op shortcuts of edit_clips: not declared (they cost tokens on every step) but still answered when called. */
 const SHORTCUTS = ['add_clip', 'update_clip', 'move_clip', 'swap_effect', 'apply_preset'];
 /** Reads analyze_video already answers (the shots, cuts, sentences and every word with its time): not declared, to
@@ -55,7 +64,7 @@ export interface ToolRun extends ToolOutcome {
   /** the tool's text answer, as sent to the model (cut to the limit) */
   text: string;
   ms: number;
-  /** tokens a tool spent on the model's provider (a tool that calls the model) */
+  /** tokens a tool spent on the model's provider (research) */
   usage?: Usage;
   /** the plan an edit batch was made with (kept with the turn) */
   plan?: string;
@@ -80,6 +89,40 @@ const LOCAL_DECLS: ToolDecl[] = [
       'the window inside each shot where a camera move fits, what is said (sentences with times), the clips already on the timeline, and ONE contact sheet image with a frame of each shot. ' +
       'Call it first in every request that adds or moves clips (one call; it costs little).',
     parameters: { type: 'object', properties: { sheet: { type: 'boolean', description: 'false = no contact sheet image (already seen in this message)' } } },
+  },
+  {
+    name: 'research',
+    description:
+      'Find out something outside the project: a web search (facts, what an app or brand looks like, a trend), the pages of urls the user gave, or a YouTube video the user linked as a style reference (it is watched: shots, pacing, text style, camera moves). ' +
+      'Answers in text with its sources. Nothing is added to the project.',
+    parameters: {
+      type: 'object',
+      properties: {
+        question: { type: 'string', description: 'what to find out, in English, specific (e.g. "describe the editing style of this video: cuts per minute, camera moves, text style, colours")' },
+        urls: { type: 'array', items: { type: 'string' }, description: 'pages or a YouTube video the user gave (only urls written by the user)' },
+      },
+      required: ['question'],
+    },
+  },
+  {
+    name: 'find_images',
+    description:
+      'Search openly licensed photos and illustrations (CC0, public domain, CC BY: safe for commercial use) to show something the video talks about. English words work best ("smartphone chat", "cloud server", "robot assistant"). ' +
+      "Returns up to 6 results (ref w1..w6 with title, size, licence) and one image with their thumbnails in the same order. No brand logos: for a brand use the user's own file. Then add_web_image with the ref you chose.",
+    parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
+  },
+  {
+    name: 'add_web_image',
+    description:
+      'Copy one image that find_images returned in this message into the project files (with its licence and source kept). Returns the path to use in images params (cutaway, split-screen, refs, broll-split) and the credit line a CC BY image needs.',
+    parameters: { type: 'object', properties: { ref: { type: 'string', description: 'w1..w6 from find_images' } }, required: ['ref'] },
+  },
+  {
+    name: 'import_link',
+    description:
+      'Copy a link the USER pasted into the project files, only when the user explicitly asked to use that link in the video: an image or video file, or a video page of a platform (YouTube, Vimeo, TikTok...). ' +
+      'The user is responsible for having the rights (like an upload): say so in your answer. Never for links you found yourself.',
+    parameters: { type: 'object', properties: { url: { type: 'string' }, name: { type: 'string', description: 'file name to give it, e.g. "demo.mp4"' } }, required: ['url'] },
   },
 ];
 
@@ -297,10 +340,28 @@ export function clip(text: string, max: number): string {
 /** Clips a batch adds. */
 const addsIn = (ops: unknown[]) => ops.filter((x) => x && typeof x === 'object' && (x as Record<string, unknown>).op === 'add').length;
 
+/** A file name from a title: letters, digits and dashes, at most 40 characters. */
+function slug(title: string): string {
+  const s = title
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return s || 'image';
+}
+
+const IMG_EXT = /\.(jpe?g|png|webp|gif)$/i;
+
 export interface OpenToolsOptions {
   project: string;
   version?: string;
   maxChars: number;
+  /** the model's provider: research runs through it (absent = no research) */
+  provider?: ChatProvider | null;
+  /** urls the user wrote in this conversation: research and import_link take only these */
+  userUrls?: string[];
   /** edits that add clips need analyze_video first in the turn (default true) */
   analysisFirst?: boolean;
 }
@@ -317,9 +378,12 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
   await client.connect(b);
   if (!cached) cached = declarations((await client.listTools()).tools as ListedTool[]);
   const { tools, takes } = cached;
+  const userUrls = new Set((o.userUrls ?? []).flatMap((u) => urlsIn(u)));
   let analyzed = false;
   let bounds: Bounds | null = null;
   let kinds: FxKinds | null = null;
+  const found = new Map<string, WebImage>();
+  let foundN = 0;
 
   const readPlan = async (): Promise<{ effects: RoomClip[] } | null> => {
     try {
@@ -351,7 +415,7 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
   };
 
   /** The chat's own tools. Their answers name files the way the user's client does (media:/...). */
-  const local = async (name: string, args: Record<string, unknown>): Promise<{ result: unknown; images?: { mimeType: string; data: string }[]; usage?: Usage }> => {
+  const local = async (name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<{ result: unknown; images?: { mimeType: string; data: string }[]; usage?: Usage }> => {
     if (name === 'analyze_video') {
       const plan = await readPlan();
       const { tracks } = await catalogMaps();
@@ -359,6 +423,110 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
       analyzed = true;
       bounds = r.bounds;
       return { result: r.result, images: r.images };
+    }
+    if (name === 'research') {
+      if (!o.provider?.ground) throw new HttpError(501, 'research is not available with this AI provider: say so to the user');
+      const question = String(args.question ?? '').trim().slice(0, 2000);
+      if (!question) throw new HttpError(400, 'give the question');
+      const asked = Array.isArray(args.urls) ? args.urls.map(String) : [];
+      const ok: string[] = [];
+      const refused: string[] = [];
+      for (const u of asked) {
+        const norm = urlsIn(u)[0];
+        if (norm && userUrls.has(norm)) ok.push(norm);
+        else refused.push(u);
+      }
+      const video = ok.find(isYouTube);
+      const pages = ok.filter((u) => u !== video);
+      const g = await o.provider.ground({
+        prompt: `${question}\n\nAnswer in English, factual and short (at most 250 words), for a video editor who will use it to edit a short talking video.`,
+        urls: video ? [] : pages,
+        ...(video ? { video } : {}),
+        signal: signal ?? AbortSignal.timeout(120_000),
+      });
+      return {
+        result: {
+          answer: g.text,
+          sources: g.sources,
+          ...(video && pages.length ? { note: 'a video is watched alone: ask again for the pages' } : {}),
+          ...(refused.length ? { not_read: `${refused.join(', ')}: only links the user wrote are read` } : {}),
+        },
+        usage: g.usage,
+      };
+    }
+    if (name === 'find_images') {
+      const list = await searchOpenImages(String(args.query ?? ''), { signal: signal ?? AbortSignal.timeout(20_000) });
+      const shown = list.map((img) => ({ ...img, ref: `w${++foundN}` }));
+      for (const img of shown) found.set(img.ref, img);
+      const sheet = await thumbSheet(shown);
+      return {
+        result: shown.length
+          ? {
+              results: shown.map((x) => ({ ref: x.ref, title: x.title, ...(x.width ? { size: `${x.width}x${x.height}` } : {}), license: x.license, credit_needed: !!x.attribution })),
+              ...(sheet ? { thumbnails: `one image, left to right then top to bottom: ${shown.map((x) => x.ref).join(', ')}` } : {}),
+              next: 'add_web_image {ref} for the one that shows the idea best (look at the thumbnails); CC0 / public domain need no credit',
+            }
+          : { results: [], hint: 'nothing found with an open licence: try other English words, or tell the user' },
+        ...(sheet ? { images: [sheet] } : {}),
+      };
+    }
+    if (name === 'add_web_image') {
+      const img = found.get(String(args.ref ?? '').trim());
+      if (!img) throw new HttpError(400, `no image "${String(args.ref ?? '')}" from find_images in this message: search first and use one of its refs`);
+      const ref = await runAs(actor, () => studio.projects.resolve(o.project));
+      const ext = IMG_EXT.exec(new URL(img.url).pathname)?.[0]?.toLowerCase() ?? '.jpg';
+      const fileName = `${slug(img.title)}${ext}`;
+      let added: Awaited<ReturnType<typeof addAsset>>;
+      let note: string | undefined;
+      try {
+        added = await runAs(actor, () => addAsset(studio, o.project, { url: img.url, name: fileName }, { actor }));
+      } catch {
+        added = await runAs(actor, () => addAsset(studio, o.project, { url: img.thumbnail, name: `${slug(img.title)}.jpg` }, { actor }));
+        note = 'the full image could not be downloaded: this is its smaller preview (fine for a split or a card, soft as a full-frame cutaway)';
+      }
+      await recordSource(ref.dir, {
+        file: added.name,
+        origin: 'open-licence',
+        ...(img.provider ? { library: img.provider } : {}),
+        at: new Date().toISOString(),
+        title: img.title,
+        url: img.url,
+        license: img.license,
+        ...(img.license_url ? { license_url: img.license_url } : {}),
+        ...(img.source_page ? { source_page: img.source_page } : {}),
+        ...(img.creator ? { creator: img.creator } : {}),
+        attribution: img.attribution,
+      });
+      return {
+        result: {
+          path: added.path,
+          use: added.use,
+          license: img.license,
+          ...(img.attribution ? { credit: img.attribution, credit_note: 'CC BY: tell the user to put this credit in the post description' } : {}),
+          ...(note ? { note } : {}),
+        },
+      };
+    }
+    if (name === 'import_link') {
+      const norm = urlsIn(String(args.url ?? ''))[0];
+      if (!norm || !userUrls.has(norm)) throw new HttpError(400, 'only a link the user wrote in this conversation can be imported, and only when they asked to use it');
+      const ref = await runAs(actor, () => studio.projects.resolve(o.project));
+      const platform = socialPlatform(norm);
+      let added: Awaited<ReturnType<typeof addAsset>>;
+      if (platform) {
+        const dir = path.join(ref.dir, 'renders', `link-${randomBytes(5).toString('hex')}`);
+        try {
+          const file = await downloadPlatformVideo(norm, dir);
+          const name = typeof args.name === 'string' && args.name.trim() ? `${slug(args.name.replace(/\.\w+$/, ''))}${path.extname(file)}` : `${slug(platform)}-link${path.extname(file)}`;
+          added = await runAs(actor, () => addAsset(studio, o.project, { path: file, name }, { actor }));
+        } finally {
+          await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+        }
+      } else {
+        added = await runAs(actor, () => addAsset(studio, o.project, { url: norm, ...(typeof args.name === 'string' && args.name.trim() ? { name: args.name.trim() } : {}) }, { actor }));
+      }
+      await recordSource(ref.dir, { file: added.name, origin: 'user-link', at: new Date().toISOString(), url: norm, note: "the user's own link, used at their request: the rights are the user's responsibility" });
+      return { result: { path: added.path, kind: added.kind, use: added.use, note: 'tell the user the file comes from their link and that having the rights to use it is their responsibility' } };
     }
     throw new HttpError(400, `unknown tool ${name}`);
   };
@@ -376,7 +544,7 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
 
       if (LOCAL_TOOLS.has(name)) {
         try {
-          const r = await local(name, args);
+          const r = await local(name, args, signal);
           const result = studio.paths.clientDeep(r.result);
           // the analysis is the one long answer worth its size (shots, faces, every word with its time)
           const text = clip(JSON.stringify(result), name === 'analyze_video' ? Math.max(o.maxChars, 40_000) : o.maxChars);
@@ -434,6 +602,7 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
       if (texts.length === 1 && !res.isError) {
         try {
           parsed = compactResult(name, JSON.parse(texts[0]!.text ?? ''));
+          if (name === 'list_assets' && Array.isArray(parsed)) parsed = await withSources(parsed as Record<string, unknown>[]);
           if (fixed.length && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) parsed = { ...(parsed as Record<string, unknown>), rules_applied: fixed };
           full = JSON.stringify(parsed);
         } catch {
@@ -455,4 +624,17 @@ export async function openTools(studio: Studio, actor: Actor, o: OpenToolsOption
   };
   return session;
 
+  /** list_assets with where each outside file came from (licence, source, credit). */
+  async function withSources(list: Record<string, unknown>[]) {
+    try {
+      const ref = await runAs(actor, () => studio.projects.resolve(o.project));
+      const src = new Map((await readSources(ref.dir)).map((s) => [s.file, s]));
+      return list.map((a) => {
+        const s = src.get(String(a.name ?? ''));
+        return s ? { ...a, origin: s.origin, ...(s.license ? { license: s.license } : {}), ...(s.attribution ? { credit: s.attribution } : {}), ...(s.note ? { note: s.note } : {}) } : a;
+      });
+    } catch {
+      return list;
+    }
+  }
 }
