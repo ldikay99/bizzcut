@@ -1252,7 +1252,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - El chat puede importar un video de una plataforma que el usuario enlaza, solo si lo pide. En el contenedor:
   `yt-dlp 2026.10.26`. La descarga real no se ha probado en el VPS.
 
-### Incidente: el editor sin sonido (2026-10-31, arreglado en f88081b)
+### Incidente: el editor sin sonido (2026-10-31, arreglado en 55c2e61)
 - **Qué pasó:** desde el 2026-10-30 por la mañana (c2048ed, el bundle compilado también para navegadores viejos,
   `es2020`) ningún video sonaba en el reproductor, en ninguna PC. Los archivos sí tenían audio (`cut.light.mp4`:
   media -16,8 dB, pico -1,0 dB) y las exportaciones no se afectaron.
