@@ -216,5 +216,29 @@ class OutputTest(unittest.TestCase):
             self.assertLess(float(c.img[screen].mean()), 0.01)
 
 
+class AnalyzeTest(unittest.TestCase):
+    def test_reads_the_screen_and_finds_an_empty_frame(self):
+        """analyze (analyze_key): the screen's colour and kind, the emptiest frame, the key's numbers and a sheet"""
+        I, gt, Ft, seg = plate(216, 384)
+        screen = gt < 0.001
+        # an empty screen: each row of the frame filled with the mean colour of its own screen pixels
+        rows = np.array([I[y][screen[y]].mean(0) if screen[y].any() else I[y].mean(0) for y in range(I.shape[0])], np.float32)
+        empty = np.broadcast_to(rows[:, None, :], I.shape).copy()
+        with tempfile.TemporaryDirectory() as td:
+            p = os.path.join(td, 'g.avi'); sheet = os.path.join(td, 's.jpg')
+            vw = cv2.VideoWriter(p, cv2.VideoWriter_fourcc(*'MJPG'), 30, (216, 384))
+            for i in range(30): vw.write(cv2.cvtColor(((empty if i < 10 else I) * 255).astype(np.uint8), cv2.COLOR_RGB2BGR))
+            vw.release()
+            r = CK.analyze(p, 0, None, {'clip_black': 0.1}, n=6, sheet=sheet)
+            self.assertEqual(r['screen']['kind'], 'green'); self.assertTrue(r['screen']['found'])
+            self.assertLess(r['plate']['emptiest_t'], 0.34)
+            self.assertGreater(r['plate']['screen_share'], 0.97)
+            self.assertEqual(r['suggest'].get('plate'), 'frame')
+            last = r['frames'][-1]
+            self.assertGreater(last['solid'], 0.3); self.assertGreater(last['removed'], 0.4)
+            self.assertTrue(os.path.getsize(sheet) > 1000)
+            self.assertEqual(len(r['frames']), 6)
+
+
 if __name__ == '__main__':
     unittest.main()

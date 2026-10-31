@@ -76,9 +76,13 @@ def plate(W=1080, H=1920, t=0.0, screen='green', seed=7):
         for s in np.linspace(0, 1, 12):
             a2 = ang + bend * s
             pts.append([x0 + math.cos(a2) * ln * s, y0 + math.sin(a2) * ln * s])
-        layer = np.zeros((H * 2, W * 2), np.uint8)
-        cv2.polylines(layer, [(np.array(pts) * 2).astype(np.int32)], False, 255, 1, cv2.LINE_AA)
-        hair = np.maximum(hair, cv2.resize(layer.astype(np.float32) / 255, (W, H), interpolation=cv2.INTER_AREA) * rng.uniform(0.35, 0.9))
+        p2 = np.array(pts) * 2                                          # drawn at 2x inside its own box, averaged down
+        bx0, by0 = max(0, int(p2[:, 0].min()) // 2 - 3), max(0, int(p2[:, 1].min()) // 2 - 3)
+        bx1, by1 = min(W, int(p2[:, 0].max()) // 2 + 4), min(H, int(p2[:, 1].max()) // 2 + 4)
+        layer = np.zeros((2 * (by1 - by0), 2 * (bx1 - bx0)), np.uint8)
+        cv2.polylines(layer, [p2.astype(np.int32) - np.array([2 * bx0, 2 * by0], np.int32)], False, 255, 1, cv2.LINE_AA)
+        part = cv2.resize(layer.astype(np.float32) / 255, (bx1 - bx0, by1 - by0), interpolation=cv2.INTER_AREA) * rng.uniform(0.35, 0.9)
+        hair[by0:by1, bx0:bx1] = np.maximum(hair[by0:by1, bx0:bx1], part)
     halo = cv2.GaussianBlur(torso, (0, 0), W * 0.006) * (yy < hy).astype(np.float32)
     hair = np.maximum(hair, np.clip(halo - torso, 0, 1) * 0.55 * (yy < hy + H * 0.02))
     alpha = np.clip(np.maximum.reduce([torso, arm_m, mug_m, hair]), 0, 1).astype(np.float32)

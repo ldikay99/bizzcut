@@ -158,7 +158,12 @@ def pick_screen(img, want='auto'):
     shadows on the screen do not pull it."""
     H, W = img.shape[:2]; xs, ys = pick_points(W, H)
     px = img[ys][:, xs].reshape(-1, 3).astype(np.float64)
-    if img.dtype == np.uint8: px /= 255.0
+    px = (px if img.dtype == np.uint8 else np.round(px * 255)) / 255.0    # 8-bit levels, as the live preview reads them
+    return pick_from(px, want)
+
+
+def pick_from(px, want='auto'):
+    """pick_screen on the samples (n, 3) float 0-1"""
     r, g, b = px[:, 0], px[:, 1], px[:, 2]
     dg, db = g - np.maximum(r, b), b - np.maximum(r, g)
     k = 1 if want == 'green' else 2 if want == 'blue' else (1 if (dg > 0.08).sum() >= (db > 0.08).sum() else 2)
@@ -460,15 +465,6 @@ def fx_chroma_key(c, e):
     c.m = alpha
 
 
-def flush_lift(c):
-    """composite a transparent chroma key's person over what the Video rows drew (render.apply_fx calls it when the
-    frame leaves the Video group, and at the end)"""
-    f = getattr(c, 'lift', None)
-    if f is not None:
-        c.lift = None
-        f()
-
-
 P = lambda key, type, default, label, help=None, **kw: dict({'key': key, 'type': type, 'default': default, 'label': label, **({'help': help} if help else {})}, **kw)
 
 
@@ -529,3 +525,116 @@ fx_chroma_key.spec = {
           'white where despill removed colour; plate = the clean plate the key compares with', options=['final', 'matte', 'spill', 'plate']),
     ],
 }
+
+
+# ---------- analysis for a connected model: python -m studio.chroma analyze <cut> ----------
+AN_W = 540                       # frames are analysed at this width (the key's grid at 1080)
+
+
+def _hex(c): return '#%02X%02X%02X' % tuple(int(round(v * 255)) for v in c[:3])
+
+
+def analyze(video, t0=0.0, t1=None, params=None, n=6, sheet=None):
+    """What a model needs to key a stretch well without seeing it: the screen (colour, green / blue, found or not), how
+    even its light is, the emptiest frame (a clean plate candidate), and per sampled frame what the key does with the
+    given params (person matte off: what the key alone does) - the share of the frame that is screen, removed, solid
+    and see-through, noise left in the screen, see-through holes in the subject, the spill taken out - plus the params
+    worth changing. sheet: a contact sheet (frame | matte per sample, up to 4) written as a JPEG."""
+    from .common import Frames
+    cap = cv2.VideoCapture(str(video)); fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    nf = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)); cap.release()
+    dur = nf / fps if nf > 0 else 0.0
+    t1 = dur if t1 is None else min(t1, dur)
+    if dur <= 0 or t1 <= t0: raise ValueError(f'nothing to analyse between {t0} and {t1} s (the video is {dur:.2f} s)')
+    times = [round(t0 + (t1 - t0 - 1 / fps) * (i + 0.5) / n, 3) for i in range(n)]
+    fr = Frames(str(video), None); imgs = []
+    for t in times:
+        f = fr.get(int(math.floor(t * fps + 0.5)))
+        if f is None: continue
+        h = max(2, int(round(f.shape[0] * AN_W / f.shape[1] / 2)) * 2)
+        imgs.append((t, cv2.resize(f, (AN_W, h), interpolation=cv2.INTER_AREA)))
+    fr.close()
+    if not imgs: raise ValueError('could not read frames of the video')
+    params = dict(params or {})
+    want = str(params.get('screen') or 'auto').lower()
+    if want == 'color':
+        S = rgb01(params.get('screen_color'), (0, 177, 64)); k = 2 if S[2] - max(S[0], S[1]) > S[1] - max(S[0], S[2]) else 1; found = True
+    else:
+        picks = [pick_screen(f, want) for _, f in imgs]
+        ks = [p[1] for p in picks]; k = max(set(ks), key=ks.count)
+        cols = [p[0] for p in picks if p[1] == k and p[0] != DEFAULT_SCREEN[k]]
+        found = bool(cols); S = tuple(float(v) for v in np.median(np.array(cols), 0)) if cols else DEFAULT_SCREEN[k]
+    bal = float(params.get('balance', 0.5) or 0.5)
+    rows = []; best = None; sheet_rows = []
+    for t, f in imgs:
+        I = f.astype(np.float32) * np.float32(1 / 255); H, W = I.shape[:2]
+        w = screen_weight(I, S, k, bal); share = float((w > 0.5).mean())
+        if best is None or share > best[1]: best = (t, share, I)
+        c = F.Ctx(); c.W, c.H, c.fps, c.t, c.lt, c.frame = W, H, fps, t, 0.0, int(math.floor(t * fps + 0.5))
+        c.img = I.copy(); c.m = None; c.src = None; c.grade_at = None; c.reframe = None
+        e = F.Fx({'fx': NAME, 'start': t, 'end': t + 1, **params, 'screen': 'color', 'screen_color': _hex(S), 'view': 'final'}, fps)
+        r = key(c, e); a = r['alpha']
+        solid = a > 0.98; clear = a < 0.02; softm = ~solid & ~clear
+        near = cv2.dilate(solid.astype(np.uint8), np.ones((31, 31), np.uint8)).astype(bool)
+        inside = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8)).astype(bool)
+        holes = inside & ~solid
+        subject = max(1, int(inside.sum()))
+        rows.append({'t': t, 'screen': round(share, 3), 'removed': round(float(clear.mean()), 3), 'solid': round(float(solid.mean()), 3),
+                     'see_through': round(float(softm.mean()), 4), 'noise': round(float((softm & ~near).mean()), 4),
+                     'holes': round(float(holes.sum()) / subject, 4),
+                     'spill': round(float(r['removed'][solid].mean()) if solid.any() else 0.0, 3)})
+        if sheet and len(sheet_rows) < 4:
+            m = (np.repeat(a[..., None], 3, 2) * 255).astype(np.uint8)
+            sheet_rows.append(np.hstack([cv2.resize(f, (270, int(270 * H / W))), cv2.resize(m, (270, int(270 * H / W)))]))
+    # how even the screen's light is: the clean plate of the emptiest frame, luma spread over its screen pixels
+    t_best, share_best, Ib = best
+    s = 1; Pq = plate_q(Ib, S, k, bal, s, Ib.shape[1], Ib.shape[0])
+    lum = up(Pq, Ib.shape[1], Ib.shape[0]) @ np.array(LUMA, np.float32)
+    wb = screen_weight(Ib, S, k, bal) > 0.5
+    uneven = float((np.percentile(lum[wb], 95) - np.percentile(lum[wb], 5)) / max(np.median(lum[wb]), 1e-3)) if wb.sum() > 100 else 0.0
+    sug, notes = {}, []
+    if not found:
+        notes.append('no green or blue screen found in these frames: chroma-key needs one (use bg-replace for footage without a screen)')
+    if share_best >= 0.97:
+        sug.update(plate='frame', plate_at=t_best); notes.append(f'{t_best} s is an empty screen: plate = frame with plate_at = {t_best} also fixes fine creases')
+    elif uneven > 0.15:
+        notes.append(f'uneven light on the screen ({uneven * 100:.0f} % brightness spread): keep plate = auto')
+    noise = max(r['noise'] for r in rows); holes = max(r['holes'] for r in rows); spill = max(r['spill'] for r in rows)
+    cb = float(params.get('clip_black', 0.1) or 0.1); cw = float(params.get('clip_white', 0.9) or 0.9)
+    if noise > 0.002:
+        sug['clip_black'] = round(min(0.3, cb + 0.05), 2); notes.append(f'noise left in the screen ({noise * 100:.2f} % of the frame): raise clip_black')
+    if holes > 0.01:
+        sug['clip_white'] = round(max(0.7, cw - 0.05), 2)
+        notes.append(f'see-through spots inside the subject ({holes * 100:.1f} %): lower clip_white, keep person = auto (it fills screen-coloured things on the person)')
+    if spill > 0.08:
+        sug['despill_method'] = 'average'; notes.append(f'heavy spill on the subject ({spill:.2f}): despill_method = average')
+    res = {'screen': {'color': _hex(S), 'kind': 'green' if k == 1 else 'blue', 'found': found},
+           'plate': {'emptiest_t': t_best, 'screen_share': round(share_best, 3), 'uneven': round(uneven, 3)},
+           'frames': rows, 'suggest': sug, 'notes': notes or ['the key looks clean with these params; check view = matte stills on hair and fast moves']}
+    if sheet and sheet_rows:
+        hh = max(r.shape[0] for r in sheet_rows)
+        img = np.vstack([np.pad(r, ((0, hh - r.shape[0]), (0, 0), (0, 0))) for r in sheet_rows]) if len(sheet_rows) > 1 else sheet_rows[0]
+        cv2.imwrite(str(sheet), cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 85])
+        res['sheet'] = {'times': [r['t'] for r in rows[:len(sheet_rows)]], 'layout': 'one row per time: the frame | the matte (white kept, black removed)'}
+    return res
+
+
+def main(argv=None):
+    import argparse, json, sys
+    from .common import emit, json_cli
+    as_json = json_cli(argv)
+    ap = argparse.ArgumentParser(prog='python -m studio.chroma', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('cmd', choices=['analyze']); ap.add_argument('video')
+    ap.add_argument('--from', dest='t0', type=float, default=0.0); ap.add_argument('--to', dest='t1', type=float)
+    ap.add_argument('--params', default='{}', help='the chroma-key clip params as JSON')
+    ap.add_argument('--n', type=int, default=6); ap.add_argument('--sheet')
+    a = ap.parse_args(argv[1:] if argv else None)
+    res = analyze(a.video, a.t0, a.t1, json.loads(a.params or '{}'), max(1, min(12, a.n)), a.sheet)
+    if as_json: emit('result', **res)
+    else: print(json.dumps(res, indent=1))
+
+
+if __name__ == '__main__':
+    import sys
+    from .common import run_cli
+    run_cli(lambda: main(sys.argv))
