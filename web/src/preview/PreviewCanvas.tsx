@@ -17,6 +17,7 @@ import { holdThumbs, releaseThumbs } from './priority';
 import type { EditorHost } from '../state/editorHost';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
+import { mediaOrigin, onLocalMedia } from '../lib/mediaCache';
 import './preview.css';
 
 /** what the player may want to know about the live preview (changes rarely: no per-frame renders) */
@@ -77,8 +78,12 @@ function keep(project: string | null, pv: Preview, canvas: HTMLCanvasElement): b
   return true;
 }
 
+/** Two URLs of the same file: an in-memory copy of the cut counts as the cut (lib/mediaCache), so the live preview
+ *  never steps aside (and hides every layer) when the player switches to the downloaded copy. */
 function sameMedia(a: string, b: string | null): boolean {
   if (!b || !a) return false;
+  a = mediaOrigin(a);
+  b = mediaOrigin(b);
   try {
     return new URL(a, location.href).pathname === new URL(b, location.href).pathname;
   } catch {
@@ -184,6 +189,12 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
       push();
       pickBase();
     });
+    // the light copy finished downloading: the player plays it from memory now (same cut, another URL)
+    const offLocal = onLocalMedia(() => {
+      push();
+      pickBase();
+      if (!playback.playing && !idle) pv.drawFrame(playback.time);
+    });
 
     // playing: one draw per presented video frame
     let vfc = 0;
@@ -259,6 +270,7 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     (window as unknown as { __preview?: Preview }).__preview = pv;
 
     return () => {
+      offLocal();
       ro.disconnect();
       stopVfc();
       offTime();

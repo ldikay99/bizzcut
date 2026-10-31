@@ -64,6 +64,9 @@ interface Drag {
   /** an effect the live preview does not draw: the box follows the gesture itself */
   estimated: boolean;
   clamped: boolean;
+  /** where the picture was on screen when the gesture began: selecting a clip opens the Inspector, which resizes and
+   *  moves the player under the pointer; the gesture keeps measuring against the picture it started on */
+  rect?: { left: number; top: number; width: number; height: number };
 }
 
 const r4 = (x: number) => Math.round(x * 10000) / 10000;
@@ -395,8 +398,13 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
 
   // ---------- gestures ----------
   const frac = (e: { clientX: number; clientY: number }): [number, number] => {
-    const r = root.current!.getBoundingClientRect();
+    const r = drag.current?.rect ?? root.current!.getBoundingClientRect();
     return [(e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height)];
+  };
+
+  const rectNow = () => {
+    const r = root.current!.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
   };
 
   /** snap the moved box (edges / centre) to the guides; returns the extra move */
@@ -688,7 +696,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     const f0 = framingOf(getDoc().plan) ?? NO_FRAMING;
     drag.current = {
       kind, edge, id, clip, caps, box, corners, corner, ctx: ctxFor(clip)!, x0: x, y0: y, started: false, g: IDENTITY,
-      framing0: f0, framing: f0, estimated, clamped: false,
+      framing0: f0, framing: f0, estimated, clamped: false, rect: rectNow(),
     };
     capturePointer(root.current!, e.pointerId);
     paint();
@@ -703,6 +711,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     drag.current = {
       kind, id: clip.id, clip, caps: stageCaps(clip, useEditor.getState().catalog.get(clip.fx)), box: area, corners: boxCorners(area), corner: 0,
       ctx: ctxFor(clip)!, x0: x, y0: y, started: false, g: IDENTITY, framing0: f0, framing: f0, estimated: false, clamped: false, push: area, patch: {},
+      rect: rectNow(),
     };
     capturePointer(root.current!, e.pointerId);
     paint();

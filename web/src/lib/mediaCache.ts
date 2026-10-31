@@ -50,6 +50,13 @@ export function localMediaUrl(url: string | null): string | null {
   return url;
 }
 
+/** The network URL an in-memory copy stands for (blob: URL -> the light copy's URL), or the URL itself. */
+export function mediaOrigin(url: string): string {
+  if (!url.startsWith('blob:')) return url;
+  for (const [net, obj] of ready) if (obj === url) return net;
+  return url;
+}
+
 /** Called when a copy finished downloading (the player switches to it). */
 export function onLocalMedia(fn: () => void): () => void {
   subs.add(fn);
