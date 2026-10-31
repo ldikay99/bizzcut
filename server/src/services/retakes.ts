@@ -285,11 +285,22 @@ export function findCandidates(toks: Tok[], opts: FindOptions = {}): Candidate[]
     const [start, end] = cutRange(toks, a, b);
     cands.push({ kind, cut: [a, b], text: say(toks, a, b), start, end, check, confidence, why, ...extra });
   };
-  for (const [i, j] of restarts(toks, hard)) {
+  // one candidate per abandoned attempt: the nearest restart wins
+  const nearest = new Map<number, number>();
+  for (const [i, j] of restarts(toks, hard)) if (!nearest.has(i) || j < nearest.get(i)!) nearest.set(i, j);
+  for (const [i, j] of [...nearest.entries()].sort((a, b) => a[0] - b[0])) {
     if (j >= tail) continue;
     const gap = toks[j]!.start - toks[j - 1]!.end;
     const fs = j - i <= 4 && gap < 1.0;
-    add(fs ? 'false_start' : 'retake', i, j - 1, true, { said_again: say(toks, j, Math.min(endOf.get(j) ?? j, j + 25)), keeper_at: toks[j]!.start }, gap >= 1 || j - i >= 3 ? 'high' : 'medium', fs ? 'opens the same way and starts again right after' : `said again ${(toks[j]!.start - toks[i]!.start).toFixed(1)} s later: the last take usually wins`);
+    // a real retake says the same thing again: the content words of the attempt come back at the start of the keeper
+    const attempt = toks.slice(i, j).flatMap((t) => nwords(t.text)).filter((w) => !hard.has(w));
+    const content = attempt.filter((w) => !isStop(w));
+    const keeper = new Set(toks.slice(j, j + attempt.length + 8).flatMap((t) => nwords(t.text)));
+    const back = content.length ? content.filter((w) => keeper.has(w) || [...keeper].some((k) => same(w, k))).length / content.length : 1;
+    // a long run that only opens like a later line is a new line, not a retake
+    if (!fs && attempt.length > 12 && back < 0.5) continue;
+    const confidence: Candidate['confidence'] = back < 0.5 ? 'low' : gap >= 1 || j - i >= 3 ? 'high' : 'medium';
+    add(fs ? 'false_start' : 'retake', i, j - 1, true, { said_again: say(toks, j, Math.min(endOf.get(j) ?? j, j + 25)), keeper_at: toks[j]!.start }, confidence, fs ? 'opens the same way and starts again right after' : `said again ${(toks[j]!.start - toks[i]!.start).toFixed(1)} s later (${Math.round(back * 100)} % of its words come back): the last take usually wins`);
   }
   const restarted = new Set(cands.map((c) => c.cut[0]));
   phr.forEach(([a, b], pi) => {

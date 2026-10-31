@@ -202,3 +202,36 @@ describe('timeline gestures', () => {
     expect(jobs.jobs.some((j: { kind: string }) => j.kind === 'cut')).toBe(true);
   });
 });
+
+describe('REST doors', () => {
+  it('describe, set by path, retakes, highlights and styles answer over REST like MCP', async () => {
+    const { buildApp } = await import('../src/http/app.js');
+    const { app, close } = await buildApp(s.studio);
+    try {
+      const items = (await app.inject({ url: `/api/projects/${id}/items?item=settings` })).json();
+      expect(items.fields.map((f: { path: string }) => f.path)).toContain('settings.grade');
+      const set = await app.inject({ method: 'POST', url: `/api/projects/${id}/params`, payload: { set: { 'settings.grade': 'natural', 'framing.zoom': 1.1 } } });
+      expect(set.statusCode, set.body).toBe(200);
+      expect(set.json().values['settings.grade']).toBe('natural');
+      const bad = await app.inject({ method: 'POST', url: `/api/projects/${id}/params`, payload: { set: { 'settings.grade': 'teal' } } });
+      expect(bad.statusCode).toBe(400);
+      expect(bad.body).toMatch(/not one of/);
+      const rt = await app.inject({ url: `/api/projects/${id}/retakes` });
+      expect(rt.statusCode, rt.body).toBe(200);
+      expect(Array.isArray(rt.json().candidates)).toBe(true);
+      const hl = await app.inject({ url: `/api/projects/${id}/highlights?min=5&max=10` });
+      expect(hl.statusCode, hl.body).toBe(200);
+      expect(hl.json().shortlist.length).toBeGreaterThan(0);
+      const st = await app.inject({ method: 'POST', url: `/api/projects/${id}/styles/from-project`, payload: { name: 'Rest style' } });
+      expect(st.statusCode, st.body).toBe(200);
+      expect((await app.inject({ url: '/api/styles' })).json().styles.map((x: { name: string }) => x.name)).toEqual(['Rest style']);
+      const ap = await app.inject({ method: 'POST', url: `/api/projects/${id}/styles/apply`, payload: { style: 'Rest style' } });
+      expect(ap.statusCode, ap.body).toBe(200);
+      expect((await app.inject({ method: 'DELETE', url: '/api/styles/Rest%20style' })).json().deleted).toBe(true);
+      const spec = JSON.stringify((await app.inject({ url: '/api/openapi.json' })).json());
+      for (const op of ['describeItem', 'setParams', 'findRetakes', 'cutRetakes', 'findHighlights', 'listStyles', 'applyStyle', 'trimRollPieces']) expect(spec).toContain(`"operationId":"${op}"`);
+    } finally {
+      await close();
+    }
+  });
+});

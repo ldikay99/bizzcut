@@ -8,10 +8,11 @@ import { z } from 'zod';
 import type { Studio } from '../services/studio.js';
 import { findRetakes, retakeCuts, type Kind } from '../services/retakes.js';
 import { listPieces, trimEdit } from '../services/trim.js';
+import { findHighlights } from '../services/highlights.js';
 import type { JobInfo } from '../types.js';
 import type { ScopedSafe } from './trimTools.js';
 
-export const RETAKE_TOOL_NAMES = ['find_retakes', 'cut_retakes'];
+export const RETAKE_TOOL_NAMES = ['find_retakes', 'cut_retakes', 'find_highlights'];
 
 const json = (value: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(value, null, 1) }] });
 const projectId = z.string().describe('project id from list_projects / open_project');
@@ -77,5 +78,24 @@ export function registerRetakeTools(server: McpServer, studio: Studio, h: { safe
       const job = r.job as JobInfo | null;
       return json({ applied: true, removed_seconds: r.removed_seconds, ranges: cuts.ranges, joins: cuts.joins, duration: r.duration, rev: r.rev, notes: r.notes, job: job ? { jobId: job.id, state: job.state } : null });
     }),
+  );
+
+  server.registerTool(
+    'find_highlights',
+    {
+      title: 'Find the best moments for shorts',
+      description:
+        'For a long video or a podcast (transcribed): every run of whole sentences inside the length you ask (default 20-40 s) is measured from the words - speech rate against the whole video, words in the first 3 s, numbers, a question in the hook, ' +
+        'loudness against the rest (when the waveform exists), ending on a sentence end, opening that leans on earlier context ("as I said": give context_openers in the language of the video) - and the best that never overlap come back as a shortlist with their hook and last line. ' +
+        'Judge each on the hook alone, whether a stranger can follow it and whether it pays off; drop ad reads, intros, sign-offs and dated claims. Nothing is cut: show the user the picks first.',
+      inputSchema: {
+        id: projectId,
+        min: z.number().min(5).max(170).optional().describe('shortest clip, s (default 20)'),
+        max: z.number().min(6).max(180).optional().describe('longest clip, s (default 40)'),
+        count: z.number().int().min(1).max(20).optional().describe('how many to shortlist (default 8)'),
+        context_openers: z.array(z.string().max(60)).max(40).optional().describe('openings that need earlier context, in the language of the video, e.g. ["como te dije", "por eso"]'),
+      },
+    },
+    safe(async ({ id, ...opts }: { id: string; min?: number; max?: number; count?: number; context_openers?: string[] }) => json(await findHighlights(studio, id, opts))),
   );
 }

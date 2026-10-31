@@ -42,7 +42,7 @@ afterEach(async () => {
 });
 
 const plan = async () => (await call('get_plan', { id })).data as { effects: Record<string, unknown>[]; framing?: unknown; music?: Record<string, unknown>; audio?: Record<string, unknown>; tracks?: Record<string, Record<string, unknown>> };
-const clip = async (cid: string) => (await plan()).effects.find((c) => c.id === cid)!;
+const clip = async (cid?: string) => (await plan()).effects.find((c) => c.id === cid)!;
 
 describe('recipes through MCP only', () => {
   it('hook: a title on the key line, a crash zoom on the first cut and a keyframed slow zoom', async () => {
