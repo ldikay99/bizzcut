@@ -1204,3 +1204,44 @@ Engine: `python -m studio sound sfx moments|place|verify|library|uiset`.
   the usage vault.
 - Scene to After Effects is an internal, owner-only tool (`server/src/tools/sceneAe`, `.claude/skills/scene-to-ae`):
   not exposed over MCP or REST.
+
+## Objects and depth (cut out and follow any object; how near every part of the picture is)
+
+Two more perceptions next to the Eyes above, computed on demand only (nothing runs when a project opens) and cached
+next to the cut. `get_object_guide {topic}` gives the rules of one task: track, hide, behind, highlight, depth, photo.
+
+- `track_object {id, t, point | box, label?, object?, from?, to?, rate?}`: segments the object under the point (or
+  inside the box; pixels of a 1080-wide frame) at t and follows it forward and backward through its shot. It stops at
+  hard cuts, where the object has left the frame for 1 s, at from / to, or 15 s each way by default (60 s at most per
+  call). Answer: `object` (the id), `label`, `from` / `to`, `frames`, `keys`, `visible` (share of the stretch the object
+  is seen), `hidden_at`, `box_path` ({t, x, y, w, h} or {t, gone}) and a contact sheet (6 moments, the object tinted). `object`
+  re-tracks an existing id (a better click, or after the edit changed). Cost on a CPU: about 1-4 s per key frame, 5 key
+  frames per second of video by default (`rate` 1-15).
+- `list_objects {id, t?}`: the tracked objects (with t: those on screen then, with their box); `stale` = tracked
+  before the edit changed. `see_objects {id, t, object?}`: a still with every object tinted and outlined.
+  `remove_object {id, object, protect?}`: forget it, or only say whether `find_space` keeps graphics off it.
+- `find_space`, `free_zones` and the AI view's free zones treat every tracked object as protected (a held laptop is not
+  free space), unless `protect: false`.
+- `depth_at {id, t}`: a still (the frame and its depth, near = bright), the share of near / middle / far, the depth of
+  the person and of each tracked object (0 = farthest, 1 = nearest). The first call on a stretch samples it every
+  0.5 s (about 1-3 s per sample on a CPU), later calls are instant.
+
+Effects that use them (ordinary clips, every parameter in `describe_effect`, keyframes allowed):
+- `object-hide {object, mode: blur | pixelate | fill, amount, cell, color, grow}`: hide a screen, a logo, a plate.
+- `object-outline {object, color, width, glow, tint}`, `object-spotlight {object, dim, blur, feather}`,
+  `object-sticker {object, x, y, scale, rotate, border, border_color, shadow}`: point at it; the sticker is a live
+  cut-out copy placed in free space.
+- `object-front {object}`: graphics that go behind the person (text `behind: 1`, kinetic, backdrop-word) also go
+  behind the object: a title BEHIND the object. `depth-front {plane, soft}` does it for everything nearer than a plane.
+- `depth-focus {focus, range, amount, person}`: blur by distance from a focal plane; focus -1 = the person (one depth,
+  the edges of the person matte); keyframe `focus` for a focus pull.
+- `photo-depth {src, move, amount, zoom, focus}`: a still photo as a 2.5D camera move (near moves more than far).
+
+Object and depth clips edit the picture itself, so they render first in the frame (before camera moves, transitions and
+graphics), whatever their row. The live preview draws them from the same stored masks and depth maps the export uses.
+The player's AI view (the person button) also shows the tracked objects as tinted outlines with their labels; it is
+never exported. Models (fetched the first time they are needed, `models.json` groups `objects` and `depth`, not in the
+image until used): the tiny video segmentation model 2.1 as four ONNX graphs at 512 px (168 MB) and the small relative
+depth model as one ONNX graph (99 MB), both Apache-2.0, on the fastest ONNX Runtime provider whose answers match the
+CPU's (a GPU driver that computes them wrong is skipped). Recipes: `title-behind-an-object`, `hide-an-object`,
+`depth-focus-and-photo-moves`.

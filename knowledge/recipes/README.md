@@ -204,3 +204,6 @@ typing recordings) with thinning rules. Use these names (the full list with alia
 | [question-poll](question-poll.md) | A question with two or three options that invites comments |
 | [assembly-build](assembly-build.md) | Parts or ingredients go in one by one until the finished thing appears |
 | [adapt-a-reference](adapt-a-reference.md) | "This, but for my brand": a reference's structure and pacing rebuilt with the client's own material |
+| [title-behind-an-object](title-behind-an-object.md) | A big word sits behind a held or placed object (or behind everything nearer than a depth) |
+| [hide-an-object](hide-an-object.md) | Blur, pixelate or cover a screen, logo, plate or document as it moves |
+| [depth-focus-and-photo-moves](depth-focus-and-photo-moves.md) | Focus pulls by depth, a soft background, and photos that move in 2.5D |
