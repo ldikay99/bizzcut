@@ -589,7 +589,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
         'Only the given keys change; null removes a setting (e.g. music: null removes the music).',
       inputSchema: {
         id: projectId,
-        grade: z.enum(['creator', 'cinematic', 'natural', 'none']).optional().describe('colour grade of the camera'),
+        grade: z.enum(['creator', 'cinematic', 'natural', 'none']).optional().describe('whole-video colour look (default none = the footage as shot). Set a look ONLY when the user asks for colour; none takes it off'),
         sfx: z.boolean().optional().describe('automatic sound design on transitions and pop-ups'),
         sfx_bank: z.boolean().optional().describe("the effects' automatic sounds from the sound bank (the same events scenes use) instead of the plain synthesised ones"),
         loudness: z.union([z.enum(['loud', 'social', 'reference']), z.number().max(0)]).optional().describe('loud = -10 LUFS, social = -12, reference = -14, or a LUFS number'),

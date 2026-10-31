@@ -1,5 +1,5 @@
-// Plan-level settings with the engine's keys (docs/CONTRACT.md section 1): look, loudness, music bed
-// (`music`), sound design (`sfx`) and voice processing (`audio`).
+// Plan-level sound settings with the engine's keys (docs/CONTRACT.md section 1): loudness, music bed (`music`), sound
+// design (`sfx`) and voice processing (`audio`). The whole-video colour look lives in Media > Grade.
 import { useEffect, useState } from 'react';
 import { Crosshair, Plus, X } from 'lucide-react';
 import { api } from '../../api';
@@ -13,7 +13,6 @@ import { Select } from '../fields/Select';
 import { AssetDrop } from '../upload/AssetDrop';
 import { baseName } from '../../lib/uploads';
 
-const LOOKS = ['creator', 'cinematic', 'natural', 'none'];
 const LOUDNESS = ['loud', 'social', 'reference'];
 const PRESETS = ['broadcast', 'natural', 'warm', 'bright', 'flat'];
 
@@ -140,11 +139,6 @@ export function AudioPanel() {
 
   return (
     <div className="form">
-      <h3 className="form-title">Look</h3>
-      <Field label="Colour grade" help="whole-reel look; grade-lane clips stack on top">
-        <SelectControl value={plan.grade} options={LOOKS} placeholder="creator" onChange={(v) => updateSettings({ grade: v ?? undefined }, 'Grade')} />
-      </Field>
-
       <h3 className="form-title">Loudness</h3>
       <Field label="Target">
         <Select

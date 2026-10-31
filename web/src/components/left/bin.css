@@ -317,3 +317,20 @@
 .bin-scroll {
   container-type: inline-size;
 }
+
+/* the whole-video colour look: first row of the Grade section */
+.bin-look {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  min-width: 0;
+}
+.bin-look .bin-text {
+  flex: 1 1 auto;
+}
+.bin-look > .select,
+.bin-look > button:not(.icon-btn) {
+  flex: 0 1 150px;
+  min-width: 96px;
+}

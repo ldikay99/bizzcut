@@ -260,7 +260,7 @@ export function Player() {
   useEffect(() => setError(null), [url]);
   // the live preview's face track / grade / matte list: requested as soon as the project is known
   const projectId = useEditor((s) => s.projectId);
-  const look = useEditor((s) => String(selectPlan(s).grade ?? 'creator'));
+  const look = useEditor((s) => String(selectPlan(s).grade ?? 'none'));
   useEffect(() => {
     if (PreviewCanvas && projectId && cutUrl) prefetchMeta((import.meta.env.VITE_API_BASE as string | undefined) ?? '', projectId, look);
   }, [projectId, cutUrl, look]);

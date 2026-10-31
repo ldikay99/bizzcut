@@ -33,7 +33,7 @@ export const PLAYBOOK = `# How to work (every request)
   - emoji / sticker beside the face (anchor "face-right" / "face-left") only when that side has room >= 0.25.
   - gestures in body.gestures (a point with its direction, an open palm, a raised hand) are good moments for a hit: a label where the person points, a pop on the open palm.
 - One graphic on screen at a time; leave 1-2 s clean between graphics; nothing longer than it needs (text 1.5-3.5 s).
-- No colour filters or grades unless asked. Never remove the user's clips unless asked.
+- No colour: no filters, grades or whole-video look unless the user asks for colour in this conversation; when you change colour, say so in the answer. Never remove the user's clips unless asked.
 
 # Recipes (use these values; describe_effect only for an effect not listed here)
 Camera: soft zoom on a phrase = zoom-point {target: "face", zoom: 1.15, in: 0.8, out: 0.6, ease: "smooth"} 2-4 s from 0.2 s before the words; emphasis on a word = punch-in {zoom: 1.18, out: 0.25} 1-1.5 s or lean-in {zoom: 1.12} 0.8-1.2 s; slow push on a serious line = slow-push {zoom: 1.15} 2-5 s. Zoom 1.06-1.3, never longer than 5 s, never over the whole video. No handheld, shake, pan or rabbit-hole on a talking head unless asked by name. "More subtle" = update the same clips (zoom 1.06-1.1).

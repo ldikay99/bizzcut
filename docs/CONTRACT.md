@@ -31,7 +31,7 @@ files and pushes changes to every open editor, so AI edits and human edits meet 
 ```jsonc
 {
   "version": 2,
-  "grade": "creator",            // creator | cinematic | natural | none
+  "grade": "none",               // whole-video look: none (default, as shot) | creator | cinematic | natural
   "sfx": true,                    // automatic sound design
   "sfx_bank": false,              // the effects' sounds from the sound bank (see "Sound bank and sound events")
   "sound_pack": null,             // a private sound pack of this project that wins over the bank

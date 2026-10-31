@@ -25,6 +25,7 @@ import {
   Search,
   Type,
   Upload,
+  X,
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../../api';
@@ -40,13 +41,14 @@ import { clipName } from '../../model/plan';
 import { TRACK_BY_ID } from '../../model/tracks';
 import { formatTime, r4 } from '../../model/time';
 import { mediaSource } from '../../preview/mediaSources';
-import { select, updateClipParams } from '../../state/actions';
+import { select, updateClipParams, updateSettings } from '../../state/actions';
 import { playback } from '../../state/playback';
 import { toast, useEditor, usePlan, useWords } from '../../state/store';
 import { refreshAssets } from '../../state/sync';
 import { fileUrl, useFrameThumb } from '../inspector/MediaList';
 import { useMediaUrl } from '../player/useMediaUrl';
 import { pickFiles } from '../upload/files';
+import { Select } from '../fields/Select';
 import { UploadCard } from '../upload/UploadCard';
 import { Art, useAssetEvents, useUseFile } from './AssetsSection';
 import { assetDuration } from './mediaActions';
@@ -72,20 +74,32 @@ type Row =
   | { k: 'file'; key: string; h: number; f: BinFile }
   | { k: 'use'; key: string; h: number; f: BinFile; u: FileUse }
   | { k: 'clip'; key: string; h: number; c: BinClip }
-  | { k: 'note'; key: string; h: number; text: string };
+  | { k: 'note'; key: string; h: number; text: string }
+  | { k: 'look'; key: string; h: number; look: string };
 
-const H = { head: 32, file: 62, use: 28, clip: 50, note: 30 };
+const H = { head: 32, file: 62, use: 28, clip: 50, note: 30, look: 50 };
 
-function flatten(bin: Bin, closed: Set<string>, expanded: Set<string>, searching: boolean): Row[] {
+/** The whole-video colour looks (plan.grade); 'none' = the footage as it was shot. */
+const LOOKS = [
+  { value: 'none', label: 'No colour (as shot)' },
+  { value: 'creator', label: 'Creator (clean, warm, punchy)' },
+  { value: 'cinematic', label: 'Cinematic (darker, toned)' },
+  { value: 'natural', label: 'Natural (balance only)' },
+];
+
+function flatten(bin: Bin, closed: Set<string>, expanded: Set<string>, searching: boolean, look: string): Row[] {
   const rows: Row[] = [];
   for (const s of SECTIONS) {
     const list = bin[s.id] as (BinFile | BinClip)[];
+    // the Grade section always holds the whole-video look (first row), so a colour is never hidden somewhere else
+    const withLook = s.id === 'grade' && !searching;
     if (s.id === 'other' && !list.length) continue;
     if (searching && !list.length) continue;
     const open = searching || !closed.has(s.id);
-    rows.push({ k: 'head', key: `h:${s.id}`, h: H.head, sec: s.id, n: list.length, open });
+    rows.push({ k: 'head', key: `h:${s.id}`, h: H.head, sec: s.id, n: list.length + (withLook && look !== 'none' ? 1 : 0), open });
     if (!open) continue;
-    if (!list.length) rows.push({ k: 'note', key: `n:${s.id}`, h: H.note, text: s.empty });
+    if (withLook) rows.push({ k: 'look', key: 'look', h: H.look, look });
+    if (!list.length && !withLook) rows.push({ k: 'note', key: `n:${s.id}`, h: H.note, text: s.empty });
     for (const it of list) {
       if ('uses' in it) {
         rows.push({ k: 'file', key: `f:${it.id}`, h: H.file, f: it });
@@ -322,6 +336,28 @@ const ClipRow = memo(function ClipRow({ c, selected, onPick }: { c: BinClip; sel
   );
 });
 
+/** The whole-video look: which one, change it, or take it off (back to the footage as shot). One undo step. */
+function LookRow({ look }: { look: string }) {
+  const on = look !== 'none';
+  return (
+    <div className={`bin-row bin-clip bin-look ${on ? '' : 'off'}`} style={{ '--lane': TRACK_BY_ID.grade.color } as React.CSSProperties}>
+      <span className="bin-lane" aria-hidden>
+        <Palette size={14} />
+      </span>
+      <span className="bin-text">
+        <span className="bin-name ellipsis">Whole video look</span>
+        <span className="bin-sub ellipsis">{on ? 'on every frame; filters on the timeline stack on top' : 'none: the video keeps its own colour'}</span>
+      </span>
+      <Select small ariaLabel="Whole video colour look" value={look} options={LOOKS} onChange={(v) => updateSettings({ grade: v || 'none' }, 'Look')} />
+      {on && (
+        <button className="icon-btn" title="Remove the look (keep the colour as shot)" aria-label="Remove the whole video look" onClick={() => updateSettings({ grade: 'none' }, 'Look')}>
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Head({ sec, n, open, onToggle }: { sec: Sec; n: number; open: boolean; onToggle(s: Sec): void }) {
   const s = SECTIONS.find((x) => x.id === sec)!;
   return (
@@ -358,7 +394,8 @@ export function MediaPanel() {
   const bin = useMemo(() => deriveBin({ plan, catalog, assets, source, words }), [plan, catalog, assets, source, words]);
   const shown = useMemo(() => filterBin(bin, query), [bin, query]);
   const searching = query.trim().length > 0;
-  const rows = useMemo(() => flatten(shown, closed, expanded, searching), [shown, closed, expanded, searching]);
+  const look = String(plan.grade ?? 'none');
+  const rows = useMemo(() => flatten(shown, closed, expanded, searching, look), [shown, closed, expanded, searching, look]);
   const layout = useMemo(() => {
     const tops: number[] = [];
     let y = 0;
@@ -474,6 +511,7 @@ export function MediaPanel() {
                 <div key={r.key} className="bin-pos" style={style} role="listitem">
                   {r.k === 'head' && <Head sec={r.sec} n={r.n} open={r.open} onToggle={toggleSec} />}
                   {r.k === 'note' && <div className="bin-note muted small">{r.text}</div>}
+                  {r.k === 'look' && <LookRow look={r.look} />}
                   {r.k === 'file' && (
                     <FileRow
                       f={r.f}
