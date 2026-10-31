@@ -25,7 +25,7 @@ numbers, and tell the user which 2-3 moments to listen to.
 - density: `minimal` for a talking video where the voice carries everything; `balanced` (default) for reels;
   `rich` only for motion pieces with little speech.
 - Never voice jump cuts of a talking head, dips, hovers, drags, scrolls; exits only at `rich`.
-- One impact per video at most; one interface family per edit (`list_ui_sounds` says what each sounds like).
+- One impact per video at most; one interface family per edit (`list_interface_sounds` says what each sounds like).
 - A device or app demo (phone, desktop scene): `ui_source: "set"` with a family that fits the product's tone.
 - Under speech sounds drop `duck_db` (default 4; moves 2 more); keep big accents in pauses (move a cue's `t` into the
   pause, on a frame: `n / fps` plus the lead).

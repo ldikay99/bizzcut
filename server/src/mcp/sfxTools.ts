@@ -13,7 +13,7 @@ import { NOT_RECORDED } from './vaultTools.js';
 
 type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
 
-export const SFX_TOOL_NAMES = ['sfx_moments', 'sfx_place', 'sfx_verify', 'sfx_clear', 'sound_library_import', 'sound_library_search', 'list_ui_sounds', 'get_sfx_guide'];
+export const SFX_TOOL_NAMES = ['sfx_moments', 'sfx_place', 'sfx_verify', 'sfx_clear', 'sound_library_import', 'sound_library_search', 'list_interface_sounds', 'get_sfx_guide'];
 
 // a user's own sounds (names of their files, their searches) never go to the usage record, like the pack tools
 for (const n of ['sound_library_import', 'sound_library_search']) NOT_RECORDED.add(n);
@@ -51,7 +51,7 @@ export function registerSfxTools(server: McpServer, studio: Studio, h: { safe: S
         id: projectId,
         density: z.enum(DENSITIES).optional().describe('minimal (only big moments, max 4 per 10 s) | balanced (default, max 7) | rich (exits too, max 10)'),
         library: NAME.nullable().optional().describe('a sound library (private pack) of this project to use first; default the active sound_pack; null = none'),
-        ui_family: z.enum(UI_FAMILIES).optional().describe('family of the CC0 interface set (list_ui_sounds); default studio'),
+        ui_family: z.enum(UI_FAMILIES).optional().describe('family of the CC0 interface set (list_interface_sounds); default studio'),
         ui_source: z.enum(['bank', 'set']).optional().describe('bank (default): the bank first for taps / pops / ticks; set: the interface set first for them'),
         duck_db: z.number().min(0).max(18).optional().describe('dB a sound under speech is lowered by (default 4; moves 2 dB more)'),
         max_per_10s: z.number().int().min(1).max(20).optional().describe('override the density cap'),
@@ -131,7 +131,7 @@ export function registerSfxTools(server: McpServer, studio: Studio, h: { safe: S
   );
 
   server.registerTool(
-    'list_ui_sounds',
+    'list_interface_sounds',
     {
       title: 'The CC0 interface sound set',
       description:

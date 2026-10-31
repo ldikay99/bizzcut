@@ -1,6 +1,6 @@
 // REST doors of the frame-exact sound design and the user's sound libraries (services/sfxDesign.ts), the same ones
 // the MCP tools use (sfx_moments, sfx_place, sfx_verify, sfx_clear, sound_library_import, sound_library_search,
-// list_ui_sounds), as the caller of the request.
+// list_interface_sounds), as the caller of the request.
 import type { FastifyRequest } from 'fastify';
 import { callerOf } from './auth.js';
 import type { Studio } from '../services/studio.js';

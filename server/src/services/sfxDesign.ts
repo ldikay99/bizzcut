@@ -111,7 +111,7 @@ export class SfxDesign {
     const ref = await this.ref(actor, id);
     const density = input.density ?? 'balanced';
     if (!DENSITIES.includes(density)) throw new HttpError(400, `density: one of ${DENSITIES.join(', ')} (balanced = the default: entrances, transitions and beats; minimal = only the big moments; rich = exits too)`);
-    if (input.ui_family !== undefined && !UI_FAMILIES.includes(input.ui_family as (typeof UI_FAMILIES)[number])) throw new HttpError(400, `ui_family: one of ${UI_FAMILIES.join(', ')} (list_ui_sounds describes them)`);
+    if (input.ui_family !== undefined && !UI_FAMILIES.includes(input.ui_family as (typeof UI_FAMILIES)[number])) throw new HttpError(400, `ui_family: one of ${UI_FAMILIES.join(', ')} (list_interface_sounds describes them)`);
     if (input.ui_source !== undefined && input.ui_source !== 'bank' && input.ui_source !== 'set') throw new HttpError(400, 'ui_source: "bank" (the product bank first, the default) or "set" (the CC0 interface set for interface moments)');
     const duck = input.duck_db ?? 4;
     if (!Number.isFinite(duck) || duck < 0 || duck > 18) throw new HttpError(400, 'duck_db: dB a sound under speech is lowered by, 0-18 (default 4)');

@@ -1006,7 +1006,7 @@ doubled, every sound lands on the project's frame grid with the lead its kind ne
 | `sfx_clear` | `id` | removes the `by: "sfx"` sounds only |
 | `sound_library_import` | `id`, `library`, `assets?` or `match?` (`"sfx/*"`) | up to 200 files per call (600 per library) of the project's assets into a private pack, each indexed: role, event, length, audible length, hit time, loudness of the file, words |
 | `sound_library_search` | `id`, `library?`, `query?`, `role?`, `event?`, `min_dur?`, `max_dur?`, `target_dur?`, `limit?` | ranked sounds with `event` (`pack:<name>`), role, length, hit time, words, score and why |
-| `list_ui_sounds` | `family?`, `category?` | the CC0 interface set: 12 families (what each sounds like) x 72 cues by category, names only |
+| `list_interface_sounds` | `family?`, `category?` | the CC0 interface set: 12 families (what each sounds like) x 72 cues by category, names only |
 | `get_sfx_guide` | `topic?` (workflow, timing, density, library, ui-set, verify, scenes) | short task rules |
 
 REST: `GET /api/projects/:id/sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx`,

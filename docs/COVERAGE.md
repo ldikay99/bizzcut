@@ -210,4 +210,4 @@ one file or upload and nothing else); sound and picture (beds, voice, music arra
 |---|---|---|---|
 | frame-exact sound design | `sfx_moments`, `sfx_place`, `sfx_verify`, `sfx_clear`, `get_sfx_guide` | `GET .../sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx` | `tool` |
 | the user's sound library | `sound_library_import`, `sound_library_search` | `POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search` | `tool` |
-| the CC0 interface set | `list_ui_sounds` | `GET /api/ui-sounds` | `tool` |
+| the CC0 interface set | `list_interface_sounds` | `GET /api/ui-sounds` | `tool` |

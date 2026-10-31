@@ -40,13 +40,13 @@ Sounds are EVENTS (what happens), not files: the engine picks the take, varies r
 5. sound_pack_assign pins a sound to an event (it then plays that event everywhere in this project).
 A library belongs to ONE project: never copied, never shown to anyone else. Only sounds the user owns or may use.`,
   'ui-set': `# The CC0 interface set
-- 12 families x 72 cues (list_ui_sounds): press, release, toggle-on/off, check, select, open/close, expand,
+- 12 families x 72 cues (list_interface_sounds): press, release, toggle-on/off, check, select, open/close, expand,
   send/receive, notification, success, error, warning, undo, copy, paste, lock/unlock, purchase, add-to-cart,
   level-up, achievement, badge, play/pause, seek...
 - Event names: "ui:<cue>" (the edit's family) or "ui:<family>/<cue>". Public domain: free to use in any video.
 - Order of sources: the user's library, then the product bank, then this set. ui_source: "set" puts the set first for
   taps, ticks, pops and results; use it when an interface (an app demo, a device scene) should sound like one product.
-- One family per edit; pick it by the product's tone (list_ui_sounds says what each sounds like).`,
+- One family per edit; pick it by the product's tone (list_interface_sounds says what each sounds like).`,
   verify: `# Checking without listening
 - sync: where each placed sound's hit lands against its designed time; pass = every isolated sound within one frame.
   from_moment_ms shows the designed lead (taps -12 ms, moves up to +120 ms).
