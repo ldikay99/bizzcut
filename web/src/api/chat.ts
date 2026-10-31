@@ -12,6 +12,10 @@ export interface ChatAction {
   summary: string;
   rev?: number | null;
   edit?: boolean;
+  /** the plan the AI wrote for this edit */
+  plan?: string;
+  /** what the editing rules moved in it */
+  fixed?: string[];
 }
 
 export interface ChatTurn {
@@ -113,7 +117,11 @@ export async function clearChat(project: string, base = ''): Promise<void> {
 }
 
 /** Send one message; `onEvent` gets each event as it arrives. Resolves when the turn ends (or the signal stops it). */
-export async function streamChat(project: string, message: string, o: { signal: AbortSignal; context?: ChatContext; onEvent: (e: ChatEvent) => void; base?: string }): Promise<void> {
+export async function streamChat(
+  project: string,
+  message: string,
+  o: { signal: AbortSignal; context?: ChatContext; onEvent: (e: ChatEvent) => void; base?: string },
+): Promise<void> {
   if (MOCK) throw new ApiError(503, 'The AI chat needs the server (not available in the mock editor).');
   await sessionReady();
   const url = `${o.base ?? ''}/api/projects/${enc(project)}/chat`;

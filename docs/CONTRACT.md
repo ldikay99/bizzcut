@@ -676,7 +676,8 @@ exports), never readable by another user: `GET /api/projects/:id/chat` answers t
 - `<REEL_STATE_DIR>/chat/<hash of tenant + user>/<hash of project id>.json` (sha256, 32 hex each: no tenant, user or
   project id in a path); directories 0700, files 0600, written atomically (temp file + rename).
 - `{"project": "<id>", "turns": [{"at": ISO, "user": "<message>", "reply": "<answer, at most 4000 chars>",
-  "actions": [{"tool": "add_clip", "ok": true, "summary": "added text 0.00-3.00 s", "edit": true, "rev": 3}],
+  "actions": [{"tool": "add_clip", "ok": true, "summary": "added text 0.00-3.00 s", "edit": true, "rev": 3,
+  "plan"?: "<the plan the model wrote for the edit>", "fixed"?: ["<what the editing rules moved>"]}],
   "usage": {"input", "output", "total"}, "stopped"?: "max_steps|max_tokens|aborted|safety|error", "error"?}]}`
 - `DELETE /api/projects/:id/chat` removes the file. Deleting a project does not (a restored project keeps its
   conversation).

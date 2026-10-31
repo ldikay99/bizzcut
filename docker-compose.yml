@@ -42,12 +42,13 @@ services:
       REEL_SCENE_LIMITS: ${REEL_SCENE_LIMITS:-}
       REEL_FX_THUMBS: ${REEL_FX_THUMBS:-1}
       # the editor's AI chat (docs/AI.md "AI chat in the editor"): the key stays on the server, the engine never sees it;
-      # empty key = the chat says it is not set up. Provider gemini (default) or vertex; model default gemini-3.5-flash-lite
+      # empty key = the chat says it is not set up. Provider gemini (default) or vertex; model default gemini-4-argon
       REEL_AI_API_KEY: ${REEL_AI_API_KEY:-}
       REEL_AI_PROVIDER: ${REEL_AI_PROVIDER:-}
       REEL_AI_MODEL: ${REEL_AI_MODEL:-}
-      # its limits (empty = defaults: 8 tool steps and 150000 tokens per turn, 4096 output tokens per step,
-      # 30 turns per user per hour, the last 6 turns kept); REEL_AI_THINKING = a Gemini thinking level (low, ...)
+      # its limits (empty = defaults: 20 tool steps and 400000 tokens per turn, 16384 output tokens per step,
+      # 30 turns per user per hour, the last 6 turns kept); REEL_AI_THINKING = a Gemini thinking level (default low for
+      # the default model)
       REEL_AI_MAX_STEPS: ${REEL_AI_MAX_STEPS:-}
       REEL_AI_TURN_TOKENS: ${REEL_AI_TURN_TOKENS:-}
       REEL_AI_MAX_OUTPUT_TOKENS: ${REEL_AI_MAX_OUTPUT_TOKENS:-}

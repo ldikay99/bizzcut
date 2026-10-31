@@ -261,6 +261,47 @@ describe('AI chat (server)', () => {
     expect((await post('   ')).statusCode).toBe(400);
     expect((await post('a'.repeat(4001))).statusCode).toBe(400);
   });
+
+  it('looks before it edits: an edit that adds clips before analyze_video is refused; the analysis lists shots and cuts; transitions snap to a cut', async () => {
+    const answers: unknown[] = [];
+    provider = scripted((req, n) => {
+      const last = req.messages.at(-1);
+      if (last?.role === 'tool') answers.push(last.outcomes[0]!.result);
+      if (n === 1) return calls(['edit_clips', { ops: [{ op: 'add', fx: 'text', start: 0.5, end: 2, params: { text: 'Uno' } }] }]);
+      if (n === 2) return calls(['analyze_video', {}]);
+      if (n === 3) return calls(['edit_clips', { ops: [{ op: 'add', fx: 'zoom-in', start: 6.6, end: 7, params: {} }] }]);
+      return said('Transición en el corte de 6,8 s.');
+    });
+    const r = await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'pon una transición' } });
+    const ev = parseSse(r.body);
+    expect(String(answers[0])).toContain('call analyze_video first');
+    const a = answers[1] as { cuts: number[]; shots: { start: number; end: number; camera_window: unknown }[]; sentences: unknown[] };
+    expect(a.cuts).toEqual([3.2, 6.8, 9.5]);
+    expect(a.shots).toHaveLength(4);
+    expect(a.sentences.length).toBeGreaterThan(0);
+    const done = ev.filter((e) => e.event === 'tool_result').at(-1)!.data as { ok: boolean; fixed?: string[] };
+    expect(done.ok).toBe(true);
+    const plan = (await app.inject({ url: `/api/projects/${id}/plan` })).json() as { effects: { fx: string; at?: number; start: number }[] };
+    expect(plan.effects.find((c) => c.fx === 'zoom-in')).toMatchObject({ at: 6.8 });
+  });
+
+  it('reads several effects in one call; the reads analyze_video covers are not offered but still answered', async () => {
+    const answers: unknown[] = [];
+    provider = scripted((req, n) => {
+      const last = req.messages.at(-1);
+      if (last?.role === 'tool') answers.push(last.outcomes[0]!.result);
+      if (n === 1) return calls(['describe_effect', { names: ['text', 'zoom-in'] }]);
+      if (n === 2) return calls(['get_transcript', {}]);
+      return said('ok');
+    });
+    await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'qué efectos hay' } });
+    expect(Object.keys(answers[0] as object)).toEqual(['text', 'zoom-in']);
+    expect(JSON.stringify(answers[1])).toContain('sentences');
+    const names = provider.seen[0]!.tools.map((t) => t.name);
+    expect(names).not.toContain('get_transcript');
+    expect(names).toContain('analyze_video');
+  });
+
 });
 
 describe('AI chat limits per user', () => {
@@ -316,11 +357,24 @@ describe('AI chat setup and the Gemini adapter (mocked fetch)', () => {
   it('reads provider, model and key from the environment; the engine never inherits them', () => {
     expect(chatSetup({})).toBeNull();
     expect(providerFromEnv({})).toBeNull();
-    expect(chatSetup({ REEL_AI_API_KEY: 'k' })).toEqual({ provider: 'gemini', model: 'gemini-3.5-flash-lite', key: 'k' });
+    expect(chatSetup({ REEL_AI_API_KEY: 'k' })).toEqual({ provider: 'gemini', model: 'gemini-4-argon', key: 'k' });
     expect(providerFromEnv({ REEL_AI_API_KEY: 'k', REEL_AI_PROVIDER: 'vertex', REEL_AI_MODEL: 'm' })).toMatchObject({ name: 'vertex', model: 'm' });
     expect(() => providerFromEnv({ REEL_AI_API_KEY: 'k', REEL_AI_PROVIDER: 'openai' })).toThrow(/not available yet/);
     const env = cleanEnv({ PATH: '/bin', REEL_AI_API_KEY: 'AQ.secret', REEL_AI_PROVIDER: 'gemini', REEL_AI_MODEL: 'x', REEL_ROOT: '/r' });
     expect(env).toEqual({ PATH: '/bin', REEL_ROOT: '/r' });
+  });
+
+  it('the default model thinks low unless REEL_AI_THINKING says otherwise; another model keeps its own default', async () => {
+    const bodies: { generationConfig: { thinkingConfig?: { thinkingLevel: string } } }[] = [];
+    const fake = (async (_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      return new Response('data: {"candidates":[{"content":{"parts":[{"text":"ok"}]},"finishReason":"STOP"}]}\n\n', { status: 200 });
+    }) as unknown as typeof fetch;
+    const req = { system: 's', messages: [{ role: 'user' as const, text: 'hola' }], tools: [], maxOutputTokens: 10, signal: new AbortController().signal };
+    await providerFromEnv({ REEL_AI_API_KEY: 'k' }, fake)!.step(req);
+    await providerFromEnv({ REEL_AI_API_KEY: 'k', REEL_AI_THINKING: 'high' }, fake)!.step(req);
+    await providerFromEnv({ REEL_AI_API_KEY: 'k', REEL_AI_MODEL: 'gemini-3.8-flash' }, fake)!.step(req);
+    expect(bodies.map((b) => b.generationConfig.thinkingConfig?.thinkingLevel)).toEqual(['low', 'high', undefined]);
   });
 
   const sse = (chunks: unknown[], split = 7) => {

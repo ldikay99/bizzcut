@@ -144,4 +144,20 @@ describe('AI chat: messages and cards', () => {
     expect(html).toContain('Removed <b>text</b>');
     expect(html).toContain('the AI answer was cut off');
   });
+
+  it('keeps the plan and the rule fixes of an edit, and shows the plan folded', () => {
+    let m: ChatMessage = { id: 'a', role: 'assistant', text: '', cards: [], status: 'streaming' };
+    m = applyChatEvent(m, { event: 'tool', data: { id: 't1', name: 'edit_clips', edit: true } });
+    m = applyChatEvent(m, { event: 'tool_result', data: { id: 't1', name: 'edit_clips', ok: true, edit: true, summary: 'added lean-in 23.50-24.10 s', rev: 9, plan: 'p', fixed: ['moved inside shot 5'] } });
+    expect(m.cards[0]).toMatchObject({ plan: 'p', fixed: ['moved inside shot 5'], rev: 9 });
+    const msgs = turnsToMessages([{ at: 't', user: 'mira', reply: 'ok', actions: [{ tool: 'edit_clips', ok: true, summary: 's', edit: true, rev: 1, plan: 'q' }] }]);
+    expect(msgs[1]!.cards[0]!.plan).toBe('q');
+    const html = renderToStaticMarkup(
+      createElement(ChatMessageView, {
+        m: { id: 'a', role: 'assistant', text: 'ok', status: 'done', cards: [{ id: 't1', tool: 'edit_clips', status: 'ok', summary: 'added zoom-point 5.10-7.00 s', edit: true, rev: 3, plan: '5.1 s: zoom inside shot 2' }] },
+      }),
+    );
+    expect(html).toContain('>Plan<');
+    expect(html).not.toContain('zoom inside shot 2'); // folded until opened
+  });
 });

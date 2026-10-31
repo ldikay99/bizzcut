@@ -17,6 +17,10 @@ export interface ChatCard {
   edit: boolean;
   rev: number | null;
   undone?: boolean;
+  /** the plan the AI wrote for this edit */
+  plan?: string;
+  /** what the editing rules moved in it */
+  fixed?: string[];
 }
 
 export interface ChatMessage {
@@ -58,7 +62,16 @@ export function turnsToMessages(turns: ChatTurn[]): ChatMessage[] {
       id: nextId('a'),
       role: 'assistant',
       text: t.reply,
-      cards: t.actions.map((a) => ({ id: nextId('k'), tool: a.tool, status: a.ok ? 'ok' : 'error', summary: a.summary, edit: !!a.edit, rev: a.rev ?? null })),
+      cards: t.actions.map((a) => ({
+        id: nextId('k'),
+        tool: a.tool,
+        status: a.ok ? 'ok' : 'error',
+        summary: a.summary,
+        edit: !!a.edit,
+        rev: a.rev ?? null,
+        ...(a.plan ? { plan: a.plan } : {}),
+        ...(a.fixed?.length ? { fixed: a.fixed } : {}),
+      })),
       status: t.error ? 'error' : t.stopped && t.stopped !== 'error' ? 'stopped' : 'done',
       ...(t.stopped && t.stopped !== 'error' ? { stopped: t.stopped } : {}),
       ...(t.error ? { error: t.error } : {}),
@@ -80,7 +93,17 @@ export function applyChatEvent(m: ChatMessage, e: ChatEvent): ChatMessage {
       return {
         ...m,
         cards: m.cards.map((c) =>
-          c.id === String(d.id) ? { ...c, status: d.ok ? 'ok' : 'error', summary: String(d.summary ?? ''), edit: !!d.edit, rev: typeof d.rev === 'number' ? d.rev : null } : c,
+          c.id === String(d.id)
+            ? {
+                ...c,
+                status: d.ok ? 'ok' : 'error',
+                summary: String(d.summary ?? ''),
+                edit: !!d.edit,
+                rev: typeof d.rev === 'number' ? d.rev : null,
+                ...(typeof d.plan === 'string' && d.plan ? { plan: d.plan } : {}),
+                ...(Array.isArray(d.fixed) && d.fixed.length ? { fixed: d.fixed.map(String) } : {}),
+              }
+            : c,
         ),
       };
     case 'done': {

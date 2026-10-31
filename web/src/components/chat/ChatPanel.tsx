@@ -29,6 +29,8 @@ const TOOL_LABEL: Record<string, string> = {
   undo: 'Undid a change',
   redo: 'Redid a change',
   report_limitation: 'Noted a limit',
+  analyze_video: 'Looked at the video',
+  grab_frame: 'Looked at frames',
 };
 
 const STOPPED: Record<string, string> = {
@@ -98,6 +100,7 @@ function ChangeCard({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
           </button>
         )}
       </div>
+      {card.plan && <ChangePlan plan={card.plan} fixed={card.fixed} />}
       {lines ? (
         <ul className="chat-change-list">
           {lines.map((l) => (
@@ -120,6 +123,25 @@ function ChangeCard({ card, onUndo }: { card: ChatCard; onUndo?: () => void }) {
         </ul>
       ) : (
         <div className="chat-change-raw">{card.summary}</div>
+      )}
+    </div>
+  );
+}
+
+/** The plan the AI wrote for an edit (and what the editing rules moved), folded. */
+function ChangePlan({ plan, fixed }: { plan: string; fixed?: string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="chat-plan">
+      <button className="chat-steps-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ChevronRight size={12} className={open ? 'open' : ''} />
+        <span>Plan</span>
+      </button>
+      {open && (
+        <div className="chat-plan-text">
+          {plan}
+          {fixed?.length ? <div className="chat-plan-fixed">{fixed.map((f, i) => <div key={i}>Adjusted: {f}</div>)}</div> : null}
+        </div>
       )}
     </div>
   );

@@ -759,6 +759,82 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Chat de IA que mira, planea y revisa (rama `chat-v2`, 2026-10-30; sin unir ni desplegar)
+- **Qué estaba mal** (conversación real del dueño en el VPS, proyecto `1024-1-1-95da8e79`, con `gemini-3.5-flash-lite`):
+  - no analizaba el video: zooms de 0,3 s justo sobre los cortes, y respondía que "coinciden exactamente con los
+    cortes";
+  - ignoraba partes del pedido (pantalla dividida, detrás de la persona, imágenes de internet) sin decirlo;
+  - leyó "no veo overlays ni transiciones" como una orden de quitar y borró todos los textos;
+  - se felicitaba en cada respuesta ("perfecto", "impecable", "fluye perfecto").
+- **Qué cambió:**
+  - **Mira antes de editar:** herramienta nueva `analyze_video`. Da las tomas con sus cortes, el encuadre de cada toma
+    (primer plano, plano medio o abierto) y dónde están la cara y la cabeza, con el espacio libre alrededor (datos del
+    seguimiento de cara). También la ventana de cada toma donde cabe un movimiento de cámara, cada palabra con su
+    segundo, los clips que ya hay y una hoja de contacto con un cuadro de cada toma. Sin ese análisis, una edición que
+    agrega clips se rechaza.
+  - **Plan escrito:** un lote que agrega 3 o más clips debe traer su plan: hora, toma y encuadre, qué y por qué, dónde
+    va. El panel lo muestra plegado bajo la tarjeta de cambios y los turnos siguientes lo leen.
+  - **Reglas que el servidor aplica a cada lote** (`server/src/chat/rules.ts`):
+    - un movimiento de cámara que cruza un corte, cae sobre él o queda a menos de 0,3 s se mueve dentro de su toma;
+    - un movimiento de cámara dura como máximo 5 s;
+    - una transición va solo sobre un corte de la edición, una por corte;
+    - nunca dos gráficos a la vez.
+  - **Revisa antes de responder:** si puso gráficos y no los miró, se le pide una vez que mire cuadros fijos y corrija.
+  - **Intención en contexto:** "no veo / le falta" es pedir que agregue; quitar solo con un verbo de quitar; si un
+    mensaje se puede leer de dos formas opuestas, hace una sola pregunta corta y no cambia nada.
+  - **Respuestas sin autoelogio:** el servidor quita "¡Listo!", "¡Quedó impecable!", "fluye perfecto" y parecidos.
+    La respuesta dice qué hizo con sus tiempos, qué no hizo y por qué, y qué cuadros revisó.
+  - **No se corta a medias:** con Gemini cada paso debe llamar una herramienta y la respuesta final es la herramienta
+    `answer`. Antes un modelo podía terminar escribiendo su plan como respuesta.
+  - **Más límite por paso:** 16.384 tokens de salida por paso, porque el razonamiento cuenta como salida. Si aun así se
+    corta, se le pide un lote más chico.
+  - **Gasta menos lectura:** `analyze_video` reemplaza transcripción, línea de tiempo y búsqueda de frases. Se pueden
+    describir varios efectos o buscar varios stickers en una sola llamada. Tras 5 pasos de solo leer, se le pide que
+    edite. Los cuadros que mira son chicos (4 por llamada).
+  - **Límites:** un paso que tarda más de 180 s se corta como error; 400.000 tokens por mensaje (antes 300.000).
+- **Modelo por defecto: `gemini-4-argon` con razonamiento bajo** (`REEL_AI_THINKING=low` automático solo para ese
+  modelo). Se elige por calidad; se cambia con `REEL_AI_MODEL`.
+- **Medido: los 5 mensajes del dueño** sobre el mismo video de 87 s, partiendo solo de subtítulos y revisado con
+  cuadros fijos:
+
+  | Mensaje | Antes (`flash-lite`) | Después (`gemini-4-argon`, razonamiento bajo) |
+  |---|---|---|
+  | 1. Edición completa | regular: gancho, 6 zooms y textos, pero dos textos a la vez; dijo "todo revisado" mirando un solo cuadro. USD 0,018 | bien: gancho, 6 zooms cada uno dentro de su toma, 7 textos arriba de la cabeza o detrás en primer plano, 4 pantallas divididas con los videos del proyecto y fotos con licencia abierta, transición en el corte de edición y subtítulos. Revisó 8 cuadros. USD 0,164, 169 s |
+  | 2. Cámara según el ángulo, nada sobre la cabeza, imágenes de internet | mal: deshizo y rehízo lo mismo; dijo que ajustó los ángulos. USD 0,018 | bien: cámara por encuadre (empuje lento en primer plano, golpe de zoom en plano medio), textos detrás de la persona, 6 pantallas divididas con rótulo (2 fotos de internet con su crédito). Revisó 7 cuadros. USD 0,210, 307 s |
+  | 3. Los zooms chocan con los cortes; "métele todo" | mal: un zoom quedó cruzando el corte de 49,8 s y dijo que respetaba los cortes. USD 0,010 | bien: miró 9 cuadros y encontró saltos dentro de las tomas que el análisis no veía (1,35, 4,70 y 7,40 s). Quitó los zooms que chocaban y sumó 13 textos y gráficos sin color. USD 0,379, 294 s |
+  | 4. "no ver overlays, ni transiciones ni nada" | mal: borró todo y respondió en inglés. USD 0,006 | bien: preguntó si quería agregarlos o quitarlos y no cambió nada. USD 0,038, 8 s |
+  | 5. Transiciones en los cortes necesarios | regular: una transición en 10 s, sin explicar los otros cortes. USD 0,006 | bien: dejó la del único corte de edición (10 s). Explicó que los otros 5 cortes vienen grabados dentro de una sola pieza y cómo habilitarlos. Sumó 7 gráficos tras los cortes. USD 0,153, 326 s |
+
+- **Otros modelos medidos** (mismo código):
+  - `gemini-4-argon` con su razonamiento normal: mensaje 1 igual de bueno, en 6 pasos; USD 0,247 y 215 s.
+  - `gemini-3.8-flash`:
+    - lee una cosa por paso y llega al tope de tokens;
+    - mensaje 1: USD 0,189, sin revisar cuadros;
+    - mensaje 3: USD 0,191, sin guardar nada (puso 6 transiciones en un mismo corte y deshizo);
+    - mensaje 5: puso 5 transiciones en el mismo corte (ahora la regla lo impide);
+    - entendió bien el mensaje 4;
+    - las 5: USD 0,78.
+  - `gemini-3.5-flash-lite` con el código nuevo: USD 0,025 la edición completa, pero el mensaje 4 lo siguió leyendo
+    como "quita todo". No alcanza.
+- **Parte de la evaluación anterior, con el modelo nuevo** (todo bien al primer intento):
+  - zoom suave en "su propio computador": USD 0,042, 27 s;
+  - "quita ese zoom": USD 0,020, 14 s;
+  - subtítulos karaoke en amarillo: USD 0,058, 42 s;
+  - en inglés, resaltar "QR": USD 0,043, 30 s, respuesta en inglés.
+- **Costo:**
+  - edición completa: USD 0,16-0,25;
+  - pedido chico: USD 0,02-0,06;
+  - tarda 15 s a 5 min.
+  - **Ojo:** Google duplica el precio de `gemini-4-argon` el 1 de diciembre de 2026 (USD 4 / 20 por millón): la edición
+    completa pasaría a unos USD 0,33. `gemini-3.8-flash` lo duplica el 1 de enero de 2027.
+- **Pruebas:** servidor 486 pasan (21 nuevas; la de música falla solo en un worktree sin `library/music`), editor 442 pasan (1 nueva), tipos y build bien.
+- **Falta:**
+  - los cortes grabados dentro de una sola pieza del video no aceptan transición: hay que cortar ahí primero;
+  - el análisis no ve saltos de encuadre dentro de una toma (el modelo los encontró mirando cuadros, con más costo);
+  - las palabras grandes detrás de la cabeza pierden letras en los primeros planos;
+  - un "métele todo" cuesta hasta USD 0,38 por los cuadros que mira;
+  - al desplegar: si el `.env` del VPS fija `REEL_AI_MODEL`, quitarlo para usar el nuevo modelo por defecto.
+
 ### Chat de IA que edita bien (rama `chat-quality`, 2026-10-30; sin unir ni desplegar)
 - **Qué estaba mal** (medido en el VPS y en un proyecto de pruebas de 87 s):
   - el modelo no leía cómo usar los efectos: zooms de 1,6 sobre todo el video, efectos en cada corte sin leer lo

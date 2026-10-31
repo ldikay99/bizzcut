@@ -20,6 +20,9 @@ const BASES = {
   vertex: 'https://aiplatform.googleapis.com/v1/publishers/google/models',
 };
 
+/** Longest one model step may take (a stream that stalls is stopped). */
+export const STEP_TIMEOUT_MS = 180_000;
+
 /** Call ids we made up (the API did not give one): never sent back as an id. */
 const LOCAL_ID = 'local-';
 
@@ -40,6 +43,10 @@ export function geminiSchema(s: unknown): Record<string, unknown> {
     else if (k === 'anyOf' && Array.isArray(v)) out.anyOf = v.map(geminiSchema);
     else if (k === 'additionalProperties') {
       if (v && typeof v === 'object') out.additionalProperties = geminiSchema(v);
+    } else if ((k === 'maxItems' && typeof v === 'number' && v > 100) || ((k === 'maximum' || k === 'minimum') && typeof v === 'number' && Math.abs(v) > 1e9)) {
+      // a large array or number bound makes Gemini refuse the declaration when every step must call a tool
+      // (constrained decoding, mode ANY); the tool still validates it
+      continue;
     } else if (k === 'enum' && Array.isArray(v)) {
       const vals = v.filter((x) => typeof x === 'string' || typeof x === 'number');
       if (vals.length) out.enum = vals;
@@ -143,6 +150,7 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
   const doFetch = o.fetch ?? fetch;
   const base = o.vertex ? BASES.vertex : BASES.gemini;
   const thinking = o.thinking ?? process.env.REEL_AI_THINKING?.trim();
+  // (an empty thinking level = the model's own default)
   return {
     name: o.vertex ? 'vertex' : 'gemini',
     model: o.model,
@@ -150,18 +158,23 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
       const body = {
         systemInstruction: { parts: [{ text: req.system }] },
         contents: geminiContents(req.messages),
-        ...(req.tools.length ? { tools: [{ functionDeclarations: req.tools.map(declaration) }], toolConfig: { functionCallingConfig: { mode: req.toolChoice === 'none' ? 'NONE' : 'AUTO' } } } : {}),
+        ...(req.tools.length ? { tools: [{ functionDeclarations: req.tools.map(declaration) }], toolConfig: { functionCallingConfig: { mode: req.toolChoice === 'none' ? 'NONE' : req.toolChoice === 'any' ? 'ANY' : 'AUTO' } } } : {}),
         generationConfig: { maxOutputTokens: req.maxOutputTokens, ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}) },
       };
+      // a step that never ends (a stalled stream) stops after STEP_TIMEOUT, like the user's stop button
+      const timeout = AbortSignal.timeout(STEP_TIMEOUT_MS);
+      const signal = AbortSignal.any([req.signal, timeout]);
+      const late = () => timeout.aborted && !req.signal.aborted;
       let res: Response;
       try {
         res = await doFetch(`${base}/${encodeURIComponent(o.model)}:streamGenerateContent?alt=sse`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': o.key },
           body: JSON.stringify(body),
-          signal: req.signal,
+          signal,
         });
       } catch (err) {
+        if (late()) throw new ProviderError(`the AI did not answer within ${STEP_TIMEOUT_MS / 1000} s: try again`, 'unavailable');
         if (req.signal.aborted) throw new ProviderError('stopped', 'aborted');
         throw new ProviderError(`could not reach the AI provider: ${readable(String((err as Error)?.message ?? err), o.key)}`, 'network');
       }
@@ -206,6 +219,7 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
         });
       } catch (err) {
         if (err instanceof ProviderError) throw err;
+        if (late()) throw new ProviderError(`the AI did not answer within ${STEP_TIMEOUT_MS / 1000} s: try again`, 'unavailable');
         if (req.signal.aborted) throw new ProviderError('stopped', 'aborted');
         throw new ProviderError(`the AI answer was cut off: ${readable(String((err as Error)?.message ?? err), o.key)}`, 'network');
       }

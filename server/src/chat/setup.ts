@@ -31,8 +31,8 @@ const int = (v: string | undefined, d: number, min: number, max: number) => {
 export function chatLimits(env: NodeJS.ProcessEnv = process.env): ChatLimits {
   return {
     maxSteps: int(env.REEL_AI_MAX_STEPS, 20, 1, 40),
-    maxOutputTokens: int(env.REEL_AI_MAX_OUTPUT_TOKENS, 4096, 256, 32768),
-    turnTokens: int(env.REEL_AI_TURN_TOKENS, 300_000, 5_000, 2_000_000),
+    maxOutputTokens: int(env.REEL_AI_MAX_OUTPUT_TOKENS, 16384, 256, 65536),
+    turnTokens: int(env.REEL_AI_TURN_TOKENS, 400_000, 5_000, 2_000_000),
     turnsPerHour: int(env.REEL_AI_TURNS_PER_HOUR, 30, 1, 10_000),
     historyTurns: int(env.REEL_AI_HISTORY_TURNS, 6, 0, 30),
     maxMessage: 4000,
@@ -40,10 +40,13 @@ export function chatLimits(env: NodeJS.ProcessEnv = process.env): ChatLimits {
   };
 }
 
+/** The default model (measured 2026-10-30, docs/ROADMAP.md): the strongest one the key reaches, with low thinking
+ *  (as good on the eval set as its default thinking, a third cheaper). REEL_AI_MODEL / REEL_AI_THINKING override. */
 export const DEFAULT_MODELS: Record<string, string> = {
-  gemini: 'gemini-3.5-flash-lite',
-  vertex: 'gemini-3.5-flash-lite',
+  gemini: 'gemini-4-argon',
+  vertex: 'gemini-4-argon',
 };
+export const DEFAULT_THINKING = 'low';
 
 /** Providers with an adapter today. */
 export const PROVIDERS = ['gemini', 'vertex'] as const;
@@ -63,7 +66,11 @@ export function chatSetup(env: NodeJS.ProcessEnv = process.env): { provider: str
 export function providerFromEnv(env: NodeJS.ProcessEnv = process.env, fetchFn: typeof fetch = fetch): ChatProvider | null {
   const s = chatSetup(env);
   if (!s) return null;
-  if (s.provider === 'gemini' || s.provider === 'vertex') return geminiProvider({ key: s.key, model: s.model, vertex: s.provider === 'vertex', fetch: fetchFn });
+  if (s.provider === 'gemini' || s.provider === 'vertex') {
+    // thinking: REEL_AI_THINKING, else low for the default model, else the model's own default
+    const thinking = (env.REEL_AI_THINKING ?? '').trim() || (s.model === DEFAULT_MODELS[s.provider] ? DEFAULT_THINKING : '');
+    return geminiProvider({ key: s.key, model: s.model, vertex: s.provider === 'vertex', fetch: fetchFn, thinking });
+  }
   if (PLANNED.includes(s.provider)) throw new HttpError(501, `the AI provider "${s.provider}" is not available yet on this server: use REEL_AI_PROVIDER=gemini or vertex`);
   throw new HttpError(500, `unknown AI provider "${s.provider}" (REEL_AI_PROVIDER): use gemini or vertex`);
 }

@@ -49,7 +49,7 @@ export interface StepRequest {
   messages: ChatMessage[];
   tools: ToolDecl[];
   /** none = the model must answer in text (the tools stay declared so earlier calls still make sense) */
-  toolChoice?: 'auto' | 'none';
+  toolChoice?: 'auto' | 'none' | 'any';
   maxOutputTokens: number;
   signal: AbortSignal;
   /** each piece of text as it streams in */

@@ -192,6 +192,8 @@ async function stream(
       limits: o.limits,
       signal: abort.signal,
       emit: send,
+      // Gemini: every step calls a tool and the answer is a tool too, so a model cannot end the turn with its plan
+      answerTool: o.provider.name === 'gemini' || o.provider.name === 'vertex',
     });
     Object.assign(turn, { reply: r.reply, actions: r.actions, usage: r.usage, ...(r.stopped ? { stopped: r.stopped } : {}), ...(r.error ? { error: r.error } : {}) });
     if (r.stopped === 'error') send('error', { error: r.error, code: 'provider', usage: r.usage, steps: r.steps });
