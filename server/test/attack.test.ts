@@ -349,6 +349,7 @@ describe('attack: another tenant through every REST route family', () => {
       .replace(':key', 'k')
       .replace(':file', 'f.flac')
       .replace(':chunk', '0')
+      .replace(':object', 'box')
       .replace('*', 'cut.mp4');
 
   it('every route that names a project answers "not found" for another tenant\'s project, and changes nothing there', async () => {
