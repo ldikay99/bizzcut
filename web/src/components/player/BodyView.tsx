@@ -2,10 +2,15 @@
 // the player - the skeleton, the hands, the protected regions (head, face, chest, hands: never covered by a graphic)
 // and the free zones where graphics fit. Editor only: it is never part of the export. Samples come every 0.2 s,
 // fetched in 30 s windows around the playhead (the server tracks a window the first time, then answers from its cache).
+// Points move with the picture: the live preview publishes how the framing, camera moves and transitions moved the
+// footage on each frame (PreviewDrawn.picture) and every point goes through it. Between two samples of the same shot
+// the points glide; a sample is never used on the other side of a cut.
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api } from '../../api';
 import type { BodyFrames, BodySample } from '../../api/api';
+import type { PreviewDrawn } from '../../preview/api';
+import { stageBus } from '../../preview/stageBus';
 import { playback } from '../../state/playback';
 import { useEditor } from '../../state/store';
 
@@ -26,26 +31,70 @@ interface Loaded {
   data: BodyFrames;
 }
 
-/** the sample nearest to t (samples sorted by time) */
-function nearest(list: BodySample[], t: number): BodySample | null {
-  if (!list.length) return null;
-  let lo = 0;
-  let hi = list.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (list[mid]!.t < t) lo = mid + 1;
-    else hi = mid;
-  }
-  const a = list[Math.max(0, lo - 1)]!;
-  const b = list[lo]!;
-  return Math.abs(a.t - t) <= Math.abs(b.t - t) ? a : b;
+type Pt = [number, number];
+
+/** shot number of time t (cuts = shot starts in seconds, sorted) */
+function shotOf(cuts: number[] | undefined, t: number): number {
+  let n = 0;
+  for (const c of cuts ?? []) if (c <= t + 1e-4) n++;
+  return n;
 }
 
-function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample | null, data: BodyFrames) {
+function lerpPt(a: Pt | null, b: Pt | null, k: number): Pt | null {
+  if (a && b) return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  return (k < 0.5 ? a ?? b : b ?? a) ?? null;
+}
+
+/** The body at t: the two samples around t of t's own shot, blended; null when no sample of that shot is near. */
+export function sampleAt(data: BodyFrames, t: number): BodySample | null {
+  const list = data.samples;
+  if (!list.length) return null;
+  const sh = shotOf(data.cuts, t);
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid]!.t <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  const a = lo > 0 ? list[lo - 1]! : null;
+  const b = lo < list.length ? list[lo]! : null;
+  const okA = !!a && shotOf(data.cuts, a.t) === sh && t - a.t <= data.step * 1.5;
+  const okB = !!b && shotOf(data.cuts, b.t) === sh && b.t - t <= data.step * 1.5;
+  if (okA && okB) {
+    const k = (t - a!.t) / Math.max(1e-6, b!.t - a!.t);
+    const base = k < 0.5 ? a! : b!;
+    const p = a!.p && b!.p ? a!.p.map((q, i) => lerpPt(q, b!.p![i] ?? null, k)) : base.p;
+    const h = a!.h.length === b!.h.length ? a!.h.map((hand, j) => hand.map((q, i) => lerpPt(q, b!.h[j]![i] ?? null, k) ?? q)) : base.h;
+    return { ...base, t, p, h };
+  }
+  return okA ? a : okB ? b : null;
+}
+
+/** footage fraction -> picture fraction through the frame's picture move (identity without the live preview) */
+type Mapper = (x: number, y: number) => Pt;
+export function mapperFor(d: PreviewDrawn | null): Mapper {
+  const M = d?.picture;
+  if (!d || !M) return (x, y) => [x, y];
+  const { W, H } = d;
+  return (x, y) => {
+    const X = x * W;
+    const Y = y * H;
+    return [(M[0] * X + M[1] * Y + M[2]) / W, (M[3] * X + M[4] * Y + M[5]) / H];
+  };
+}
+
+function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample | null, data: BodyFrames, map: Mapper) {
   ctx.clearRect(0, 0, w, h);
   if (!s) return;
+  const box = (b: [number, number, number, number]): [number, number, number, number] => {
+    const [a0, a1] = map(b[0], b[1]);
+    const [c0, c1] = map(b[2], b[3]);
+    return [Math.min(a0, c0), Math.min(a1, c1), Math.max(a0, c0), Math.max(a1, c1)];
+  };
   ctx.lineWidth = 1.5;
-  for (const [x0, y0, x1, y1] of s.z) {
+  for (const z of s.z) {
+    const [x0, y0, x1, y1] = box(z);
     ctx.fillStyle = COLORS.zone;
     ctx.strokeStyle = COLORS.zoneLine;
     ctx.fillRect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
@@ -54,7 +103,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample
     ctx.setLineDash([]);
   }
   for (const r of s.r) {
-    const [x0, y0, x1, y1] = r.b;
+    const [x0, y0, x1, y1] = box(r.b);
     ctx.fillStyle = COLORS.region;
     ctx.strokeStyle = COLORS.regionLine;
     ctx.fillRect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
@@ -63,14 +112,14 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample
     ctx.font = '600 10px Inter, system-ui, sans-serif';
     ctx.fillText(r.k, x0 * w + 4, y0 * h + 12);
   }
-  const p = s.p;
-  if (p) {
+  if (s.p) {
+    const P = s.p.map((q) => (q ? map(q[0], q[1]) : null));
     ctx.strokeStyle = COLORS.bone;
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
     for (const [a, b] of data.skeleton) {
-      const A = p[a];
-      const B = p[b];
+      const A = P[a];
+      const B = P[b];
       if (!A || !B) continue;
       ctx.beginPath();
       ctx.moveTo(A[0] * w, A[1] * h);
@@ -78,7 +127,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample
       ctx.stroke();
     }
     ctx.fillStyle = COLORS.joint;
-    for (const q of p) {
+    for (const q of P) {
       if (!q) continue;
       ctx.beginPath();
       ctx.arc(q[0] * w, q[1] * h, 2.5, 0, Math.PI * 2);
@@ -87,7 +136,8 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample
   }
   ctx.strokeStyle = COLORS.hand;
   ctx.lineWidth = 1.5;
-  for (const hand of s.h) {
+  for (const raw of s.h) {
+    const hand = raw.map((q) => map(q[0], q[1]));
     for (const [a, b] of data.hand_bones) {
       const A = hand[a];
       const B = hand[b];
@@ -108,11 +158,24 @@ export function BodyView({ width, height }: { width: number; height: number }) {
   const pending = useRef(new Set<number>());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** bumps when the project or the cut changes: answers asked for before are dropped */
+  const gen = useRef(0);
+  const mounted = useRef(true);
+  const repaint = useRef<() => void>(() => undefined);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // a new project or a new cut: what was fetched no longer matches the picture
   useEffect(() => {
+    gen.current++;
     loaded.current = [];
     pending.current.clear();
+    setBusy(false);
     setFailed(false);
   }, [projectId, cutRev]);
 
@@ -125,24 +188,7 @@ export function BodyView({ width, height }: { width: number; height: number }) {
       el.width = Math.round(width * dpr);
       el.height = Math.round(height * dpr);
     }
-    const fetchWindow = (start: number) => {
-      if (pending.current.has(start) || loaded.current.some((l) => l.from === start)) return;
-      pending.current.add(start);
-      setBusy(true);
-      void api()
-        .bodyFrames(projectId, start, start + WINDOW)
-        .then((data) => {
-          if (!alive) return;
-          if (!data) setFailed(true);
-          else loaded.current = [...loaded.current, { from: start, to: start + WINDOW, data }];
-          paint(playback.time);
-        })
-        .finally(() => {
-          pending.current.delete(start);
-          if (alive) setBusy(pending.current.size > 0);
-        });
-    };
-    const paint = (t: number) => {
+    const paint = (t: number, drawn: PreviewDrawn | null = stageBus.drawn) => {
       const c = canvas.current?.getContext('2d');
       if (!c) return;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -151,7 +197,30 @@ export function BodyView({ width, height }: { width: number; height: number }) {
         c.clearRect(0, 0, width, height);
         return;
       }
-      draw(c, width, height, nearest(win.data.samples, t), win.data);
+      // the picture move of the frame on screen (only when it is this time's frame)
+      const fps = useEditor.getState().fps || 30;
+      const d = drawn && Math.abs(drawn.t - t) <= 1.5 / fps ? drawn : null;
+      draw(c, width, height, sampleAt(win.data, t), win.data, mapperFor(d));
+    };
+    // the answer is kept even when this effect re-ran meanwhile (the stage resized): only a new project / cut drops it
+    const fetchWindow = (start: number) => {
+      if (pending.current.has(start) || loaded.current.some((l) => l.from === start)) return;
+      pending.current.add(start);
+      setBusy(true);
+      const g = gen.current;
+      void api()
+        .bodyFrames(projectId, start, start + WINDOW)
+        .then((data) => {
+          if (g !== gen.current) return;
+          if (!data) setFailed(true);
+          else loaded.current = [...loaded.current, { from: start, to: start + WINDOW, data }];
+          repaint.current();
+        })
+        .finally(() => {
+          if (g !== gen.current) return;
+          pending.current.delete(start);
+          if (mounted.current) setBusy(pending.current.size > 0);
+        });
     };
     const onTime = (t: number) => {
       const start = Math.floor(t / WINDOW) * WINDOW;
@@ -160,11 +229,17 @@ export function BodyView({ width, height }: { width: number; height: number }) {
       if (t - start > WINDOW * 0.6) fetchWindow(start + WINDOW);
       paint(t);
     };
+    repaint.current = () => {
+      if (alive) paint(playback.time);
+    };
     const off = playback.onTime(onTime);
+    // the live preview drew a frame (a camera move changes the picture over time): repaint through its picture move
+    const offDrawn = stageBus.onDrawn((d) => paint(d.t, d));
     onTime(playback.time);
     return () => {
       alive = false;
       off();
+      offDrawn();
     };
   }, [projectId, width, height, cutRev]);
 

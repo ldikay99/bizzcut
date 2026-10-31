@@ -650,7 +650,11 @@ video, tracked on demand every 0.2 s for the range asked and cached next to the 
   free space (green) and, with w and h, the best place for that graphic (white).
 
 Positions are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9), the same space as
-the x / y params of the effects. A gesture counts when it holds 0.4 s; an open hand low in front of the body (typing,
+the x / y params of the effects, and they are positions in the FINISHED frame of the active version: the plan's
+framing and every camera move on the timeline (punch-in, zoom-point, slow-push, zoom transitions and the effects that
+push in on the face) are applied, measured by running the engine's own camera code. After adding or changing a camera
+move, ask again. The body is tracked fresh in every shot (nothing carries over a cut) and smoothed inside the shot (a
+deformed detection is replaced by its neighbours). A gesture counts when it holds 0.4 s; an open hand low in front of the body (typing,
 holding) is not a gesture. Typical use: `analyze_video` (or `free_zones`) to choose the layout, `find_space` for each
 text, logo or card with its real size and times, `see_body` to check a tight layout, and gestures as moments for a
 hit (a label where the person points). Models: the pose and hand landmarkers (Apache-2.0), CPU only.

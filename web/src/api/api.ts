@@ -33,6 +33,8 @@ export interface BodyFrames {
   skeleton: [number, number][];
   hand_bones: [number, number][];
   samples: BodySample[];
+  /** shot starts in seconds: samples are never blended or used across them */
+  cuts?: number[];
 }
 
 export interface Api {

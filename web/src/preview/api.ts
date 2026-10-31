@@ -81,6 +81,9 @@ export interface PreviewDrawn {
   boxes: Map<string, { x0: number; y0: number; x1: number; y1: number; main: number[] }>;
   /** the framing the base video was drawn with */
   framing: Framing | null;
+  /** footage px (the cut, engine px) -> picture px on this frame: the framing, then every camera move and transition
+   *  that moved the whole picture. The AI view maps body points through it so they stay on the person */
+  picture?: [number, number, number, number, number, number];
   /** push / split layouts on this frame (model/pushFrame.ts): per clip id, the area the footage went into, its settled
    *  transform (engine px) and what is wrong with the face, if anything */
   push?: Map<string, PushDrawn>;

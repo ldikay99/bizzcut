@@ -11,7 +11,7 @@ type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args
 
 export const BODY_TOOL_NAMES = ['find_space', 'body_at', 'free_zones', 'see_body'];
 
-const FRAME = 'Positions are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9): x, y = top-left corner, w, h = size; the same space as the x / y params of the effects.';
+const FRAME = 'Positions are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9): x, y = top-left corner, w, h = size; the same space as the x / y params of the effects. They are positions in the FINISHED frame of the active version: the framing and every camera move already on the timeline (punch-in, zoom-point, slow-push, zoom transitions...) are applied, so after adding or changing a camera move ask again. The body is tracked fresh in every shot (nothing carries over a cut) and smoothed inside the shot.';
 const platform = z.enum(['tiktok', 'reels', 'shorts']).optional().describe("also keep clear of that app's interface (top bar, caption, buttons): use it for 9:16 posts");
 
 export function registerBodyTools(server: McpServer, studio: Studio, h: { safe: Safe; json: (v: unknown) => CallToolResult; projectId: z.ZodString }) {

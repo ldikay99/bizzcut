@@ -27,7 +27,7 @@ import numpy as np
 
 from .common import CPUS, MODELS, emit, json_cli, run_cli, signature, workdir
 
-VERSION = 1
+VERSION = 2            # 2: the landmarkers start fresh at every cut (no tracking carried across shots)
 STEP = 0.2            # seconds between samples
 COLS = 36             # occupancy grid columns (30 px cells at 1080 wide)
 REF_W = 1080
@@ -165,10 +165,220 @@ def samples(d, t0, t1):
     return [i for i in range(a, b + 1) if i * d['step'] < dur - 1e-6] or [max(0, min(a, int(dur / d['step'])))]
 
 
+# ------------------------------------------------------------------------- what the answers see of one sample
+# view(d, i): the sample as the answers use it - smoothed inside its shot (never across a cut) and, when a plan was
+# given, moved through the picture's camera (plan framing + every camera move of the edit), so positions are where
+# the person is in the FINISHED frame, not in the raw footage.
+_VIEW = {'smooth': True, 'cam': {}, 'cache': {}}
+
+
+def view(d, i):
+    key = int(i)
+    ck = (id(d), key)
+    got = _VIEW['cache'].get(ck)
+    if got is not None:
+        return got
+    fr = d['frames'].get(str(key))
+    if fr is None:
+        return None
+    if _VIEW['smooth']:
+        fr = _smoothed(d, key, fr)
+    A = _VIEW['cam'].get(key)
+    if A is not None:
+        fr = _moved(fr, A, d['rows'])
+    _VIEW['cache'][ck] = fr
+    return fr
+
+
+def _shot_index(d, i):
+    return _shot_of(d.get('cuts') or [], round(i * d['step'] * d['fps']))
+
+
+def _smoothed(d, i, fr):
+    """The main person's points as the median of this sample and its neighbours (two each side) of the same shot; a
+    pose whose shoulders jump in size against its neighbours (a deformed detection) is replaced by theirs."""
+    if not fr.get('p'):
+        return fr
+    sh = _shot_index(d, i)
+    near = []
+    for j in range(i - 2, i + 3):
+        f = d['frames'].get(str(j))
+        if f and f.get('p') and _shot_index(d, j) == sh:
+            near.append((j, np.asarray(f['p'][0], float)))
+    if len(near) < 2:
+        return fr
+    P = np.stack([q for _, q in near])                      # samples x 33 x 3
+    vis = P[:, :, 2] >= VIS
+    me = np.asarray(fr['p'][0], float)
+
+    def width(q):
+        return abs(q[L_SH, 0] - q[R_SH, 0]) if q[L_SH, 2] >= VIS and q[R_SH, 2] >= VIS else None
+    ws = [w for w in (width(q) for _, q in near) if w]
+    mw = float(np.median(ws)) if ws else None
+    others = [q for j, q in near if j != i]
+    w0 = width(me)
+    if mw and w0 and len(others) >= 2 and abs(w0 - mw) > 0.35 * mw:
+        P = np.stack(others)                                # this detection is off: trust its neighbours
+        vis = P[:, :, 2] >= VIS
+    out = me.copy()
+    for k in range(P.shape[1]):
+        ok = vis[:, k]
+        if ok.sum() >= max(1, len(P) // 2):
+            out[k, 0] = float(np.median(P[ok, k, 0]))
+            out[k, 1] = float(np.median(P[ok, k, 1]))
+            out[k, 2] = max(float(me[k, 2]), VIS)
+        elif me[k, 2] >= VIS and ok.sum() == 0:
+            out[k, 2] = 0.0                                 # seen only here, in a jumpy frame: not trusted
+    return {**fr, 'p': [[[round(x, 4), round(y, 4), round(v, 2)] for x, y, v in out]] + fr['p'][1:]}
+
+
+def _moved(fr, A, rows):
+    """A sample through a picture move A = (s, ox, oy) in fractions: X = s * x + ox, Y = s * y + oy."""
+    s_, ox, oy = A
+    if abs(s_ - 1) < 1e-4 and abs(ox) < 1e-5 and abs(oy) < 1e-5:
+        return fr
+    def pt(x, y):
+        return round(s_ * x + ox, 4), round(s_ * y + oy, 4)
+    people = []
+    for person in fr.get('p', []):
+        q = []
+        for x, y, v in person:
+            X, Y = pt(x, y)
+            q.append([X, Y, v if -0.02 <= X <= 1.02 and -0.02 <= Y <= 1.02 else 0.0])
+        people.append(q)
+    hands = [{**h, 'p': [list(pt(x, y)) for x, y in h['p']]} for h in fr.get('h', [])]
+    m = unpack_mask(fr.get('m'), rows).astype(np.uint8)
+    M = np.float32([[s_, 0, ox * COLS], [0, s_, oy * rows]])
+    m = cv2.warpAffine(m, M, (COLS, rows), flags=cv2.INTER_NEAREST, borderValue=0) > 0
+    return {**fr, 'p': people, 'h': hands, 'm': pack_mask(m)}
+
+
+def _face_track(video, d):
+    """Face of every frame of the cut (normalised fx, fy, fw) from the editor's preview meta, or None."""
+    folder = workdir(video) / 'preview'
+    metas = sorted(folder.glob('meta_*.json'), key=lambda f: f.stat().st_mtime, reverse=True) if folder.exists() else []
+    for f in metas:
+        try:
+            m = json.loads(f.read_text(encoding='utf-8'))
+            face = m.get('face')
+            if isinstance(face, list) and m.get('n') and abs(int(m['n']) - d['n']) <= 2:
+                return np.asarray(face, float).reshape(-1, 3)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def _face_from_pose(d, i):
+    fr = d['frames'].get(str(i)) or {}
+    if not fr.get('p'):
+        return 0.5, 0.33, 0.2
+    P = np.asarray(fr['p'][0], float)
+    head = P[HEAD_PTS][P[HEAD_PTS, 2] >= VIS]
+    if len(head) < 2:
+        return 0.5, 0.33, 0.2
+    x0, x1 = head[:, 0].min(), head[:, 0].max()
+    return float(head[:, 0].mean()), float(head[:, 1].mean()), max(0.05, float(x1 - x0) * 1.4)
+
+
+_CAM_PRIMS = ('camera(', 'face_cam(', 'zoom_at(', 'cam_move(', 'cam_apply(', 'faceCam(', 'c.fx, c.fy, c.fw =', 'c.fw *=')
+
+
+def _camera_effects():
+    """Names of the engine effects that move the whole picture (they call a camera primitive, directly or through a
+    helper of their module). Their moves also move the face the effects see, which is what camera_path reads."""
+    import inspect, re
+    from . import render
+    F = render.fx()
+    from . import effects_pro  # noqa: F401
+    names = set()
+    for name, entry in F.EFFECTS.items():
+        fn = entry[0] if isinstance(entry, (tuple, list)) else entry
+        try:
+            src = inspect.getsource(fn)
+        except (OSError, TypeError):
+            continue
+        if any(p in src for p in _CAM_PRIMS):
+            names.add(name)
+            continue
+        mod = inspect.getmodule(fn)
+        for call in set(re.findall(r'\b([a-z_][a-z0-9_]*)\(', src)):
+            h = getattr(mod, call, None)
+            if callable(h) and getattr(h, '__module__', None) == getattr(mod, '__name__', None):
+                try:
+                    if any(p in inspect.getsource(h) for p in _CAM_PRIMS):
+                        names.add(name)
+                        break
+                except (OSError, TypeError):
+                    pass
+    return names
+
+
+def camera_path(video, d, plan_path, idx):
+    """For each sample index, the picture move (s, ox, oy) in fractions that the edit's framing and camera moves apply
+    at that time. The engine's own camera effects run on a tiny blank frame: only the face they move is read."""
+    from . import render
+    F = render.fx()
+    doc = json.loads(Path(plan_path).read_text(encoding='utf-8'))
+    meta = doc if isinstance(doc, dict) else {}
+    fr = render.framing_of(meta)
+    plan = render.load_plan(doc)
+    movers = _camera_effects()
+    plan = [c for c in plan if c['fx'] in movers]
+    fxs = render.make_fxs(plan, d['fps']) if plan else []
+    W = 180
+    H = max(16, round(W * d['H'] / d['W']))
+    track = _face_track(video, d)
+    fps = d['fps']
+    Fm = render.framing_matrix(fr, 1.0, 1.0) if fr else None   # fractions
+    out = {}
+    for i in sorted(idx):
+        t = i * d['step']
+        fi = min(d['n'] - 1, round(t * fps))
+        if track is not None and fi < len(track):
+            fx_, fy_, fw_ = (float(v) for v in track[fi])
+        else:
+            fx_, fy_, fw_ = _face_from_pose(d, i)
+        if Fm is not None:                                  # the effects see the framed picture
+            fx_, fy_, fw_ = Fm[0, 0] * fx_ + Fm[0, 2], Fm[1, 1] * fy_ + Fm[1, 2], fw_ * Fm[0, 0]
+        s_, ox, oy = 1.0, 0.0, 0.0
+        act = [f for f in fxs if f.start <= t < f.end]
+        if act:
+            c = F.Ctx()
+            c.W, c.H, c.t, c.fps = W, H, t, fps
+            c.img = np.zeros((H, W, 3), np.float32)
+            c.m = np.zeros((H, W), np.float32)
+            c.fx, c.fy, c.fw = fx_ * W, fy_ * H, max(fw_ * W, W * 0.05)
+            x0, y0, w0 = c.fx, c.fy, c.fw
+            c.face_at = lambda j, W=W, H=H: ((float(track[min(j, len(track) - 1)][0]) * W, float(track[min(j, len(track) - 1)][1]) * H,
+                                              float(track[min(j, len(track) - 1)][2]) * W) if track is not None else (x0, y0, w0))
+            c.shot_at = lambda j: _shot_of(d.get('cuts') or [], j)
+            c.n, c.frame, c.src, c.shot = d['n'], fi, str(video), _shot_of(d.get('cuts') or [], fi)
+            c.reframe, c.grade_at, c.warnings, c.xf = None, (lambda j, rgb: rgb), [], None
+            try:
+                render.apply_fx(c, act, t)
+                k = c.fw / w0 if w0 > 0 else 1.0
+                s_, ox, oy = k, (c.fx - k * x0) / W, (c.fy - k * y0) / H
+            except Exception:
+                s_, ox, oy = 1.0, 0.0, 0.0
+        if Fm is not None:                                  # framing first, then the camera: compose in fractions
+            a, tx, ty = float(Fm[0, 0]), float(Fm[0, 2]), float(Fm[1, 2])
+            s_, ox, oy = s_ * a, s_ * tx + ox, s_ * ty + oy
+        out[i] = (float(s_), float(ox), float(oy))
+    return out
+
+
+def _shot_of(cuts, fi):
+    """Shot number of frame fi (cuts = sorted frame indices where a new shot starts)."""
+    import bisect
+    return bisect.bisect_right(cuts, fi)
+
+
 def _pass(args):
-    """Landmarks for a sorted list of sample indices of one video (one process, one Eyes)."""
+    """Landmarks for a sorted list of sample indices of one video (one process). The landmarkers follow the person from
+    one sample to the next inside a shot and start fresh at every cut, so nothing of the last shot is carried over."""
     video, want, d = args
-    eyes = Eyes()
+    cuts = d.get('cuts') or []
+    eyes, shot = None, None
     cap = cv2.VideoCapture(str(video))
     fps, step = d['fps'], d['step']
     scale = min(1.0, DECODE_LONG / max(d['W'], d['H']))
@@ -188,9 +398,15 @@ def _pass(args):
             continue
         if scale < 1:
             bgr = cv2.resize(bgr, (round(d['W'] * scale), round(d['H'] * scale)), interpolation=cv2.INTER_AREA)
+        sh = _shot_of(cuts, fi)
+        if eyes is None or sh != shot:
+            if eyes is not None:
+                eyes.close()
+            eyes, shot = Eyes(), sh
         out[str(i)] = eyes.look(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), d['rows'], i * step * 1000)
     cap.release()
-    eyes.close()
+    if eyes is not None:
+        eyes.close()
     return out
 
 
@@ -202,7 +418,13 @@ def ensure(video, t0=0.0, t1=1e9, log=print, workers=None):
     if not want:
         return d
     tic = time.perf_counter()
-    meta = {k: d[k] for k in ('W', 'H', 'fps', 'n', 'step', 'rows')}
+    if 'cuts' not in d:
+        try:
+            from .track import shot_cuts
+            d['cuts'] = list(shot_cuts(video, log=lambda *a, **k: None)[0])
+        except Exception:
+            d['cuts'] = []
+    meta = {k: d[k] for k in ('W', 'H', 'fps', 'n', 'step', 'rows', 'cuts')}
     n = workers or max(1, min(4, (CPUS // 2), len(want) // 60))
     if n == 1:
         d['frames'].update(_pass((video, want, meta)))
@@ -348,7 +570,7 @@ def occupancy(d, idx, protect=True):
     aspect = d['H'] / d['W']
     occ = np.zeros((rows, COLS), bool)
     for i in idx:
-        fr = d['frames'].get(str(i))
+        fr = view(d, i)
         if not fr:
             continue
         occ |= unpack_mask(fr.get('m'), rows)
@@ -453,7 +675,7 @@ def find_space(d, t0, t1, w, h, platform=None, top=3):
         picks.append((s, r, c))
         if len(picks) >= top:
             break
-    mid = d['frames'].get(str(idx[len(idx) // 2]), {})
+    mid = view(d, idx[len(idx) // 2]) or {}
     people = regions(mid, d['H'] / d['W'])
     out = []
     for s, r, c in picks:
@@ -470,7 +692,7 @@ def zones(d, t0, t1, platform=None, top=4, min_frac=0.02):
     """The largest free rectangles of a range (reference pixels), largest first."""
     idx = samples(d, t0, t1)
     occ = _block(occupancy(d, idx), platform_zones(platform, d['W'], d['H']))
-    mid = d['frames'].get(str(idx[len(idx) // 2]), {})
+    mid = view(d, idx[len(idx) // 2]) or {}
     people = regions(mid, d['H'] / d['W'])
     rows = d['rows']
     out = []
@@ -513,7 +735,7 @@ def _max_rect(occ):
 
 def at(d, t):
     i = samples(d, t, t)[0]
-    fr = d['frames'].get(str(i), {})
+    fr = view(d, i) or {}
     aspect = d['H'] / d['W']
     regs = regions(fr, aspect)
     return {'t': round(i * d['step'], 2), 'people': len(fr.get('p', [])), 'hands': len(fr.get('h', [])),
@@ -542,7 +764,7 @@ def summary(d, t0, t1):
     runs = {}   # gesture key -> [first t, last t, fields]; a gesture counts when it holds for HOLD seconds
     done = []
     for i in idx:
-        fr = d['frames'].get(str(i), {})
+        fr = view(d, i) or {}
         seen_hands += bool(fr.get('h'))
         for r in regions(fr, aspect):
             if r['kind'] == 'person':
@@ -577,7 +799,7 @@ def frames(d, t0, t1):
     aspect = d['H'] / d['W']
     out = []
     for i in samples(d, t0, t1):
-        fr = d['frames'].get(str(i))
+        fr = view(d, i)
         if fr is None:
             continue
         t = round(i * d['step'], 3)
@@ -615,7 +837,11 @@ def draw(video, d, t, out, find=None, platform=None):
     s = 720 / max(img.shape[:2])
     img = cv2.resize(img, (round(img.shape[1] * s), round(img.shape[0] * s)), interpolation=cv2.INTER_AREA)
     H, W = img.shape[:2]
-    fr = d['frames'].get(str(i), {})
+    A = _VIEW['cam'].get(i)
+    if A is not None and (abs(A[0] - 1) > 1e-4 or abs(A[1]) > 1e-5 or abs(A[2]) > 1e-5):
+        # the finished frame: the footage through the edit's framing and camera moves at this time
+        img = cv2.warpAffine(img, np.float32([[A[0], 0, A[1] * W], [0, A[0], A[2] * H]]), (W, H), borderMode=cv2.BORDER_REFLECT)
+    fr = view(d, i) or {}
     over = img.copy()
     for z in zones(d, i * d['step'], i * d['step'], platform)['zones']:
         x, y = z['x'] / REF_W * W, z['y'] / (REF_W * d['H'] / d['W']) * H
@@ -662,6 +888,7 @@ def main(argv=None):
     ap.add_argument('--platform')
     ap.add_argument('--cuts', help='comma-separated shot boundaries in seconds (shots)')
     ap.add_argument('--out')
+    ap.add_argument('--plan', help="the edit's render plan: positions follow its framing and camera moves (the finished frame)")
     ap.add_argument('--force', action='store_true')
     a = ap.parse_args(argv[1:] if argv else None)
     log = (lambda *x, **k: print(*x, file=sys.stderr)) if as_json else print
@@ -676,6 +903,10 @@ def main(argv=None):
         d = ensure(video, a.t, a.t, log)
     else:
         d = ensure(video, a.t0, a.t1, log)
+    if a.plan and a.cmd not in ('track', 'frames'):
+        span = samples(d, a.t, a.t) if a.cmd in ('at', 'see') else samples(d, a.t0, a.t1)
+        _VIEW['cam'] = camera_path(video, d, a.plan, span)
+        _VIEW['cache'].clear()
     if a.cmd == 'track':
         res = {'samples': len(d['frames']), 'step': d['step'], 'ms_per_sample': d.get('_ms')}
     elif a.cmd == 'at':
@@ -687,7 +918,8 @@ def main(argv=None):
     elif a.cmd == 'zones':
         res = zones(d, a.t0, a.t1, a.platform)
     elif a.cmd == 'frames':
-        res = {'step': d['step'], 'skeleton': SKELETON, 'hand_bones': HAND_BONES, 'samples': frames(d, a.t0, a.t1)}
+        res = {'step': d['step'], 'skeleton': SKELETON, 'hand_bones': HAND_BONES, 'samples': frames(d, a.t0, a.t1),
+               'cuts': [round(f / d['fps'], 3) for f in d.get('cuts') or []]}
     elif a.cmd == 'see':
         res = draw(video, d, a.t, a.out or str(workdir(video) / f'body_{a.t:.2f}.jpg'), (a.w, a.h) if a.w and a.h else None, a.platform)
     else:

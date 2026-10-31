@@ -27,6 +27,17 @@ function checkRange(from: number, to: number, duration: number | null) {
   if (to - from > BODY_MAX_RANGE) throw new HttpError(400, `range longer than ${BODY_MAX_RANGE} s: ask for one shot or one stretch at a time`);
 }
 
+/** The version's plan for the engine, so answers follow its framing and camera moves (the finished frame). A plan
+ *  that cannot be written (a version without one) leaves the raw footage positions. */
+async function planArgs(studio: Studio, ref: Awaited<ReturnType<Studio['projects']['resolve']>>): Promise<string[]> {
+  try {
+    const version = (await studio.projects.target(ref)).id;
+    return ['--plan', await studio.writeRenderPlan(ref, `body-${version}`, version)];
+  } catch {
+    return [];
+  }
+}
+
 async function run(studio: Studio, args: string[]) {
   const r = await studio.engine.run('body', args);
   if (!r.ok) throw new HttpError(500, `body tracking failed: ${r.error ?? 'engine error'}`);
@@ -36,24 +47,24 @@ async function run(studio: Studio, args: string[]) {
 
 /** Body, protected regions and hand gestures at one moment. */
 export async function bodyAt(studio: Studio, id: string, t: number) {
-  const { cut, duration } = await cutOf(studio, id);
+  const { ref, cut, duration } = await cutOf(studio, id);
   checkRange(t, t, duration);
-  return run(studio, ['at', cut, '--t', String(t)]);
+  return run(studio, ['at', cut, '--t', String(t), ...(await planArgs(studio, ref))]);
 }
 
 /** Where a w x h graphic (pixels of a 1080-wide frame) fits for the whole range, best first. */
 export async function findSpace(studio: Studio, id: string, o: { from: number; to: number; w: number; h: number; platform?: string }) {
-  const { cut, duration } = await cutOf(studio, id);
+  const { ref, cut, duration } = await cutOf(studio, id);
   checkRange(o.from, o.to, duration);
   if (!(o.w > 0 && o.h > 0)) throw new HttpError(400, 'give w and h in pixels of a 1080-wide frame');
-  return run(studio, ['space', cut, '--from', String(o.from), '--to', String(o.to), '--w', String(Math.round(o.w)), '--h', String(Math.round(o.h)), ...(o.platform ? ['--platform', o.platform] : [])]);
+  return run(studio, ['space', cut, '--from', String(o.from), '--to', String(o.to), '--w', String(Math.round(o.w)), '--h', String(Math.round(o.h)), ...(o.platform ? ['--platform', o.platform] : []), ...(await planArgs(studio, ref))]);
 }
 
 /** The largest free areas of a range. */
 export async function freeZones(studio: Studio, id: string, o: { from: number; to: number; platform?: string }) {
-  const { cut, duration } = await cutOf(studio, id);
+  const { ref, cut, duration } = await cutOf(studio, id);
   checkRange(o.from, o.to, duration);
-  return run(studio, ['zones', cut, '--from', String(o.from), '--to', String(o.to), ...(o.platform ? ['--platform', o.platform] : [])]);
+  return run(studio, ['zones', cut, '--from', String(o.from), '--to', String(o.to), ...(o.platform ? ['--platform', o.platform] : []), ...(await planArgs(studio, ref))]);
 }
 
 /** A still at t with the skeleton, protected regions, free space and (with w, h) the best place drawn on it. */
@@ -63,7 +74,7 @@ export async function seeBody(studio: Studio, id: string, o: { t: number; w?: nu
   const rel = `renders/frames/body_${o.t.toFixed(2)}${o.w && o.h ? `_${Math.round(o.w)}x${Math.round(o.h)}` : ''}.jpg`;
   const file = path.join(ref.dir, rel);
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const res = await run(studio, ['see', cut, '--t', String(o.t), '--out', file, ...(o.w && o.h ? ['--w', String(Math.round(o.w)), '--h', String(Math.round(o.h))] : []), ...(o.platform ? ['--platform', o.platform] : [])]);
+  const res = await run(studio, ['see', cut, '--t', String(o.t), '--out', file, ...(o.w && o.h ? ['--w', String(Math.round(o.w)), '--h', String(Math.round(o.h))] : []), ...(o.platform ? ['--platform', o.platform] : []), ...(await planArgs(studio, ref))]);
   const data = (await fs.readFile(file)).toString('base64');
   return { info: { ...res, url: `/media/${ref.id}/${rel}` }, image: { data, mimeType: 'image/jpeg' } };
 }
@@ -79,9 +90,9 @@ export interface ShotBody {
 
 /** Per shot: hands, gestures with times, movement and free zones (for analyze_video). Null when it cannot run. */
 export async function bodyShots(studio: Studio, id: string, cuts: number[]): Promise<ShotBody[] | null> {
-  const { cut, duration } = await cutOf(studio, id);
+  const { ref, cut, duration } = await cutOf(studio, id);
   if (duration !== null && duration > BODY_MAX_RANGE) return null;
-  const r = await run(studio, ['shots', cut, '--cuts', cuts.map((c) => c.toFixed(3)).join(',')]);
+  const r = await run(studio, ['shots', cut, '--cuts', cuts.map((c) => c.toFixed(3)).join(','), ...(await planArgs(studio, ref))]);
   return (r.shots as ShotBody[] | undefined) ?? null;
 }
 
@@ -108,5 +119,5 @@ export async function bodyFrames(studio: Studio, id: string, from: number, to: n
   if (!(b >= a)) throw new HttpError(400, `bad range ${from}-${to}: from and to in seconds of the edit, from <= to`);
   if (b - a > BODY_VIEW_RANGE) throw new HttpError(400, `at most ${BODY_VIEW_RANGE} s at once`);
   const r = await run(studio, ['frames', cut, '--from', String(a), '--to', String(b)]);
-  return r as { step: number; skeleton: [number, number][]; hand_bones: [number, number][]; samples: BodySample[] };
+  return r as { step: number; skeleton: [number, number][]; hand_bones: [number, number][]; samples: BodySample[]; cuts?: number[] };
 }

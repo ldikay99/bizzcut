@@ -156,6 +156,9 @@ export class Frame {
   faceOf: (j: number) => [number, number, number];
   /** push / split layouts drawn on this frame, per clip id (reported to the stage) */
   pushed = new Map<string, PushDrawn>();
+  /** every whole-picture move of this frame so far (camera moves, transitions), engine px -> engine px: the stage and
+   *  the AI view map points of the footage through it so they follow the picture */
+  cam: Mat3 = I3;
 
   constructor(
     readonly gl: GL,
@@ -358,6 +361,7 @@ export class Frame {
       this.swap(next);
     }
     this.moveMatte(Fwd);
+    this.cam = mul(Fwd, this.cam);
     if (border === 3) this.matte.wrap = [Fwd[2] !== 0 ? 1 : this.matte.wrap[0], Fwd[5] !== 0 ? 1 : this.matte.wrap[1]];
     const [nx, ny] = apply(Fwd, this.fx, this.fy);
     const sc = Math.hypot(Fwd[0], Fwd[3]);
@@ -391,6 +395,7 @@ export class Frame {
     gl.draw(prog, { u_src: src.tex, i_n: Math.min(9, mats.length) });
     this.swap(next);
     this.moveMatte(M);
+    this.cam = mul(M, this.cam);
     const [nx, ny] = apply(M, this.fx, this.fy);
     this.fx = nx;
     this.fy = ny;
