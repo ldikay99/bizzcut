@@ -135,9 +135,32 @@ def video_info(video):
     return W, H, fps, n
 
 
+_CACHE_FILE = {'path': None}
+
+
+def _cache_path(video):
+    """Where the samples of a video are kept: next to the cut (its .studio folder), or the --cache file the server gives
+    for another video of the project (never a folder next to the user's file)."""
+    return Path(_CACHE_FILE['path']) if _CACHE_FILE['path'] else workdir(video) / 'body.json'
+
+
+def _cuts_uncached(video):
+    """Hard cuts of a video from a tiny decode, kept nowhere (track.shot_cuts writes next to the file)."""
+    from .track import CUT_DIFF
+    import subprocess
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-threads', '0', '-i', str(video), '-vf', 'scale=64:114:flags=area,format=gray',
+                          '-f', 'rawvideo', '-'], stdout=subprocess.PIPE)
+    raw = p.stdout.read()
+    p.wait()
+    fr = np.frombuffer(raw, np.uint8).reshape(-1, 114 * 64).astype(np.float32)
+    if len(fr) < 2:
+        return []
+    return (np.where(np.abs(np.diff(fr, axis=0)).mean(1) >= CUT_DIFF)[0] + 1).tolist()
+
+
 def load(video):
     """The cache for this video (empty when the video changed)."""
-    f = workdir(video) / 'body.json'
+    f = _cache_path(video)
     sig = signature(video)
     if f.exists():
         try:
@@ -152,7 +175,8 @@ def load(video):
 
 
 def save(video, d):
-    f = workdir(video) / 'body.json'
+    f = _cache_path(video)
+    f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix('.tmp')
     tmp.write_text(json.dumps({k: v for k, v in d.items() if not k.startswith('_')}, separators=(',', ':')), encoding='utf-8')
     tmp.replace(f)
@@ -170,7 +194,7 @@ def samples(d, t0, t1):
 # view(d, i): the sample as the answers use it - smoothed inside its shot (never across a cut) and, when a plan was
 # given, moved through the picture's camera (plan framing + every camera move of the edit), so positions are where
 # the person is in the FINISHED frame, not in the raw footage.
-_VIEW = {'smooth': True, 'cam': {}, 'cache': {}}
+_VIEW = {'smooth': True, 'cam': {}, 'layers': {}, 'cache': {}}
 
 
 def view(d, i):
@@ -187,6 +211,9 @@ def view(d, i):
     A = _VIEW['cam'].get(key)
     if A is not None:
         fr = _moved(fr, A, d['rows'])
+    lay = _VIEW['layers'].get(key)
+    if lay is not None:
+        fr = _layered(fr, lay, d['rows'])
     _VIEW['cache'][ck] = fr
     return fr
 
@@ -368,6 +395,118 @@ def camera_path(video, d, plan_path, idx):
     return out
 
 
+_VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.webm', '.mkv', '.avi')
+
+
+def _video_size(src, sizes={}):
+    if src not in sizes:
+        cap = cv2.VideoCapture(str(src))
+        sizes[src] = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        cap.release()
+    return sizes[src]
+
+
+def clip_layers(video, d, plan_path, idx, log=print):
+    """For each sample, what the edit's media clips do to the person on the FINISHED frame: whether an opaque clip
+    covers the whole frame (the footage's person is not seen), and the people inside the video clips shown (their own
+    body, tracked in their file at the clip's file time, moved through the clip's box and window, cut to its shape).
+    Returns {i: {'covered': bool, 'people': [...], 'hands': [...], 'mask': bool grid}}."""
+    from . import media_clip as MC
+    from .pathmap import to_local
+    doc = json.loads(Path(plan_path).read_text(encoding='utf-8'))
+    effects = to_local(doc.get('effects', []) if isinstance(doc, dict) else doc)
+    clips = [c for c in effects if str(c.get('fx', '')).lower() == 'media' and str(c.get('enabled', True)).lower() not in ('false', '0', 'no')]
+    if not clips:
+        return {}
+    W, H, rows = d['W'], d['H'], d['rows']
+    out = {}
+    sources = {}
+    for i in idx:
+        t = i * d['step']
+        lay = {'covered': False, 'people': [], 'hands': [], 'mask': np.zeros((rows, COLS), bool), 'shown': []}
+        for c in clips:
+            if not (float(c.get('start', 0)) <= t < float(c.get('end', 0))):
+                continue
+            src = str(c.get('src') or '')
+            o = {**c, **(c.get('params') or {})}
+            if not src or not Path(src).exists():
+                continue
+            is_video = src.lower().endswith(_VIDEO_EXT)
+            iw, ih = _video_size(src) if is_video else (0, 0)
+            if not iw:
+                try:
+                    from PIL import Image
+                    with Image.open(src) as im:
+                        iw, ih = im.size
+                except Exception:
+                    continue
+            g = MC.geometry(o, W, H, iw, ih)
+            if MC.angle_of(o):
+                continue
+            # a later opaque clip over the whole frame hides everything under it, people of earlier clips too
+            ft = MC.file_time(o, t - float(c.get('start', 0)), t, MC.timeline_of(video)) if is_video else 0.0
+            if MC.matte_clip(g['R'], W, H, MC.shape_opaque(g, o, True)) == 'all':
+                lay = {'covered': True, 'people': [], 'hands': [], 'mask': np.zeros((rows, COLS), bool), 'shown': []}
+            # what see_body pastes to show the finished frame: the clip's picture through its window into its rect
+            lay['shown'].append({'src': src, 'video': is_video, 'ft': ft, 'rect': list(g['rect']), 'win': list(g['win']), 'R': list(g['R'])})
+            if not is_video:
+                continue
+            key = src
+            if key not in sources:
+                cache = workdir(video) / 'body_src' / (__import__('hashlib').sha1(src.encode('utf-8')).hexdigest()[:16] + '.json')
+                sources[key] = cache
+            prev = _CACHE_FILE['path']
+            _CACHE_FILE['path'] = str(sources[key])
+            try:
+                d2 = ensure(src, ft, ft, log)
+                j = samples(d2, ft, ft)[0]
+                fr = d2['frames'].get(str(j))
+                fr = _smoothed(d2, j, fr) if fr else None
+            finally:
+                _CACHE_FILE['path'] = prev
+            if not fr:
+                continue
+            rx0, ry0, rx1, ry1 = g['rect']
+            u0, v0, u1, v1 = g['win']
+            kx, ky = (rx1 - rx0) / max(1e-6, u1 - u0), (ry1 - ry0) / max(1e-6, v1 - v0)
+            R = g['R']
+
+            def to_frame(x, y):
+                return (rx0 + (x * iw - u0) * kx) / W, (ry0 + (y * ih - v0) * ky) / H
+
+            def inside(X, Y):
+                return R[0] / W - 0.01 <= X <= R[2] / W + 0.01 and R[1] / H - 0.01 <= Y <= R[3] / H + 0.01
+            for person in fr.get('p', []):
+                q = []
+                for x, y, v in person:
+                    X, Y = to_frame(x, y)
+                    q.append([round(X, 4), round(Y, 4), v if inside(X, Y) else 0.0])
+                lay['people'].append(q)
+            for hnd in fr.get('h', []):
+                lay['hands'].append({**hnd, 'p': [[round(a, 4), round(b, 4)] for a, b in (to_frame(x, y) for x, y in hnd['p'])]})
+            # the clip's person mask on the frame grid, cut to the clip's shape
+            m = unpack_mask(fr.get('m'), d2['rows']).astype(np.uint8)
+            A = np.float32([[kx * iw / COLS * COLS / W, 0, (rx0 - u0 * kx) / W * COLS],
+                            [0, ky * ih / d2['rows'] * rows / H, (ry0 - v0 * ky) / H * rows]])
+            mm = cv2.warpAffine(m, A, (COLS, rows), flags=cv2.INTER_NEAREST, borderValue=0) > 0
+            gx0, gy0 = max(0, int(R[0] / W * COLS)), max(0, int(R[1] / H * rows))
+            gx1, gy1 = min(COLS, int(np.ceil(R[2] / W * COLS))), min(rows, int(np.ceil(R[3] / H * rows)))
+            cut = np.zeros_like(mm)
+            cut[gy0:gy1, gx0:gx1] = mm[gy0:gy1, gx0:gx1]
+            lay['mask'] |= cut
+        if lay['covered'] or lay['people'] or lay['hands']:
+            out[i] = lay
+    return out
+
+
+def _layered(fr, lay, rows):
+    """A sample of the footage with the media clips' effect: covered (no footage person) and the clips' people added."""
+    base_p = [] if lay['covered'] else fr.get('p', [])
+    base_h = [] if lay['covered'] else fr.get('h', [])
+    base_m = np.zeros((rows, COLS), bool) if lay['covered'] else unpack_mask(fr.get('m'), rows)
+    return {**fr, 'p': base_p + lay['people'], 'h': base_h + lay['hands'], 'm': pack_mask(base_m | lay['mask'])}
+
+
 def _shot_of(cuts, fi):
     """Shot number of frame fi (cuts = sorted frame indices where a new shot starts)."""
     import bisect
@@ -422,8 +561,11 @@ def ensure(video, t0=0.0, t1=1e9, log=print, workers=None):
     tic = time.perf_counter()
     if 'cuts' not in d:
         try:
-            from .track import shot_cuts
-            d['cuts'] = list(shot_cuts(video, log=lambda *a, **k: None)[0])
+            if _CACHE_FILE['path']:
+                d['cuts'] = _cuts_uncached(video)
+            else:
+                from .track import shot_cuts
+                d['cuts'] = list(shot_cuts(video, log=lambda *a, **k: None)[0])
         except Exception:
             d['cuts'] = []
     meta = {k: d[k] for k in ('W', 'H', 'fps', 'n', 'step', 'rows', 'cuts')}
@@ -864,7 +1006,9 @@ def cover(video, d, plan_path, t0=0.0, t1=1e9, log=print, max_times=24):
         times = [times[int(k * step)] for k in range(max_times)]
     if not times:
         return {'checked': 0, 'covers': [], 'ok': True}
-    _VIEW['cam'] = camera_path(video, d, plan_path, [samples(d, t, t)[0] for t in times])
+    span = [samples(d, t, t)[0] for t in times]
+    _VIEW['cam'] = camera_path(video, d, plan_path, span)
+    _VIEW['layers'] = clip_layers(video, d, plan_path, span, log)
     _VIEW['cache'].clear()
     for t in times:
         ensure(video, t, t, log)
@@ -937,6 +1081,36 @@ def draw(video, d, t, out, find=None, platform=None):
     if A is not None and (abs(A[0] - 1) > 1e-4 or abs(A[1]) > 1e-5 or abs(A[2]) > 1e-5):
         # the finished frame: the footage through the edit's framing and camera moves at this time
         img = cv2.warpAffine(img, np.float32([[A[0], 0, A[1] * W], [0, A[0], A[2] * H]]), (W, H), borderMode=cv2.BORDER_REFLECT)
+    lay = _VIEW['layers'].get(i)
+    if lay:
+        # the media clips of the edit on top (a clip over the whole frame hides the footage; a picture in a box shows
+        # its own video at its file time), so the still is the frame the viewer sees
+        k = W / d['W']
+        for sh in lay.get('shown', []):
+            try:
+                if sh['video']:
+                    cap2 = cv2.VideoCapture(sh['src'])
+                    cap2.set(cv2.CAP_PROP_POS_MSEC, sh['ft'] * 1000)
+                    ok2, pic = cap2.read()
+                    cap2.release()
+                    if not ok2:
+                        continue
+                else:
+                    pic = cv2.imread(sh['src'])
+                    if pic is None:
+                        continue
+                u0, v0, u1, v1 = sh['win']
+                crop = pic[max(0, int(v0)):int(np.ceil(v1)), max(0, int(u0)):int(np.ceil(u1))]
+                x0, y0, x1, y1 = (int(round(v * k)) for v in sh['rect'])
+                if x1 <= x0 or y1 <= y0 or crop.size == 0:
+                    continue
+                piece = cv2.resize(crop, (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
+                R = [int(round(v * k)) for v in sh['R']]
+                cx0, cy0, cx1, cy1 = max(x0, R[0], 0), max(y0, R[1], 0), min(x1, R[2], W), min(y1, R[3], H)
+                if cx1 > cx0 and cy1 > cy0:
+                    img[cy0:cy1, cx0:cx1] = piece[cy0 - y0:cy1 - y0, cx0 - x0:cx1 - x0]
+            except Exception:
+                continue
     fr = view(d, i) or {}
     over = img.copy()
     for z in zones(d, i * d['step'], i * d['step'], platform)['zones']:
@@ -985,14 +1159,17 @@ def main(argv=None):
     ap.add_argument('--cuts', help='comma-separated shot boundaries in seconds (shots)')
     ap.add_argument('--out')
     ap.add_argument('--plan', help="the edit's render plan: positions follow its framing and camera moves (the finished frame)")
+    ap.add_argument('--cache', help='keep the samples in this file (another video of the project: nothing is written next to it)')
     ap.add_argument('--force', action='store_true')
     a = ap.parse_args(argv[1:] if argv else None)
     log = (lambda *x, **k: print(*x, file=sys.stderr)) if as_json else print
     video = Path(a.video)
     if not video.exists():
         raise BodyError(f'no such video: {video}')
+    if a.cache:
+        _CACHE_FILE['path'] = a.cache
     if a.force:
-        (workdir(video) / 'body.json').unlink(missing_ok=True)
+        _cache_path(video).unlink(missing_ok=True)
     if a.cmd in ('at', 'see'):
         if a.t is None:
             raise BodyError('give --t (seconds)')
@@ -1006,6 +1183,7 @@ def main(argv=None):
     if a.plan and a.cmd not in ('track', 'frames', 'cover'):
         span = samples(d, a.t, a.t) if a.cmd in ('at', 'see') else samples(d, a.t0, a.t1)
         _VIEW['cam'] = camera_path(video, d, a.plan, span)
+        _VIEW['layers'] = clip_layers(video, d, a.plan, span, log)
         _VIEW['cache'].clear()
     if a.cmd == 'track':
         res = {'samples': len(d['frames']), 'step': d['step'], 'ms_per_sample': d.get('_ms')}

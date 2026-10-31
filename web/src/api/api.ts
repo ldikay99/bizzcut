@@ -85,7 +85,7 @@ export interface Api {
   exportPresets(): Promise<ExportPreset[]>;
   /** the person's body, hands, protected regions and free zones every 0.2 s of [from, to] (at most 60 s), for the
    *  player's AI view; null when the server cannot track bodies */
-  bodyFrames(id: string, from: number, to: number): Promise<BodyFrames | null>;
+  bodyFrames(id: string, from: number, to: number, src?: string): Promise<BodyFrames | null>;
   exportProject(id: string, body: { preset?: string; options?: ExportOptions }): Promise<Job>;
   listMusic(): Promise<MusicTrack[]>;
   /** server-computed peaks if available: {rate: buckets per second, peaks: [max0, max1, ...] 0..1} */

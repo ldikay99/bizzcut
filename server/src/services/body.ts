@@ -4,7 +4,9 @@
 // Project-scoped like grab_frame: the project is resolved for the caller, the answers carry no server paths.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { HttpError } from '../types.js';
+import { projectMediaFile } from '../http/preview.js';
 import { FILES } from './projects.js';
 import type { Studio } from './studio.js';
 
@@ -112,7 +114,8 @@ export interface BodySample {
 }
 
 /** Every body sample of a range, for the player's AI view (drawn in the editor only, never exported). */
-export async function bodyFrames(studio: Studio, id: string, from: number, to: number) {
+export async function bodyFrames(studio: Studio, id: string, from: number, to: number, src?: string) {
+  if (src) return clipBodyFrames(studio, id, from, to, src);
   const { cut, duration } = await cutOf(studio, id);
   const a = Math.max(0, from);
   const b = Math.min(duration ?? to, to);
@@ -132,4 +135,21 @@ export async function checkCover(studio: Studio, id: string, o: { from?: number;
   const plan = await planArgs(studio, ref);
   if (!plan.length) throw new HttpError(409, 'this version has no plan to check yet');
   return run(studio, ['cover', cut, '--from', String(from), '--to', String(to), ...plan]);
+}
+
+/** The body in another video of the project (a media clip's file), seconds of THAT file: the AI view draws it where the
+ *  clip shows it. Cached inside the project (cut.studio/body_src), never next to the file. */
+async function clipBodyFrames(studio: Studio, id: string, from: number, to: number, src: string) {
+  const ref = await studio.projects.resolve(id);
+  const abs = await projectMediaFile(studio, ref, src);
+  const st = await fs.stat(abs).catch(() => null);
+  if (!st) throw new HttpError(404, 'that file is not there');
+  const a = Math.max(0, from);
+  const b = Math.max(a, to);
+  if (b - a > BODY_VIEW_RANGE) throw new HttpError(400, `at most ${BODY_VIEW_RANGE} s at once`);
+  const key = createHash('sha1').update(`${abs}|${st.size}|${st.mtimeMs}`).digest('hex').slice(0, 16);
+  const cache = path.join(ref.dir, 'cut.studio', 'body_src', `${key}.json`);
+  await fs.mkdir(path.dirname(cache), { recursive: true });
+  const r = await run(studio, ['frames', abs, '--from', String(a), '--to', String(b), '--cache', cache]);
+  return r as { step: number; skeleton: [number, number][]; hand_bones: [number, number][]; samples: BodySample[]; cuts?: number[] };
 }

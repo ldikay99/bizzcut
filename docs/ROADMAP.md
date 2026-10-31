@@ -1267,6 +1267,24 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
   (sección 4.5).
 
+### El cuerpo dentro de los clips, los paneles y lo que tapa el video (2026-10-31)
+- **Reportado por el dueño** (Dayan, versión d, 83,5-87 s): un clip de pantalla completa tapa el video y encima va un
+  clip chico con la cara (`cierre_cara.mp4`, 59 % del cuadro); el dibujo del cuerpo seguía el video de abajo (grande) y
+  no la persona que se ve (chica). También: al inicio el esqueleto "saltaba" sin cortes.
+- **Arreglo, en la vista del reproductor y en las respuestas a las IAs** (`find_space`, `body_at`, `free_zones`,
+  `see_body`, `check_cover`, `analyze_video`):
+  - cada movimiento de toda la imagen pasa por el mismo punto (`moveMatte`): encuadre, cámara, transiciones y los
+    paneles que meten el video en un recuadro (antes el panel con relleno no se registraba);
+  - un clip opaco que tapa todo el cuadro quita a la persona del video de abajo;
+  - cada clip de video visible aporta su propia persona: se rastrea su archivo (caché en `cut.studio/body_src`, nunca
+    junto al archivo del usuario) en su segundo exacto y se dibuja por la caja, la ventana y la forma del clip;
+  - `see_body` arma el cuadro terminado (clips encima) para que la IA vea lo mismo que el espectador;
+  - el esqueleto saltaba porque se dibujaba también con el reloj, sin el zoom del cuadro; ahora solo con cada cuadro
+    que pinta el preview.
+- **Probado** con laura_02 imitando el final de Dayan (fondo de pantalla completa + recuadro de 59 % con el mismo
+  video): la cara pasa de 246 x 350 px (video de abajo) a 160 x 203 px dentro del recuadro, y en Chrome el esqueleto
+  queda sobre la persona del recuadro, recortado a su borde; el video tapado ya no se dibuja.
+
 ### Abrir un proyecto: una sola pantalla y menos descargas (rama `timeline-fixes`, 2026-10-31)
 - **Pedido del dueño:** al entrar se ve todo cargando por separado y de a poquito; entrar y salir vuelve a cargar;
   aguantar a muchas personas a la vez.

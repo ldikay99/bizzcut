@@ -4,7 +4,9 @@
 // fetched in 30 s windows around the playhead (the server tracks a window the first time, then answers from its cache).
 // Points move with the picture: the live preview publishes how the framing, camera moves and transitions moved the
 // footage on each frame (PreviewDrawn.picture) and every point goes through it. Between two samples of the same shot
-// the points glide; a sample is never used on the other side of a cut.
+// the points glide; a sample is never used on the other side of a cut. A clip that covers the whole frame hides the
+// footage's body; a video clip with a person in it gets that video's own body, drawn through the clip's box and window
+// and cut to its shape (the person shrunk into a panel, a face in a frame...).
 import { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api } from '../../api';
@@ -27,6 +29,8 @@ const COLORS = {
 };
 
 interface Loaded {
+  /** '' = the footage; else the media clip's file */
+  src: string;
   from: number;
   to: number;
   data: BodyFrames;
@@ -85,8 +89,7 @@ export function mapperFor(d: PreviewDrawn | null): Mapper {
   };
 }
 
-function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample | null, data: BodyFrames, map: Mapper) {
-  ctx.clearRect(0, 0, w, h);
+function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample | null, data: BodyFrames, map: Mapper, zones = true) {
   if (!s) return;
   const box = (b: [number, number, number, number]): [number, number, number, number] => {
     const [a0, a1] = map(b[0], b[1]);
@@ -94,7 +97,7 @@ function draw(ctx: CanvasRenderingContext2D, w: number, h: number, s: BodySample
     return [Math.min(a0, c0), Math.min(a1, c1), Math.max(a0, c0), Math.max(a1, c1)];
   };
   ctx.lineWidth = 1.5;
-  for (const z of s.z) {
+  for (const z of zones ? s.z : []) {
     const [x0, y0, x1, y1] = box(z);
     ctx.fillStyle = COLORS.zone;
     ctx.strokeStyle = COLORS.zoneLine;
@@ -156,7 +159,7 @@ export function BodyView({ width, height }: { width: number; height: number }) {
   const cutRev = useEditor((s) => s.project?.timeline?.duration ?? null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const loaded = useRef<Loaded[]>([]);
-  const pending = useRef(new Set<number>());
+  const pending = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   /** bumps when the project or the cut changes: answers asked for before are dropped */
@@ -189,46 +192,70 @@ export function BodyView({ width, height }: { width: number; height: number }) {
       el.width = Math.round(width * dpr);
       el.height = Math.round(height * dpr);
     }
+    const windowOf = (src: string, t: number) => loaded.current.find((l) => l.src === src && t >= l.from && t < l.to) ?? null;
     const paint = (t: number, drawn: PreviewDrawn | null = stageBus.drawn) => {
       const c = canvas.current?.getContext('2d');
       if (!c) return;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const win = loaded.current.find((l) => t >= l.from && t < l.to);
-      if (!win) {
-        c.clearRect(0, 0, width, height);
-        return;
-      }
-      // the picture move of the frame on screen (only when it is this time's frame)
+      c.clearRect(0, 0, width, height);
+      // the frame on screen, when it is this time's frame (its picture move, what covers the footage, the clips shown)
       const fps = useEditor.getState().fps || 30;
       const d = drawn && Math.abs(drawn.t - t) <= 1.5 / fps ? drawn : null;
-      draw(c, width, height, sampleAt(win.data, t), win.data, mapperFor(d));
+      // the footage's body, unless a clip covers the whole frame
+      if (!d?.covered) {
+        const win = windowOf('', t);
+        if (win) draw(c, width, height, sampleAt(win.data, t), win.data, mapperFor(d));
+      }
+      // every video clip shown on this frame: its own body, through its box, cut to its shape
+      for (const sh of d?.shown ?? []) {
+        fetchWindow(sh.src, Math.floor(sh.t / WINDOW) * WINDOW);
+        const win = windowOf(sh.src, sh.t);
+        if (!win) continue;
+        const { W, H } = d!;
+        const M = sh.M;
+        const map: Mapper = (x, y) => {
+          const X = x * sh.w;
+          const Y = y * sh.h;
+          return [(M[0] * X + M[1] * Y + M[2]) / W, (M[3] * X + M[4] * Y + M[5]) / H];
+        };
+        c.save();
+        c.beginPath();
+        c.rect((sh.clip[0] / W) * width, (sh.clip[1] / H) * height, ((sh.clip[2] - sh.clip[0]) / W) * width, ((sh.clip[3] - sh.clip[1]) / H) * height);
+        c.clip();
+        draw(c, width, height, sampleAt(win.data, sh.t), win.data, map, false);
+        c.restore();
+      }
     };
     // the answer is kept even when this effect re-ran meanwhile (the stage resized): only a new project / cut drops it
-    const fetchWindow = (start: number) => {
-      if (pending.current.has(start) || loaded.current.some((l) => l.from === start)) return;
-      pending.current.add(start);
+    function fetchWindow(src: string, start: number) {
+      const key = `${src}|${start}`;
+      if (pending.current.has(key) || loaded.current.some((l) => l.src === src && l.from === start)) return;
+      pending.current.add(key);
       setBusy(true);
       const g = gen.current;
       void api()
-        .bodyFrames(projectId, start, start + WINDOW)
+        .bodyFrames(projectId!, start, start + WINDOW, src || undefined)
         .then((data) => {
           if (g !== gen.current) return;
-          if (!data) setFailed(true);
-          else loaded.current = [...loaded.current, { from: start, to: start + WINDOW, data }];
+          if (!data) {
+            if (!src) setFailed(true);
+          } else loaded.current = [...loaded.current, { src, from: start, to: start + WINDOW, data }];
           repaint.current();
         })
         .finally(() => {
           if (g !== gen.current) return;
-          pending.current.delete(start);
+          pending.current.delete(key);
           if (mounted.current) setBusy(pending.current.size > 0);
         });
-    };
+    }
     const onTime = (t: number) => {
       const start = Math.floor(t / WINDOW) * WINDOW;
-      fetchWindow(start);
+      fetchWindow('', start);
       // the next window before the playhead gets there
-      if (t - start > WINDOW * 0.6) fetchWindow(start + WINDOW);
-      paint(t);
+      if (t - start > WINDOW * 0.6) fetchWindow('', start + WINDOW);
+      // with the live preview, every frame it draws repaints the view through that frame's own picture move; painting
+      // on the clock too drew some frames without it (the skeleton jumped between the zoomed and the plain position)
+      if (!stageBus.live) paint(t);
     };
     repaint.current = () => {
       if (alive) paint(playback.time);

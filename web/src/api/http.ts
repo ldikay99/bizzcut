@@ -413,9 +413,10 @@ export function createHttpApi(base = ''): Api {
     cancelJob: async (jobId) => {
       await req('DELETE', `${base}/api/jobs/${enc(jobId)}`);
     },
-    bodyFrames: async (id, from, to) => {
+    bodyFrames: async (id, from, to, src) => {
       try {
-        return await req<import('./api').BodyFrames>('GET', `${base}/api/projects/${enc(id)}/body?from=${from.toFixed(2)}&to=${to.toFixed(2)}`);
+        const s = src ? `&src=${encodeURIComponent(src)}` : '';
+        return await req<import('./api').BodyFrames>('GET', `${base}/api/projects/${enc(id)}/body?from=${from.toFixed(2)}&to=${to.toFixed(2)}${s}`);
       } catch {
         return null;
       }

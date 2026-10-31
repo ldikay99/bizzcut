@@ -84,6 +84,10 @@ export interface PreviewDrawn {
   /** footage px (the cut, engine px) -> picture px on this frame: the framing, then every camera move and transition
    *  that moved the whole picture. The AI view maps body points through it so they stay on the person */
   picture?: [number, number, number, number, number, number];
+  /** a clip covers the whole frame: the footage (and its person) is not seen on this frame */
+  covered?: boolean;
+  /** other videos on the frame (media clips): file (plan path), file time, source px -> engine px, the shape it is cut to */
+  shown?: { id: string; src: string; t: number; M: [number, number, number, number, number, number]; clip: [number, number, number, number]; w: number; h: number }[];
   /** push / split layouts on this frame (model/pushFrame.ts): per clip id, the area the footage went into, its settled
    *  transform (engine px) and what is wrong with the face, if anything */
   push?: Map<string, PushDrawn>;

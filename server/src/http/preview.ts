@@ -319,6 +319,17 @@ async function buildMissingFonts(studio: Studio, dir: string, sig: string): Prom
  * kind's weight), built on first use or when the engine's fonts are newer. Also what /api/fonts/file sends for a
  * bundled kind and for a catalogue family drawn with a substitute.
  */
+/** A media file of this project (its folder, its source, the library, or a file its plan references) as a server
+ *  path, from the form the editor holds ("uploads:/x.studio/assets/a.mp4" or a server path); 403 otherwise. */
+export async function projectMediaFile(studio: Studio, ref: ProjectRef, raw: unknown): Promise<string> {
+  const want = typeof raw === 'string' ? studio.paths.toServer(raw) : raw;
+  if (!want || typeof want !== 'string' || want.includes(' ')) throw new HttpError(400, 'path required');
+  const abs = path.resolve(localPath(want));
+  if (allowedBy(studio, ref, [], abs)) return abs;
+  if (allowedBy(studio, ref, planPaths(await studio.projects.readPlan(ref).catch(() => null)), abs)) return abs;
+  throw new HttpError(403, 'not a file of this project');
+}
+
 export async function previewFontFile(studio: Studio, kind: string): Promise<string> {
   if (!FONT_KINDS.has(kind)) throw new HttpError(404, 'unknown font');
   const dir = path.join(studio.cfg.stateDir, 'preview-fonts');

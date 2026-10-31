@@ -573,9 +573,9 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
       tags: ['render'],
       operationId: 'bodyFrames',
       params: idParams,
-      query: obj({ from: { type: 'string' }, to: { type: 'string' } }, ['from', 'to']),
+      query: obj({ from: { type: 'string' }, to: { type: 'string' }, src: { type: 'string', description: 'another video of the project (a media clip file): its own seconds' } }, ['from', 'to']),
     },
-    (req) => bodyFrames(studio, P(req).id!, Number(Q(req).from), Number(Q(req).to)),
+    (req) => bodyFrames(studio, P(req).id!, Number(Q(req).from), Number(Q(req).to), typeof Q(req).src === 'string' ? Q(req).src : undefined),
   );
   def(
     {

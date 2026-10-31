@@ -154,8 +154,18 @@ function draw(C: Frame, e: Fx, st: State) {
   });
   // what the stage can grab: the shape (turned with the clip)
   if (C.rec) C.record(shapeMatrix(g));
+  // the AI view: this video's own picture on the frame (source px -> engine px through its window and box, turned with
+  // the clip), so the body of a person IN the clip is drawn where the clip shows it
+  if (kind === 'video' && !g.angle) {
+    const sx = (g.rect[2] - g.rect[0]) / Math.max(1e-6, g.win[2] - g.win[0]);
+    const sy = (g.rect[3] - g.rect[1]) / Math.max(1e-6, g.win[3] - g.win[1]);
+    C.shown.push({ id: e.id, src, t: Math.max(0, ft), M: [sx, 0, g.rect[0] - g.win[0] * sx, 0, sy, g.rect[1] - g.win[1] * sy], clip: [g.R[0], g.R[1], g.R[2], g.R[3]], w: tex.w, h: tex.h });
+  }
   const clip = g.angle ? null : matteClip(g.R, W, H, shapeOpaque(g, bc[3], opaque));
-  if (clip === 'all') C.matte.gain = 0;
+  if (clip === 'all') {
+    C.matte.gain = 0;
+    C.covered = true;
+  }
   else if (clip) {
     const r = C.matte.rect;
     C.matte.rect = clip[0] === 'y' ? [r[0], Math.max(r[1], clip[1]), r[2], Math.min(r[3], clip[2])] : [Math.max(r[0], clip[1]), r[1], Math.min(r[2], clip[2]), r[3]];
