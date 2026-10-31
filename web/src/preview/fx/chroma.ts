@@ -18,6 +18,7 @@ import type { GL, Target, U } from '../gl';
 import { I3 } from '../gl';
 import { parseColour } from '../../model/colour';
 import { items } from './cards';
+import { NotReady } from '../fonts';
 
 export const PICK = 64;
 const LUMA = [0.299, 0.587, 0.114];
@@ -503,6 +504,13 @@ function frameAt(C: Frame, idx: number): Target | Tex | null {
   return C.S.cutFrame(idx);
 }
 
+/** frame index of plate_at (chroma.plate_frame), or null when it is not a time */
+function plateIndex(C: Frame, e: Fx): number | null {
+  const v = e.o.plate_at;
+  const t = Number(v);
+  return v === '' || v === null || v === undefined || !Number.isFinite(t) ? null : Math.floor(t * C.fps + 0.5);
+}
+
 interface Pick {
   S: [number, number, number];
   k: 1 | 2;
@@ -519,16 +527,17 @@ function screenOf(C: Frame, e: Fx, st: State): Pick {
   const key = `pick:${mode}:${i0}:${C.rw}x${C.rh}`;
   const hit = st.get(key) as Pick | undefined;
   if (hit) return hit;
-  // the frame at the clip start (until it arrives, the current one stands in and nothing is kept)
-  const f = frameAt(C, i0);
-  const src = f ?? C.materialize();
+  // the frame at the clip start (prepare() asks for it ahead of the clip): the clip waits for it, so the screen colour
+  // is never a stand-in that the export would not use
+  const src = frameAt(C, i0);
+  if (!src) throw new NotReady(`chroma-key screen frame ${i0}`);
   const gl = C.gl;
   const { xs, ys } = pickPoints(src.w, src.h);
   const t = own(gl, 'pick', xs.length, ys.length, 'rgba8');
   pass(gl, 'pickpts', PICKPTS, t, { u_src: src.tex, u_n: [src.w, src.h], u_out: [xs.length, ys.length] });
   const [S, k] = pickScreen(gl.read(t), mode);
   const r = { S, k };
-  if (f) st.set(key, r);
+  st.set(key, r);
   return r;
 }
 
@@ -550,6 +559,8 @@ register({
   },
   prepare(C, e) {
     if (opt(e, 'screen', 'auto', ['auto', 'green', 'blue', 'color'] as const) !== 'color') C.S.cutFrame(Math.floor(e.start * C.fps + 0.5));
+    const pi = opt(e, 'plate', 'auto', ['auto', 'frame', 'none'] as const) === 'frame' ? plateIndex(C, e) : null;
+    if (pi !== null) C.S.cutFrame(pi);
   },
   draw(C, e, st) {
     const gl = C.gl;
@@ -577,8 +588,9 @@ register({
     let wp: Own | null = null;
     let fp: Target | Tex | null = null;
     if (plate === 'frame') {
-      const t = Number(e.o.plate_at);
-      fp = Number.isFinite(t) && e.o.plate_at !== '' && e.o.plate_at !== null ? frameAt(C, Math.floor(t * C.fps + 0.5)) : null;
+      const pi = plateIndex(C, e);
+      fp = pi === null ? null : frameAt(C, pi);
+      if (pi !== null && !fp) throw new NotReady(`chroma-key plate frame ${pi}`);
       if (fp) {
         Igp = area(gl, 'Igp', fp, s);
         ({ Pq, wI: wp } = plateQ(gl, 'p', Igp, s, rw, rh, ku, S, dSs));
