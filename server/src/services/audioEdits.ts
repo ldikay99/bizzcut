@@ -160,8 +160,9 @@ export function checkAudioPatch(patch: Record<string, unknown>): { patch: Record
       const list: Record<string, unknown>[] = [];
       v.forEach((s, i) => {
         const at = `sounds[${i}]`;
-        if (!isObj(s) || typeof s.sound !== 'string' || !s.sound) {
-          errors.push({ path: at, msg: 'a sound is {t, sound, gain_db?, align?} (sound = a name like "whoosh", "pop", "ding")' });
+        // {t, sound} = a synthesised sound; {t, event} = a sound event (bank, "pack:<sound>", "ui:<cue>"; sfx_place writes these)
+        if (!isObj(s) || ((typeof s.sound !== 'string' || !s.sound) && (typeof s.event !== 'string' || !s.event))) {
+          errors.push({ path: at, msg: 'a sound is {t, sound, gain_db?, align?} (sound = a name like "whoosh", "pop", "ding") or {t, event, gain_db?} (a sound event)' });
           return;
         }
         const e: Record<string, unknown> = { ...s };

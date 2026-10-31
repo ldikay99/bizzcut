@@ -145,8 +145,15 @@ CEILING_DBTP = -1.5
 
 
 def canonical(event):
-    """The event's own name (aliases resolved, '-' -> '_', lower case); None when unknown."""
-    e = str(event or '').strip().lower().replace('-', '_').replace(' ', '_')
+    """The event's own name (aliases resolved, '-' -> '_', lower case); None when unknown. `pack:<sound>` keeps the
+    sound's name as written; `ui:<cue>` / `ui:<family>/<cue>` name a sound of the CC0 interface set (studio/sound/uiset.py)."""
+    raw = str(event or '').strip()
+    if raw.lower().startswith('pack:') and len(raw) > 5: return 'pack:' + raw[5:].strip().lower()
+    if raw.lower().startswith('ui:'):
+        from .uiset import parse
+        p = parse(raw)
+        return (f'ui:{p[0]}/{p[1]}' if p[0] else f'ui:{p[1]}') if p else None
+    e = raw.lower().replace('-', '_').replace(' ', '_')
     e = ALIASES.get(e, e)
     return e if (e in EVENTS or e in PROFILE or e.startswith('pack:')) else None
 

@@ -42,6 +42,12 @@ def resolve(cues, pack=None):
             if files: out.append({**base, 'type': pack.kind_of(ev[5:]), 'pack': files})
             else: unknown.append(c)
             continue
+        if ev.startswith('ui:'):                                         # a sound of the CC0 interface set
+            from . import uiset
+            files = uiset.files(ev, c.get('family'))
+            if files: out.append({**base, 'type': uiset.kind_of(ev), 'pack': files})
+            else: unknown.append(c)
+            continue
         p = PRESETS.get(ev, (ev, {}))                                    # a bank type used as an event passes through
         if p is None: silent.append(c); continue
         gesture = isinstance(p, list)

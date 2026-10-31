@@ -233,3 +233,11 @@ Listening (no UI counterpart: what a model cannot do by ear; docs/AI.md "Listeni
 `listen_timeline`, `listen_describe`, `listen_match`, `listen_find`, `listen_compare`, `get_sound_guide`), the prompt
 `fix_sound`, 2 REST routes (`POST /api/projects/:id/listen/:cmd`, `GET /api/sound-guide`), the CLI through `tool`, and
 the chat's `check_sound`; the engine's export adds the same check of the written file to its result (`sound`).
+
+## Sound design and sound libraries (branch `sfx-placement`: 8 MCP tools, 7 REST routes, CLI through `tool`)
+
+| area | MCP | REST | CLI |
+|---|---|---|---|
+| frame-exact sound design | `sfx_moments`, `sfx_place`, `sfx_verify`, `sfx_clear`, `get_sfx_guide` | `GET .../sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx` | `tool` |
+| the user's sound library | `sound_library_import`, `sound_library_search` | `POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search` | `tool` |
+| the CC0 interface set | `list_interface_sounds` | `GET /api/ui-sounds` | `tool` |

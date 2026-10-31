@@ -26,6 +26,7 @@ copies of the software; they are not shown in the product.
 | Web editor: lucide-react icons | `web/` bundle | ISC |
 | Retake, false-start and alternate-hook detection (`server/src/services/retakes.ts`) and the one-format check of style references (`server/src/services/styles.ts`), adapted | bundled (adapted code) | MIT, Copyright (c) 2026 NextWork - text below |
 | Listening and sound-synthesis code: measurement, event detection, beat grid and sync matching (`studio/sound/hear.py`, `hear_timeline.py`, `hear_critique.py`), the synthesis toolkit and designs (`studio/sound/forge.py`, `designs.py`) and placement rules (`studio/sound/kit.py`), adapted | bundled (adapted code) | MIT - notice below |
+| Interface sound set (864 one-shot sounds, unmodified) | `studio/sound/cc0ui/` | CC0 1.0 Universal public-domain dedication: no notice required; licence record and sha256 of every file in `studio/sound/cc0ui/LICENCES.json` |
 
 ## MIT License (adapted retake detection and style checks)
 

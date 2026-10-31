@@ -12,6 +12,7 @@
     python -m studio sound pack list --project <dir>
     python -m studio sound pack assign --project <dir> --pack <name> --sound <sound> --event <event or ''>
     python -m studio sound pack remove --project <dir> --pack <name> [--sound <sound>]
+    python -m studio sound sfx moments|place|verify|library|uiset ...   frame-exact sound design (studio/sound/sfx_cli.py)
 Add --json for JSON-lines output (a `result` event).
 """
 import argparse, json, shutil, sys, tempfile
@@ -33,6 +34,9 @@ def main():
     if not a or a[0] in ('-h', '--help', 'help'):
         print(__doc__); return 0
     cmd, rest = a[0], a[1:]
+    if cmd == 'sfx':                                              # sound design of an edit, libraries, the interface set
+        from .sfx_cli import main as sfx_main
+        return sfx_main(rest)
     from . import bank as B
     if cmd == 'build':
         org = B.build(kinds=rest or None, log=log)

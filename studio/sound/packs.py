@@ -81,13 +81,14 @@ def prepare(src):
     return dsp.level(y, B.LEVEL_RMS)
 
 
-def add(project, pack, src, name=None, event=None):
-    """Add (or replace) a sound in a pack of this project. The source file is read, never moved or changed."""
+def add(project, pack, src, name=None, event=None, limit=MAX_SOUNDS):
+    """Add (or replace) a sound in a pack of this project. The source file is read, never moved or changed. `limit`:
+    most sounds the pack may hold (a whole library imported at once: studio/sound/sfx_library.py)."""
     pack = _name(pack, 'pack'); name = _name(name or Path(src).stem.lower().replace(' ', '_')[:40], 'sound'); ev = _event(event)
     folder = pack_root(project) / pack; folder.mkdir(parents=True, exist_ok=True)
     meta = _read(folder) or {'name': pack, 'created': time.strftime('%Y-%m-%dT%H:%M:%S'), 'sounds': []}
-    if len(meta['sounds']) >= MAX_SOUNDS and not any(s['name'] == name for s in meta['sounds']):
-        raise PackError(f'a pack holds at most {MAX_SOUNDS} sounds')
+    if len(meta['sounds']) >= limit and not any(s['name'] == name for s in meta['sounds']):
+        raise PackError(f'a pack holds at most {limit} sounds')
     y = prepare(src)
     B.write_wav16(folder / f'{name}.wav', y, 7)
     entry = {'name': name, 'file': f'{name}.wav', 'event': ev, 'duration': round(len(y) / SR, 3),
@@ -151,6 +152,9 @@ class Pack:
     def kind_of(self, name):
         """Mix profile of a free sound: its event's bank type, else a neutral one-shot ('pop')."""
         s = next((s for s in self.sounds if s['name'] == name), {})
+        if not s.get('event'):                                            # the library index guessed what it is
+            try: s = {**s, 'event': (json.loads((self.folder / 'index.json').read_text(encoding='utf-8')).get('sounds', {}).get(name) or {}).get('event')}
+            except (OSError, ValueError): pass
         p = PRESETS.get(s.get('event') or '', None)
         if isinstance(p, tuple): return p[0]
         return s.get('event') if s.get('event') in PROFILE else 'pop'
