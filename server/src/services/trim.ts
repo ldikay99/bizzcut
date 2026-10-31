@@ -402,7 +402,7 @@ export function rebaseKeys(c: Clip, delta: number): Clip {
 // the trim commands
 // ---------------------------------------------------------------------------------------------------------------
 
-export const TRIM_OPS = ['split_at', 'delete_range', 'ripple_delete_pieces', 'lift_pieces', 'trim_piece', 'set_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase'] as const;
+export const TRIM_OPS = ['split_at', 'delete_range', 'ripple_delete_pieces', 'lift_pieces', 'trim_piece', 'set_piece', 'move_piece', 'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase', 'roll_pieces'] as const;
 export type TrimOpName = (typeof TRIM_OPS)[number];
 
 export interface TrimRequest {
@@ -1150,7 +1150,54 @@ function runOp(req: TrimRequest, doc: CutDoc, ctx: Ctx, apply: boolean): Outcome
       return cutSilences(req, doc, ctx);
     case 'cut_phrase':
       return cutPhrase(req, doc, ctx, apply);
+    case 'roll_pieces':
+      return rollPiecesOp(req, doc, ctx);
   }
+}
+
+/**
+ * Rolling edit (the editor's N tool) between Video piece `piece` and the next one: the edit point moves to `to` (edit
+ * time) or by `delta`; the left piece ends later / earlier in the source, the right one starts later / earlier, the
+ * length of the edit stays and nothing else moves.
+ */
+function rollPiecesOp(req: TrimRequest, doc: CutDoc, ctx: Ctx): Outcome {
+  const i = pieceIndex(req.piece, 'piece', ctx);
+  if (i + 1 >= ctx.pieces.length) throw bad(`piece ${i} is the last piece: a roll moves the edit point between a piece and the next one (give the left piece)`);
+  if ((req.delta === undefined || req.delta === null) === (req.to === undefined || req.to === null)) throw bad('give either to (the edit time the edit point goes to) or delta (seconds it moves, + = later)');
+  const p = ctx.pieces[i]!;
+  const q = ctx.pieces[i + 1]!;
+  if (q.gapBefore > 0) throw bad(`there is a ${r3(q.gapBefore)} s gap between piece ${i} and piece ${i + 1}: they do not touch, so there is no edit point to roll (close_gaps with rows ["footage"] first, or trim_piece)`);
+  const fps = ctx.fps;
+  const min = 1 / fps;
+  const a = doc.edl.segments[i]!;
+  const b = doc.edl.segments[i + 1]!;
+  const delta = req.delta !== undefined && req.delta !== null ? num(req.delta, 'delta') : num(req.to, 'to') - p.outEnd;
+  const others = doc.edl.segments.filter((_, j) => j !== i && j !== i + 1);
+  // the left piece may not run into footage another piece shows, nor past the file; the right one likewise backwards
+  const aLimit = Math.min(ctx.sourceDuration, ...others.filter((o) => o.start >= a.end - 0.0025).map((o) => o.start));
+  const bLimit = Math.max(0, ...others.filter((o) => o.end <= b.start + 0.0025).map((o) => o.end));
+  const lo = Math.max(-(a.end - a.start - min), -(b.start - bLimit));
+  const hi = Math.min(b.end - b.start - min, aLimit - a.end);
+  const d = Math.round(delta * fps) / fps;
+  if (d < lo - 1e-6 || d > hi + 1e-6) {
+    throw bad(`the edit point between piece ${i} and piece ${i + 1} (at ${r4(p.outEnd)} s) can roll from ${r4(p.outEnd + lo)} s to ${r4(p.outEnd + hi)} s (each piece keeps at least one frame, no footage is used twice, the source has an end); asked for ${r4(p.outEnd + d)} s`);
+  }
+  if (Math.abs(d) < min / 2) return unchanged(doc, [`the edit point is already at ${r4(p.outEnd)} s`]);
+  const segments = doc.edl.segments.slice();
+  segments[i] = seg(a, { end: r3(a.end + d) });
+  segments[i + 1] = seg(b, { start: r3(b.start + d) });
+  const change: EdlChange = { edl: { ...doc.edl, segments }, lineage: identity(doc.edl) };
+  const r = lifted(doc, change, ctx);
+  return {
+    plan: r.plan,
+    edl: change.edl,
+    words: r.words,
+    summary: `Rolled the edit between Video pieces ${i + 1} and ${i + 2} by ${d >= 0 ? '+' : ''}${d.toFixed(2)} s`,
+    removed: [],
+    orphaned: [],
+    notes: ['a roll keeps the length of the edit: nothing else moved'],
+    extra: { piece: i, edit_point: { before: r4(p.outEnd), after: r4(p.outEnd + d) }, left: { in: segments[i]!.start, out: segments[i]!.end }, right: { in: segments[i + 1]!.start, out: segments[i + 1]!.end } },
+  };
 }
 
 /** The footage pieces in edit order: index, edit and source times, the cut suggestion, what is said in each. */

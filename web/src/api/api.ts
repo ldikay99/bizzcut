@@ -51,6 +51,10 @@ export interface Api {
   retryProject(id: string): Promise<{ job: Job | null }>;
   /** transcribe the voice (on demand; a transcript already made is kept: state done, no job) */
   transcribe(id: string): Promise<{ job: Job | null; state: string }>;
+  /** suggested cuts of a raw take (retakes, false starts, fillers, talking to yourself, alternate hooks): nothing is cut */
+  retakes(id: string, opts?: RetakeOptions): Promise<RetakeList>;
+  /** the chosen suggestions: how their joins read (suggest) or cut them, one undo step on the server (apply) */
+  cutRetakes(id: string, ids: string[], opts: RetakeOptions & { mode: 'suggest' | 'apply' }): Promise<RetakeCut>;
   listTrash(): Promise<TrashEntry[]>;
   /** put a deleted project back (trash id or project id) */
   restoreProject(trashId: string): Promise<{ id: string; name: string }>;
@@ -134,4 +138,35 @@ export class NotSupportedError extends Error {
   constructor(what: string) {
     super(`${what} is not available on this server yet`);
   }
+}
+
+export interface RetakeOptions {
+  extra_fillers?: string[];
+  extra_meta?: string[];
+}
+export interface RetakeCandidate {
+  id: string;
+  kind: 'false_start' | 'retake' | 'filler' | 'meta' | 'alt_hook';
+  text: string;
+  start: number;
+  end: number;
+  check: boolean;
+  said_again?: string;
+  keeper_at?: number;
+  hook?: number;
+  confidence: 'high' | 'medium' | 'low';
+  why: string;
+}
+export interface RetakeList {
+  count: number;
+  by_kind: Record<string, number>;
+  seconds_if_all_cut: number;
+  candidates: RetakeCandidate[];
+}
+export interface RetakeCut {
+  applied: boolean;
+  ranges: { start: number; end: number }[];
+  joins: { at: number; removed_s: number; reads: string }[];
+  seconds?: number;
+  removed_seconds?: number;
 }

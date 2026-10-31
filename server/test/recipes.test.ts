@@ -42,7 +42,7 @@ afterEach(async () => {
 });
 
 const plan = async () => (await call('get_plan', { id })).data as { effects: Record<string, unknown>[]; framing?: unknown; music?: Record<string, unknown>; audio?: Record<string, unknown>; tracks?: Record<string, Record<string, unknown>> };
-const clip = async (cid: string) => (await plan()).effects.find((c) => c.id === cid)!;
+const clip = async (cid?: string) => (await plan()).effects.find((c) => c.id === cid)!;
 
 describe('recipes through MCP only', () => {
   it('hook: a title on the key line, a crash zoom on the first cut and a keyframed slow zoom', async () => {
@@ -272,5 +272,84 @@ describe('recipes through MCP only', () => {
     expect(edl.segments[1]).toMatchObject({ start: 3.6, end: 7.2, gain_db: -4, audio_offset: 0.1 });
     expect(edl.segments[0].gain_db).toBeUndefined();
     expect((await call('set_piece_audio', { id, piece: 9, mute_audio: true })).text).toMatch(/valid indexes are 0 to 3/);
+  });
+
+  it('a raw take cleaned of its retakes, then the whole look and sound set in one call and one undo step', async () => {
+    // the words of a raw take: a false start, a retake after a pause, an "um" and "wait, sorry"
+    const said = 'So the thing | So the thing about reels is the hook . um | Wait sorry | Most people lose the viewer | Most people lose the viewer in the first second . Follow for more .';
+    let t = 0;
+    const words: { w: string; s: number; e: number }[] = [];
+    for (const part of said.split('|')) {
+      for (const w of part.trim().split(' ')) {
+        words.push({ w, s: Math.round(t * 1000) / 1000, e: Math.round((t + 0.25) * 1000) / 1000 });
+        t += 0.3;
+      }
+      t += 1.1;
+    }
+    expect((await call('set_words', { id, words })).isError).toBeFalsy();
+    const found = (await call('find_retakes', { id, extra_meta: [] })).data;
+    const kinds = found.candidates.map((c: { kind: string; text: string }) => `${c.kind}: ${c.text}`);
+    expect(kinds).toEqual(expect.arrayContaining(['retake: So the thing', 'filler: um', 'meta: Wait', 'retake: Most people lose the viewer']));
+    // the model keeps the user's decision: every retake and the um, not "Wait sorry" (say the user wants it)
+    const ids = found.candidates.filter((c: { kind: string }) => c.kind === 'retake' || c.kind === 'filler').map((c: { id: string }) => c.id);
+    const preview = (await call('cut_retakes', { id, ids })).data;
+    expect(preview.applied).toBe(false);
+    expect(preview.joins.length).toBeGreaterThan(1);
+    const cut = await call('cut_retakes', { id, ids, mode: 'apply' });
+    expect(cut.isError, cut.text).toBeFalsy();
+    const kept = (await call('get_transcript', { id })).data.words.map((w: { w: string }) => w.w).join(' ');
+    expect(kept).toMatch(/^So the thing about reels is the hook \. Wait sorry Most people lose the viewer in the first second/);
+
+    // captions added, then the inspector and audio panel values of several kinds in ONE call
+    const cap = (await call('add_clip', { id, fx: 'captions', start: 0, end: 6 })).data.clip.id as string;
+    const desc = (await call('describe_item', { id, item: cap })).data;
+    const size = desc.fields.find((f: { path: string }) => f.path === `clips.${cap}.size`);
+    expect(size).toMatchObject({ min: 0.03, unit: 'fraction of the frame width' });
+    const before = await plan();
+    const r = await call('set_params', {
+      id,
+      set: { [`clips.${cap}.size`]: 0.09, [`clips.${cap}.y`]: 0.62, [`clips.${cap}.max`]: 2, 'settings.grade': 'natural', 'audio.denoise': 0.5, 'beds.music.gain_db': -6, 'framing.zoom': 1.08, 'rows.captions.name': 'Words' },
+    });
+    expect(r.isError, r.text).toBeFalsy();
+    expect(await clip(cap)).toMatchObject({ size: 0.09, y: 0.62, max: 2 });
+    expect((await plan()).framing).toEqual({ zoom: 1.08, x: 0, y: 0 });
+    expect((await call('list_rows', { id })).data.rows.find((x: { id: string }) => x.id === 'captions').name).toBe('Words');
+    expect((await call('undo', { id })).data.ok).toBe(true);
+    const back = await plan();
+    expect(back.framing).toEqual(before.framing);
+    expect(back.audio).toEqual(before.audio);
+    expect((await clip(cap)).size).toBeUndefined();
+  });
+
+  it('my style read from one edit, applied to a new version; the gestures of the timeline tools', async () => {
+    const ops = [
+      { op: 'add', fx: 'captions', start: 0, end: 12, params: { max: 2, y: 0.6 } },
+      { op: 'add', fx: 'flash', params: { at: 3.2 } },
+      { op: 'add', fx: 'zoom-in', params: { at: 6.8 } },
+      { op: 'add', fx: 'lean-in', start: 1, end: 3 },
+      { op: 'add', fx: 'text', start: 4, end: 5, params: { text: 'One' } },
+      { op: 'add', fx: 'text', start: 5, end: 6, params: { text: 'Two' } },
+      { op: 'add', fx: 'text', start: 7, end: 8, params: { text: 'Three' } },
+    ];
+    const ids = (await call('edit_clips', { id, ops })).data.results.map((x: { clipId: string }) => x.clipId) as string[];
+    const st = (await call('style_from_project', { id, name: 'My reels' })).data.style;
+    expect(st.captions).toMatchObject({ present: true, words_per_caption: 2 });
+    // the editor gestures: ripple delete "Two" pulls "Three" in, roll between two camera moves, a ripple trim
+    expect((await call('ripple_delete_clips', { id, clipIds: [ids[5]] })).isError).toBeFalsy();
+    expect((await clip(ids[6])).start).toBe(6);
+    expect((await call('trim_clip', { id, clipId: ids[4], edge: 'end', to: 4.5, mode: 'ripple' })).isError).toBeFalsy();
+    expect((await clip(ids[6])).start).toBe(5.5);
+    expect((await call('roll_pieces', { id, piece: 1, delta: -0.2 })).isError).toBeFalsy();
+
+    // the style applied to a clean version, which leaves the current one as it is
+    const v = (await call('create_version', { id, name: 'Clean' })).data.id as string;
+    for (const c of (await call('get_plan', { id, version: v })).data.effects) await call('remove_clip', { id, version: v, clipId: c.id });
+    const ap = await call('apply_style', { id, version: v, style: st.id, mode: 'apply' });
+    expect(ap.isError, ap.text).toBeFalsy();
+    const vp = (await call('get_plan', { id, version: v })).data.effects;
+    expect(vp.find((c: { fx: string }) => c.fx === 'captions')).toMatchObject({ max: 2, y: 0.6 });
+    expect(vp.filter((c: { track: string }) => String(c.track).startsWith('transitions')).length).toBeGreaterThan(0);
+    expect((await plan()).effects.length).toBe(6);
+    expect((await call('list_jobs', { id })).data.jobs.length).toBeGreaterThan(0);
   });
 });

@@ -206,6 +206,7 @@ export const EDIT_TOOLS = new Set([
   'scene_sound', 'set_sound_pack', 'split_at', 'delete_range', 'ripple_delete_pieces', 'lift_pieces', 'trim_piece', 'set_piece', 'move_piece',
   'close_gaps', 'keep_only', 'cut_silences', 'cut_phrase', 'set_keyframe', 'set_keyframes', 'move_keyframe', 'remove_keyframes',
   'set_audio_beds', 'set_voice_audio', 'set_music', 'set_piece_audio', 'set_framing', 'edit_words', 'duplicate_clips',
+  'set_params', 'ripple_delete_clips', 'trim_clip', 'roll_pieces', 'cut_retakes', 'apply_style',
 ]);
 const UNDO_TOOLS = new Set(['undo', 'revert']);
 

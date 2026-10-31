@@ -21,6 +21,7 @@ import { createMcpServer } from '../src/mcp/server.js';
 import { runAs } from '../src/services/principal.js';
 import { mcpActorFor, tenantActor } from '../src/services/scope.js';
 import { signPath, verifySigned } from '../src/services/signed.js';
+import { aggregate, styleStore } from '../src/services/styles.js';
 import { Studio } from '../src/services/studio.js';
 import { parseQuotas, parseTenants, sha256 } from '../src/services/tenants.js';
 import { makeFixture, SAMPLE_TIMELINE, type Fixture } from './helpers.js';
@@ -482,6 +483,44 @@ describe('attack: another tenant through every MCP tool family', () => {
     expect((await call('list_trash')).data).toEqual([]);
     const up = await runAs(tenantActor('beta'), () => w.studio.uploads.create({ name: 'b.png', size: 10, purpose: 'asset', project: w.b }));
     expect((await call('upload_status', { upload_id: up.id })).isError).toBe(true);
+    await client.close();
+  });
+
+  it('styles, control by path and retakes stay inside the tenant: no style of another tenant, no media outside the project', async () => {
+    // a style of beta, kept by the store under beta's owner
+    const beta = await styleStore(w.studio).create('beta', aggregate([], 'Beta secret style', 'manual'));
+    const { client, call } = await mcp(w.studio, 'acme');
+    expect(((await call('list_styles')).data as unknown as { styles: unknown[] }).styles).toEqual([]);
+    for (const [tool, args] of [
+      ['get_style', { style: beta.id }],
+      ['get_style', { style: 'Beta secret style' }],
+      ['update_style', { style: beta.id, add_rules: ['x'] }],
+      ['delete_style', { style: beta.id }],
+      ['apply_style', { id: w.a, style: beta.id }],
+    ] as [string, Record<string, unknown>][]) {
+      const r = await call(tool, args);
+      expect(r.isError, `${tool}: ${r.text.slice(0, 120)}`).toBe(true);
+      // never what beta has (the name asked for may be echoed back, its id and contents never)
+      if (args.style === beta.id) expect(r.text).not.toContain('Beta secret style');
+      else expect(r.text).not.toContain(beta.id);
+    }
+    expect((await styleStore(w.studio).list('beta')).map((x) => x.rules)).toEqual([[]]);
+    // a style id is never a path
+    expect((await call('get_style', { style: '../../../etc/passwd' })).isError).toBe(true);
+    // set_params: media only from the tenant's own project
+    const add = await call('edit_clips', { id: w.a, ops: [{ op: 'add', fx: 'text', start: 0, end: 1, params: { text: 'x' } }] });
+    const cid = ((add.data as unknown as { results: { clipId: string }[] }).results[0]!).clipId;
+    for (const bad of [path.join(w.bDir, 'assets', 'beta-logo.png'), '../beta-talk.studio/assets/beta-logo.png', 'https://example.com/a.mp3']) {
+      const m = await call('set_params', { id: w.a, set: { 'music.file': bad } });
+      expect(m.isError, `music.file ${bad}: ${m.text.slice(0, 160)}`).toBe(true);
+    }
+    const img = await call('set_params', { id: w.a, set: { [`clips.${cid}.images`]: path.join(w.bDir, 'assets', 'beta-logo.png') }, force: true });
+    expect(img.isError).toBe(true);
+    // references for a style: only files of the project
+    const ms = await call('measure_style', { id: w.a, name: 'x', assets: ['../beta-talk.studio/assets/beta-logo.png'] });
+    expect(ms.isError).toBe(true);
+    expect(ms.text).not.toContain('beta logo');
+    expect(await fs.readFile(path.join(w.bDir, 'assets', 'beta-logo.png'), 'utf8')).toBe('beta logo');
     await client.close();
   });
 

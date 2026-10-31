@@ -1015,4 +1015,79 @@ Recipes (server/test/recipes.test.ts) run real reel requests end to end through 
 stand-in writes the renders): a hook with a title, a crash zoom on the first cut and a keyframed slow zoom; captions
 restyled, moved, a word corrected and the look saved as a preset and reused; B-roll uploaded in chunks, placed as a PiP
 with fades and keyframed opacity; export, render and the download links (also with a token that only opens /mcp);
-the beds, voice, music arrangement, framing and the voice of a piece.
+the beds, voice, music arrangement, framing and the voice of a piece; a raw take cleaned of its retakes then restyled
+with set_params in one undo step; a style read from an edit and applied to a new version, with the timeline gestures.
+
+## Control by path (every value of the edit, one undo step)
+
+Any value the inspector, the audio panel, the row headers or the piece inspector can change is reachable by path, so a
+model never needs one tool per field:
+
+| tool | params | what it does |
+|---|---|---|
+| `describe_item` | `id`, `item?` | no item / `"project"`: the index of every item (settings, framing, music, audio, beds, each row, each clip, pieces, words, export) and the path grammar. A clip id (or `clips.<id>`), `rows.<id>`, `settings`, `framing`, `music`, `audio`, `beds`, `pieces[.<n>]`, `words.<i>`, `export`: every editable value with `path`, `type`, `value`, `set` (else the default applies), `default`, `min` / `max` / `unit` / `options` / `option_help`; for clips `animatable` and the keys already there |
+| `set_params` | `id`, `set: {path: value}` (or `[{path, value}]`), `ops?` (edit_clips ops), `dry_run?`, `force?`, `snap?`, `summary?`, `base_rev?` | changes them all; `null` = back to the default / removed |
+
+Paths: `clips.<clipId>.<param>` (any effect param, `opacity`, `fade_in`, `fade_out`, `sfx`, `sfx_gain`; `start`, `end`,
+`track`, `enabled`, `name`, `fx`), `clips.<clipId>.keyframes.<param>` (a whole track), `rows.<rowId>.<name | hidden | lock |
+mute | solo | gain_db | order>`, `beds.<voice | music | sfx>.<mute | gain_db>`, `settings.<grade | sfx | sfx_bank | loudness
+| ceiling>`, `framing.<zoom | x | y>` (`framing: null` resets), `music.<key>` (`music: null` removes it), `audio.<key>`,
+`pieces.<n>.<gain_db | mute_audio | audio_offset>`, `words.<i>.<w | s | e>` (`words.<i>: null` removes the word). A clip id
+alone works as the first part (`"c_12ab.size"`).
+
+Every value is checked like the dedicated tools (catalog ranges, enums, colours, media inside the project, keyframes, music
+and voice settings, rows); any error saves nothing and says how to fix it. Plan paths are ONE revision (one undo step);
+pieces one cut revision (a re-cut job follows), words one words revision. A new `start` keeps the clip's keyframes where
+they are in time, like the inspector's Start field (`update_clip start` does not). The answer carries `values`: every
+changed path as saved.
+
+```json
+{"tool": "set_params", "arguments": {"id": "P", "set": {"c_41f5.size": 0.08, "c_41f5.y": 0.62, "clips.c_9a.keyframes.zoom": [[0, 1, "inout"], [2.5, 1.3]], "settings.grade": "natural", "audio.denoise": 0.6, "beds.music.gain_db": -6, "framing.zoom": 1.08, "rows.captions.name": "Words"}}}
+```
+
+Timeline gestures of the editor with no tool before: `ripple_delete_clips {clipIds}` (Shift+Del: the later clips of each
+row close up), `trim_clip {clipId, edge, to, mode: trim | ripple | roll}` (plain trim, the B tool, the N tool; errors give
+the allowed range), `roll_pieces {piece, to | delta}` (the N tool on the footage: the edit point between two pieces moves,
+nothing else does), `list_jobs {id?, active?}` (the jobs popover). REST: `GET /api/projects/:id/items?item=`,
+`POST .../params`, `POST .../clips/ripple-delete`, `POST .../clips/trim`, `POST .../trim/roll_pieces`; CLI: `reel tool <name>`.
+
+## Retakes and suggested cuts
+
+`find_retakes {id, kinds?, transcript?, keep_fillers?, extra_fillers?, extra_meta?, extra_hesitations?}` reads the words of
+a raw take and lists every place a cut might go - nothing is cut:
+
+- `retake`: a line said again within 40 s (the last good take usually wins; a long attempt counts only when its words come
+  back); `false_start`: an opening repeated right away, or a short phrase that stops before a pause; `filler`: hesitation
+  sounds (um, uh, eh, em... always, high confidence) and soft fillers (check them); `meta`: talking to yourself ("wait",
+  "sorry", "let me start again"); `alt_hook`: takes of the opening line recorded after the body.
+- Each candidate: `id`, `kind`, `text` (what goes), `start` / `end` (edit seconds, up to the start of what is kept),
+  `said_again` / `keeper_at`, `confidence`, `why`. Plus `transcript`: the phrase lines with the pauses, to judge.
+- Detection is language-neutral (word sequences and timing); fillers and "talking to myself" phrases of other languages
+  come from the caller (`extra_fillers: ["o sea", "este"]`, `extra_meta: ["perdón", "otra vez"]`).
+
+`cut_retakes {id, ids, mode?, remove_orphans?, ...the same extra_*}`: `suggest` (default) returns the merged ranges and how
+every join reads (`"... before | after ..."`); `apply` cuts exactly those (keep_only of everything else: one undo step,
+ripple, the source untouched). Ids change when the words change: find again after a cut. REST: `GET
+/api/projects/:id/retakes`, `POST .../retakes/cut`.
+
+`find_highlights {id, min?, max?, count?, context_openers?}`: for a long video, every run of whole sentences of the asked
+length scored from the words (speech rate against the whole video, words in the first 3 s, numbers, a question in the
+hook, loudness against the rest, ending on a sentence end, an opening that leans on earlier context) and the best that
+never overlap. Judge them on the hook alone; nothing is cut. REST: `GET /api/projects/:id/highlights`.
+
+## Styles ("edit mine like these")
+
+A style is the measured way a set of videos is edited, kept per user (tenant) in the server state and listed to no one else:
+
+| tool | what it does |
+|---|---|
+| `measure_style {id, name, assets? / refs? / urls?, replace?, wait?}` | 3-6 references of ONE format (files of the project, analysed references, public direct links; social platforms refused) are analysed by the engine once (with their words) and aggregated: `pace` (cuts per minute, also by third, median shot, words per minute, pauses left between phrases), `transitions.mix`, `zoom` (per minute, push or punch), `camera`, `captions` (band, size, words per caption), `text` cadence, `face`, `look.palette`, `sound` (music, sound hits, loudness, BPM), `hook` timings, `spread`, `warnings`. A reference of another format is left out with the reason |
+| `style_from_project {id, name}` | the same numbers read exactly from one of the user's own edits |
+| `list_styles`, `get_style {style}`, `delete_style {style}` | the user's styles |
+| `update_style {style, name?, set?, transitions_mix?, add_rules?, remove_rules?}` | correct numbers (font, accent and case are never measured: set them after looking at the references) and add the user's rules ("captions smaller") |
+| `apply_style {id, style, parts?, mode?, new_version?}` | captions with the measured place / size / words per caption, transitions on the free cuts in the measured mix (mapped to ours, never the rejected ones), camera moves on sentence starts at the measured rate, sound design on / off. `suggest` checks and changes nothing, `apply` is one undo step, `new_version` puts it in a new version. Also `suggestions` with the exact call for what is never done on its own (pauses, retakes, music, graphics cadence) and the style's `rules` |
+
+Every number comes from a measurement and the heuristics are named in the style. REST: `GET /api/styles`, `GET` / `PATCH` /
+`DELETE /api/styles/:style`, `POST /api/projects/:id/styles/measure`, `.../styles/from-project`, `.../styles/apply`.
+Recipes: `edit-in-a-style`, `clean-a-raw-take`, `shorts-from-a-long-video`, `format-teardown`, `learn-the-users-taste`,
+`product-video-from-a-site`.

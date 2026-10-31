@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyTranscript } from '../../brand/Illustrations';
-import { AudioLines, Captions, Type, Wand2 } from 'lucide-react';
+import { AudioLines, Captions, Scissors, Type, Wand2 } from 'lucide-react';
 import type { Word } from '../../api/types';
 import { isActive, jobFraction } from '../../lib/jobs';
 import { formatTime, lowerBound } from '../../model/time';
@@ -8,6 +8,7 @@ import { editWord, sealHistory, transcribe, wordsToClip } from '../../state/acti
 import { playback } from '../../state/playback';
 import { useEditor, useWords } from '../../state/store';
 import { Select } from '../fields/Select';
+import { RetakesPanel } from './RetakesPanel';
 
 interface Range {
   a: number;
@@ -15,10 +16,12 @@ interface Range {
 }
 
 const WordList = memo(function WordList({
-  words, range, editing, onWordDown, onEdit,
+  words, range, editing, struck, onWordDown, onEdit,
 }: {
   words: Word[];
   range: Range | null;
+  /** words a ticked suggested cut would remove */
+  struck: Set<number>;
   editing: number | null;
   onWordDown(i: number, shift: boolean): void;
   onEdit(i: number | null): void;
@@ -54,7 +57,7 @@ const WordList = memo(function WordList({
         ) : (
           <span
             key={i}
-            className={`word ${i >= lo && i <= hi ? 'sel' : ''}`}
+            className={`word ${i >= lo && i <= hi ? 'sel' : ''} ${struck.has(i) ? 'struck' : ''}`}
             data-i={i}
             onMouseDown={(e) => {
               e.preventDefault();
@@ -126,6 +129,8 @@ export function TranscriptPanel() {
   const [editing, setEditing] = useState<number | null>(null);
   const [follow, setFollow] = useState(true);
   const [fx, setFx] = useState('split-headline');
+  const [cuts, setCuts] = useState(false);
+  const [struck, setStruck] = useState<Set<number>>(() => new Set());
   const box = useRef<HTMLDivElement>(null);
   const starts = useMemo(() => Float64Array.from(words, (w) => w.s), [words]);
   const textFx = useMemo(
@@ -191,15 +196,23 @@ export function TranscriptPanel() {
         ) : (
           <div className="muted small">Click a word to seek · shift-click to select a phrase · double-click to fix a word</div>
         )}
-        <label className="check small">
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow playback
-        </label>
+        <div className="row between">
+          <label className="check small">
+            <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow playback
+          </label>
+          {!cuts && (
+            <button className="btn btn-small" onClick={() => setCuts(true)} title="Retakes, false starts and fillers of this take, as suggestions to tick">
+              <Scissors size={13} /> Suggested cuts
+            </button>
+          )}
+        </div>
       </div>
       <div className="words" ref={box}>
         <WordList
           words={words}
           range={range}
           editing={editing}
+          struck={struck}
           onEdit={setEditing}
           onWordDown={(i, shift) => {
             if (shift && range) setRange({ a: range.a, b: i });
@@ -211,6 +224,7 @@ export function TranscriptPanel() {
           }}
         />
       </div>
+      {cuts && <RetakesPanel words={words} onStruck={setStruck} onClose={() => setCuts(false)} />}
       {sel.length === 1 && (
         <div className="word-times row small">
           <span className="muted">Word timing</span>

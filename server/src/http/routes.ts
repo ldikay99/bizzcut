@@ -17,6 +17,7 @@ import { readJson, statOrNull } from '../util/fsx.js';
 import { promises as fs } from 'node:fs';
 import { registerMediaRoutes } from './mediaRoutes.js';
 import { registerSceneRoutes } from './sceneRoutes.js';
+import { registerControlRoutes } from './controlRoutes.js';
 import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
@@ -662,6 +663,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
   registerMediaRoutes(def, studio);
   registerSceneRoutes(def, studio);
   registerReferenceRoutes(def, studio);
+  registerControlRoutes(def, studio);
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
   registerEmojiRoutes(def, studio);
