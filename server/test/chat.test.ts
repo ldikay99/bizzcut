@@ -18,6 +18,8 @@ import { CATALOG, TIMELINE, WORDS } from './ai-helpers.js';
 import { makeFixture, type Fixture } from './helpers.js';
 
 const TA = 'acme-token-0123456789abcdef';
+/** what the agent adds to the message it sends to the model (never to the kept conversation) */
+const REMIND = '\n\n[Reply in the language of this message.]';
 const REMOTE = '203.0.113.9';
 
 type Script = (req: StepRequest, n: number) => StepResult | Promise<StepResult>;
@@ -170,7 +172,7 @@ describe('AI chat (server)', () => {
     await post('otra');
     // historyTurns 2: the model reads the last two turns, the file keeps two
     const msgs = provider.seen.at(-1)!.messages;
-    expect(msgs.filter((m) => m.role === 'user').map((m) => (m as { text: string }).text)).toEqual(['¿quedó bien?', 'gracias', 'otra']);
+    expect(msgs.filter((m) => m.role === 'user').map((m) => (m as { text: string }).text)).toEqual(['¿quedó bien?', 'gracias', `otra${REMIND}`]);
     expect((await app.inject({ url: `/api/projects/${id}/chat` })).json().turns).toHaveLength(2);
     expect((await app.inject({ method: 'DELETE', url: `/api/projects/${id}/chat` })).json()).toEqual({ ok: true });
     expect((await app.inject({ url: `/api/projects/${id}/chat` })).json().turns).toEqual([]);
@@ -206,13 +208,21 @@ describe('AI chat (server)', () => {
     expect((await app.inject({ url: `/api/projects/${acme}/chat` })).statusCode).toBe(404);
   });
 
-  it('stops at the tool-step limit and after the token budget', async () => {
-    provider = scripted(() => calls(['get_timeline', {}]));
+  it('stops at the tool-step limit and after the token budget, always with an answer', async () => {
+    // the last step (tools off) writes the answer
+    provider = scripted((req, n) => (req.toolChoice === 'none' ? said('Leí la línea de tiempo; falta el resto.') : calls(['find_phrase', { text: `frase ${n}` }])));
     let ev = parseSse((await post('lee todo')).body);
-    expect(ev.at(-1)).toMatchObject({ event: 'done', data: { stopped: 'max_steps', steps: 3 } });
+    expect(ev.at(-1)).toMatchObject({ event: 'done', data: { stopped: 'max_steps', steps: 3, reply: 'Leí la línea de tiempo; falta el resto.' } });
     expect(ev.filter((e) => e.event === 'tool_result')).toHaveLength(3);
+    expect(provider.seen.at(-1)!.toolChoice).toBe('none');
 
-    provider = scripted(() => ({ ...calls(['get_timeline', {}]), usage: { input: 200_000, output: 1, total: 200_001 } }));
+    // a model that writes nothing even then: the server answers with what was done and why it stopped
+    provider = scripted((req, n) => calls(['find_phrase', { text: `frase ${n}` }]));
+    ev = parseSse((await post('lee todo')).body);
+    expect(ev.at(-1)).toMatchObject({ event: 'done', data: { stopped: 'max_steps' } });
+    expect(String(ev.at(-1)!.data.reply)).toMatch(/Nothing was changed\.\nI stopped at the step limit/);
+
+    provider = scripted(() => ({ ...calls(['get_timeline', {}]), usage: { input: 400_000, output: 1, total: 400_001 } }));
     ev = parseSse((await post('lee todo')).body);
     expect(ev.at(-1)).toMatchObject({ event: 'done', data: { stopped: 'max_tokens', steps: 0 } });
   });
@@ -242,7 +252,7 @@ describe('AI chat (server)', () => {
     provider = scripted(() => said('ok'));
     await app.inject({ method: 'POST', url: `/api/projects/${id}/chat`, payload: { message: 'hazlo más grande', selected: ['c1', 'bad id!'], playhead: 4.5 } });
     const last = provider.seen.at(-1)!.messages.at(-1) as { text: string };
-    expect(last.text).toBe('hazlo más grande\n\n[Editor: playhead at 4.50 s; selected on the timeline: c1 (get_clip reads one)]');
+    expect(last.text).toBe(`hazlo más grande\n\n[Editor: playhead at 4.50 s; selected on the timeline: c1 (get_clip reads one)]${REMIND}`);
     expect((await app.inject({ url: `/api/projects/${id}/chat` })).json().turns.at(-1).user).toBe('hazlo más grande');
   });
 

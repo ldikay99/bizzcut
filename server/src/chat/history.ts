@@ -18,6 +18,8 @@ export interface ChatAction {
   /** the plan revision an edit made (undo in the panel) */
   rev?: number | null;
   edit?: boolean;
+  /** ids of the clips the call added, changed or removed (for the model's later turns: "remove that zoom") */
+  clips?: string[];
 }
 
 export interface ChatTurn {
@@ -89,7 +91,7 @@ export function historyMessages(turns: ChatTurn[], last: number): ChatMessage[] 
   const out: ChatMessage[] = [];
   for (const t of last > 0 ? turns.slice(-last) : []) {
     out.push({ role: 'user', text: t.user });
-    const done = t.actions.map((a) => `- ${a.tool}: ${a.ok ? '' : 'failed: '}${a.summary}`).join('\n');
+    const done = t.actions.map((a) => `- ${a.tool}: ${a.ok ? '' : 'failed: '}${a.summary}${a.clips?.length ? ` [clips ${a.clips.join(', ')}]` : ''}`).join('\n');
     const text = [t.reply, done ? `[tool calls of this turn]\n${done}` : '', t.stopped ? `[stopped: ${t.stopped}]` : ''].filter(Boolean).join('\n');
     out.push({ role: 'assistant', text: text || '(no answer)' });
   }

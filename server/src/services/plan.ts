@@ -8,6 +8,13 @@ export interface Issue {
   msg: string;
 }
 
+/** "invalid plan" with what is wrong (the first few problems), for an error a person or a model can act on. */
+export function invalidPlanMessage(errors: Issue[]): string {
+  if (!errors.length) return 'invalid plan';
+  const shown = errors.slice(0, 4).map((e) => `${e.path}: ${e.msg}`).join('; ');
+  return `invalid plan: ${shown}${errors.length > 4 ? ` (+${errors.length - 4} more)` : ''}`;
+}
+
 export interface PlanCheck {
   ok: boolean;
   plan: Plan | null;

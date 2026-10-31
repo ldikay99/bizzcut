@@ -30,9 +30,9 @@ const int = (v: string | undefined, d: number, min: number, max: number) => {
 
 export function chatLimits(env: NodeJS.ProcessEnv = process.env): ChatLimits {
   return {
-    maxSteps: int(env.REEL_AI_MAX_STEPS, 8, 1, 30),
+    maxSteps: int(env.REEL_AI_MAX_STEPS, 20, 1, 40),
     maxOutputTokens: int(env.REEL_AI_MAX_OUTPUT_TOKENS, 4096, 256, 32768),
-    turnTokens: int(env.REEL_AI_TURN_TOKENS, 150_000, 5_000, 2_000_000),
+    turnTokens: int(env.REEL_AI_TURN_TOKENS, 300_000, 5_000, 2_000_000),
     turnsPerHour: int(env.REEL_AI_TURNS_PER_HOUR, 30, 1, 10_000),
     historyTurns: int(env.REEL_AI_HISTORY_TURNS, 6, 0, 30),
     maxMessage: 4000,

@@ -40,12 +40,16 @@ export interface Usage {
   input: number;
   output: number;
   total: number;
+  /** input tokens the provider served from its cache (billed at a lower rate), when it says */
+  cached?: number;
 }
 
 export interface StepRequest {
   system: string;
   messages: ChatMessage[];
   tools: ToolDecl[];
+  /** none = the model must answer in text (the tools stay declared so earlier calls still make sense) */
+  toolChoice?: 'auto' | 'none';
   maxOutputTokens: number;
   signal: AbortSignal;
   /** each piece of text as it streams in */

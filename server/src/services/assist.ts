@@ -26,7 +26,7 @@ import {
   type CheckOptions,
   type Problem,
 } from './fxcheck.js';
-import { checkPlan, CLIP_KEYS, isEnabled, isUiKey, roundTime } from './plan.js';
+import { checkPlan, CLIP_KEYS, invalidPlanMessage, isEnabled, isUiKey, roundTime } from './plan.js';
 import { KINDS, addRow, deleteRow, groupRows, isKind, kindOf as rowKind, moveRow, planRows, renameRow, rowById, rowsView, setRowFlags } from './rows.js';
 import { FILES, sourceToEdit } from './projects.js';
 import type { Studio } from './studio.js';
@@ -724,7 +724,7 @@ export async function addAsset(studio: Studio, id: string, input: { name?: strin
 export async function checkWholePlan(studio: Studio, ref: ProjectRef, input: unknown, opts: CheckOptions & { media?: EditOptions['media'] } = {}) {
   const catalog = await studio.catalog.get().catch(() => null);
   const chk = checkPlan(input, { catalog, ids: 'random' });
-  if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+  if (!chk.ok || !chk.plan) throw new HttpError(400, invalidPlanMessage(chk.errors), { errors: chk.errors, warnings: chk.warnings });
   const plan = chk.plan;
   const ctx = await checkContext(studio, ref, catalog);
   const before = new Map((await studio.projects.readPlan(ref).catch(() => null))?.effects.map((c) => [c.id, c]) ?? []);
