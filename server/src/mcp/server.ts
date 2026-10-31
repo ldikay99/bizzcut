@@ -25,6 +25,7 @@ import { COVERAGE_TOOL_NAMES, registerCoverageTools } from './coverage.js';
 import { withBrandCheck } from '../services/brand.js';
 import { recordToolCalls, registerVaultTools, toolCallMeta, VAULT_TOOL_NAMES } from './vaultTools.js';
 import { runToolsAs } from './actorScope.js';
+import { CONTROL_TOOL_NAMES, registerControlTools } from './controlTools.js';
 
 type Extra = {
   _meta?: { progressToken?: string | number };
@@ -1017,6 +1018,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
 
   registerTrimTools(server, studio, safe);
   registerCoverageTools(server, studio, { safe, actor });
+  registerControlTools(server, studio, { safe, actor });
 
   // ---------- history ----------
   server.registerTool(
@@ -1170,5 +1172,6 @@ export const TOOL_NAMES = [
   'history', 'revert', 'undo', 'redo',
   ...TRIM_TOOL_NAMES,
   ...COVERAGE_TOOL_NAMES,
+  ...CONTROL_TOOL_NAMES,
   ...VAULT_TOOL_NAMES,
 ];

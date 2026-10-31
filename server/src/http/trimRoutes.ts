@@ -43,6 +43,13 @@ const OPS: Record<TrimOpName, { summary: string; id: string; body: Record<string
     },
     required: ['piece'],
   },
+  roll_pieces: {
+    summary: 'Roll the edit point between a footage piece and the next one (to: edit time, or delta): the length of the edit and every clip stay',
+    id: 'trimRollPieces',
+    body: { piece: { type: 'integer', description: 'the left piece' }, to: T, delta: { type: 'number' } },
+    // checked by the op itself (after the project lookup)
+    required: [],
+  },
   move_piece: { summary: 'Reorder footage pieces', id: 'trimMovePiece', body: { from: { type: 'integer' }, to: { type: 'integer' } }, required: ['from', 'to'] },
   close_gaps: {
     summary: 'Close empty space: between the clips of rows, or ("footage") the gaps between the video pieces (ripple)',

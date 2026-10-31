@@ -16,7 +16,7 @@ const fail = (errors: Problem[]) =>
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
-type Range = { min: number; max: number; help: string };
+export type Range = { min: number; max: number; help: string };
 const numIn = (errors: Problem[], where: string, v: unknown, r: Range): number | undefined => {
   const n = num(v);
   if (n === undefined) errors.push({ path: where, msg: `${where} must be a number (${r.help})` });
@@ -87,7 +87,7 @@ export function bedsView(plan: Plan) {
 
 export const VOICE_PRESETS = ['broadcast', 'natural', 'warm', 'bright', 'flat'];
 export const VOICE_FX = ['warm', 'bright', 'presence', 'deess', 'room', 'telephone', 'radio', 'megaphone', 'voiceover'];
-const AUDIO_NUM: Record<string, Range> = {
+export const AUDIO_NUM: Record<string, Range> = {
   denoise: { min: 0, max: 1, help: '0 off, 0.5 natural, 0.8 strong (default), 1 studio' },
   dereverb: { min: 0, max: 1, help: 'extra room-tail suppression, default 0' },
   deess: { min: 0, max: 1, help: 'default 0.5' },
@@ -209,7 +209,7 @@ export async function setVoiceAudio(studio: Studio, id: string, patch: Record<st
 // plan.music
 // ---------------------------------------------------------------------------------------------------------------
 
-const MUSIC_NUM: Record<string, Range> = {
+export const MUSIC_NUM: Record<string, Range> = {
   under_voice: { min: 0, max: 24, help: 'LU the music sits under the voice, default 9' },
   duck: { min: 0, max: 12, help: 'dB the music dips while someone talks, default 4' },
   carve: { min: 0, max: 12, help: 'dB EQ dip where the voice lives, default 4' },
