@@ -82,8 +82,9 @@ LABEL org.opencontainers.image.title="Reel Studio" \
 # ffmpeg (encoders measured at start: libx264 everywhere, h264_nvenc with an NVIDIA GPU, VAAPI / QSV on Intel),
 # tini as PID 1 (the engine spawns process pools: signals and zombies are handled)
 RUN set -eux; apt-get update; \
-    # libfribidi0: Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text with it (right-to-left needs it)
-    apt-get install -y --no-install-recommends ffmpeg tini ca-certificates libfribidi0; \
+    # libfribidi0: Pillow's bundled libraqm shapes Arabic, Hebrew, Indic and Thai text with it (right-to-left needs it);
+    # libegl1 / libgles2: the body and hand landmarkers (studio/body.py) link them even on CPU (no GL context is made)
+    apt-get install -y --no-install-recommends ffmpeg tini ca-certificates libfribidi0 libegl1 libgles2; \
     if [ "$WITH_CHROMIUM" = 1 ]; then apt-get install -y --no-install-recommends chromium; chromium --version; fi; \
     # Mesa's software OpenGL (LLVM + Gallium, ~195 MB) comes in through ffplay's SDL / GLX: neither ffmpeg nor the
     # engine loads it (only libGLX_mesa links it); NVENC, VAAPI and QSV do not need it either, nor Chromium with

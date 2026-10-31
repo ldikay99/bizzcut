@@ -77,6 +77,16 @@ class Eyes:
             base_options=BaseOptions(model_asset_path=str(MODELS / HAND_MODEL)), running_mode=vision.RunningMode.VIDEO,
             num_hands=2, min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5)) if hands else None
 
+    def close(self):
+        """Free the landmarkers now (left to the interpreter's exit they print an error on some platforms)."""
+        for m in (self.pose, self.hands):
+            if m is not None:
+                try:
+                    m.close()
+                except Exception:
+                    pass
+        self.pose = self.hands = None
+
     def look(self, rgb, rows, ms):
         """One frame (RGB uint8) -> {'p': [[[x,y,v]*33] per person], 'h': [{'s': 'L'|'R', 'p': [[x,y]*21]}],
         'm': mask grid as hex}."""
@@ -179,6 +189,7 @@ def _pass(args):
             bgr = cv2.resize(bgr, (round(d['W'] * scale), round(d['H'] * scale)), interpolation=cv2.INTER_AREA)
         out[str(i)] = eyes.look(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), d['rows'], i * step * 1000)
     cap.release()
+    eyes.close()
     return out
 
 
