@@ -72,11 +72,12 @@ function stageNow(clip: Clip): { ctx: StageCtx; box: Box | null } {
   const H = d?.H ?? 1920;
   const face: [number, number, number] = d ? [d.face[0] / W, d.face[1] / H, d.face[2] / W] : [0.5, 0.36, 0.2];
   const b = d?.boxes.get(clip.id);
-  const box = b ? { x0: b.x0 / W, y0: b.y0 / H, x1: b.x1 / W, y1: b.y1 / H } : null;
+  const quad = b?.main.length === 8 ? [0, 1, 2, 3].map((k) => [b.main[k * 2] / W, b.main[k * 2 + 1] / H] as [number, number]) : undefined;
+  const box = b ? { x0: b.x0 / W, y0: b.y0 / H, x1: b.x1 / W, y1: b.y1 / H, quad } : null;
   return { ctx: { W, H, face, lt: Math.max(0, playback.time - clip.start) }, box };
 }
 
-const PLACE_KEYS = new Set(['x', 'y', 'w', 'h', 'label_x', 'layer_x', 'layer_y']);
+const PLACE_KEYS = new Set(['x', 'y', 'w', 'h', 'label_x', 'layer_x', 'layer_y', 'ref_x', 'ref_y']);
 
 /**
  * Where the clip sits: the params a drag on the player writes (its own x / y / size, or the layer transform
@@ -96,13 +97,16 @@ function PositionSection({ clip, spec }: { clip: Clip; spec: EffectSpec | undefi
     return writePositionParam(clip, key, value, ctx, box, spec);
   };
   const layer = ui.keys[0] === 'layer_x';
+  const ref = ui.keys[0] === 'ref_x';
   return (
     <>
-      <h4 className="form-sub">Position</h4>
+      <h4 className="form-sub">{ref ? 'Reference in its pane' : 'Position'}</h4>
       <div className="muted small">
-        {layer
-          ? 'Drag it on the player, or type: Move X / Y shift it by fractions of the frame (+ = right / down), Scale sizes it about the frame centre.'
-          : 'Drag it on the player, or type: X / Y are fractions of the frame (0 = left / top, 1 = right / bottom).'}
+        {ref
+          ? 'Drag the reference on the player to move it, its corners to zoom it, or type: Reference X / Y move it by fractions of the frame (+ = right / down), Reference zoom scales it (1 = fills its pane, below 1 the whole picture on the background colour).'
+          : layer
+            ? 'Drag it on the player, or type: Move X / Y shift it by fractions of the frame (+ = right / down), Scale sizes it about the frame centre.'
+            : 'Drag it on the player, or type: X / Y are fractions of the frame (0 = left / top, 1 = right / bottom).'}
       </div>
       {params.map((p) => (
         <ParamField key={p.key} clip={clip} spec={p} write={write} />

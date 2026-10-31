@@ -101,6 +101,34 @@ export interface Geometry {
   r: number;
   bw: number;
   bgA: number;
+  /** degrees, counter-clockwise, -180..180 (0 = not turned): the shape turns about c */
+  angle: number;
+  /** the box centre (engine px) */
+  c: [number, number];
+}
+
+/** the clip's turn in degrees (counter-clockwise), wrapped to -180..180; 0 when too small to see (media_clip.angle_of) */
+export function angleOf(o: Record<string, unknown>): number {
+  const a = num(o.angle, 0);
+  if (!Number.isFinite(a)) return 0;
+  const w = ((((a + 180) % 360) + 360) % 360) - 180;
+  return Math.abs(w) < 1e-3 ? 0 : w;
+}
+
+/** unit square -> the clip's shape R on the frame, turned with it (what the stage grabs; Frame.record) */
+export function shapeMatrix(g: Geometry): [number, number, number, number, number, number] {
+  const [x0, y0, x1, y1] = g.R;
+  const w = x1 - x0;
+  const h = y1 - y0;
+  if (!g.angle) return [w, 0, x0, 0, h, y0];
+  const r = (g.angle * Math.PI) / 180;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  const [cx, cy] = g.c;
+  // p = c + Rot(p0 - c), Rot = [c s; -s c] (counter-clockwise on screen), p0 = (x0 + w u, y0 + h v)
+  const ox = x0 - cx;
+  const oy = y0 - cy;
+  return [w * c, h * s, cx + ox * c + oy * s, -w * s, h * c, cy - ox * s + oy * c];
 }
 
 /** studio/media_clip.geometry, for a picture of iw x ih px; bgAlpha 0-255 of the bg colour */
@@ -142,7 +170,7 @@ export function geometry(o: Record<string, unknown>, W: number, H: number, iw: n
   const rh = R[3] - R[1];
   const rad = Math.max(0, Math.min(0.5, num(o.radius, 0))) * Math.min(rw, rh);
   const bwid = (Math.max(0, Math.min(80, num(o.border, 0))) * W) / 1080;
-  return { box, rect, win, R, r: Math.min(rad, rw / 2, rh / 2), bw: bwid, bgA: bgAlpha };
+  return { box, rect, win, R, r: Math.min(rad, rw / 2, rh / 2), bw: bwid, bgA: bgAlpha, angle: angleOf(o), c: [(bx0 + bx1) / 2, (by0 + by1) / 2] };
 }
 
 /** (alpha, blur px, offset y px) of the drop shadow */

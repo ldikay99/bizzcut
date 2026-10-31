@@ -179,6 +179,50 @@ class Effects(unittest.TestCase):
         c = ctx(); before = c.img.copy(); run('split-headline', c, 0.0)
         self.assertTrue(np.allclose(c.img[SH // 2:], before[SH // 2:]))
 
+    def test_pop_out_lifts_the_head_over_the_panel(self):
+        cases = {'split-headline': ({}, 0.36), 'refs': ({'mode': 'push'}, 0.4), 'split-screen': ({}, 0.5)}
+        for name, (o, panel) in cases.items():
+            with self.subTest(effect=name):
+                base = ctx(fw=0.3); base.img[base.m > 0] = (0.0, 1.0, 0.0)            # the person is green
+                c = run(name, base, 1.5, pop_out='1', **o)
+                edge = int(SH * panel)
+                top = c.fy - PF.TOP * c.fw; eyes = c.fy - PF.EYES * c.fw
+                self.assertAlmostEqual(top, edge - PF.POP_HEIGHT * SH, delta=2, msg='the top of the head rises pop_height')
+                self.assertGreater(eyes, edge, 'the eyes stay under the edge')
+                over = (c.img[:edge - 6, :, 1] > 0.9) & (c.img[:edge - 6, :, 0] < 0.1)
+                self.assertGreater(int(over.sum()), 100, 'the head is drawn over the panel')
+                cols = np.nonzero(over.any(0))[0]
+                self.assertLess(cols.max() - cols.min(), 2 * PF.POP_W1 * c.fw, 'only around the head')
+                self.assertEqual([w for w in c.warnings if w.get('kind') == 'framing'], [])
+                plain = run(name, ctx(fw=0.3), 1.5, **o)
+                self.assertGreater(plain.fy - PF.TOP * plain.fw, edge, 'without pop_out the head stays under the panel')
+
+    def test_pop_out_only_under_a_panel(self):
+        self.assertEqual(PF.pop_rise({'pop_out': '1'}, (0, 0, W, H / 2), W, H), 0.0)        # you first: nothing above you
+        self.assertEqual(PF.pop_rise({'pop_out': '1'}, (W / 2, 0, W, H), W, H), 0.0)        # side by side
+        self.assertEqual(PF.pop_rise({'pop_out': '0'}, (0, H / 2, W, H), W, H), 0.0)
+        self.assertAlmostEqual(PF.pop_rise({'pop_out': 1, 'pop_height': 0.1}, (0, H / 2, W, H), W, H), 0.1 * H)
+        c = run('split-screen', ctx(fw=0.3), 1.5, pop_out='1', layout='left-right')
+        d = run('split-screen', ctx(fw=0.3), 1.5, layout='left-right')
+        self.assertTrue(np.allclose(c.img, d.img))
+
+    def test_split_screen_reference_moves_and_zooms_in_its_pane(self):
+        from studio import motion as M
+        s, x0, y0 = M.ref_place(64, 96, W, H / 2, W, H)                           # cover: fills the pane
+        self.assertAlmostEqual(s, W / 64); self.assertEqual(x0, 0); self.assertLessEqual(y0, 0)
+        s2, x2, y2 = M.ref_place(64, 96, W, H / 2, W, H, ry=0.3)                  # down: clamped to keep covering
+        self.assertEqual(y2, 0)
+        s3, x3, y3 = M.ref_place(64, 96, W, H / 2, W, H, rz=0.5)                  # zoomed out: inside the pane, centred
+        self.assertAlmostEqual(s3, s * 0.5); self.assertGreaterEqual(x3, 0); self.assertLessEqual(x3 + 64 * s3, W + 1e-6)
+        self.assertGreaterEqual(y3, 0)
+        a = run('split-screen', ctx(), 1.5); b = run('split-screen', ctx(), 1.5, ref_zoom=0.5, bg='#0000FF')
+        self.assertTrue(np.allclose(a.img[SH // 2 + 10:], b.img[SH // 2 + 10:]), 'your pane is untouched')
+        ref = b.img[: SH // 2 - 4]
+        blue = (ref[..., 2] > 0.95) & (ref[..., 0] < 0.05); red = (ref[..., 0] > 0.95) & (ref[..., 2] < 0.05)
+        self.assertGreater(int(blue.sum()), 1000, 'the background colour around the smaller picture')
+        k = M.ref_place(64, 96, SW, SH // 2, SW, SH, rz=0.5)[0]
+        self.assertAlmostEqual(int(red.sum()), 64 * k * 96 * k, delta=0.06 * 64 * k * 96 * k)
+
     def test_extreme_close_up_gets_a_blurred_fill_not_black(self):
         c = run('broll-split', ctx(fy=0.52, fw=0.8), 1.5)
         side = c.img[int(SH * 0.75), :3]

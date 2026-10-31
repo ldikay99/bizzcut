@@ -28,6 +28,7 @@ F = fx()
 effect, clamp, ease_out, ease_back, ease_inout = F.effect, F.clamp, F.ease_out, F.ease_back, F.ease_inout
 F.PRO_CARD_FX = ('refs',)
 F.push_into = PF.push           # split-headline / broll-split frame the person in the space they leave
+F.pop_over = PF.pop_draw        # split-headline pop_out: the top of the head over the card
 
 
 def best_spot(c, w, h, cands, margin=0.03):
@@ -239,6 +240,7 @@ def fx_refs(c, e):
         rot = (-4, 3, -2, 4, -3)[j % 5] * (1.6 - 0.6 * pk)
         F.place(c, card, x, y + bob + (1 - pk) * 40 * u, 0.55 + 0.45 * pk, rot, clamp((c.lt - t0) / 0.1) * k_out,
                 behind=(kind != 'push'))
+    PF.pop_draw(c, e)                                                     # push + pop_out: the top of the head over the panel
 
 
 # ---------- captions ----------

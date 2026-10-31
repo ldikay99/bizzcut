@@ -18,6 +18,8 @@ export interface Box {
   y0: number;
   x1: number;
   y1: number;
+  /** the shape's corners as drawn (top-left, top-right, bottom-right, bottom-left; turned media clips), fractions */
+  quad?: [number, number][];
 }
 
 /** what the stage knows about the frame being shown */
@@ -201,6 +203,30 @@ const LAYER: Mapping = {
   write: (o, _a, g, ctx) => writeLayer(o, g, ctx),
 };
 
+/**
+ * A turned media clip (or one being turned): the shape's own size from its drawn corners (box.quad), scaled uniformly
+ * (a free-aspect drag of a turned shape has no screen axes to follow), centred on the anchor moved through the gesture,
+ * the turn added (engine angles are counter-clockwise: a clockwise turn on screen lowers it).
+ */
+function writeTurned(o: Record<string, unknown>, a: [number, number], g: Gesture, ctx: StageCtx, quad: [number, number][]): Patch {
+  const len = (p: [number, number], q: [number, number]) => Math.hypot((q[0] - p[0]) * ctx.W, (q[1] - p[1]) * ctx.H);
+  const s = g.sx !== undefined || g.sy !== undefined ? Math.sqrt(Math.abs((g.sx ?? 1) * (g.sy ?? 1))) : g.s;
+  const w = (len(quad[0], quad[1]) / ctx.W) * s;
+  const h = (len(quad[0], quad[3]) / ctx.H) * s;
+  const ang = wrapAngle(num(o.angle, 0) - g.rot);
+  return {
+    layout: undefined,
+    x: r4(clamp(a[0], -1, 2)),
+    y: r4(clamp(a[1], -1, 2)),
+    w: r4(clamp(w, 0.02, 4)),
+    h: r4(clamp(h, 0.02, 4)),
+    angle: Math.abs(ang) < 1e-3 ? undefined : r4(ang),
+  };
+}
+
+/** degrees to -180..180 */
+const wrapAngle = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+
 /** media clips (model/mediaClip.ts): the drawn shape moved / scaled becomes a custom box (x, y = centre, w, h) */
 function writeBox(g: Gesture, box: Box | null): Patch {
   const b = mapBox(g, box ?? { x0: 0, y0: 0, x1: 1, y1: 1 });
@@ -211,8 +237,9 @@ function writeBox(g: Gesture, box: Box | null): Patch {
 
 const MAP: Record<string, Mapping> = {
   media: {
-    caps: caps({ scale: true, freeAspect: true, live: true, crop: true }),
-    write: (_o, _a, g, _ctx, box) => writeBox(g, box),
+    caps: caps({ scale: true, freeAspect: true, live: true, crop: true, rotate: true }),
+    // turned (or being turned): its own size from the drawn corners; else the drawn box becomes the custom box
+    write: (o, a, g, ctx, box) => (box?.quad?.length === 4 && (g.rot || num(o.angle, 0)) ? writeTurned(o, a, g, ctx, box.quad) : writeBox(g, box)),
   },
   text: {
     caps: caps({ scale: true }),
@@ -437,7 +464,8 @@ export interface PositionUI {
 }
 
 const POSITION: Record<string, PositionUI> = {
-  media: { keys: ['x', 'y', 'w', 'h'], mode: ['layout', 'custom'] },
+  media: { keys: ['x', 'y', 'w', 'h', 'angle'], mode: ['layout', 'custom'] },
+  'split-screen': { keys: ['ref_x', 'ref_y', 'ref_zoom'] },
   text: { keys: ['pos', 'x', 'y', 'size'], mode: ['pos', 'custom', 'auto'] },
   counter: { keys: ['pos', 'x', 'y', 'size'], mode: ['pos', 'custom', 'auto'] },
   sticker: { keys: ['anchor', 'x', 'y', 'size', 'angle'], mode: ['anchor', 'custom', 'face-right'] },

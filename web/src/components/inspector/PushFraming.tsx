@@ -7,7 +7,7 @@ import type { Clip } from '../../api/types';
 import type { PushDrawn } from '../../preview/api';
 import { stageBus } from '../../preview/stageBus';
 import { PROBLEM_TEXT, PUSH_FX } from '../../model/pushFrame';
-import { resetFramingPatch } from '../../model/stagePush';
+import { resetFramingPatch, resetRefPatch } from '../../model/stagePush';
 import { paramsAt } from '../../preview/anim';
 import { playback } from '../../state/playback';
 import * as A from '../../state/actions';
@@ -37,6 +37,7 @@ export function PushFraming({ clip }: { clip: Clip }) {
   const o = paramsAt(clip, playback.time - clip.start);
   const custom = ['frame_x', 'frame_y', 'frame_zoom'].some((k) => o[k] !== undefined && o[k] !== null && o[k] !== '') || (clip.fx === 'split-screen' && o.zoom !== undefined);
   const p = drawn?.problem ?? null;
+  const refMoved = clip.fx === 'split-screen' && ['ref_x', 'ref_y', 'ref_zoom'].some((k) => o[k] !== undefined && o[k] !== null && o[k] !== '');
   return (
     <div className="push-framing">
       <h4 className="form-sub">Video in the layout</h4>
@@ -47,13 +48,22 @@ export function PushFraming({ clip }: { clip: Clip }) {
       ) : (
         <div className="muted small">
           {drawn ? 'The face is framed in the space left. ' : ''}
-          {clip.fx === 'media' ? 'Footage X / Y / zoom adjust the main video in the other half.' : 'Drag the video on the picture to move it, its corners to zoom, the handle on the divider to resize the panel.'}
+          {clip.fx === 'media'
+            ? 'Footage X / Y / zoom adjust the main video in the other half.'
+            : clip.fx === 'split-screen'
+              ? 'Drag the video or the reference on the picture to move it, the corners of the pane you pressed to zoom it, the handle on the divider to resize the panel.'
+              : 'Drag the video on the picture to move it, its corners to zoom, the handle on the divider to resize the panel.'}
         </div>
       )}
       <div className="row">
         <button className="btn btn-small" disabled={!custom} onClick={() => A.updateClipParams(clip.id, resetFramingPatch(clip.fx, o), 'Reset the video framing')}>
           Reset to automatic framing
         </button>
+        {clip.fx === 'split-screen' && (
+          <button className="btn btn-small" disabled={!refMoved} onClick={() => A.updateClipParams(clip.id, resetRefPatch(), 'Reset the reference')}>
+            Reset the reference
+          </button>
+        )}
       </div>
     </div>
   );

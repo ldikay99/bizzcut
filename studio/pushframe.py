@@ -10,6 +10,11 @@ The area is a rect of the output frame (px). The footage is scaled by s and move
     a cut chin as a mistake);
   * user params on top: frame_x / frame_y move the footage (fractions of the frame), frame_zoom scales it;
   * then the footage is kept covering the area (or, smaller than it, inside it).
+Pop-out (pop_out = 1, pop_height = how far): the top of the head rises over the panel edge. The framing puts the top
+of the head pop_height (fraction of the frame height) over the area's top edge (the eyes stay inside the area, the chin
+wins), and pop_draw puts the person, cut out by the matte, over the panel around the head once the panel is drawn.
+Only layouts whose area is a full-width band under a panel: split-screen top-bottom with you second, split-headline,
+refs mode=push, media layout top (pop_rise says).
 The face comes from the clip's whole stretch of the current shot (median centre, the highest head top and the lowest
 chin of the 10 / 90 % of frames), so the framing is steady: no jitter, a talking head that moves a little stays in.
 
@@ -84,23 +89,31 @@ def _keep(t, size, a0, a1):
     return clamp(t, a0, a1 - size)
 
 
-def fit(W, H, area, st, frame_x=0.0, frame_y=0.0, frame_zoom=1.0):
+def fit(W, H, area, st, frame_x=0.0, frame_y=0.0, frame_zoom=1.0, pop=0.0):
     """(s, tx, ty): the footage (W x H) scaled by s and moved by (tx, ty) into area (x0, y0, x1, y1) px, framed on the
-    head st = (x, eyes, top, chin) px (None: centred). frame_x / frame_y in fractions of the frame, frame_zoom x."""
+    head st = (x, eyes, top, chin) px (None: centred). frame_x / frame_y in fractions of the frame, frame_zoom x.
+    pop (px, pop_rise): the top of the head rises that much over the area's top edge, the eyes stay inside."""
     ax0, ay0, ax1, ay1 = area; aw, ah = max(1.0, ax1 - ax0), max(1.0, ay1 - ay0)
     cov = max(aw / W, ah / H)
     s = cov
+    pop = max(0.0, float(pop)) if st is not None else 0.0
     if st is not None:
         x, eyes, top, chin = st
         head = max(1.0, chin - top)
-        if head * cov > ah * FIT: s = max(cov * MIN_AUTO, ah * FIT / head)
+        if head * cov > (ah + pop) * FIT: s = max(cov * MIN_AUTO, (ah + pop) * FIT / head)
+        elif pop > 0 and top < H:                               # lifting the head must not uncover the bottom: zoom in a little
+            s = max(s, min(s * POP_ZOOM, (ah + pop) / (H - top)))
     s *= clamp(float(frame_zoom), 0.25, 4.0)
     if st is None:
         tx = (ax0 + ax1) / 2 - s * W / 2; ty = (ay0 + ay1) / 2 - s * H / 2
     else:
         tx = (ax0 + ax1) / 2 - s * x
-        ty = ay0 + EYE_AT * ah - s * eyes
-        ty = max(ty, ay0 + MARGIN * ah - s * top)
+        if pop > 0:
+            ty = ay0 - pop - s * top                            # the top of the head over the edge by pop
+            ty = max(ty, ay0 + MARGIN * ah - s * eyes)          # ... the eyes inside the area
+        else:
+            ty = ay0 + EYE_AT * ah - s * eyes
+            ty = max(ty, ay0 + MARGIN * ah - s * top)
         ty = min(ty, ay1 - max(MARGIN * ah, CHIN_ROOM * H) - s * chin)
     tx += float(frame_x) * W; ty += float(frame_y) * H
     return s, _keep(tx, s * W, ax0, ax1), _keep(ty, s * H, ay0, ay1)
@@ -118,18 +131,66 @@ def at(xf, k):
     return 1 + (s - 1) * k, tx * k, ty * k
 
 
+def _num(o, k, d):
+    v = o.get(k)
+    try: return d if v in (None, '') else float(v)
+    except (TypeError, ValueError): return d
+
+
 def params(o):
     """(frame_x, frame_y, frame_zoom) of a clip's params"""
-    def num(k, d):
-        v = o.get(k)
-        try: return d if v in (None, '') else float(v)
-        except (TypeError, ValueError): return d
-    return num('frame_x', 0.0), num('frame_y', 0.0), num('frame_zoom', 1.0)
+    return _num(o, 'frame_x', 0.0), _num(o, 'frame_y', 0.0), _num(o, 'frame_zoom', 1.0)
 
 
-def check(W, H, area, xf, face):
+# ---------- pop-out: the top of the head over the panel ----------
+POP_HEIGHT = 0.07       # default pop_height: the top of the head this much (fraction of the frame height) over the edge
+POP_LO, POP_HI = 0.3, 0.7   # the matte's edge tightened to this range: no halo of the room over the panel
+POP_W0, POP_W1 = 1.15, 1.6  # only around the head: x face widths from its centre, solid, then fading out by POP_W1
+POP_BAND = 8            # px at 1080 wide under the edge the head also covers (the divider / accent line)
+POP_ZOOM = 1.3          # fit: at most this much zoom-in so the lifted footage still covers the bottom of the area
+
+
+def pop_rise(o, area, W, H):
+    """px the top of the head rises over the panel edge: pop_height x H with pop_out on, 0 when off or when the area
+    is not a full-width band under a panel (split-screen side by side or you first, media layouts other than top)"""
+    v = o.get('pop_out')
+    if v in (None, '') or str(v).strip().lower() not in ('1', 'true', 'yes', 'on'): return 0.0
+    ax0, ay0, ax1, ay1 = area
+    if ay0 < 1 or ax0 > 0.5 or ax1 < W - 0.5: return 0.0
+    return clamp(_num(o, 'pop_height', POP_HEIGHT), 0.02, 0.25) * H
+
+
+def pop_layer(c, fg, m, face, y1, k):
+    """Put the person of `fg` (rows 0..y1 of the moved footage, H x W x 3 float) over c.img there, cut out by the moved
+    matte `m` (same rows) with its edge tightened, only around the head (face = (x, y, w) px after the move), at k."""
+    import numpy as np
+    if y1 <= 0 or k <= 0.002: return
+    a = np.clip((m - POP_LO) / (POP_HI - POP_LO), 0, 1); a = a * a * (3 - 2 * a)
+    fx_, fw = face[0], max(1.0, face[2])
+    d = np.abs(np.arange(c.W, dtype=np.float32) + 0.5 - fx_)
+    wx = np.clip((d - POP_W0 * fw) / ((POP_W1 - POP_W0) * fw), 0, 1); wx = 1 - wx * wx * (3 - 2 * wx)
+    a = (a * wx[None, :] * np.float32(k)).astype(np.float32)[..., None]
+    dst = c.img[:y1]; dst *= 1 - a; dst += fg[:y1] * a
+
+
+def pop_take(c, e, edge, k):
+    """after the footage moved (push): keep what pop_draw needs for the rows over the panel edge `edge` (px)"""
+    y1 = int(min(c.H, max(0, math.ceil(edge + POP_BAND * c.W / 1080))))
+    e.state['_pop'] = (c.img[:y1].copy(), c.m[:y1].copy(), (c.fx, c.fy, c.fw), y1, k)
+
+
+def pop_draw(c, e):
+    """after the panel is drawn: the head over it (what pop_take kept), nothing without pop-out"""
+    p = e.state.pop('_pop', None)
+    if p is None: return
+    fg, m, face, y1, k = p
+    pop_layer(c, fg, m, face, y1, k)
+
+
+def check(W, H, area, xf, face, pop=0.0):
     """What is wrong with the face once the footage sits in the area (None = fine): 'cut' (the chin leaves the area
-    or the frame, or touches its bottom edge), 'low' (the face centre below LOW of the frame height), 'hidden' (the eyes under the panel)."""
+    or the frame, or touches its bottom edge), 'low' (the face centre below LOW of the frame height), 'hidden' (the eyes
+    under the panel; never with pop-out, where the head is drawn over the panel)."""
     s, tx, ty = xf; ax0, ay0, ax1, ay1 = area
     fx, fy, fw = face
     cy = s * fy + ty; chin = s * (fy + CHIN * fw) + ty; eyes = s * (fy - EYES * fw) + ty
@@ -138,7 +199,7 @@ def check(W, H, area, xf, face):
         return {'issue': 'cut', 'face_y': round(cy / H, 3), 'cut': round(max(0.0, min(1.0, (chin - bottom) / max(1.0, s * (TOP + CHIN) * fw))), 3)}
     if cy > LOW * H:
         return {'issue': 'low', 'face_y': round(cy / H, 3), 'cut': 0.0}
-    if eyes < ay0:
+    if eyes < ay0 and not pop:
         return {'issue': 'hidden', 'face_y': round(cy / H, 3), 'cut': round(min(1.0, (ay0 - s * (fy - TOP * fw) - ty) / max(1.0, s * (TOP + CHIN) * fw)), 3)}
     return None
 
@@ -156,11 +217,11 @@ def ctx_stats(c, e):
     return rebase(e.state[key], face_at(min(n - 1, max(0, i))), face)
 
 
-def warn(c, e, area, xf):
+def warn(c, e, area, xf, pop=0.0):
     """record a framing problem of the settled layout on the frame (render warnings, check_edit)"""
     ws = getattr(c, 'warnings', None)
     if ws is None: return
-    p = check(c.W, c.H, area, xf, (c.fx, c.fy, c.fw))
+    p = check(c.W, c.H, area, xf, (c.fx, c.fy, c.fw), pop)
     if p: ws.append({'fx': getattr(c, 'cur_fx', None) or e.name, 'kind': 'framing', 't': round(c.t, 2), **p})
 
 
@@ -216,8 +277,12 @@ def footage_in(c, src, xf, rect, fill=False):
 def push(c, e, area, k):
     """Frame the footage of clip e into `area` (px) at animation k (0 = full frame, 1 = in the area): the steady
     smart framing plus the clip's frame_x / frame_y / frame_zoom. Records a warning when the settled layout cuts or
-    buries the face. Returns the settled transform."""
-    xf = fit(c.W, c.H, area, ctx_stats(c, e), *params(e.o))
-    if k >= 0.999: warn(c, e, area, xf)
+    buries the face. With pop-out the moved footage is kept for pop_draw (call it once the panel is drawn). Returns
+    the settled transform."""
+    pop = pop_rise(e.o, area, c.W, c.H)
+    xf = fit(c.W, c.H, area, ctx_stats(c, e), *params(e.o), pop=pop)
+    if k >= 0.999: warn(c, e, area, xf, pop)
     if k > 0: place_footage(c, at(xf, k), needs_fill(c.W, c.H, area, xf[0]))
+    e.state.pop('_pop', None)
+    if pop and k > 0: pop_take(c, e, area[1] * k, k)
     return xf

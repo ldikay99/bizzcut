@@ -26,7 +26,7 @@ import './stage.css';
 import { geometry } from '../../model/mediaClip';
 import { paramsAt } from '../../preview/anim';
 import { mediaSource } from '../../preview/mediaSources';
-import { dividerHandle, dividerPatch, panPatch, pushHit, zoomPatch } from '../../model/stagePush';
+import { dividerHandle, dividerPatch, panPatch, pushHit, refPanPatch, refZoomPatch, zoomPatch } from '../../model/stagePush';
 
 const VIDEO = '__video';
 /** css px: how close a box edge / centre must come to a guide to snap */
@@ -38,8 +38,9 @@ const HANDLE = 8;
 type Corner = 0 | 1 | 2 | 3;
 
 interface Drag {
-  /** pan / zoom / divider: the footage of a push / split layout inside its area (model/stagePush.ts) */
-  kind: 'move' | 'scale' | 'rotate' | 'crop' | 'pan' | 'zoom' | 'divider';
+  /** pan / zoom / divider: the footage of a push / split layout inside its area (model/stagePush.ts); refpan / refzoom:
+   *  the reference of a split-screen inside its pane */
+  kind: 'move' | 'scale' | 'rotate' | 'crop' | 'pan' | 'zoom' | 'divider' | 'refpan' | 'refzoom';
   /** pan / zoom / divider: the area the footage went into when the gesture began (fractions) */
   push?: Box;
   /** crop: the edge dragged (0 left, 1 top, 2 right, 3 bottom) */
@@ -122,6 +123,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   /** the fixed effect whose tooltip was shown (the next press selects the video) */
   const explained = useRef<string | null>(null);
   const paintRef = useRef<() => void>(() => {});
+  /** a split-screen: the pane the last press was in (its corners zoom it, the arrows move it) */
+  const pane = useRef<{ id: string; ref: boolean } | null>(null);
 
   const showTip = (x: number, y: number, text: string, ms = 2600) => {
     window.clearTimeout(tipTimer.current);
@@ -170,6 +173,17 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     return { x0: p.area[0] / d.W, y0: p.area[1] / d.H, x1: p.area[2] / d.W, y1: p.area[3] / d.H };
   };
 
+  /** split-screen: the reference pane on the frame shown (fractions), or null */
+  const refOf = (c: Clip | null): Box | null => {
+    if (!c) return null;
+    const d = stageBus.drawn;
+    const r = d?.push?.get(c.id)?.ref;
+    if (!d || !r) return null;
+    return { x0: r[0] / d.W, y0: r[1] / d.H, x1: r[2] / d.W, y1: r[3] / d.H };
+  };
+  /** the reference pane of a selected split-screen is the one being edited (its last press was there) */
+  const onRef = (c: Clip | null) => !!c && pane.current?.id === c.id && pane.current.ref && !!refOf(c);
+
   /** the clip under a point (fractions): the selected one first (it can be dragged from under another), then the
    *  topmost; `top` = only the topmost (a click selects what is on top); null = the video */
   const hitTest = (x: number, y: number, top = false): Clip | null => {
@@ -184,6 +198,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       // a push / split layout: its footage area is the clip (drag it to reframe the video inside)
       const pa = pushOf(c);
       if (pa && inside(pa, pad)) return c;
+      const ra = refOf(c);
+      if (ra && inside(ra, pad)) return c;
       const sh = shapeOf(c);
       if (!sh || !inside(sh.box, pad)) continue;
       const caps = stageCaps(c, useEditor.getState().catalog.get(c.fx));
@@ -238,7 +254,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         const pa = pushOf(c);
         if (pa) {
           // push / split layout: the footage area, corners zoom the footage, the divider handle sizes the panel
-          corners = boxCorners(pa);
+          corners = boxCorners(onRef(c) ? refOf(c)! : pa);
           const d = stageBus.drawn!;
           divider = dividerHandle(c.fx, paramsAt(c, playback.time - c.start), pa, d.W, d.H);
         } else if (sh) {
@@ -343,7 +359,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   const canCrop = (id: string | undefined) => {
     if (!id) return false;
     const c = getDoc().plan.effects.find((x) => x.id === id);
-    return !!c && !!stageCaps(c, useEditor.getState().catalog.get(c.fx)).crop;
+    // a turned clip has no straight edges to crop along on screen: crop it in the Inspector
+    return !!c && !!stageCaps(c, useEditor.getState().catalog.get(c.fx)).crop && !Number(paramsAt(c, playback.time - c.start).angle ?? 0);
   };
 
   const canScale = (id: string | undefined) => {
@@ -431,7 +448,11 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       const o = paramsAt(d.clip, d.ctx.lt);
       const ar = size.current.w / Math.max(1, size.current.h);
       d.patch =
-        d.kind === 'zoom'
+        d.kind === 'refpan'
+          ? refPanPatch(o, x - d.x0, y - d.y0)
+          : d.kind === 'refzoom'
+            ? refZoomPatch(o, d.push, [d.x0, d.y0], [x, y], ar)
+            : d.kind === 'zoom'
           ? zoomPatch(d.clip.fx, o, d.push, [d.x0, d.y0], [x, y], ar)
           : d.kind === 'divider'
             ? dividerPatch(d.clip.fx, o, x - d.x0, y - d.y0)
@@ -535,7 +556,16 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         if (d.patch && Object.keys(d.patch).length) {
           const patch = d.patch;
           const name = clipsLabel([d.id]);
-          const what = d.kind === 'divider' ? `Resized the panel of ${name}` : d.kind === 'zoom' ? `Zoomed the video in ${name}` : `Reframed the video in ${name}`;
+          const what =
+            d.kind === 'divider'
+              ? `Resized the panel of ${name}`
+              : d.kind === 'zoom'
+                ? `Zoomed the video in ${name}`
+                : d.kind === 'refzoom'
+                  ? `Zoomed the reference in ${name}`
+                  : d.kind === 'refpan'
+                    ? `Moved the reference in ${name}`
+                    : `Reframed the video in ${name}`;
           commitPlan((p) => ops.updateClip(p, d.id, patch), what, { coalesce: `stage-push:${d.id}` });
           sealHistory();
         }
@@ -587,8 +617,15 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
           const d = stageBus.drawn!;
           const tol: [number, number] = [10 / Math.max(1, size.current.w), 10 / Math.max(1, size.current.h)];
           const hit = pushHit(clip.fx, paramsAt(clip, playback.time - clip.start), pa, d.W, d.H, x, y, tol);
-          if (hit) startPush(e, hit, clip, pa);
-          else paint(); // the panel: selected, nothing to drag there
+          const ra = refOf(clip);
+          if (hit !== 'divider' && ra && x >= ra.x0 && x <= ra.x1 && y >= ra.y0 && y <= ra.y1) {
+            // split-screen: the reference pane, drag it to move the reference inside
+            pane.current = { id: clip.id, ref: true };
+            startPush(e, 'refpan', clip, ra);
+          } else if (hit) {
+            if (hit === 'pan') pane.current = { id: clip.id, ref: false };
+            startPush(e, hit, clip, pa);
+          } else paint(); // the panel: selected, nothing to drag there
           return;
         }
       } else {
@@ -619,7 +656,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         if (!clip) return;
         const pa = kind === 'scale' ? pushOf(clip) : null;
         if (pa) {
-          startPush(e, 'zoom', clip, pa);
+          if (onRef(clip)) startPush(e, 'refzoom', clip, refOf(clip)!);
+          else startPush(e, 'zoom', clip, pa);
           return;
         }
       }
@@ -639,7 +677,8 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
         return;
       }
       if (!sh) return;
-      box = sh.box;
+      // the drawn corners go along: a turned media clip keeps its own size (stageMap writeTurned)
+      box = { ...sh.box, quad: sh.corners };
       corners = caps.rotate ? sh.corners : boxCorners(sh.box);
       estimated = sh.estimated;
     } else {
@@ -656,7 +695,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
   };
 
   /** a gesture on the footage of a selected push / split layout */
-  const startPush = (e: React.PointerEvent, kind: 'pan' | 'zoom' | 'divider', clip: Clip, area: Box) => {
+  const startPush = (e: React.PointerEvent, kind: 'pan' | 'zoom' | 'divider' | 'refpan' | 'refzoom', clip: Clip, area: Box) => {
     e.stopPropagation();
     e.preventDefault();
     const [x, y] = frac(e);
@@ -682,7 +721,7 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
     if (d) {
       if (!d.started) {
         const [x, y] = frac(e);
-        if (Math.hypot((x - d.x0) * size.current.w, (y - d.y0) * size.current.h) < DRAG_PX && (d.kind === 'move' || d.kind === 'pan')) return;
+        if (Math.hypot((x - d.x0) * size.current.w, (y - d.y0) * size.current.h) < DRAG_PX && (d.kind === 'move' || d.kind === 'pan' || d.kind === 'refpan')) return;
         d.started = true;
         // dragging pauses playback, like scrubbing: the gesture edits the frame being shown
         if (playback.playing) playback.pause();
@@ -747,8 +786,11 @@ export function StageEdit({ width, height }: { width: number; height: number }) 
       // a push / split layout: the arrows move the footage inside its area
       e.preventDefault();
       e.stopPropagation();
-      const patch = panPatch(c.fx, paramsAt(c, playback.time - c.start), dx, dy);
-      commitPlan((p) => ops.updateClip(p, c.id, patch), `Reframed the video in ${clipName(c, useEditor.getState().catalog.get(c.fx))}`, { coalesce: `stage-nudge:${c.id}` });
+      const o = paramsAt(c, playback.time - c.start);
+      const ref = onRef(c);
+      const patch = ref ? refPanPatch(o, dx, dy) : panPatch(c.fx, o, dx, dy);
+      const name = clipName(c, useEditor.getState().catalog.get(c.fx));
+      commitPlan((p) => ops.updateClip(p, c.id, patch), ref ? `Moved the reference in ${name}` : `Reframed the video in ${name}`, { coalesce: `stage-nudge:${c.id}` });
       return;
     }
     const caps = stageCaps(c, useEditor.getState().catalog.get(c.fx));

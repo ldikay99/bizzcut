@@ -985,6 +985,11 @@ def push_into(c, e, area, k):
     shift(c, area[1] * k)
 
 
+def pop_over(c, e):
+    """After the panel of a push layout is drawn: the top of the head over it (pop_out). reel-studio replaces this with
+    studio.pushframe.pop_draw; alone it does nothing."""
+
+
 def thumb_grid(cards, cols, rows, cell, gap, i0=0, look=True):
     im = Image.new('RGBA', (cols * cell + (cols - 1) * gap, rows * int(cell * 1.25) + (rows - 1) * gap), (0, 0, 0, 0))
     ch = int(cell * 1.25)
@@ -1091,6 +1096,7 @@ def fx_split_headline(c, e):
             x += f.getlength(' ') + (S * 0.12 if core == hl else 0)
     with over(lay, col) as dd: dd.rectangle([0, ch - max(5, W // 180), W, ch], fill=ink(col))
     comp(c, lay, 0, top - ch)
+    pop_over(c, e)                                                   # reel-studio: pop_out, the head over the card
     pt = text_img(e.o.get('pill', 'in seconds →'), W * 0.034, 'uib', (255, 255, 255))
     pill = rrect(pt.width + W * 0.02, pt.height * 0.95, pt.height * 0.47, ink(col)); pill.alpha_composite(pt, (int(W * 0.01), int(-pt.height * 0.025)))
     place(c, shadowed(pill, 10, 4, 80), W * 0.93 - pill.width / 2, top + pill.height * 0.95, 0.6 + 0.4 * pop(c, 0.62), 0, clamp((c.lt - 0.62) / 0.1) * k, guard=True)

@@ -267,7 +267,8 @@ def _thumbs(src, n=10):
 def _needs_matte(act):
     """False when every active clip is an image filter that ignores the person matte (about half the frame cost), or a
     media clip (it only clears the matte where it covers the frame)."""
-    act = [f for f in act if f.name != 'media']
+    from . import media_clip as MC
+    act = [f for f in act if f.name != 'media' or MC.needs_matte(f.o)]     # pop_out needs the person
     try: from .filters import MATTE_FREE, needs_matte
     except ImportError: return True
     return any(f.name not in MATTE_FREE or needs_matte(f.name, f.o) for f in act)

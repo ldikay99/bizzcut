@@ -4,6 +4,7 @@
 // of the frame the panel takes (height / ratio). Coordinates are fractions of the frame (0..1, y down).
 import type { ParamValue } from '../api/types';
 import { dividerAt, frameParams, panelParam } from './pushFrame';
+import { REF_XY, REF_ZOOM, refParams } from './splitRef';
 
 export type Patch = Record<string, ParamValue | undefined>;
 
@@ -79,4 +80,26 @@ export function resetFramingPatch(fx: string, o: Record<string, unknown>): Patch
   const p: Patch = { frame_x: undefined, frame_y: undefined, frame_zoom: undefined };
   if (fx === 'split-screen' && o.zoom !== undefined) p.zoom = undefined;
   return p;
+}
+
+// ---------- split-screen: the reference in its pane (model/splitRef.ts) ----------
+/** pan the reference: it follows the pointer by (dx, dy) fractions of the frame */
+export function refPanPatch(o: Record<string, unknown>, dx: number, dy: number): Patch {
+  const [x, y] = refParams(o);
+  return { ref_x: orDefault(clamp(x + dx, ...REF_XY), 0), ref_y: orDefault(clamp(y + dy, ...REF_XY), 0) };
+}
+
+/** zoom the reference from a corner of its pane (as zoomPatch: by how far the pointer moved from the pane's centre) */
+export function refZoomPatch(o: Record<string, unknown>, pane: PushBox, press: [number, number], now: [number, number], ar: number): Patch {
+  const cx = (pane.x0 + pane.x1) / 2;
+  const cy = (pane.y0 + pane.y1) / 2;
+  const r0 = Math.hypot((press[0] - cx) * ar, press[1] - cy) || 1e-3;
+  const r1 = Math.hypot((now[0] - cx) * ar, now[1] - cy);
+  const [, , z] = refParams(o);
+  return { ref_zoom: orDefault(clamp((z * r1) / r0, ...REF_ZOOM), 1) };
+}
+
+/** the reference back to filling its pane */
+export function resetRefPatch(): Patch {
+  return { ref_x: undefined, ref_y: undefined, ref_zoom: undefined };
 }

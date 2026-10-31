@@ -8,9 +8,9 @@ import { num } from '../anim';
 import type { Frame, State, Tex } from '../frame';
 import { register } from '../frame';
 import { parseColour } from '../../model/colour';
-import { fileTime, geometry, isSynced, matteClip, mediaKind, pushArea, shadowParams, shapeOpaque } from '../../model/mediaClip';
+import { fileTime, geometry, isSynced, matteClip, mediaKind, pushArea, shadowParams, shapeMatrix, shapeOpaque } from '../../model/mediaClip';
 import { mediaSource } from '../mediaSources';
-import { pushInto } from './push';
+import { popDraw, pushInto } from './push';
 
 const MEDIA = `
 uniform sampler2D u_src;
@@ -25,21 +25,34 @@ uniform vec4 u_bg;      // straight rgba 0-1
 uniform vec4 u_bc;
 uniform vec3 u_sh;      // alpha, blur px, offset y px
 uniform float u_premul; // the picture's texture holds premultiplied colour (decoded images)
+uniform vec3 u_rot;     // cos, sin of the turn (angle, counter-clockwise), 1 = turned
+uniform vec2 u_c;       // the box centre it turns about
 float sdShape(vec2 p) {
   vec2 h = (u_R.zw - u_R.xy) * 0.5;
   return sdRR(p - (u_R.xy + h), h, u_r);
 }
+// frame px -> the unturned shape's px (media_clip.to_local)
+vec2 toLocal(vec2 p) {
+  if (u_rot.z < 0.5) return p;
+  vec2 d = p - u_c;
+  return u_c + vec2(d.x * u_rot.x - d.y * u_rot.y, d.x * u_rot.y + d.y * u_rot.x);
+}
 void main() {
   vec4 s = texture(u_src, v_uv);
-  vec2 p = v_px;
+  vec2 p = toLocal(v_px);
   float d = sdShape(p);
   float cov = clamp(0.5 - d, 0.0, 1.0);
   float ci = u_bw > 0.0 ? clamp(0.5 - (d + u_bw), 0.0, 1.0) : cov;
-  float inpic = (p.x >= u_rect.x && p.x < u_rect.z && p.y >= u_rect.y && p.y < u_rect.w) ? 1.0 : 0.0;
+  float inpic;
+  if (u_rot.z > 0.5) {
+    // turned: soft picture edges (media_clip._turned_masks)
+    vec2 h = (u_rect.zw - u_rect.xy) * 0.5;
+    inpic = min(clamp(0.5 - sdRR(p - (u_rect.xy + h), h, 0.0), 0.0, 1.0), ci);
+  } else inpic = (p.x >= u_rect.x && p.x < u_rect.z && p.y >= u_rect.y && p.y < u_rect.w) ? ci : 0.0;
   vec2 q = u_win.xy + (p - u_rect.xy) * (u_win.zw - u_win.xy) / (u_rect.zw - u_rect.xy);
   vec4 pc = texture(u_pic, q / u_picSize);
   if (u_premul > 0.5 && pc.a > 0.0) pc.rgb /= pc.a; // the engine composites straight colour
-  float pa = pc.a * ci * inpic;
+  float pa = pc.a * inpic;
   float abg = u_bg.a * ci;
   float A = pa + abg * (1.0 - pa);
   vec3 C = pc.rgb * pa + u_bg.rgb * abg * (1.0 - pa);
@@ -50,7 +63,7 @@ void main() {
   }
   vec3 base = s.rgb;
   if (u_sh.x > 0.0) {
-    float ds = sdShape(p - vec2(0.0, u_sh.z));
+    float ds = sdShape(toLocal(v_px - vec2(0.0, u_sh.z)));
     base *= 1.0 - u_sh.x * (1.0 - smoothstep(-u_sh.y, u_sh.y, ds));
   }
   o = vec4(base * (1.0 - A) + C, s.a);
@@ -136,15 +149,18 @@ function draw(C: Frame, e: Fx, st: State) {
     u_bc: [bc[0] / 255, bc[1] / 255, bc[2] / 255, bc[3] / 255],
     u_sh: sh,
     u_premul: kind === 'image' ? 1 : 0,
+    u_rot: [Math.cos((g.angle * Math.PI) / 180), Math.sin((g.angle * Math.PI) / 180), g.angle ? 1 : 0],
+    u_c: g.c,
   });
-  // what the stage can grab: the shape
-  if (C.rec) C.record([g.R[2] - g.R[0], 0, g.R[0], 0, g.R[3] - g.R[1], g.R[1]]);
-  const clip = matteClip(g.R, W, H, shapeOpaque(g, bc[3], opaque));
+  // what the stage can grab: the shape (turned with the clip)
+  if (C.rec) C.record(shapeMatrix(g));
+  const clip = g.angle ? null : matteClip(g.R, W, H, shapeOpaque(g, bc[3], opaque));
   if (clip === 'all') C.matte.gain = 0;
   else if (clip) {
     const r = C.matte.rect;
     C.matte.rect = clip[0] === 'y' ? [r[0], Math.max(r[1], clip[1]), r[2], Math.min(r[3], clip[2])] : [Math.max(r[0], clip[1]), r[1], Math.min(r[2], clip[2]), r[3]];
   }
+  popDraw(C, st); // layout top + pop_out: the head over the clip
 }
 
 register({

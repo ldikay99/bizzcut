@@ -90,6 +90,8 @@ export interface PushDrawn {
   area: [number, number, number, number];
   xf: [number, number, number];
   problem: FramingProblem | null;
+  /** split-screen: the reference pane (engine px), dragged to move / zoom the reference (ref_x / ref_y / ref_zoom) */
+  ref?: [number, number, number, number];
 }
 
 export interface PreviewMediaMap {

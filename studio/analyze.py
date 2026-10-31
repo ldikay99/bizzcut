@@ -551,7 +551,9 @@ def summary(a, times, show=12):
     vis = a['kept_visual_silences']
     if vis:
         print(f'KEPT SILENCES ({len(vis)}, something is happening on screen)')
-        for d in vis[:show if long else len(vis)]: print(f"  + {f(d['s'])}-{f(d['e'])}  {d['where']}  motion {d['motion']}")
+        for d in vis[:show if long else len(vis)]:   # kept for motion ('motion') or for its sound ('silent')
+            why = f"motion {d['motion']}" if 'motion' in d else f"sound (silent {d.get('silent')})"
+            print(f"  + {f(d['s'])}-{f(d['e'])}  {d['where']}  {why}")
         if long and len(vis) > show: print(f"  ... {len(vis) - show} more in analysis.json (kept_visual_silences)")
     keep = a['suggested_keep']
     print(f'\nSUGGESTED KEEP ({len(keep)} segments)')

@@ -118,6 +118,16 @@ def framing(where='the space the layout leaves you'):
             f('frame_y', 0.0, -0.5, 0.5, 'Footage Y', f'moves the video up (-) or down (+) inside {where} (fraction of the frame height; '
               '0 = automatic: eyes on the upper third, head and chin inside)', 0.005),
             f('frame_zoom', 1.0, 0.5, 2.5, 'Footage zoom', 'scales the video inside it (1 = automatic: fills it; below 1 a blurred fill shows around it)', 0.01)]
+
+
+def popout(where='the panel'):
+    """pop-out (studio.pushframe): the top of the head over the panel edge, cut out by the person matte"""
+    return [b('pop_out', False, 'Head over the panel', f'the top of your head rises over the edge of {where}, cut out of the room '
+              '(the framing lifts you so it does; the rest of the panel stays)'),
+            f('pop_height', 0.07, 0.02, 0.2, 'Head rise', 'with pop_out: how far the top of the head rises over the edge '
+              '(fraction of the frame height)', 0.005)]
+
+
 SLOW = e('ease', 'smooth', ['smooth', 'linear', 'inout'], 'Easing', 'smooth = steady with soft ends')
 
 
@@ -144,7 +154,8 @@ SPECS = {s['name']: s for s in [
       [media(slots=3, slot_labels='labels'), lines('labels', '', 'Labels', 'caption pill under each card: line i = picture i'), t('title', '', 'Title'), e('mode', 'auto', ['auto', 'space', 'push'], 'Mode'), e('zone', 'auto', ['auto', 'top', 'left', 'right'], 'Zone'),
        col('accent', '#D97757', 'Accent'), f('stagger', 0.16, 0, 0.6, 'Stagger (s)'), b('live', False, 'Play clips', 'each card plays its clip from its @time'),
        f('aspect', 0.62, 0.4, 1.5, 'Card aspect'), f('height', 0.4, 0.2, 0.6, 'Panel height'),
-       e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel'), *framing('the space under the panel (push mode)')]),
+       e('panel', 'blur', ['blur', 'solid'], 'Panel background', 'push mode: blurred shot, or a solid brand panel'), *framing('the space under the panel (push mode)'),
+       *popout('the panel of cards (push mode)')]),
     S('zoom-in', 'Zoom In', 'transition', 'transitions', 'the shot rushes in, the next one lands from close up', 0.4, [at(), f('amount', 0.7, 0.2, 1.5, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
     S('zoom-out', 'Zoom Out', 'transition', 'transitions', 'the shot pulls away into the frame, the next one grows back', 0.4, [at(), f('amount', 0.45, 0.1, 1, 'Zoom'), f('blur', 1.0, 0, 2, 'Motion blur'), *AIM]),
     S('zoom-through', 'Zoom In / Out', 'transition', 'transitions', 'punches into the shot, the next one arrives pulling back out', 0.45, [at(), f('amount', 0.8, 0.2, 1.5, 'Zoom'), *AIM]),
@@ -167,7 +178,9 @@ SPECS = {s['name']: s for s in [
        f('crop_r', 0.0, 0, 0.95, 'Crop right', step=0.005), f('crop_b', 0.0, 0, 0.95, 'Crop bottom', step=0.005),
        f('radius', 0.0, 0, 0.5, 'Corner radius', 'fraction of the short side', 0.005), f('border', 0.0, 0, 80, 'Border', 'px at 1080 wide', 0.5),
        col('border_color', '#FFFFFF', 'Border colour'), f('shadow', 0.0, 0, 1, 'Shadow', step=0.05), col('bg', '#00000000', 'Background', 'fills the box behind a contained picture'),
+       f('angle', 0.0, -180, 180, 'Angle', 'turns the clip, degrees counter-clockwise (like stickers)', 0.5),
        b('push', True, 'Make room', 'split layouts: the main video moves into the other half, framed on the person'), *framing('the other half (split layouts with Make room)'),
+       *popout('the clip (layout top with Make room)'),
        f('volume', 0.0, -40, 12, 'Volume (dB)', '0 = as loud as the voice (with Match)', 0.5), b('mute', False, 'Mute'),
        b('match', True, 'Match the voice', 'level the clip sound to the voice before the volume'),
        b('sync', False, 'Follow the edit', 'file time = source time of the edit + offset (a second camera of the same moment)'),
@@ -189,7 +202,8 @@ SPECS = {s['name']: s for s in [
     S('headline-box', 'Headline Box', 'text', 'text', 'a punch-in with a clean two-line headline, the second line in a white box', 3.0, [lines('text', 'How I edit|my reels in minutes.'), f('zoom', 1.2, 1, 1.6, 'Zoom')]),
     S('split-headline', 'Split Headline', 'text', 'text', 'a headline card slides down and pushes you into the bottom of the frame', 3.0,
       [lines('text', 'Studio|edits my|reels.'), t('hl', 'edits', 'Highlighted word'), col('color', '#22C55E', 'Accent'), t('pill', 'in seconds →', 'Pill'),
-       f('height', 0.36, 0.2, 0.5, 'Card height', 'fraction of the frame the headline card takes at the top', 0.01), *framing('the space under the card')]),
+       f('height', 0.36, 0.2, 0.5, 'Card height', 'fraction of the frame the headline card takes at the top', 0.01), *framing('the space under the card'),
+       *popout('the headline card')]),
     S('led-sign', 'LED Sign', 'text', 'text', 'the lights drop and a glowing LED sign types itself out behind you', 3.0, [lines('text', 'STUDIO'), col('color', '#FF9230', 'Colour'), f('push', 1.08, 1, 1.4, 'Push-in')]),
     S('red-collage', 'Red Collage', 'text', 'text', 'black and white you, a giant red word behind, kinetic type stacked beside you', 3.0,
       [t('text', 'EDIT', 'Word'), lines('lines', 'ONE CLIP.|22 EFFECTS.|ZERO APPS.', 'Lines'), t('tag', 'REC  ·  RED COLLAGE', 'Tag'), col('color', '#EE2222', 'Colour')]),
@@ -358,7 +372,11 @@ SPECS = {s['name']: s for s in [
       [media(slots=1), e('layout', 'top-bottom', ['top-bottom', 'left-right'], 'Layout'), e('me', 'second', ['first', 'second'], 'Me in', 'first = top/left pane'),
        f('ratio', 0.5, 0.2, 0.8, 'Reference size', step=0.01), b('live', False, 'Play clip', 'the reference plays from its @time'), i('pick', 0, 0, 20, 'Image #', 'which picture of the list is shown (0 = first)'),
        *framing('your pane'), lines('labels', '', 'Labels', 'reference|me'), f('speed', 1.0, 0.25, 4, 'Clip speed'), f('divider', 6, 0, 30, 'Divider (px at 1080)'), col('divider_color', '#FFFFFF', 'Divider colour'),
-       col('bg', '#0C0C0E', 'Background')]),
+       col('bg', '#0C0C0E', 'Background', 'behind the panes while they slide in, and around a reference zoomed out below its pane'),
+       f('ref_x', 0.0, -0.5, 0.5, 'Reference X', 'moves the reference sideways inside its pane (fraction of the frame width; 0 = centred)', 0.005),
+       f('ref_y', 0.0, -0.5, 0.5, 'Reference Y', 'moves the reference up (-) or down (+) inside its pane (fraction of the frame height; 0 = automatic)', 0.005),
+       f('ref_zoom', 1.0, 0.3, 3.0, 'Reference zoom', 'scales the reference inside its pane (1 = fills it; below 1 the whole picture shows on the background colour)', 0.01),
+       *popout('the reference (top-bottom with you second)')]),
     S('zoom-point', 'Zoom to Point', 'camera', 'camera', 'push in on a point (or your face), hold, and ease back out', 2.0,
       [f('zoom', 1.6, 1, 4, 'Zoom', step=0.05), e('target', 'point', ['point', 'face'], 'Target'), f('x', 0.5, 0, 1, 'X', step=0.01), f('y', 0.5, 0, 1, 'Y', step=0.01),
        f('in', 0.45, 0, 3, 'Ease in (s)'), f('out', 0.45, 0, 3, 'Ease out (s)', '0 = stay zoomed'), e('ease', 'smooth', ['smooth', 'snap', 'linear'], 'Easing')]),
