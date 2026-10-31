@@ -156,6 +156,17 @@ export class Frame {
   faceOf: (j: number) => [number, number, number];
   /** push / split layouts drawn on this frame, per clip id (reported to the stage) */
   pushed = new Map<string, PushDrawn>();
+  /**
+   * a layer an effect lifted over the Video rows (chroma-key mode=transparent: the person, so a clip on a Video row
+   * becomes their background): drawn when the frame leaves the Video group, or at the end (render.flush_lift)
+   */
+  lift: (() => void) | null = null;
+
+  flushLift() {
+    const f = this.lift;
+    this.lift = null;
+    if (f) f();
+  }
 
   constructor(
     readonly gl: GL,

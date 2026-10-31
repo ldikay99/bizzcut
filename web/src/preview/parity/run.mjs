@@ -2,7 +2,7 @@
 // Drive the parity page in a headless Chrome (or another Chromium) over the DevTools protocol - no dependencies.
 //
 //   node web/src/preview/parity/run.mjs --project <id> [--url http://127.0.0.1:5274] [--n 20] [--t 1.2,3.4]
-//                                       [--bench 9,17] [--out <dir>] [--headed] [--browser <exe>]
+//                                       [--bench 9,17] [--out <dir>] [--headed] [--browser <exe>] [--port 9231]
 // Writes <out>/report.json, <out>/report.md and one engine|live|difference JPEG per sample (default out: a folder in
 // the OS temp dir). Exit code 0 when the page finished.
 import { spawn } from 'node:child_process';
@@ -38,7 +38,7 @@ if (!exe) {
   console.error('no Chromium browser found (pass --browser <exe>)');
   process.exit(2);
 }
-const port = 9300 + Math.floor(Math.random() * 400);
+const port = Number(args.port) || 9300 + Math.floor(Math.random() * 400);   // --port: a fixed remote debugging port
 const profile = mkdtempSync(path.join(os.tmpdir(), 'rs-parity-profile-'));
 const q = new URLSearchParams({ project });
 if (args.n) q.set('n', args.n);
