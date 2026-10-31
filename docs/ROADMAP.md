@@ -1319,8 +1319,17 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
     presenta el laptop; el título de 700 x 180 va arriba (x 190, y 312 en Reels).
 - **Pruebas:** motor 7 nuevas (`tests/test_body.py`); servidor 3 nuevas (`server/test/body.test.ts`, una con el motor
   real); MCP y chat 63 pasan; tipos bien.
+- **Vista de la IA en el reproductor** (rama `body-view`): un botón (figura de persona, junto a las capas) dibuja
+  sobre el video lo que ve la IA: esqueleto (amarillo), manos (celeste), cabeza / cara / pecho / manos protegidos
+  (rojo) y zonas libres (verde). Solo en el editor, nunca en la exportación (aviso "AI view: not in the export").
+  Pide tramos de 30 s alrededor del cursor a `GET /api/projects/:id/body` (muestras cada 0,2 s; con caché, unos 5 s
+  por tramo en esta PC). Probado en Chrome con 2 s del video de Dayan.
+- **Arreglos tras probar en el VPS:**
+  - la imagen de Docker no traía `libEGL` y los modelos no abrían; se agregaron `libegl1` y `libgles2` (desplegado
+    aa2cd0a). En el VPS: 28 ms por muestra, `body_at` 5 s y `find_space` 8 s la primera vez;
+  - la caja de la cabeza subía muy por encima del pelo (con una proporción fija desde los ojos) y tapaba la banda de
+    arriba: ahora el borde de arriba sale de la silueta de la persona.
 - **Falta:**
-  - en el editor, un botón para ver el esqueleto y las zonas (los mismos datos que ve la IA);
   - que `check_edit` y el revisor del chat avisen cuando un gráfico ya puesto tapa la cara, el pecho o las manos;
   - anclar stickers y etiquetas a una mano, y golpes de sonido o efectos en los gestos;
   - un objeto sostenido (el laptop) cuenta como espacio libre: SAM 2.1 (RESEARCH.md 9.3);
