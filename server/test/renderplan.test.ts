@@ -59,4 +59,22 @@ describe('render plan', () => {
     expect((await studio.jobs.wait(job.id)).state).toBe('done');
     expect(clip(runs, 'cap1').words).toBeUndefined();
   });
+
+  it('captions naming a words_out.json that was never written read the transcript words', async () => {
+    const runs = fakeEngine(studio);
+    const ref = await studio.projects.resolve(id);
+    const own = path.join(ref.dir, 'words_out.json');
+    await fs.rm(own);
+    const analysis = JSON.parse(await fs.readFile(path.join(ref.dir, 'analysis.json'), 'utf8'));
+    analysis.words = [{ w: 'Hola', s: 0.1, e: 0.5 }, { w: 'mundo.', s: 0.5, e: 0.9 }];
+    await fs.writeFile(path.join(ref.dir, 'analysis.json'), JSON.stringify(analysis));
+    await studio.projects.updatePlan(ref, (plan) => {
+      plan.effects.push({ id: 'cap1', fx: 'captions', start: 0, end: 1, track: 'captions', words: own.replace(/\\/g, '/') });
+    });
+    const job = await studio.render(id);
+    expect((await studio.jobs.wait(job.id)).state).toBe('done');
+    const file = String(clip(runs, 'cap1').words);
+    expect(path.basename(file)).toMatch(/^\.words\.[0-9a-f]{12}\.json$/);
+    expect(JSON.parse(await fs.readFile(file, 'utf8')).map((w: { w: string }) => w.w)).toEqual(['Hola', 'mundo.']);
+  });
 });

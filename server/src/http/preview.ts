@@ -399,7 +399,10 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     ...hidden,
     handler: async (req, reply) => {
       const ref = await studio.projects.resolve(P(req).id!);
-      const want = Q(req).path;
+      // a root name ("uploads:/x.studio/assets/a.mp4", what the editor holds) mapped here: the query reaches this
+      // handler as the client wrote it
+      const raw = Q(req).path;
+      const want = typeof raw === 'string' ? studio.paths.toServer(raw) : raw;
       if (!want || typeof want !== 'string' || want.includes('\0')) throw new HttpError(400, 'path required');
       const abs = path.resolve(localPath(want));
       let ok = allowedBy(studio, ref, [], abs);
@@ -414,7 +417,10 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
   app.get('/api/projects/:id/preview/clips', hidden, async (req) => {
     const ref = await studio.projects.resolve(P(req).id!);
     const q = (req.query ?? {}) as Record<string, string | string[] | undefined>;
-    const asked = ([] as string[]).concat(q.path ?? []).filter((p) => typeof p === 'string' && p.length > 0 && !p.includes('\0'));
+    const asked = ([] as string[])
+      .concat(q.path ?? [])
+      .filter((p) => typeof p === 'string' && p.length > 0 && !p.includes('\0'))
+      .map((p) => studio.paths.toServer(p));
     const plan = await studio.projects.readPlan(ref).catch(() => null);
     const listed = planPaths(plan);
     // the plan's videos and the ones asked for (an edit not saved yet), each in the form the editor sent it

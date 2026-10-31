@@ -538,6 +538,8 @@ describe('attack: path traversal and encoded tricks', () => {
     // named by the plan: served
     await fs.writeFile(path.join(w.fx.dir, 'plan.json'), JSON.stringify({ effects: [{ fx: 'broll', start: 0, end: 1, src: path.join(w.fx.root, 'loose.mp4') }] }));
     expect((await f(path.join(w.fx.root, 'loose.mp4'))).statusCode).toBe(200);
+    // and by the name the editor knows it by (a root name in the query string is mapped like one in a body)
+    expect((await f('media:/loose.mp4')).statusCode).toBe(200);
   });
 
   it('a tenant cannot point its plan at anything outside its project (REST and MCP), and the engine never gets such a plan', async () => {
