@@ -36,7 +36,7 @@ export const CHAT_TOOLS = [
   'list_effects', 'describe_effect', 'list_presets',
   'search_emojis', 'list_assets',
   'edit_clips', 'remove_clip', 'set_keyframes', 'edit_words',
-  'check_edit', 'still', 'undo', 'redo', 'report_limitation',
+  'check_edit', 'check_sound', 'still', 'undo', 'redo', 'report_limitation',
   'research', 'find_images', 'add_web_image', 'import_link',
 ] as const;
 /** The chat's own tools (not MCP tools). */
@@ -155,6 +155,8 @@ const DESCRIPTIONS: Record<string, string> = {
   search_emojis:
     'Our own emoji / sticker library (no brand logos): up to 5 items per English keyword, several keywords in one call (["chat", "robot", "money"]). Place one with edit_clips add {fx: "emoji", start, end, params: {name, anim: "pop", size: 0.2, anchor: "face-right"}} for 1.5-2.5 s.',
   list_assets: 'Files the user uploaded to this project (images, videos, logos) with the path to put in an images param (cutaway, refs...). Empty = no logos or pictures of their own.',
+  check_sound:
+    'Listen to the edit (you cannot hear): the sound check of the mix with its parts - loudness, true peak, music under the voice, effects on top of words, sounds off their moment, clicks at the joins, silences - a verdict and actions (critical first, each naming the tool and arguments that fix it), plus one sheet image. Use it after changing effects with sound, transitions, music or audio settings, and when the user talks about the sound. About 20 s.',
   still: 'Render one finished frame at time t with every effect and return it as an image (and the clips active at t). Use it to check what you placed: face and head not covered, text readable and inside the frame, nothing stacked. Several stills = several calls in one step.',
 };
 

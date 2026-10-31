@@ -48,11 +48,13 @@ export const LANES: Record<JobKind, { lane: string; concurrency: number }> = {
   catalog: { lane: 'catalog', concurrency: 1 },
   // reading a reference (studio/reference.py): its own lane, never in front of cuts or exports
   reference: { lane: 'reference', concurrency: 1 },
+  // listening to the edit or a file of the project (studio/listen.py): its own lane, model-free, seconds
+  listen: { lane: 'listen', concurrency: 1 },
 };
 
 /** Jobs that write the cut (cut.mp4 / analysis) and jobs that read it must not overlap on one project. */
 const WRITERS = new Set<JobKind>(['analyze', 'cut']);
-const READERS = new Set<JobKind>(['preview', 'render', 'still', 'export']);
+const READERS = new Set<JobKind>(['preview', 'render', 'still', 'export', 'listen']);
 
 interface Entry {
   info: JobInfo;
