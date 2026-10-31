@@ -131,7 +131,9 @@ class ReferenceImageTest(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp(prefix='rs_refimg_'))
         try:
             img = tmp / 'shot.png'
-            text = f",drawtext=fontfile='{INTER}':text='Book your table today':fontsize=56:fontcolor=white:x=80:y=300" if INTER.exists() else ''
+            # ffmpeg filter syntax: forward slashes and an escaped drive colon (a Windows path breaks the filter)
+            font = INTER.as_posix().replace(':', r'\:')
+            text = f",drawtext=fontfile='{font}':text='Book your table today':fontsize=56:fontcolor=white:x=80:y=300" if INTER.exists() else ''
             ff('-f', 'lavfi', '-i', 'color=c=0x1E3A5F:s=1280x720:d=1', '-f', 'lavfi', '-i', 'cellauto=s=512x720:rule=110:r=1,format=rgb24',
                '-filter_complex', f'[0:v][1:v]overlay=x=768:y=0{text}', '-frames:v', '1', img)
             A, _ = R.analyze(img, tmp / 'ref')
