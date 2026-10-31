@@ -1683,14 +1683,18 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 
 ### 4.5 Editor - conocido y pendiente
 - **ANOTADO 2026-10-31 (para corregir uno por uno; se marca aquí cuando quede hecho):**
-  1. Reproductor: la primera vez que aparece un video encima (B-roll en recuadro) tarda en verse mientras carga su
-     archivo; precargar los clips de medios que vienen cerca del cursor.
-  2. Reproductor: un cuadro negro, una vez, cuando el reproductor pasa a la copia liviana en memoria; mantener el último
-     cuadro hasta que la copia tenga imagen.
+  1. ~~Reproductor: la primera vez que aparece un video encima tarda en verse.~~ Medido: con la copia liviana del B-roll
+     ya hecha (el servidor la arma de fondo al agregarlo), saltar al medio del clip en un navegador sin caché muestra el
+     video en recuadro, el texto y el sticker a los 0,5 s. Solo un B-roll recién agregado, antes de su copia, tarda lo
+     que tarda el original en bajar. Queda: avisar en el reproductor "preparando el video" mientras tanto.
+  2. ~~Reproductor: un cuadro negro al pasar a la copia en memoria.~~ No se repitió después del arreglo de las capas
+     (prueba con caché vacía: 0 cuadros negros); solo la primera carga del editor muestra negro hasta el primer cuadro.
   3. Guardar después de arrastrar en el reproductor tarda (se ve "Saving..." 2-3 s en esta PC con carga): medir en el
      VPS y acortar.
-  4. Ojos: `check_edit` y el revisor del chat deben avisar cuando un gráfico ya puesto tapa la cara, el pecho o las
-     manos; anclar stickers y etiquetas a una mano; golpes de sonido o efectos en los gestos.
+  4. Ojos: ~~avisar cuando un gráfico ya puesto tapa la cara, el pecho o las manos~~ hecho: `check_cover` (MCP, CLI,
+     chat; el motor dibuja cuadros del video terminado y registra dónde dibujó cada clip delante de la persona). En
+     laura_02: un texto sobre la cara a los 11,5-13 s sale "cubre 32 % de la cara a 12,27 y 12,70 s"; 6 momentos en
+     15,8 s. Falta: anclar stickers y etiquetas a una mano; golpes de sonido o efectos en los gestos.
   5. Ojos: un objeto sostenido (el laptop) cuenta como espacio libre; se resuelve con el recorte de objetos (agente de
      objetos y profundidad).
   6. Ojos: la vista de la IA y `find_space` no conocen todavía los movimientos de los gráficos ni las pantallas
@@ -1701,6 +1705,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   8. La prueba del despliegue no escucha el sonido (incidente del 2026-10-31): que mida el nivel al reproducir.
   9. Proyecto de Dayan, versión d: tiene el look "creator"; lo decide el dueño (está en Media > Grade).
   10. Escuchar y vetar los sonidos nuevos del banco (muestrario en Videos) y lo que entregue el ingeniero de sonido.
+  11. **Carga del proyecto (pedido del dueño, 2026-10-31):** al entrar se ve todo cargando por separado y de a
+      poquito; entrar y salir vuelve a cargar todo. Quiere: una sola pantalla de carga que diga qué falta, y entrar con
+      todo ya aplicado lo más rápido posible; volver a entrar sin esperar. Revisar también el trabajo que se repite de
+      fondo, y que el servidor aguante a muchas personas a la vez (medir: tiempo hasta el cuadro completo, pedidos y
+      bytes por apertura, trabajos del motor que se lanzan solos, CPU del servidor con varias pestañas).
+  12. `check_cover` (qué gráfico tapa la cara / pecho / manos): la primera vez en un video tarda (2 min 8 s en esta PC
+      cargada, por preparar el recorte de la persona); después 15,8 s para 6 momentos. Medir en el VPS y acortar.
 - **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
   - **Volver a entrar al proyecto - mejorado (2026-10-29, rama `editor-load-cache`, ver 2):** volver al mismo proyecto
     (antes de 90 s) no descarga nada y muestra el cuadro completo en ~0,5-0,6 s (antes 1,2-1,5 s y 4,85 MB); recargar

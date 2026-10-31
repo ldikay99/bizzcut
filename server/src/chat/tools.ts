@@ -32,7 +32,7 @@ import { downloadPlatformVideo, isYouTube, readSources, recordSource, searchOpen
 /** The tools the chat's model is offered (look at the video, read the project, choose effects, edit, animate, check,
  *  undo, research and outside media). */
 export const CHAT_TOOLS = [
-  'analyze_video', 'get_project', 'get_clip', 'grab_frame', 'find_space', 'see_body',
+  'analyze_video', 'get_project', 'get_clip', 'grab_frame', 'find_space', 'see_body', 'check_cover',
   'list_effects', 'describe_effect', 'list_presets',
   'search_emojis', 'list_assets',
   'edit_clips', 'remove_clip', 'set_keyframes', 'edit_words',
@@ -157,6 +157,8 @@ const DESCRIPTIONS: Record<string, string> = {
   list_assets: 'Files the user uploaded to this project (images, videos, logos) with the path to put in an images param (cutaway, refs...). Empty = no logos or pictures of their own.',
   find_space:
     'Where a graphic of size w x h (pixels of a 1080-wide frame) stays clear of the head, face, chest and hands from "from" to "to" (seconds): up to 3 places, best first, with x, y (top-left) to put in its params. Call it before placing any text, logo or sticker over the person; fits: false = make it smaller, shorter, or put it behind the person / in a split layout.',
+  check_cover:
+    'Which graphics you placed cover the head, face, chest or hands, when and by how much (finished frame; behind-the-person graphics never count). Call it once after a batch that adds graphics over the person, then fix each finding (move it to find_space, or behind the person). 10-30 s.',
   see_body:
     'A frame at t with the skeleton, hands, protected regions (red) and free space (green) drawn; with w, h also the best place for that graphic. Use it when a layout is tight.',
   check_sound:

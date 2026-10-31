@@ -646,6 +646,10 @@ video, tracked on demand every 0.2 s for the range asked and cached next to the 
   person), key body points (nose, shoulders, elbows, wrists, hips) and gestures: `point` with a direction (up,
   up-left, left...), `open_palm`, `fist`, `raised`.
 - `free_zones {id, from, to, platform?}`: the largest areas that stay free over the range, largest first.
+- `check_cover {id, from?, to?}`: after placing graphics, which of them cover the head, face, chest or hands, when
+  and by how much, on the finished frame (the engine draws stills at the start, middle and end of each graphic and
+  records where each clip drew in front of the person; behind-the-person graphics never count). Each finding names
+  the clip and the fix. 10-30 s; the first call on a video also prepares the person's cut-out.
 - `see_body {id, t, w?, h?, platform?}`: a still with the skeleton (yellow), hands (cyan), protected regions (red),
   free space (green) and, with w and h, the best place for that graphic (white).
 

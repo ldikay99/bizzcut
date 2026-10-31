@@ -4,12 +4,12 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { bodyAt, findSpace, freeZones, seeBody, BODY_MAX_RANGE } from '../services/body.js';
+import { bodyAt, checkCover, findSpace, freeZones, seeBody, BODY_MAX_RANGE } from '../services/body.js';
 import type { Studio } from '../services/studio.js';
 
 type Safe = <A>(fn: (args: A, extra: never) => Promise<CallToolResult>) => (args: A, extra: unknown) => Promise<CallToolResult>;
 
-export const BODY_TOOL_NAMES = ['find_space', 'body_at', 'free_zones', 'see_body'];
+export const BODY_TOOL_NAMES = ['find_space', 'body_at', 'free_zones', 'see_body', 'check_cover'];
 
 const FRAME = 'Positions are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9): x, y = top-left corner, w, h = size; the same space as the x / y params of the effects. They are positions in the FINISHED frame of the active version: the framing and every camera move already on the timeline (punch-in, zoom-point, slow-push, zoom transitions...) are applied, so after adding or changing a camera move ask again. The body is tracked fresh in every shot (nothing carries over a cut) and smoothed inside the shot.';
 const platform = z.enum(['tiktok', 'reels', 'shorts']).optional().describe("also keep clear of that app's interface (top bar, caption, buttons): use it for 9:16 posts");
@@ -87,5 +87,23 @@ export function registerBodyTools(server: McpServer, studio: Studio, h: { safe: 
       const { info, image } = await seeBody(studio, a.id, a);
       return { content: [{ type: 'image', data: image.data, mimeType: image.mimeType }, { type: 'text', text: JSON.stringify(info) }] };
     }),
+  );
+
+  server.registerTool(
+    'check_cover',
+    {
+      title: 'What covers the person',
+      description:
+        'After placing graphics (texts, stickers, cards, media over the picture): which of them cover the head, the face, the chest or the hands, ' +
+        'when, and by how much, checked on the FINISHED frame of the active version (the engine draws stills at the start, middle and end of each graphic). ' +
+        'Graphics drawn behind the person never count. Each finding names the clip and how to fix it (find_space with its size and times, or behind the person). ' +
+        'ok: true = nothing covers the person. Takes 10-30 s (longer the first time on a video); give from / to to check one stretch.',
+      inputSchema: {
+        id: projectId,
+        from: z.number().min(0).optional().describe('seconds of the edit (default the start)'),
+        to: z.number().min(0).optional().describe('seconds of the edit (default the end)'),
+      },
+    },
+    safe(async (a: { id: string; from?: number; to?: number }) => json(await checkCover(studio, a.id, a))),
   );
 }

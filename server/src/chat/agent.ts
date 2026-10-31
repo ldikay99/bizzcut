@@ -28,7 +28,7 @@ export const NO_EDIT_CHECK =
 const CLAIM = /\b(listo|hecho|he (a[nñ]adido|agregado|puesto|quitado|cambiado|ajustado|optimizado|creado|colocado|aplicado|hecho|mejorado|editado|eliminado)|a[nñ]ad[ií]|agregu[eé]|puse|quit[eé]|cambi[eé]|ajust[eé]|optimic[eé]|coloqu[eé]|apliqu[eé]|done|i('ve| have)? ?(added|removed|changed|adjusted|made|put|applied|created|placed|updated|optimi[sz]ed|improved|edited)|pronto|adicionei|coloquei|removi|ajustei)\b/i;
 
 /** Read-only tools: the same call twice in a turn with no edit between answers "already read" instead of running. */
-const READS = new Set(['analyze_video', 'grab_frame', 'find_space', 'see_body', 'body_at', 'free_zones', 'research', 'find_images', 'get_project', 'get_timeline', 'get_transcript', 'find_phrase', 'get_clip', 'list_effects', 'describe_effect', 'list_presets', 'search_emojis', 'list_assets', 'check_edit', 'check_sound']);
+const READS = new Set(['analyze_video', 'grab_frame', 'find_space', 'see_body', 'body_at', 'free_zones', 'check_cover', 'research', 'find_images', 'get_project', 'get_timeline', 'get_transcript', 'find_phrase', 'get_clip', 'list_effects', 'describe_effect', 'list_presets', 'search_emojis', 'list_assets', 'check_edit', 'check_sound']);
 
 /** Sent once when the model stops without a word or a tool call in the middle of a request. */
 export const NUDGE = '(You stopped without finishing or answering. Go on: do what is left of my request with the tools, then answer me.)';

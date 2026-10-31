@@ -121,3 +121,15 @@ export async function bodyFrames(studio: Studio, id: string, from: number, to: n
   const r = await run(studio, ['frames', cut, '--from', String(a), '--to', String(b)]);
   return r as { step: number; skeleton: [number, number][]; hand_bones: [number, number][]; samples: BodySample[]; cuts?: number[] };
 }
+
+/** Which graphics of the active version cover the head, face, chest or hands, and when (engine stills of the
+ *  finished frame at a few moments of each graphic). Slow on a video the engine has not tracked yet. */
+export async function checkCover(studio: Studio, id: string, o: { from?: number; to?: number } = {}) {
+  const { ref, cut, duration } = await cutOf(studio, id);
+  const from = o.from ?? 0;
+  const to = o.to ?? duration ?? 1e9;
+  checkRange(from, Math.min(to, from + BODY_MAX_RANGE), duration);
+  const plan = await planArgs(studio, ref);
+  if (!plan.length) throw new HttpError(409, 'this version has no plan to check yet');
+  return run(studio, ['cover', cut, '--from', String(from), '--to', String(to), ...plan]);
+}

@@ -387,6 +387,49 @@ def encoder_cmd(W, H, fps, dst, encoder):
     return base + args + pix + ['-color_range', 'tv', '-video_track_timescale', '30000', '-an', str(dst)]
 
 
+class _BoxRecorder:
+    """Records, while a still is drawn, where each clip composited something IN FRONT of the person (fx.comp with
+    behind=False): its box in output px, from the layer's own alpha. The checks of what covers the face / chest /
+    hands read it (studio/body.py cover). Only effects that draw through fx.comp / fx.place are seen."""
+
+    def __init__(self):
+        self.F = fx()
+        self.orig = self.F.comp
+        self.boxes = {}
+        rec = self
+
+        def comp(c, layer, x, y, alpha=1.0, behind=False, guard=False):
+            if not behind and alpha > 0.05:
+                try:
+                    from PIL import Image
+                    L = np.asarray(layer.convert('RGBA') if isinstance(layer, Image.Image) and layer.mode != 'RGBA' else layer)
+                    if L.ndim == 3 and L.shape[2] == 4:
+                        s, tx, ty = getattr(c, 'xf', None) or (1.0, 0.0, 0.0)
+                        al = L[..., 3]
+                        ys, xs = np.nonzero(al > (12 if al.dtype == np.uint8 else 0.05))
+                        if len(xs):
+                            x0, y0 = x * s + tx + xs.min() * s, y * s + ty + ys.min() * s
+                            x1, y1 = x * s + tx + (xs.max() + 1) * s, y * s + ty + (ys.max() + 1) * s
+                            k = str(getattr(c, 'cur_fx', '') or '')
+                            b = rec.boxes.get(k)
+                            rec.boxes[k] = [min(b[0], x0), min(b[1], y0), max(b[2], x1), max(b[3], y1)] if b else [x0, y0, x1, y1]
+                except Exception:
+                    pass
+            return rec.orig(c, layer, x, y, alpha, behind, guard)
+        self.F.comp = comp
+
+    def begin(self):
+        self.boxes = {}
+
+    def write(self, path, c, t):
+        W, H = c.W, c.H
+        boxes = {k: [max(0.0, b[0] / W), max(0.0, b[1] / H), min(1.0, b[2] / W), min(1.0, b[3] / H)] for k, b in self.boxes.items() if k}
+        Path(path).write_text(json.dumps({'t': round(t, 3), 'W': W, 'H': H, 'boxes': boxes}), encoding='utf-8')
+
+    def close(self):
+        self.F.comp = self.orig
+
+
 def _job(args):
     (kind, src, a, b, W, H, fps, plan, trk_path, dst, encoder, stills, grade, framing) = args
     cv2.setNumThreads(2); t0 = time.perf_counter()
@@ -420,9 +463,14 @@ def _job(args):
             fx().EFFECTS[f.name][0](c, f)
     del warm
     if stills is not None:
+        rec = _BoxRecorder() if os.environ.get('REEL_STILL_BOXES') == '1' else None
         for i in range(a, b):
-            c = sc.ctx(i, fps); apply_fx(c, fxs, i / fps)
+            c = sc.ctx(i, fps)
+            if rec: rec.begin()
+            apply_fx(c, fxs, i / fps)
             if not cv2.imwrite(stills[i], cv2.cvtColor(sc.to_u8(c.img), cv2.COLOR_RGB2BGR)): raise IOError(f'could not write {stills[i]}')
+            if rec: rec.write(stills[i] + '.boxes.json', c, i / fps)
+        if rec: rec.close()
         return kind, a, b, time.perf_counter() - t0, sc.warnings
     enc = subprocess.Popen(encoder_cmd(W, H, fps, dst, encoder), stdin=subprocess.PIPE)
     t_first = None

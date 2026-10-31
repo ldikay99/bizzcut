@@ -9,6 +9,7 @@
                                                                             regions and free space drawn on it
     python -m studio.body shots <video>                                     a summary per shot (body, hands, room)
     python -m studio.body frames <video> --from S --to S                     every sample for the editor's AI view
+    python -m studio.body cover <video> --plan P [--from S --to S]          which graphics cover the head, face, chest or hands
 
 Models (models.json, group "body"): the pose landmarker (33 body points and a person mask) and the hand landmarker
 (21 points per hand), both Apache-2.0. CPU, no GPU needed. Samples every 0.2 s by default and only the range asked
@@ -822,6 +823,97 @@ def frames(d, t0, t1):
     return out
 
 
+# ----------------------------------------------------------------------------------------- what covers the person
+
+COVER_MIN = 0.12          # share of a protected region a graphic must cover to count
+COVER_ROWS = ('overlay', 'text', 'video')   # rows whose clips draw graphics over the picture (captions are checked for the face only)
+
+
+def _row_kind(track):
+    m = __import__('re').match(r'^(camera|overlay|text|captions|transitions|grade|audio|video)', str(track or 'overlay'))
+    return m.group(1) if m else 'overlay'
+
+
+def cover(video, d, plan_path, t0=0.0, t1=1e9, log=print, max_times=24):
+    """Which graphics of the edit cover the head, face, chest or hands, and when. The engine draws stills of the
+    finished frame at a few moments of every graphic (start, middle, end), recording where each clip drew in front of
+    the person; the body at those moments (in the finished frame, camera moves included) gives the protected
+    regions."""
+    import os, tempfile
+    from . import render
+    doc = json.loads(Path(plan_path).read_text(encoding='utf-8'))
+    effects = doc.get('effects', []) if isinstance(doc, dict) else doc
+    dur = d['n'] / d['fps']
+    clips = [c for c in effects if str(c.get('enabled', True)).lower() not in ('false', '0', 'no')
+             and _row_kind(c.get('track')) in COVER_ROWS + ('captions',)
+             and float(c.get('end', 0)) > t0 and float(c.get('start', 0)) < min(t1, dur)]
+    times = set()
+    for c in clips:
+        a, b = max(t0, float(c['start'])), min(t1, dur, float(c['end']))
+        if b - a < 0.05:
+            continue
+        for t in (a + min(0.3, (b - a) / 3), (a + b) / 2, b - min(0.3, (b - a) / 3)):
+            times.add(round(t, 2))
+    times = sorted(times)
+    if len(times) > max_times:
+        step = len(times) / max_times
+        times = [times[int(k * step)] for k in range(max_times)]
+    if not times:
+        return {'checked': 0, 'covers': [], 'ok': True}
+    _VIEW['cam'] = camera_path(video, d, plan_path, [samples(d, t, t)[0] for t in times])
+    _VIEW['cache'].clear()
+    for t in times:
+        ensure(video, t, t, log)
+    tmp = Path(tempfile.mkdtemp(prefix='rs_cover_'))
+    os.environ['REEL_STILL_BOXES'] = '1'
+    try:
+        paths = render.render(str(video), plan_path, str(tmp / 'c.png'), width=540, stills=times, log=log, draft=True)
+    finally:
+        os.environ.pop('REEL_STILL_BOXES', None)
+    if isinstance(paths, str):
+        paths = [paths]
+    byid = {str(c.get('id')): c for c in clips}
+    aspect = d['H'] / d['W']
+    found = {}
+    for p in paths:
+        f = Path(str(p) + '.boxes.json')
+        if not f.exists():
+            continue
+        rec = json.loads(f.read_text(encoding='utf-8'))
+        t = rec['t']
+        regs = [r for r in regions(view(d, samples(d, t, t)[0]) or {}, aspect) if r['kind'] in ('face', 'head', 'chest', 'hand')]
+        for cid, b in rec['boxes'].items():
+            c = byid.get(cid)
+            if not c:
+                continue
+            caps = _row_kind(c.get('track')) == 'captions'
+            for r in regs:
+                if caps and r['kind'] not in ('face',):
+                    continue
+                x0, y0, x1, y1 = r['box']
+                ix = max(0.0, min(x1, b[2]) - max(x0, b[0]))
+                iy = max(0.0, min(y1, b[3]) - max(y0, b[1]))
+                area = max(1e-6, (x1 - x0) * (y1 - y0))
+                share = ix * iy / area
+                if share >= COVER_MIN:
+                    key = (cid, r['kind'])
+                    g = found.setdefault(key, {'clipId': cid, 'fx': c.get('fx'), 'covers': r['kind'], 'times': [], 'share': 0.0,
+                                               'box': {**_px(d, b)}})
+                    g['times'].append(round(t, 2))
+                    g['share'] = round(max(g['share'], share), 2)
+    for f in tmp.glob('*'):
+        f.unlink(missing_ok=True)
+    tmp.rmdir()
+    order = {'face': 0, 'head': 1, 'hand': 2, 'chest': 3}
+    covers = sorted(found.values(), key=lambda g: (order.get(g['covers'], 9), -g['share']))
+    for g in covers:
+        g['fix'] = ('move it to a free zone (find_space with its size and times) or put it behind the person; '
+                    f"it covers {round(g['share'] * 100)} % of the {g['covers']} at {', '.join(f'{x:.2f}' for x in g['times'])} s")
+    return {'checked': len(times), 'times': times, 'covers': covers, 'ok': not covers,
+            'note': 'only what draws in front of the person counts (graphics behind the person never cover it); effects that '
+                    'paint the whole frame without a layer are not seen here: look at stills too'}
+
+
 # -------------------------------------------------------------------------------------------------------- drawing
 
 def draw(video, d, t, out, find=None, platform=None):
@@ -878,7 +970,7 @@ def draw(video, d, t, out, find=None, platform=None):
 def main(argv=None):
     as_json = json_cli(argv)
     ap = argparse.ArgumentParser(prog='python -m studio.body', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['track', 'at', 'space', 'zones', 'see', 'shots', 'frames'])
+    ap.add_argument('cmd', choices=['track', 'at', 'space', 'zones', 'see', 'shots', 'frames', 'cover'])
     ap.add_argument('video')
     ap.add_argument('--from', dest='t0', type=float, default=0.0)
     ap.add_argument('--to', dest='t1', type=float, default=1e9)
@@ -901,14 +993,20 @@ def main(argv=None):
         if a.t is None:
             raise BodyError('give --t (seconds)')
         d = ensure(video, a.t, a.t, log)
+    elif a.cmd == 'cover':
+        if not a.plan:
+            raise BodyError('give --plan (the render plan of the version to check)')
+        d = load(video)
     else:
         d = ensure(video, a.t0, a.t1, log)
-    if a.plan and a.cmd not in ('track', 'frames'):
+    if a.plan and a.cmd not in ('track', 'frames', 'cover'):
         span = samples(d, a.t, a.t) if a.cmd in ('at', 'see') else samples(d, a.t0, a.t1)
         _VIEW['cam'] = camera_path(video, d, a.plan, span)
         _VIEW['cache'].clear()
     if a.cmd == 'track':
         res = {'samples': len(d['frames']), 'step': d['step'], 'ms_per_sample': d.get('_ms')}
+    elif a.cmd == 'cover':
+        res = cover(video, d, a.plan, a.t0, a.t1, log)
     elif a.cmd == 'at':
         res = at(d, a.t)
     elif a.cmd == 'space':

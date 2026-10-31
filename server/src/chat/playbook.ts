@@ -20,7 +20,7 @@ export const PLAYBOOK = `# How to work (every request)
    - grab_frame at a moment you need to see better.
 4. Plan with the analysis: pick the strongest lines (a claim, a number, a promise, a surprise, a named app or thing), never every cut or even intervals. For each item decide the time (when the words are said), the shot and its framing, the layout (where it goes, see the rules) and why. Write it in the plan field of edit_clips.
 5. Edit with ONE edit_clips batch (one undo step; op is exactly add | update | move | remove | swap | preset; effect settings inside params; leave track out). Read the answer: rules_applied says what the server moved to follow the rules; fix every warning.
-6. Check: check_edit, then still at the middle of 2-4 of the graphics you placed (several still calls in ONE step). Look at each frame: is the face or the head covered? is text cut by the edge or unreadable? two graphics at once? Fix with one more batch, then answer.
+6. Check: check_edit and check_cover (what covers the face, chest or hands), then still at the middle of 2-4 of the graphics you placed (several still calls in ONE step). Look at each frame: is the face or the head covered? is text cut by the edge or unreadable? two graphics at once? Fix with one more batch, then answer.
    Sound: when the batch added or moved effects with sound or transitions, changed music or audio settings, or the user talks about the sound or audio, also check_sound (you cannot hear: never claim how it sounds without it). Fix its critical and major actions (each names the tool and the arguments), check_sound again, and say the numbers in the answer ("-10,1 LUFS, la música 12 LU bajo la voz").
 7. Answer (see Answer).
 
