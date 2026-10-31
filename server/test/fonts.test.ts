@@ -22,6 +22,7 @@ import type { ServerEvent } from '../src/services/events.js';
 import { idSlug, isProjectId, legacyProjectId, projectId } from '../src/util/ids.js';
 import { CATALOG } from './ai-helpers.js';
 import { makeFixture, type Fixture } from './helpers.js';
+import { vendorFontSig } from '../src/http/preview.js';
 
 const REPO = loadConfig({}, {}).repoRoot;
 /** a Python with the engine's font tools: REEL_PYTHON, the repo's venv, or the main checkout's venv (worktrees) */
@@ -176,10 +177,9 @@ describe('fonts over REST and MCP', () => {
     studio.fonts.resolve = async (ref: string) => ({ ref, canonical: 'Lobster:400', path: path.join(REPO, 'vendor', 'fonts', 'Inter.ttf'), weight: 860, italic: false, build: 'sans', fallback_weight: 900, substitute: 'uib', licence: null, kind: 'gf' });
     const dir = path.join(fx.cfg.stateDir, 'preview-fonts');
     await fs.mkdir(dir, { recursive: true });
-    // a built preview instance newer than the engine fonts: served as it is
+    // a built preview instance stamped with the current engine fonts' signature: served as it is
     await fs.writeFile(path.join(dir, 'uib.ttf'), 'TTF-UIB');
-    const later = new Date(Date.now() + 3600_000);
-    await fs.utimes(path.join(dir, 'uib.ttf'), later, later);
+    await fs.writeFile(path.join(dir, 'uib.sig'), await vendorFontSig(path.join(REPO, 'vendor', 'fonts')));
     try {
       const r = await app.inject({ url: '/api/fonts/file?ref=Lobster' });
       expect(r.statusCode).toBe(200);

@@ -79,15 +79,31 @@ async function mtime(p: string): Promise<number> {
   return (await statOrNull(p))?.mtimeMs ?? 0;
 }
 
-/** newest mtime of the engine's font files (checked at most every 30 s: every font request used to stat them all) */
-let vendorFonts: { dir: string; at: number; newest: number } | null = null;
-async function newestVendorFont(dir: string): Promise<number> {
+/**
+ * What the engine's font files are (names and sizes, hashed; checked at most every 30 s). The preview instances are
+ * built from them and stamped with it: they are rebuilt only when the fonts themselves change. (Their mtime was used:
+ * every deploy gives the image's files a new mtime, so every deploy rebuilt every instance (~30 s on the VPS) and
+ * gave them new ETags, and the first visit after a deploy waited for its fonts.)
+ */
+let vendorFonts: { dir: string; at: number; sig: string } | null = null;
+export async function vendorFontSig(dir: string): Promise<string> {
   const now = Date.now();
-  if (vendorFonts && vendorFonts.dir === dir && now - vendorFonts.at < 30000) return vendorFonts.newest;
-  const names = await fs.readdir(dir).catch(() => [] as string[]);
-  const newest = Math.max(0, ...(await Promise.all(names.map((f) => mtime(path.join(dir, f))))));
-  vendorFonts = { dir, at: now, newest };
-  return newest;
+  if (vendorFonts && vendorFonts.dir === dir && now - vendorFonts.at < 30000) return vendorFonts.sig;
+  const names = (await fs.readdir(dir).catch(() => [] as string[])).filter((f) => /\.(ttf|otf)$/i.test(f)).sort();
+  const sizes = await Promise.all(names.map(async (f) => (await statOrNull(path.join(dir, f)))?.size ?? 0));
+  const sig = createHash('sha1').update(names.map((f, i) => `${f}:${sizes[i]}`).join('|')).digest('hex').slice(0, 16);
+  vendorFonts = { dir, at: now, sig };
+  return sig;
+}
+
+/** a preview font built from the current engine fonts (its stamp names their signature) */
+async function fontFresh(dir: string, kind: string, sig: string): Promise<boolean> {
+  if (!(await statOrNull(path.join(dir, `${kind}.ttf`)))) return false;
+  return (await fs.readFile(path.join(dir, `${kind}.sig`), 'utf8').catch(() => '')).trim() === sig;
+}
+
+async function stampFont(dir: string, kind: string, sig: string): Promise<void> {
+  await fs.writeFile(path.join(dir, `${kind}.sig`), sig).catch(() => undefined);
 }
 
 /** a raw matte atlas (.r8.gz): sent as the gzip file it is (the editor inflates it in a worker with the native
@@ -287,11 +303,15 @@ async function fontSlot<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 /** build every font instance that is missing or older than the engine's fonts, one engine run in the background */
-async function buildMissingFonts(studio: Studio, dir: string, newest: number): Promise<void> {
+async function buildMissingFonts(studio: Studio, dir: string, sig: string): Promise<void> {
   const missing: string[] = [];
-  for (const k of FONT_KINDS) if ((await mtime(path.join(dir, `${k}.ttf`))) < newest && !inflight.has(`fonts:${dir}:${k}`)) missing.push(k);
+  for (const k of FONT_KINDS) if (!(await fontFresh(dir, k, sig)) && !inflight.has(`fonts:${dir}:${k}`)) missing.push(k);
   if (!missing.length) return;
-  await once(`fonts:${dir}:background`, () => fontSlot(() => runAssets(studio, ['fonts', dir, ...missing.flatMap((k) => ['--kind', k])]))).catch(() => undefined);
+  await once(`fonts:${dir}:background`, async () => {
+    const r = await fontSlot(() => runAssets(studio, ['fonts', dir, ...missing.flatMap((k) => ['--kind', k])]));
+    if (r.ok) for (const k of missing) await stampFont(dir, k, sig);
+    return r;
+  }).catch(() => undefined);
 }
 
 /**
@@ -303,18 +323,19 @@ export async function previewFontFile(studio: Studio, kind: string): Promise<str
   if (!FONT_KINDS.has(kind)) throw new HttpError(404, 'unknown font');
   const dir = path.join(studio.cfg.stateDir, 'preview-fonts');
   const file = path.join(dir, `${kind}.ttf`);
-  const newest = await newestVendorFont(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
-  if ((await mtime(file)) < newest) {
-    // first use on this machine: build the requested font alone (a few seconds), then the others in the
-    // background, so the first text does not wait for every instance (the editor shows a stand-in meanwhile)
+  const sig = await vendorFontSig(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
+  if (!(await fontFresh(dir, kind, sig))) {
+    // first use on this machine (or the engine's fonts changed): build the requested font alone (a few seconds), then
+    // the others in the background, so the first text does not wait for every instance (a stand-in shows meanwhile)
     await once(`fonts:${dir}:${kind}`, async () => {
       const r = await fontSlot(async () =>
         // built meanwhile (by the background run) while this one waited for a slot?
-        (await mtime(file)) >= newest ? { ok: true, error: null } : runAssets(studio, ['fonts', dir, '--kind', kind]),
+        (await fontFresh(dir, kind, sig)) ? { ok: true, error: null } : runAssets(studio, ['fonts', dir, '--kind', kind]),
       );
       if (!r.ok) throw new HttpError(500, r.error ?? 'preview fonts failed');
+      await stampFont(dir, kind, sig);
     });
-    void buildMissingFonts(studio, dir, newest);
+    void buildMissingFonts(studio, dir, sig);
   }
   return file;
 }
@@ -454,11 +475,11 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     if (!FONT_KINDS.has(kind)) throw new HttpError(404, 'unknown font');
     const dir = path.join(studio.cfg.stateDir, 'preview-fonts');
     const file = path.join(dir, `${kind}.ttf`);
-    const newest = await newestVendorFont(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
+    const sig = await vendorFontSig(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
     const prefetch = !!Q(req).prefetch || req.headers['x-reel-prefetch'] === '1';
-    if ((await mtime(file)) < newest && prefetch) {
+    if (prefetch && !(await fontFresh(dir, kind, sig))) {
       // a background prefetch: build everything missing in one engine run, ask again later
-      void buildMissingFonts(studio, dir, newest);
+      void buildMissingFonts(studio, dir, sig);
       return reply.code(202).header('Retry-After', '10').header('Cache-Control', 'no-store').send({ building: true });
     }
     return sendFile(req, reply, await previewFontFile(studio, kind), 'public, max-age=86400');
