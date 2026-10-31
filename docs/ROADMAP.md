@@ -759,6 +759,57 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
+### Chat de IA que edita bien (rama `chat-quality`, 2026-10-30; sin unir ni desplegar)
+- **Qué estaba mal** (medido en el VPS y en un proyecto de pruebas de 87 s):
+  - el modelo no leía cómo usar los efectos: zooms de 1,6 sobre todo el video, efectos en cada corte sin leer lo
+    que se dice;
+  - fallaba al editar (nombres de operación inventados, subtítulos con largo cero) y se quedaba sin pasos (8);
+  - al quedarse sin pasos no respondía nada, y una vez dijo "¡Listo!" sin haber cambiado nada;
+  - respondía en español a un pedido en inglés.
+- **Qué cambió:**
+  - **Guía en el prompt** (`server/src/chat/playbook.ts`): cómo trabajar y recetas por intención con valores que se
+    ven bien (zoom suave, énfasis, títulos, palabras clave, etiquetas, subtítulos, hook, edición completa,
+    transiciones, correcciones) y cómo ubicar sin tapar la cara.
+  - **Herramientas:** suma stickers (`search_emojis`), archivos del proyecto (`list_assets`) y keyframes; quita los
+    atajos repetidos de la lista (siguen funcionando) y acorta descripciones y respuestas largas.
+  - **El servidor corrige antes de ejecutar:** nombres de operación, parámetros fuera de `params`, espacios
+    sobrantes, títulos largos en dos líneas y textos de menos de 1,2 s.
+  - **Los subtítulos se hacen a un lado solos** bajo un texto o gráfico nuevo, en el mismo paso de deshacer.
+  - **Respuestas honestas:** nunca dice que cambió algo si no se guardó nada; si se acaba el límite, igual responde
+    con lo hecho y lo que falta; no repite lecturas.
+  - Límites: 20 pasos y 300.000 tokens por mensaje (antes 8 y 150.000). La línea `REEL_AI_MAX_STEPS=20` del `.env`
+    del VPS ya sobra.
+  - El error "invalid plan" ahora dice qué está mal.
+- **Antes / después** (`gemini-3.5-flash-lite`, mismo proyecto, revisado con cuadros fijos):
+
+  | Pedido | Antes | Después |
+  |---|---|---|
+  | Zoom suave cuando dice "su propio computador" | regular: golpe de zoom rápido, no suave | bien: zoom suave 1,18 justo en la frase |
+  | Quita ese zoom | bien | bien |
+  | Título al inicio | mal: chico y encima de los subtítulos | bien: en dos líneas, subtítulos recortados |
+  | Subtítulos karaoke en amarillo | regular: una palabra por vez | bien: los 8 tramos en amarillo, un paso |
+  | Resalta "WhatsApp" con un texto | regular: encima de los subtítulos | bien: en el instante exacto |
+  | Hook más fuerte | mal: sin respuesta, se quedó sin pasos | bien: título y zoom en 4 pasos |
+  | Juega con la cámara y textos | mal: error y sin respuesta | bien: 6 zooms y 6 textos en frases clave |
+  | Más sutiles | regular: textos sobre subtítulos | bien: zoom 1,08-1,12, 1,2-1,5 s |
+  | Labels en momentos clave | mal: no agregó nada | bien: 5 etiquetas que resumen la idea |
+  | En inglés: resalta "QR" | mal: círculo en la cara y respuesta en español | bien: texto y respuesta en inglés |
+  | Pedido completo del dueño (hook, zooms, palabras clave, imágenes, subtítulos, revisar) | mal en el VPS: sin respuesta | casi: todo menos las imágenes de apps (1 de 3 intentos puso stickers) |
+  | "Haz una edición profesional... sin tapar su cara" | mal en el VPS: "¡Listo!" sin editar | bien: hook, 3 zooms y 3 palabras clave |
+  | Transiciones en cada corte | mal en el VPS: en cada corte sin leer | bien: la del único corte |
+
+- **Costo medido:** antes USD 0,018 por pedido en promedio; después USD 0,007 (entre 0,004 y 0,017; la edición
+  completa 0,012-0,017). Tarda 3-30 s, con 2-7 pasos y sin llamadas fallidas.
+- **Modelo:** queda `gemini-3.5-flash-lite`. `gemini-3.8-flash` usó los videos del proyecto para las apps, pero leyó
+  todas las fichas de efectos, llegó al tope de tokens y costó unos USD 0,13 y 2 minutos por edición completa.
+  `gemini-3.5-flash` (USD 1,50 / 9,00 por millón) no se midió para no pasar el presupuesto. Se cambia con
+  `REEL_AI_MODEL`.
+- **Pruebas:** servidor 465 pasan (11 nuevas). La de música falla solo en un worktree sin `library/music`.
+- **Falta:**
+  - mostrar siempre una imagen o sticker cuando se nombra una app (con flash-lite sale a veces);
+  - si el chat quita un texto, los subtítulos recortados debajo no vuelven solos (deshacer sí los trae);
+  - logos de marcas: la biblioteca no los tiene; el chat pide subirlos.
+
 ### Fase 7 y chat desplegados sin segundo inicio de sesión (2026-10-30, 1b9935b)
 - **Cómo entra el equipo:** Traefik ya pide la clave del equipo y ahora agrega una cabecera secreta
   (`X-Reel-Proxy`, `REEL_PROXY_SECRET`). El servidor trata como dueño solo las llamadas que la traen; Traefik siempre

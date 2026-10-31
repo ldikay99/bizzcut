@@ -11,7 +11,7 @@ import type { EventBus, ProjectChange } from './events.js';
 import { formatList, playableByName, SOURCE_EXT } from './formats.js';
 import { foreignMedia } from './media.js';
 import { History, type LaneRef, type RevisionInfo } from './history.js';
-import { checkPlan, diffSummary, planKey, type Issue } from './plan.js';
+import { checkPlan, diffSummary, invalidPlanMessage, planKey, type Issue } from './plan.js';
 import type { SnapshotKind } from './history.js';
 
 /** who made an edit and a short human summary of it (sent by the editor with each save) */
@@ -795,7 +795,7 @@ export class ProjectStore {
       await this.checkPlanBase(ref, opts.baseRev, t);
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(input, { catalog, ids: 'random' });
-      if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      if (!chk.ok || !chk.plan) throw new HttpError(400, invalidPlanMessage(chk.errors), { errors: chk.errors, warnings: chk.warnings });
       const before = await this.readPlan(ref, t.id).catch(() => null);
       refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
       refuseOutOfScopeMedia(this.cfg, catalog, ref, chk.plan, before);
@@ -1071,7 +1071,7 @@ export class ProjectStore {
       const next = fn(current) ?? current;
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(next, { catalog, ids: 'random' });
-      if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      if (!chk.ok || !chk.plan) throw new HttpError(400, invalidPlanMessage(chk.errors), { errors: chk.errors, warnings: chk.warnings });
       refuseForeignMedia(chk.plan, before, ref.dir, ref.source);
       refuseOutOfScopeMedia(this.cfg, catalog, ref, chk.plan, before);
       const rawPrev = await this.readRawPlan(ref, t.id).catch(() => undefined);
@@ -1228,7 +1228,7 @@ export class ProjectStore {
       const out = await fn({ plan, edl, words: w.words, wordsSource: w.source, analysis });
       const catalog = await this.catalog.get().catch(() => null);
       const chk = checkPlan(out.plan, { catalog, ids: 'random' });
-      if (!chk.ok || !chk.plan) throw new HttpError(400, 'invalid plan', { errors: chk.errors, warnings: chk.warnings });
+      if (!chk.ok || !chk.plan) throw new HttpError(400, invalidPlanMessage(chk.errors), { errors: chk.errors, warnings: chk.warnings });
       const e = checkEdl(out.edl);
       if (!e.edl) throw new HttpError(400, `invalid edl: ${e.errors.map((x) => `${x.path}: ${x.msg}`).join('; ')}`, { errors: e.errors });
       const nextEdl: Edl = { fps: edl.fps, audio: edl.audio, ...e.edl };

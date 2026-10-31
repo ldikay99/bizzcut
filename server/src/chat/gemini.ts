@@ -150,7 +150,7 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
       const body = {
         systemInstruction: { parts: [{ text: req.system }] },
         contents: geminiContents(req.messages),
-        ...(req.tools.length ? { tools: [{ functionDeclarations: req.tools.map(declaration) }], toolConfig: { functionCallingConfig: { mode: 'AUTO' } } } : {}),
+        ...(req.tools.length ? { tools: [{ functionDeclarations: req.tools.map(declaration) }], toolConfig: { functionCallingConfig: { mode: req.toolChoice === 'none' ? 'NONE' : 'AUTO' } } } : {}),
         generationConfig: { maxOutputTokens: req.maxOutputTokens, ...(thinking ? { thinkingConfig: { thinkingLevel: thinking } } : {}) },
       };
       let res: Response;
@@ -171,13 +171,13 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
       const calls: ToolCall[] = [];
       let text = '';
       let finish = 'stop';
-      let usage = { input: 0, output: 0, total: 0 };
+      let usage: StepResult['usage'] = { input: 0, output: 0, total: 0 };
       try {
         await readEvents(res.body, (chunk) => {
           const c = chunk as {
             error?: { message?: string; code?: number };
             candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
-            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; totalTokenCount?: number };
+            usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; totalTokenCount?: number; cachedContentTokenCount?: number };
             promptFeedback?: { blockReason?: string };
           };
           if (c.error) throw httpError(c.error.code ?? 500, JSON.stringify(c), o.key, o.model);
@@ -201,7 +201,7 @@ export function geminiProvider(o: { key: string; model: string; vertex?: boolean
           if (u) {
             const input = u.promptTokenCount ?? 0;
             const output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
-            usage = { input, output, total: u.totalTokenCount ?? input + output };
+            usage = { input, output, total: u.totalTokenCount ?? input + output, ...(u.cachedContentTokenCount ? { cached: u.cachedContentTokenCount } : {}) };
           }
         });
       } catch (err) {

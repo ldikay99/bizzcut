@@ -698,23 +698,47 @@ chat is a tab of the left panel. Picking a clip brings the inspector forward unl
 **One source of truth.** The chat's tools are the MCP tools (server/src/chat/tools.ts): each turn opens an in-process
 MCP session (`createMcpServer` over an in-memory transport) and calls the tools through it, so validation, the
 actor's scope, path names, the version scope, undo history and the idea vault (records with `"via": "chat"`) are the
-same code path as a connected model. The model sees a curated subset: `get_project`, `get_timeline`,
-`get_transcript`, `find_phrase`, `get_clip`, `list_effects`, `describe_effect`, `list_presets`, `edit_clips`,
-`add_clip`, `update_clip`, `move_clip`, `remove_clip`, `swap_effect`, `apply_preset`, `edit_words`, `check_edit`,
-`still`, `undo`, `redo`, `report_limitation`. Their schemas come from the registry with `id`, `version` and
-`base_rev` removed: the server fills the project id and the editor tab's version on every call, so an id the model
-writes is replaced, and a tool outside the set is answered "unknown tool" without running.
+same code path as a connected model. The model is offered a curated subset: `get_project`, `get_timeline`,
+`get_transcript`, `find_phrase`, `get_clip`, `list_effects`, `describe_effect`, `list_presets`, `search_emojis`,
+`list_assets`, `edit_clips`, `remove_clip`, `set_keyframes`, `edit_words`, `check_edit`, `still`, `undo`, `redo`,
+`report_limitation` (the single-op shortcuts `add_clip`, `update_clip`, `move_clip`, `swap_effect`, `apply_preset` are
+not declared, to save tokens on every step, but still answered when called). Their schemas come from the registry
+with `id`, `version`, `base_rev`, `dry_run` removed and shorter descriptions where the MCP ones are long; `edit_clips`
+shows only the six clip ops. The server fills the project id and the editor tab's version on every call, so an id the
+model writes is replaced, and a tool outside the set is answered "unknown tool" without running.
+
+**What the chat fixes before a call runs** (chat/tools.ts `normaliseArgs`): op aliases (`delete` -> `remove`,
+`add_clip` -> `add`...), a clip id given as `id`, effect params written next to `op` instead of inside `params`,
+stray whitespace in values, a one-line title over 18 characters broken in two lines, a text shorter than 1.2 s
+lengthened, `get_transcript` without every word unless asked. **Captions make room** (chat/captionRoom.ts): an
+`edit_clips` batch that adds or moves a text / overlay clip gets the ops that trim, split (a copy with the same
+params, never past the old end) or remove the captions clips under it, in the same batch (one undo step); captions
+the batch adds skip the graphics already there. **Compact answers**: `describe_effect` without preset params, pixel
+notes and duplicated help; `get_timeline` shots without their text; `get_project` without media urls, versions and
+history; `list_effects` the first 12.
 
 **Who it acts as.** The signed-in user (phase 7 principal), narrowed: an `mcp` actor of the user's tenant, scoped to
 this one project, strict media, never admin (`chatActor`, http/chatRoutes.ts). A user reaches only the chat of
 projects in their own scope (others answer 404, like a missing project), and only their own conversation.
 
-**System prompt.** Short and task-scoped (chat/agent.ts `systemPrompt`): the project's name, length, size, clip and
-word counts; edit through the tools; how to work (read only what is needed, `list_effects {search}` +
-`describe_effect` before using an effect, `edit_clips` per idea, `check_edit` after big changes); the basic rules
-(only what was asked, no removals unless asked, one graphic at a time, never cover the face); answer short in the
-user's language with times, no ids or tool names. The full guide, skills, catalog and templates are not sent: the
-model reads what a step needs through the tools.
+**System prompt.** The project's facts, then the playbook (chat/playbook.ts), then the rules. The playbook is the
+part of the reel-edit workflow a model needs for everyday requests, with values that look right: how to work (list
+every part of the request, read once and in parallel, one `edit_clips` batch, fix warnings, a `still` after placing
+text, answer with what was really done), recipes by intent (soft zoom = `zoom-point` 1.18 with eased in / out on the
+words; emphasis = `punch-in` / `lean-in`; zoom 1.1-1.25, at most 5 s, never over the whole video; title / keyword /
+labels with `text` `pos: "auto"`; kinetic; captions restyle; apps and brands as the user's files or stickers; hook;
+whole edit; transitions on the cuts only; corrections with undo / remove / update), placement (never cover the face:
+`pos: "auto"`, emoji `anchor`, other graphics by the position params `describe_effect` reports, checked with
+`still`). The full guide, skills, catalog and templates are not sent: the model reads an effect it does not know
+through `describe_effect`.
+
+**Honest answers.** Every turn ends with an answer that matches what the tools did (chat/agent.ts): while nothing is
+saved the model's text is held back; a reply that claims a change with no edit saved is never shown, the model is
+asked once to make the change or say plainly that nothing changed; a model that stops silently is nudged once; when a
+limit stops the turn, the pending calls are answered "not run" and the model writes its answer in one last step
+without tools; if it still writes nothing, the server answers with the saved changes (the cards' summaries) and why it
+stopped. The same read twice in a turn with no edit between is answered "already read above" without running. The
+message sent to the model ends with "[Reply in the language of this message.]" (not stored).
 
 **Context from the editor.** The panel sends the selected clip ids and the playhead with each message; the model
 reads them as a line after the message (`[Editor: playhead at 4.50 s; selected on the timeline: c1 ...]`), so "this
@@ -731,7 +755,7 @@ POST   /api/projects/:id/chat    body {message, selected?: [clip ids], playhead?
   event: text         {delta}                                  the answer as it is written
   event: tool         {id, name, edit}                         a tool call starts
   event: tool_result  {id, name, ok, edit, summary, changes: [{action, fx, start, end, clipId}], rev, ms}
-  event: done         {reply, usage: {input, output, total}, steps, stopped?: max_steps | max_tokens | aborted | safety}
+  event: done         {reply, usage: {input, output, total, cached?}, steps, stopped?: max_steps | max_tokens | aborted | safety}
   event: error        {error, code: provider | server}        the turn ended on an error (edits made before it stay)
   refused before the stream: 400 empty / too long message, 404 project not in scope, 409 {code: "busy"} a turn of
   this user is already running on the project, 429 {code: "rate_limit", retry_after} too many turns this hour,
@@ -750,8 +774,8 @@ it points to the History tab).
 | `REEL_AI_API_KEY` | empty | the key; empty = the chat answers "not set up" (503) and the panel says so. Never sent to the browser, never logged, never in the engine's environment (`cleanEnv` drops it) |
 | `REEL_AI_PROVIDER` | `gemini` | `gemini` = the Gemini API (`generativelanguage.googleapis.com`), `vertex` = Vertex AI express mode (`aiplatform.googleapis.com`); `anthropic`, `openai`, `openrouter` answer 501 until their adapter exists (chat/provider.ts is the interface, chat/setup.ts picks it) |
 | `REEL_AI_MODEL` | `gemini-3.5-flash-lite` | the model |
-| `REEL_AI_MAX_STEPS` | `8` | tool steps per turn (model calls that asked for tools); past it the turn ends `stopped: max_steps` |
-| `REEL_AI_TURN_TOKENS` | `150000` | tokens per turn (input + output, every step summed); past it `stopped: max_tokens` |
+| `REEL_AI_MAX_STEPS` | `20` | tool steps per turn (model calls that asked for tools); past it the model answers once without tools and the turn ends `stopped: max_steps` |
+| `REEL_AI_TURN_TOKENS` | `300000` | tokens per turn (input + output, every step summed): the cost cap; past it the model answers once without tools, `stopped: max_tokens` |
 | `REEL_AI_MAX_OUTPUT_TOKENS` | `4096` | output tokens per model step |
 | `REEL_AI_TURNS_PER_HOUR` | `30` | turns per user per hour (429 past it) |
 | `REEL_AI_HISTORY_TURNS` | `6` | turns kept per user and project, and sent back to the model |
@@ -762,10 +786,16 @@ is cut and the model is told to ask for less), at most 10 tool calls per model s
 (`still`), one turn at a time per user and project. The conversation is stored in the state folder, owner-only
 (docs/CONTRACT.md "AI chat conversations").
 
-Measured (2026-10-30, `gemini-3.5-flash-lite` on the Gemini API, a 6 s test project, "agrega un título que diga Hola
-al inicio"): 3 model steps (`list_effects`, `add_clip`, the answer), 20,150 input + 80 output = 20,230 tokens, 3.7 s
-end to end; the plan got a `text` clip "Hola" 0-3 s as one revision. The 21 tool declarations are about 21,000
-characters, most of the input of every step.
+Measured (2026-10-30, Gemini API, an 87 s vertical talking-head project with captions, 13 eval requests in Spanish
+and English: zoom on a phrase, remove it, title, caption style, keyword, hook, "play with the camera" + "more subtle",
+labels, an English callout, the owner's full-edit prompt, "a professional edit", transitions): with
+`gemini-3.5-flash-lite` every request is done in 2-5 steps, 0 failed tool calls, 3-24 s, 17,000-74,000 input tokens
+(most of it served from Gemini's implicit cache), USD 0.004-0.012 per request (0.007 on average; prices: input 0.30,
+cached input 0.03, output 2.50 per million tokens). Before these changes the same requests averaged USD 0.018 and 4
+of 10 ended without an answer or with failed calls. `gemini-3.8-flash` (input 0.75 / output 3.75 per million in 2026)
+used the project's own B-roll for the apps named but read every effect description, hit the 300,000-token cap and
+cost about USD 0.13 and 2 minutes per full edit: the default stays `gemini-3.5-flash-lite`. `usage.cached` in the
+`done` event is the cached part of the input when the provider reports it.
 
 ## Usage recording
 
