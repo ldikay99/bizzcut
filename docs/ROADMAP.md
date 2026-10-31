@@ -1267,6 +1267,41 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
   (sección 4.5).
 
+### Ojos para la IA: cuerpo, manos y espacio libre (rama `body-eyes`, 2026-10-31)
+- **Qué hace:** la IA sabe dónde están la cabeza, la cara, el pecho y las manos de la persona, qué hacen las manos y
+  dónde cabe un gráfico sin taparlas durante todo el tiempo que está en pantalla.
+  - Motor `studio/body.py`: 33 puntos del cuerpo, una máscara de la persona y 21 puntos por mano, con los modelos de
+    MediaPipe (Apache-2.0; 9,4 MB y 7,8 MB, se bajan con `tools/fetch_models.py` y el contenedor los baja solo al
+    arrancar). Toma una muestra cada 0,2 s, solo del tramo pedido, y la guarda en `cut.studio/body.json`; si el corte
+    cambia, se rehace.
+  - Herramientas MCP nuevas: `find_space` (dónde cabe un gráfico de cierto tamaño entre dos tiempos; hasta 3 lugares
+    con x, y y "arriba de la cabeza / a la izquierda de la persona"), `body_at` (regiones, puntos del cuerpo y gestos en
+    un momento), `free_zones` (las zonas libres más grandes de un tramo) y `see_body` (un cuadro con el esqueleto, las
+    manos, lo protegido en rojo y lo libre en verde). Con `platform` (tiktok, reels, shorts) también esquiva la
+    interfaz de esa app.
+  - Gestos: señalar (con dirección), mano abierta, puño, mano levantada. Cuentan si duran 0,4 s; una mano abierta abajo,
+    frente al cuerpo (escribiendo, sosteniendo algo), no cuenta.
+  - Chat: `analyze_video` suma por toma `body` (manos a la vista, cuánto se mueve, gestos con tiempos, las 2 zonas
+    libres más grandes); el chat puede llamar `find_space` y `see_body`, y la guía le pide usar `find_space` antes de
+    poner textos, logos o tarjetas sobre la persona.
+- **Medido** (esta PC, Windows, CPU, con los 3 agentes trabajando a la vez):
+  - 66 ms por muestra sin carga (cuerpo 35-39 ms + manos 24-26 ms), 72 ms con carga en 2 procesos: un video de 30 s se
+    rastrea en 10-11 s (la primera vez, sin caché, 29 s); un video de 87 s, unos 30 s.
+  - Con caché, cada respuesta tarda 2,5-3 s (el arranque de Python).
+  - Caché: 197 KB por 30 s de video (unos 390 KB por minuto).
+  - laura_02 (30,5 s, 153 muestras): persona en 146 (las que faltan son tomas del laptop sin nadie) y manos en 110. Con
+    el modo video de los modelos encuentra más que muestra por muestra (54 contra 49 de 60).
+  - Revisado a ojo con `see_body` a los 12 y 23 s: protege la cabeza con el casco, la cara, el pecho y la mano que
+    presenta el laptop; el título de 700 x 180 va arriba (x 190, y 312 en Reels).
+- **Pruebas:** motor 7 nuevas (`tests/test_body.py`); servidor 3 nuevas (`server/test/body.test.ts`, una con el motor
+  real); MCP y chat 63 pasan; tipos bien.
+- **Falta:**
+  - en el editor, un botón para ver el esqueleto y las zonas (los mismos datos que ve la IA);
+  - que `check_edit` y el revisor del chat avisen cuando un gráfico ya puesto tapa la cara, el pecho o las manos;
+  - anclar stickers y etiquetas a una mano, y golpes de sonido o efectos en los gestos;
+  - un objeto sostenido (el laptop) cuenta como espacio libre: SAM 2.1 (RESEARCH.md 9.3);
+  - medir en el VPS.
+
 ### Edición propia del video de Dayan sobre Grok (VPS, proyecto `1024-1-1-95da8e79`, versión b "Edicion Claude", 2026-10-30)
 - Gancho con `refs` push ("Grok ya tiene computador"); logos propios en PNG transparente y girados (Grok 4,45-6,4 s,
   WhatsApp 25,2-27,7, QR 29,75-31, X 35,6-37,4); textos arriba en 7,45, 45,3 y 78,3 s; split-headline "Ahora solo se

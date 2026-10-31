@@ -631,6 +631,30 @@ sounds the user owns; the shared bank never takes sounds from commercial librari
 {"tool": "scene_sound", "arguments": {"id": "P", "clipId": "c_91ab", "scene": "node-graph_11.20-18.20"}}
 ```
 
+## Eyes: body, hands and free space
+
+The model cannot see the video the way an editor does, so the platform tells it where the person is. Four tools
+(and a `body` field per shot in the chat's `analyze_video`) answer from the body and hand landmarks of the edited
+video, tracked on demand every 0.2 s for the range asked and cached next to the cut:
+
+- `find_space {id, from, to, w, h, platform?}`: where a graphic of w x h stays clear of the head, the face, the chest
+  and the hands for the whole range; up to 3 places, best first (the top band and room away from the person score
+  higher), each with x, y (top-left), the size and where it is ("above the head", "left of the person"...).
+  `fits: false` says how to fix it (smaller, shorter, behind the person or a split layout). `platform` (tiktok, reels,
+  shorts) also keeps that app's interface clear (scenes/safe-zones.json).
+- `body_at {id, t}`: people and hands in view, the protected regions as boxes (face, head, chest, hand with its side,
+  person), key body points (nose, shoulders, elbows, wrists, hips) and gestures: `point` with a direction (up,
+  up-left, left...), `open_palm`, `fist`, `raised`.
+- `free_zones {id, from, to, platform?}`: the largest areas that stay free over the range, largest first.
+- `see_body {id, t, w?, h?, platform?}`: a still with the skeleton (yellow), hands (cyan), protected regions (red),
+  free space (green) and, with w and h, the best place for that graphic (white).
+
+Positions are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9), the same space as
+the x / y params of the effects. A gesture counts when it holds 0.4 s; an open hand low in front of the body (typing,
+holding) is not a gesture. Typical use: `analyze_video` (or `free_zones`) to choose the layout, `find_space` for each
+text, logo or card with its real size and times, `see_body` to check a tight layout, and gestures as moments for a
+hit (a label where the person points). Models: the pose and hand landmarkers (Apache-2.0), CPU only.
+
 ## What the AI can and cannot do with media (boundary; the full model: "MCP security model" below)
 
 Every tool edits **one project's edit** - nothing else. The MCP server and the REST API have no tool or route that

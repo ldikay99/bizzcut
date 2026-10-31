@@ -28,6 +28,7 @@ library/music/**/*.mp3
 vendor/models/deepfilternet3/
 vendor/models/*.tar.gz
 vendor/models/*.onnx
+vendor/models/*.task
 !vendor/models/yunet.onnx
 
 # local backups of the state volume (scripts/update)
