@@ -1682,6 +1682,25 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Filas de trabajos globales con 1 lugar -> por usuario / pool.
 
 ### 4.5 Editor - conocido y pendiente
+- **ANOTADO 2026-10-31 (para corregir uno por uno; se marca aquí cuando quede hecho):**
+  1. Reproductor: la primera vez que aparece un video encima (B-roll en recuadro) tarda en verse mientras carga su
+     archivo; precargar los clips de medios que vienen cerca del cursor.
+  2. Reproductor: un cuadro negro, una vez, cuando el reproductor pasa a la copia liviana en memoria; mantener el último
+     cuadro hasta que la copia tenga imagen.
+  3. Guardar después de arrastrar en el reproductor tarda (se ve "Saving..." 2-3 s en esta PC con carga): medir en el
+     VPS y acortar.
+  4. Ojos: `check_edit` y el revisor del chat deben avisar cuando un gráfico ya puesto tapa la cara, el pecho o las
+     manos; anclar stickers y etiquetas a una mano; golpes de sonido o efectos en los gestos.
+  5. Ojos: un objeto sostenido (el laptop) cuenta como espacio libre; se resuelve con el recorte de objetos (agente de
+     objetos y profundidad).
+  6. Ojos: la vista de la IA y `find_space` no conocen todavía los movimientos de los gráficos ni las pantallas
+     divididas (split / push mueven a la persona a un panel): medir y aplicar ese movimiento también.
+  7. Pruebas que fallan solo en Windows y ocultan errores reales: `attack.test.ts` (enlaces simbólicos sin permiso),
+     `previewclips.test.ts` (2, comparación de rutas), `test_textlayout` sin `fribidi`, escenas con Chrome que se pasan
+     de tiempo con carga; arreglarlas o marcarlas solo-Linux con su razón.
+  8. La prueba del despliegue no escucha el sonido (incidente del 2026-10-31): que mida el nivel al reproducir.
+  9. Proyecto de Dayan, versión d: tiene el look "creator"; lo decide el dueño (está en Media > Grade).
+  10. Escuchar y vetar los sonidos nuevos del banco (muestrario en Videos) y lo que entregue el ingeniero de sonido.
 - **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
   - **Volver a entrar al proyecto - mejorado (2026-10-29, rama `editor-load-cache`, ver 2):** volver al mismo proyecto
     (antes de 90 s) no descarga nada y muestra el cuadro completo en ~0,5-0,6 s (antes 1,2-1,5 s y 4,85 MB); recargar
