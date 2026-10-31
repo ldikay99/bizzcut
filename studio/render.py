@@ -24,7 +24,7 @@ from .common import CPUS, Frames, emit, fx, json_cli, load_json, log as _log, ou
 from .pathmap import to_local
 from .track import track
 from . import effects_pro  # noqa: F401  (registers the reel-studio effects in every worker process)
-for _m in ('effects_bg', 'filters'):                          # optional effect packs (background replacement, image filters)
+for _m in ('effects_bg', 'filters', 'chroma'):                # optional effect packs (background replacement, image filters, chroma key)
     try: __import__(f'studio.{_m}')
     except ImportError: pass
 
@@ -321,9 +321,19 @@ def layer_xf(f, W, H):
     return s, (1 - s) * W / 2 + x * W, (1 - s) * H / 2 + y * H
 
 
+def flush_lift(c):
+    """A layer an effect lifted over the Video rows (chroma-key mode=transparent: the person, so a clip on a Video row
+    becomes their background) is composited when the frame leaves the Video group, or at the end."""
+    lift = getattr(c, 'lift', None)
+    if lift is not None:
+        c.lift = None; lift()
+
+
 def apply_fx(c, fxs, t):
     F = fx(); act = [f for f in fxs if f.start <= t < f.end]
+    c.lift = None
     for f in act:
+        if c.lift is not None and LANE_ORDER.get(row_kind(f.o.get('track', '')), 5) > LANE_ORDER['video']: flush_lift(c)
         c.lt = t - f.start
         kf = f.o.get('keyframes')
         if isinstance(kf, dict):                                # animate params: set this frame's values before drawing
@@ -345,6 +355,7 @@ def apply_fx(c, fxs, t):
             c.img = cv2.addWeighted(c.img.astype(np.float32), a, before, 1 - a, 0)
         finally:
             c.xf = None
+    flush_lift(c)
     return len(act) > 0
 
 
@@ -508,7 +519,7 @@ def plan_jobs(n, fps, plan, workers, shot=None):
     return jobs, int(active.sum())
 
 
-VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py', '../vendor/textlayout.py')
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'chroma.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py', '../vendor/textlayout.py')
 AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py',
               'sound/engine.py', 'sound/bank.py', 'sound/presets.py', 'sound/dsp.py', 'sound/packs.py', 'sound/bank/ORIGIN.json', 'sound/bank/VETOED.json')
 _CODE_VER = {}
