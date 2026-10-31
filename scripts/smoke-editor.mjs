@@ -274,8 +274,14 @@ async function main() {
   } finally {
     browser?.close();
     if (own && project && !args.keep) log(`throwaway project: ${await dropProject(project)}`);
+    // Chrome on Windows holds its profile files for a moment after it closes: the leftover folder is not a broken
+    // editor, so a failed clean-up is only reported (it never fails the check or rolls a deploy back)
     await sleep(200);
-    rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch (e) {
+      log(`could not remove the browser profile ${work} (${e.code ?? e.message}); remove it by hand`);
+    }
   }
 }
 
