@@ -196,6 +196,8 @@ const ROW_RE = /^(camera|overlay|text|captions|transitions|grade|audio|video)(?:
 export const rowKind = (track: string): string => ROW_RE.exec(track)?.[1] ?? track;
 /** effects_cine.RETIME_FX: they replace the source frame, so they render first in their lane */
 export const RETIME = new Set(['speed-ramp']);
+/** render.OBJECT_FIRST: effects that edit the picture where an object / a depth is, before everything else */
+export const FIRST_FX = new Set(['object-hide', 'object-spotlight', 'object-outline', 'object-sticker', 'object-front', 'depth-focus', 'depth-front']);
 
 /** vendor/fx.py ALIASES + studio/filters.py aliases (names the engine resolves before running an effect) */
 export const ALIASES: Record<string, string> = {
@@ -242,7 +244,7 @@ export function renderList(plan: Plan): Clip[] {
     return Number.isFinite(n) ? n : 0;
   };
   return list
-    .map((c, i) => ({ c, i, lane: LANE_ORDER[rowKind(c.track)] ?? 5, o: order(c) }))
+    .map((c, i) => ({ c, i, lane: FIRST_FX.has(c.fx.toLowerCase().replace(/^\/+/, '')) ? -1 : (LANE_ORDER[rowKind(c.track)] ?? 5), o: order(c) }))
     .sort(
       (a, b) =>
         a.lane - b.lane ||

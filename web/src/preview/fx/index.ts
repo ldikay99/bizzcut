@@ -17,3 +17,5 @@ import './port_g';
 import './background';
 import "./media";
 import "./emoji";
+import "./objects";
+import "./depth";
