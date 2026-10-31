@@ -2,6 +2,8 @@
 // <video>, one seek at a time. Cached as object URLs for the page, and the JPEGs of a versioned video (`?v=`: the
 // server's media URLs change with the file) in the browser's Cache API: a reload shows the filmstrip without grabbing
 // a single frame again; a new cut has a new URL, so it never shows an old frame.
+import { localIfReady } from './mediaCache';
+
 const cache = new Map<string, Promise<string | null>>();
 
 /** the part of the Cache API the kept thumbnails use (tests pass a stand-in) */
@@ -129,7 +131,9 @@ async function getVideo(src: string): Promise<HTMLVideoElement> {
     v.addEventListener('error', bad);
     if (videoSrc !== src) {
       videoSrc = src;
-      v.src = src;
+      // the cut's playback copy kept in this browser plays from there (no range requests); the network URL still
+      // names the frames (their keys in the Cache API stay the versioned URL)
+      v.src = localIfReady(src) ?? src;
     } else if (v.readyState >= 1) ok();
   });
 }

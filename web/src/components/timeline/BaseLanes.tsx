@@ -146,7 +146,7 @@ function usePieceGestures(pps: number, pieces: Piece[], voice: boolean) {
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, ghost };
 }
 
-const Filmstrip = memo(function Filmstrip({ piece, width, src, tl }: { piece: Piece; width: number; src: { url: string | null; isSource: boolean }; tl: CutTimeline | null | undefined }) {
+const Filmstrip = memo(function Filmstrip({ piece, width, src, tl }: { piece: Piece; width: number; src: { cut: string | null; source: string | null }; tl: CutTimeline | null | undefined }) {
   const n = Math.max(1, Math.min(8, Math.floor(width / 46)));
   const [urls, setUrls] = useState<(string | null)[]>([]);
   useEffect(() => {
@@ -155,14 +155,15 @@ const Filmstrip = memo(function Filmstrip({ piece, width, src, tl }: { piece: Pi
     const times = Array.from({ length: n }, (_, k) => piece.srcStart + ((k + 0.5) * d) / n);
     Promise.all(
       times.map((t) => {
-        const at = src.isSource ? t : srcToCut(tl, t);
-        return at === null || !src.url ? Promise.resolve(null) : thumbnail(src.url, at, 64);
+        const at = srcToCut(tl, t);
+        if (at !== null && src.cut) return thumbnail(src.cut, at, 64);
+        return src.source ? thumbnail(src.source, t, 64) : Promise.resolve(null);
       }),
     ).then((u) => on && setUrls(u));
     return () => {
       on = false;
     };
-  }, [piece.srcStart, piece.srcEnd, n, src.url, src.isSource, tl]);
+  }, [piece.srcStart, piece.srcEnd, n, src.cut, src.source, tl]);
   return (
     <div className="filmstrip">
       {Array.from({ length: n }, (_, k) => (urls[k] ? <img key={k} src={urls[k]!} alt="" draggable={false} /> : <span key={k} className="film-empty" />))}
@@ -197,10 +198,13 @@ export const VideoLane = memo(function VideoLane({ pps, width, win }: { pps: num
   const tl = useEditor((s) => s.project?.timeline);
   const recut = useEditor((s) => s.recutJob);
   const gest = usePieceGestures(pps, pieces, false);
-  const src = useMemo(() => {
-    const source = id && media?.source ? api().mediaUrl(id, media.source) : null;
-    return source ? { url: source, isSource: true } : { url: id ? api().mediaUrl(id, media?.cut) : null, isSource: false };
-  }, [id, media?.source, media?.cut]);
+  // frames inside the cut come from the cut's light playback copy (kept in the browser: no network), the source only
+  // for the parts of a piece the cut does not have (measured on the VPS: grabbing every frame from the full-quality
+  // source cost 31 requests, 30 of them cancelled, and 64 s before the filmstrip was complete)
+  const src = useMemo(
+    () => ({ cut: id ? api().mediaUrl(id, media?.cut) : null, source: id && media?.source ? api().mediaUrl(id, media.source) : null }),
+    [id, media?.source, media?.cut],
+  );
   const selSet = new Set(sel.filter(isPieceId).map(pieceIndex));
   const gapSel = new Set(sel.filter(isGapId).map(gapIndex));
   const suggested = pieces.filter((p) => p.suggested);

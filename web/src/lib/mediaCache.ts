@@ -129,6 +129,11 @@ export function localMediaUrl(url: string | null): string | null {
   return url;
 }
 
+/** The copy playable from this browser for a network URL, if it is already here (never starts a download). */
+export function localIfReady(url: string): string | null {
+  return ready.get(url) ?? null;
+}
+
 /** The network URL an in-memory copy stands for (blob: URL -> the light copy's URL), or the URL itself. */
 export function mediaOrigin(url: string): string {
   if (!url.startsWith('blob:')) return url;
