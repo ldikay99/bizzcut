@@ -197,7 +197,7 @@ export class Studio {
   // ---------- health ----------
 
   /** Liveness and the engine's checks; never where anything is on the server (no interpreter, folder or root). */
-  async health(waitDoctor = false) {
+  async health(waitDoctor = false, runs = false) {
     if (waitDoctor) await this.runDoctor();
     else if (!this.doctor && !this.doctorRun) void this.runDoctor().catch(() => undefined);
     return {
@@ -209,6 +209,8 @@ export class Studio {
       },
       mediaRoots: this.cfg.mediaRoots.length,
       jobs: this.jobs.list({ active: true }).length,
+      // the engine work since the server started, per command (admin only): what runs in the background
+      ...(runs ? { engineRuns: Object.fromEntries([...this.engine.runs].map(([k, v]) => [k, { n: v.n, ms: v.ms, failed: v.failed }])) } : {}),
     };
   }
 

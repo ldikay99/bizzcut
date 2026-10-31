@@ -144,8 +144,31 @@ export class Engine {
     return this.capsFor(cmd).missing;
   }
 
+  /** every engine run since the server started, per command: how many, how long in total, how many failed (the work
+   *  the server does in the background: `GET /api/health?engine=1` shows it; one log line per run with REEL_LOG_ENGINE=1) */
+  readonly runs = new Map<string, { n: number; ms: number; failed: number; last: number }>();
+
   /** Run `python -m studio <cmd> <args...> [--json]` from the repo root. */
   async run(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
+    const t0 = Date.now();
+    let ok = false;
+    try {
+      const r = await this.runInner(cmd, args, opts);
+      ok = r.ok;
+      return r;
+    } finally {
+      const key = cmd === 'body' || cmd === 'sound' || cmd === 'listen' || cmd === 'emoji' ? `${cmd} ${args[0] ?? ''}`.trim() : cmd;
+      const s = this.runs.get(key) ?? { n: 0, ms: 0, failed: 0, last: 0 };
+      s.n++;
+      s.ms += Date.now() - t0;
+      if (!ok) s.failed++;
+      s.last = Date.now();
+      this.runs.set(key, s);
+      if (process.env.REEL_LOG_ENGINE === '1') console.log(`engine ${key} ${Date.now() - t0} ms ${ok ? 'ok' : 'failed'}`);
+    }
+  }
+
+  private async runInner(cmd: string, args: string[], opts: RunOptions = {}): Promise<RunResult> {
     const caps = this.capsFor(cmd);
     if (caps.missing) throw new EngineCommandMissing(cmd);
     for (let attempt = 0; attempt < 4; attempt++) {

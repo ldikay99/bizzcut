@@ -116,7 +116,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
       query: obj({ doctor: { type: 'string', description: '1 = run the engine doctor now and wait for it' } }),
       responses: { 200: obj({ ok: { type: 'boolean' }, engine: { type: 'object' } }) },
     },
-    (req) => studio.health(Q(req).doctor === '1' && isAdminCall(req)),
+    (req) => studio.health(Q(req).doctor === '1' && isAdminCall(req), Q(req).engine === '1' && isAdminCall(req)),
   );
   def(
     {
