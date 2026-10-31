@@ -1,4 +1,3 @@
-- Página de aterrizaje (landing) - más adelante.
 # Reel Studio - Roadmap
 
 Lo que está hecho, lo que está en curso y todo lo que falta. Se actualiza con cada entrega. Hacia dónde va el
@@ -1432,3 +1431,28 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Video promocional: escena nueva "todos los efectos en vivo" + mover con el mouse; versión 60 fps; real export
   progress en la UI.
 - Página de aterrizaje (landing) - más adelante.
+
+### 4.7 Investigación 2026-10-31: ojos para la IA, chroma, objetos, profundidad, sonidos (detalle en RESEARCH.md 9)
+Hoy la IA solo sabe dónde está la cara (YuNet) y la silueta de la persona (recorte). No sabe dónde están el cuerpo ni
+las manos, ni hay chroma key, recorte de objetos ni profundidad. En orden:
+1. **Ojos (lo más importante):** puntos del cuerpo (33) y de las manos (21 por mano) con MediaPipe (Apache-2.0 según
+   su ficha; `mediapipe` ya está instalado). De ahí sale un mapa por toma con cabeza, cara, pecho, manos y los
+   rectángulos libres. Herramientas nuevas: `find_space` (dónde cabe un gráfico de cierto tamaño), `body_at` y
+   `see_frame` con el esqueleto y las zonas dibujadas, para que el modelo las vea. `analyze_video` suma los gestos:
+   señalar y hacia dónde, mano abierta, mano arriba, sostener algo. El revisor del chat avisa si algo tapa la cara, el
+   pecho o las manos, y en el reproductor se puede activar la vista del esqueleto. RTMPose/RTMW (mejor para dedos)
+   espera hasta revisar la licencia de sus pesos; YOLO (AGPL) y Sapiens (no comercial) no.
+2. **Chroma key propio:** escoge el color de la pantalla solo, usa una placa limpia para luz despareja, quita el
+   reflejo verde, afina los bordes con lo que ya tenemos y usa el recorte de la persona para tapar huecos (camisa
+   verde). En vivo con el mismo cálculo que la exportación. CorridorKey no entra: su licencia es casi no comercial y
+   prohíbe cobrar por usarlo.
+3. **Objetos y profundidad:** SAM 2.1 (Apache-2.0) para recortar y seguir cualquier objeto (producto, texto detrás
+   de un objeto, stickers recortados). Video Depth Anything **Small** (Apache-2.0; los modelos grandes no son
+   comerciales) para textos ordenados por profundidad, cambios de foco y paralaje en fotos.
+4. **Edición y audio:** Silero VAD (silencios más exactos), TransNetV2 (cortes con disolvencias en referencias),
+   Demucs (separar voz y música), RIFE (cámara lenta fluida), cortes por falta de movimiento y exportar a
+   Premiere/Resolve (idea de auto-editor, dominio público), LaMa (quitar objetos del video propio, nunca marcas de
+   agua).
+5. **Sonidos:** paquetes CC0 de Kenney (revisar cada uno); Sonniss y Freesound mezclado no entran al producto.
+6. **MCP para modelos baratos:** listar primero un grupo base de herramientas y describir las demás a pedido.
+- Fuentes: ya está todo Google Fonts. Faltan combinaciones por estilo y animar el grosor de las fuentes variables.

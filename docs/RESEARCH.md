@@ -179,3 +179,108 @@ to add.
 Verify licences marked "verify"; check X, Instagram and Reddit directly for format trends (this pass relied on
 web roundups and could not confirm 2.5D emoji, UI mockup or before/after trends); price the Veo / Kling / Runway
 APIs from vendor pages; evaluate OpenChatCut and OpenCut plugin APIs once stable.
+
+## 9. Second pass (2026-10-31): eyes for the AI, keying, segmentation, sound, editing strategy
+
+Scope: what is still missing so any connected AI can see where the person is and edit around them, plus keying,
+object segmentation, depth, sound sources and editing strategies. Same rules as above: ideas and patterns only; a
+dependency or model enters only if the licence of the code AND the weights allows commercial use inside our
+product. "verify" = not confirmed on the primary page in this pass. Three other integrations run in parallel on
+their own branches (sound listening tools and the bank, frame-exact SFX placement and After Effects export, style
+from references and full MCP coverage); they are not repeated here.
+
+What we have today: face boxes (YuNet) and person mattes (RVM internal-only GPL, ormbg Apache-2.0, MODNet
+Apache-2.0, BiRefNet-lite MIT, MediaPipe selfie segmenter) with temporal stabilisation, edge refinement and
+foreground decontamination (`studio/matting.py`, `studio/track.py`); `analyze_video` gives shots, framing and face
+position with free space around the head. We have no body keypoints, no hands, no chroma keyer, no object
+segmentation and no depth.
+
+### 9.1 Eyes: body, hands and free space (highest value)
+
+| Name | Link | What it gives | Licence | Verdict |
+|---|---|---|---|---|
+| MediaPipe Pose Landmarker (lite / full / heavy) | https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker | 33 body landmarks (2D + 3D world), optional pose mask; 256 px landmark model | Model card "BlazePose GHUM 3D" lists Apache-2.0 (seen on a mirror of the card PDF; verify on the Google-hosted PDF). `mediapipe` is already in `requirements.txt` | Use first: no new dependency, CPU friendly |
+| MediaPipe Hand Landmarker | same site | 21 landmarks per hand, handedness; gestures via the gesture recognizer | Hand tracking model card lists Apache-2.0 (mirror; verify) | Use with pose: pointing, open palm, holding an object |
+| RTMPose / RTMO / RTMW via rtmlib | https://github.com/Tau-J/rtmlib | 17 / 26 body keypoints, 133 whole-body (face, hands, feet); RTMPose-t 3.2 ms, -s 4.5 ms per crop on an i7 CPU (ONNX Runtime) | Code Apache-2.0; checkpoints have no stated licence and the Body8 sets include AI Challenger and others whose terms may be research-only (verify) | Hold until the weight licence is cleared; best option for crowds and fingers |
+| YOLO pose | - | Fast multi-person pose | AGPL-3.0 or paid | Do not use |
+| Sapiens | - | High-quality pose / depth / normals | CC BY-NC | Do not use |
+
+Proposal ("eyes", one server-side layer, computed on demand per shot and cached like the face track):
+1. Per frame (sampled, smoothed, reset at cuts): body landmarks, hands, the person matte we already have, and from
+   them a layout map at 1080 width: head, face, chest, hands, the silhouette, and the largest free rectangles that
+   do not touch head, face, chest or hands (the owner's rule: no text on the face or chest).
+2. `analyze_video` grows per shot: body box, shoulder line, hand positions and gestures (pointing and its direction,
+   open palm, raised hand, holding something), free zones with their sizes, and how much the person moves.
+3. New MCP tools: `find_space {t | range, w, h}` returns where a graphic of that size fits for the whole range and
+   the best anchor (above the head, beside the shoulder, the empty side); `body_at {t}` returns the landmarks;
+   `see_frame {t, overlay: skeleton|zones}` returns a still with the skeleton and free zones drawn so a model
+   literally sees them.
+4. Uses: graphics placed in free space automatically; stickers and labels anchored to a hand or to where the person
+   points; gesture-synced hits (a clap, a point, a raised hand); reframing that keeps hands in frame; camera moves
+   aimed at landmarks; the chat's review step and `check_edit` flag graphics that cover face, chest or hands.
+5. Editor: a player toggle that shows the skeleton and free zones (the same data the AI sees).
+Effort M. Measure: ms per frame on CPU at 540 px, cache size per minute, share of graphics that land in free space
+before and after on the Dayan and laura_02 projects.
+
+### 9.2 Chroma key (green / blue screen)
+
+- No open keyer is both top quality and commercial-friendly. CorridorKey (neural keyer, best edges) uses a
+  CC BY-NC-SA-like licence that forbids paid inference services: do not use. Shader keyers for OBS and game engines
+  show the standard techniques but carry their own licences; we write our own.
+- Our own keyer from the textbook pieces: automatic screen colour pick; colour-difference key (screen channel minus
+  the max of the other two); a clean-plate reference (a frame of the empty screen, picked automatically or by the
+  user) for uneven light; despill (average or limit, with a balance); edge refinement with our existing
+  guided-filter refinement; our person matte as garbage matte and hole filler (green shirts, reflections); light
+  wrap from the existing composite. Live in the editor as a WebGL shader with the same maths as the engine so live
+  = export. Every parameter reachable by MCP like any effect. Effort M.
+
+### 9.3 Objects and depth
+
+| Name | Link | Use | Licence | Verdict |
+|---|---|---|---|---|
+| SAM 2.1 | https://github.com/facebookresearch/sam2 | Click or box to segment any object and track it through the video: product cutouts, text behind an object, blur or hide an object, cutout stickers (P2 #14) | Code and weights Apache-2.0 (third-party summary; verify on the repo) | Use; GPU recommended, on demand only |
+| Video Depth Anything Small | https://github.com/DepthAnything/Video-Depth-Anything | Temporally stable depth: depth-sorted text and graphics, focus pulls, parallax on photos | Small Apache-2.0; Base / Large CC BY-NC-4.0 | Use Small only |
+| Depth Anything V2 Small | https://huggingface.co/onnx-community/depth-anything-v2-small | Depth of a single image (photos, references) | Small Apache-2.0 (Base / Large non-commercial) | Use Small only; ONNX available |
+| MatAnyone 2, VideoMaMa, SAM2Matting | - | Video matting | Non-commercial | Do not use |
+| ViTMatte | - | Trimap matting refinement | Code MIT; weights trained on matting sets with restrictive terms (verify) | Hold |
+
+### 9.4 Editing strategy and audio tools
+
+| Name | Link | Idea for us | Licence | Verdict |
+|---|---|---|---|---|
+| auto-editor | https://github.com/WyattBlue/auto-editor | Cut by audio level or by lack of motion, speed up instead of cutting, export the cut to Premiere / Resolve / Final Cut / Kdenlive / Shotcut | Unlicense (public domain) | Take motion-based dead-time detection (as suggestions) and the interchange export (P2 #16) |
+| OpenCut (desktop toolkit) | https://github.com/SysAdminDoc/OpenCut | Large checklist: repeated takes by transcript similarity, filler words, VAD silences, diarization, stem separation, beat markers, interpolation, object removal, multicam switching | MIT (its model dependencies vary) | Use as a checklist; individual pieces below |
+| Silero VAD | https://github.com/snakers4/silero-vad | Speech boundaries more exact than loudness: tighter silence cuts, no clipped word starts | MIT (verify) | Use in `cut_silences` |
+| TransNetV2 | https://github.com/soCzech/TransNetV2 | Shot boundaries including dissolves and fades: better reference analysis | MIT (reported by forks; verify upstream) | Use in `analyze_reference` |
+| PySceneDetect | https://github.com/Breakthrough/PySceneDetect | Fast content / threshold shot detection | BSD-3 (verify) | Optional fallback |
+| Demucs | https://github.com/facebookresearch/demucs | Separate voice from music in imported clips and references (beat and voice analysis on clean stems; remove other music under the user's voice) | MIT | Use on demand |
+| pyannote speaker diarization | https://github.com/pyannote/pyannote-audio | Who speaks when: podcasts, interviews, automatic multicam switching | Code MIT; models gated with their own terms (verify) | Evaluate |
+| RIFE | https://github.com/hzwer/ECCV2022-RIFE | Frame interpolation for smooth slow motion and speed ramps (ours is slow and choppy) | MIT | Use |
+| Real-ESRGAN | https://github.com/xinntao/Real-ESRGAN | Upscale low-resolution inserts, logos and photos | BSD-3 | Use on user assets |
+| LaMa | https://github.com/advimman/lama | Remove an object from the user's own footage (with SAM 2.1 masks) | Apache-2.0 | Use; never offered as watermark removal |
+| Kokoro | https://github.com/hexgrad/kokoro | Local TTS with timings (P1 #5) | Apache-2.0 (reported) | Use |
+| FFmpeg agent MCP servers | e.g. https://github.com/kajisho5/ffmpeg-skill | Idea: list only a core set of tools by default, keep the rest callable by name and described on demand, so small or cheap models are not flooded; a machine-readable contract of every tool | not verified | Take the idea for our MCP and the chat (90+ tools) |
+
+### 9.5 Sound sources and fonts
+
+- Kenney audio packs (UI Audio about 50 sounds, Interface Sounds, Impact Sounds, Digital Audio, Sci-fi Sounds):
+  https://kenney.nl/assets/category:Audio - CC0 per Kenney's support page (verify per pack). Candidates for the CC0
+  set next to our synthesized bank, after the quality checks.
+- sfxr-style parameter synthesis (ports such as rsfxr Apache-2.0, blip MIT): simple public algorithm, useful for
+  retro / game UI sounds from a seed. Write our own.
+- Sonniss GDC bundles: royalty-free for productions, but the terms forbid AI / ML use and they are not meant to be
+  embedded in software used by others: never in the product (a user may upload them as a private pack).
+- Freesound: licences per file (CC0, CC BY, NC mixed); only per-file CC0 through the user's own API key, stored
+  with its source.
+- Fonts: the whole Google Fonts catalogue is already selectable (Phase 9); no new source needed. Gaps: font pairing
+  presets per style (serif + sans for "premium and clean"), animating variable-font axes (weight, width) in captions
+  and titles, colour emoji.
+
+### 9.6 Order proposed
+
+1. Eyes (9.1): MediaPipe pose + hands, free-space map, `find_space`, `see_frame` overlay, the chat review check.
+2. Own chroma keyer (9.2).
+3. SAM 2.1 objects and Video Depth Anything Small (9.3).
+4. Silero VAD, TransNetV2, Demucs, RIFE (9.4).
+5. Kenney CC0 sounds (9.5).
+6. Core-tools-first MCP listing (9.4, last row).
