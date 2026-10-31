@@ -992,3 +992,39 @@ stand-in writes the renders): a hook with a title, a crash zoom on the first cut
 restyled, moved, a word corrected and the look saved as a preset and reused; B-roll uploaded in chunks, placed as a PiP
 with fades and keyframed opacity; export, render and the download links (also with a token that only opens /mcp);
 the beds, voice, music arrangement, framing and the voice of a piece.
+
+## Sound design of an edit (frame-exact) and the user's sound library
+
+Sounds follow the moments the edit itself declares; nothing is guessed from the picture. Covered moments are never
+doubled, every sound lands on the project's frame grid with the lead its kind needs, and the result is measured.
+
+| tool | params | returns |
+|---|---|---|
+| `sfx_moments` | `id` | every transition, graphic / text in and out, beat (`at`, `ticks`, `times`), media clip in / out and jump cut: `t`, `frame`, `kind`, `clip`, `speech`, `covered` (`auto` = the effect's own sound, `scene` = a take's scene events, `placed` = plan.audio.sounds, null = a hole); `summary` |
+| `sfx_place` | `id`, `density?` (minimal \| balanced \| rich), `library?`, `ui_family?`, `ui_source?` (bank \| set), `duck_db?`, `max_per_10s?`, `skip?`, `dry_run?` | `cues` saved in `plan.audio.sounds` (`by: "sfx"`, one revision; a new run replaces only its own), `report` (`decisions` with the reason of each moment, sources used, sounds under speech, busiest 10 s, longest gap, first sound) |
+| `sfx_verify` | `id` | `sync` (designed hit vs measured hit, in frames: pass within one frame), `peaks` (true peak of the effects bus), `loudness` (LU under the voice), `pace`, `problems`, `fixes` |
+| `sfx_clear` | `id` | removes the `by: "sfx"` sounds only |
+| `sound_library_import` | `id`, `library`, `assets?` or `match?` (`"sfx/*"`) | up to 200 files per call (600 per library) of the project's assets into a private pack, each indexed: role, event, length, audible length, hit time, loudness of the file, words |
+| `sound_library_search` | `id`, `library?`, `query?`, `role?`, `event?`, `min_dur?`, `max_dur?`, `target_dur?`, `limit?` | ranked sounds with `event` (`pack:<name>`), role, length, hit time, words, score and why |
+| `list_ui_sounds` | `family?`, `category?` | the CC0 interface set: 12 families (what each sounds like) x 72 cues by category, names only |
+| `get_sfx_guide` | `topic?` (workflow, timing, density, library, ui-set, verify, scenes) | short task rules |
+
+REST: `GET /api/projects/:id/sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx`,
+`POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search`, `GET /api/ui-sounds`. CLI: `reel tool <name>`.
+Engine: `python -m studio sound sfx moments|place|verify|library|uiset`.
+
+- Sources, in order: the user's library (a sound assigned to the event, else one its index says plays it, taken in
+  turn), the product bank, the CC0 interface set (`ui:<cue>` or `ui:<family>/<cue>` events: undo, copy, lock,
+  purchase, level-up... that the bank has no type for). `plan.audio.sounds` accepts `{t, event}` with any of these names.
+- Timing: taps / clicks / keys / ticks / toggles 12 ms before the frame; moves (whoosh, swish, zoom transitions) peak
+  after the motion starts (40 % of the move, at most 0.12 s), 20 ms after a transition's cut; the rest on the frame.
+- Silent on purpose: jump cuts, dips and fades, exits (below `rich`), clips with `sfx: "off"`. At most 4 / 7 / 10
+  sounds per 10 s (minimal / balanced / rich), never two within 0.25 s; a sound in the first 2 s when a moment is there.
+- Under speech (words_out.json) a sound drops `duck_db` (default 4, moves 2 more); the music keeps ducking under the
+  voice on its own.
+- A library is a private pack of ONE project (`<project>.studio/sounds/<library>/`, `index.json` next to `pack.json`):
+  another project, a session bound to another project and another tenant cannot list, search, place or play it, and
+  only files of the project's own assets can be imported (server/test/sfx.test.ts). Library tools are not recorded in
+  the usage vault.
+- Scene to After Effects is an internal, owner-only tool (`server/src/tools/sceneAe`, `.claude/skills/scene-to-ae`):
+  not exposed over MCP or REST.

@@ -203,3 +203,11 @@ a keyframed slow zoom (plus duplicating the crash zoom onto the next cut); capti
 the look saved and reused on a second row; B-roll uploaded in chunks, placed as a PiP with fades, a keyframed opacity
 and a growing box; export, render and download links (with a token that only opens /mcp, the signed links open their
 one file or upload and nothing else); sound and picture (beds, voice, music arrangement, framing, the voice of a piece).
+
+## Sound design and sound libraries (branch `sfx-placement`: 8 MCP tools, 7 REST routes, CLI through `tool`)
+
+| area | MCP | REST | CLI |
+|---|---|---|---|
+| frame-exact sound design | `sfx_moments`, `sfx_place`, `sfx_verify`, `sfx_clear`, `get_sfx_guide` | `GET .../sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx` | `tool` |
+| the user's sound library | `sound_library_import`, `sound_library_search` | `POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search` | `tool` |
+| the CC0 interface set | `list_ui_sounds` | `GET /api/ui-sounds` | `tool` |

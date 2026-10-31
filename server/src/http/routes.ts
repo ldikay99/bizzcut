@@ -19,6 +19,7 @@ import { registerSceneRoutes } from './sceneRoutes.js';
 import { registerReferenceRoutes } from './referenceRoutes.js';
 import { registerCoverageRoutes } from './coverageRoutes.js';
 import { registerSoundRoutes } from './soundRoutes.js';
+import { registerSfxRoutes } from './sfxRoutes.js';
 import { registerFontRoutes } from './fontRoutes.js';
 import { registerEmojiRoutes } from './emojiRoutes.js';
 import { registerChatRoutes, type ChatOptions } from './chatRoutes.js';
@@ -651,6 +652,7 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
   registerReferenceRoutes(def, studio);
   registerCoverageRoutes(def, studio);
   registerSoundRoutes(def, studio);
+  registerSfxRoutes(def, studio);
   registerEmojiRoutes(def, studio);
   registerChatRoutes(def, studio, opts.chat);
   registerFontRoutes(app, def, studio);
