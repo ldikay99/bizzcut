@@ -68,7 +68,8 @@ measured there; an export is read as one mix.`,
   limits: `# What listening can and cannot tell
 Trustworthy: loudness, true peak, clipping, silences, timing of hits and of swell peaks (swell peaks to ~60 ms),
 whether a placed sound is heard, the level of music and effects against the voice on the edit's parts.
-Hints only: the kind of a sound (the nearest of the product's own sound types by measured profile: a sound unlike
+Hints only: the kind of a sound (the nearest of the product's own sound types by measured profile, against the bank
+and measured real sounds of each type: a sound unlike
 all of them still gets its closest type, with a low confidence), the content of long audio (speech / music / noise,
 per second, heuristic), descriptions with words it does not know (it says which). It cannot judge taste, emotion,
 whether music fits a brand, or speech content. Say these limits when they matter; the user decides on taste.`,

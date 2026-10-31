@@ -1,7 +1,7 @@
 // The public sound-design guide, by topic (get_sfx_guide). Short on purpose: the rules a connected model needs for the
 // task it is doing, never the engine's tables or code.
 
-export const SFX_GUIDE_TOPICS = ['workflow', 'timing', 'density', 'library', 'ui-set', 'verify', 'scenes'] as const;
+export const SFX_GUIDE_TOPICS = ['workflow', 'sounds', 'timing', 'density', 'library', 'ui-set', 'verify', 'scenes'] as const;
 export type SfxGuideTopic = (typeof SFX_GUIDE_TOPICS)[number];
 
 const T: Record<SfxGuideTopic, string> = {
@@ -9,10 +9,32 @@ const T: Record<SfxGuideTopic, string> = {
 1. Finish the picture first (cuts, transitions, graphics, scenes placed): sounds follow moments.
 2. sfx_moments {id}: every moment with its frame and what already sounds there (covered: auto | scene | placed | null).
 3. sfx_place {id, density?, library?, ui_family?} voices the holes in one undo-able revision; dry_run: true to preview.
+   Which event fits which moment: get_sfx_guide {topic: "sounds"}.
    Read "decisions": every moment says placed / covered / silent / skipped and why.
 4. sfx_verify {id}: sync (frames), true peak, loudness under the voice, pace. Fix what "problems" lists.
 5. Changed the edit? Run sfx_place again: it replaces only its own sounds (by: "sfx"). sfx_clear removes them.
 Sounds are EVENTS (what happens), not files: the engine picks the take, varies repeats and thins machine guns.`,
+  sounds: `# Which sound fits which moment (bank events)
+Every bank sound is what its name says (checked against real recordings of each kind); pick by what HAPPENS:
+- A cursor clicks / a button is pressed: click (a real switch: press + softer release). A finger on a phone: tap (a
+  fingertip on glass). A checkbox, a counter step, a clock digit: tick (a small mechanical tick). A switch: toggle_on /
+  toggle_off. Typing: typing with dur (a real keyboard), one key: key.
+- Something appears: pop_soft for chips, rows, bubbles in a list (the most used); pop for a livelier, organic pop
+  (cork, mouth, bubble wrap); reveal for a soft light-up with no hit (glass notes over air); shutter for a photo.
+- A chat: message_in (a water bloop), message_out (a quick air swipe), notify (two mallet notes), call_ring /
+  call_answer.
+- Objects: card_land (a real card slapped down), drop (an item landing in its slot with a snap), pick_up (the rustle of
+  lifting it; the drag in between is silent), stamp (rubber on paper on a desk), knock (wood), paper (a real page).
+- Results: success (a rising mallet arpeggio: the payoff), error (two low muted notes: never an alarm), check (tick),
+  note / chime (single mallet notes and runs), scan (an electronic beam passing), glitch (digital, hits first).
+- Movement: whip (very short: an app switch, a big zoom), swish (a short move: a panel slides), whoosh (a full pass:
+  a fast move or a scene change), swoosh_up / swoosh_down (a pass with a gliding tone into / away from something),
+  whoosh_thump (a big pass landing on a hit: a section change). Their PEAK is the moment, the approach comes before.
+- Cinema, one per video: impact (a big number or title lands), cut_hit (a hard cut), sub_drop (a low drop under a
+  reveal), riser (1.8-3 s build; the event is its END, the frame before the reveal), swell (a reverse cymbal; the event
+  is its peak, just after a cut).
+- Five takes of every sound (different objects, sizes, speeds): the engine rotates them, so repeats never sound
+  identical. Do not stack two sounds for one moment; choose the one that says what happens.`,
   timing: `# Timing (frame-exact)
 - Every moment is snapped to the project's frame grid; the sound's hit (its first point within 1.5 dB of its loudest)
   lands on frame + lead.

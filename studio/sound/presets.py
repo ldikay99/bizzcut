@@ -76,7 +76,7 @@ EVENTS = {
     'call_answer':  ('a call is answered', ('answer', {})),
     'impact':       ('a big number or title lands (one per video)', ('impact', {})),
     'sub_drop':     ('a low drop under a reveal (one per video)', ('sub_drop', {})),
-    'riser':        ('tension before a reveal: the event is the END of the rise (0.6-1.2 s long)', ('riser', {})),
+    'riser':        ('tension before a reveal: the event is the END of the rise (1.8-3 s long, then a short bloom)', ('riser', {})),
     'shutter':      ('a photo is taken or appears', ('shutter', {})),
     'paper':        ('a page turns, a sheet slides', ('paper', {})),
     # more interaction

@@ -76,9 +76,9 @@ class BankTest(unittest.TestCase):
         t = np.arange(int(0.3 * SR)) / SR
         hit = (np.sin(2 * np.pi * 2000 * t) * np.exp(-t / 0.008)).astype(np.float32) * 0.3
         echo = hit.copy(); d = int(0.08 * SR); echo[d:] += hit[:-d] * 0.6
-        self.assertTrue(any('echoes' in p or 'sounds' in p for p in Q.check_sound('x_1', echo, 'click')['problems']))
+        self.assertTrue(any('echoes' in p or 'sounds' in p for p in Q.check_sound('x_1', echo, 'tick')['problems']))   # (a click is its press + release)
         two = hit.copy(); d = int(0.15 * SR); two[d:] += hit[:-d]
-        self.assertTrue(any('sounds' in p for p in Q.check_sound('x_1', two, 'click')['problems']))
+        self.assertTrue(any('sounds' in p for p in Q.check_sound('x_1', two, 'tick')['problems']))
         low = (np.sin(2 * np.pi * 90 * t) * np.exp(-t / 0.05)).astype(np.float32) * 0.3
         self.assertTrue(any('lows' in p for p in Q.check_sound('x_1', low, 'click')['problems']))
         cut = hit.copy(); cut[-1] = 0.2
