@@ -105,6 +105,17 @@ What a drag on the editor's player writes; the engine renders exactly the same (
   layout whose face ends up cut off (the chin within 2 % of the bottom of the area), with its centre below 85 % of the
   frame height, or with the eyes under the panel. `split-headline` `push` and `split-screen` `zoom` are replaced by
   these (an older `zoom` still reads as `frame_zoom = zoom / 1.15`).
+- Pop-out (`pop_out` = "1", `pop_height` = 0.07 by default, 0.02..0.2, fraction of the frame height): on layouts whose
+  area is a full-width band under a panel (`split-screen` top-bottom with `me` second, `split-headline`, `refs`
+  mode=push, `media` layout `top` with `push`) the framing lifts the person so the top of the head sits `pop_height`
+  over the panel edge (the eyes stay inside the area, the chin still wins; it may zoom in up to 1.3x so the bottom stays
+  covered), and after the panel is drawn the person, cut out by the matte (edge tightened to 0.3..0.7, only within
+  1.15..1.6 face widths of the face centre), is drawn over the panel rows above the edge (plus 8 px at 1080 for the
+  divider / accent line). Other layouts ignore it. Off by default.
+- `split-screen` reference: `ref_x` / `ref_y` (fractions of the frame, -0.5..0.5) move it in its pane and `ref_zoom`
+  (0.3..3, 1 = cover) scales it; it keeps covering the pane, or, smaller than it, stays inside on the `bg` colour.
+  Default 0 / 0 / 1 = the cover crop at 35 % of the spare height. Stage: drag the reference pane = ref_x / ref_y, its
+  corners (after pressing in it) = ref_zoom.
 ### Rows (tracks): several rows per kind, stacking order
 The timeline is a multi-track editor: every clip sits on a **row** (`clip.track` = the row id) and a project can have
 as many rows of a kind as it needs. Rows, their names, order and switches live in `plan.tracks` (a map keyed by row id):
@@ -191,10 +202,13 @@ source video) - engine: studio/media_clip.py, live preview: web/src/preview/fx/m
 - look: `radius` (fraction of the short side), `border` (px at 1080 wide, inside the shape) + `border_color`, `shadow`
   (0-1: black, 0.6 x shadow strength, blur 3% of the width, 1.2% down), `bg` (colour behind a contained picture; with a
   bg the box gets the corners / border / shadow, without it the picture), generic `opacity`, `fade_in`, `fade_out`.
+- `angle`: degrees, counter-clockwise (like stickers), wrapped to -180..180: the whole shape (picture, corners,
+  border) turns about the box centre, the shadow still falls straight down; the picture's edges are smoothed. Stage:
+  the round handle turns it, corners scale it keeping its shape (no crop bars while it is turned).
 - splits (`top` / `bottom` / `left` / `right`) with `push` (default "1"): the main picture moves (whole px) into the
-  other half, centred on the face.
+  other half, centred on the face; `top` takes `pop_out` / `pop_height` (the top of the head over the clip).
 - person matte: a shape with square corners that hides what is under it clears the matte where it covers the frame
-  (`full`: all of it; a half: that band); a picture in picture leaves it alone.
+  (`full`: all of it; a half: that band); a picture in picture or a turned clip leaves it alone.
 - sound: heard unless `mute`; `match` (default "1") levels the clip to the voice's loudness, then `volume` (dB) and its
   row's `gain_db`; fades follow `fade_in` / `fade_out`; it joins the effects bus, the master brings the whole mix to the
   target (-10 LUFS by default) under the true-peak ceiling.

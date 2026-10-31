@@ -44,11 +44,17 @@ redo, revert and versions work the same for edits made here.
 - **Position.** Every graphic can be placed; x / y are fractions of the frame (0,0 = top-left, 1,1 = bottom-right).
   Effects with a position of their own: `text` / `counter` `pos=custom` + `x`/`y` + `size`; `sticker` / `emoji`
   `anchor=custom` + `x`/`y` + `size` + `angle`; `callout` `target=point` + `x`/`y` + `size`; `media` `layout` unset +
-  `x`/`y`/`w`/`h`; `tap` `x`/`y`; `captions` `y` + `size`; `highlight-box` `x`/`y`/`w`/`h`. Every other graphic
+  `x`/`y`/`w`/`h` + `angle` (degrees, counter-clockwise); `tap` `x`/`y`; `captions` `y` + `size`; `highlight-box` `x`/`y`/`w`/`h`. Every other graphic
   (kinetic, lower-third, headline-box, messages, comment-box, refs, todo, orbit, noise, lineup, led-sign, ...) is laid
   out automatically and then takes the layer transform `layer_x`, `layer_y` (fractions, + = right / down: `layer_y`
   -0.25 lifts it a quarter of the frame, off the face) and `layer_scale` (about the frame centre).
   `plan.framing {zoom, x, y}` (`set_framing`) reframes the whole base video. Every effect's `position` in the catalog says which model it uses.
+- **Push / split layouts.** `frame_x` / `frame_y` / `frame_zoom` move the video in the space the layout leaves it.
+  Pop-out: `pop_out: "1"` (+ optional `pop_height`, default 0.07 of the frame height) lifts the person so the top of
+  the head rises over the panel edge, cut out of the room - on `split-screen` (layout top-bottom, me second),
+  `split-headline`, `refs` mode=push and `media` layout top; ignored elsewhere. `split-screen` moves / zooms its
+  reference with `ref_x` / `ref_y` (fractions of the frame) and `ref_zoom` (1 = fills the pane, below 1 the whole
+  picture on `bg`). Look at a still after setting them.
 
 ## The self-describing catalog
 

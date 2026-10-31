@@ -2,10 +2,11 @@
 // the area a push / split layout leaves it (maths: model/pushFrame.ts).
 import type { Fx } from '../anim';
 import type { Target } from '../gl';
-import type { Frame, State, Tex } from '../frame';
+import type { Frame, MatteState, State, Tex } from '../frame';
+import { apply, inv, mul } from '../gl';
 import { shotAt } from '../media';
 import type { Area, FootageXf, HeadStats } from '../../model/pushFrame';
-import { check, fit, frameParams, needsFill, rebase, stats, windowFaces, xfAt } from '../../model/pushFrame';
+import { POP_BAND, POP_HI, POP_LO, POP_W0, POP_W1, check, fit, frameParams, needsFill, popRise, rebase, stats, windowFaces, xfAt } from '../../model/pushFrame';
 
 /** the clip's steady head (frame-start px, per shot), moved like the face moved since: pushframe.ctx_stats */
 export function headStats(C: Frame, e: Fx, st: State): HeadStats | null {
@@ -23,10 +24,11 @@ export function headStats(C: Frame, e: Fx, st: State): HeadStats | null {
 }
 
 /** the settled transform of a clip's footage into `area` (smart framing + frame_x / frame_y / frame_zoom) */
-export function settled(C: Frame, e: Fx, st: State, area: Area): FootageXf {
+export function settled(C: Frame, e: Fx, st: State, area: Area, extra?: { ref?: Area }): FootageXf {
   const [x, y, z] = frameParams(e.o, e.name);
-  const xf = fit(C.W, C.H, area, headStats(C, e, st), x, y, z);
-  C.pushed?.set(e.id, { area, xf, problem: check(C.W, C.H, area, xf, [C.fx, C.fy, C.fw]) });
+  const pop = popRise(e.o, area, C.W, C.H);
+  const xf = fit(C.W, C.H, area, headStats(C, e, st), x, y, z, pop);
+  C.pushed?.set(e.id, { area, xf, problem: check(C.W, C.H, area, xf, [C.fx, C.fy, C.fw], pop), ...(extra?.ref ? { ref: extra.ref } : {}) });
   return xf;
 }
 
@@ -62,11 +64,93 @@ export function placeFootage(C: Frame, xf: FootageXf, fill: boolean) {
   C.fw *= s;
 }
 
-/** pushframe.push: frame the footage into `area` at animation k; returns the settled transform */
+/** pushframe.push: frame the footage into `area` at animation k; returns the settled transform. With pop-out the moved
+ *  footage and matte are kept for popDraw (call it once the panel is drawn) */
 export function pushInto(C: Frame, e: Fx, st: State, area: Area, k: number): FootageXf {
   const xf = settled(C, e, st, area);
   if (k > 0) placeFootage(C, xfAt(xf, k), needsFill(C.W, C.H, area, xf[0]));
+  dropPop(C, st);
+  if (popRise(e.o, area, C.W, C.H) > 0 && k > 0) {
+    st.set('_pop', { fg: C.snapshot(), xf: [1, 0, 0], matte: copyMatte(C.matte), face: [C.fx, C.fy, C.fw], y1: popEdge(C, area[1] * k), k } satisfies Pop);
+  }
   return xf;
+}
+
+// ---------- pop-out: the top of the head over the panel (pushframe.pop_layer / pop_take / pop_draw) ----------
+interface Pop {
+  /** the footage; drawn moved by xf (s, tx, ty) */
+  fg: Target;
+  xf: FootageXf;
+  /** the matte as it was over the moved footage */
+  matte: MatteState;
+  face: [number, number, number];
+  /** rows above this (engine px) get the head */
+  y1: number;
+  k: number;
+}
+
+const copyMatte = (m: MatteState): MatteState => ({ M: [...m.M] as MatteState['M'], rect: [...m.rect] as MatteState['rect'], gain: m.gain, wrap: [...m.wrap] as MatteState['wrap'] });
+
+/** pop_take: the rows over the panel edge `edge` (px) plus the divider band */
+export function popEdge(C: Frame, edge: number): number {
+  return Math.trunc(Math.min(C.H, Math.max(0, Math.ceil(edge + (POP_BAND * C.W) / 1080))));
+}
+
+/** a matte state moved by the footage transform (Frame.moveMatte without the clip to a pane) */
+export function movedMatte(m: MatteState, xf: FootageXf): MatteState {
+  const [s, tx, ty] = xf;
+  const F: [number, number, number, number, number, number] = [s, 0, tx, 0, s, ty];
+  const [a, b, c, d] = m.rect;
+  const p = [apply(F, a, b), apply(F, c, b), apply(F, a, d), apply(F, c, d)];
+  return {
+    M: mul(m.M, inv(F)),
+    rect: [Math.min(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[0])), Math.max(...p.map((q) => q[1]))],
+    gain: m.gain,
+    wrap: [...m.wrap] as MatteState['wrap'],
+  };
+}
+
+const POP = `
+uniform sampler2D u_src;
+uniform sampler2D u_fg;
+uniform vec3 u_xf;      // the footage moved by (s, tx, ty)
+uniform float u_y1;
+uniform vec3 u_head;    // face x, face width, k
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  if (v_px.y >= u_y1) { o = s; return; }
+  float a = smoothstep(${POP_LO.toFixed(3)}, ${POP_HI.toFixed(3)}, matteAt(v_px));
+  float fw = max(1.0, u_head.y);
+  a *= 1.0 - smoothstep(${POP_W0.toFixed(3)} * fw, ${POP_W1.toFixed(3)} * fw, abs(v_px.x - u_head.x));
+  a *= u_head.z;
+  vec2 q = (v_px - u_xf.yz) / u_xf.x;
+  vec3 f = texture(u_fg, q / u_eng).rgb;
+  o = vec4(s.rgb * (1.0 - a) + f * a, s.a);
+}`;
+
+/** pushframe.pop_layer: the person of `fg` (moved by xf) cut out by `matte` over cur, rows above y1, around the head */
+export function popLayer(C: Frame, fg: Target, xf: FootageXf, matte: MatteState, face: [number, number, number], y1: number, k: number) {
+  if (y1 <= 0 || k <= 0.002) return;
+  const keep = C.matte;
+  C.matte = matte;
+  C.filter(C.gl.fx('popout', POP), { u_fg: fg.tex, u_xf: xf, u_y1: y1, u_head: [face[0], face[2], k] }, true);
+  C.matte = keep;
+}
+
+/** pushframe.pop_draw: after the panel is drawn, the head over it (nothing without pop-out) */
+export function popDraw(C: Frame, st: State) {
+  const p = st.get('_pop') as Pop | undefined;
+  if (!p) return;
+  st.delete('_pop');
+  popLayer(C, p.fg, p.xf, p.matte, p.face, p.y1, p.k);
+  C.release(p.fg);
+}
+
+function dropPop(C: Frame, st: State) {
+  const p = st.get('_pop') as Pop | undefined;
+  if (!p) return;
+  st.delete('_pop');
+  C.release(p.fg);
 }
 
 /** pushframe.footage_in: the footage `src` moved by xf, drawn only inside rect (int px); the matte and face follow */

@@ -1092,6 +1092,42 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - `sweep.mjs --media-root` sirve ahora con un servidor que oculta rutas (`media:/`).
 - Pruebas: motor 240 (y 1 omitida), web 447, `pnpm build` ok.
 
+### Cabeza sobre el panel, referencia movible y fotos giradas (rama `popout-refs`, 2026-10-30; sin unir ni desplegar)
+- **Cabeza sobre el panel (`pop_out`)**: en los diseños con un panel arriba y la persona abajo (split-screen arriba /
+  abajo con `me` second, split-headline, refs mode=push y clip de medio con layout top + push) la parte de arriba de
+  la cabeza sale por encima de la línea, recortada con la máscara de la persona; el resto del panel queda igual.
+  Parámetros: `pop_out` "1" y `pop_height` (cuánto sube, fracción del alto del cuadro, 0,07 por defecto, 0,02-0,2).
+  El encuadre sube a la persona para que la cabeza cruce la línea (los ojos quedan dentro del espacio, el mentón
+  manda; si al subir quedaría vacío abajo, acerca hasta 1,3x). Solo se dibuja alrededor de la cabeza (1,15-1,6 anchos
+  de cara desde su centro) y con el borde de la máscara ajustado (0,3-0,7): sin halo ni caja; también pasa por encima
+  del divisor / línea de acento. Lado a lado, "me first" y los demás layouts lo ignoran. Apagado por defecto (no cambia
+  ediciones existentes); la guía para IAs lo recomienda en el gancho o una revelación sobre planos medios / cerrados.
+- **Referencia movible en split-screen**: `ref_x` / `ref_y` (fracciones del cuadro, -0,5..0,5) y `ref_zoom` (0,3-3;
+  1 = llena su mitad, menos de 1 = la imagen entera sobre el color `bg`). En el reproductor: arrastrar dentro de la
+  referencia la mueve, sus esquinas la acercan / alejan (la mitad que se tocó por última vez es la que tiene las
+  esquinas), las flechas la empujan. Inspector: sección "Reference in its pane" con los tres valores y botón "Reset the
+  reference". Sin tocarlos se dibuja igual que antes.
+- **Fotos y clips girados (`angle`)**: los clips de medio giran en grados (antihorario, como los stickers; -180..180)
+  sobre el centro de su caja, con esquinas redondeadas, borde y sombra; bordes suavizados. En el reproductor tienen la
+  manija redonda de giro (Shift = de a 15 grados), las esquinas escalan conservando la forma y no hay barras de
+  recorte mientras esté girado; en el Inspector, "Angle" dentro de Position. Un clip girado nunca borra la máscara.
+- **Medido** (copia de maria-1024, servidor propio, Chrome headless con SwiftShader; con Vulkan la GPU de esta PC
+  devuelve los cuadros de video en negro en headless, así que la paridad se midió por software):
+  - Paridad (`parity:sweep --clips cases/popout-refs.json`, 7 casos, 21 cuadros), MAD dentro del efecto:
+    split-screen con cabeza 1,2 y 1,2 (pop_height 0,12 + ratio 0,42); split-headline con cabeza 2,6; refs push con
+    cabeza 1,8; referencia movida y acercada (1,6x) 1,2; referencia alejada (0,45x sobre fondo) 0,8; lado a lado con
+    referencia acercada 1,1. Todos en vivo.
+  - Clips de medio (3 casos): foto girada 12 grados 0,7; girada -25 grados con esquinas, borde y sombra 0,7; layout
+    top con cabeza encima 0,5.
+  - Sin cambios en lo existente: `cases/push-framing.json` (9 casos) 1,2-2,6 dentro del efecto.
+  - En el editor real: arrastrar la referencia 0,1 x 0,05 del cuadro escribe `ref_x` 0,1 / `ref_y` 0,05; la esquina
+    hacia adentro `ref_zoom` 0,71; girar la foto con la manija escribe `angle` -59 conservando `w` 0,6 / `h` 0,2.
+  - Revisado a ojo en los cuadros del motor: el pelo cruza la línea limpio, sin halo ni recorte en caja.
+- Arreglado de paso: el análisis fallaba ("'motion'") en videos con silencios guardados por su sonido (el resumen
+  impreso esperaba `motion` en todos).
+- Pruebas: motor 245 (y 1 omitida), web 453, servidor 464 + typecheck (falla solo `api.test.ts` del catálogo de
+  música, que en este worktree no tiene la biblioteca), `pnpm build` ok.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

@@ -83,16 +83,22 @@ function keep(t: number, size: number, a0: number, a1: number): number {
   return clamp(t, a0, a1 - size);
 }
 
-/** the footage (W x H) scaled and moved into `area`, framed on the head (null: centred) */
-export function fit(W: number, H: number, area: Area, st: HeadStats | null, frameX = 0, frameY = 0, frameZoom = 1): FootageXf {
+/**
+ * the footage (W x H) scaled and moved into `area`, framed on the head (null: centred); pop (px, popRise): the top of
+ * the head rises that much over the area's top edge, the eyes stay inside
+ */
+export function fit(W: number, H: number, area: Area, st: HeadStats | null, frameX = 0, frameY = 0, frameZoom = 1, pop = 0): FootageXf {
   const [ax0, ay0, ax1, ay1] = area;
   const aw = Math.max(1, ax1 - ax0);
   const ah = Math.max(1, ay1 - ay0);
   const cov = Math.max(aw / W, ah / H);
   let s = cov;
+  const up = st ? Math.max(0, pop) : 0;
   if (st) {
     const head = Math.max(1, st[3] - st[2]);
-    if (head * cov > ah * FIT) s = Math.max(cov * MIN_AUTO, (ah * FIT) / head);
+    if (head * cov > (ah + up) * FIT) s = Math.max(cov * MIN_AUTO, ((ah + up) * FIT) / head);
+    // lifting the head must not uncover the bottom: zoom in a little (at most 1.3x)
+    else if (up > 0 && st[2] < H) s = Math.max(s, Math.min(s * 1.3, (ah + up) / (H - st[2])));
   }
   s *= clamp(frameZoom, 0.25, 4);
   let tx: number;
@@ -102,8 +108,13 @@ export function fit(W: number, H: number, area: Area, st: HeadStats | null, fram
     ty = (ay0 + ay1) / 2 - (s * H) / 2;
   } else {
     tx = (ax0 + ax1) / 2 - s * st[0];
-    ty = ay0 + EYE_AT * ah - s * st[1];
-    ty = Math.max(ty, ay0 + MARGIN * ah - s * st[2]);
+    if (up > 0) {
+      ty = ay0 - up - s * st[2];
+      ty = Math.max(ty, ay0 + MARGIN * ah - s * st[1]);
+    } else {
+      ty = ay0 + EYE_AT * ah - s * st[1];
+      ty = Math.max(ty, ay0 + MARGIN * ah - s * st[2]);
+    }
     ty = Math.min(ty, ay1 - Math.max(MARGIN * ah, CHIN_ROOM * H) - s * st[3]);
   }
   tx += frameX * W;
@@ -133,6 +144,26 @@ export function frameParams(o: Record<string, unknown>, fx?: string): [number, n
   return [pnum(o.frame_x, 0), pnum(o.frame_y, 0), z];
 }
 
+// ---------- pop-out: the top of the head over the panel (pushframe.pop_rise / pop_layer) ----------
+export const POP_HEIGHT = 0.07;
+export const POP_LO = 0.3;
+export const POP_HI = 0.7;
+export const POP_W0 = 1.15;
+export const POP_W1 = 1.6;
+export const POP_BAND = 8;
+
+/**
+ * px the top of the head rises over the panel edge: pop_height x H with pop_out on, 0 when off or when the area is not
+ * a full-width band under a panel (split-screen side by side or you first, media layouts other than top)
+ */
+export function popRise(o: Record<string, unknown>, area: Area, W: number, H: number): number {
+  const v = o.pop_out;
+  if (v === null || v === undefined || v === '' || !['1', 'true', 'yes', 'on'].includes(String(v).trim().toLowerCase())) return 0;
+  const [ax0, ay0, ax1] = area;
+  if (ay0 < 1 || ax0 > 0.5 || ax1 < W - 0.5) return 0;
+  return clamp(pnum(o.pop_height, POP_HEIGHT), 0.02, 0.25) * H;
+}
+
 export interface FramingProblem {
   issue: 'cut' | 'low' | 'hidden';
   /** face centre, fraction of the frame height */
@@ -144,7 +175,7 @@ export interface FramingProblem {
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
 
 /** what is wrong with the face once the footage sits in the area (null = fine) */
-export function check(_W: number, H: number, area: Area, xf: FootageXf, face: Face): FramingProblem | null {
+export function check(_W: number, H: number, area: Area, xf: FootageXf, face: Face, pop = 0): FramingProblem | null {
   const [s, , ty] = xf;
   const [, ay0, , ay1] = area;
   const [, fy, fw] = face;
@@ -155,7 +186,7 @@ export function check(_W: number, H: number, area: Area, xf: FootageXf, face: Fa
   const head = Math.max(1, s * (TOP + CHIN) * fw);
   if (chin > bottom - EDGE * H) return { issue: 'cut', face_y: r3(cy / H), cut: r3(Math.max(0, Math.min(1, (chin - bottom) / head))) };
   if (cy > LOW * H) return { issue: 'low', face_y: r3(cy / H), cut: 0 };
-  if (eyes < ay0) return { issue: 'hidden', face_y: r3(cy / H), cut: r3(Math.min(1, (ay0 - s * (fy - TOP * fw) - ty) / head)) };
+  if (eyes < ay0 && !pop) return { issue: 'hidden', face_y: r3(cy / H), cut: r3(Math.min(1, (ay0 - s * (fy - TOP * fw) - ty) / head)) };
   return null;
 }
 
@@ -246,6 +277,7 @@ export function clipFraming(
   if (!area || n <= 0) return null;
   const st = stats(windowFaces(faceAt, shotAt, n, i, clip.start, clip.end, fps));
   const [x, y, z] = frameParams(o, fx);
-  const xf = fit(W, H, area, st, x, y, z);
-  return { area, xf, st, problem: check(W, H, area, xf, faceAt(Math.max(0, Math.min(n - 1, i)))) };
+  const pop = popRise(o, area, W, H);
+  const xf = fit(W, H, area, st, x, y, z, pop);
+  return { area, xf, st, problem: check(W, H, area, xf, faceAt(Math.max(0, Math.min(n - 1, i))), pop) };
 }

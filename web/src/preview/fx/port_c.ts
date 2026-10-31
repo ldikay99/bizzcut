@@ -11,7 +11,7 @@ import { Img as RImg, alphaComposite, css, ellipse, fitText, line, polygon, roun
 import { faceChip } from './social';
 import { NpRandom, PyRandom } from '../pyrandom';
 import { INK } from './util';
-import { pushInto } from './push';
+import { popDraw, pushInto } from './push';
 
 const GREEN = [34, 197, 94] as const;
 const CREAM = [244, 233, 216] as const;
@@ -141,6 +141,7 @@ register({
     });
     const bar = Math.max(5, Math.trunc(W / 180));
     C.fill(0, Yo + Math.trunc(ch - bar), W, Yo + chi, colr, ca);
+    popDraw(C, st); // pop_out: the top of the head over the card
     const pill = cached(st, 'pill', () => {
       const pt = textImg(txt(e, 'pill', 'in seconds →'), W * 0.034, 'uib', [255, 255, 255]);
       const p = rrect(pt.w + W * 0.02, pt.h * 0.95, pt.h * 0.47, [colr[0], colr[1], colr[2], Math.trunc(255 * ca)]);

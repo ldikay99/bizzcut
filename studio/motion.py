@@ -1208,6 +1208,47 @@ def _cover(rgb, w, h, fy=0.4):
     x0 = (r.shape[1] - w) // 2; y0 = int((r.shape[0] - h) * fy); return r[y0:y0 + h, x0:x0 + w]
 
 
+def ref_params(o):
+    """(ref_x, ref_y, ref_zoom) of a split-screen clip: the reference moved (fractions of the frame) and scaled in its pane"""
+    def n(k, d):
+        v = o.get(k)
+        try: return d if v in (None, '') else float(v)
+        except (TypeError, ValueError): return d
+    return n('ref_x', 0.0), n('ref_y', 0.0), clamp(n('ref_zoom', 1.0), 0.25, 4.0)
+
+
+def ref_place(iw, ih, mw, mh, W, H, rx=0.0, ry=0.0, rz=1.0):
+    """(s, x0, y0): the reference (iw x ih) scaled by s with its top-left at (x0, y0) px of its pane (mw x mh): cover,
+    centred, at 35 % of the spare height; ref_x / ref_y move it (fractions of the frame), ref_zoom scales it; it keeps
+    covering the pane (or, smaller than it, stays inside). web/src/model/splitRef.ts mirrors it."""
+    s = max(mw / iw, mh / ih) * rz
+    pw, ph = iw * s, ih * s
+    x0 = (mw - pw) / 2 + rx * W; y0 = (mh - ph) * 0.35 + ry * H
+    return s, PF._keep(x0, pw, 0, mw), PF._keep(y0, ph, 0, mh)
+
+
+def ref_pane(media, mw, mh, W, H, o, bg):
+    """the reference in its pane (mw x mh, RGB float 0-1): _cover by default; moved / zoomed with ref_x / ref_y /
+    ref_zoom, the pane outside a picture smaller than it filled with the background colour"""
+    rx, ry, rz = ref_params(o)
+    if abs(rx) < 1e-6 and abs(ry) < 1e-6 and abs(rz - 1) < 1e-6:
+        return _cover(media, mw, mh, 0.35).astype(np.float32) * np.float32(1 / 255)
+    ih, iw = media.shape[:2]; s, x0, y0 = ref_place(iw, ih, mw, mh, W, H, rx, ry, rz)
+    img = media; sx = sy = s
+    if s < 0.75:                                                           # shrink with an area filter first (GPU: mipmaps)
+        nw, nh = max(1, int(round(iw * s))), max(1, int(round(ih * s)))
+        img = cv2.resize(media, (nw, nh), interpolation=cv2.INTER_AREA); sx, sy = s * iw / nw, s * ih / nh
+    M = np.float32([[sx, 0, x0 + 0.5 * sx - 0.5], [0, sy, y0 + 0.5 * sy - 0.5]])   # pixel centres onto pixel centres
+    pic = cv2.warpAffine(img, M, (mw, mh), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) * np.float32(1 / 255)
+    ph, pw = ih * s, iw * s
+    if pw >= mw - 0.5 and ph >= mh - 0.5: return pic
+    xs = np.arange(mw, dtype=np.float32) + 0.5; ys = np.arange(mh, dtype=np.float32) + 0.5   # coverage of each pixel
+    ax = np.clip(np.minimum(xs + 0.5, x0 + pw) - np.maximum(xs - 0.5, x0), 0, 1)
+    ay = np.clip(np.minimum(ys + 0.5, y0 + ph) - np.maximum(ys - 0.5, y0), 0, 1)
+    a = (ay[:, None] * ax[None, :])[..., None]
+    return pic * a + (np.float32(bg[:3]) / 255) * (1 - a)
+
+
 def split_vis(W, H, area, k):
     """the visible rect of your pane at animation k (int px): from the full frame to the pane"""
     ax0, ay0, ax1, ay1 = area
@@ -1247,20 +1288,24 @@ def fx_split_screen(c, e):
     area = (s_rect[0], s_rect[1], s_rect[0] + sw_, s_rect[1] + sh_)
     fx_, fy_, fz = PF.params(e.o)
     if e.o.get('frame_zoom') in (None, '') and e.o.get('zoom') not in (None, ''): fz = num(e, 'zoom', 1.15) / 1.15   # older plans
-    xf = PF.fit(W, H, area, PF.ctx_stats(c, e), fx_, fy_, fz)
-    if k >= 0.999: PF.warn(c, e, area, xf)
+    pop = PF.pop_rise(e.o, area, W, H)                                   # pop_out: the top of the head over the reference
+    xf = PF.fit(W, H, area, PF.ctx_stats(c, e), fx_, fy_, fz, pop=pop)
+    if k >= 0.999: PF.warn(c, e, area, xf, pop)
     vis = split_vis(W, H, area, k)
     bgcol = col(e, 'bg', (12, 12, 14)); bgc = np.float32(bgcol) / 255; ba = F.alpha_of(bgcol) / 255
     if k < 0.999 or media is None:                                                   # panes cover the whole frame once they are in
         if ba >= 1: img[:] = bgc
         else: img *= np.float32(1 - ba); img += bgc * np.float32(ba)              # see-through background: the shot shows through
+    m0 = c.m
     PF.footage_in(c, src, PF.at(xf, k), vis, PF.needs_fill(W, H, area, xf[0]))
-    # media pane slides in from its edge
+    # media pane slides in from its edge (ref_x / ref_y / ref_zoom: the reference moved / zoomed inside it)
     if media is not None:
-        key = ('mp', mw, mh, id(media) if not flag(e, 'live', False) else 0)
+        key = ('mp', mw, mh, id(media) if not flag(e, 'live', False) else 0, ref_params(e.o))
         if flag(e, 'live', False) or key not in e.state:
-            mp = _cover(media, mw, mh, 0.35).astype(np.float32) * np.float32(1 / 255)
-            if not flag(e, 'live', False): e.state[key] = mp
+            mp = ref_pane(media, mw, mh, W, H, e.o, bgcol)
+            if not flag(e, 'live', False):
+                for old in [q for q in e.state if isinstance(q, tuple) and q and q[0] == 'mp']: del e.state[old]
+                e.state[key] = mp
         else: mp = e.state[key]
         off = int((1 - k) * (mh if vert else mw)); mx0, my0 = m_rect
         if vert:
@@ -1276,7 +1321,14 @@ def fx_split_screen(c, e):
         band = img[max(0, edge - dv // 2):edge + dv // 2] if vert else img[:, max(0, edge - dv // 2):edge + dv // 2]
         if da >= 1: band[:] = dcol
         else: band *= np.float32(1 - da); band += dcol * np.float32(da)
-    labels = [s.strip() for s in txt(e, 'labels', '').split('|')] if e.o.get('labels') else []
+    if pop and m0 is not None:                                           # the person cut out over the reference, around the head
+        y1 = int(min(H, math.ceil(vis[1] + PF.POP_BAND * u)))
+        if y1 > 0:
+            s_, tx_, ty_ = PF.at(xf, k); M = np.float32([[s_, 0, tx_], [0, s_, ty_]])
+            fg = cv2.warpAffine(src, M, (W, y1), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            mm = cv2.warpAffine(m0, M, (W, y1), flags=cv2.INTER_LINEAR)
+            PF.pop_layer(c, fg, mm, (c.fx, c.fy, c.fw), y1, k)
+    labels =[s.strip() for s in txt(e, 'labels', '').split('|')] if e.o.get('labels') else []
     for j, lab in enumerate(labels[:2]):
         if not lab: continue
         if ('lab', j) not in e.state:

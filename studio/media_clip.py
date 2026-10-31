@@ -10,8 +10,11 @@ draw after the camera and grade rows and under the graphics, a row with a higher
   crop_*     fractions of the file cut from each side before fitting
   look       radius (fraction of the short side), border (px at 1080 wide) + border_color, shadow (0-1), bg (colour
              behind a contained picture), and the generic opacity / fade_in / fade_out / keyframes
+  angle      degrees, counter-clockwise (like stickers): the whole shape (picture, corners, border) turns about the
+             box centre; the shadow stays below it. A turned clip never clears the person matte.
   push       split layouts (top / bottom / left / right): the main video is framed on the person in the other half
-             (studio.pushframe; frame_x / frame_y / frame_zoom adjust it)
+             (studio.pushframe; frame_x / frame_y / frame_zoom adjust it); layout top + pop_out = 1: the top of the
+             head rises pop_height over the clip (studio.pushframe pop-out)
   sound      volume (dB), mute, match (level the clip's sound to the voice first), fades follow fade_in / fade_out
   sync       1 = the clip follows the edit like the main video: file time = source time of the edit + offset (a second
              camera of the same moment cut along with the main one; jump cuts stay in sync)
@@ -115,7 +118,30 @@ def geometry(o, W, H, iw, ih):
     rw, rh = R[2] - R[0], R[3] - R[1]
     rad = max(0.0, min(0.5, num(o.get('radius'), 0.0))) * min(rw, rh)
     bwid = max(0.0, min(80.0, num(o.get('border'), 0.0))) * W / 1080
-    return {'box': [bx0, by0, bx1, by1], 'rect': rect, 'win': win, 'R': R, 'r': min(rad, rw / 2, rh / 2), 'bw': bwid, 'bg': bg}
+    return {'box': [bx0, by0, bx1, by1], 'rect': rect, 'win': win, 'R': R, 'r': min(rad, rw / 2, rh / 2), 'bw': bwid, 'bg': bg,
+            'angle': angle_of(o), 'c': ((bx0 + bx1) / 2, (by0 + by1) / 2)}
+
+
+def angle_of(o):
+    """the clip's turn in degrees (counter-clockwise), wrapped to -180..180; 0 when it is too small to see"""
+    a = num(o.get('angle'), 0.0)
+    if not math.isfinite(a): return 0.0
+    a = (a + 180.0) % 360.0 - 180.0
+    return 0.0 if abs(a) < 1e-3 else a
+
+
+def to_local(px, py, g):
+    """frame px -> the unturned shape's px (inverse of the turn about g['c']); arrays or numbers"""
+    th = math.radians(g['angle']); co, si = math.cos(th), math.sin(th); cx, cy = g['c']
+    dx, dy = px - cx, py - cy
+    return cx + dx * co - dy * si, cy + dx * si + dy * co
+
+
+def turned_corners(R, g):
+    """the corners of rect R turned with the clip (frame px): top-left, top-right, bottom-right, bottom-left"""
+    th = math.radians(g['angle']); co, si = math.cos(th), math.sin(th); cx, cy = g['c']
+    pts = [(R[0], R[1]), (R[2], R[1]), (R[2], R[3]), (R[0], R[3])]
+    return [(cx + (x - cx) * co + (y - cy) * si, cy - (x - cx) * si + (y - cy) * co) for x, y in pts]
 
 
 def shadow_params(o, W):
@@ -315,10 +341,48 @@ def _picture(img, g, vis):
     return out.astype(np.float32) * np.float32(1 / 255)
 
 
+def _turned_masks(g, W, H, sh):
+    """_masks of a turned clip: every pixel of its bounding box taken back into the unturned shape (to_local), so the
+    corners, border and edges stay smooth; inpic is soft too; lx / ly = the local px (picture sampling)"""
+    R, r, bw = g['R'], g['r'], g['bw']
+    pad = sh[1] + 2 if sh[0] > 0 else 1
+    pts = turned_corners([R[0] - pad, R[1] - pad, R[2] + pad, R[3] + pad], g)
+    X0, Y0 = max(0, int(math.floor(min(p[0] for p in pts)))), max(0, int(math.floor(min(p[1] for p in pts))))
+    X1 = min(W, int(math.ceil(max(p[0] for p in pts))) + 1)
+    Y1 = min(H, int(math.ceil(max(p[1] for p in pts) + (sh[2] if sh[0] > 0 else 0))) + 1)
+    if X1 <= X0 or Y1 <= Y0: return None
+    py, px = np.mgrid[Y0:Y1, X0:X1].astype(np.float32); px += 0.5; py += 0.5
+    lx, ly = to_local(px, py, g)
+    d = sd_rrect(lx, ly, R, r)
+    cov = np.clip(0.5 - d, 0, 1); ci = np.clip(0.5 - (d + bw), 0, 1) if bw > 0 else cov
+    inpic = np.clip(0.5 - sd_rrect(lx, ly, g['rect'], 0.0), 0, 1)
+    S = None
+    if sh[0] > 0:
+        ds = sd_rrect(*to_local(px, py - sh[2], g), R, r)
+        S = (sh[0] * (1 - smoothstep(-sh[1], sh[1], ds))).astype(np.float32)
+    return {'bbox': (X0, Y0, X1, Y1), 'cov': cov, 'ci': ci, 'inpic': np.minimum(inpic, ci), 'S': S,
+            'lx': lx.astype(np.float32), 'ly': ly.astype(np.float32)}
+
+
+def _turned_picture(img, g, m):
+    """the source window sampled at every local px of the bounding box (RGB(A) float 0-1)"""
+    rx0, ry0, rx1, ry1 = g['rect']; u0, v0, u1, v1 = g['win']; h, w = img.shape[:2]
+    sx, sy = (u1 - u0) / (rx1 - rx0), (v1 - v0) / (ry1 - ry0); kx = ky = 1.0
+    f = min(sx, sy)
+    if f > 1.5:                                                            # GPU: mipmaps (trilinear); here: area filter
+        nw, nh = max(1, rnd(w / f)), max(1, rnd(h / f))
+        img = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA); kx, ky = nw / w, nh / h
+    mx = ((u0 + (m['lx'] - rx0) * sx) * kx - 0.5).astype(np.float32)   # source px of the local point (continuous - 0.5)
+    my = ((v0 + (m['ly'] - ry0) * sy) * ky - 0.5).astype(np.float32)
+    out = cv2.remap(img, mx, my, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return out.astype(np.float32) * np.float32(1 / 255)
+
+
 def draw(c, e, img, opaque=True):
     """composite the picture `img` (RGB or RGBA uint8) through the clip's box, crop and look onto c.img"""
     W, H = c.W, c.H; o = e.o; h, w = img.shape[:2]
     g = geometry(o, W, H, w, h); sh = shadow_params(o, W)
+    if g['angle']: return _draw_turned(c, e, img, g, sh)
     key = ('m', W, H, w, h, tuple(g['R']), tuple(g['rect']), round(g['r'], 3), round(g['bw'], 3), sh)
     m = e.state.get(key)
     if m is None:
@@ -354,6 +418,42 @@ def draw(c, e, img, opaque=True):
         c.m = mm
 
 
+def _draw_turned(c, e, img, g, sh):
+    """draw() of a turned clip (angle): the same look per pixel, sampled through the turn; the matte stays"""
+    W, H = c.W, c.H; o = e.o; h, w = img.shape[:2]
+    key = ('m', W, H, w, h, tuple(g['R']), tuple(g['rect']), round(g['r'], 3), round(g['bw'], 3), sh, round(g['angle'], 4))
+    m = e.state.get(key)
+    if m is None:
+        for k in [k for k in e.state if isinstance(k, tuple) and k and k[0] in ('m', 'pic')]: del e.state[k]
+        m = e.state[key] = _turned_masks(g, W, H, sh)
+    if m is None: return
+    X0, Y0, X1, Y1 = m['bbox']; dst = c.img[Y0:Y1, X0:X1]
+    pk = ('pic', key, tuple(g['win']))                                     # a photo samples once, a video every frame
+    s = e.state.get('src'); still = bool(s) and s[0] == 'image'
+    part = e.state.get(pk) if still else None
+    if part is None:
+        part = _turned_picture(img, g, m)
+        if still: e.state[pk] = part
+    P = part[..., :3]; pa = part[..., 3] if part.shape[2] == 4 else 1.0
+    ci, cov = m['ci'], m['cov']
+    bg = g['bg']; bga = bg[3] / 255; bgc = np.float32(bg[:3]) / 255
+    a_bg = bga * ci
+    a_pic = pa * m['inpic']
+    A = a_pic + a_bg * (1 - a_pic)
+    C = P * a_pic[..., None] + (bgc * a_bg[..., None]) * (1 - a_pic)[..., None]
+    if g['bw'] > 0:
+        bc = F.rgba(o.get('border_color'), (255, 255, 255, 255)); ba = bc[3] / 255
+        ring = (cov - ci) * ba
+        C = C + np.float32(bc[:3]) / 255 * ring[..., None]; A = A + ring
+    if m['S'] is not None: dst *= (1 - m['S'])[..., None]
+    dst *= (1 - A)[..., None]; dst += C
+
+
+def needs_matte(o):
+    """a media clip needs the person matte only for pop_out (layout top with push: the head over the clip)"""
+    return str(o.get('layout') or '') == 'top' and on(o.get('push'), True) and on(o.get('pop_out'))
+
+
 @F.effect(NAME, 'media clip: another video, photo or sound of the project on a Video row - picture in picture, split, side by side or full frame')
 def fx_media(c, e):
     o = e.o; src = str(o.get('src') or '').strip()
@@ -380,6 +480,7 @@ def fx_media(c, e):
     area = push_area(o, c.W, c.H)
     if area: PF.push(c, e, area, 1.0)
     draw(c, e, img, opaque)
+    PF.pop_draw(c, e)                                                      # layout top + pop_out: the head over the clip
 
 
 fx_media.spec = None   # catalog entry: studio/catalog_specs.py

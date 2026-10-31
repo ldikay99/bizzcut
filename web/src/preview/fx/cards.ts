@@ -10,8 +10,9 @@ import { register } from '../frame';
 import type { Img } from '../raster';
 import { Img as RImg, alphaComposite, rrect, shadowed, textImg, wordImg } from '../raster';
 import { INK } from './util';
-import { footageIn, pushInto, settled, splitVis } from './push';
-import { needsFill, xfAt } from '../../model/pushFrame';
+import { footageIn, movedMatte, popDraw, popEdge, popLayer, pushInto, settled, splitVis } from './push';
+import { needsFill, popRise, xfAt } from '../../model/pushFrame';
+import { refDefault, refParams, refPlace } from '../../model/splitRef';
 
 type Item = { kind: 'own'; t: number; raw: string } | { kind: 'clip'; src: string; t: number; raw: string } | { kind: 'path'; path: string; raw: string };
 
@@ -339,6 +340,7 @@ register({
         }
       }
     });
+    popDraw(C, st); // push + pop_out: the top of the head over the panel
   },
   prepare(C, e) {
     if (!flag(e, 'live', false)) return;
@@ -347,6 +349,23 @@ register({
 });
 
 // ---------- split screen ----------
+const REFPANE = `
+uniform sampler2D u_src;
+uniform sampler2D u_pic;
+uniform vec4 u_dst;   // the visible part of the pane on the frame (x0, y0, x1, y1)
+uniform vec2 u_org;   // the pane's top-left on the frame
+uniform vec4 u_picr;  // the picture in pane px (x0, y0, w, h)
+uniform vec3 u_bg;
+void main() {
+  vec4 s = texture(u_src, v_uv);
+  if (v_px.x < u_dst.x || v_px.y < u_dst.y || v_px.x >= u_dst.z || v_px.y >= u_dst.w) { o = s; return; }
+  vec2 q = v_px - u_org;
+  vec2 cv = clamp(min(q + 0.5, u_picr.xy + u_picr.zw) - max(q - 0.5, u_picr.xy), 0.0, 1.0);
+  float a = cv.x * cv.y;
+  vec3 p = texture(u_pic, clamp((q - u_picr.xy) / u_picr.zw, 0.0, 1.0)).rgb;
+  o = vec4(p * a + u_bg * (1.0 - a), s.a);
+}`;
+
 register({
   name: 'split-screen',
   supports: (o) => items(o.images).every(fetchable),
@@ -383,12 +402,12 @@ register({
     const src = C.snapshot();
     // you: the footage framed on the person inside your pane (push.ts / pushframe), from the full frame to the pane
     const area: [number, number, number, number] = [sRect[0], sRect[1], sRect[0] + sw_, sRect[1] + sh_];
-    const xf = settled(C, e, st, area);
+    const xf = settled(C, e, st, area, { ref: [mRect[0], mRect[1], mRect[0] + mw, mRect[1] + mh] });
     const vis = splitVis(W, H, area, k);
     const bgc = col(e, 'bg', [12, 12, 14]);
     if (k < 0.999 || !media) C.fill(0, 0, W, H, bgc);
+    const m0 = { ...C.matte };
     footageIn(C, src, xfAt(xf, k), vis, needsFill(W, H, area, xf[0]));
-    C.release(src);
     if (media) {
       const [u0, v0, du, dv] = coverUV(media.tex.w, media.tex.h, mw, mh, 0.35);
       const off = Math.trunc((1 - k) * (vert ? mh : mw));
@@ -413,8 +432,22 @@ register({
         dst = [0, 0, mw - off, H];
         srcR = [off / mw, 0, (mw - off) / mw, 1];
       }
-      if (dst[2] > 0 && dst[3] > 0)
-        C.quad(media.tex, [dst[2], 0, dst[0], 0, dst[3], dst[1]], { UV: [du * srcR[2], 0, u0 + du * srcR[0], 0, dv * srcR[3], v0 + dv * srcR[1]] });
+      if (dst[2] > 0 && dst[3] > 0) {
+        if (refDefault(e.o)) C.quad(media.tex, [dst[2], 0, dst[0], 0, dst[3], dst[1]], { UV: [du * srcR[2], 0, u0 + du * srcR[0], 0, dv * srcR[3], v0 + dv * srcR[1]] });
+        else {
+          // ref_x / ref_y / ref_zoom: motion.ref_pane (the picture moved / zoomed in its pane, the background around it)
+          const [rx, ry, rz] = refParams(e.o);
+          const [s, x0, y0] = refPlace(media.tex.w, media.tex.h, mw, mh, W, H, rx, ry, rz);
+          const org = [dst[0] - srcR[0] * mw, dst[1] - srcR[1] * mh];
+          C.filter(C.gl.fx('splitref', REFPANE), {
+            u_pic: media.tex.tex,
+            u_dst: [dst[0], dst[1], dst[0] + dst[2], dst[1] + dst[3]],
+            u_org: org,
+            u_picr: [x0, y0, media.tex.w * s, media.tex.h * s],
+            u_bg: [bgc[0] / 255, bgc[1] / 255, bgc[2] / 255],
+          });
+        }
+      }
       if (media.graded) C.release(media.graded);
     }
     const dv = Math.trunc(num(e, 'divider', 6) * u);
@@ -426,6 +459,12 @@ register({
       if (vert) C.fill(0, a, W, b, dcol);
       else C.fill(a, 0, b, H, dcol);
     }
+    // pop_out: the person cut out over the reference, around the head (motion.fx_split_screen / pushframe.pop_layer)
+    if (popRise(e.o, area, W, H) > 0) {
+      const xk = xfAt(xf, k);
+      popLayer(C, src, xk, movedMatte(m0, xk), [C.fx, C.fy, C.fw], popEdge(C, vis[1]), k);
+    }
+    C.release(src);
     const labels = e.o.labels ? String(e.o.labels).split('|').map((s) => s.trim()) : [];
     labels.slice(0, 2).forEach((lab, j) => {
       if (!lab) return;

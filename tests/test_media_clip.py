@@ -124,6 +124,38 @@ class Drawing(unittest.TestCase):
         self.assertEqual(MC.push_area({'layout': 'top', 'push': '0'}, W, H), None)
         self.assertEqual(MC.push_area({'layout': 'left'}, W, H), (W / 2, 0, W, H))
 
+    def test_angle_turns_the_shape_about_its_centre(self):
+        flat = ctx(); F.EFFECTS['media'][0](flat, clip(src=self.red, x=0.5, y=0.5, w=0.5, h=0.1))
+        c = ctx(); F.EFFECTS['media'][0](c, clip(src=self.red, x=0.5, y=0.5, w=0.5, h=0.1, angle=90))
+        red = lambda im: (im[..., 0] > 0.9) & (im[..., 1] < 0.1)                  # noqa: E731
+        ys, xs = np.nonzero(red(c.img)); fy_, fx_ = np.nonzero(red(flat.img))
+        self.assertAlmostEqual(xs.mean(), fx_.mean(), delta=1); self.assertAlmostEqual(ys.mean(), fy_.mean(), delta=1)   # same centre
+        self.assertAlmostEqual(np.ptp(xs) + 1, np.ptp(fy_) + 1, delta=2)               # a quarter turn swaps width and height (px)
+        self.assertAlmostEqual(np.ptp(ys) + 1, np.ptp(fx_) + 1, delta=2)
+        self.assertAlmostEqual(red(c.img).sum(), red(flat.img).sum(), delta=0.03 * red(flat.img).sum())
+        d = ctx(); F.EFFECTS['media'][0](d, clip(src=self.red, x=0.5, y=0.5, w=0.5, h=0.1, angle=30, border=8, radius=0.2))
+        edge = d.img[..., 0][(d.img[..., 0] > 0.55) & (d.img[..., 0] < 0.95) & (d.img[..., 2] < 0.6)]
+        self.assertGreater(edge.size, 20, 'smooth edges: partly covered pixels along the turned sides')
+        self.assertEqual(MC.angle_of({'angle': 370}), 10.0); self.assertEqual(MC.angle_of({'angle': '-190'}), 170.0)
+        e = ctx(); F.EFFECTS['media'][0](e, clip(src=self.red, layout='full', angle=5))
+        self.assertGreater(float(e.m.max()), 0.0, 'a turned clip never clears the person matte')
+
+    def test_pop_out_puts_the_head_over_the_top_clip(self):
+        def run(**o):
+            c = ctx(); c.img[:] = 0.5; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            c.m = (((xx - c.fx) / (c.fw * 0.6)) ** 2 + ((yy - c.fy) / (c.fw * 0.8)) ** 2 < 1).astype(np.float32)   # a head
+            c.img[c.m > 0] = (0.0, 1.0, 0.0)                                          # the person is green
+            F.EFFECTS['media'][0](c, clip(src=self.red, layout='top', **o)); return c
+        off, on = run(), run(pop_out='1')
+        self.assertTrue(np.allclose(off.img[: H // 2], [1, 0, 0], atol=1e-3))
+        green = on.img[: H // 2, :, 1] > 0.9
+        self.assertGreater(int(green.sum()), 50, 'the top of the head shows over the clip')
+        rows = np.nonzero(green.any(1))[0]
+        self.assertGreater(rows.min(), H / 2 - 0.07 * H - 6)                      # it rises about pop_height
+        self.assertEqual(rows.max(), H // 2 - 1)                                  # joined to the person under the edge
+        self.assertTrue(np.allclose(on.img[: H // 2, :8], [1, 0, 0], atol=1e-3))   # the rest of the clip stays
+        self.assertTrue(MC.needs_matte({'layout': 'top', 'pop_out': 1})); self.assertFalse(MC.needs_matte({'layout': 'bottom', 'pop_out': 1}))
+
     def test_missing_file_draws_nothing(self):
         c = ctx(); F.EFFECTS['media'][0](c, clip(src='C:/nope/none.mp4', layout='full'))
         self.assertAlmostEqual(float(c.img.mean()), 0.5)
