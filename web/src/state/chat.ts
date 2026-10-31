@@ -88,7 +88,9 @@ export function applyChatEvent(m: ChatMessage, e: ChatEvent): ChatMessage {
       const usage = d.usage as { total?: number } | undefined;
       return {
         ...m,
-        text: m.text || String(d.reply ?? ''),
+        // the server's final reply is the one that counts: it holds back a claim of a change that was never saved
+        // and writes one itself when the model wrote none
+        text: String(d.reply ?? '').trim() || m.text,
         status: stopped ? 'stopped' : 'done',
         ...(stopped ? { stopped } : {}),
         ...(typeof usage?.total === 'number' ? { tokens: usage.total } : {}),
