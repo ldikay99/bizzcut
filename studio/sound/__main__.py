@@ -4,6 +4,8 @@
     python -m studio sound check                       quality numbers of every bank sound (exit 1 if one fails)
     python -m studio sound verify                      the committed bank equals a fresh rebuild (exit 1 if not)
     python -m studio sound reel <out> [--no-video]     audition reel: <out>.wav / .txt index (/ .mp4)
+    python -m studio sound reel <out> --before <dir>   before / after reel: every type's takes in <dir>, then the bank's
+    python -m studio sound audit [--folder <dir>]      does each sound read as its name? (vs measured real sounds)
     python -m studio sound veto pop_3 [...]            "pop 3, no": out of every mix (kept by origin across rebuilds)
     python -m studio sound unveto pop_3 [...]
     python -m studio sound events [--write]            the event vocabulary (--write: studio/sound/events.json)
@@ -49,6 +51,16 @@ def main():
         ok = not r['failed'] and rs < -60
         emit('result', ok=ok, files=len(r['rows']), failed=r['failed'], resample_db=round(rs, 1), rows=r['rows'] if as_json else None)
         return 0 if ok else 1
+    if cmd == 'audit':
+        from . import audit as A
+        folder = rest[rest.index('--folder') + 1] if '--folder' in rest else None
+        r = A.audit(folder)
+        for k, s in r['per_kind'].items():
+            log(f"  {k:14s} reads as its kind {s['first']}/{s['n']} first, {s['in3']}/{s['n']} in the first three, "
+                f"{s['family']}/{s['n']} in its family · distance to real {s['distance']} · read as {', '.join(s['reads'])}")
+        log(f"\naudit: {r['files']} files · first {r['first_pct']} % · first three {r['in3_pct']} % · family {r['family_pct']} % · "
+            f"mean distance to real sounds of the same kind {r['distance']}")
+        emit('result', ok=True, **{k: v for k, v in r.items() if k != 'rows' or as_json}); return 0
     if cmd == 'verify':
         tmp = Path(tempfile.mkdtemp(prefix='rs_bank_'))
         try:
@@ -61,7 +73,11 @@ def main():
     if cmd == 'reel':
         from . import reel
         out = rest[0] if rest else 'sound_reel'
-        r = reel.build(out, video='--no-video' not in rest, log=log); emit('result', ok=True, **r); return 0
+        if '--before' in rest:                                    # the bank against an earlier one, type by type
+            r = reel.compare(out, rest[rest.index('--before') + 1], video='--no-video' not in rest, log=log)
+        else:
+            r = reel.build(out, video='--no-video' not in rest, log=log)
+        emit('result', ok=True, **r); return 0
     if cmd in ('veto', 'unveto'):
         done = B.veto(rest, undo=cmd == 'unveto', log=log); emit('result', ok=True, changed=done); return 0
     if cmd == 'events':

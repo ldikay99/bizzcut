@@ -382,15 +382,15 @@ def measure(x, light=False):
 # ================================================================== the kind of sound: nearest bank types
 FEATS = ('dur_s', 'attack_ms', 't20_ms', 'centroid_hz', 'lo150', 'hi4k', 'tonal', 'glide_st')
 FAMILY = {   # bank type -> plain words for what it is
-    'click': 'a crisp UI click', 'tap': 'a soft finger tap', 'tick': 'a small glassy tick', 'toggle_on': 'a switch flipping on',
+    'click': 'a crisp mouse / switch click', 'tap': 'a fingertip tap on glass', 'tick': 'a small mechanical tick', 'toggle_on': 'a switch flipping on',
     'toggle_off': 'a switch flipping off', 'pop': 'an organic pop (cork / bubble)', 'reveal': 'a soft glassy sparkle reveal',
     'shutter': 'a camera shutter', 'bubble': 'a rising chat-bubble blip', 'send': 'an airy send "fwip"',
-    'notify': 'a two-note notification chime', 'ring': 'a phone ring trill', 'answer': 'two quick rising call blips',
-    'card': 'a card or tile settling (soft thud)', 'pick': 'a light pick-up tick', 'drop': 'a snap into a slot',
+    'notify': 'a two-note mallet notification', 'ring': 'a phone ring trill', 'answer': 'two quick rising call blips',
+    'card': 'a card slapped down on a table', 'pick': 'the rustle of picking something up', 'drop': 'an item landing in its slot with a snap',
     'stamp': 'a stamp landing (rubber thud)', 'paper': 'paper (a page turning, a sheet sliding)', 'success': 'a rising success chime',
-    'error': 'a soft falling error tone', 'scan': 'a sweeping scan', 'whip': 'a very short air flick', 'whoosh': 'an air whoosh',
+    'error': 'two low, muted falling notes', 'scan': 'an electronic scanning beam', 'whip': 'a very short air flick', 'whoosh': 'an air whoosh',
     'swish': 'a short airy swish', 'swoosh_up': 'a rising tonal swoosh', 'swoosh_down': 'a falling tonal swoosh',
-    'impact': 'a cinematic impact (boom with a tail)', 'sub_drop': 'a low sub drop', 'riser': 'a riser building tension',
+    'impact': 'a cinematic impact (boom with a hall tail)', 'sub_drop': 'a low sub drop', 'riser': 'a riser building tension',
     'key': 'a single keyboard key', 'typing': 'keyboard typing', 'pop_soft': 'a soft rounded UI pop', 'knock': 'a wood or plastic knock',
     'cut_hit': 'a short sub hit with a kick', 'mallet': 'a mallet note (glockenspiel, celesta, marimba)', 'chime': 'a quick chime run',
     'drip': 'a water drop', 'swell': 'a reverse cymbal swell', 'glitch': 'a digital glitch burst', 'whoosh_thump': 'a big low whoosh that lands with a thump',
@@ -418,17 +418,26 @@ def refs():
     _REFS['r'] = build_refs(); return _REFS['r']
 
 
-def build_refs(folder=None):
-    """Profiles of every usable bank sound (vetoed ones left out)."""
+def build_refs(folder=None, real=True):
+    """Profiles of every usable bank sound (vetoed ones left out) and, with real=True, of the measured REAL sounds of
+    every type (studio/sound/real_refs.json: CC0 recordings and finished effects, numbers only), so a user's own
+    recording of a whoosh reads as a whoosh even when it is nothing like ours."""
     from . import bank as B
     folder = Path(folder or B.BANK); vet = B.vetoed(folder); rows = []
     for p in sorted(folder.glob('*.wav')):
         if p.stem in vet: continue
         kind = p.stem.rsplit('_', 1)[0]
         rows.append({'name': p.stem, 'type': kind, 'profile': shape(B.read_wav(p))})
+    if real:
+        from .audit import REAL
+        for i, r in enumerate(json.loads(REAL.read_text(encoding='utf-8'))['rows']):
+            F = r['features']
+            rows.append({'name': f'real_{i}', 'type': r['kind'], 'profile': {
+                'dur_s': F['dur'], 'attack_ms': F['attack'], 't20_ms': F['t20'], 'centroid_hz': F['centroid'], 'lo150': F['lo150'],
+                'hi4k': F['hi4k'], 'tonal': F['tonal'], 'glide_st': F['glide']}})
     V = np.array([_vec(r['profile']) for r in rows]) if rows else np.zeros((1, len(FEATS)))
     sc = np.maximum(V.std(0), 1e-3)
-    return {'version': 1, 'features': list(FEATS), 'scale': [round(float(v), 5) for v in sc], 'rows': rows}
+    return {'version': 2, 'features': list(FEATS), 'scale': [round(float(v), 5) for v in sc], 'rows': rows}
 
 
 def _matrix():
@@ -538,7 +547,8 @@ def describe(x, label='the sound'):
                           f"{m.get('lufs')} LUFS integrated, true peak {m.get('true_peak_dbtp')} dBTP"
                           + (f", loudness range {m['lra_lu']} LU" if m.get('lra_lu') is not None else '') +
                           f"; overall {', '.join(w for w in words if not w.startswith(('instant', 'quick', 'soft attack', 'slow')))}.")
-    res['limits'] = ('the kind of sound is the nearest of the product bank types by measured profile (no model): a sound '
+    res['limits'] = ('the kind of sound is the nearest of the product bank types by measured profile (no model; the references are '
+                     'the bank and measured real sounds of each type): a sound '
                      'unlike any of them still gets its closest type, with a low confidence; taste is not measured')
     return res
 

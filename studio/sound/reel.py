@@ -143,3 +143,103 @@ def _video(out, items, slots, demo_t, total, wav):
                         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', f'{total:.3f}', '-movflags', '+faststart', str(mp4)], check=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ================================================================== before / after
+FAMILIES = [
+    ('interaccion', ['click', 'tap', 'tick', 'toggle_on', 'toggle_off']),
+    ('algo aparece', ['pop', 'pop_soft', 'bubble', 'drip', 'reveal', 'shutter']),
+    ('mensajes y llamadas', ['send', 'notify', 'ring', 'answer']),
+    ('objetos', ['card', 'paper', 'pick', 'drop', 'stamp', 'knock']),
+    ('resultados', ['success', 'error', 'scan', 'mallet', 'chime', 'glitch']),
+    ('movimiento', ['whip', 'swish', 'whoosh', 'swoosh_up', 'swoosh_down', 'whoosh_thump']),
+    ('cine', ['impact', 'cut_hit', 'sub_drop', 'riser', 'swell']),
+]
+PRE, POST, GAP = 0.3, 0.25, 0.5
+
+
+def _takes_of(kind, folder):
+    names = [p.stem for p in Path(folder).glob(f'{kind}_*.wav') if p.stem.rsplit('_', 1)[0] == kind]
+    return sorted(names, key=lambda s: int(s.rsplit('_', 1)[1]))
+
+
+def compare(out, before, after=B.BANK, video=True, log=print):
+    """The rebuilt bank against the one before it, by ear: per family, per type, its takes BEFORE and then AFTER, each
+    alone at the level it has in a video, its name on screen; an index (.txt) with every second and, per type, what
+    the measurements say (studio/sound/audit.py). The types left as they were (recorded keys and typing) are listed."""
+    from . import audit as A
+    out = Path(out); out.parent.mkdir(parents=True, exist_ok=True)
+    ra, rb = A.audit(before), A.audit(after)
+    items, t = [], 0.0; vet = B.vetoed(after)
+    for fam, kinds in FAMILIES:
+        for kind in kinds:
+            for tag, folder in (('ANTES', before), ('DESPUES', after)):
+                for name in _takes_of(kind, folder):
+                    y, pk = B.sample(name, folder)
+                    pre = max(PRE, pk / SR + 0.05); d = pre + (len(y) - pk) / SR + POST
+                    items.append(dict(t=t, d=d, at=t + pre, y=y, pk=pk, kind=kind, name=name, tag=tag, family=fam,
+                                      state='VETADO' if tag == 'DESPUES' and name in vet else ''))
+                    t += d
+                t += GAP
+    total = t + 0.5
+    st = np.zeros((int(total * SR) + SR, 2), np.float32)
+    for it in items:
+        g = 10 ** (PROFILE[it['kind']]['db'] / 20) * np.cos(np.pi / 4)
+        a = int(round(it['at'] * SR)) - it['pk']; y = it['y'] * np.float32(g)
+        st[max(0, a):a + len(y)] += y[max(0, -a):, None]
+    st, _ = E.master(st[:int(total * SR)])
+    wav = out.with_suffix('.wav'); _write(wav, st)
+    pk_b, pk_a = ra['per_kind'], rb['per_kind']
+    lines = [f'Sonidos rehechos de Reel Studio: antes y despues. {sum(1 for i in items if i["tag"] == "DESPUES")} sonidos nuevos '
+             f'({len({i["kind"] for i in items})} tipos) contra los {sum(1 for i in items if i["tag"] == "ANTES")} de antes. Duracion {total:.1f} s.',
+             'Cada tipo suena primero como era (ANTES, todas sus variaciones) y despues como es ahora (DESPUES), cada sonido solo,',
+             f'al nivel que tiene en un video (perfil de su tipo + ganancia fija del master {MASTER_GAIN_DB:+.0f} dB, techo -1,5 dBTP).',
+             'Para descartar uno de los nuevos: python -m studio sound veto <sonido>   (ej.: python -m studio sound veto whoosh_3)',
+             'Para devolverlo: python -m studio sound unveto whoosh_3.',
+             'Sin cambios (ya eran grabaciones CC0 reales): key_1..5 y la cama de tecleo typing_1.',
+             '"real" = distancia a los sonidos reales del mismo tipo (0 = indistinguible; entre sonidos reales del mismo tipo la media es '
+             f'{A.ceiling()["distance"]}); "suena a" = el tipo de los sonidos reales mas parecidos.', '']
+    cur = None
+    for it in items:
+        if (it['family'], it['kind']) != cur:
+            cur = (it['family'], it['kind']); b, a = pk_b.get(it['kind'], {}), pk_a.get(it['kind'], {})
+            lines.append(f'--- {it["family"]} / {it["kind"]}: real {b.get("distance")} -> {a.get("distance")} · '
+                         f'suena a {", ".join(b.get("reads", []))} -> {", ".join(a.get("reads", []))} · '
+                         f'en su familia {b.get("family", 0)}/{b.get("n", 0)} -> {a.get("family", 0)}/{a.get("n", 0)}')
+        lines.append(f'   {it["at"]:7.2f} s  {it["tag"]:<8} {it["name"]:<16}{"  " + it["state"] if it["state"] else ""}')
+    (out.with_suffix('.txt')).write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    log(f'compare reel: {len(items)} sounds, {total:.1f} s -> {wav}')
+    if video: _compare_video(out, items, total, wav)
+    return {'wav': str(wav), 'txt': str(out.with_suffix('.txt')), 'seconds': round(total, 1), 'sounds': len(items)}
+
+
+def _compare_card(img_path, it, W=1280, H=720):
+    from PIL import Image, ImageDraw, ImageFont
+    font = str(Path(__file__).resolve().parents[2] / 'vendor' / 'fonts' / 'Inter.ttf')
+    im = Image.new('RGB', (W, H), (14, 15, 20)); d = ImageDraw.Draw(im)
+    F = lambda s: ImageFont.truetype(font, s)
+    after = it['tag'] == 'DESPUES'
+    d.text((W // 2, 150), it['family'], fill=(150, 155, 165), font=F(34), anchor='mm')
+    d.text((W // 2, 300), it['kind'], fill=(240, 240, 245), font=F(120), anchor='mm')
+    d.text((W // 2, 450), it['tag'], fill=(120, 210, 140) if after else (210, 150, 90), font=F(64), anchor='mm')
+    d.text((W // 2, 550), it['name'] + (f'  ·  {it["state"]}' if it['state'] else ''), fill=(255, 210, 90) if not it['state'] else (235, 90, 90), font=F(40), anchor='mm')
+    im.save(img_path)
+
+
+def _compare_video(out, items, total, wav):
+    tmp = Path(tempfile.mkdtemp(prefix='rs_reel_'))
+    try:
+        lst = []
+        for k, it in enumerate(items):
+            p = tmp / f'{k:04d}.png'; _compare_card(p, it)
+            nxt = items[k + 1]['t'] if k + 1 < len(items) else total
+            lst.append((p, nxt - it['t'] if k else nxt))
+        with open(tmp / 'list.txt', 'w') as f:
+            for p, d in lst: f.write(f"file '{p}'\nduration {d:.3f}\n")
+            f.write(f"file '{lst[-1][0]}'\n")
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(tmp / 'list.txt'), '-i', str(wav),
+                        '-map', '0:v', '-map', '1:a', '-r', str(FPS), '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '28',
+                        '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', f'{total:.3f}', '-movflags', '+faststart',
+                        str(out.with_suffix('.mp4'))], check=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
