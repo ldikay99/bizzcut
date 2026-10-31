@@ -28,7 +28,7 @@ export function registerListenRoutes(def: (d: Def, h: Handler) => unknown, studi
         'source = {edit: true} (default for check / timeline) or one of asset / export / final / source: true, with start / end; image: true also writes the listening sheet (its url in the answer)',
       tags: ['sound'],
       operationId: 'listen',
-      params: obj({ id: { type: 'string' }, cmd: { type: 'string', enum: [...LISTEN_COMMANDS] } }, ['id', 'cmd']),
+      params: obj({ id: { type: 'string' }, cmd: { type: 'string', description: LISTEN_COMMANDS.join(' | ') } }, ['id', 'cmd']),
       body: obj({
         source, a: source, b: source, like: source, query: { type: 'string', maxLength: 300 },
         alts: { type: 'array', maxItems: 8, items: { type: 'string', maxLength: 200 } }, top: { type: 'integer', minimum: 1, maximum: 20 }, image: { type: 'boolean' },
@@ -36,7 +36,8 @@ export function registerListenRoutes(def: (d: Def, h: Handler) => unknown, studi
     },
     async (req) => {
       const cmd = P(req).cmd as ListenCommand;
-      if (!LISTEN_COMMANDS.includes(cmd)) throw new HttpError(404, `unknown listening command: one of ${LISTEN_COMMANDS.join(', ')}`);
+      await studio.projects.resolve(P(req).id!);                   // another tenant's project: not found, before anything else
+      if (!LISTEN_COMMANDS.includes(cmd)) throw new HttpError(400, `unknown listening command "${cmd}": one of ${LISTEN_COMMANDS.join(', ')}`);
       const body = B(req);
       const { done } = await listenService(studio).run(callerOf(req), P(req).id!, cmd, body, { sheet: body.image === true });
       const r = await done;
