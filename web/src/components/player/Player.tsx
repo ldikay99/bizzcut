@@ -15,6 +15,7 @@ import {
   Columns2, Image as ImageIcon, Layers, Loader2, Maximize, Minimize, PersonStanding, SplitSquareHorizontal,
 } from 'lucide-react';
 import { BodyView } from './BodyView';
+import { finishOpening } from '../../state/opening';
 import { api } from '../../api';
 import { frameAt, seekTimeForFrame } from '../../model/time';
 import { buildEdlMap } from '../../model/edlMap';
@@ -237,6 +238,12 @@ export function Player() {
   const [error, setError] = useState<string | null>(null);
   // with the live preview the picture is the edit itself: the labelled boxes become an opt-in guide layer
   const [overlayOn, setOverlayOn] = useState(!PreviewCanvas);
+  // opening a project (state/opening.ts): without a live preview, or before the project has any video, nothing more
+  // will be drawn to wait for
+  const hasMedia = !!url;
+  useEffect(() => {
+    if (!PreviewCanvas || !hasMedia) finishOpening();
+  }, [hasMedia]);
   const [fullscreen, setFullscreen] = useState(false);
   const { ref, size } = useFit(ar);
   const stillRequest = useEditor((s) => s.stillRequest);

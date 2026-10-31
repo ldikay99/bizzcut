@@ -365,7 +365,12 @@ try {
   }
   killTree(browser);
   await sleep(300);
-  rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+  // Chrome on Windows keeps its profile locked for a moment after it exits: a leftover folder is not a failed check
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch {
+    log(`  (could not remove the browser profile ${work}; remove it by hand)`);
+  }
 }
 
 log('\nsummary (ms from opening; MB on the wire)');

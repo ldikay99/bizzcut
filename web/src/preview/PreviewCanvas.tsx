@@ -18,6 +18,7 @@ import type { EditorHost } from '../state/editorHost';
 import { playback } from '../state/playback';
 import { useEditor } from '../state/store';
 import { mediaOrigin, onLocalMedia } from '../lib/mediaCache';
+import { finishOpening, reportFrame } from '../state/opening';
 import './preview.css';
 
 /** what the player may want to know about the live preview (changes rarely: no per-frame renders) */
@@ -119,7 +120,10 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     canvas.setAttribute('aria-label', 'Live preview');
     hostEl.appendChild(canvas);
     const pv: Preview = reused?.pv ?? createPreview(canvas);
-    if (pv.backend === 'none') canvas.style.display = 'none';
+    if (pv.backend === 'none') {
+      canvas.style.display = 'none';
+      finishOpening(); // no live preview here: nothing more to wait for than the plain video
+    }
     usePreviewStatus.setState({ backend: pv.backend });
     host.registerPreview(pv.backend === 'webgl2' ? { canDraw: (fx) => EFFECTS.has(effectName(fx).name) } : null);
     const showStats = new URLSearchParams(location.search).has('fps');
@@ -251,7 +255,10 @@ export default function PreviewCanvas({ host, onCoverage }: PreviewCanvasProps) 
     // the program monitor first: the library's live thumbnails wait while its frame is incomplete (priority.ts)
     holdThumbs(1500);
     const offStats = pv.on('stats', (s) => {
-      if (s.t !== undefined) Object.assign(lastDraw, { t: s.t, pending: s.pending ?? [], at: performance.now() });
+      if (s.t !== undefined) {
+        Object.assign(lastDraw, { t: s.t, pending: s.pending ?? [], at: performance.now() });
+        reportFrame(s.pending ?? []);
+      }
       if (s.pending?.length) holdThumbs(400);
       else releaseThumbs();
       if (canvas.style.opacity === '0' && pv.backend === 'webgl2') canvas.style.opacity = '';

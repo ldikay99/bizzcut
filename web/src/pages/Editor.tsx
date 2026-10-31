@@ -17,6 +17,7 @@ import { onReconnect, useConnection } from '../state/connection';
 import { DropLayer } from '../components/upload/DropLayer';
 import { addMediaFiles } from '../lib/mediaAdd';
 import { computeLayout, useViewportSize } from '../state/layout';
+import { OpeningCover } from '../components/OpeningCover';
 
 const ExportDialog = lazy(() => import('../components/ExportDialog'));
 
@@ -139,6 +140,7 @@ export default function Editor({ id }: { id: string }) {
       <ErrorBoundary name="Timeline">
         <Timeline />
       </ErrorBoundary>
+      <OpeningCover />
       {exportOpen && (
         <Suspense fallback={null}>
           <ErrorBoundary name="Export">

@@ -178,7 +178,10 @@ const prefetching = new Set<string>();
 let faceSeq = 0;
 
 function fontUrl(ref: string, prefetch: boolean): string | null {
-  if (isKind(ref)) return `${base}/api/preview/fonts/${ref}${prefetch ? '?prefetch=1' : ''}`;
+  // one URL for the background prefetch and the real use (the prefetch is a header): the browser keeps ONE copy, so a
+  // font prefetched earlier is never downloaded again when something draws with it, nor after a reload
+  void prefetch;
+  if (isKind(ref)) return `${base}/api/preview/fonts/${ref}`;
   if (ref.startsWith('user:')) return project ? `${base}/api/projects/${encodeURIComponent(project)}/fonts/file?ref=${encodeURIComponent(ref)}` : null;
   return `${base}/api/fonts/file?ref=${encodeURIComponent(ref)}`;
 }
@@ -208,7 +211,7 @@ interface FontFile {
 
 function download(ref: string, url: string, prefetch: boolean): Promise<FontFile> {
   return fontSlots.run(ref, prefetch ? 'later' : 'now', async () => {
-    const res = await fetch(url, prefetch ? { priority: 'low' } : undefined);
+    const res = await fetch(url, prefetch ? { priority: 'low', headers: { 'X-Reel-Prefetch': '1' } } : undefined);
     const buf = res.ok && res.status !== 202 ? await res.arrayBuffer() : null;
     return { status: res.status, ok: res.ok, headers: res.headers, buf };
   });

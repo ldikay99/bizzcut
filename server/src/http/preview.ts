@@ -455,7 +455,8 @@ export function registerPreview(app: FastifyInstance, studio: Studio): void {
     const dir = path.join(studio.cfg.stateDir, 'preview-fonts');
     const file = path.join(dir, `${kind}.ttf`);
     const newest = await newestVendorFont(path.join(studio.cfg.repoRoot, 'vendor', 'fonts'));
-    if ((await mtime(file)) < newest && Q(req).prefetch) {
+    const prefetch = !!Q(req).prefetch || req.headers['x-reel-prefetch'] === '1';
+    if ((await mtime(file)) < newest && prefetch) {
       // a background prefetch: build everything missing in one engine run, ask again later
       void buildMissingFonts(studio, dir, newest);
       return reply.code(202).header('Retry-After', '10').header('Cache-Control', 'no-store').send({ building: true });

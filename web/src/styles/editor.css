@@ -3033,3 +3033,55 @@
   font-size: 11px;
   line-height: 1.3;
 }
+
+/* opening a project: one cover until the first complete frame (components/OpeningCover.tsx) */
+.opening-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+.opening-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: min(320px, 86vw);
+  max-width: 86vw;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-2);
+}
+.opening-title {
+  font-weight: 700;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.opening-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.opening-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-3);
+  font-size: 13px;
+}
+.opening-steps li.done {
+  color: var(--fg);
+}
+.opening-steps li.done svg {
+  color: var(--accent);
+}
+.opening-card .btn {
+  align-self: flex-end;
+}

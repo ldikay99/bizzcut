@@ -17,6 +17,8 @@ import { playback } from './playback';
 import type { Doc } from './store';
 import { getDoc, toast, trackJob, useEditor } from './store';
 import { applyAssetEvent, feedMedia } from './media';
+import { warmLocalMedia } from '../lib/mediaCache';
+import { beginOpening } from './opening';
 
 const SAVE_DELAY = 800;
 let saveTimer: number | undefined;
@@ -96,6 +98,7 @@ export async function loadProject(id: string, version?: string | null) {
   // the first requests already name the version (X-Reel-Version)
   setTabVersion(id, version || null);
   useEditor.setState({ status: 'loading', error: null, projectId: id, versions: null, assets: [] });
+  beginOpening(id);
   try {
     // catalog, versions and the project in parallel (one round trip instead of three in a row)
     const catalog = ensureCatalog();
@@ -123,6 +126,10 @@ export async function loadProject(id: string, version?: string | null) {
     const doc = docOf(p);
     const fps = p.timeline?.fps ?? DEFAULT_FPS;
     const duration = projectDuration(p, doc.plan, doc.edl);
+    // the cut's playback copy kept in this browser (lib/mediaCache): looked up before the player mounts, so the player
+    // starts on it (no download, no switch later); a short cap so an empty or slow browser store never holds the editor
+    await Promise.race([warmLocalMedia(api().mediaUrl(id, p.media?.cut ?? null)).catch(() => false), new Promise((r) => setTimeout(r, 600))]);
+    if (seq !== loadSeq) return;
     playback.reset();
     playback.fps = fps;
     playback.setDuration(duration);
