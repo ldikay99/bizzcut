@@ -1267,6 +1267,30 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
   (sección 4.5).
 
+### El color de todo el video, donde se ve (rama `grade-look`, 2026-10-31)
+- **Qué pasaba** (reportado por el dueño: "a veces los videos tienen efecto de color que no pedí y no se ve dónde se
+  quita"):
+  - El look de color de todo el video (`grade` del plan) no es un clip: no salía en la línea de tiempo ni en Media.
+    Solo se cambiaba en Audio > "Colour grade".
+  - Si el plan no decía nada sobre el color, el reproductor mostraba el look "creator" y la exportación salía sin
+    color: en vivo se veía un color que nadie pidió y que no salía en el video final.
+  - Los proyectos creados antes del 2026-10-30 arrancaban con "creator". En el proyecto de Dayan
+    (`1024-1-1-95da8e79`) la versión a lo quitó el dueño (rev 12) y la versión d lo volvió a poner el 2026-10-31 a
+    las 02:32 (rev 149), en el mismo cambio que la música y el sonido; por la versión ("Edición propia (Claude)"),
+    fue la edición propia por la API.
+- **Arreglo:**
+  - El look es la primera fila de Media > Grade ("Whole video look"): dice cuál es y qué hace, tiene un selector
+    (None, Creator, Cinematic, Natural) y una X para quitarlo. Cuenta en el número de la sección. Ya no está en Audio.
+  - El reproductor usa "none" cuando el plan no dice nada, igual que la exportación.
+  - La herramienta MCP `set_settings` y la guía del chat dicen que el look se pone solo si el usuario pide color, y el
+    chat debe decir en su respuesta si cambió el color.
+- **Probado** en Chrome contra un servidor de prueba (build de producción): la fila muestra "Creator" y la X lo deja
+  en "none" (el plan queda `grade: "none"`). La prueba del editor pasa (editor arriba en 3,8 s, las 8 pestañas
+  abren, sin errores); al final falla solo el borrado de la carpeta temporal de Chrome en Windows (EPERM), un
+  detalle del script de la prueba. Web 457 pruebas pasan.
+- **Pendiente:** la versión d del proyecto de Dayan sigue con "creator"; que el dueño decida si lo quita (ahora se ve
+  en Media > Grade).
+
 ### Ojos para la IA: cuerpo, manos y espacio libre (rama `body-eyes`, 2026-10-31)
 - **Qué hace:** la IA sabe dónde están la cabeza, la cara, el pecho y las manos de la persona, qué hacen las manos y
   dónde cabe un gráfico sin taparlas durante todo el tiempo que está en pantalla.
