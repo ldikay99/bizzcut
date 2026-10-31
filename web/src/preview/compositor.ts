@@ -1,7 +1,7 @@
 // The live preview compositor (see api.ts). One instance per player canvas.
 import type { Clip } from '../api/types';
 import type { Preview, PreviewBackend, PreviewCoverage, PreviewDrawn, PreviewEvents, PreviewInputs, PreviewMediaMap, PreviewStats } from './api';
-import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName } from './anim';
+import { clipOpacity, frameOf, fxAt, keyedValues, renderList, effectName, LANE_ORDER, rowKind } from './anim';
 
 /** render.KEEP_STATE: per-clip state that does not depend on animated params */
 const KEEP_STATE = new Set(['clips', 'clip', 'src', 'zone', 'dy', 'bg', 'anchor', 'frames', 'kb', 'burn', 'org', 'face', 'spot']);
@@ -963,6 +963,7 @@ class Compositor implements Preview {
     C.tight = !this.inputs.playing;
     let layers = 0;
     for (const c0 of clips) {
+      if (C.lift && (LANE_ORDER[rowKind(c0.track)] ?? 5) > LANE_ORDER.video) C.flushLift();
       if (!this.drawable(c0)) continue;
       // a clip dragged on the stage: drawn with the gesture's params (the plan itself is untouched until it ends)
       const dragged = !!draft?.id && draft.id === c0.id;
@@ -999,6 +1000,7 @@ class Compositor implements Preview {
         gl.release(before);
       }
     }
+    C.flushLift();
     // clips starting soon get to start their slow work (workers, their videos put on the first frame) before their
     // first frame: playing, the next 2.5 s; paused, the next 3 s (a seek / scrub towards them, or the play that follows)
     {

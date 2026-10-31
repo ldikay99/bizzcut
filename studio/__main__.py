@@ -18,12 +18,13 @@ Commands (each also works on its own: python -m studio.<command> --help)
   emoji    png|sheet|previews  our emoji and sticker library as PNG (one item, a contact sheet, server previews)
   body     track|at|space|zones|see|shots <video>  where the body and hands are, gestures, where a graphic fits
   listen   describe|match|find|compare|timeline|check  hear a sound or an edit: measurements in words, sync, sound check
+  chroma   analyze <video>    a green / blue screen: its colour, even light, an empty frame for a plate, what the key does
 
 Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --still -> render
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'sound', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs', 'reference', 'emoji', 'body', 'listen']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'sound', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs', 'reference', 'emoji', 'body', 'listen', 'chroma']
 
 
 SHAPING_HINT = {'lin': 'install FriBiDi (Debian / Ubuntu: sudo apt install libfribidi0; Fedora: sudo dnf install fribidi), then restart',

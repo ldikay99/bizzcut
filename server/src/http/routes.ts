@@ -8,6 +8,7 @@ import { baseRevOf, isVersionId, VIDEO_EXT } from '../services/projects.js';
 import { ASSET_EXT, AUDIO_EXT, IMAGE_EXT, SOURCE_EXT } from '../services/formats.js';
 import { addAsset, applyEdits, findPhrase, grabFrames, lintProject, OP_TYPES, timelineInfo, type EditOp } from '../services/assist.js';
 import { bodyFrames } from '../services/body.js';
+import { analyzeKey } from '../services/chroma.js';
 import { describeEffect, searchEffects } from '../services/fxcheck.js';
 import { GUIDE } from '../mcp/guide.js';
 import { registerTrimRoutes } from './trimRoutes.js';
@@ -575,6 +576,22 @@ export function registerRoutes(app: FastifyInstance, studio: Studio, opts: { cha
       query: obj({ from: { type: 'string' }, to: { type: 'string' } }, ['from', 'to']),
     },
     (req) => bodyFrames(studio, P(req).id!, Number(Q(req).from), Number(Q(req).to)),
+  );
+  def(
+    {
+      method: 'GET',
+      url: '/api/projects/:id/key',
+      summary: 'A green / blue screen key checked (analyze_key): the screen, an empty frame for a plate, what a chroma-key clip does on a few frames, params to change, a frame | matte sheet url',
+      tags: ['render'],
+      operationId: 'analyzeKey',
+      params: idParams,
+      query: obj({ clip: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, samples: { type: 'string' } }),
+    },
+    async (req) => {
+      const q = Q(req);
+      const n = (k: string) => (q[k] === undefined || q[k] === '' ? undefined : Number(q[k]));
+      return (await analyzeKey(studio, P(req).id!, { clip: q.clip ? String(q.clip) : undefined, from: n('from'), to: n('to'), samples: n('samples') })).info;
+    },
   );
   def(
     {

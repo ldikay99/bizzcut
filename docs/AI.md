@@ -1212,3 +1212,32 @@ Engine: `python -m studio sound sfx moments|place|verify|library|uiset`.
   the usage vault.
 - Scene to After Effects is an internal, owner-only tool (`server/src/tools/sceneAe`, `.claude/skills/scene-to-ae`):
   not exposed over MCP or REST.
+
+## Green / blue screen (chroma-key, analyze_key)
+
+Footage shot on a green or blue screen is keyed by the `chroma-key` effect (camera row, `category: background`):
+`describe_effect {names: ["chroma-key"]}` lists every param with its range and help, `edit_clips` / `set_params` change
+them like any effect, and the editor draws it live with the same maths as the export (WebGL2 float targets; the
+export is `studio/chroma.py`). Recipe: `get_recipe {names: ["green-screen-key"]}`.
+
+| step | what it does | params |
+|---|---|---|
+| screen | the screen colour: auto = median of the strongest green / blue samples of the clip's first frame | `screen` auto / green / blue / color, `screen_color` |
+| plate | what the empty screen looks like at each pixel (uneven light, creases): auto = built from the frame's own screen pixels; frame = an empty frame | `plate` auto / frame / none, `plate_at` |
+| key | colour difference: 1 - d(pixel) / d(plate), d = screen channel minus the larger of the other two | `balance`, `softness`, `clip_black`, `clip_white` |
+| person | the tracked person matte fills holes inside the person (green shirt, held object, keeps its colour) and drops faint bits far from them | `person` off / auto / on |
+| edges | guided-filter refinement of the uncertain band at full resolution, then choke / expand and feather | `refine`, `choke`, `soft` |
+| colour | the plate unmixed from soft edges, spill limited, the removed light given back in the new background's tone | `unmix`, `despill`, `despill_method`, `despill_balance`, `spill_tone`, `spill_color` |
+| output | colour / image / video / blur behind, or `transparent`: the person is lifted over the Video rows (a full clip there becomes the background) | `mode`, `color`, `source`, `fit`, `blur`, `dof`, `bright`, `wrap` |
+| check | `view` matte (white kept, black removed, grey see-through), spill, plate | `view` |
+
+`analyze_key {id, clip?, from?, to?, samples?}` (REST `GET /api/projects/:id/key?clip=&from=&to=&samples=`) changes
+nothing: it reports the screen (`color`, `kind`, `found`), the emptiest frame (`plate.emptiest_t`, `screen_share`; at
+0.97 or more it is an empty screen: `plate: "frame"`, `plate_at`), how uneven the light is, and for a few frames of a
+chroma-key clip's stretch, with that clip's params and the person matte off: the share of the frame that is screen,
+removed, solid, see-through, `noise` left in the screen, `holes` in the subject and the `spill` taken out; `suggest`
+gives params to change and `notes` why. The image is a contact sheet, one row per frame: the frame | the matte.
+
+Workflow: `analyze_key {id}` -> add the clip (`edit_clips`, `start` 0, `end` = duration) -> `analyze_key {id, clip}`
+and apply `suggest` -> `set_params {"<clip>.view": "matte"}` + `still` at hair, fast moves and the frame edges ->
+`view: "final"`. Graphics after the key on Layers rows use the key's matte (`behind` effects go behind the person).

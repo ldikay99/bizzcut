@@ -159,6 +159,17 @@ export class Frame {
   /** every whole-picture move of this frame so far (camera moves, transitions), engine px -> engine px: the stage and
    *  the AI view map points of the footage through it so they follow the picture */
   cam: Mat3 = I3;
+  /**
+   * a layer an effect lifted over the Video rows (chroma-key mode=transparent: the person, so a clip on a Video row
+   * becomes their background): drawn when the frame leaves the Video group, or at the end (render.flush_lift)
+   */
+  lift: (() => void) | null = null;
+
+  flushLift() {
+    const f = this.lift;
+    this.lift = null;
+    if (f) f();
+  }
 
   constructor(
     readonly gl: GL,

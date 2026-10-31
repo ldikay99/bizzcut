@@ -1559,6 +1559,73 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   tiempos agotados que pasan al correr sus archivos solos, y las demás son conocidas o de Windows (catálogo de música,
   "interrupted chunk", symlink sin permiso, 2 de `previewclips.test.ts` que no toca esta rama).
 
+### Chroma key propio: pantalla verde / azul (rama `chroma-key`, 2026-10-31)
+- **Qué hace:** el efecto `chroma-key` (fila de cámara, categoría fondo) recorta a una persona grabada frente a una
+  pantalla verde o azul y pone detrás un color, una imagen, un video del proyecto, el original desenfocado o nada
+  (`transparent`: la persona queda encima de las filas de Video, así un clip ahí es su fondo; negro donde no hay clip).
+  Escrito desde cero con técnicas de libro, sin código ni pesos de terceros.
+  - Color de la pantalla automático (mediana de las muestras más verdes / azules del primer cuadro del clip) o el que se
+    dé; placa limpia automática (los píxeles de pantalla del propio cuadro esparcidos bajo la persona, para luz despareja
+    y arrugas) o un cuadro de la pantalla vacía (`plate_at`); llave por diferencia de color con balance, suavizado,
+    clip negro / blanco; el recorte de la persona rellena huecos (camisa verde, objeto en la mano, sin quitarles el
+    color) y quita restos lejos de ella (off / auto / on); bordes refinados con el filtro guiado solo en la banda dudosa,
+    choke / expand y difuminado; se le quita al borde el verde mezclado (con la placa), despill (limit / average, balance,
+    fuerza) y la luz quitada vuelve con el tono del fondo nuevo; light wrap; vistas `matte`, `spill` y `plate` para revisar.
+  - 27 parámetros con tipo, rango, valor por defecto y ayuda: salen solos en el inspector, `describe_effect`,
+    `describe_item`, `edit_clips` y `set_params`. Los efectos que van después usan el recorte de la llave (detrás de la
+    persona).
+  - En vivo = exportación: el editor lo dibuja en WebGL2 con las mismas cuentas que el motor (`studio/chroma.py` y
+    `web/src/preview/fx/chroma.ts`, texturas de punto flotante); sin esa extensión el reproductor pide el cuadro al motor.
+  - Herramienta nueva `analyze_key` (MCP, REST `GET /api/projects/:id/key`, CLI `reel tool analyze_key`, motor
+    `python -m studio chroma analyze`): no cambia nada; dice si hay pantalla, su color, cuán despareja está la luz, el
+    cuadro más vacío para usarlo de placa y, para un clip, qué hace la llave en varios cuadros (pantalla, quitado,
+    sólido, semitransparente, ruido que queda, huecos en la persona, spill) con los parámetros a cambiar y una hoja
+    cuadro | recorte. Solo el proyecto de quien llama, sin rutas del servidor (las pruebas de ataque recorren todas las
+    rutas y herramientas que nombran un proyecto, la nueva incluida).
+  - Guía para IAs: receta `knowledge/recipes/green-screen-key.md` (cuándo usarlo, color, placa, valores típicos, cómo
+    revisar, qué falla y cómo arreglarlo) y sección en `docs/AI.md`.
+- **Medido contra el recorte verdadero** (placas sintéticas 1080x1920 con pelo fino, mano con desenfoque de movimiento,
+  luz despareja, arrugas, un objeto y un logo verdes, spill; `tools/chroma_plates.py`; SAD = suma de |error| / 1000 sobre
+  2,07 millones de píxeles):
+  - Por defecto: SAD 11,3 (error medio 0,5 % por píxel), MSE 2,0 x 10^-3, error de gradiente 0,082, composición sobre un
+    fondo nuevo PSNR 33,0 dB. Pasado por H.264 4:2:0 (como un archivo de cámara): SAD 11,8, PSNR 33,3 dB.
+  - Lo que aporta cada pieza: sin placa limpia SAD 69 (6 veces peor); sin el recorte de la persona SAD 36 (el logo y
+    el objeto verdes se van); sin refinar bordes SAD 12,6 y gradiente 0,106.
+  - Lo más difícil: el pelo fino oscuro con spill verde (la diferencia de color lo ve casi como pantalla): 4 de los 11
+    de SAD. `balance` 0,3 lo mejora (pelo 2,4 en vez de 3,6).
+- **Velocidad:** motor (CPU de esta PC, 1080x1920 por cuadro): 340-390 ms con poca carga, 550 ms a 1,2 s con los otros
+  agentes trabajando (perfil: placa 45 ms, llave 15, persona 33, filtro guiado en la banda 73, composición 60). En vivo
+  (Intel integrada, ANGLE D3D11, con carga): al tamaño del reproductor (405x720) 11,6 ms de GPU por cuadro (5,1 sin
+  efecto), 27 de 30 cuadros por segundo; a 1080x1920 54 ms, 15 cuadros por segundo.
+- **Paridad en vivo vs motor** (`pnpm parity`, video sintético de pantalla verde de 3 s en un servidor de prueba, render a
+  1080x1920, 3 tiempos por variante; MAD de 0-255 y PSNR):
+  - por defecto 0,49-0,66 (40,9-46,3 dB); vista matte 0,16-0,41 (37,6-45,4 dB); vista spill 0,19-0,24; persona off
+    0,50-0,52 (46,2 dB); bordes con choke 1,5, soft 1,2, softness 1,5, wrap 0,6: 0,47-0,80; placa de un cuadro
+    0,51-0,58; fondo imagen 0,49-0,66, con desenfoque 0,57-0,73; transparente sobre un clip de fila de Video 0,49-0,68.
+  - El cuadro del video sin ningún efecto ya difiere MAD 4,7 (PSNR 31,4) en este video: el navegador y el motor
+    decodifican distinto los verdes muy saturados. Por eso la vista `plate` (6,5) y el fondo `blur` (3,9), que muestran
+    el verde original, heredan esa diferencia; con el verde reemplazado la llave queda en 0,5.
+  - Con `plate: "none"` un cuadro de 3 dio 4,0: el paso de la persona decide distinto qué restos están "lejos de la
+    persona" porque el recorte de la persona del motor (resolución completa) y el del reproductor (subido de baja
+    resolución) no son iguales; con `person: "off"` ese cuadro da 0,94. Es la misma diferencia que ya tiene todo efecto
+    "detrás de la persona".
+- **Pruebas:** motor 20 nuevas (`tests/test_chroma.py`: color de pantalla, numérica compartida con el reproductor,
+  calidad contra el recorte verdadero, relleno con la persona, despill, vistas, fondos, transparente sobre filas de
+  Video, `analyze`); suite completa del motor 302 + 1 omitida pasan. Servidor 3 nuevas (`server/test/chroma.test.ts`,
+  una con el motor real); web 3 nuevas (`web/test/chroma.test.ts`, mismos números que el motor) y 462 pasan.
+- **Para revisar antes de unir:** cambios mínimos en archivos compartidos: `studio/render.py` (registro, versión de
+  código, `flush_lift` en `apply_fx`), `studio/catalog.py`, `catalog_guide.py`, `__main__.py`;
+  `web/src/preview/frame.ts` (`lift`), `compositor.ts` (2 líneas que dibujan la capa levantada al salir de las filas de
+  Video), `fx/index.ts`, `parity/run.mjs` (`--port`); `server/src/mcp/server.ts` y `http/routes.ts` (registro).
+- **Falta / decisiones del dueño:**
+  - El efecto se dibuja en vivo como exacto (sin pedir el cuadro al motor al pausar). Si se prefiere la garantía total,
+    marcarlo aproximado cuando `person` no es `off` (diferencia medida arriba).
+  - Probar con footage real de pantalla verde (no se usó material del dueño sin preguntar) y con el modelo de persona
+    ormbg (en el worktree solo estaba el segmentador de respaldo, que no cubrió el logo verde: queda recortado).
+  - Llave sobre un clip de fila de Video (un video verde puesto encima del principal): hoy la llave va sobre el video
+    principal; para un clip haría falta pasar la llave al efecto `media`.
+  - El chat del editor no ofrece `analyze_key` (su lista de herramientas es de otra sesión).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
@@ -1824,7 +1891,7 @@ las manos, ni hay chroma key, recorte de objetos ni profundidad. En orden:
    señalar y hacia dónde, mano abierta, mano arriba, sostener algo. El revisor del chat avisa si algo tapa la cara, el
    pecho o las manos, y en el reproductor se puede activar la vista del esqueleto. RTMPose/RTMW (mejor para dedos)
    espera hasta revisar la licencia de sus pesos; YOLO (AGPL) y Sapiens (no comercial) no.
-2. **Chroma key propio:** escoge el color de la pantalla solo, usa una placa limpia para luz despareja, quita el
+2. **Chroma key propio** (hecho: ver "Chroma key propio: pantalla verde / azul" arriba): escoge el color de la pantalla solo, usa una placa limpia para luz despareja, quita el
    reflejo verde, afina los bordes con lo que ya tenemos y usa el recorte de la persona para tapar huecos (camisa
    verde). En vivo con el mismo cálculo que la exportación. CorridorKey no entra: su licencia es casi no comercial y
    prohíbe cobrar por usarlo.
