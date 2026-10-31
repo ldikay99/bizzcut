@@ -12,6 +12,8 @@ copies of the software; they are not shown in the product.
 | Selfie segmenter | `vendor/models/selfie_segmenter.tflite` | Apache License 2.0 |
 | DeepFilterNet3 speech enhancement model, (c) 2021 Hendrik Schröter | downloaded by `setup_env.py` / on first use, not committed | MIT or Apache-2.0 |
 | ormbg person segmentation (ONNX) | downloaded by `setup_env.py`, not committed | Apache-2.0 |
+| SAM 2.1 Hiera-Tiny (Segment Anything in Images and Videos), (c) Meta Platforms, Inc.; ONNX export at 512 px split into four graphs by Extreme-Media (weights unchanged) | `vendor/models/sam21_tiny_512/`, downloaded on first object track (models.json group `objects`), not committed; its `LICENSE` and `NOTICE` are downloaded next to it | Apache License 2.0 (https://github.com/facebookresearch/sam2, checkpoint `sam2.1_hiera_tiny.pt`) |
+| Depth Anything V2 Small, ONNX conversion (onnx-community/depth-anything-v2-small) | `vendor/models/depth_v2_small/`, downloaded on first depth use (models.json group `depth`), not committed | Apache License 2.0 (only the Small model; Base / Large / Giant are CC-BY-NC-4.0 and are not used) |
 | Robust Video Matting (mobilenetv3) | downloaded by `setup_env.py`, not committed | GPL-3.0 - internal use only; replace before distributing the software |
 | Music (Mixkit) | downloaded by `tools/fetch_music.py`, not committed | Mixkit Stock Music Free License - see `library/music/mixkit/LICENSE.md` |
 | Python packages (numpy, opencv-python, pillow, mediapipe, faster-whisper, onnxruntime) | installed by `setup_env.py` | BSD / Apache-2.0 / MIT (see each package) |

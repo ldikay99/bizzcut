@@ -24,12 +24,15 @@ from .common import CPUS, Frames, emit, fx, json_cli, load_json, log as _log, ou
 from .pathmap import to_local
 from .track import track
 from . import effects_pro  # noqa: F401  (registers the reel-studio effects in every worker process)
-for _m in ('effects_bg', 'filters'):                          # optional effect packs (background replacement, image filters)
+for _m in ('effects_bg', 'filters', 'effects_objects'):                        # optional effect packs (background replacement, image filters)
     try: __import__(f'studio.{_m}')
     except ImportError: pass
 
 GRID = 60          # render chunk size in frames (fixed grid -> stable cache keys)
 LANE_ORDER = {'camera': 0, 'grade': 1, 'video': 3, 'transitions': 9}   # by row kind; overlay, text, captions, audio = 5
+# effects that edit the picture where a tracked object is (studio/effects_objects.py): before everything else, so the
+# object masks are in the frame's own space and camera moves / transitions apply on top (web anim.ts FIRST_FX)
+OBJECT_FIRST = ('object-hide', 'object-spotlight', 'object-outline', 'object-sticker', 'object-front', 'depth-focus', 'depth-front')
 ROW_RE = re.compile(r'^(camera|overlay|text|captions|transitions|grade|audio|video)(?:-[1-9]\d*)?$')
 
 DRAFT_ARGS = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-threads', '2']   # preview: fast but no visible loss (SSIM ~0.99)
@@ -110,7 +113,8 @@ def load_plan(path_or_obj):
     retime = getattr(F, 'RETIME_FX', ())                          # retiming effects replace the source frame: first in their lane
     # groups (camera, grade, video rows, layers, transitions), retiming effects first, then rows (a higher order draws
     # on top), then plan order (stable sort)
-    plan.sort(key=lambda d: (LANE_ORDER.get(row_kind(d['track']), 5), str(d['fx']).lower().lstrip('/') not in retime, row_order(tracks, d['track'])))
+    plan.sort(key=lambda d: (-1 if str(d['fx']).lower().lstrip('/') in OBJECT_FIRST else LANE_ORDER.get(row_kind(d['track']), 5),
+                             str(d['fx']).lower().lstrip('/') not in retime, row_order(tracks, d['track'])))
     for d in plan:
         name = d['fx'].lower().lstrip('/'); name = F.ALIASES.get(name, name)
         if name in F.LOOK_NAMES: name, look = F.LOOK_NAMES[name]; d.setdefault('look', look)
@@ -508,7 +512,7 @@ def plan_jobs(n, fps, plan, workers, shot=None):
     return jobs, int(active.sum())
 
 
-VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py', '../vendor/textlayout.py')
+VIDEO_CODE = ('render.py', 'effects_pro.py', 'effects_bg.py', 'filters.py', 'effects_objects.py', 'objects.py', 'motion.py', 'grade.py', 'track.py', 'common.py', 'matting.py', 'media_clip.py', '../vendor/fx.py', '../vendor/textlayout.py')
 AUDIO_CODE = ('sfx.py', 'music.py', 'master.py', 'audio.py', 'voice.py', 'voice_dsp.py', 'audio_fx.py', 'media_clip.py',
               'sound/engine.py', 'sound/bank.py', 'sound/presets.py', 'sound/dsp.py', 'sound/packs.py', 'sound/bank/ORIGIN.json', 'sound/bank/VETOED.json')
 _CODE_VER = {}
@@ -681,6 +685,8 @@ class Run:
         W, H = self.W, self.H = out_size(info['w'], info['h'], width)
         self.meta = plan_meta(plan); text_context(plan, video, self.meta)
         plan = self.plan = resolve_refs(load_plan(plan), video, fps)
+        from .objects import stamp
+        stamp(plan, video)                                       # object / depth clips: cached chunks follow their track
         from . import media_clip as MC
         MC.attach(plan, video)                                   # synced media clips get the cut's timeline, files their stamp
         need = set()                                             # only frames inside effect windows need tracking

@@ -86,7 +86,7 @@ def _category(name):
 def build():
     F = fx()
     from . import effects_pro  # noqa: F401  (registers our effects)
-    for mod in ('effects_bg', 'filters'):
+    for mod in ('effects_bg', 'filters', 'effects_objects'):
         try: __import__(f'studio.{mod}')
         except ImportError: pass
     try: from .catalog_specs import SPECS
