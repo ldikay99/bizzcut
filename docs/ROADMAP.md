@@ -1280,6 +1280,70 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - Exportado antes de la cabeza sobre el panel: `~/Vídeos/Dayan Grok - edicion Claude v3.mp4` (en esta PC). El dueño
   siguió editando la versión b él mismo; volver a exportar solo cuando lo pida.
 
+### Diseño de sonido al cuadro exacto, librerías propias y escenas a After Effects (rama `sfx-placement`, 2026-10-31)
+- **Qué hace:** cualquier IA (MCP / REST / CLI) lee los momentos de la edición desde el plan (transiciones, gráficos y
+  textos que entran y salen, golpes `at` / `ticks` / `times`, clips de B-roll, cortes de salto, eventos de escenas ya
+  colocadas), ve cuáles ya suenan (sonido propio del efecto, eventos de la escena, sonidos puestos a mano) y llena solo
+  los huecos: `sfx_moments`, `sfx_place`, `sfx_verify`, `sfx_clear`, `get_sfx_guide`. Nada se duplica; los cortes de
+  salto, los dips y (salvo densidad `rich`) las salidas quedan en silencio a propósito. Se guarda en
+  `plan.audio.sounds` con `by: "sfx"` en una sola revisión (deshacer); volver a correrlo reemplaza solo lo suyo.
+- **De dónde sale cada sonido:** primero la librería privada del usuario, luego nuestro banco, luego el set CC0 de
+  interfaz (eventos `ui:<cue>` / `ui:<familia>/<cue>`, una familia por edición). Al cuadro exacto: tiempo redondeado a
+  la rejilla de cuadros del proyecto + adelanto por tipo (toques / clics / teclas 12 ms antes, movimientos con el pico
+  después del inicio del movimiento hasta 0,12 s, transiciones 20 ms después del corte). Bajo la voz (words_out.json) baja
+  4 dB (movimientos 6); la música sigue ducking sola. Densidad: máximo 4 / 7 / 10 sonidos en 10 s (minimal / balanced /
+  rich), nunca dos a menos de 0,25 s, un sonido en los primeros 2 s si hay un momento ahí.
+- **Medido** (PC Windows de esta sesión, cargada con otros 2 agentes): edición de prueba de 30 s con 9 clips y 6 cortes
+  (17 momentos, 4 ya cubiertos): ubicar 0,002-0,006 s dentro del motor (3 / 4 / 8 sonidos según densidad), 3,1 s
+  contando el arranque de Python; con librería 0,63 s. Sincronía medida sobre la mezcla: 100 % de los sonidos aislados
+  dentro de un cuadro de su golpe diseñado (error máx. 0,001 cuadros, motor 0,02 ms); pico real del bus de efectos
+  -8,4 dBTP (límite -1). `sfx_verify` tarda 17-39 s con la máquina cargada (mezcla el bus completo como la exportación,
+  incluidos los sonidos sintetizados de los efectos).
+- **Librería propia ("trae tus sonidos"):** `sound_library_import` (hasta 200 archivos por llamada y 600 por librería,
+  de los assets del proyecto; por nombre o patrón `sfx/*`) y `sound_library_search` (por descripción: "deep impact",
+  "short airy whoosh"; sinónimos, filtros de rol, evento y duración, con el porqué). Cada sonido se indexa: rol (whoosh,
+  hit, click, pop, chime, riser... por el nombre en inglés o por la forma medida), evento que puede tocar, duración y parte
+  audible, dónde está el golpe, ataque, caída, brillo, graves, ruido, loudness y pico del archivo original, palabras
+  (punchy, dark, airy...). Medido: 20 archivos en 103 s con la máquina cargada (5,1 s por archivo: 2 decodificaciones de
+  ffmpeg; en reposo 2,2 s), búsqueda 0,12 s, 5 / 5 roles bien clasificados en las pruebas. Vive en
+  `<proyecto>.studio/sounds/<librería>/` (pack privado + `index.json`): otro proyecto, una sesión limitada a otro
+  proyecto y otro tenant no la pueden listar, buscar, usar ni importar archivos ajenos a ella (pruebas de ataque en
+  `server/test/sfx.test.ts`); no se registra en la bóveda.
+- **Set CC0 de interfaz:** 864 sonidos (12 familias x 72 cues; se dejaron fuera los 6 loops por familia), 5,1 MB en mp3
+  sin modificar en `studio/sound/cc0ui/`. Licencia verificada: el paquete declara su audio CC0 1.0 (archivo de licencia de
+  audio con el texto CC0 y el campo `license.audio = CC0-1.0` del manifiesto), generado por sus propias recetas de
+  síntesis (no hay librerías grabadas ni comerciales); los 936 archivos del paquete están en su manifiesto con el mismo
+  tamaño; registro interno con sha256 de cada archivo en `studio/sound/cc0ui/LICENCES.json` (`uiset.verify()` lo
+  comprueba). El código del paquete (MIT) no se usó. Se nivelan como el banco al primer uso (caché de WAV).
+- **Escena a After Effects (herramienta interna, solo del dueño):** `server/src/tools/sceneAe` arma `build.jsx`
+  (ExtendScript) + `assets/`: composición, un precomp por parte con tiempo, capas de forma (rectángulo redondeado,
+  relleno, borde, sombra), texto vivo (contadores con slider + expresión, tipeo con Text Animator, cambios como capas
+  recortadas; 0 keyframes de Source Text), imágenes, lo que no es forma pintado como PNG, mattes y keyframes reducidos.
+  Comprobación sin After Effects: el .jsx corre contra un sustituto del DOM de After Effects y se dibuja en Chrome para
+  compararlo con la escena (SSIM, 8 momentos). Escena de prueba con todos los tipos (2 s, 540x960): SSIM medio 0,998
+  (mín. 0,996), 8 capas, 0 keyframes de Source Text. Plantillas reales a 1080x1920: `node-graph` (8 s): 66 capas, 37
+  imágenes, 2.894 keyframes de transformación, exportación 16-49 s según la carga, SSIM medio 0,964 (mín. 0,958);
+  `phone-chat-assistant` (11,5 s): 239 capas (331 en After Effects al separar textos), 88 imágenes, 21.597 keyframes,
+  46-80 s, SSIM medio 0,917 (mín. 0,877: desenfoques de vidrio y textos chicos). El .jsx corre en 28-140 ms contra el
+  sustituto. Falta medir dentro de After Effects real (no hay en esta PC): fuentes sustitutas, desenfoque y sombras de su
+  propio render.
+  No se expone por MCP / REST: entrega el diseño y el movimiento de una escena en forma editable, así que queda interno
+  hasta diseñar una versión para clientes.
+- **Lo que quedó fuera y por qué:** análisis de cuadros del video (el plan dice exactamente qué pasa; en un video de
+  persona hablando el análisis encuentra gestos, no eventos); afinado tonal a la música, rejilla de beats, capa de
+  "textura" y cama de ambiente (mejor después de que el dueño apruebe el banco de oído); modelos que "escuchan" y
+  páginas de escucha a ciegas (lo trabaja el agente de escucha); render real con aerender (no hay After Effects en esta
+  PC); exportar una edición completa (los efectos del motor no son HTML: solo escenas); el código y los textos del
+  repositorio de origen (sin licencia: solo ideas, todo escrito desde cero).
+- **Para revisar antes de unir:** cambios mínimos en archivos compartidos (`studio/sound/engine.py`, `presets.py`,
+  `packs.py`, `__main__.py`, `server/src/mcp/server.ts`, `http/routes.ts`, `services/audioEdits.ts` ahora acepta
+  `{t, event}` en `sounds`); el registro interno de licencia nombra el paquete npm (es la prueba de procedencia).
+- Pruebas: motor 255 pasan (11 nuevas en `tests/test_sfx_design.py`), 1 falla previa solo de Windows
+  (`test_reference.py`: la ruta de la fuente en `drawtext`); servidor 514 (+13: `sfx.test.ts` 8 con ataque entre
+  tenants y prueba real del motor, `sceneae.test.ts` 5): 487 pasan con la máquina cargada; de las 13 fallas, 7 son
+  tiempos agotados que pasan al correr sus archivos solos, y las demás son conocidas o de Windows (catálogo de música,
+  "interrupted chunk", symlink sin permiso, 2 de `previewclips.test.ts` que no toca esta rama).
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
