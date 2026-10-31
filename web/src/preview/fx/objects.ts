@@ -146,9 +146,9 @@ export function boxAt(t: Track, i: number): [number, number, number, number] | n
 }
 
 // ---------- the mask in shaders ----------
-export const OBJ = `uniform sampler2D u_ka; uniform sampler2D u_kb; uniform float u_ow; uniform vec2 u_od; uniform mat3 u_oM; uniform float u_on;
+export const OBJ = `uniform sampler2D u_ka; uniform sampler2D u_kb; uniform float u_ow; uniform vec2 u_od; uniform mat3 u_oM; uniform float u_ohas;
 float objAt(vec2 px) {
-  if (u_on < 0.5) return 0.0;
+  if (u_ohas < 0.5) return 0.0;
   vec2 q = (u_oM * vec3(px, 1.0)).xy;
   if (q.x < 0.0 || q.y < 0.0 || q.x > u_eng.x || q.y > u_eng.y) return 0.0;
   vec2 uv = q / u_eng;
@@ -177,7 +177,7 @@ export function objU(C: Frame, oid: string): Record<string, U> | null {
   const b = blendAt(t.keys, t.boxes, C.i);
   if (!b) return null;
   const [ka, kb, w, dx, dy] = b;
-  return { u_ka: keyTex(C.gl, t, ka), u_kb: keyTex(C.gl, t, kb), u_ow: w, u_od: [dx, dy], u_oM: M, u_on: 1 };
+  return { u_ka: keyTex(C.gl, t, ka), u_kb: keyTex(C.gl, t, kb), u_ow: w, u_od: [dx, dy], u_oM: M, u_ohas: 1 };
 }
 
 const MASK = `${OBJ}

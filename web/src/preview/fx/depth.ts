@@ -234,7 +234,6 @@ const easeInOut = (x: number) => {
 
 register({
   name: 'photo-depth',
-  approx: true,
   draw(C, e) {
     const src = txt(e, 'src', '');
     if (!src) return;
