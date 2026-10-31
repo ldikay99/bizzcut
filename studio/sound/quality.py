@@ -14,6 +14,8 @@ from .presets import CEILING_DBTP
 SR = 48000
 LOWS_MAX = {'click': 5, 'tick': 5, 'key': 8, 'pick': 5, 'drop': 8, 'card': 45, 'stamp': 70, 'tap': 25}   # % energy < 300 Hz
 LOWS_DEFAULT = 15
+from .designs import LOWS_MAX as _MORE_LOWS  # noqa: E402
+LOWS_MAX.update(_MORE_LOWS)
 HIGHS_MAX = -15          # dB of energy above 15 kHz (more stings or chirps; the approved kit hook measures -18 dB)
 SHORT_TERM_MAX = -20     # LUFS, 3 s windows: effects sit under a voice of ~-16 LUFS
 DENSITY_MAX = 8          # loose one-shots per second (designed series not counted); more is a machine gun

@@ -58,6 +58,8 @@ RECIPE = {
 }
 # reviewed exceptions to "one hit per one-shot": designed gestures with internal notes (approved by design)
 TEXTURE = {'notify', 'ring', 'answer', 'success', 'error', 'shutter', 'reveal'}
+from .designs import extend_bank   # noqa: E402  more types made in code (studio/sound/designs.py)
+extend_bank(RECIPE, TEXTURE, DESIGNS)
 LONG = {k for k, r in RECIPE.items() if isinstance(r.get('length'), tuple) and r['length'][0] == 'long'}
 
 

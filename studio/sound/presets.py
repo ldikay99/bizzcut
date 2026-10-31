@@ -122,6 +122,8 @@ ALIASES = {'notification': 'notify', 'page_turn': 'paper', 'message': 'message_i
            'pin_drop': 'drop', 'tile_snap': 'drop', 'tick_fast': 'counter_tick', 'scroll_tick': 'tick', 'swatch_tick': 'tick',
            'construct_tick': 'tick', 'pen_scribble': 'highlight', 'water_drop': 'pop', 'bit_blip': 'pop'}
 PRESETS = {k: v[1] for k, v in EVENTS.items()}
+from .designs import extend_presets  # noqa: E402  the types of studio/sound/designs.py: profiles, events, aliases
+extend_presets(PROFILE, EVENTS, ALIASES, PRESETS)
 
 # ------------------------------------------------------------------ thinning (never a machine gun)
 THINNING = dict(
