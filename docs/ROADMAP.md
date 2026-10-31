@@ -1731,9 +1731,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
      objetos y profundidad).
   6. Ojos: la vista de la IA y `find_space` no conocen todavía los movimientos de los gráficos ni las pantallas
      divididas (split / push mueven a la persona a un panel): medir y aplicar ese movimiento también.
-  7. Pruebas que fallan solo en Windows y ocultan errores reales: `attack.test.ts` (enlaces simbólicos sin permiso),
-     `previewclips.test.ts` (2, comparación de rutas), `test_textlayout` sin `fribidi`, escenas con Chrome que se pasan
-     de tiempo con carga; arreglarlas o marcarlas solo-Linux con su razón.
+  7. Pruebas que fallaban solo en Windows: ~~`attack.test.ts`~~ (Modo de desarrollador activado con el permiso del
+     dueño: los enlaces simbólicos se crean; en otra PC sin él, el enlace de archivo se salta con su razón; 41/41),
+     ~~`previewclips.test.ts`~~ (la carpeta temporal con nombre corto `JONATH~1` y barras distintas; 4/4),
+     ~~`test_textlayout` sin `fribidi`~~ (`setup_env.py` baja FriBiDi de conda-forge con sha256 fijo y el motor lo
+     precarga: el formado de árabe, hebreo, índico y tailandés funciona en Windows; 10/10; `doctor` dice ok),
+     ~~`test_reference` imagen~~ (ruta de fuente con `C:` en drawtext). Queda: escenas con Chrome que se pasan de tiempo
+     con la PC cargada.
   8. La prueba del despliegue no escucha el sonido (incidente del 2026-10-31): que mida el nivel al reproducir.
   9. Proyecto de Dayan, versión d: tiene el look "creator"; lo decide el dueño (está en Media > Grade).
   10. Escuchar y vetar los sonidos nuevos del banco (muestrario en Videos) y lo que entregue el ingeniero de sonido.

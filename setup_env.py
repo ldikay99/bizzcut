@@ -57,6 +57,36 @@ def node_install(folder, build=False):
     if build: subprocess.run([pm, 'run', 'build'], cwd=folder, check=True, shell=os.name == 'nt')
 
 
+
+# FriBiDi for Windows (Pillow's libraqm loads it at run time; Windows has no package manager that provides it): the
+# conda-forge build, pinned and verified, unpacked into the venv's Scripts folder (studio/__init__.py preloads it).
+# LGPL-2.1-or-later, loaded dynamically, never committed.
+FRIBIDI_WIN = ('https://conda.anaconda.org/conda-forge/win-64/fribidi-1.0.18-hfd05255_0.conda',
+               'beb4dad871f0e1fcfb088698ec08898bca9f4b0b385053aafafe4eee352654b5')
+
+
+def fetch_fribidi_windows():
+    import hashlib, tempfile, urllib.request, zipfile
+    dst = VENV / 'Scripts' / 'fribidi-0.dll'
+    if dst.exists(): return True
+    tar = Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'tar.exe'   # bsdtar: reads zstd
+    if not tar.exists(): return False
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d); pkg = d / 'fribidi.conda'
+            urllib.request.urlretrieve(FRIBIDI_WIN[0], pkg)
+            if hashlib.sha256(pkg.read_bytes()).hexdigest() != FRIBIDI_WIN[1]: print('  fribidi: checksum mismatch'); return False
+            with zipfile.ZipFile(pkg) as z:
+                inner = next(n for n in z.namelist() if n.startswith('pkg-') and n.endswith('.tar.zst'))
+                (d / 'pkg.tar.zst').write_bytes(z.read(inner))
+            (d / 'x').mkdir()
+            subprocess.run([str(tar), '-xf', str(d / 'pkg.tar.zst'), '-C', str(d / 'x')], check=True, capture_output=True)
+            shutil.copy2(d / 'x' / 'Library' / 'bin' / 'fribidi-0.dll', dst)
+        print('  text shaping: FriBiDi installed for Windows (conda-forge 1.0.18)')
+        return True
+    except Exception as e:
+        print(f'  fribidi: {e}'); return False
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--all-models', action='store_true'); ap.add_argument('--no-node', action='store_true')
@@ -94,7 +124,9 @@ def main():
     if not a.no_fonts:
         if subprocess.run([str(PY), '-m', 'studio.fonts', 'setup'], cwd=ROOT, check=False).returncode:
             print('  some fallback fonts could not be fetched now: they download on first use')
-    chk = subprocess.run([str(PY), '-c', 'from PIL import features; print(int(features.check("raqm")))'], capture_output=True, text=True)
+    chk = subprocess.run([str(PY), '-c', 'import studio; from PIL import features; print(int(features.check("raqm")))'], cwd=ROOT, capture_output=True, text=True)
+    if chk.stdout.strip() != '1' and sys.platform == 'win32' and fetch_fribidi_windows():
+        chk = subprocess.run([str(PY), '-c', 'import studio; from PIL import features; print(int(features.check("raqm")))'], cwd=ROOT, capture_output=True, text=True)
     if chk.stdout.strip() != '1':
         if sys.platform.startswith('linux') and shutil.which('apt-get') and os.geteuid() == 0:
             subprocess.run(['apt-get', 'install', '-y', '-q', 'libfribidi0'], check=False)

@@ -26,7 +26,29 @@ Without libraqm (Pillow built without it) shaped runs fall back to BASIC with R 
 why, so the problem is reported instead of drawn silently wrong.
 """
 import json, math, os, re, sys, threading, unicodedata
-from PIL import Image, ImageFont, ImageChops, features
+
+
+def _preload_fribidi():
+    """Windows: Pillow's libraqm loads FriBiDi by its bare name, and a venv's python.exe only launches the base
+    interpreter, so a fribidi-0.dll in the venv is not found; loaded by its full path first, it is (setup_env.py puts it
+    in the venv's Scripts folder). Also done by studio/__init__.py; here for code that imports this module alone."""
+    if sys.platform != 'win32':
+        return
+    import ctypes
+    for d in (os.path.dirname(sys.executable), os.path.join(sys.prefix, 'Scripts')):
+        f = os.path.join(d, 'fribidi-0.dll')
+        if os.path.exists(f):
+            try:
+                ctypes.CDLL(f)
+            except OSError:
+                pass
+            return
+
+
+# before Pillow's font module: it tries FriBiDi when it loads
+_preload_fribidi()
+
+from PIL import Image, ImageFont, ImageChops, features  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR = os.path.join(ROOT, 'fonts')

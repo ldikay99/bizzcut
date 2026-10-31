@@ -10,3 +10,16 @@ import sys as _sys
 if _sys.platform != 'win32':
     try: _mp.set_start_method(_os.environ.get('RS_MP_START', 'spawn'), force=True)
     except (RuntimeError, ValueError): pass
+else:
+    # Pillow's text shaping (libraqm) loads FriBiDi by its bare name; a venv's python.exe only launches the base
+    # interpreter, so a fribidi-0.dll placed in the venv is never found. Loaded here by its full path first, Pillow then
+    # finds it already in the process (setup_env.py puts it in the venv's Scripts folder).
+    for _d in (_os.path.dirname(_sys.executable), _os.path.join(_sys.prefix, 'Scripts')):
+        _f = _os.path.join(_d, 'fribidi-0.dll')
+        if _os.path.exists(_f):
+            try:
+                import ctypes as _ct
+                _ct.CDLL(_f)
+            except OSError:
+                pass
+            break

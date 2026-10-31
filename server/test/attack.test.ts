@@ -543,7 +543,11 @@ describe('attack: path traversal and encoded tricks', () => {
     w = await world();
     // a link inside a project that points out of it (a zip import, a sync tool)
     await fs.symlink(path.join(w.bDir), path.join(w.aDir, 'escape'), process.platform === 'win32' ? 'junction' : 'dir');
-    await fs.symlink(path.join(w.bDir, 'words_out.json'), path.join(w.aDir, 'escape.json'));
+    // a file link needs a privilege Windows gives only in developer mode: without it the directory junction above
+    // still checks the escape, and the requests for escape.json are refused all the same
+    await fs.symlink(path.join(w.bDir, 'words_out.json'), path.join(w.aDir, 'escape.json')).catch((e: NodeJS.ErrnoException) => {
+      if (!(process.platform === 'win32' && e.code === 'EPERM')) throw e;
+    });
   });
   afterAll(() => w.close());
 
