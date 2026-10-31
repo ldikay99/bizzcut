@@ -24,3 +24,21 @@ copies of the software; they are not shown in the product.
 | Scene renderer CLI: puppeteer-core and its dependencies | `tools/scene-render/` (installed by npm on the client machine, not shipped in the image) | Apache-2.0 (puppeteer-core, chromium-bidi, @puppeteer/browsers), MIT, ISC, BSD-3-Clause (devtools-protocol) |
 | Web editor: react, react-dom, scheduler, zustand | `web/` bundle | MIT |
 | Web editor: lucide-react icons | `web/` bundle | ISC |
+| Listening and sound-synthesis code: measurement, event detection, beat grid and sync matching (`studio/sound/hear.py`, `hear_timeline.py`, `hear_critique.py`), the synthesis toolkit and designs (`studio/sound/forge.py`, `designs.py`) and placement rules (`studio/sound/kit.py`), adapted | bundled (adapted code) | MIT - notice below |
+
+## MIT notice (adapted listening and sound-synthesis code)
+
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

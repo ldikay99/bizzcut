@@ -47,9 +47,16 @@ Every cut gets one. `spin-zoom` at most once per video. Rejected unless asked by
 ## Sound
 - Voice strong and even, peaks never above 0 dB; master -10 LUFS, true peak <= -1 dBTP.
 - Music under the voice (ducking), sfx on animations and transitions; `sfx: off` on clips where a sound would distract.
+- You cannot hear: never say how it sounds without a number from the listening tools (`get_sound_guide`).
+- Effects go in the pauses, never on the key word; one big hit (`cut_hit`, `impact`, `swell`, `whoosh_thump`) per
+  section. On a cut: taps lead it (~60 ms), whoosh peaks land just after it (~37 ms), hits on it.
+- Soft UI moments in edits cut to music: `pop_soft`, `knock`, `note`, `chime`; a water drop is `drip`.
 
 ## Check and deliver
 - `check_edit` (problems, warnings, cuts without a transition).
 - `still` at the middle of every new clip and look at it.
+- `check_sound` after any sound change and before export: fix its critical and major actions (each names its tool),
+  check again; `listen_timeline {start, end}` to see a stretch. Quote the numbers to the user (LUFS, LU under the voice).
+- The export's answer carries `sound` (the same check on the written file): read it before handing the file over.
 - `export` with the preset the user needs (reels-1080 for vertical social). Give the user the result, not the process.
 - Another version = a new version (`create_version`), never overwrite the user's.

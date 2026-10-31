@@ -631,6 +631,81 @@ sounds the user owns; the shared bank never takes sounds from commercial librari
 {"tool": "scene_sound", "arguments": {"id": "P", "clipId": "c_91ab", "scene": "node-graph_11.20-18.20"}}
 ```
 
+## Listening (the AI cannot hear: check_sound, listen_timeline, listen_describe / match / find / compare)
+
+A connected model cannot hear the edit, so the server listens for it and answers with evidence: measurements, the
+moments they happen and the fix for each problem. Model-free (studio/listen.py, studio/sound/hear*.py: numpy and
+ffmpeg, nothing loaded at project open, no cost until a tool is called). Every tool runs as a job in its own lane
+(`listen`), rate limited per token like the scene tools, and reaches only the caller's project.
+
+| tool | params | returns |
+|---|---|---|
+| **`check_sound`** | `id`, `source?` (default `{edit: true}`), `image?` (default true) | the sound check: `verdict` (ready / close / needs work), `score`, `rows` (metric, value, range, status, weight, why), `actions` (critical first, each with `tool` and `args` that make the fix), `loudness`, and the listening sheet as an image |
+| **`listen_timeline`** | `id`, `source?` (default the edit; `start` / `end` zoom), `image?` | events (hits, swells: time, level over the bed, brightness), loudness (integrated, true peak, LRA, momentary curve), silent gaps, beat grid, every cut and the sound that answers it (`offset_ms`, OK / near / swell / none, `chance`), every placed sound and whether it landed, effects on words, music / effects against the voice, a transcript; the sheet |
+| `listen_describe` | `id`, `source` (a file) | a sound or a stretch in words + measurements + the closest kinds of sound (nearest of the bank's types, with a confidence); long audio: speech / music / noise per second |
+| `listen_match` | `id`, `source`, `query`, `alts?` | strong / plausible / weak / no match, score, the words that held, words not understood, a ranking against alts |
+| `listen_find` | `id`, `source`, `query` or `like` (a file / trim), `top?` | the best trims of a long recording (start / end of that file, score, clean or head / tail cut) |
+| `listen_compare` | `id`, `a`, `b`, `query?` | the measured differences in words, a profile distance, which fits the query |
+| `get_sound_guide` | `topics?` (listen, check, fix, placement, levels, limits) | the task-scoped guide |
+
+A `source` is exactly one of `edit: true` (the edit itself; check and timeline only), `asset` (a file of the
+project), `export` (a file name from `list_downloads`), `final` (a version id) or `source: true` (the original video),
+with `start` / `end` in seconds of that file. Paths outside the project, another project's files, `..` and folders
+in an export name are refused with a message that says what to give instead.
+
+**The edit is read as its parts.** For `edit: true` the server builds the mix with the export's own chain
+(studio/soundtrack.py) and splits it exactly: voice = master - music bed - effects bus. So the check measures the
+music under the voice while it talks, each effect against the voice when it lands on a word, each placed sound on
+the effects bus alone (no syllable is mistaken for an effect), and clicks where the cut joins two pieces (on the voice
+alone). An export or a final is read as one mix (those rows are not measured there, and sync is only flagged over two
+frames).
+
+**Rows of the check** (critical: loudness against the plan's target +-1 LU, true peak <= the ceiling (-1 dBTP; a
+decoded AAC / MP3 may reach -0.5), clipping; major: silence over 0.5 s at the start or 1 s at the end, holes of 0.7 s
+or more, music 6-20 LU under the voice, effects within 3 dB of the voice on a word, placed sounds off their moment by
+more than a frame (swell peaks: 60 ms; each sound is judged against a render of itself alone, and two placed sounds
+within 0.4 s are not judged), clicks at joins; minor: LRA <= 8 LU, the loudest 3 s at most 5 LU over the integrated
+level, the placement rules below, effects about 3-10 dB over a music bed where the music plays on its own (while the
+voice talks they must clear the voice instead), an abrupt music stop or a cut last word, L / R correlation >= 0.2, at
+most 12 effects in 10 s). `get_sound_guide {topics: ["fix"]}` maps every row to its tool.
+
+**Placement rules** (studio/sound/kit.py, measured medians on professional mixes, soft checks): the sync point is the
+onset of a hit and the peak of a swell; taps lead the cut by ~60 ms, knocks ~40, clicks ~11; ticks and hits on it; a
+pop ~4 ms after, a landing ~30 after, whoosh peaks ~37 after, a reverse swell peaks ~42 after, a riser peaks ~23
+before; runs keep a gap (ticks 66 ms, keys 87, clicks 85, pops 114, taps 115); over music an effect rides 3-10 dB over
+the bed; before a big hit the music steps down 6-12 dB for 0.3-0.5 s (set_music drops).
+
+**After an export** the engine's export runs the same check on the written file against its edit and adds `sound`
+(`verdict`, `score`, `summary`, the first 5 actions) to the export's result; it never fails an export
+(`REEL_EXPORT_SOUND_CHECK=0` turns it off; files over 15 minutes are left to `check_sound`). **The editor's chat**
+offers `check_sound` and its playbook runs it after changes to sound, transitions or music, and whenever the user
+talks about the sound.
+
+REST: `POST /api/projects/:id/listen/:cmd` (`check`, `timeline`, `describe`, `match`, `find`, `compare`; body:
+`source`, `a`, `b`, `like`, `query`, `alts`, `top`, `image`), `GET /api/sound-guide?topics=fix,levels`.
+CLI: `reel tool check_sound id=P`; engine: `python -m studio listen describe|match|find|compare|timeline|check ...`.
+
+```json
+{"tool": "check_sound", "arguments": {"id": "P"}}
+{"tool": "listen_timeline", "arguments": {"id": "P", "source": {"edit": true, "start": 12, "end": 18}}}
+{"tool": "listen_find", "arguments": {"id": "P", "source": {"asset": "claps.wav"}, "query": "a single short clap", "top": 3}}
+{"tool": "listen_compare", "arguments": {"id": "P", "a": {"asset": "pop_a.wav"}, "b": {"asset": "pop_b.wav"}, "query": "a soft rounded pop"}}
+```
+
+Limits: the kind of a sound is the nearest of the product's own sound types by measured profile (leave-one-out on
+the bank's 189 sounds of 40 types: right first 72.5 %, among the first three 93.1 %; a sound unlike all of them still
+gets its closest type, with a low confidence); content of long audio (speech / music / noise) is a heuristic per
+second; taste, emotion and whether music fits a brand are not measured. No neural model is used (ROADMAP "Oídos
+para la IA" says why).
+
+### New sound types in the bank (studio/sound/designs.py)
+
+`pop_soft` (event `pop_soft`, aliases `ui_pop`, `soft_pop`), `knock` (`knock`; `tock`, `wood_knock`), `cut_hit`
+(`cut_hit`; `sub_hit`), `mallet` (event `note`; `mallet`, `bell`, `ding`), `chime` (`chime`; `chime_run`), `drip`
+(`drip`; `water_drop` now plays a drop, `droplet`), `swell` (`swell`, the event is its PEAK; `reverse_cymbal`,
+`reverse_swell`), `glitch` (`glitch`; `transition_glitch`), `whoosh_thump` (`whoosh_thump`; `big_whoosh`,
+`transition_big`): 5 variations each, made in code, every one passing the bank's quality checks.
+
 ## What the AI can and cannot do with media (boundary; the full model: "MCP security model" below)
 
 Every tool edits **one project's edit** - nothing else. The MCP server and the REST API have no tool or route that

@@ -203,3 +203,8 @@ a keyframed slow zoom (plus duplicating the crash zoom onto the next cut); capti
 the look saved and reused on a second row; B-roll uploaded in chunks, placed as a PiP with fades, a keyframed opacity
 and a growing box; export, render and download links (with a token that only opens /mcp, the signed links open their
 one file or upload and nothing else); sound and picture (beds, voice, music arrangement, framing, the voice of a piece).
+
+Listening (no UI counterpart: what a model cannot do by ear; docs/AI.md "Listening"): 7 MCP tools (`check_sound`,
+`listen_timeline`, `listen_describe`, `listen_match`, `listen_find`, `listen_compare`, `get_sound_guide`), the prompt
+`fix_sound`, 2 REST routes (`POST /api/projects/:id/listen/:cmd`, `GET /api/sound-guide`), the CLI through `tool`, and
+the chat's `check_sound`; the engine's export adds the same check of the written file to its result (`sound`).
