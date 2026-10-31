@@ -52,6 +52,8 @@ COPY docker/constraints.txt /tmp/constraints.txt
 RUN --mount=type=cache,id=pip,target=/root/.cache/pip set -eux; \
     python -m venv /opt/venv; P=/opt/venv/bin/pip; C="-c /tmp/constraints.txt"; \
     $P install $C -r /tmp/requirements.txt; \
+    # yt-dlp (public domain, Unlicense): the chat imports a video the user links on a video platform, only when asked
+    $P install $C yt-dlp; \
     # one ONNX Runtime build only (they share the module folder): CPU, or CUDA for VARIANT=cuda. With cuda the
     # CUDA 12 / cuDNN 9 libraries come as pip wheels chosen by onnxruntime-gpu's own extras; faster-whisper's
     # CTranslate2 uses the same cuBLAS / cuDNN (LD_LIBRARY_PATH is set by the entrypoint)
