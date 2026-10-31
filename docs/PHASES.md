@@ -135,6 +135,10 @@ Done when: the MULTITENANT.md "do now" list is closed and covered by attack test
   forbid libraries, redistribution and embedding in software, processed or not, and AI training).
 - Done when: every scene template and engine effect has sound from the bank, the audition reel is approved by the owner,
   and private packs pass the isolation tests.
+- Status (branch `sound-realism`, 2026-10-31): the whole bank rebuilt for realism after the owner heard it as robotic
+  (physical / spectral models in `studio/sound/takes.py`, CC0 recordings for cards, pages and shutters), every sound
+  measured against real sounds of its kind (`python -m studio sound audit`); before / after reel for the owner's ear.
+  Numbers and the audit table: ROADMAP.md and docs/SOUND_AUDIT.md.
 
 ## Phase 9 - Any language, any script
 Status (branch `any-script`, 2026-10-29): catalogue of 1,959 families selectable in the editor and by MCP, user fonts per

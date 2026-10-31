@@ -1489,6 +1489,82 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   tiempos agotados que pasan al correr sus archivos solos, y las demás son conocidas o de Windows (catálogo de música,
   "interrupted chunk", symlink sin permiso, 2 de `previewclips.test.ts` que no toca esta rama).
 
+### Banco de sonidos rehecho para que suene real (rama `sound-realism`, 2026-10-31)
+- **Por qué:** el dueño escuchó el banco y lo encontró robótico, simple y con nombres que no dicen lo que suena. Se
+  midió: contra sonidos reales de cada tipo, el banco viejo se leía como su nombre solo el 14,2 % de las veces (38,4 %
+  dentro de su familia); `drop` sonaba a pop, `click` a golpe de madera, los whooshes a teclas, `riser` a una carta.
+- **Vara de medir: sonidos reales.** 274 sonidos CC0 de los 40 tipos (262 previsualizaciones de alta calidad de un
+  archivo público, cada página verificada CC0 1.0 una por una, y 12 de paquetes CC0 cuyo sitio y `License.txt` dicen CC0)
+  medidos con 14 números (largo, ataque, caída, brillo, graves, agudos, tono, glissando, planitud, aire 8-14 kHz,
+  microvariación de la envolvente, peso de los parciales, oscurecimiento, cola). Solo los números y la procedencia
+  (página, licencia, sha256) quedan en `studio/sound/real_refs.json` (130 KB); el audio no entra al producto.
+  `python -m studio sound audit [--folder]` lee cada archivo contra ellos. Tabla completa por tipo (qué promete el
+  nombre, qué medía antes, veredicto, qué mide ahora): [SOUND_AUDIT.md](SOUND_AUDIT.md).
+- **Qué cambió:** 38 de 40 tipos rehechos (los otros 2, `key` y `typing`, ya eran grabaciones reales y quedan igual);
+  0 renombrados, 0 quitados: los nombres que mentían se arreglaron rehaciendo el sonido (`tick` era un "ting" de vidrio
+  y ahora es un tic mecánico; `drop` era un cerrojo y ahora es algo que aterriza y encaja; `tap` era un golpe sordo y
+  ahora es una yema sobre vidrio; `pick` ahora es el roce de levantar algo; `error` eran tonos de prueba y ahora son dos
+  notas graves de madera apagadas; whooshes, swishes y whips arrancaban en el pico y ahora tienen acercamiento).
+  - 35 tipos con modelos físicos y espectrales nuevos (`studio/sound/takes.py`, kit `studio/sound/foley.py`, solo
+    numpy): cuerpos modales (muchos modos con relaciones reales de barra, placa, carcasa, bloque, vidrio, púa; los
+    agudos mueren antes; pares de modos que baten; fuerza de contacto según la dureza; ruido del contacto),
+    instrumentos de mazo reales para notificaciones y logros (marimba, vibráfono, glockenspiel, kalimba, celesta, vidrio:
+    golpe brillante + barra que suena + resonador + placa), burbujas de Minnaert para gotas y mensajes, pops por
+    liberación de presión en una cavidad, pasadas de aire con acercamiento, Doppler, peine del reflejo del piso,
+    turbulencia y cuerpo grave-medio, platillo real invertido para `swell`, salas y placas sintetizadas por
+    convolución (reflexiones tempranas densas, cola con agudos que mueren antes), saturación y compresión suaves,
+    finales naturales (un "apagado" como una mano sobre la barra en vez de cortar mientras suena).
+  - 3 tipos ahora son grabaciones CC0 reales: `card` (5 tomas de 2 fuentes), `paper` (5 tomas de 5 fuentes),
+    `shutter` (5 cámaras distintas). 15 tomas, 0,64 MB FLAC en `studio/sound/cc0/`, cada una con página de origen,
+    licencia CC0 1.0, sha256 de la fuente y de la toma en `LICENCES.json` (procedencia, no se muestra en ningún lado).
+    Nada de librerías comerciales ni de sitios con licencias mixtas salvo archivos CC0 verificados uno por uno.
+  - `impact`, `sub_drop` y `riser` pasan de 3 a 5 tomas; `riser` dura 1,8-3 s (antes 0,7-1,1 s) y termina en su pico.
+- **Medido** (antes -> después; entre paréntesis lo que logran los sonidos reales leídos contra los otros reales):
+  - se lee como su nombre: primero 14,2 -> 28,1 % (19,7), entre los 3 primeros 25,3 -> 43,4 % (42,7), en su familia
+    38,4 -> 73,5 % (53,6); distancia media a los reales de su tipo 3,53 -> 2,73 (3,23). Hoy el banco se parece a los
+    reales de su tipo tanto o más que los reales entre sí.
+  - la herramienta de escucha (`listen describe`): ahora usa de referencia el banco + los 274 reales. Dejando uno
+    afuera: el banco nuevo 69,7 % primero / 90,3 % entre 3 / 93,8 % en su familia (el viejo con la misma referencia
+    73,0 / 89,4 / 84,1); grabaciones reales leídas en su familia 56,4 % (con el banco viejo 46,2 %). Con solo el banco
+    de referencia, una grabación real se lee como su tipo 12,0 -> 19,7 % (familia 39,4 -> 51,5 %).
+  - archivos que terminaban todavía sonando (sobre -30 dB 35 ms antes del final): 102 -> 42 (los que quedan son
+    grabaciones que terminan con su golpe, `swell` que corta en su pico a propósito y cortos de 60-90 ms).
+  - controles de calidad: **196 / 196 pasan** (`sound check`, 16 s); pico real -16,0 a -4,4 dBTP; 0 DC; inicio y
+    final sin clic; imágenes del cambio de tono -121 dB; el banco se regenera igual byte por byte (`verify` 43 s).
+  - banco 190 -> 196 archivos, 5,93 -> 10,05 MB de WAV (colas naturales y risers largos) + 0,64 MB de FLAC nuevos;
+    largo mediano 208 -> 299 ms. Construirlo: 34 s con la máquina cargada por otros 2 agentes (había llegado a 140-244 s
+    antes de optimizar los modos). Muestrario antes / después: 182 s de armado.
+- **Reglas del kit que se ajustaron (medidas, para no castigar lo real):** el "silbido" ahora mide un pico angosto
+  sobre su media octava (un whoosh real tiene un cuerpo resonante ancho; un seno a -10 dB sobre el ruido sigue
+  fallando), máximo 15 dB; un movimiento puede tener acercamiento (subida de -30 dB al pico <= 45 / 70 / 130 ms en whip /
+  swish / whoosh) en vez de "pico en el primer 25 %"; los ecos de los sonidos de aire se miden con 15 ms (el grano del
+  ruido movía 6 dB a 5 ms); colas propias de instrumentos de mazo hasta 650-1.100 ms según el tipo; whoosh hasta 25 %
+  bajo 300 Hz; `click` (pulsar + soltar), `paper` y `card` (sus micro-golpes) cuentan como gestos. Las salas suman por
+  energía (la sala de un clic queda muy por debajo del clic, como en un cuarto real).
+- **Muestrario para el dueño:** `Videos/reel-studio - sonidos rehechos (antes y despues).mp4` (382,7 s, 5,8 MB,
+  1280x720): por familia y por tipo, primero todas las tomas de ANTES y después las de DESPUES, cada una sola y al nivel
+  que tiene en un video, con familia, tipo, ANTES / DESPUES y nombre en pantalla; índice `.txt` con cada segundo y, por
+  tipo, la distancia y la lectura antes -> después. Se arma con `python -m studio sound reel <salida> --before <carpeta>`.
+  Vetar sigue igual: `python -m studio sound veto whoosh_3`.
+- **Nada se rompe:** mismos 40 tipos y mismos nombres de eventos (61 eventos + alias), presets, sonidos de escenas,
+  colocación al cuadro, librerías propias, set de interfaz y escucha; `events.json` solo cambia la descripción de
+  `riser`; `ORIGIN.json` marca los sintetizados como `r2` (cambia la llave de las cachés de audio). Se borró
+  `studio/sound/synth.py` (sus diseños quedaron reemplazados) y los diseños viejos de `designs.py` (queda `glitch`).
+- **Guías:** `get_sfx_guide {topic: "sounds"}` (qué evento va con qué momento) y la skill `sound-design` con la misma
+  guía; AI.md actualizado.
+- **Pruebas:** motor 283 pasan + 1 omitida (13 min con la máquina cargada; `test_listen` ahora pide >= 62 % / 85 % sobre el
+  banco y >= 48 % de reales en su familia; la prueba de ecos usa `tick` porque un clic es pulsar + soltar); servidor
+  `pnpm typecheck` limpio y 520 / 550 pasan en la corrida completa con la máquina cargada: `sfx` y `listen` pasan; las
+  17 fallas son tiempos agotados de escenas en Chrome (pasan al correr solas: scenes, scenesounds, brand, scenelint,
+  40 / 40; parts / parts-phone / templates-lint solas: 7 / 11, las 4 que faltan son tiempos agotados de 30 s al armar
+  escenas en Chrome, que solo miran nombres de eventos y no tocan el banco) y las conocidas de Windows (`previewclips` 2, catálogo de música de `api`).
+- **Pendiente / límites, sin esconder nada:** el banco sigue mono (el motor hace el paneo y la variación por instancia);
+  `answer` tiene 1 sola referencia real (su distancia 5,1 no dice mucho); `glitch` se dejó con su diseño (las referencias
+  son camas largas de glitch, otra cosa); las notificaciones (`notify` 3,3, `ring` 3,2, `chime` 3,4) quedan más lejos de
+  los timbres de interfaz de referencia porque ahora son instrumentos reales, no tonos; los sonidos que el motor sintetiza
+  para los efectos (`studio/sfx.py`, activos mientras `sfx_bank` esté apagado) no se tocaron. Falta la aprobación de
+  oído del dueño; después, `sfx_bank` encendido por defecto.
+
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 

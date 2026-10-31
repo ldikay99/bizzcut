@@ -716,8 +716,9 @@ CLI: `reel tool check_sound id=P`; engine: `python -m studio listen describe|mat
 {"tool": "listen_compare", "arguments": {"id": "P", "a": {"asset": "pop_a.wav"}, "b": {"asset": "pop_b.wav"}, "query": "a soft rounded pop"}}
 ```
 
-Limits: the kind of a sound is the nearest of the product's own sound types by measured profile (leave-one-out on
-the bank's 189 sounds of 40 types: right first 72.5 %, among the first three 93.1 %; a sound unlike all of them still
+Limits: the kind of a sound is the nearest of the product's own sound types by measured profile, the references being
+the bank and 274 measured real sounds of those types (leave-one-out on the rebuilt bank's 196 sounds of 40 types: right
+first 69.7 %, among the first three 90.3 %; real recordings read in their family 56 %; a sound unlike all of them still
 gets its closest type, with a low confidence); content of long audio (speech / music / noise) is a heuristic per
 second; taste, emotion and whether music fits a brand are not measured. No neural model is used (ROADMAP "Oídos
 para la IA" says why).
@@ -1183,7 +1184,7 @@ doubled, every sound lands on the project's frame grid with the lead its kind ne
 | `sound_library_import` | `id`, `library`, `assets?` or `match?` (`"sfx/*"`) | up to 200 files per call (600 per library) of the project's assets into a private pack, each indexed: role, event, length, audible length, hit time, loudness of the file, words |
 | `sound_library_search` | `id`, `library?`, `query?`, `role?`, `event?`, `min_dur?`, `max_dur?`, `target_dur?`, `limit?` | ranked sounds with `event` (`pack:<name>`), role, length, hit time, words, score and why |
 | `list_interface_sounds` | `family?`, `category?` | the CC0 interface set: 12 families (what each sounds like) x 72 cues by category, names only |
-| `get_sfx_guide` | `topic?` (workflow, timing, density, library, ui-set, verify, scenes) | short task rules |
+| `get_sfx_guide` | `topic?` (workflow, sounds, timing, density, library, ui-set, verify, scenes) | short task rules (`sounds`: which bank event fits which moment) |
 
 REST: `GET /api/projects/:id/sfx/moments`, `POST .../sfx/place`, `GET .../sfx/verify`, `DELETE .../sfx`,
 `POST .../sound-libraries/:library`, `GET .../sound-libraries/:library/search`, `GET /api/ui-sounds`. CLI: `reel tool <name>`.

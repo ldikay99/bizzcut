@@ -32,6 +32,24 @@ numbers, and tell the user which 2-3 moments to listen to.
 - Leads (already applied): taps and clicks 12 ms early, moves peak after the motion starts (up to 0.12 s), cuts 20 ms
   after the cut, landings and results on the frame, a riser ends on the frame before the reveal.
 
+## Which sound for which moment (the bank)
+Pick the event by what happens on screen; every bank sound is what its name says (measured against real recordings of
+its kind) and has five takes the engine rotates. `get_sfx_guide {topic: "sounds"}` has the full list.
+- Press / click: `click` (a real switch, press + release); phone touch: `tap` (fingertip on glass); counters and
+  checkboxes: `tick`; switches: `toggle_on` / `toggle_off`; text: `typing` with `dur`, single keys `key`.
+- Appears: `pop_soft` (chips, rows, list items: the default), `pop` (livelier, organic), `reveal` (a light-up with no
+  hit), `shutter` (a photo).
+- Chat and calls: `message_in`, `message_out`, `notify`, `call_ring`, `call_answer`.
+- Objects: `card_land`, `drop` (lands in its slot with a snap), `pick_up` (a soft lift; the drag is silent), `stamp`,
+  `knock`, `paper`.
+- Results: `success` (the payoff), `error` (soft, never an alarm), `check`, `note` / `chime`, `scan`, `glitch`.
+- Movement: `whip` < `swish` < `whoosh` by size and length; `swoosh_up` / `swoosh_down` add a gliding tone;
+  `whoosh_thump` lands on a hit. The peak is the moment; the approach comes before it.
+- Cinema (one per video): `impact`, `cut_hit`, `sub_drop`, `riser` (1.8-3 s, ends the frame before the reveal),
+  `swell` (a reverse cymbal peaking just after a cut).
+- One sound per moment. A sound that does not say what happens (a whoosh for a tap, a chime for a card) reads as
+  decoration: leave the moment silent instead.
+
 ## The user's own library
 1. Upload the files into the project (`import_asset` small, `start_upload` big).
 2. `sound_library_import {id, library, match: "sfx/*"}` (or `assets: [...]`; 200 per call, 600 per library).
