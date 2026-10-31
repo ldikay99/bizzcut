@@ -24,3 +24,4 @@ copies of the software; they are not shown in the product.
 | Scene renderer CLI: puppeteer-core and its dependencies | `tools/scene-render/` (installed by npm on the client machine, not shipped in the image) | Apache-2.0 (puppeteer-core, chromium-bidi, @puppeteer/browsers), MIT, ISC, BSD-3-Clause (devtools-protocol) |
 | Web editor: react, react-dom, scheduler, zustand | `web/` bundle | MIT |
 | Web editor: lucide-react icons | `web/` bundle | ISC |
+| Interface sound set (864 one-shot sounds, unmodified) | `studio/sound/cc0ui/` | CC0 1.0 Universal public-domain dedication: no notice required; licence record and sha256 of every file in `studio/sound/cc0ui/LICENCES.json` |
