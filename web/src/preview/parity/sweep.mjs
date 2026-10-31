@@ -6,7 +6,7 @@
 //
 //   node web/src/preview/parity/sweep.mjs --project <id> [--url http://127.0.0.1:5274] [--only orbit,refs]
 //        [--python <exe>] [--repo <reel-studio root>] [--out <dir>] [--no-live] [--no-engine] [--browser <exe>] [--plan]
-//        [--clips <variants.json>] [--angle swiftshader]
+//        [--clips <variants.json>] [--angle swiftshader] [--media-root <MEDIA_ROOTS dir>]
 // --plan samples the project's own plan instead (every clip with its real params).
 // Writes <out>/sweep.md + sweep.json (per effect: MAD over the frame and inside the effect's footprint) and the
 // engine | live | difference images of every sample under <out>/<batch>/.
@@ -81,8 +81,11 @@ async function main() {
   const cat = await get('/api/catalog');
   const fps = proj.timeline?.fps ?? 30;
   const dur = proj.timeline?.duration ?? 0;
-  const folder = proj.paths.folder;
-  const cut = proj.paths.cut;
+  // a server that shows media paths as `media:/...` (MEDIA_ROOTS): --media-root <dir> maps them back to the disk
+  const real = (p) => (args['media-root'] && /^media:\//.test(p) ? path.join(args['media-root'], p.slice('media:/'.length)) : p);
+  const folder = real(proj.paths.folder);
+  const cut = real(proj.paths.cut);
+  if (/^media:\//.test(folder)) throw new Error('the server hides its media paths: pass --media-root <its MEDIA_ROOTS folder>');
   const meta = Object.fromEntries(Object.entries(proj.plan).filter(([k]) => k !== 'effects'));
   // every catalog effect in catalog order, packed into batches as long as the cut (fixed layout: --only reuses the
   // engine stills of a full sweep)

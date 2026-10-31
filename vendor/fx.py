@@ -41,8 +41,11 @@ CARD_FX = ('noise', 'orbit', 'carousel-spin', 'place-in-grid', 'check-pills', 'p
 # reel-studio: effects whose graphics can be moved / scaled as one layer (clip params layer_x, layer_y, layer_scale):
 # everything they composite goes through comp/place (or the few direct writes that honour c.xf), camera moves and
 # full-frame looks they apply stay where they are
+# (web/src/model/stageXf.ts LAYER_FX mirrors this list; tests/test_stage_xf.py checks they match)
 LAYER_FX = ('kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs', 'todo', 'checklist',
-            'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph')
+            'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph',
+            'backdrop-word', 'noise', 'orbit', 'the-bill', 'carousel-spin', 'phone-fan', 'uninstall', 'glass-widgets',
+            'profile-wall', 'led-sign', 'lower-third', 'apple-toggles')
 
 
 def effect(name, desc):
@@ -895,13 +898,19 @@ def fade(c, e, t=0.2): return clamp((e.d - c.lt) / t)
 GREEN, BLUE, PURPLE, ORANGE, RED = (34, 197, 94), (10, 132, 255), (124, 92, 255), (217, 119, 87), (238, 34, 34)
 
 
-def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=240, dark=0.0, liquid=True):
+def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=240, dark=0.0, liquid=True, unit=None):
     """A glass panel made from whatever sits behind it. liquid=True (default since 27 Oct 2026) is see-through liquid
     glass: light blur, refraction bending the room at the rim (rounded-rect SDF, offset along the normal), a red/blue
     fringe and a specular edge lit from the top-left. liquid=False is the old frosted card."""
-    w, h = int(w), int(h); blur = blur or max(8, c.W // 40)
     xf = getattr(c, 'xf', None)                          # reel-studio: moved by the clip's layer transform: made from what is behind it there
-    if xf: cx, cy = cx * xf[0] + xf[1], cy * xf[0] + xf[2]
+    if xf:
+        s = xf[0]; cx, cy = cx * s + xf[1], cy * s + xf[2]
+        if abs(s - 1) > 1e-3:                            # scaled: made at its shown size from what is under it, handed back at
+            c.xf = None                                  # the drawing size (place scales it up again)
+            try: im = glass(c, w * s, h * s, r * s, cx, cy, amt, tint, blur, alpha, dark, liquid, unit=(unit or c.W / 2160) * s)
+            finally: c.xf = xf
+            return im.resize((max(1, int(w)), max(1, int(h))), Image.BILINEAR)
+    w, h = int(w), int(h); blur = blur or max(8, c.W // 40)
     x0, y0 = int(cx - w / 2), int(cy - h / 2)
     if not liquid:
         pad = blur * 2
@@ -912,7 +921,7 @@ def glass(c, w, h, r, cx, cy, amt=0.22, tint=(255, 255, 255), blur=None, alpha=2
         m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], int(r), fill=alpha); im.putalpha(m)
         ImageDraw.Draw(im).rounded_rectangle([1, 1, w - 2, h - 2], int(r), outline=(255, 255, 255, 120), width=max(2, c.W // 540))
         return im
-    u = c.W / 2160; pad = int(140 * u) + 4
+    u = unit or c.W / 2160; pad = int(140 * u) + 4
     xs = np.clip(np.arange(x0 - pad, x0 + w + pad), 0, c.W - 1); ys = np.clip(np.arange(y0 - pad, y0 + h + pad), 0, c.H - 1)
     tex = cv2.GaussianBlur(np.ascontiguousarray(c.img[np.ix_(ys, xs)]), (0, 0), max(3.0, blur * 0.3))
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); r = max(2.0, float(r))
@@ -2048,6 +2057,12 @@ def fx_led_sign(c, e):
     d = ((xx - c.fx) / (c.W * 0.6)) ** 2 + ((yy - (c.fy + c.H * 0.25)) / (c.H * 0.55)) ** 2
     bright = 1 - k * (0.84 - 0.3 * np.clip(1 - d, 0, 1))
     c.img *= (bright * (1 - c.m) + c.m * (1 - 0.18 * k))[..., None]
+    xf = getattr(c, 'xf', None)                          # reel-studio: the sign moves / scales with the layer transform, the lights stay
+    if xf:
+        sc = xf[0]; x0, y0 = int(x0 * sc + xf[1]), int(y0 * sc + xf[2])
+        if abs(sc - 1) > 1e-3:
+            pan = cv2.resize(pan, (max(1, int(round(pw * sc))), max(1, int(round(ph * sc)))), interpolation=cv2.INTER_AREA if sc < 1 else cv2.INTER_LINEAR)
+            ph, pw = pan.shape[:2]
     xa, xb = max(0, x0), min(c.W, x0 + pw); ya, yb = max(0, y0), min(c.H, y0 + ph)
     if xb > xa and yb > ya:
         sub = pan[ya - y0:yb - y0, xa - x0:xb - x0] * (k * (alpha_of(colr) / 255)) * (1 - c.m[ya:yb, xa:xb, None])   # alpha = how bright the sign lights up

@@ -9,9 +9,11 @@ import type { Plan } from '../api/types';
 /** [a, b, c, d, e, f]: x' = a x + b y + c, y' = d x + e y + f (same layout as preview/gl.ts Mat3) */
 export type Affine = [number, number, number, number, number, number];
 
-/** vendor/fx.py LAYER_FX */
+/** vendor/fx.py LAYER_FX (same names, same order: tests/test_stage_xf.py checks they match) */
 export const LAYER_FX = new Set(['kinetic', 'headline-box', 'comment-box', 'messages', 'spotlight', 'reject-stamp', 'refs', 'todo', 'checklist',
-  'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph']);
+  'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph',
+  'backdrop-word', 'noise', 'orbit', 'the-bill', 'carousel-spin', 'phone-fan', 'uninstall', 'glass-widgets',
+  'profile-wall', 'led-sign', 'lower-third', 'apple-toggles']);
 
 export const LAYER_KEYS = ['layer_x', 'layer_y', 'layer_scale'] as const;
 

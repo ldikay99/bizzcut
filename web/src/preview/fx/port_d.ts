@@ -6,6 +6,8 @@ import type { RGB } from '../anim';
 import { clamp, easeBack, easeInout, easeOut, num, rgb } from '../anim';
 import { F } from '../fonts';
 import type { Frame, State } from '../frame';
+import type { Mat3 } from '../gl';
+import { mul } from '../gl';
 import { register } from '../frame';
 import type { Img } from '../raster';
 import type { RGBA } from '../raster';
@@ -626,9 +628,18 @@ function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: 
   const blur = Math.max(8, Math.trunc(C.W / 40));
   const X = Math.round(cx - w / 2);
   const Y = Math.round(cy + dy - h / 2);
+  // the clip's layer transform: drawn moved / scaled, made from what is under it there at its shown size (fx.glass
+  // with c.xf); then the face guard and the matte are read where it lands
+  const xf = C.xf;
+  const k = xf ? xf[0] : 1;
+  const M: Mat3 = xf ? mul(xf, [w, 0, X, 0, h, Y]) : [w, 0, X, 0, h, Y];
+  const ox = xf ? Math.trunc(cx * k + xf[2] - (w * k) / 2) : x0;
+  const oy = xf ? Math.trunc(cy * k + xf[5] - (h * k) / 2) : y0;
+  if (C.rec) C.record(M);
   // only the blur the panel reads: under the picture it is made from and under itself, out to the furthest refraction
-  const reach = 126 * (C.W / 2160) + 4;
-  const bl = C.blurred(Math.max(3.0, blur * 0.3), 2, undefined, [Math.min(x0, X) - reach, Math.min(y0, Y) - reach, Math.max(x0, X) + w + reach, Math.max(y0, Y) + h + reach]);
+  const reach = 126 * (C.W / 2160) * k + 4;
+  const [mx, my, mw, mh] = [M[2], M[5], M[0], M[4]];
+  const bl = C.blurred(Math.max(3.0, blur * 0.3), 2, undefined, [Math.min(ox, mx) - reach, Math.min(oy, my) - reach, Math.max(ox + w * k, mx + mw) + reach, Math.max(oy + h * k, my + mh) + reach]);
   const gl = C.gl;
   const cur = C.materialize();
   const hasMatte = C.hasMatte; // builds the matte (its own target) before ours is bound
@@ -636,8 +647,8 @@ function liquidGlass(C: Frame, w: number, h: number, r: number, cx: number, cy: 
   gl.bindTarget(cur);
   gl.draw(
     gl.fx('liquid-glass', LIQUID),
-    { u_blur: bl.tex, u_size: [w, h], u_org: [x0, y0], u_r: Math.max(2, r), u_u: C.W / 2160, u_amt: amt, u_dark: 0, u_tint: [tint[0] / 255, tint[1] / 255, tint[2] / 255], u_alpha: alpha, u_face: [C.fx, C.fy, C.fw], ...mu },
-    [w, 0, X, 0, h, Y],
+    { u_blur: bl.tex, u_size: [w * k, h * k], u_org: [ox, oy], u_r: Math.max(2, r) * k, u_u: (C.W / 2160) * k, u_amt: amt, u_dark: 0, u_tint: [tint[0] / 255, tint[1] / 255, tint[2] / 255], u_alpha: alpha, u_face: [C.fx, C.fy, C.fw], ...mu },
+    M,
     undefined,
     'over',
   );

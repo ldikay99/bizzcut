@@ -75,15 +75,23 @@ What a drag on the editor's player writes; the engine renders exactly the same (
   reframed person. Outside the moved picture is black: the editor keeps `|x|, |y| <= (zoom - 1) / 2` when zoomed in,
   so edges only show when the video is shrunk below the frame on purpose. `null` removes it.
 - Effects with a position of their own are moved through it: `text` / `counter` `pos=custom` + `x`/`y` (+ `size`),
-  `sticker` `anchor=custom` + `x`/`y` (+ `size`, `angle`), `callout` `target=point` + `x`/`y` (+ `size`), `tap` `x`/`y`,
-  `captions` `y` (+ `size`), `lower-third` `y` + `side`, `highlight-box` `x`/`y`/`w`/`h`, `progress-bar` and
-  `apple-toggles` `pos`, `pause-point` `label_x`.
-- Layer transform, effects with no position of their own (`kinetic`, `headline-box`, `comment-box`, `messages`,
-  `spotlight`, `reject-stamp`, `refs`, `todo`, `checklist`, `tier-list`, `countdown-flip`, `lineup`, `scribble`,
-  `headline-wall`, `liquid-glass-graph`; vendor/fx.py `LAYER_FX`): clip params `layer_scale` (default 1) and `layer_x`,
+  `sticker` / `emoji` `anchor=custom` + `x`/`y` (+ `size`, `angle`), `callout` `target=point` + `x`/`y` (+ `size`),
+  `media` `layout` unset + `x`/`y`/`w`/`h`, `tap` `x`/`y`, `captions` `y` (+ `size`), `highlight-box` `x`/`y`/`w`/`h`,
+  `progress-bar` `pos`, `pause-point` `label_x`.
+- Layer transform, every other graphic (vendor/fx.py `LAYER_FX`, mirrored by web/src/model/stageXf.ts and checked equal
+  by tests/test_stage_xf.py: `kinetic`, `headline-box`, `comment-box`, `messages`, `spotlight`, `reject-stamp`, `refs`,
+  `todo`, `checklist`, `tier-list`, `countdown-flip`, `lineup`, `scribble`, `headline-wall`, `liquid-glass-graph`,
+  `backdrop-word`, `noise`, `orbit`, `the-bill`, `carousel-spin`, `phone-fan`, `uninstall`, `glass-widgets`,
+  `profile-wall`, `led-sign`, `lower-third`, `apple-toggles`): clip params `layer_scale` (default 1) and `layer_x`,
   `layer_y` (default 0) scale everything the effect composites about the frame centre, then move it by fractions of
-  the frame (`p' = s * (p - centre) + centre + (x W, y H)`). Camera moves and full-frame looks the effect applies stay
-  in place; glass panels sample the frame where they land. Keyframes work on them like on any param.
+  the frame (`p' = s * (p - centre) + centre + (x W, y H)`), after its automatic layout (face-anchored graphics keep
+  following the face, shifted). Camera moves, dimmed rooms, glitches and full-frame looks the effect applies stay in
+  place; glass panels are made from the frame where they land, at the size they are shown; the LED sign moves and
+  scales its dots. Keyframes work on them like on any param.
+- Nothing to place: transitions, grades, camera moves and the full-frame layouts `cutaway`, `swipe`, `dot-reveal`,
+  `split-headline`, `cover-star`, `split-screen`, `broll-split`, `reel-frame`, `timeline`, `place-in-grid`,
+  `pastel-word`, `red-collage`, `match-cut`, `shortcut-rain`, `check-pills`, `bg-replace` (push / split layouts still
+  reframe their footage on the stage).
 - Push / split layouts (`refs` mode=push, `split-headline`, `broll-split`, `split-screen`, `media` split layouts with
   `push`; studio/pushframe.py, same maths in web/src/model/pushFrame.ts and server/src/services/pushframe.ts): the video
   is framed on the person inside the area the layout leaves it. Automatic: it covers the area (shrinks over a blurred

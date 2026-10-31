@@ -6,7 +6,7 @@ producto (y por qué se prioriza lo que se prioriza): [VISION.md](VISION.md).
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-29 (Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante; exportación más rápida).
+Última actualización: 2026-10-30 (mover cualquier gráfico y posición en el Inspector; Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante; exportación más rápida).
 
 ---
 
@@ -1001,6 +1001,45 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - una prueba del servidor lo comprueba;
   - el despliegue falla si el editor sale con sandbox.
 - **Siguiente:** una prueba con navegador real después de cada despliegue (agente en curso).
+
+### Mover cualquier gráfico en el reproductor y posición en el Inspector (rama `stage-move-all`, 2026-10-30)
+- **Antes:** de los 53 efectos que no son transición, color ni cámara, solo 27 se podían arrastrar; los demás (emoji,
+  orbit, noise, the-bill, backdrop-word, carousel, phone-fan, LED, glass widgets, ...) decían "This effect places
+  itself around the person: it cannot be moved by hand". **Ahora: 38 de 53** se mueven y escalan con las esquinas
+  (guías de ajuste como antes). Los 15 que quedan fijos llenan todo el cuadro y lo dicen ("fills the whole frame"):
+  cutaway, swipe, dot-reveal, split-headline, cover-star, split-screen, broll-split, reel-frame, timeline,
+  place-in-grid, pastel-word, red-collage, match-cut, shortcut-rain, check-pills (y bg-replace). Transiciones,
+  filtros de color y movimientos de cámara siguen con su aviso.
+- **Cómo:** emoji usa sus propios `anchor=custom` + `x`/`y` + `size` + `angle` (como el sticker). 12 efectos más
+  entran en la transformación de capa (`layer_x`, `layer_y`, `layer_scale`, aplicada después de su ubicación
+  automática alrededor de la cara): backdrop-word, noise, orbit, the-bill, carousel-spin, phone-fan, uninstall,
+  glass-widgets, profile-wall, led-sign, lower-third (antes solo alto y lado) y apple-toggles (antes solo arriba /
+  abajo). El vidrio (glass, frosted del lower third, tarjeta de profile-wall) se hace con lo que queda debajo en su
+  lugar y tamaño nuevos; el letrero LED mueve y escala sus puntos y la sala sigue oscura donde estaba. La lista del
+  motor (`vendor/fx.py LAYER_FX`) y la del editor (`stageXf.ts`) se comprueban iguales en una prueba, y otra prueba
+  falla si un efecto del catálogo queda sin forma de moverse.
+- **Inspector:** sección **Position** para todo clip que se puede ubicar, con los mismos parámetros que escribe el
+  arrastre (X / Y / tamaño / ángulo, o Move X / Move Y / Scale), con rombos de keyframe. Escribir X en un texto
+  automático o en un callout sobre la cara lo pasa a posición propia donde está dibujado (Y y tamaño quedan). X e Y se
+  muestran en fracciones del cuadro en ambos ejes.
+- **Para la IA:** `describe_effect` -> `position` dice el modelo y los parámetros, con rangos y ejemplos
+  ("layer_y -0.25 sube un cuarto del cuadro, para despejar la cara"); la guía general (`GUIDE_RULES.position`) lista
+  qué mover en cada caso. Callout: `size` llega a 6 (al pasar de la cara a un punto conserva el tamaño del aro).
+- **Medido** (proyecto de ejemplo copiado, servidor propio, Chrome headless):
+  - Arrastre real en el reproductor: callout pasa a `target=point` con el centro donde se soltó; caja en vivo
+    (0,023-0,627 x 0,238-0,779) vs. cuadro del motor (0,022-0,621 x 0,238-0,779). Emoji agregado por la IA: se
+    movió (-87, +60) px de (-90, +60) pedidos (el resto es el ajuste a guías). Lower third arrastrado: se mueve libre.
+  - Inspector, lower third con Move X 0,1 / Move Y -0,65 / Scale 1,3: caja en vivo 0,034-0,542 x 0,191-0,289 vs.
+    motor 0,034-0,538 x 0,192-0,288. Escribir X 0,7 en un callout sobre la cara: `target=point`, Y y tamaño
+    conservados.
+  - Barrido de paridad con cada efecto movido (`layer_x 0,12`, `layer_y -0,08`, `layer_scale 0,85`; los de posición
+    propia en x / y / tamaño a mano), MAD dentro del efecto: kinetic 6,3; headline-box 2,0; comment-box 2,0;
+    backdrop-word 3,2; noise 3,7; orbit 5,0; profile-wall 4,7; led-sign 3,6; callout 6,4; emoji 1,6; lower third
+    14,0 (clean) y 24,3 (glass) en un área de 0,5 % y 3,1 % del cuadro: la posición coincide, la diferencia es el
+    vidrio esmerilado (el editor lo toma de debajo de cada píxel, el motor de su rectángulo). Los mismos efectos sin
+    mover dan: kinetic 5,3; lower third 15,8 (clean) y 21,1 (glass); callout 9,1. Mover no empeora la paridad.
+  - `sweep.mjs --media-root` sirve ahora con un servidor que oculta rutas (`media:/`).
+- Pruebas: motor 240 (y 1 omitida), web 447, `pnpm build` ok.
 
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).

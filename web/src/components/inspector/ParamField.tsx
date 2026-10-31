@@ -29,6 +29,8 @@ function isTruthy(v: unknown): boolean {
 interface Props {
   clip: Clip;
   spec: ParamSpec;
+  /** the params a typed number writes (default: the param alone); the Position section switches layouts with it */
+  write?: (key: string, value: number | null) => Record<string, ParamValue | undefined>;
 }
 
 /** Lines of a "|" text param, one input per line. */
@@ -240,7 +242,7 @@ function AnimatedNumberField({ clip, spec, id, label, onPlain }: { clip: Clip; s
   );
 }
 
-export const ParamField = memo(function ParamField({ clip, spec }: Props) {
+export const ParamField = memo(function ParamField({ clip, spec, write }: Props) {
   const v = clip[spec.key];
   const label = spec.label ?? spec.key;
   const key = `param:${clip.id}:${spec.key}`;
@@ -253,7 +255,15 @@ export const ParamField = memo(function ParamField({ clip, spec }: Props) {
   switch (spec.type) {
     case 'int':
     case 'float':
-      return <AnimatedNumberField clip={clip} spec={spec} id={id} label={label} onPlain={(n) => set(n)} />;
+      return (
+        <AnimatedNumberField
+          clip={clip}
+          spec={spec}
+          id={id}
+          label={label}
+          onPlain={(n) => (write ? updateClipParams(clip.id, write(spec.key, n), `Changed ${label} on ${clipLabel}`, key) : set(n))}
+        />
+      );
     case 'color':
       return (
         <Field label={label} help={spec.help}>

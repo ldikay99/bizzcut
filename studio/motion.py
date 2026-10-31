@@ -331,10 +331,15 @@ def _text_block(c, e, b, anim, out, bx, by, q_out, behind, guard, acc):
 def frosted(c, e, x0, y0, w, h, r, tint=(20, 20, 24), amt=0.18, dark=0.35):
     """Frosted glass made from the frame behind it, blurred at 1/4 size (a fraction of F.glass's cost).
     Returns (RGBA PIL panel, RGBA PIL shadow, shadow pad); mask and shadow are cached per size."""
-    W, H = c.W, c.H; w, h = int(w), int(h); x0, y0 = int(x0), int(y0); pad = max(8, h // 3)
-    xa, ya, xb, yb = max(0, x0 - pad), max(0, y0 - pad), min(W, x0 + w + pad), min(H, y0 + h + pad)
-    reg = np.zeros((h + 2 * pad, w + 2 * pad, 3), np.float32)
-    if xb > xa and yb > ya: reg[ya - (y0 - pad):yb - (y0 - pad), xa - (x0 - pad):xb - (x0 - pad)] = c.img[ya:yb, xa:xb]
+    W, H = c.W, c.H; w, h = int(w), int(h); pad = max(8, h // 3)
+    xf = getattr(c, 'xf', None)                       # moved / scaled by the clip's layer transform: made from what is under it there
+    s = xf[0] if xf else 1.0
+    if xf: x0, y0 = x0 * s + xf[1], y0 * s + xf[2]
+    x0, y0 = int(x0), int(y0); sw, sh, sp = max(1, int(round(w * s))), max(1, int(round(h * s))), max(1, int(round(pad * s)))
+    xa, ya, xb, yb = max(0, x0 - sp), max(0, y0 - sp), min(W, x0 + sw + sp), min(H, y0 + sh + sp)
+    reg = np.zeros((sh + 2 * sp, sw + 2 * sp, 3), np.float32)
+    if xb > xa and yb > ya: reg[ya - (y0 - sp):yb - (y0 - sp), xa - (x0 - sp):xb - (x0 - sp)] = c.img[ya:yb, xa:xb]
+    if (sw, sh, sp) != (w, h, pad): reg = cv2.resize(reg, (w + 2 * pad, h + 2 * pad), interpolation=cv2.INTER_AREA if s > 1 else cv2.INTER_LINEAR)
     q = 4; sm = cv2.resize(reg, (max(2, reg.shape[1] // q), max(2, reg.shape[0] // q)), interpolation=cv2.INTER_AREA)
     sm = cv2.GaussianBlur(sm, (0, 0), max(1.5, h / q / 10))
     up = cv2.resize(sm, (reg.shape[1], reg.shape[0]), interpolation=cv2.INTER_LINEAR)[pad:pad + h, pad:pad + w]

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { EmptySelect } from '../../brand/Illustrations';
-import type { Clip, EffectSpec } from '../../api/types';
+import type { Clip, EffectSpec, ParamSpec } from '../../api/types';
+import type { Box, StageCtx } from '../../model/stageMap';
+import { positionUI, writePositionParam } from '../../model/stageMap';
+import { stageBus } from '../../preview/stageBus';
 import { clipParams } from '../../model/plan';
 import { canMoveToTrack, kindOf, trackDef } from '../../model/tracks';
 import { planRows } from '../../model/rows';
@@ -62,6 +65,52 @@ function ExtraParams({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined 
   );
 }
 
+/** the frame the player shows now, as the stage sees it (positions typed here switch layouts like a drag would) */
+function stageNow(clip: Clip): { ctx: StageCtx; box: Box | null } {
+  const d = stageBus.drawn;
+  const W = d?.W ?? 1080;
+  const H = d?.H ?? 1920;
+  const face: [number, number, number] = d ? [d.face[0] / W, d.face[1] / H, d.face[2] / W] : [0.5, 0.36, 0.2];
+  const b = d?.boxes.get(clip.id);
+  const box = b ? { x0: b.x0 / W, y0: b.y0 / H, x1: b.x1 / W, y1: b.y1 / H } : null;
+  return { ctx: { W, H, face, lt: Math.max(0, playback.time - clip.start) }, box };
+}
+
+const PLACE_KEYS = new Set(['x', 'y', 'w', 'h', 'label_x', 'layer_x', 'layer_y']);
+
+/**
+ * Where the clip sits: the params a drag on the player writes (its own x / y / size, or the layer transform
+ * Move X / Move Y / Scale), to type or slide them, keyframes included. Shown for every clip that can be placed.
+ */
+function PositionSection({ clip, spec }: { clip: Clip; spec: EffectSpec | undefined }) {
+  const ui = positionUI(clip);
+  if (!ui || !spec) return null;
+  const params = ui.keys
+    .map((k) => spec.params.find((p) => p.key === k))
+    .filter((p): p is ParamSpec => !!p)
+    // places on the frame read as fractions on both axes (sizes keep their px view)
+    .map((p) => (PLACE_KEYS.has(p.key) ? { ...p, unit: 'frac' } : p));
+  if (!params.length) return null;
+  const write = (key: string, value: number | null) => {
+    const { ctx, box } = stageNow(clip);
+    return writePositionParam(clip, key, value, ctx, box, spec);
+  };
+  const layer = ui.keys[0] === 'layer_x';
+  return (
+    <>
+      <h4 className="form-sub">Position</h4>
+      <div className="muted small">
+        {layer
+          ? 'Drag it on the player, or type: Move X / Y shift it by fractions of the frame (+ = right / down), Scale sizes it about the frame centre.'
+          : 'Drag it on the player, or type: X / Y are fractions of the frame (0 = left / top, 1 = right / bottom).'}
+      </div>
+      {params.map((p) => (
+        <ParamField key={p.key} clip={clip} spec={p} write={write} />
+      ))}
+    </>
+  );
+}
+
 const NEW_ROW = '+new-row';
 
 function SingleClip({ clip }: { clip: Clip }) {
@@ -70,6 +119,9 @@ function SingleClip({ clip }: { clip: Clip }) {
   const def = trackDef(clip.track);
   const compatible = planRows(plan).filter((r) => canMoveToTrack(clip.track, r.id));
   const multi = def.multi && !!kindOf(clip.track);
+  // the params shown under Position are not repeated under Effect
+  const placed = new Set(spec ? positionUI(clip)?.keys ?? [] : []);
+  const effectParams = (spec?.params ?? []).filter((p) => !placed.has(p.key));
   // keyed by the effect too: a swapped clip gets fresh fields (no half-typed text or open editor of the old effect
   // writing into the new one)
   return (
@@ -129,8 +181,9 @@ function SingleClip({ clip }: { clip: Clip }) {
       {clip.fx === 'media' && <MediaClipPanel clip={clip} />}
       <AnimationSection c={clip} spec={spec} />
       <PushFraming clip={clip} />
-      {spec && spec.params.length > 0 && <h4 className="form-sub">Effect</h4>}
-      {spec?.params.map((p) => (
+      <PositionSection clip={clip} spec={spec} />
+      {effectParams.length > 0 && <h4 className="form-sub">Effect</h4>}
+      {effectParams.map((p) => (
         <ParamField key={p.key} clip={clip} spec={p} />
       ))}
       <ExtraParams clip={clip} spec={spec} />
