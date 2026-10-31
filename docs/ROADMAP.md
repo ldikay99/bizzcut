@@ -6,7 +6,7 @@ producto (y por qué se prioriza lo que se prioriza): [VISION.md](VISION.md).
 El detalle técnico de seguridad y multi-tenant está en [MULTITENANT.md](MULTITENANT.md); el contrato de datos en
 [CONTRACT.md](CONTRACT.md); cómo la IA controla el editor en [AI.md](AI.md).
 
-Última actualización: 2026-10-30 (mover cualquier gráfico y posición en el Inspector; Docker; cortes y recortes como Premiere; versiones por persona; VPS del equipo; clips de apoyo al instante; exportación más rápida).
+Última actualización: 2026-10-31 (sonido del editor de vuelta; chat v2 con `gemini-4-argon`, referencias y yt-dlp; cabeza sobre el panel; mover cualquier gráfico; chat e inspector en columnas; arreglos de pantallas divididas y subtítulos en el VPS).
 
 ---
 
@@ -759,7 +759,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el dock de `mac-terminal-run` queda dentro de la banda de subtítulos.
 - **Falta:** calibrar las zonas seguras y los límites de densidad con publicaciones reales.
 
-### Chat de IA que mira, planea y revisa (rama `chat-v2`, 2026-10-30; sin unir ni desplegar)
+### Chat de IA que mira, planea y revisa (rama `chat-v2`, 2026-10-30; desplegado 1cf9f82)
 - **Qué estaba mal** (conversación real del dueño en el VPS, proyecto `1024-1-1-95da8e79`, con `gemini-3.5-flash-lite`):
   - no analizaba el video: zooms de 0,3 s justo sobre los cortes, y respondía que "coinciden exactamente con los
     cortes";
@@ -862,9 +862,10 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - el análisis no ve saltos de encuadre dentro de una toma (el modelo los encontró mirando cuadros, con más costo);
   - las palabras grandes detrás de la cabeza pierden letras en los primeros planos;
   - un "métele todo" cuesta hasta USD 0,38 por los cuadros que mira;
-  - al desplegar: si el `.env` del VPS fija `REEL_AI_MODEL`, quitarlo para usar el nuevo modelo por defecto.
+  - el `.env` del VPS no fija `REEL_AI_MODEL` (comprobado al desplegar): usa `gemini-4-argon`;
+  - en el VPS no se ha corrido todavía una edición real con el modelo nuevo, ni una descarga real con yt-dlp.
 
-### Chat de IA que edita bien (rama `chat-quality`, 2026-10-30; sin unir ni desplegar)
+### Chat de IA que edita bien (rama `chat-quality`, 2026-10-30; desplegado 013e1ac; el modelo lo cambió después `chat-v2`)
 - **Qué estaba mal** (medido en el VPS y en un proyecto de pruebas de 87 s):
   - el modelo no leía cómo usar los efectos: zooms de 1,6 sobre todo el video, efectos en cada corte sin leer lo
     que se dice;
@@ -928,7 +929,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   cliente con token propio (40 en total).
 - **Ahora el VPS corre `main` completo:** fase 7, chat, emojis, copia liviana y sin procesos no pedidos.
 
-### Chat de IA en el editor (rama `ai-chat`, 2026-10-30; en `main`, sin desplegar)
+### Chat de IA en el editor (rama `ai-chat`, 2026-10-30; desplegado)
 - **Dónde está (decisión del dueño, 2026-10-30):** el chat tiene su propia columna a la derecha, siempre visible. El
   inspector se abre como columna aparte entre el video y el chat solo mientras hay algo seleccionado, y se cierra con
   la selección (o con su X). Sin pestañas. En la vista compacta (menos de 1180 px) siguen como pestañas del panel
@@ -1031,7 +1032,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Pruebas:** motor 235, servidor 403 y editor 419 pasan. Desplegado (8ac816c) con la prueba del editor en 4,9 s.
 - **Pulir después:** croissant, toldo de tienda, enlace, velas del pastel y la taza blanca sobre fondos claros.
 
-### Seguridad para clientes externos (fase 7, rama `phase7-security`, 2026-10-30; en `main`, SIN desplegar)
+### Seguridad para clientes externos (fase 7, rama `phase7-security`, 2026-10-30; desplegado 1b9935b)
 - **Cada llamada corre como quien la hace,** en todas las capas: rutas, herramientas MCP y trabajos.
   - Un proyecto de otro cliente responde 404.
   - Los clientes (`REEL_TENANTS`) tienen su carpeta y nunca ven lo del dueño ni lo de otros.
@@ -1197,7 +1198,7 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   - `sweep.mjs --media-root` sirve ahora con un servidor que oculta rutas (`media:/`).
 - Pruebas: motor 240 (y 1 omitida), web 447, `pnpm build` ok.
 
-### Cabeza sobre el panel, referencia movible y fotos giradas (rama `popout-refs`, 2026-10-30; sin unir ni desplegar)
+### Cabeza sobre el panel, referencia movible y fotos giradas (rama `popout-refs`, 2026-10-30; desplegado c37352b)
 - **Cabeza sobre el panel (`pop_out`)**: en los diseños con un panel arriba y la persona abajo (split-screen arriba /
   abajo con `me` second, split-headline, refs mode=push y clip de medio con layout top + push) la parte de arriba de
   la cabeza sale por encima de la línea, recortada con la máscara de la persona; el resto del panel queda igual.
@@ -1232,6 +1233,52 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
   impreso esperaba `motion` en todos).
 - Pruebas: motor 245 (y 1 omitida), web 453, servidor 464 + typecheck (falla solo `api.test.ts` del catálogo de
   música, que en este worktree no tiene la biblioteca), `pnpm build` ok.
+
+### Aviso de versión nueva en el editor (2026-10-30, 9292453, desplegado)
+- **Qué pasaba:** una pestaña abierta antes de un despliegue seguía mostrando el editor viejo (el dueño vio el panel
+  partido después de que ya se había cambiado a columnas).
+- **Arreglo:** el editor compara cada 2 min (y al volver a la pestaña) su script principal con el que sirve el
+  servidor; si cambió, muestra "A new version of the editor is ready" con un botón para recargar.
+
+### Pantallas divididas negras y subtítulos que no salían en el VPS (2026-10-30, 8c50b53, desplegado)
+- **Pantallas divididas y tarjetas de clips subidos en negro en el reproductor:** `preview/file` y `preview/clips`
+  recibían rutas con nombre de raíz (`uploads:/...`) sin traducirlas y respondían 403 ("not a file of this project").
+  Ahora se traducen en los dos manejadores; prueba en `server/test/attack.test.ts`.
+- **Subtítulos ausentes en la exportación del VPS:** `edit_clips` apunta los subtítulos a `words_out.json`, que no
+  existe hasta que se corta el video; el render quedaba sin palabras. Ahora, si ese archivo falta, el plan de render
+  usa las palabras del análisis (`renders/.words.<hash>.json`); prueba en `server/test/renderplan.test.ts`.
+
+### yt-dlp en la imagen de Docker (2026-10-30, 30ff324, desplegado 2ac3e45)
+- El chat puede importar un video de una plataforma que el usuario enlaza, solo si lo pide. En el contenedor:
+  `yt-dlp 2026.10.26`. La descarga real no se ha probado en el VPS.
+
+### Incidente: el editor sin sonido (2026-10-31, arreglado en f88081b)
+- **Qué pasó:** desde el 2026-10-30 por la mañana (c2048ed, el bundle compilado también para navegadores viejos,
+  `es2020`) ningún video sonaba en el reproductor, en ninguna PC. Los archivos sí tenían audio (`cut.light.mp4`:
+  media -16,8 dB, pico -1,0 dB) y las exportaciones no se afectaron.
+- **Causa:** el limitador del reproductor es un AudioWorklet que corre el código fuente de la clase `LimiterCore`. Al
+  compilar para `es2020`, los campos de la clase se convierten en llamadas a una función auxiliar del bundle que en el
+  worklet no existe; el procesador fallaba y su salida era silencio. Medido en Chrome contra el VPS: la mezcla llegaba
+  con pico 0,93 y el limitador sacaba 0.
+- **Arreglo:** la clase declara sus campos (`declare`) y los asigna en el constructor; si el worklet falla, la mezcla
+  vuelve al compresor en vez de quedar muda. Prueba nueva: compila la clase para `es2020` y corre el worklet solo (con el
+  código anterior falla).
+- **Después del arreglo, en el VPS:** pico de salida 0,87 (versión a) y 0,84 (versión b) del proyecto
+  `1024-1-1-95da8e79`. Web 457 pruebas pasan; la prueba del editor en el despliegue pasó.
+- **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
+  (sección 4.5).
+
+### Edición propia del video de Dayan sobre Grok (VPS, proyecto `1024-1-1-95da8e79`, versión b "Edicion Claude", 2026-10-30)
+- Gancho con `refs` push ("Grok ya tiene computador"); logos propios en PNG transparente y girados (Grok 4,45-6,4 s,
+  WhatsApp 25,2-27,7, QR 29,75-31, X 35,6-37,4); textos arriba en 7,45, 45,3 y 78,3 s; split-headline "Ahora solo se
+  lo pides a Grok" 59,75-61,8; 3 pantallas divididas cortas con cabeza encima (17,2-21,6, 33,0-38,4, 70,2-75,4) con
+  escenas de teléfono y Mac hechas con plantillas; zooms lentos al menos 1,2 s lejos de los cortes; transiciones;
+  subtítulos con palabras corregidas (Grok, WhatsApp, OpenClaw, escanear, inteligencia artificial); CTA comment-box
+  82-87 s; sfx.
+- Lo que el dueño rechazó y se quitó: stickers, cámara justo después de una transición, demasiadas pantallas divididas,
+  el grafo de nodos, textos en la cara o en el pecho.
+- Exportado antes de la cabeza sobre el panel: `~/Vídeos/Dayan Grok - edicion Claude v3.mp4` (en esta PC). El dueño
+  siguió editando la versión b él mismo; volver a exportar solo cuando lo pida.
 
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
@@ -1363,14 +1410,21 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
 - Efectos que fijan algo en su primer cuadro (match-cut, pause-point): el motor los fija en el cuadro donde empieza
   cada trozo de exportación -> pueden no coincidir con una exportación continua (decisión del motor pendiente).
 - Reframe: es uno para todo el video (no por pieza); bg-replace aún no lo sigue.
-- Rotación solo en sticker y reject-stamp.
+- Rotación solo en sticker, reject-stamp y clips de medio (`angle`).
 - Subtítulos: solo `accent` admite transparencia; flash, film-burn, messages y comment-box sin parámetros de color.
 - Dos archivos con el mismo nombre importados por ruta del servidor comparten carpeta.
 - Una pestaña abierta en un proyecto borrado en otra pestaña no avisa.
 - Conversión HDR -> SDR: verificar con un video HDR real de iPhone.
 - speed-ramp lento; el texto detrás de la persona puede atrasarse unos cuadros.
 - warp-zoom usa un matte de zoom simple.
-- Prueba de servidor `uploads.test.ts` (socket real) falla a veces con la máquina muy cargada.
+- Prueba de servidor `uploads.test.ts` (socket real) falla a veces con la máquina muy cargada; con la máquina cargada
+  también fallaron `parts` y `scene-templates-lint` (pasan solas).
+- **Prueba del despliegue que escuche** (incidente del 2026-10-31): reproducir unos segundos y fallar si la salida del
+  reproductor queda en silencio.
+- **Chat (2026-10-31):** probar en el VPS una edición completa real con `gemini-4-argon` y una importación con yt-dlp;
+  detectar saltos de encuadre dentro de una toma en `analyze_video`; palabras grandes detrás de la cabeza que pierden
+  letras en primeros planos; precio del modelo se duplica el 2026-12-01 (edición completa ~USD 0,33). La línea
+  `REEL_AI_MAX_STEPS=20` del `.env` del VPS sobra (el código ya usa 20).
 
 ### 4.6 Producto - próximos
 - Flujo faceless / voz en off (skill + plantillas + pipeline).

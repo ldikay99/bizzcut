@@ -1,6 +1,6 @@
 # Reel Studio - Traspaso (para retomar en otra PC / otra sesión)
 
-Fecha: 2026-10-29. Este archivo resume el contexto que no está en el código: cómo trabaja el usuario, dónde está todo
+Fecha: 2026-10-31. Este archivo resume el contexto que no está en el código: cómo trabaja el usuario, dónde está todo
 y qué sigue. El detalle de lo hecho y lo pendiente, con números, está en [ROADMAP.md](ROADMAP.md). **La visión del producto,
 que manda sobre todo diseño, está en [VISION.md](VISION.md): leerla antes de construir.**
 Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control por MCP), [DOCKER.md](DOCKER.md)
@@ -10,7 +10,9 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 
 - Responder en español, casual, sin emojis (en ningún lado: UI, docs, commits; usar íconos dibujados / SVG).
 - **Sin créditos de IA** en commits, código, UI ni documentos (no nombrar asistentes ni proveedores de IA).
-  Commits siempre como: `git -c user.name=ldikay99 -c user.email=solopvppro@gmail.com commit ...`
+  Commits siempre como: `git -c user.name=ldikay99 -c user.email=solopvppro@gmail.com commit ...`, **sin** la línea
+  `Co-Authored-By` aunque el entorno la sugiera (unos 100 commits del 2026-10-29 al 2026-10-31 ya en `origin` la
+  llevan; no se reescribió la historia publicada).
 - Repo privado `Bizzgrowth/reel-studio`, rama `main`. Push cuando algo está terminado y probado.
 - Marca propia, controles y scrollbars personalizados, diseño responsive sin elementos encimados.
 - **Universal**: nada ajustado a una sola máquina; el hardware se mide por máquina (`studio/hw.py`).
@@ -65,6 +67,13 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
   trabajos activos) y lanzar las 2 siguientes del plan sin esperar a que el usuario lo pida.
 - **Uso de la cuenta:** cuando el usuario dice "hazlo tú", se hace en la sesión principal, sin lanzar agentes (cada
   agente gasta uso aparte). No lanzar agentes nuevos sin que lo pida si el uso diario está alto.
+- **Cuando el usuario habla del editor, habla del VPS**, no del localhost: se trabaja sobre el VPS por el túnel
+  (`http://localhost:5179`, sección 3). CLI contra el VPS: `cd server && REEL_URL=http://localhost:5179 node bin/reel.js
+  tool <nombre> '<json>'` (`grab_frame` hasta 8 tiempos por llamada; `job_status` lleva `jobId`; con `LC_ALL=C` para
+  que la coma decimal no rompa `printf`).
+- **Edición con gusto (lo que el dueño rechazó en el video de Dayan, 2026-10-30):** stickers de relleno, movimientos de
+  cámara justo después de una transición, muchas pantallas divididas seguidas, la persona casi sin verse, textos sobre
+  la cara o el pecho. Usar la banda de arriba para títulos, referencias reales y logos en PNG transparente.
 - **Siempre revisar uno mismo** el trabajo de los agentes (hojas de contacto, cuadros, pruebas) antes de entregarlo o
   unirlo.
 
@@ -85,8 +94,8 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - `server/` API + MCP + sirve la web (Node, fastify). `web/` editor (React + Vite). `docs/`, `tools/`, `tests/`.
 - Setup en una PC nueva: `python setup_env.py` (venv `.venv`, dependencias, modelos en `vendor/models`, música en
   `library/music`; ambos gitignorados), luego `pnpm install` en `server/` y `web/`.
-- Pruebas: motor `.venv/Scripts/python -m unittest discover -s tests` (172); servidor `cd server && pnpm test` (277);
-  web `cd web && pnpm test` (368); tipos `pnpm exec tsc --noEmit` en server y web. Fallas conocidas cuando falta la
+- Pruebas (2026-10-31): motor `.venv/bin/python -m pytest -q tests` en Linux (246; en Windows
+  `.venv/Scripts/python`); servidor `cd server && pnpm test` (500); web `cd web && pnpm test` (457); tipos `pnpm exec tsc --noEmit` en server y web. Fallas conocidas cuando falta la
   música o la máquina está cargada: `api.test.ts` (catálogo de música) y `uploads.test.ts` (socket real); en Linux
   también `ids.test.ts` (ids de rutas de Windows).
 - Comprobaciones en Chrome: `pnpm parity:all` (los 102 efectos en vivo vs motor), `pnpm check:cuts`
@@ -115,8 +124,18 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - MCP del VPS sin contraseña desde una PC con la llave SSH: túnel `ssh -N -L 5179:127.0.0.1:5178 bidflow` (en la PC
   Linux es el servicio de usuario `reel-vps-tunnel`) y `http://127.0.0.1:5179/mcp`. Proyecto de prueba para la IA:
   `/media/mcp-test` (id `laura-02-45258bfc`), nunca el original.
-- Solo está el proyecto `laura_02` (versiones A/B/C, finales y el B-roll de BidFlow). Desde 2026-10-29 es una copia
-  separada de la de la PC original: lo que se edite en uno no llega solo al otro.
+- Proyectos: `laura_02` (versiones A/B/C, finales y el B-roll de BidFlow; copia separada de la de la PC original desde
+  2026-10-29) y el video de Dayan sobre Grok subido desde el editor, `uploads/1024 (1)(1).mp4`, id
+  `1024-1-1-95da8e79`: versión a = pruebas del chat del dueño; versión b "Edicion Claude" = edición propia (ROADMAP 2),
+  que el dueño siguió editando.
+- **Chat de IA en el VPS:** `REEL_AI_API_KEY` (API de Gemini) solo en `/opt/reel-studio/app/.env` y en el `.env` local
+  de esta PC, nunca en git, registros ni mensajes. Modelo por defecto `gemini-4-argon` con razonamiento bajo
+  (`REEL_AI_MODEL` / `REEL_AI_THINKING` lo cambian; el VPS no los fija). 20 pasos por mensaje (máximo 40). Edición
+  completa USD 0,16-0,25; el precio se duplica el 2026-12-01. `REEL_AI_MAX_STEPS=20` en el `.env` del VPS sobra.
+  La imagen trae `yt-dlp` (2026.10.26) para los enlaces de video que el usuario pida importar.
+- Escenas para los proyectos: se arman con las plantillas (`build_scene`) y se renderizan en esta PC con
+  `node /home/dikay/Documentos/ai_challenge/kit/herramientas/render.js . x.html x.mp4 --workers 3`, se suben con
+  `reel asset` y se colocan como clip.
 - Medido en el VPS: exportar 30 s en Reels 1080 = 164-169 s (en la laptop 350-521 s).
 
 ## 4. Proyectos y datos (PC original)
@@ -124,7 +143,7 @@ Otros docs: [CONTRACT.md](CONTRACT.md) (formatos y API), [AI.md](AI.md) (control
 - `C:\Users\Jonathan Paredes\Videos`: `laura_02` (A/B/C y finales), `bruto.proxy`, subidas en `uploads/`.
 - Video de Dayani (CEO de BizzGrowth), `uploads/IMG_9749.MOV`, proyecto `img-9749-418d9869`: versión A = corte del
   usuario; B y C (de un agente) rechazadas; versión D = edición propia; final en `Videos/IMG_9749_D_FINAL.mp4`.
-  No subir videos de Dayani al VPS.
+  No subir videos de Dayani al VPS por cuenta propia (el de Grok lo subió el dueño desde el editor).
 - Clase del reto: `Documents/ai_challenge/Dia_01` (videos de apoyo generados aparte; no modificar esa carpeta salvo
   dejar el final). Proyecto `dia-01-tu-stack-ia-...`, final `Dia_01_Tu_stack_IA_FINAL.mp4` (5:29, sin música).
 - Promo del editor: `Videos/reel-studio_promo_FINAL.mp4`.
@@ -152,21 +171,16 @@ cabecera `X-Reel-Proxy` con ese secreto en el middleware `reelstudio-proxy`, des
 equipo entra solo con la clave de Traefik, sin un segundo inicio de sesión. Si se cambia el secreto, hay que cambiarlo
 en los dos lados.
 
-El usuario está probando el editor en el VPS y dará las tareas. Lo pendiente que ya pidió (detalle en ROADMAP 4.5):
+**Estado al 2026-10-31** (VPS en `main`; todo unido, desplegado y en `origin`; sin agentes ni ramas abiertas):
+- Último arreglo: el editor volvió a sonar (incidente en ROADMAP 2). Recién desplegados: chat v2 (`gemini-4-argon`,
+  imágenes adjuntas, investigación, fotos con licencia libre, yt-dlp), cabeza sobre el panel, referencia movible,
+  fotos giradas, mover cualquier gráfico, chat e inspector en columnas, aviso de versión nueva.
+- El dueño va a probar el chat v2 en el VPS con el mismo pedido de antes, en una versión limpia del proyecto de Dayan.
 
-0. **Primero, apenas se reinicie el uso diario (8:30): fase 14, kit de dispositivos y apps reales** (PHASES.md).
-   Integrar al reel-studio los componentes de macOS del kit de ai_challenge (barra de menú, Safari, Finder, VS Code,
-   terminal, diálogos, cursor con clic) y sumar lo que falta: iPhone real (marco, Dynamic Island, pantalla de
-   bloqueo, notificaciones, app de chat, teclado), apps de uso común y las animaciones que dan realismo (cursor,
-   clics, escribir, abrir y cerrar ventanas, sonidos). Que cualquier IA los use; el usuario quiere que todo video se
-   vea como uso real.
-1. **Tiempos**: que nada se vuelva a cargar al reentrar al proyecto (video, clips, textos, subtítulos, transcripción,
-   sonido, matte); que los efectos aparezcan al instante; exportación mucho más rápida (medir cada etapa);
-   transcripción más rápida y mejor (investigar opciones: nube, modelos nuevos, GPU).
-2. GPU: si el VPS no alcanza, una RTX 4090 por hora en Hostinger (~$0,42/h) solo como worker de render /
-   transcripción, encendida a demanda; requiere separar el motor en workers (plan en DOCKER.md).
-3. Seguridad antes de clientes externos (ROADMAP 4.2): `preview/file` acotado, resolvedor único de rutas de medios,
-   identidad en toda la capa de servicios, token obligatorio fuera de localhost, eventos por proyecto, etc.
-4. Debilidades conocidas: primera reproducción remota de un B-roll acelerado antes de que exista su copia liviana;
-   un recorte del video principal solo acomoda los clips de la versión que lo hizo; textos largos con `pos=custom`
-   se salen del cuadro (arreglo en la rama `text-fit`, falta comparar en Chrome); nombres de los rangos del inspector en inglés.
+Lo siguiente, en orden:
+1. Lo que el dueño pida al probar el chat v2 (sus quejas pasadas: no editaba, se colgaba, se felicitaba, tapaba la
+   cara, no usaba imágenes ni referencias).
+2. Volver a exportar la versión b del proyecto de Dayan cuando el dueño lo pida (él la está editando).
+3. Pendientes del chat y la prueba del despliegue que escuche (ROADMAP 4.5).
+4. Lo demás de ROADMAP 4.5 (tiempos de carga, exportación, transcripción) y 4.2 (seguridad); lo de "antes de abrir al
+   público" (4b) espera.
