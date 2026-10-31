@@ -1813,6 +1813,10 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
       todo ya aplicado lo más rápido posible; volver a entrar sin esperar. Revisar también el trabajo que se repite de
       fondo, y que el servidor aguante a muchas personas a la vez (medir: tiempo hasta el cuadro completo, pedidos y
       bytes por apertura, trabajos del motor que se lanzan solos, CPU del servidor con varias pestañas).
+  13. Chroma key: (a) en pausa, con `person` distinto de `off`, el cuadro en vivo puede diferir del motor (MAD 4,0 en un
+      cuadro de 3 sin placa) porque el recorte de la persona del reproductor y el del motor no son iguales: igualarlos o
+      marcarlo aproximado; (b) probar con footage real de pantalla verde y con el modelo ormbg; (c) llave sobre un clip de
+      una fila de Video (hoy solo el video principal); (d) `analyze_key` en el chat del editor.
   12. `check_cover` (qué gráfico tapa la cara / pecho / manos): la primera vez en un video tarda (2 min 8 s en esta PC
       cargada, por preparar el recorte de la persona); después 15,8 s para 6 momentos. Medir en el VPS y acortar.
 - **PRIORIDAD - Tiempos (2026-10-29, pedido del usuario):**
