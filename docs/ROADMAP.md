@@ -1283,6 +1283,74 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 ### Otros
 - Video promocional del editor: `videos/reel-studio_promo_FINAL.mp4` (1080x1920, 39,9 s, -10,0 LUFS, -1,1 dBTP).
 
+### Control total por MCP, estilos medidos y retakes (rama `style-edit-coverage`, 2026-10-31)
+Se estudió un editor de video con IA de código abierto (MIT) y se trajo lo mejor, adaptado a la plataforma (sin IA
+propia: lo usa cualquier IA conectada), más el cierre de lo que faltaba para controlar toda la edición por MCP / CLI.
+- **Control por ruta (fase 2 cerrada):**
+  - `describe_item`: cualquier ítem (clip, fila, ajustes, encuadre, música, voz, beds, pieza, palabra, exportación) con
+    cada valor editable, su tipo, rango, opciones, valor por defecto y valor actual, y qué se puede animar.
+  - `set_params`: cualquier cantidad de valores por ruta (`clips.<id>.size`, `clips.<id>.keyframes.zoom`,
+    `rows.<id>.hidden`, `beds.music.gain_db`, `settings.grade`, `framing.zoom`, `music.*`, `audio.*`,
+    `pieces.<n>.gain_db`, `words.<i>.w`) en una sola llamada y **un solo paso de deshacer**, validado como las
+    herramientas dedicadas; errores con "quisiste decir", rango u opciones. Mover el inicio de un clip deja sus keyframes
+    en su tiempo, como el inspector.
+  - Gestos del timeline que no tenían herramienta: `ripple_delete_clips`, `trim_clip` (trim / ripple / roll),
+    `roll_pieces` (roll del metraje) y `list_jobs`.
+  - Cobertura (docs/COVERAGE.md, inventario nuevo contra `web/src`): 101 funciones; antes 91 ok, 7 parciales y
+    3 faltantes; ahora 101 ok. Herramientas MCP: 120 -> 135 (+15); 14 rutas REST nuevas; todo también por
+    `reel tool <nombre>`.
+- **Retakes como cortes sugeridos (nunca borra solo):**
+  - `find_retakes` encuentra retakes (gana la última toma buena), falsos inicios, muletillas, "hablar consigo mismo" y
+    ganchos alternativos grabados al final, en cualquier idioma: las muletillas del idioma las pasa la IA.
+  - `cut_retakes` muestra cómo se lee cada unión y corta solo los elegidos, en un paso de deshacer.
+  - Medido en la clase Día 01 (11:09, 1.337 palabras, transcripción local) contra el corte real del dueño: 37 sugerencias en
+    0,3 s; el 65 % (24) son partes que el dueño también cortó (retakes 12 de 19, falsos inicios 11 de 17, muletillas
+    1 de 1). Cubren el 35 % de las palabras que cortó el dueño; el resto son temas quitados por largo, no repeticiones.
+    La transcripción local ya borra muchas muletillas: con una transcripción literal habría más aciertos.
+  - En el editor: botón **Sugerencias de corte** bajo la transcripción. Las palabras marcadas se tachan; se pueden leer
+    las uniones antes de cortar; el corte llega en vivo. Probado en Chrome headless contra un servidor de prueba.
+- **Estilos medidos por usuario:**
+  - `measure_style` mide 3-6 videos de referencia de un mismo formato: cortes por minuto (también por tercio), mezcla
+    de transiciones, zooms y movimientos de cámara, subtítulos (banda, tamaño, palabras por subtítulo), ritmo de textos
+    en pantalla, cara, paleta, palabras por minuto y pausas, música, golpes de sonido, loudness y tiempos del gancho.
+    Deja fuera la referencia de otro formato y dice por qué.
+  - `style_from_project` toma el estilo exacto de una edición propia. `update_style` corrige números (fuente, acento y
+    mayúsculas no se miden: la IA los pone mirando) y guarda reglas del gusto del usuario ("subtítulos más chicos").
+  - `apply_style` lo convierte en ediciones: sugiere sin tocar, aplica en un paso de deshacer o en una versión nueva.
+    Lo que nunca se hace solo (cortar pausas, retakes, música) vuelve como sugerencia con la llamada exacta.
+  - Guardados por usuario (tenant) en el estado del servidor: nadie más los lista ni usa (pruebas de ataque).
+  - Medido con los 3 finales de `laura_02` (30,5 s cada uno): análisis en frío con transcripción 35,9 + 39,2 + 52,8 =
+    128 s en la laptop compartida con otros agentes; después en caché; la agregación tarda 3 ms. Estilo resultante: 21,7
+    cortes por minuto, 215 palabras por minuto, pausa máxima 0,43 s, 68 % cortes secos / 19 % flash / 13 % zoom. La
+    heurística no vio subtítulos quemados en esos finales: por eso el estilo pide confirmar mirando.
+- **Shorts:** `find_highlights` puntúa cada tramo de oraciones completas del largo pedido (ritmo, palabras en los
+  primeros 3 s, números, pregunta, volumen, si arranca dependiendo de algo anterior) y devuelve los mejores sin solaparse.
+- **Recetas nuevas (inglés):** `edit-in-a-style`, `clean-a-raw-take`, `shorts-from-a-long-video`, `format-teardown`,
+  `learn-the-users-taste`, `product-video-from-a-site`; guía MCP y docs/AI.md con las secciones nuevas.
+- **Pruebas:** recetas solo por MCP (un take crudo limpio de retakes y reestilizado con `set_params` en un paso de
+  deshacer; un estilo leído de una edición y aplicado a una versión nueva con los gestos del timeline); ataques: otro
+  tenant no ve, cambia ni aplica un estilo; `set_params` rechaza música e imágenes de otro tenant, rutas del servidor y
+  urls; `measure_style` rechaza archivos fuera del proyecto.
+- **Licencias:** el código adaptado (detección de retakes y chequeo de formato) es MIT y su aviso quedó en
+  THIRD_PARTY_NOTICES.md. Textos, prompts y skills se reescribieron con voz propia.
+- **No entró, y por qué:**
+  - su renderizador de video y todo lo que depende de él (exige licencia de empresa paga), incluido el código adaptado de
+    otro proyecto Apache que vive dentro de esa carpeta;
+  - descargar perfiles o videos de redes sociales (sus términos lo prohíben: el usuario trae los archivos);
+  - grabar sitios web desde el servidor (un navegador en el servidor abriendo cualquier url es riesgo de seguridad;
+    espera los trabajadores aislados de la fase 6; hoy el usuario graba su pantalla);
+  - claves de servicios de IA externos (visión, transcripción) y renders en nubes de terceros (la plataforma no trae IA ni gasta cuentas ajenas);
+  - el pack de logos de marcas (derechos de marca), publicar en redes, el auto-update y el instalador;
+  - los videos de ejemplo y miniaturas de los estilos de muestra (material de terceros);
+  - su banco de sonidos sintetizado (MIT, sin samples): queda para la rama de sonido, que es dueña de `studio/sound/`.
+- **Pendiente, en orden:**
+  1. "Proyecto nuevo del mismo video" en el servidor, para que cada short y cada variante de gancho tenga su propio corte
+     sin volver a subir el video.
+  2. Panel de estilos en el editor (medir, ver números, reglas, aplicar).
+  3. Ofrecer `find_retakes`, `set_params` y `apply_style` al chat del editor (hoy solo MCP / REST / CLI).
+  4. Mejorar retakes con un transcriptor literal (muletillas) y medir de nuevo con otro take crudo.
+  5. Subtítulos quemados: detección más fiable (OCR) para que el estilo los mida sin ayuda.
+
 ---
 
 ## 3. Servidor del equipo e IA (2026-10-29)

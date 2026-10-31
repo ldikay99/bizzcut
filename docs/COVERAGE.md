@@ -133,7 +133,7 @@ over REST through those whole-document routes; the matrix lists the specific rou
 | 94 | every editable value of an item with its range (the inspector, the audio panel, a row header, a piece, a word as a whole) | inspector, audio panel, row headers | `describe_item {item}` | `GET .../items?item=` | `tool describe_item` | partial | ok | before: `get_clip` for clips only; settings, rows, beds, music and voice spread over tools with no ranges |
 | 95 | change values of several kinds at once in one undo step (clip params and keys, rows, beds, settings, framing, music, voice) | every panel | `set_params {set: {path: value}, ops?}` | `POST .../params` | `tool set_params` | partial | ok | before: one tool per kind, one undo step each |
 | 96 | change a clip's start keeping its keyframes in time (inspector Start field) | inspector | `set_params {clips.<id>.start}`, `trim_clip` | `POST .../params`, `.../clips/trim` | `tool` | partial | ok | `update_clip start` keeps the keys relative (unchanged, documented) |
-| 97 | suggested cuts of a raw take: retakes, false starts, fillers, talking to yourself, alternate hooks | V1 header badge (dead air only) | `find_retakes`, `cut_retakes {ids, mode}` | `GET .../retakes`, `POST .../retakes/cut` | `tool` | missing | ok | new: nothing is cut until chosen ids are applied; no editor panel yet |
+| 97 | suggested cuts of a raw take: retakes, false starts, fillers, talking to yourself, alternate hooks | Transcript tab > Suggested cuts (new) | `find_retakes`, `cut_retakes {ids, mode}` | `GET .../retakes`, `POST .../retakes/cut` | `tool` | missing | ok | new: nothing is cut until chosen ids are applied; the editor ticks, previews the joins and cuts through the REST doors |
 | 98 | editing styles: measure from references, read from an edit, correct, teach rules, apply (or into a new version) | none yet | `measure_style`, `style_from_project`, `list_styles`, `get_style`, `update_style`, `delete_style`, `apply_style` | `/api/styles`, `.../styles/measure`, `.../styles/from-project`, `.../styles/apply` | `tool` | missing | ok | new: per user (tenant); no editor panel yet |
 | 99 | best moments of a long video for shorts | none | `find_highlights` | `GET .../highlights` | `tool find_highlights` | missing | ok | new: a shortlist to judge; each short is its own project (see "Still open") |
 
@@ -163,7 +163,7 @@ Nothing is partial or missing on MCP any more. What is still open, and why:
   the moments and the user brings the video again for each short (then `keep_only`). A server-side "new project from the
   same video" is the next step.
 - Hook variants (alternate hooks found by `find_retakes`) need a cut of their own for the same reason.
-- The editor has no panel yet for suggested retakes and styles (MCP, REST and CLI only); user presets are not shown in the
+- The editor has no panel yet for styles (MCP, REST and CLI only); user presets are not shown in the
   Styles panel yet (Phase 4).
 - `j_cut` / `l_cut` exist in the contract but are not editable anywhere.
 
