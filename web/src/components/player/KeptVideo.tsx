@@ -61,7 +61,10 @@ export function KeptVideo({ src, className, onRef, onLoadedMetadata, onError }: 
     const reused = !!v;
     if (!v) {
       v = document.createElement('video');
-      v.preload = 'auto';
+      // from the network, only what showing and playing needs (the cut's light copy is downloaded whole for this
+      // browser at the same time: buffering ahead too fetched the same 18 MB twice on a first visit); a copy already
+      // in the browser (blob:) loads everything at once
+      v.preload = src.startsWith('blob:') ? 'auto' : 'metadata';
       v.playsInline = true;
       v.crossOrigin = 'anonymous';
       v.src = src;

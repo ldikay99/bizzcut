@@ -1267,6 +1267,38 @@ La marca se define una vez por proyecto y la usan todas las escenas, los subtít
 - **Lección:** la prueba del despliegue no escucha el sonido. Pendiente: que mida el nivel de salida al reproducir
   (sección 4.5).
 
+### Abrir un proyecto: una sola pantalla y menos descargas (rama `timeline-fixes`, 2026-10-31)
+- **Pedido del dueño:** al entrar se ve todo cargando por separado y de a poquito; entrar y salir vuelve a cargar;
+  aguantar a muchas personas a la vez.
+- **Medido en el VPS antes** (proyecto de Dayan, 87 s, por el túnel; prueba `pnpm check:reopen`): primera apertura =
+  editor 4,8 s, cuadro completo 17,6 s, miniaturas de la línea de tiempo 64,6 s, 33 MB en 111 pedidos (34
+  cancelados); recargar = 29 MB (la copia liviana del corte, 17,9 MB, se bajaba otra vez: dos veces, por el
+  reproductor y la descarga completa); volver a entrar en la misma pestaña = 0,55-0,76 s, sin descargas.
+- **Causas y arreglos:**
+  - una sola pantalla al abrir ("Opening <proyecto>": video, recorte de la persona, clips e imágenes, textos y
+    efectos) que se levanta con el primer cuadro COMPLETO; tope 12 s y "Open now"; si tarda menos de 0,25 s no
+    aparece (volver a entrar);
+  - la copia liviana del corte se guarda en la caché del navegador (Cache API) con su URL versionada y se busca antes
+    de montar el reproductor: recargar pasa de 29 MB a 0,01 MB;
+  - las fuentes se pedían con dos direcciones (descarga de fondo con `?prefetch=1` y uso normal): se bajaban dos
+    veces y no quedaban guardadas; ahora es una dirección y la descarga de fondo va con un encabezado;
+  - las fuentes del preview se volvían a fabricar en CADA despliegue (se comparaba la fecha de los archivos) y la
+    primera visita esperaba ~30 s; ahora se comparan nombre y tamaño de las fuentes (firma);
+  - las miniaturas de la línea de tiempo salían del video ORIGINAL en calidad completa (31 pedidos, 30 cancelados):
+    ahora salen de la copia liviana guardada; el original solo para lo que el corte no tiene. Miniaturas 64,6 s ->
+    36,0 s en la primera apertura;
+  - contador del trabajo del motor por comando (`/api/health?engine=1`, solo administrador; una línea por ejecución
+    con `REEL_LOG_ENGINE=1`) para ver qué se repite de fondo.
+- **Medido después en el VPS** (enlace por el túnel: ~1,4 MB/s, 170 ms): recargar = 0,01 MB y cuadro completo
+  2,3-2,9 s (antes 29 MB y 2,0-4,5 s esperando fuentes); el trabajo del motor al abrir el proyecto 4 veces (abrir,
+  volver a entrar 2 veces, recargar) = 0 ejecuciones (lo único que corrió fueron 2 lecturas del cuerpo de otra
+  pestaña y el proyecto de la prueba del despliegue): abrir no repite trabajo del motor de fondo.
+- **Primera visita:** bajaba 48 MB (la copia del corte dos veces: el reproductor la iba bajando por adelantado mientras
+  se descargaba entera); ahora el reproductor pide de la red solo lo necesario para mostrar y reproducir y la copia
+  completa la baja una vez. Pendiente medir con la PC sin los agentes (una medición dio 76 s para mostrar el editor
+  con la PC al 88-100 % de CPU; el VPS estaba sin carga).
+- **Sigue en la lista (4.5 punto 11):** medir varias pestañas / personas a la vez en el VPS.
+
 ### Capas que desaparecían y gráficos que no se dejaban mover en el reproductor (rama `timeline-fixes`, 2026-10-31)
 - **Reportado por el dueño:** (1) en el reproductor no se podían mover hacia arriba ni hacia abajo los videos y
   overlays; (2) con varios clips encimados, a veces se veían y a veces no: al adelantar o repetir desaparecían,
