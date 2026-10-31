@@ -1,0 +1,643 @@
+"""Eyes for the AI: where the person's body and hands are, what they do, and where a graphic fits.
+
+    python -m studio.body track <video> [--from S] [--to S] [--force]       body landmarks for a range (cached)
+    python -m studio.body at    <video> --t S                               body, regions, gestures at one moment
+    python -m studio.body space <video> --from S --to S --w PX --h PX [--platform tiktok|reels|shorts]
+                                                                            where a w x h graphic fits for the range
+    python -m studio.body zones <video> --from S --to S                     the free areas of a range, largest first
+    python -m studio.body see   <video> --t S --out frame.jpg [--w PX --h PX]  a still with skeleton, protected
+                                                                            regions and free space drawn on it
+    python -m studio.body shots <video>                                     a summary per shot (body, hands, room)
+
+Models (models.json, group "body"): the pose landmarker (33 body points and a person mask) and the hand landmarker
+(21 points per hand), both Apache-2.0. CPU, no GPU needed. Samples every 0.2 s by default and only the range asked
+for; everything is cached in <video>.studio/body.json and recomputed when the video changes.
+
+Coordinates in the answers are pixels of a reference frame 1080 wide (1080 x 1920 for 9:16, 1080 x 608 for 16:9)
+plus fractions of the frame (0 = left / top, 1 = right / bottom). Protected regions (never covered by a graphic): the
+head, the face, the chest and the hands. Free space = the frame minus the person (mask) and the protected regions
+with a margin, minus the platform's interface zones when one is given.
+"""
+import argparse, json, math, sys, time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .common import CPUS, MODELS, emit, json_cli, run_cli, signature, workdir
+
+VERSION = 1
+STEP = 0.2            # seconds between samples
+COLS = 36             # occupancy grid columns (30 px cells at 1080 wide)
+REF_W = 1080
+DECODE_LONG = 960     # long side the frames are decoded at
+MARGIN = 0.025        # margin kept around protected regions (fraction of the width)
+HOLD = 0.4            # a gesture counts when it holds this long (s)
+
+POSE_MODEL = 'pose_landmarker_full.task'
+HAND_MODEL = 'hand_landmarker.task'
+
+# MediaPipe pose landmark indices
+NOSE, L_EYE, R_EYE, L_EAR, R_EAR, M_L, M_R = 0, 2, 5, 7, 8, 9, 10
+L_SH, R_SH, L_EL, R_EL, L_WR, R_WR = 11, 12, 13, 14, 15, 16
+L_HIP, R_HIP = 23, 24
+HEAD_PTS = list(range(0, 11))
+SKELETON = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24), (23, 24), (23, 25), (25, 27),
+            (24, 26), (26, 28), (15, 17), (15, 19), (15, 21), (16, 18), (16, 20), (16, 22), (0, 2), (0, 5), (2, 7),
+            (5, 8), (9, 10)]
+HAND_BONES = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11), (11, 12),
+              (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20)]
+FINGERS = {'index': (5, 6, 8), 'middle': (9, 10, 12), 'ring': (13, 14, 16), 'pinky': (17, 18, 20)}
+VIS = 0.5
+
+
+class BodyError(Exception):
+    """A request the engine cannot answer, with a message that says how to fix it."""
+
+
+# ----------------------------------------------------------------------------------------------------------- models
+
+class Eyes:
+    """The two landmarkers in VIDEO mode (they follow the person from one sample to the next, so they find more and
+    skip the detector while tracking; a cut is just a new detection). Timestamps must grow: one instance per pass."""
+
+    def __init__(self, hands=True):
+        from mediapipe.tasks.python import vision
+        from mediapipe.tasks.python.core.base_options import BaseOptions
+        import mediapipe as mp
+        self.mp = mp
+        for f in (POSE_MODEL,) + ((HAND_MODEL,) if hands else ()):
+            if not (MODELS / f).exists():
+                raise BodyError(f'model {f} missing: run python tools/fetch_models.py')
+        self.pose = vision.PoseLandmarker.create_from_options(vision.PoseLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=str(MODELS / POSE_MODEL)), running_mode=vision.RunningMode.VIDEO,
+            num_poses=2, min_pose_detection_confidence=0.5, min_pose_presence_confidence=0.5,
+            output_segmentation_masks=True))
+        self.hands = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
+            base_options=BaseOptions(model_asset_path=str(MODELS / HAND_MODEL)), running_mode=vision.RunningMode.VIDEO,
+            num_hands=2, min_hand_detection_confidence=0.5, min_hand_presence_confidence=0.5)) if hands else None
+
+    def look(self, rgb, rows, ms):
+        """One frame (RGB uint8) -> {'p': [[[x,y,v]*33] per person], 'h': [{'s': 'L'|'R', 'p': [[x,y]*21]}],
+        'm': mask grid as hex}."""
+        img = self.mp.Image(image_format=self.mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
+        r = self.pose.detect_for_video(img, int(ms))
+        people = [[[round(l.x, 4), round(l.y, 4), round(getattr(l, 'visibility', 1.0) or 0.0, 2)] for l in pose]
+                  for pose in (r.pose_landmarks or [])]
+        mask = np.zeros((rows, COLS), bool)
+        for m in (r.segmentation_masks or []):
+            a = m.numpy_view()
+            a = a[..., 0] if a.ndim == 3 else a
+            mask |= cv2.resize(a.astype(np.float32), (COLS, rows), interpolation=cv2.INTER_AREA) > 0.35
+        hands = []
+        if self.hands is not None:
+            h = self.hands.detect_for_video(img, int(ms))
+            for lm, side in zip(h.hand_landmarks or [], h.handedness or []):
+                # handedness is from the camera's point of view on a mirrored image; flip it to the person's side
+                s = side[0].category_name[:1].upper() if side else '?'
+                hands.append({'s': {'L': 'R', 'R': 'L'}.get(s, s), 'p': [[round(l.x, 4), round(l.y, 4)] for l in lm]})
+        return {'p': people, 'h': hands, 'm': pack_mask(mask)}
+
+
+def pack_mask(mask):
+    return np.packbits(mask.astype(np.uint8).ravel()).tobytes().hex()
+
+
+def unpack_mask(hexs, rows):
+    if not hexs:
+        return np.zeros((rows, COLS), bool)
+    bits = np.unpackbits(np.frombuffer(bytes.fromhex(hexs), np.uint8))[:rows * COLS]
+    return bits.reshape(rows, COLS).astype(bool)
+
+
+# ------------------------------------------------------------------------------------------------------------ cache
+
+def video_info(video):
+    cap = cv2.VideoCapture(str(video))
+    W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    cap.release()
+    if not W or not H:
+        raise BodyError(f'cannot read {video}')
+    return W, H, fps, n
+
+
+def load(video):
+    """The cache for this video (empty when the video changed)."""
+    f = workdir(video) / 'body.json'
+    sig = signature(video)
+    if f.exists():
+        try:
+            d = json.loads(f.read_text(encoding='utf-8'))
+            if d.get('sig') == sig and d.get('version') == VERSION:
+                return d
+        except (OSError, ValueError):
+            pass
+    W, H, fps, n = video_info(video)
+    return {'version': VERSION, 'sig': sig, 'W': W, 'H': H, 'fps': fps, 'n': n, 'step': STEP,
+            'rows': max(8, round(COLS * H / W)), 'frames': {}}
+
+
+def save(video, d):
+    f = workdir(video) / 'body.json'
+    tmp = f.with_suffix('.tmp')
+    tmp.write_text(json.dumps(d, separators=(',', ':')), encoding='utf-8')
+    tmp.replace(f)
+
+
+def samples(d, t0, t1):
+    dur = d['n'] / d['fps']
+    t0 = max(0.0, t0)
+    t1 = min(dur, t1)
+    a, b = math.floor(t0 / d['step'] + 1e-6), math.floor(t1 / d['step'] + 1e-6)
+    return [i for i in range(a, b + 1) if i * d['step'] < dur - 1e-6] or [max(0, min(a, int(dur / d['step'])))]
+
+
+def _pass(args):
+    """Landmarks for a sorted list of sample indices of one video (one process, one Eyes)."""
+    video, want, d = args
+    eyes = Eyes()
+    cap = cv2.VideoCapture(str(video))
+    fps, step = d['fps'], d['step']
+    scale = min(1.0, DECODE_LONG / max(d['W'], d['H']))
+    out, pos = {}, None
+    for i in want:
+        fi = min(d['n'] - 1, round(i * step * fps))
+        if pos is None or fi < pos or fi - pos > 90:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, fi)
+            pos = fi
+        while pos < fi:
+            cap.grab()
+            pos += 1
+        ok, bgr = cap.read()
+        pos += 1
+        if not ok:
+            out[str(i)] = {'p': [], 'h': [], 'm': ''}
+            continue
+        if scale < 1:
+            bgr = cv2.resize(bgr, (round(d['W'] * scale), round(d['H'] * scale)), interpolation=cv2.INTER_AREA)
+        out[str(i)] = eyes.look(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), d['rows'], i * step * 1000)
+    cap.release()
+    return out
+
+
+def ensure(video, t0=0.0, t1=1e9, log=print, workers=None):
+    """Make sure every sample of [t0, t1] is in the cache (only the missing ones are computed; long ranges are split
+    over a few processes). Returns the cache."""
+    d = load(video)
+    want = [i for i in samples(d, t0, t1) if str(i) not in d['frames']]
+    if not want:
+        return d
+    tic = time.perf_counter()
+    meta = {k: d[k] for k in ('W', 'H', 'fps', 'n', 'step', 'rows')}
+    n = workers or max(1, min(4, (CPUS // 2), len(want) // 60))
+    if n == 1:
+        d['frames'].update(_pass((video, want, meta)))
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        parts = [want[k * len(want) // n:(k + 1) * len(want) // n] for k in range(n)]
+        with ProcessPoolExecutor(n) as ex:
+            for got in ex.map(_pass, [(video, p, meta) for p in parts if p]):
+                d['frames'].update(got)
+    save(video, d)
+    sec = time.perf_counter() - tic
+    log(f'  body: {len(want)} samples in {sec:.1f} s ({sec * 1000 / len(want):.0f} ms each, {n} process{"es" if n > 1 else ""})')
+    d['_ms'] = round(sec * 1000 / len(want))
+    return d
+
+
+# ---------------------------------------------------------------------------------------------- reading one sample
+
+def _box(pts, pad_x=0.0, pad_y=0.0):
+    pts = np.asarray(pts, float)
+    if not len(pts):
+        return None
+    x0, y0 = pts[:, 0].min() - pad_x, pts[:, 1].min() - pad_y
+    x1, y1 = pts[:, 0].max() + pad_x, pts[:, 1].max() + pad_y
+    return [max(0.0, x0), max(0.0, y0), min(1.0, x1), min(1.0, y1)]
+
+
+def regions(fr, aspect):
+    """Protected regions of one sample as boxes [x0, y0, x1, y1] (fractions): head, face, chest, hands, person."""
+    out = []
+    for person in fr.get('p', []):
+        P = np.asarray(person, float)
+        vis = P[:, 2] >= VIS
+        head = P[HEAD_PTS][vis[HEAD_PTS]][:, :2]
+        if len(head) >= 3:
+            # ear to ear is about 60 % of the head's width; the skull goes well above the eyes
+            hx0, hy0, hx1, hy1 = _box(head)
+            w = max(hx1 - hx0, 0.04)
+            cx = (hx0 + hx1) / 2
+            eyes_y = P[[L_EYE, R_EYE], 1].mean()
+            mouth_y = P[[M_L, M_R], 1].mean()
+            unit = max(mouth_y - eyes_y, w / aspect * 0.18)
+            face = [cx - w * 0.75, eyes_y - unit * 1.2, cx + w * 0.75, mouth_y + unit * 1.3]
+            headb = [cx - w * 0.95, eyes_y - unit * 3.4, cx + w * 0.95, mouth_y + unit * 1.6]
+            out.append({'kind': 'face', 'box': _clip(face)})
+            out.append({'kind': 'head', 'box': _clip(headb)})
+        if vis[L_SH] and vis[R_SH]:
+            sx0, sx1 = sorted([P[L_SH, 0], P[R_SH, 0]])
+            sy = min(P[L_SH, 1], P[R_SH, 1])
+            hips = P[[L_HIP, R_HIP]][vis[[L_HIP, R_HIP]]]
+            bottom = hips[:, 1].mean() if len(hips) else sy + (sx1 - sx0) * aspect * 1.1
+            mid = sy + (bottom - sy) * 0.6
+            out.append({'kind': 'chest', 'box': _clip([sx0, sy, sx1, mid])})
+        pts = P[vis][:, :2]
+        if len(pts) >= 4:
+            out.append({'kind': 'person', 'box': _clip(_box(pts, 0.03, 0.03))})
+    for h in fr.get('h', []):
+        b = _box(h['p'], 0.02, 0.02 / aspect)
+        if b:
+            out.append({'kind': 'hand', 'side': h.get('s'), 'box': _clip(b)})
+    return out
+
+
+def _clip(b):
+    return [round(min(1.0, max(0.0, v)), 4) for v in b]
+
+
+def _extended(p, f):
+    mcp, pip, tip = (np.asarray(p[k]) for k in FINGERS[f])
+    wrist = np.asarray(p[0])
+    return np.linalg.norm(tip - wrist) > np.linalg.norm(pip - wrist) * 1.25 and np.linalg.norm(tip - mcp) > np.linalg.norm(pip - mcp) * 1.6
+
+
+def gestures(fr, aspect):
+    """What the hands do in one sample: point (with direction), open palm, fist, raised hand."""
+    out = []
+    people = [np.asarray(p, float) for p in fr.get('p', [])]
+    for h in fr.get('h', []):
+        p = h['p']
+        ext = {f: _extended(p, f) for f in FINGERS}
+        kind = None
+        if ext['index'] and not ext['middle'] and not ext['ring']:
+            kind = 'point'
+        elif all(ext.values()):
+            kind = 'open_palm'
+        elif not any(ext.values()):
+            kind = 'fist'
+        g = {'hand': h.get('s'), 'at': [round(float(np.mean([q[0] for q in p])), 3), round(float(np.mean([q[1] for q in p])), 3)]}
+        if kind == 'point':
+            v = np.asarray(p[8]) - np.asarray(p[5])
+            v[1] /= aspect
+            ang = math.degrees(math.atan2(-v[1], v[0]))
+            g.update(kind='point', direction=_dir_name(ang), angle=round(ang), tip=[round(p[8][0], 3), round(p[8][1], 3)])
+        elif kind:
+            g['kind'] = kind
+        if people:
+            P = people[0]
+            sh = [P[k, 1] for k in (L_SH, R_SH) if P[k, 2] >= VIS]
+            hips = [P[k, 1] for k in (L_HIP, R_HIP) if P[k, 2] >= VIS]
+            # a hand above the shoulders reads as a raised hand whatever its shape
+            if sh and p[0][1] < min(sh) - 0.02:
+                g['raised'] = True
+            # an open hand low in front of the body is a hand at work (typing, holding), not a gesture
+            if g.get('kind') in ('open_palm', 'fist') and sh:
+                low = max(sh) + ((np.mean(hips) - max(sh)) * 0.55 if hips else 0.12)
+                if g['at'][1] > low:
+                    g.pop('kind')
+        if 'kind' in g or g.get('raised'):
+            out.append(g)
+    return out
+
+
+def _dir_name(ang):
+    names = ['right', 'up-right', 'up', 'up-left', 'left', 'down-left', 'down', 'down-right']
+    return names[int(((ang + 22.5) % 360) // 45)]
+
+
+# -------------------------------------------------------------------------------------------------- free space
+
+def occupancy(d, idx, protect=True):
+    """Grid of cells a graphic must not cover over the samples idx: the person's mask and the protected regions
+    (grown by MARGIN), OR-ed over time."""
+    rows = d['rows']
+    aspect = d['H'] / d['W']
+    occ = np.zeros((rows, COLS), bool)
+    for i in idx:
+        fr = d['frames'].get(str(i))
+        if not fr:
+            continue
+        occ |= unpack_mask(fr.get('m'), rows)
+        if protect:
+            for r in regions(fr, aspect):
+                if r['kind'] == 'person':
+                    continue
+                x0, y0, x1, y1 = r['box']
+                mx, my = MARGIN, MARGIN / aspect
+                c0, c1 = max(0, math.floor((x0 - mx) * COLS)), min(COLS, math.ceil((x1 + mx) * COLS))
+                r0, r1 = max(0, math.floor((y0 - my) * rows)), min(rows, math.ceil((y1 + my) * rows))
+                occ[r0:r1, c0:c1] = True
+    return occ
+
+
+def platform_zones(name, W, H):
+    """Interface zones of a platform (scenes/safe-zones.json) as fraction boxes for a frame of W x H."""
+    if not name:
+        return []
+    f = Path(__file__).resolve().parent.parent / 'scenes' / 'safe-zones.json'
+    try:
+        spec = json.loads(f.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    a = W / H
+    if not (spec['aspect']['min'] <= a <= spec['aspect']['max']):
+        return []
+    plats = spec.get('platforms', {})
+    keys = [k for k in plats if k == name or plats[k].get('label', '').lower() == name.lower()]
+    rw, rh = spec['reference']
+    return [[z['x0'] / rw, z['y0'] / rh, z['x1'] / rw, z['y1'] / rh] for k in keys for z in plats[k].get('zones', [])]
+
+
+def _block(occ, boxes):
+    rows = occ.shape[0]
+    for x0, y0, x1, y1 in boxes:
+        occ[max(0, math.floor(y0 * rows)):min(rows, math.ceil(y1 * rows)), max(0, math.floor(x0 * COLS)):min(COLS, math.ceil(x1 * COLS))] = True
+    return occ
+
+
+def _px(d, b):
+    """Fraction box -> reference pixels (1080 wide)."""
+    s = REF_W
+    h = round(REF_W * d['H'] / d['W'])
+    return {'x': round(b[0] * s), 'y': round(b[1] * h), 'w': round((b[2] - b[0]) * s), 'h': round((b[3] - b[1]) * h)}
+
+
+def _where(d, box, people):
+    """A box described against the person: above the head, left / right of the person, below."""
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    head = next((r['box'] for r in people if r['kind'] == 'head'), None)
+    pers = next((r['box'] for r in people if r['kind'] == 'person'), None)
+    if head and box[3] <= head[1] + 0.01:
+        return 'above the head'
+    ref = pers or head
+    if ref:
+        if box[2] <= ref[0] + 0.02:
+            return 'left of the person'
+        if box[0] >= ref[2] - 0.02:
+            return 'right of the person'
+        if box[1] >= ref[3] - 0.02:
+            return 'below the person'
+    return 'top band' if cy < 0.3 else 'bottom band' if cy > 0.7 else 'beside the person'
+
+
+def find_space(d, t0, t1, w, h, platform=None, top=3):
+    """Where a w x h graphic (reference pixels) fits for the whole of [t0, t1]; best first. Prefers the top band and
+    room away from the person."""
+    idx = samples(d, t0, t1)
+    rows = d['rows']
+    href = REF_W * d['H'] / d['W']
+    cw, ch = max(1, math.ceil(w / REF_W * COLS)), max(1, math.ceil(h / href * rows))
+    if cw > COLS or ch > rows:
+        return {'fits': False, 'why': f'{w} x {h} is bigger than the frame (1080 x {round(href)})', 'candidates': []}
+    occ = occupancy(d, idx)
+    person = occ.copy()
+    occ = _block(occ, platform_zones(platform, d['W'], d['H']))
+    # keep a small frame margin (titles never touch the edge)
+    edge = np.zeros_like(occ)
+    edge[:, :1] = edge[:, -1:] = True
+    edge[:1, :] = edge[-1:, :] = True
+    occ |= edge
+    ii = np.pad(occ.astype(np.int32), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    sums = ii[ch:, cw:] - ii[:-ch, cw:] - ii[ch:, :-cw] + ii[:-ch, :-cw]
+    free = np.argwhere(sums == 0)
+    if not len(free):
+        return {'fits': False, 'why': 'no place of that size stays clear of the person for the whole range: make it smaller, '
+                'shorten the range, or put it behind the person (backdrop-word, kinetic) or in a split layout', 'candidates': [],
+                'largest_free': zones(d, t0, t1, platform, top=2)['zones']}
+    dist = cv2.distanceTransform((~person).astype(np.uint8), cv2.DIST_L2, 3) / COLS
+    scored = []
+    for r, c in free:
+        cy = (r + ch / 2) / rows
+        clear = float(dist[r:r + ch, c:c + cw].min())
+        centred = 1 - abs((c + cw / 2) / COLS - 0.5) * 2
+        scored.append((0.45 * (1 - cy) + 0.4 * min(clear, 0.15) / 0.15 + 0.15 * centred, r, c))
+    scored.sort(reverse=True)
+    picks = []
+    for s, r, c in scored:
+        if any(abs(r - pr) < ch and abs(c - pc) < cw for _, pr, pc in picks):
+            continue
+        picks.append((s, r, c))
+        if len(picks) >= top:
+            break
+    mid = d['frames'].get(str(idx[len(idx) // 2]), {})
+    people = regions(mid, d['H'] / d['W'])
+    out = []
+    for s, r, c in picks:
+        # centre the graphic inside the cells it takes
+        x = (c + cw / 2) / COLS - w / REF_W / 2
+        y = (r + ch / 2) / rows - h / href / 2
+        b = [x, y, x + w / REF_W, y + h / href]
+        out.append({**_px(d, b), 'center': [round((b[0] + b[2]) / 2, 3), round((b[1] + b[3]) / 2, 3)],
+                    'where': _where(d, b, people), 'score': round(s, 2)})
+    return {'fits': True, 'candidates': out}
+
+
+def zones(d, t0, t1, platform=None, top=4, min_frac=0.02):
+    """The largest free rectangles of a range (reference pixels), largest first."""
+    idx = samples(d, t0, t1)
+    occ = _block(occupancy(d, idx), platform_zones(platform, d['W'], d['H']))
+    mid = d['frames'].get(str(idx[len(idx) // 2]), {})
+    people = regions(mid, d['H'] / d['W'])
+    rows = d['rows']
+    out = []
+    work = occ.copy()
+    for _ in range(top):
+        best = _max_rect(work)
+        if not best:
+            break
+        area, r0, c0, r1, c1 = best
+        if area / (rows * COLS) < min_frac:
+            break
+        work[r0:r1, c0:c1] = True
+        b = [c0 / COLS, r0 / rows, c1 / COLS, r1 / rows]
+        out.append({**_px(d, b), 'where': _where(d, b, people), 'share': round(area / (rows * COLS), 3)})
+    return {'zones': out}
+
+
+def _max_rect(occ):
+    """Largest all-free rectangle of a boolean grid (histogram method). (area, r0, c0, r1, c1) or None."""
+    rows, cols = occ.shape
+    hgt = np.zeros(cols, int)
+    best = None
+    for r in range(rows):
+        hgt = np.where(occ[r], 0, hgt + 1)
+        stack = []
+        for c in range(cols + 1):
+            hc = hgt[c] if c < cols else 0
+            start = c
+            while stack and stack[-1][1] >= hc:
+                s, sh = stack.pop()
+                area = sh * (c - s)
+                if sh and (best is None or area > best[0]):
+                    best = (area, r - sh + 1, s, r + 1, c)
+                start = s
+            stack.append((start, hc))
+    return best
+
+
+# ---------------------------------------------------------------------------------------------------- summaries
+
+def at(d, t):
+    i = samples(d, t, t)[0]
+    fr = d['frames'].get(str(i), {})
+    aspect = d['H'] / d['W']
+    regs = regions(fr, aspect)
+    return {'t': round(i * d['step'], 2), 'people': len(fr.get('p', [])), 'hands': len(fr.get('h', [])),
+            'regions': [{'kind': r['kind'], **({'side': r['side']} if r.get('side') else {}), **_px(d, r['box'])} for r in regs],
+            'gestures': gestures(fr, aspect),
+            'body': _body_points(d, fr)}
+
+
+def _body_points(d, fr):
+    """The main person's key points in reference pixels (visible ones only)."""
+    if not fr.get('p'):
+        return None
+    P = fr['p'][0]
+    href = REF_W * d['H'] / d['W']
+    names = {'nose': NOSE, 'left_shoulder': L_SH, 'right_shoulder': R_SH, 'left_elbow': L_EL, 'right_elbow': R_EL,
+             'left_wrist': L_WR, 'right_wrist': R_WR, 'left_hip': L_HIP, 'right_hip': R_HIP}
+    return {k: [round(P[v][0] * REF_W), round(P[v][1] * href)] for k, v in names.items() if P[v][2] >= VIS}
+
+
+def summary(d, t0, t1):
+    """One range in a few fields: how many people, where the body is, the hands' gestures with times, how much the
+    person moves, and the free zones."""
+    idx = samples(d, t0, t1)
+    aspect = d['H'] / d['W']
+    centres, seen_hands = [], 0
+    runs = {}   # gesture key -> [first t, last t, fields]; a gesture counts when it holds for HOLD seconds
+    done = []
+    for i in idx:
+        fr = d['frames'].get(str(i), {})
+        seen_hands += bool(fr.get('h'))
+        for r in regions(fr, aspect):
+            if r['kind'] == 'person':
+                b = r['box']
+                centres.append(((b[0] + b[2]) / 2, (b[1] + b[3]) / 2))
+                break
+        t = round(i * d['step'], 2)
+        for g in gestures(fr, aspect):
+            key = (g.get('kind'), g.get('hand'), g.get('direction'), bool(g.get('raised')))
+            r = runs.get(key)
+            if r and r[1] >= t - d['step'] * 1.5:
+                r[1] = t
+            else:
+                if r:
+                    done.append(r)
+                runs[key] = [t, t, {k: v for k, v in g.items() if k in ('kind', 'hand', 'direction', 'raised')}]
+    done += runs.values()
+    gs = sorted(({'t': a, 'until': b, **f} for a, b, f in done if b - a >= HOLD - 1e-6), key=lambda g: g['t'])
+    move = 0.0
+    if len(centres) > 1:
+        c = np.asarray(centres)
+        move = float(np.percentile(c[:, 0], 90) - np.percentile(c[:, 0], 10) + np.percentile(c[:, 1], 90) - np.percentile(c[:, 1], 10))
+    return {'hands_visible': round(seen_hands / max(1, len(idx)), 2),
+            'moves': 'a lot' if move > 0.2 else 'some' if move > 0.08 else 'little',
+            'gestures': gs[:12],
+            'free': zones(d, t0, t1, top=3)['zones']}
+
+
+# -------------------------------------------------------------------------------------------------------- drawing
+
+def draw(video, d, t, out, find=None, platform=None):
+    """A still at t with the skeleton, hands, protected regions (red), free zones (green) and, with find=(w, h),
+    the best place for that graphic (white)."""
+    i = samples(d, t, t)[0]
+    cap = cv2.VideoCapture(str(video))
+    cap.set(cv2.CAP_PROP_POS_FRAMES, min(d['n'] - 1, round(i * d['step'] * d['fps'])))
+    ok, img = cap.read()
+    cap.release()
+    if not ok:
+        raise BodyError(f'cannot read a frame at {t} s')
+    s = 720 / max(img.shape[:2])
+    img = cv2.resize(img, (round(img.shape[1] * s), round(img.shape[0] * s)), interpolation=cv2.INTER_AREA)
+    H, W = img.shape[:2]
+    fr = d['frames'].get(str(i), {})
+    over = img.copy()
+    for z in zones(d, i * d['step'], i * d['step'], platform)['zones']:
+        x, y = z['x'] / REF_W * W, z['y'] / (REF_W * d['H'] / d['W']) * H
+        cv2.rectangle(over, (round(x), round(y)), (round(x + z['w'] / REF_W * W), round(y + z['h'] / (REF_W * d['H'] / d['W']) * H)), (90, 200, 90), -1)
+    for r in regions(fr, d['H'] / d['W']):
+        if r['kind'] == 'person':
+            continue
+        x0, y0, x1, y1 = r['box']
+        cv2.rectangle(over, (round(x0 * W), round(y0 * H)), (round(x1 * W), round(y1 * H)), (60, 60, 230), -1)
+    img = cv2.addWeighted(over, 0.35, img, 0.65, 0)
+    for person in fr.get('p', []):
+        for a, b in SKELETON:
+            if person[a][2] >= VIS and person[b][2] >= VIS:
+                cv2.line(img, (round(person[a][0] * W), round(person[a][1] * H)), (round(person[b][0] * W), round(person[b][1] * H)), (60, 220, 255), 2, cv2.LINE_AA)
+        for x, y, v in person:
+            if v >= VIS:
+                cv2.circle(img, (round(x * W), round(y * H)), 3, (255, 255, 255), -1, cv2.LINE_AA)
+    for h in fr.get('h', []):
+        for a, b in HAND_BONES:
+            cv2.line(img, (round(h['p'][a][0] * W), round(h['p'][a][1] * H)), (round(h['p'][b][0] * W), round(h['p'][b][1] * H)), (255, 220, 80), 2, cv2.LINE_AA)
+    if find:
+        res = find_space(d, i * d['step'], i * d['step'], find[0], find[1], platform, top=1)
+        for c in res['candidates']:
+            k = W / REF_W
+            cv2.rectangle(img, (round(c['x'] * k), round(c['y'] * k)), (round((c['x'] + c['w']) * k), round((c['y'] + c['h']) * k)), (255, 255, 255), 2, cv2.LINE_AA)
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out), img, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    return {'file': str(out), 't': round(i * d['step'], 2),
+            'legend': 'yellow = skeleton, cyan = hands, red = protected (head, face, chest, hands), green = free space' + (', white = best place for the graphic' if find else '')}
+
+
+# ------------------------------------------------------------------------------------------------------------- CLI
+
+def main(argv=None):
+    as_json = json_cli(argv)
+    ap = argparse.ArgumentParser(prog='python -m studio.body', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('cmd', choices=['track', 'at', 'space', 'zones', 'see', 'shots'])
+    ap.add_argument('video')
+    ap.add_argument('--from', dest='t0', type=float, default=0.0)
+    ap.add_argument('--to', dest='t1', type=float, default=1e9)
+    ap.add_argument('--t', type=float)
+    ap.add_argument('--w', type=int)
+    ap.add_argument('--h', type=int)
+    ap.add_argument('--platform')
+    ap.add_argument('--cuts', help='comma-separated shot boundaries in seconds (shots)')
+    ap.add_argument('--out')
+    ap.add_argument('--force', action='store_true')
+    a = ap.parse_args(argv[1:] if argv else None)
+    log = (lambda *x, **k: print(*x, file=sys.stderr)) if as_json else print
+    video = Path(a.video)
+    if not video.exists():
+        raise BodyError(f'no such video: {video}')
+    if a.force:
+        (workdir(video) / 'body.json').unlink(missing_ok=True)
+    if a.cmd in ('at', 'see'):
+        if a.t is None:
+            raise BodyError('give --t (seconds)')
+        d = ensure(video, a.t, a.t, log)
+    else:
+        d = ensure(video, a.t0, a.t1, log)
+    if a.cmd == 'track':
+        res = {'samples': len(d['frames']), 'step': d['step'], 'ms_per_sample': d.get('_ms')}
+    elif a.cmd == 'at':
+        res = at(d, a.t)
+    elif a.cmd == 'space':
+        if not a.w or not a.h:
+            raise BodyError('give --w and --h (pixels of a 1080-wide frame)')
+        res = find_space(d, a.t0, a.t1, a.w, a.h, a.platform)
+    elif a.cmd == 'zones':
+        res = zones(d, a.t0, a.t1, a.platform)
+    elif a.cmd == 'see':
+        res = draw(video, d, a.t, a.out or str(workdir(video) / f'body_{a.t:.2f}.jpg'), (a.w, a.h) if a.w and a.h else None, a.platform)
+    else:
+        dur = d['n'] / d['fps']
+        edges = [0.0] + sorted(float(x) for x in (a.cuts or '').split(',') if x.strip()) + [dur]
+        res = {'shots': [{'start': round(s, 2), 'end': round(e, 2), **summary(d, s, e)} for s, e in zip(edges, edges[1:]) if e - s > 0.05]}
+    res['frame'] = {'w': REF_W, 'h': round(REF_W * d['H'] / d['W'])}
+    if as_json:
+        emit('result', **res)
+    else:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    run_cli(lambda: main(sys.argv))

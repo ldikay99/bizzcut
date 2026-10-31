@@ -18,6 +18,7 @@ import { registerPrompts } from './prompts.js';
 import { registerSoundTools, SOUND_TOOL_NAMES } from './soundTools.js';
 import { EMOJI_TOOL_NAMES, registerEmojiTools } from './emojiTools.js';
 import { REFERENCE_TOOL_NAMES, registerReferenceTools } from './referenceTools.js';
+import { BODY_TOOL_NAMES, registerBodyTools } from './bodyTools.js';
 import { isInside } from '../util/fsx.js';
 import { registerTrimTools, TRIM_TOOL_NAMES } from './trimTools.js';
 import { parseVersion, withVersion } from '../services/versionScope.js';
@@ -896,6 +897,7 @@ export function createMcpServer(studio: Studio, actor: Actor = mcpActorFor(studi
   registerEmojiTools(server, studio, { safe: safe as never, json, actor });
   registerSoundTools(server, studio, { safe: safe as never, json, projectId, actor });
   registerReferenceTools(server, studio, { safe: safe as never, json, projectId, actor, track: (job, extra, w) => track(studio, job, extra as Extra, w) });
+  registerBodyTools(server, studio, { safe: safe as never, json, projectId });
 
   server.registerTool(
     'export',
@@ -1168,6 +1170,7 @@ export const TOOL_NAMES = [
   'preview', 'render', 'still', 'export', 'job_status', 'cancel_job',
   'list_versions', 'create_version', 'activate_version', 'rename_version', 'delete_version',
   'history', 'revert', 'undo', 'redo',
+  ...BODY_TOOL_NAMES,
   ...TRIM_TOOL_NAMES,
   ...COVERAGE_TOOL_NAMES,
   ...VAULT_TOOL_NAMES,

@@ -1,6 +1,18 @@
 {
   "_doc": "Every model the engine downloads. `python tools/fetch_models.py` installs them (resumable, sha256-verified). Fields: file (under vendor/models), url, sha256, bytes, licence, group, required (false = only with --all), extract (archive -> folder with per-file hashes), post (module:function(name) run once after download), committed (already in git, verify only).",
   "models": {
+    "pose_landmarker": {
+      "file": "pose_landmarker_full.task", "group": "body", "required": true, "licence": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task",
+      "sha256": "4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad", "bytes": 9398198,
+      "desc": "33 body landmarks and a person mask (where the body is, free space for graphics)"
+    },
+    "hand_landmarker": {
+      "file": "hand_landmarker.task", "group": "body", "required": true, "licence": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task",
+      "sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1", "bytes": 7819105,
+      "desc": "21 landmarks per hand (gestures: point, open palm, fist, raised hand)"
+    },
     "yunet": {
       "file": "yunet.onnx", "committed": true, "group": "core", "required": true, "licence": "MIT",
       "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",

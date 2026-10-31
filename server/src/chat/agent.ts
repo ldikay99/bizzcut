@@ -28,7 +28,7 @@ export const NO_EDIT_CHECK =
 const CLAIM = /\b(listo|hecho|he (a[nñ]adido|agregado|puesto|quitado|cambiado|ajustado|optimizado|creado|colocado|aplicado|hecho|mejorado|editado|eliminado)|a[nñ]ad[ií]|agregu[eé]|puse|quit[eé]|cambi[eé]|ajust[eé]|optimic[eé]|coloqu[eé]|apliqu[eé]|done|i('ve| have)? ?(added|removed|changed|adjusted|made|put|applied|created|placed|updated|optimi[sz]ed|improved|edited)|pronto|adicionei|coloquei|removi|ajustei)\b/i;
 
 /** Read-only tools: the same call twice in a turn with no edit between answers "already read" instead of running. */
-const READS = new Set(['analyze_video', 'grab_frame', 'research', 'find_images', 'get_project', 'get_timeline', 'get_transcript', 'find_phrase', 'get_clip', 'list_effects', 'describe_effect', 'list_presets', 'search_emojis', 'list_assets', 'check_edit']);
+const READS = new Set(['analyze_video', 'grab_frame', 'find_space', 'see_body', 'body_at', 'free_zones', 'research', 'find_images', 'get_project', 'get_timeline', 'get_transcript', 'find_phrase', 'get_clip', 'list_effects', 'describe_effect', 'list_presets', 'search_emojis', 'list_assets', 'check_edit']);
 
 /** Sent once when the model stops without a word or a tool call in the middle of a request. */
 export const NUDGE = '(You stopped without finishing or answering. Go on: do what is left of my request with the tools, then answer me.)';
@@ -146,7 +146,7 @@ export function describeCall(name: string, args: Record<string, unknown>, out: T
   if (name === 'still') return { summary: `looked at the frame at ${fmt(args.t)} s`, rev: null, changes: [] };
   if (name === 'edit_words') return { summary: 'corrected caption words', rev, changes: [] };
   const what: Record<string, string> = {
-    analyze_video: 'looked at the video (shots, framing, face, cuts)', grab_frame: 'looked at frames of the video', research: 'researched on the web', find_images: `searched open-licence images${args.query ? ` for "${String(args.query).slice(0, 60)}"` : ''}`,
+    analyze_video: 'looked at the video (shots, framing, face, cuts)', grab_frame: 'looked at frames of the video', find_space: 'looked for free space around the person', see_body: 'looked at where the body and hands are', research: 'researched on the web', find_images: `searched open-licence images${args.query ? ` for "${String(args.query).slice(0, 60)}"` : ''}`,
     add_web_image: 'added an open-licence image to the project files', import_link: 'added the linked file to the project files',
     get_project: 'read the project', get_timeline: 'read the timeline', get_transcript: 'read the transcript', find_phrase: `looked for "${String(args.text ?? '').slice(0, 60)}"`,
     get_clip: 'read a clip', list_effects: `searched effects${args.search ? ` for "${String(args.search).slice(0, 60)}"` : ''}`, describe_effect: `read about ${Array.isArray(args.names) ? args.names.map(String).join(', ').slice(0, 120) : String(args.name ?? args.fx ?? 'an effect')}`,

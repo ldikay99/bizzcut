@@ -16,12 +16,13 @@ Commands (each also works on its own: python -m studio.<command> --help)
   thumbs   [--sample <cut>]   looping previews of every effect for the editor (cached per machine, incremental)
   reference <file> <out_dir>  understand a reference video / image: shots, transitions, pacing, palette, audio, structure
   emoji    png|sheet|previews  our emoji and sticker library as PNG (one item, a contact sheet, server previews)
+  body     track|at|space|zones|see|shots <video>  where the body and hands are, gestures, where a graphic fits
 
 Typical edit:  analyze -> write edl.json -> cut -> write plan.json -> render --still -> render
 """
 import importlib, os, shutil, subprocess, sys
 
-COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'sound', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs', 'reference', 'emoji']
+COMMANDS = ['analyze', 'cut', 'render', 'export', 'catalog', 'master', 'voice', 'music', 'sfx', 'sound', 'soundtrack', 'track', 'hw', 'doctor', 'preview_assets', 'thumbs', 'reference', 'emoji', 'body']
 
 
 SHAPING_HINT = {'lin': 'install FriBiDi (Debian / Ubuntu: sudo apt install libfribidi0; Fedora: sudo dnf install fribidi), then restart',

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { cleanEnv } from '../config.js';
 import { grabFrames, timelineInfo } from '../services/assist.js';
 import { CHIN, EYES, TOP, percentile, readFaceTrack, type Face, type FaceTrack } from '../services/pushframe.js';
+import { bodyShots, type ShotBody } from '../services/body.js';
 import type { Studio } from '../services/studio.js';
 
 /** Margin kept between a camera move and a cut (s). */
@@ -57,6 +58,9 @@ export interface ShotInfo extends Shot {
   place?: string;
   camera_window: [number, number] | null;
   says: string;
+  /** the body: share of the shot with hands in view, how much the person moves, hand gestures with times, the
+   *  largest free areas (pixels of a 1080-wide frame) */
+  body?: { hands_visible: number; moves: string; gestures?: ShotBody['gestures']; free: string[] };
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -191,7 +195,7 @@ function clipLine(c: PlanClip): string {
  * analyze_video: everything the model needs to plan an edit, in one answer (text) plus one contact sheet (image).
  * `plan` is the version's plan (the clips already there); `lanes` maps an effect to its row.
  */
-export async function analyzeVideo(studio: Studio, id: string, o: { plan?: { effects?: PlanClip[] } | null; laneOf?: (fx: string) => string; sheet?: boolean } = {}) {
+export async function analyzeVideo(studio: Studio, id: string, o: { plan?: { effects?: PlanClip[] } | null; laneOf?: (fx: string) => string; sheet?: boolean; body?: boolean } = {}) {
   const ref = await studio.projects.resolve(id);
   const tl = await timelineInfo(studio, id);
   const bounds = boundsFrom(tl.duration, tl.shots, tl.cuts.map((c) => c.t));
@@ -220,6 +224,20 @@ export async function analyzeVideo(studio: Studio, id: string, o: { plan?: { eff
     if (f) Object.assign(info, f);
     return info;
   });
+  // the body of each shot (studio/body.py): computed once per cut and cached; the edit goes on without it on failure
+  const bodies = o.body === false ? null : await bodyShots(studio, id, bounds.cuts).catch(() => null);
+  if (bodies) {
+    for (const sh of shots) {
+      const b = bodies.find((x) => Math.abs(x.start - sh.start) < 0.06);
+      if (!b) continue;
+      sh.body = {
+        hands_visible: b.hands_visible,
+        moves: b.moves,
+        ...(b.gestures.length ? { gestures: b.gestures.slice(0, 6) } : {}),
+        free: b.free.slice(0, 2).map((z) => `${z.where}: x ${z.x}, y ${z.y}, ${z.w} x ${z.h} px`),
+      };
+    }
+  }
   const clips = (o.plan?.effects ?? []).filter((c) => c.enabled !== false && c.fx !== 'captions');
   const captions = (o.plan?.effects ?? []).filter((c) => c.enabled !== false && c.fx === 'captions');
   const rows: Record<string, string[]> = {};
@@ -246,9 +264,10 @@ export async function analyzeVideo(studio: Studio, id: string, o: { plan?: { eff
     sentences: sentences.map((x) => ({ s: r2(x.s), e: r2(x.e), text: timed ? timedText(words, x.s, x.e) || x.text : x.text })),
     on_timeline: { captions: captions.length ? captions.map((c) => `${c.id} ${c.start.toFixed(1)}-${c.end.toFixed(1)}`).join(', ') : 'no captions', ...rows },
     behind_person: matte ? 'available (the person is cut out: kinetic, backdrop-word, spotlight, led-sign draw behind the head)' : 'the cut-out of the person is not ready yet: behind-the-person effects may draw in front until the editor prepares it',
+    ...(bodies ? { body_data: 'per shot: hands_visible (share of the shot), moves (little / some / a lot), gestures (t, kind: point with direction / open_palm / fist, raised), free = the largest areas clear of the person for the whole shot (pixels of a 1080-wide frame, x, y = top-left). For one graphic call find_space with its size and times.' } : {}),
     face_data: trackOk ? 'from the face track (fractions of the frame: 0 = top / left, 1 = bottom / right)' : 'not available: look at the contact sheet and grab_frame to see where the face is',
     ...(sheet ? { contact_sheet: `one frame from the middle of each shot, left to right then top to bottom: ${pick.map((s, i) => `shot ${s.n} at ${times[i]!.toFixed(1)} s`).join(', ')}` } : {}),
-    rules: `camera moves stay inside one shot, inside its camera_window (never across or on a cut, ${CUT_MARGIN} s margin); transitions only at a time listed in transition_cuts, one per cut; graphics never over the face or head`,
+    rules: `camera moves stay inside one shot, inside its camera_window (never across or on a cut, ${CUT_MARGIN} s margin); transitions only at a time listed in transition_cuts, one per cut; graphics never over the face, head, chest or hands (find_space gives the free places)`,
   };
   return { result, images: sheet ? [sheet] : [], bounds };
 }

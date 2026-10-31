@@ -27,10 +27,11 @@ export const PLAYBOOK = `# How to work (every request)
 - Camera moves (zoom-point, punch-in, lean-in, slow-push, ken-burns...) stay INSIDE one shot, inside its camera_window: never across a cut, never on a cut, never ending on one. A cut already changes the picture: a move belongs in the middle of a shot, on the words that matter.
 - Camera by framing: close-up = at most a slow push (zoom 1.06-1.1) or none; medium = punch-in / lean-in / zoom-point 1.12-1.2 on a key word; wide = zoom-point 1.2-1.3 toward the face to bring the viewer closer. Vary moves between shots of different angles; at least 3 s between moves.
 - Transitions go only ON a cut of the edit (params.at = a time in transition_cuts; a camera change recorded inside one piece takes none: say so if asked), one per cut. Unless the user asks for every cut, not on every cut: on the cuts where the topic changes or a jump cut is visible (same angle on both sides), at most 2-4 per minute. zoom-in, zoom-through, blur-dissolve, light-leak, flash, shake-cut. In the answer say on which cuts and why.
-- Graphics NEVER over the face or the head. Choose the layout from the shot's room:
+- Graphics NEVER over the face, the head, the chest or the hands. Each shot's body.free lists the areas that stay clear; for a text, logo or card that sits over the person call find_space {from, to, w, h} with its size and times (several in one step) and use the x, y it returns (pos "custom" where the effect has it). Choose the layout from the shot's room:
   - room above the head >= 0.2: text pos "auto" (it goes above the head) or refs {mode: "space", zone: "top"};
   - little room above: BEHIND the person (kinetic, backdrop-word, spotlight: drawn behind the head), a SPLIT layout (split-screen, broll-split, split-headline: the person moves to one part with the face framed) or a full cutaway of at most 2.5 s;
   - emoji / sticker beside the face (anchor "face-right" / "face-left") only when that side has room >= 0.25.
+  - gestures in body.gestures (a point with its direction, an open palm, a raised hand) are good moments for a hit: a label where the person points, a pop on the open palm.
 - One graphic on screen at a time; leave 1-2 s clean between graphics; nothing longer than it needs (text 1.5-3.5 s).
 - No colour filters or grades unless asked. Never remove the user's clips unless asked.
 

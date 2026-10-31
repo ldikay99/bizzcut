@@ -32,7 +32,7 @@ import { downloadPlatformVideo, isYouTube, readSources, recordSource, searchOpen
 /** The tools the chat's model is offered (look at the video, read the project, choose effects, edit, animate, check,
  *  undo, research and outside media). */
 export const CHAT_TOOLS = [
-  'analyze_video', 'get_project', 'get_clip', 'grab_frame',
+  'analyze_video', 'get_project', 'get_clip', 'grab_frame', 'find_space', 'see_body',
   'list_effects', 'describe_effect', 'list_presets',
   'search_emojis', 'list_assets',
   'edit_clips', 'remove_clip', 'set_keyframes', 'edit_words',
@@ -45,7 +45,7 @@ export const LOCAL_TOOLS = new Set(['analyze_video', 'research', 'find_images', 
 const SHORTCUTS = ['add_clip', 'update_clip', 'move_clip', 'swap_effect', 'apply_preset'];
 /** Reads analyze_video already answers (the shots, cuts, sentences and every word with its time): not declared, to
  *  keep every step small, but still answered when a model calls them. */
-const COVERED = ['get_timeline', 'get_transcript', 'find_phrase'];
+const COVERED = ['get_timeline', 'get_transcript', 'find_phrase', 'body_at', 'free_zones'];
 const ALLOWED = new Set<string>([...CHAT_TOOLS, ...SHORTCUTS, ...COVERED]);
 const OFFERED = new Set<string>(CHAT_TOOLS);
 
@@ -155,6 +155,10 @@ const DESCRIPTIONS: Record<string, string> = {
   search_emojis:
     'Our own emoji / sticker library (no brand logos): up to 5 items per English keyword, several keywords in one call (["chat", "robot", "money"]). Place one with edit_clips add {fx: "emoji", start, end, params: {name, anim: "pop", size: 0.2, anchor: "face-right"}} for 1.5-2.5 s.',
   list_assets: 'Files the user uploaded to this project (images, videos, logos) with the path to put in an images param (cutaway, refs...). Empty = no logos or pictures of their own.',
+  find_space:
+    'Where a graphic of size w x h (pixels of a 1080-wide frame) stays clear of the head, face, chest and hands from "from" to "to" (seconds): up to 3 places, best first, with x, y (top-left) to put in its params. Call it before placing any text, logo or sticker over the person; fits: false = make it smaller, shorter, or put it behind the person / in a split layout.',
+  see_body:
+    'A frame at t with the skeleton, hands, protected regions (red) and free space (green) drawn; with w, h also the best place for that graphic. Use it when a layout is tight.',
   still: 'Render one finished frame at time t with every effect and return it as an image (and the clips active at t). Use it to check what you placed: face and head not covered, text readable and inside the frame, nothing stacked. Several stills = several calls in one step.',
 };
 
