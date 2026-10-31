@@ -325,6 +325,12 @@ export function createMockApi(): Api {
     async transcribe() {
       return { job: null, state: 'done' };
     },
+    async retakes() {
+      return { count: 0, by_kind: {}, seconds_if_all_cut: 0, candidates: [] };
+    },
+    async cutRetakes() {
+      return { applied: false, ranges: [], joins: [] };
+    },
     async listTrash() {
       return [...trash.entries()].map(([trashId, p]) => ({
         trashId, projectId: p.id, name: p.name, deletedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), size: 0, items: [],

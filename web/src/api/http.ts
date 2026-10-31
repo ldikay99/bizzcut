@@ -1,4 +1,4 @@
-import type { Api, ConnectionState, EventChannel } from './api';
+import type { Api, ConnectionState, EventChannel, RetakeCut, RetakeList } from './api';
 import { NotSupportedError } from './api';
 import { isUnreachable, onReconnect, reportNetworkError, reportOk, setHealthUrl } from '../state/connection';
 import { versionHeader } from './tabVersion';
@@ -332,6 +332,14 @@ export function createHttpApi(base = ''): Api {
         const r = await req<{ job?: unknown; state?: string }>('POST', `${base}/api/projects/${enc(id)}/transcribe`, {});
         return { job: r?.job ? asJob(r.job) : null, state: r?.state ?? 'running' };
       }),
+    retakes: (id, opts = {}) => {
+      const q = new URLSearchParams();
+      if (opts.extra_fillers?.length) q.set('extra_fillers', opts.extra_fillers.join(','));
+      if (opts.extra_meta?.length) q.set('extra_meta', opts.extra_meta.join(','));
+      const qs = q.toString();
+      return req<RetakeList>('GET', `${base}/api/projects/${enc(id)}/retakes${qs ? `?${qs}` : ''}`);
+    },
+    cutRetakes: (id, ids, opts) => req<RetakeCut>('POST', `${base}/api/projects/${enc(id)}/retakes/cut`, { ids, ...opts }, undefined, saveHeaders({ summary: 'Suggested cuts' })),
     retryProject: (id) =>
       maybe('Retry', async () => {
         const r = await req<{ job?: unknown }>('POST', `${base}/api/projects/${enc(id)}/retry`, {});

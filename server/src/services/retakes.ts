@@ -338,7 +338,10 @@ export function findCandidates(toks: Tok[], opts: FindOptions = {}): Candidate[]
   toks.slice(0, tail).forEach((t, i) => {
     if (!opts.keep_fillers && isHard(t.text, hard)) add('filler', i, i, false, {}, 'high', 'a hesitation sound');
   });
-  return cands.sort((x, y) => x.cut[0] - y.cut[0] || x.cut[1] - y.cut[1]).map((c, i) => ({ id: `r${i + 1}`, ...c }));
+  // an abandoned short phrase that is only a filler or an aside is already listed as that: one candidate per place
+  const named = cands.filter((c) => c.kind === 'filler' || c.kind === 'meta');
+  const kept = cands.filter((c) => !(c.kind === 'false_start' && c.confidence === 'low' && named.some((n) => n.cut[0] <= c.cut[0] && n.cut[1] >= c.cut[1])));
+  return kept.sort((x, y) => x.cut[0] - y.cut[0] || x.cut[1] - y.cut[1]).map((c, i) => ({ id: `r${i + 1}`, ...c }));
 }
 
 /** The transcript as phrase lines, "(+N.Ns)" marking a pause of a second or more before a phrase. */
