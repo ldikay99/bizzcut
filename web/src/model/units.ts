@@ -8,6 +8,8 @@ export const REF_W = 1080;
 /** the spec's unit is the frame width: `unit: 'w'` (catalog), or a help text saying so (older catalogs) */
 export function isWidthUnit(spec: Pick<ParamSpec, 'help'> & { unit?: unknown }): boolean {
   if (spec.unit === 'w') return true;
+  // a place on the frame (the Inspector's Position section): x and y read the same way, as fractions
+  if (spec.unit === 'frac') return false;
   const h = (spec.help ?? '').toLowerCase();
   return h.includes('x frame width') || h.includes('fraction of the frame width');
 }

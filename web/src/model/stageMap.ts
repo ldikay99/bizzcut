@@ -11,6 +11,7 @@ import type { Clip, EffectSpec, ParamValue } from '../api/types';
 import { effectName, paramsAt, rowKind } from '../preview/anim';
 import type { Affine } from './stageXf';
 import { LAYER_FX, applyAffine, centreScale, mulAffine } from './stageXf';
+import { layoutOf } from './mediaClip';
 
 export interface Box {
   x0: number;
@@ -32,7 +33,7 @@ export interface StageCtx {
 
 export interface Caps {
   move: boolean;
-  /** horizontal / vertical moves (captions and lower thirds keep their own horizontal layout) */
+  /** horizontal / vertical moves (captions and progress bars keep their own horizontal layout) */
   moveX: boolean;
   moveY: boolean;
   scale: boolean;
@@ -248,6 +249,18 @@ const MAP: Record<string, Mapping> = {
       ...(g.rot ? { angle: r4(clamp(num(o.angle, -6) - g.rot, -45, 45)) } : {}),
     }),
   },
+  emoji: {
+    caps: caps({ scale: true, rotate: true }),
+    limits: (o, spec) => ({ s: sRange(num(o.size, 0.18), specRange(spec, 'size', 0.04, 0.8)), rot: [num(o.angle, 0) - 45, num(o.angle, 0) + 45] }),
+    anchor: (o, ctx) => anchorPoint(o, ctx),
+    write: (o, a, g, _ctx, _box, spec) => ({
+      anchor: 'custom',
+      x: r4(a[0]),
+      y: r4(a[1]),
+      size: scaled(num(o.size, 0.18), g.s, specRange(spec, 'size', 0.04, 0.8)),
+      ...(g.rot ? { angle: r4(clamp(num(o.angle, 0) - g.rot, -45, 45)) } : {}),
+    }),
+  },
   callout: {
     caps: caps({ scale: true }),
     anchor: (o, ctx) => {
@@ -255,11 +268,11 @@ const MAP: Record<string, Mapping> = {
       const [fx, fy, fw] = ctx.face;
       return [fx, fy - fw * 0.05 * (ctx.W / ctx.H)];
     },
-    write: (o, a, g, ctx) => {
+    write: (o, a, g, ctx, _box, spec) => {
       // around the face the ring is sized by the face (0.98 x face width); on a point by the frame (0.09 x width)
       const face = String(o.target ?? 'face') !== 'point';
       const k = face ? (0.98 * ctx.face[2]) / 0.09 : 1;
-      return { target: 'point', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 1) * k, g.s, [0.4, 3]) };
+      return { target: 'point', x: r4(a[0]), y: r4(a[1]), size: scaled(num(o.size, 1) * k, g.s, specRange(spec, 'size', 0.4, 6)) };
     },
   },
   tap: {
@@ -282,11 +295,6 @@ const MAP: Record<string, Mapping> = {
       return { y: r4(clamp(a[1], y0, y1)), ...(g.s !== 1 ? { size: scaled(num(o.size, 0.074), g.s, specRange(spec, 'size', 0.03, 0.14)) } : {}) };
     },
   },
-  'lower-third': {
-    caps: caps({}),
-    anchor: (o, _ctx, box) => [box ? centre(box)[0] : String(o.side ?? 'left') === 'left' ? 0.3 : 0.7, num(o.y, 0.8)],
-    write: (_o, a) => ({ y: r4(clamp(a[1], 0.5, 0.95)), side: a[0] < 0.5 ? 'left' : 'right' }),
-  },
   'highlight-box': {
     caps: caps({ scale: true, freeAspect: true, live: true }),
     anchor: (o) => [num(o.x, 0.08), num(o.y, 0.38)],
@@ -302,11 +310,6 @@ const MAP: Record<string, Mapping> = {
     caps: caps({ moveY: false, live: true }),
     anchor: (o, ctx) => [num(o.label_x, 0.72), ctx.face[1] - ctx.face[2] * 2.2 * (ctx.W / ctx.H)],
     write: (_o, a) => ({ label_x: r4(clamp(a[0], 0.1, 0.9)) }),
-  },
-  'apple-toggles': {
-    caps: caps({ moveX: false }),
-    anchor: (o) => [0.5, String(o.pos ?? 'above') === 'below' ? 0.75 : 0.3],
-    write: (_o, a) => ({ pos: a[1] < 0.5 ? 'above' : 'below' }),
   },
   'progress-bar': {
     caps: caps({ moveX: false }),
@@ -353,10 +356,13 @@ const WHY: Record<string, string> = {
   camera: 'Camera moves follow the face or their target point: set it in the Inspector',
 };
 
-/** effects laid out over the whole frame */
+/**
+ * Effects that re-lay out or cover the whole frame (a scene, a split, a full-frame insert or look): nothing of theirs
+ * can be moved on its own. Every other effect off the transition / grade / camera lanes is movable: it has a mapping
+ * above or takes the layer transform (LAYER_FX); tests/test_stage_xf.py checks the catalog is fully covered.
+ */
 const FULL = new Set(['cutaway', 'swipe', 'dot-reveal', 'split-headline', 'cover-star', 'split-screen', 'broll-split', 'reel-frame',
-  'uninstall', 'timeline', 'place-in-grid', 'profile-wall', 'pastel-word', 'red-collage', 'led-sign', 'match-cut', 'backdrop-word',
-  'shortcut-rain', 'glass-widgets', 'check-pills']);
+  'timeline', 'place-in-grid', 'pastel-word', 'red-collage', 'match-cut', 'shortcut-rain', 'check-pills', 'bg-replace']);
 
 function nameOf(c: Clip): string {
   return effectName(c.fx).name;
@@ -364,12 +370,13 @@ function nameOf(c: Clip): string {
 
 /** what a drag on the stage may do with this clip */
 export function stageCaps(c: Clip, spec?: EffectSpec): Caps {
-  const m = MAP[nameOf(c)];
+  const name = nameOf(c);
+  const m = MAP[name];
   if (m) return m.caps;
+  if (FULL.has(name)) return { ...NONE, why: 'This effect fills the whole frame: it has no position to move' };
   const lane = spec?.track ?? rowKind(c.track);
   if (WHY[lane]) return { ...NONE, why: WHY[lane] };
-  if (FULL.has(nameOf(c))) return { ...NONE, why: 'This effect fills the whole frame: it has no position to move' };
-  return { ...NONE, why: 'This effect places itself around the person: it cannot be moved by hand' };
+  return { ...NONE, why: 'This effect has no position on the picture: change it in the Inspector' };
 }
 
 /** the drawn box is only an estimate for effects the live preview does not draw */
@@ -419,6 +426,59 @@ export function writeGesture(c: Clip, g: Gesture, ctx: StageCtx, box: Box | null
   const patch = m.write(o, a1, gg, ctx, box, spec);
   for (const k of Object.keys(patch)) if (patch[k] === undefined && !(k in c)) delete patch[k];
   return keyframed(c, patch, o);
+}
+
+// ---------- the Inspector's Position section ----------
+/** the params the Inspector shows under Position (the ones a drag writes), and the layout switch that makes x / y
+ *  count: `mode` = [param, custom value, default value whose x / y also count when both are set] */
+export interface PositionUI {
+  keys: string[];
+  mode?: [string, string, string?];
+}
+
+const POSITION: Record<string, PositionUI> = {
+  media: { keys: ['x', 'y', 'w', 'h'], mode: ['layout', 'custom'] },
+  text: { keys: ['pos', 'x', 'y', 'size'], mode: ['pos', 'custom', 'auto'] },
+  counter: { keys: ['pos', 'x', 'y', 'size'], mode: ['pos', 'custom', 'auto'] },
+  sticker: { keys: ['anchor', 'x', 'y', 'size', 'angle'], mode: ['anchor', 'custom', 'face-right'] },
+  emoji: { keys: ['anchor', 'x', 'y', 'size', 'angle'], mode: ['anchor', 'custom', 'face-right'] },
+  callout: { keys: ['target', 'x', 'y', 'size'], mode: ['target', 'point'] },
+  tap: { keys: ['x', 'y'] },
+  captions: { keys: ['y', 'size'] },
+  'highlight-box': { keys: ['x', 'y', 'w', 'h'] },
+  'pause-point': { keys: ['label_x'] },
+  'progress-bar': { keys: ['pos'] },
+  'reject-stamp': { keys: ['layer_x', 'layer_y', 'layer_scale', 'angle'] },
+};
+
+/** what the Inspector shows under Position for this clip, or null (nothing of it can be placed) */
+export function positionUI(c: Clip): PositionUI | null {
+  const name = nameOf(c);
+  if (POSITION[name]) return POSITION[name];
+  if (LAYER_FX.has(name)) return { keys: ['layer_x', 'layer_y', 'layer_scale'] };
+  return null;
+}
+
+/** x / y of the clip count now (its layout is the custom one) */
+function isCustom(name: string, o: Record<string, unknown>, ui: PositionUI): boolean {
+  if (!ui.mode) return true;
+  if (name === 'media') return layoutOf(o) === 'custom';
+  const [k, custom, auto] = ui.mode;
+  const v = String(o[k] ?? auto ?? '');
+  return v === custom || (auto !== undefined && v === auto && set(o, 'x') && set(o, 'y'));
+}
+
+/**
+ * A position param typed in the Inspector: written as is when the clip already uses its custom layout, else the clip
+ * switches to it first at the place it is drawn now (what a drag that does not move writes), so typing X keeps Y and
+ * the size where they were. Sizes and angles are written as they are (they count in every layout).
+ */
+export function writePositionParam(c: Clip, key: string, value: number | null, ctx: StageCtx, box: Box | null, spec?: EffectSpec): Patch {
+  const ui = positionUI(c);
+  const one: Patch = { [key]: value === null ? undefined : value };
+  if (!ui?.mode || !['x', 'y', 'w', 'h'].includes(key)) return one;
+  if (isCustom(nameOf(c), paramsAt(c, ctx.lt), ui)) return one;
+  return { ...writeGesture(c, IDENTITY, ctx, box, spec), ...one };
 }
 
 function keyframesOf(c: Clip): Record<string, [number, unknown, string?][]> | null {

@@ -606,14 +606,22 @@ register({
     const sweep = clamp((lt - 0.15) / 0.75) * (g.cols + 4);
     const pw = g.cols * g.cell;
     const ph = g.rows * g.cell;
-    const x0 = Math.trunc(C.W / 2 - pw / 2);
-    const y0 = Math.trunc(Math.max(C.H * 0.03, C.fy - C.fw * 0.75 - ph));
+    let x0 = Math.trunc(C.W / 2 - pw / 2);
+    let y0 = Math.trunc(Math.max(C.H * 0.03, C.fy - C.fw * 0.75 - ph));
+    // the clip's layer transform moves / scales the sign (the dimmed room stays): fx_led_sign with c.xf
+    let s = 1;
+    if (C.xf) {
+      s = C.xf[0];
+      x0 = Math.trunc(x0 * s + C.xf[2]);
+      y0 = Math.trunc(y0 * s + C.xf[5]);
+    }
+    if (C.rec) C.record([pw * s, 0, x0, 0, ph * s, y0]);
     const tex = C.S.texOf(g.im);
     C.filter(
       C.gl.fx('led-sign', LED),
       {
         u_L: tex.tex,
-        u_box: [x0, y0, g.cell, g.area],
+        u_box: [x0, y0, g.cell * s, g.area * s * s],
         u_grid: [g.cols, g.rows],
         u_col: [colr[0] / 255, colr[1] / 255, colr[2] / 255],
         u_k: k,

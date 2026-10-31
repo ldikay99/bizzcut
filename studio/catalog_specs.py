@@ -347,7 +347,7 @@ SPECS = {s['name']: s for s in [
        b('behind', False, 'Behind me'), i('count', 9, 1, 40, 'Count (burst)'), i('seed', 3, 0, 9999, 'Seed (burst)')]),
     S('callout', 'Callout', 'motion', 'overlay', 'a circle, arrow, box or corner brackets draw themselves around your face (or a point), with a label', 2.5,
       [e('shape', 'circle', ['circle', 'arrow', 'underline', 'box', 'brackets'], 'Shape'), e('style', 'clean', ['clean', 'marker'], 'Style', 'marker = hand-drawn, variable-width line'), t('text', 'this', 'Label'),
-       e('target', 'face', ['face', 'point'], 'Target'), f('x', 0.5, 0, 1, 'X (point)', step=0.01), f('y', 0.5, 0, 1, 'Y (point)', step=0.01), f('size', 1.0, 0.4, 3, 'Size', step=0.05),
+       e('target', 'face', ['face', 'point'], 'Target'), f('x', 0.5, 0, 1, 'X (point)', step=0.01), f('y', 0.5, 0, 1, 'Y (point)', step=0.01), f('size', 1.0, 0.4, 6, 'Size', 'around the face: x the face; on a point: x 9 % of the frame width', 0.05),
        col('color', '#FFD60A', 'Colour'), f('width', 9, 2, 30, 'Line width (px at 1080)', step=1), e('label_side', 'auto', ['auto', 'left', 'right', 'top'], 'Label side'),
        p('arrow', 'bool', None, 'Arrow to label', 'default: on for circle')]),
     S('highlight-box', 'Highlight Box', 'motion', 'overlay', 'for screen recordings: dim everything except a box, or outline / highlighter-mark it, with an optional zoom', 3.0,
@@ -414,9 +414,9 @@ SPECS = {s['name']: s for s in [
 
 
 # the layer transform of effects without their own position (vendor/fx.py LAYER_FX): set by dragging on the stage
-LAYER = [f('layer_x', 0.0, -1, 1, 'Move X', 'moves the graphics sideways, fraction of the frame width (drag them on the player)', 0.005),
-         f('layer_y', 0.0, -1, 1, 'Move Y', 'moves the graphics up / down, fraction of the frame height', 0.005),
-         f('layer_scale', 1.0, 0.2, 4, 'Scale', 'scales the graphics about the frame centre (corner handles on the player)', 0.01)]
+LAYER = [f('layer_x', 0.0, -1, 1, 'Move X', 'moves the whole graphic sideways after its automatic layout, in frame widths (+ = right; -0.2 = a fifth of the frame to the left); drag it on the player', 0.005),
+         f('layer_y', 0.0, -1, 1, 'Move Y', 'moves the whole graphic up / down after its automatic layout, in frame heights (+ = down; -0.25 = a quarter of the frame up)', 0.005),
+         f('layer_scale', 1.0, 0.2, 4, 'Scale', 'scales the whole graphic about the frame centre (1 = as designed); corner handles on the player', 0.01)]
 for _n in F.LAYER_FX: SPECS[_n]['params'] = SPECS[_n]['params'] + [dict(q) for q in LAYER]
 
 

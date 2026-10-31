@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip } from '../src/api/types';
 import type { Gesture, StageCtx } from '../src/model/stageMap';
-import { IDENTITY, anchorOf, estimateBox, gestureMatrix, limitGesture, mapBox, mapPoint, moveGesture, stageCaps, writeGesture } from '../src/model/stageMap';
+import { IDENTITY, anchorOf, estimateBox, gestureMatrix, limitGesture, mapBox, mapPoint, moveGesture, positionUI, stageCaps, writeGesture, writePositionParam } from '../src/model/stageMap';
 import { clampFraming, framingOf, layerMatrix, normFraming } from '../src/model/stageXf';
 import { applyAffine } from '../src/model/stageXf';
 
@@ -43,6 +43,14 @@ describe('caps', () => {
     expect(stageCaps(mk('adjust', 'grade')).why).toMatch(/whole frame/);
     expect(stageCaps(mk('punch-in', 'camera')).why).toMatch(/Camera/);
     expect(stageCaps(mk('cutaway', 'overlay')).move).toBe(false);
+    expect(stageCaps(mk('bg-replace', 'camera')).why).toMatch(/whole frame/);
+  });
+  it('every graphic can be moved and scaled: no effect is refused for placing itself around the person', () => {
+    const graphics = ['callout', 'emoji', 'kinetic', 'lower-third', 'backdrop-word', 'noise', 'orbit', 'the-bill', 'carousel-spin', 'phone-fan',
+      'uninstall', 'glass-widgets', 'profile-wall', 'led-sign', 'apple-toggles', 'headline-box', 'refs', 'media', 'sticker', 'text'];
+    for (const fx of graphics) expect(stageCaps(mk(fx, 'overlay')), fx).toMatchObject({ move: true, scale: true });
+    const why = stageCaps(mk('some-new-effect', 'overlay')).why ?? '';
+    expect(why).not.toMatch(/around the person/);
   });
 });
 
@@ -122,9 +130,17 @@ describe('other native positions', () => {
     const p = writeGesture(mk('captions', 'captions', { y: 0.76, size: 0.09 }), moveGesture(0.3, -0.1), ctx, box);
     expect(p).toEqual({ y: 0.66 });
   });
-  it('lower third: height and side', () => {
-    const p = writeGesture(mk('lower-third', 'text', { y: 0.8, side: 'left' }), moveGesture(0.5, 0.05), ctx, { x0: 0.05, y0: 0.75, x1: 0.5, y1: 0.85 });
-    expect(p).toEqual({ y: 0.85, side: 'right' });
+  it('lower third: moved and scaled freely as a layer (its y / side layout stays)', () => {
+    const c = mk('lower-third', 'text', { y: 0.8, side: 'left' });
+    expect(stageCaps(c)).toMatchObject({ move: true, moveX: true, moveY: true, scale: true });
+    expect(writeGesture(c, moveGesture(0.3, -0.05), ctx, { x0: 0.05, y0: 0.75, x1: 0.5, y1: 0.85 })).toEqual({ layer_x: 0.3, layer_y: -0.05 });
+  });
+  it('emoji: from a face anchor to custom, scaled and turned like a sticker (angle 0 by default)', () => {
+    const c = mk('emoji', 'overlay', { anchor: 'center', size: 0.2 });
+    expect(stageCaps(c)).toMatchObject({ move: true, scale: true, rotate: true });
+    expect(anchorOf(c, ctx, box)).toEqual([0.5, 0.5]);
+    expect(writeGesture(c, { dx: 0.1, dy: -0.1, s: 1.5, rot: 10, pivot: [0.5, 0.5] }, ctx, box)).toEqual({ anchor: 'custom', x: 0.6, y: 0.4, size: 0.3, angle: -10 });
+    expect(limitGesture(c, { ...IDENTITY, s: 10 }, ctx).s).toBe(4);
   });
   it('tap: x / y', () => {
     expect(writeGesture(mk('tap', 'overlay', { x: 0.5, y: 0.5 }), moveGesture(0.1, 0.2), ctx, box)).toEqual({ x: 0.6, y: 0.7 });
@@ -138,8 +154,8 @@ describe('other native positions', () => {
   it('pause & point: the label moves sideways', () => {
     expect(writeGesture(mk('pause-point', 'overlay', { label_x: 0.72 }), moveGesture(-0.2, 0.3), ctx, box)).toEqual({ label_x: 0.52 });
   });
-  it('settings toggles: above or below the head', () => {
-    expect(writeGesture(mk('apple-toggles', 'overlay'), moveGesture(0, 0.4), ctx, box)).toEqual({ pos: 'below' });
+  it('settings toggles: the card moves freely (the zoom it does stays)', () => {
+    expect(writeGesture(mk('apple-toggles', 'overlay'), moveGesture(0.1, 0.4), ctx, box)).toEqual({ layer_x: 0.1, layer_y: 0.4 });
   });
   it('progress bar snaps to the top or the bottom', () => {
     expect(writeGesture(mk('progress-bar', 'overlay'), moveGesture(0, -0.8), ctx, box)).toEqual({ pos: 'top' });
@@ -156,7 +172,7 @@ describe('layer transform', () => {
   it('moves and scales the layer of effects without a position', () => {
     const c = mk('comment-box', 'overlay');
     expect(writeGesture(c, moveGesture(0.1, -0.05), ctx, box)).toEqual({ layer_x: 0.1, layer_y: -0.05 });
-    for (const fx of ['todo', 'checklist', 'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph'])
+    for (const fx of ['todo', 'checklist', 'tier-list', 'countdown-flip', 'lineup', 'scribble', 'headline-wall', 'liquid-glass-graph', 'orbit', 'led-sign', 'profile-wall'])
       expect(writeGesture(mk(fx, 'overlay'), moveGesture(0, 0.1), ctx, box)).toEqual({ layer_x: 0, layer_y: 0.1 });
     // scaling about the frame centre is the layer scale itself
     expect(writeGesture(c, { ...IDENTITY, s: 2, pivot: [0.5, 0.5] }, ctx, box)).toEqual({ layer_x: 0, layer_y: 0, layer_scale: 2 });
@@ -173,7 +189,8 @@ describe('layer transform', () => {
     const got = after ? applyAffine(after, 0.4, 0.6) : [0.4, 0.6];
     near(got[0], want[0]);
     near(got[1], want[1]);
-    expect(layerMatrix('orbit', { layer_x: 0.2 }, 1, 1)).toBeNull();
+    expect(layerMatrix('cover-star', { layer_x: 0.2 }, 1, 1)).toBeNull();
+    expect(layerMatrix('orbit', { layer_x: 0.2 }, 1, 1)).not.toBeNull();
   });
   it('reject stamp: layer move plus its own angle', () => {
     const p = writeGesture(mk('reject-stamp', 'text', { angle: 12 }), { dx: 0, dy: 0.1, s: 1, rot: -8, pivot: [0.5, 0.5] }, ctx, box);
@@ -181,6 +198,35 @@ describe('layer transform', () => {
   });
   it('a transition cannot be moved', () => {
     expect(writeGesture(mk('whip', 'transitions'), moveGesture(0.1, 0), ctx, box)).toEqual({});
+  });
+});
+
+describe('inspector position', () => {
+  it('every movable graphic has position params to type', () => {
+    expect(positionUI(mk('kinetic', 'text'))?.keys).toEqual(['layer_x', 'layer_y', 'layer_scale']);
+    expect(positionUI(mk('lower-third', 'text'))?.keys).toEqual(['layer_x', 'layer_y', 'layer_scale']);
+    expect(positionUI(mk('text', 'text'))?.keys).toEqual(['pos', 'x', 'y', 'size']);
+    expect(positionUI(mk('emoji', 'overlay'))?.keys).toContain('angle');
+    expect(positionUI(mk('whip', 'transitions'))).toBeNull();
+    expect(positionUI(mk('cutaway', 'overlay'))).toBeNull();
+  });
+  it('typing X on an automatic text makes it custom where it is drawn (Y and size kept)', () => {
+    const c = mk('text', 'text', { pos: 'top', size: 0.1 });
+    const p = writePositionParam(c, 'x', 0.3, ctx, { x0: 0.2, y0: 0.1, x1: 0.8, y1: 0.2 });
+    expect(p).toEqual({ pos: 'custom', x: 0.3, y: 0.146, size: 0.1 }); // motion.text_anchor of pos=top
+    // already custom: only the param
+    expect(writePositionParam(mk('text', 'text', { pos: 'custom', x: 0.5, y: 0.5 }), 'y', 0.2, ctx, null)).toEqual({ y: 0.2 });
+    // a size counts in every layout
+    expect(writePositionParam(c, 'size', 0.2, ctx, null)).toEqual({ size: 0.2 });
+  });
+  it('typing X on a callout around the face turns it into a point of the same size', () => {
+    const p = writePositionParam(mk('callout', 'overlay', { size: 1 }), 'x', 0.7, ctx, box);
+    expect(p.target).toBe('point');
+    expect(p.x).toBe(0.7);
+    near(p.size as number, (0.98 * 0.2) / 0.09);
+  });
+  it('layer effects write the layer param as typed', () => {
+    expect(writePositionParam(mk('orbit', 'overlay'), 'layer_y', -0.2, ctx, box)).toEqual({ layer_y: -0.2 });
   });
 });
 

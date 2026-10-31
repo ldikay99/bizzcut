@@ -37,11 +37,15 @@ GUIDE_RULES = {
     'media': 'Media params (images, source, file) take items separated by "|": "@12.4" = the frame of THIS edited video at '
              '12.4 s (live cards play from there), "C:/path/clip.mp4@3" = another clip from 3 s, an image file, or a folder of '
              'images. Upload a file first (add_asset / POST /api/uploads purpose=asset) and use the path it returns.',
-    'position': 'Three ways an effect is placed: (1) its own position params (text/counter pos=custom + x/y, sticker anchor=custom + '
-                'x/y, callout target=point + x/y, captions y, lower-third y/side, highlight-box x/y/w/h, tap x/y); x/y are fractions '
-                'of the frame, 0,0 = top-left, 1,1 = bottom-right; (2) the layer transform layer_x / layer_y (fractions of the frame, '
-                '+ = right / down) and layer_scale (1 = as designed) on face-anchored graphics; (3) automatic: most graphics follow '
-                'the tracked face. plan.framing {zoom, x, y} reframes the whole base video before any effect. Push / split layouts '
+    'position': 'Every graphic can be placed (describe_effect "position" names its params): (1) its own position params '
+                '(text/counter pos=custom + x/y + size, sticker/emoji anchor=custom + x/y + size + angle, callout target=point + '
+                'x/y + size, media layout=custom + x/y/w/h, captions y + size, highlight-box x/y/w/h, tap x/y); x/y are fractions '
+                'of the frame, 0,0 = top-left, 1,1 = bottom-right; (2) the layer transform on every other graphic (kinetic, '
+                'lower-third, headline-box, comment-box, messages, todo, orbit, noise, lineup, backdrop-word, led-sign, ... = '
+                'position.model "layer"): it is first laid out automatically around the tracked face, then layer_x / layer_y '
+                'shift it by fractions of the frame (+ = right / down; layer_y -0.25 lifts it a quarter of the frame) and '
+                'layer_scale (1 = as designed, 0.2-4) sizes it about the frame centre - use them to keep a graphic off the face; '
+                '(3) full-frame effects, transitions, grades and camera moves have nothing to place. plan.framing {zoom, x, y} reframes the whole base video before any effect. Push / split layouts '
                 '(refs mode=push, split-headline, broll-split, split-screen, media split layouts) frame the video on the person inside '
                 'the space they leave; frame_x / frame_y (fractions of the frame, + = right / down) and frame_zoom (x, 1 = fills the '
                 'space) adjust it, and height / ratio set how much of the frame the panel takes.',
@@ -446,9 +450,14 @@ def _position(spec, g):
     if depth == 'full-frame' and not keys:
         return {'model': 'full-frame', 'params': [], 'how': 'covers or re-lays-out the whole frame; nothing to place'}
     if 'layer_x' in keys:
-        return {'model': 'layer', 'params': keys, 'how': g.get('position') or 'placed automatically around the tracked face; move it with layer_x / layer_y (fractions of the frame) and resize with layer_scale'}
+        layer = ('then move the whole graphic with layer_x / layer_y (fractions of the frame, + = right / down, -1..1: layer_y -0.25 '
+                 'lifts it a quarter of the frame, layer_x 0.2 moves it a fifth to the right) and resize it with layer_scale '
+                 '(about the frame centre, 1 = as designed, 0.2..4); use them to keep it off the face')
+        own = g.get('position')
+        return {'model': 'layer', 'params': keys, 'how': (own + '; ' if own else 'laid out automatically around the tracked face; ') + layer}
     if keys:
-        return {'model': 'params', 'params': keys, 'how': g.get('position') or 'placed by its position params: ' + ', '.join(keys)}
+        return {'model': 'params', 'params': keys, 'how': (g.get('position') or 'placed by its position params: ' + ', '.join(keys))
+                + '; x / y are fractions of the frame (0 = left / top, 1 = right / bottom)'}
     return {'model': 'auto', 'params': [], 'how': g.get('position') or 'placed automatically from the tracked face; no position params'}
 
 

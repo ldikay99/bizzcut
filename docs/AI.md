@@ -41,12 +41,14 @@ redo, revert and versions work the same for edits made here.
   with `live=1` play from there), `C:/clips/b.mp4@3` = another clip from 3 s, an image file, or a folder. Files the
   user gives are added first with `add_asset` (or the resumable upload); relative names are looked up in the project's
   `assets/` folder and saved as absolute paths.
-- **Position.** x / y are fractions of the frame (0,0 = top-left, 1,1 = bottom-right). Effects with a position of
-  their own: `text` / `counter` `pos=custom` + `x`/`y`; `sticker` `anchor=custom` + `x`/`y`; `callout`
-  `target=point` + `x`/`y`; `tap` `x`/`y`; `captions` `y`; `lower-third` `y` + `side`; `highlight-box`
-  `x`/`y`/`w`/`h`. Face-anchored graphics (kinetic, messages, comment-box, refs, todo, ...) take the layer transform
-  `layer_x`, `layer_y` (fractions, + = right / down) and `layer_scale`. `plan.framing {zoom, x, y}` (`set_framing`)
-  reframes the whole base video. Every effect's `position` in the catalog says which model it uses.
+- **Position.** Every graphic can be placed; x / y are fractions of the frame (0,0 = top-left, 1,1 = bottom-right).
+  Effects with a position of their own: `text` / `counter` `pos=custom` + `x`/`y` + `size`; `sticker` / `emoji`
+  `anchor=custom` + `x`/`y` + `size` + `angle`; `callout` `target=point` + `x`/`y` + `size`; `media` `layout` unset +
+  `x`/`y`/`w`/`h`; `tap` `x`/`y`; `captions` `y` + `size`; `highlight-box` `x`/`y`/`w`/`h`. Every other graphic
+  (kinetic, lower-third, headline-box, messages, comment-box, refs, todo, orbit, noise, lineup, led-sign, ...) is laid
+  out automatically and then takes the layer transform `layer_x`, `layer_y` (fractions, + = right / down: `layer_y`
+  -0.25 lifts it a quarter of the frame, off the face) and `layer_scale` (about the frame centre).
+  `plan.framing {zoom, x, y}` (`set_framing`) reframes the whole base video. Every effect's `position` in the catalog says which model it uses.
 
 ## The self-describing catalog
 
