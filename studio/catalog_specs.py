@@ -317,6 +317,7 @@ SPECS = {s['name']: s for s in [
        fnt('font', 'montb', FONTS), f('size', 0.095, 0.03, 0.5, 'Size', 'x frame width', 0.005),
        e('fit', 'shrink', ['shrink', 'wrap'], 'Fit', FIT_HELP), b('upper', False, 'Uppercase'), e('align', 'center', ['center', 'left', 'right'], 'Align'),
        col('color', '#FFFFFF', 'Colour'), col('accent', '#FFD60A', 'Accent', 'highlight box / caret / reveal bar'), col('hl_text', '#121214', 'Highlighted word colour'), f('stroke', 0.0, 0, 0.12, 'Outline', 'x size', 0.01),
+       f('glow', 0.0, 0, 1, 'Glow', 'soft light around the letters: subtitles and small labels, not every title', 0.05), col('glow_color', '#FFD60A', 'Glow colour'),
        e('bg', 'none', ['none', 'box', 'pill'], 'Line boxes'), col('bg_color', '#101012', 'Box colour'), f('bg_opacity', 0.92, 0, 1, 'Box opacity', step=0.05),
        e('pos', 'auto', ['auto', 'above-head', 'top', 'middle', 'bottom', 'custom'], 'Position'), f('x', 0.5, 0, 1, 'X (custom)', step=0.01), f('y', 0.5, 0, 1, 'Y (custom)', step=0.01),
        b('behind', False, 'Behind me', 'tuck the text behind the person'), times('times', 'when each word lands / is highlighted'), f('speed', 0, 0, 10, 'Word span (s)', '0 = auto'),

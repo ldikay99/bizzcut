@@ -79,10 +79,17 @@ def comp_np(c, arr, x, y, alpha=1.0, behind=False, guard=False):
 
 
 # ---------- text layout ----------
-def word_img(s, size, kind, fill, stroke=0, stroke_fill=INK, shadow=0):
-    """A word as RGBA plus the offset of its text origin (left, ascender) inside the image."""
+def glow_radius(size, glow):
+    """Blur radius (px) of the glow around a word of this size; 0 = no glow (same formula in web/src/preview/raster.ts)."""
+    return max(1, int(size * 0.22 * glow)) if glow > 0 else 0
+
+
+def word_img(s, size, kind, fill, stroke=0, stroke_fill=INK, shadow=0, glow=0, glow_fill=(255, 214, 10)):
+    """A word as RGBA plus the offset of its text origin (left, ascender) inside the image. glow (0-1): a soft halo of
+    glow_fill around the letters, drawn under them (over the shadow)."""
     f = F.font(kind, size); bb = f.getbbox(s or ' ', stroke_width=stroke)
-    pad = int(size * 0.12 + shadow * 2.5 + stroke) + 4
+    gr = glow_radius(size, glow)
+    pad = int(size * 0.12 + shadow * 2.5 + stroke + gr * 2.5) + 4
     w, h = max(1, bb[2] - bb[0]) + 2 * pad, max(1, bb[3] - bb[1]) + 2 * pad; ox, oy = pad - bb[0], pad - bb[1]
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     if shadow:
@@ -90,6 +97,11 @@ def word_img(s, size, kind, fill, stroke=0, stroke_fill=INK, shadow=0):
         sa = F.ink((0, 0, 0, max(F.alpha_of(fill), F.alpha_of(stroke_fill) if stroke else 0)), 150)   # see-through text: lighter shadow
         ImageDraw.Draw(sh).text((ox, oy + shadow * 0.45), s, font=f, fill=sa, stroke_width=stroke, stroke_fill=sa)
         im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(shadow)))
+    if gr:
+        gl = Image.new('RGBA', (w, h), (0, 0, 0, 0)); gw = max(stroke, int(size * 0.04))
+        ga = F.ink(tuple(glow_fill[:3]) + (int(255 * min(1.0, 0.45 + glow * 0.55)),), 255)
+        ImageDraw.Draw(gl).text((ox, oy), s, font=f, fill=ga, stroke_width=gw, stroke_fill=ga)
+        im = Image.alpha_composite(im, gl.filter(ImageFilter.GaussianBlur(gr)))
     F.draw_text(im, (ox, oy), s, f, fill, stroke, stroke_fill)
     return im, ox, oy
 
@@ -174,10 +186,10 @@ def fx_text(c, e):
     if 'blk' not in e.state:
         b = Block(lines, int(num(e, 'size', 0.095) * W), kind, W * 0.86, txt(e, 'align', 'center'), fit=txt(e, 'fit', 'shrink'))
         sh = 0 if bg in ('box', 'pill') else max(2, int(b.size * 0.13)); st = max(0, int(num(e, 'stroke', 0) * b.size))
-        hl_col = col(e, 'hl_text', INK)
+        hl_col = col(e, 'hl_text', INK); gl = clamp(num(e, 'glow', 0)); glc = col(e, 'glow_color', (255, 214, 10))
         for w in b.words:
-            w['im'] = word_img(w['s'], b.size, kind, fill, st, INK, sh)
-            w['acc'] = word_img(w['s'], b.size, kind, hl_col if anim == 'highlight' else acc, st, INK, 0 if anim == 'highlight' else sh)
+            w['im'] = word_img(w['s'], b.size, kind, fill, st, INK, sh, gl, glc)
+            w['acc'] = word_img(w['s'], b.size, kind, hl_col if anim == 'highlight' else acc, st, INK, 0 if anim == 'highlight' else sh, 0 if anim == 'highlight' else gl, glc)
         e.state['blk'] = b
     b = e.state['blk']; S = b.size
     cx, cy = text_anchor(c, e, b.w, b.h)

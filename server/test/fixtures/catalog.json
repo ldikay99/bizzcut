@@ -4546,6 +4546,7 @@
      "type": "font",
      "default": "montb",
      "label": "Font",
+     "help": "Font: a bundled font (the options), any family of the free catalogue (\"Roboto\", \"Roboto:700\", \"Playfair Display:700i\"; search_fonts) or a font uploaded to the project (\"user:<name>\"); characters it lacks fall back to a font of their script; default \"montb\"",
      "options": [
       "montb",
       "anton",
@@ -4557,20 +4558,32 @@
       "mono"
      ],
      "role": "style",
-     "unit": "a bundled font, a catalogue family or user:<name>",
-     "help": "Font; one of \"montb\", \"anton\", \"inter\", \"archivo\", \"serif\", \"didone\", \"hand\", \"mono\"; default \"montb\""
+     "unit": "font: a bundled option, a catalogue family \"Family:700\" (search_fonts) or user:<name>"
     },
     {
      "key": "size",
      "type": "float",
      "default": 0.095,
      "label": "Size",
-     "help": "Size: x frame width; 0.03 to 0.3; default 0.095",
+     "help": "Size: x frame width; 0.03 to 0.5; default 0.095",
+     "unit": "w",
      "min": 0.03,
-     "max": 0.3,
+     "max": 0.5,
      "step": 0.005,
+     "role": "style"
+    },
+    {
+     "key": "fit",
+     "type": "enum",
+     "default": "shrink",
+     "label": "Fit",
+     "help": "Fit: a line wider than the frame: shrink = the whole text gets smaller until it fits; wrap = keep the size and break into more lines between words (between characters for scripts written without spaces), shrinking only when one word alone does not fit. New clips use wrap; one of \"shrink\", \"wrap\"; default \"shrink\"",
+     "options": [
+      "shrink",
+      "wrap"
+     ],
      "role": "style",
-     "unit": "fraction of the frame width"
+     "unit": "one of the options"
     },
     {
      "key": "upper",
@@ -4636,6 +4649,28 @@
      "step": 0.01,
      "role": "style",
      "unit": "fraction of the text size"
+    },
+    {
+     "key": "glow",
+     "type": "float",
+     "default": 0.0,
+     "label": "Glow",
+     "help": "Glow: soft light around the letters: subtitles and small labels, not every title; 0 to 1; default 0.0",
+     "min": 0,
+     "max": 1,
+     "step": 0.05,
+     "role": "style",
+     "unit": "0-1 amount"
+    },
+    {
+     "key": "glow_color",
+     "type": "color",
+     "default": "#FFD60A",
+     "label": "Glow colour",
+     "alpha": true,
+     "role": "style",
+     "unit": "colour #RRGGBB or #RRGGBBAA",
+     "help": "Glow colour; #RRGGBB or #RRGGBBAA (alpha); default \"#FFD60A\""
     },
     {
      "key": "bg",

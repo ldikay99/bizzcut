@@ -208,9 +208,11 @@ register({
       const sh = bg === 'box' || bg === 'pill' ? 0 : Math.max(2, Math.trunc(b.size * 0.13));
       const stroke = Math.max(0, Math.trunc(num(e, 'stroke', 0) * b.size));
       const hl = col(e, 'hl_text', [...INK]);
+      const gl = Math.max(0, Math.min(1, num(e, 'glow', 0)));
+      const glc = col(e, 'glow_color', [255, 214, 10]);
       for (const w of b.words) {
-        w.im = wordImg(w.s, b.size, kind, fill, stroke, INK, sh);
-        w.acc = wordImg(w.s, b.size, kind, anim === 'highlight' ? hl : acc, stroke, INK, anim === 'highlight' ? 0 : sh);
+        w.im = wordImg(w.s, b.size, kind, fill, stroke, INK, sh, gl, glc);
+        w.acc = wordImg(w.s, b.size, kind, anim === 'highlight' ? hl : acc, stroke, INK, anim === 'highlight' ? 0 : sh, anim === 'highlight' ? 0 : gl, glc);
       }
       st.set('blk', b);
     }

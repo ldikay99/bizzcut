@@ -262,16 +262,21 @@ const WORD_CACHE_MAX = 192;
 const WORD_CACHE_PIXELS = 12e6;
 
 /** motion.word_img: a word as RGBA plus the offset of its text origin (left, ascender) inside the image */
-export function wordImg(s: string, size: number, kind: FontKind, fill: readonly number[], stroke = 0, strokeFill: readonly number[] = [18, 18, 20], shadow = 0): Word {
+/** blur radius (px) of the glow around a word of this size; 0 = none (studio/motion.py glow_radius) */
+export function glowRadius(size: number, glow: number): number {
+  return glow > 0 ? Math.max(1, Math.trunc(size * 0.22 * glow)) : 0;
+}
+
+export function wordImg(s: string, size: number, kind: FontKind, fill: readonly number[], stroke = 0, strokeFill: readonly number[] = [18, 18, 20], shadow = 0, glow = 0, glowFill: readonly number[] = [255, 214, 10]): Word {
   const f: PFont = F(kind, size);
-  const key = `${f.css}|${fontEpoch()}|${size}|${s}|${fill.join(',')}|${stroke}|${strokeFill.join(',')}|${shadow}`;
+  const key = `${f.css}|${fontEpoch()}|${size}|${s}|${fill.join(',')}|${stroke}|${strokeFill.join(',')}|${shadow}|${glow}|${glowFill.join(',')}`;
   const hit = wordCache.get(key);
   if (hit) {
     wordCache.delete(key);
     wordCache.set(key, hit);
     return hit;
   }
-  const w = drawWord(f, s, size, fill, stroke, strokeFill, shadow);
+  const w = drawWord(f, s, size, fill, stroke, strokeFill, shadow, glow, glowFill);
   wordCache.set(key, w);
   wordPixels += w.im.w * w.im.h;
   while (wordCache.size > WORD_CACHE_MAX || (wordPixels > WORD_CACHE_PIXELS && wordCache.size > 1)) {
@@ -282,9 +287,10 @@ export function wordImg(s: string, size: number, kind: FontKind, fill: readonly 
   return w;
 }
 
-function drawWord(f: PFont, s: string, size: number, fill: readonly number[], stroke: number, strokeFill: readonly number[], shadow: number): Word {
+function drawWord(f: PFont, s: string, size: number, fill: readonly number[], stroke: number, strokeFill: readonly number[], shadow: number, glow = 0, glowFill: readonly number[] = [255, 214, 10]): Word {
   const bb = f.getbbox(s || ' ', stroke);
-  const pad = Math.trunc(size * 0.12 + shadow * 2.5 + stroke) + 4;
+  const gr = glowRadius(size, glow);
+  const pad = Math.trunc(size * 0.12 + shadow * 2.5 + stroke + gr * 2.5) + 4;
   const w = Math.max(1, bb[2] - bb[0]) + 2 * pad;
   const h = Math.max(1, bb[3] - bb[1]) + 2 * pad;
   const ox = pad - bb[0];
@@ -294,6 +300,14 @@ function drawWord(f: PFont, s: string, size: number, fill: readonly number[], st
     const sh = new Img(w, h);
     f.draw(sh.g, ox, oy + shadow * 0.45, s, 'rgba(0,0,0,0.5882)', 'la', stroke, 'rgba(0,0,0,0.5882)');
     im.g.drawImage(blurImg(sh, shadow).c, 0, 0);
+  }
+  if (gr) {
+    // a soft halo of glowFill under the letters (subtitles, small labels)
+    const gl = new Img(w, h);
+    const gw = Math.max(stroke, Math.trunc(size * 0.04));
+    const ga = css([glowFill[0], glowFill[1], glowFill[2], Math.trunc(255 * Math.min(1, 0.45 + glow * 0.55))]);
+    f.draw(gl.g, ox, oy, s, ga, 'la', gw, ga);
+    im.g.drawImage(blurImg(gl, gr).c, 0, 0);
   }
   f.draw(im.g, ox, oy, s, css([...fill, 255]), 'la', stroke, css([...strokeFill, 255]));
   return { im, ox, oy };
