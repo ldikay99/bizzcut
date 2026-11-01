@@ -84,6 +84,9 @@ export interface PreviewDrawn {
   /** footage px (the cut, engine px) -> picture px on this frame: the framing, then every camera move and transition
    *  that moved the whole picture. The AI view maps body points through it so they stay on the person */
   picture?: [number, number, number, number, number, number];
+  /** what the base picture shows: the cut at time t, or the project's source at time t (played through the edited
+   *  pieces while the cut does not match the open version) - the AI view reads the body of THAT video at THAT time */
+  base?: { kind: 'cut' | 'source'; t: number };
   /** a clip covers the whole frame: the footage (and its person) is not seen on this frame */
   covered?: boolean;
   /** other videos on the frame (media clips): file (plan path), file time, source px -> engine px, the shape it is cut to */

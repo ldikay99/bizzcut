@@ -141,7 +141,14 @@ export async function checkCover(studio: Studio, id: string, o: { from?: number;
  *  clip shows it. Cached inside the project (cut.studio/body_src), never next to the file. */
 async function clipBodyFrames(studio: Studio, id: string, from: number, to: number, src: string) {
   const ref = await studio.projects.resolve(id);
-  const abs = await projectMediaFile(studio, ref, src);
+  // "@source": the project's own video as the editor plays it (its web copy, else the file): the player shows it
+  // through the edited pieces while the cut does not match the open version
+  let abs: string;
+  if (src === '@source') {
+    const web = path.join(ref.dir, FILES.webSource);
+    abs = (await fs.stat(web).catch(() => null)) ? web : ref.source ?? '';
+    if (!abs) throw new HttpError(404, 'this project has no source video');
+  } else abs = await projectMediaFile(studio, ref, src);
   const st = await fs.stat(abs).catch(() => null);
   if (!st) throw new HttpError(404, 'that file is not there');
   const a = Math.max(0, from);

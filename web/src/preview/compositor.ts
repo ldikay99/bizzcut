@@ -1046,7 +1046,7 @@ class Compositor implements Preview {
     this.stats(ms, layers, rw, rh, t);
     this.coverage(t, i, live, fallback);
     if (this.listeners.get('drawn')?.size) {
-      const dr: PreviewDrawn = { t, frame: i, W: m.W, H: m.H, face, boxes, framing: fr, push: C.pushed, picture: C.cam, covered: C.covered, shown: C.shown };
+      const dr: PreviewDrawn = { t, frame: i, W: m.W, H: m.H, face, boxes, framing: fr, push: C.pushed, picture: C.cam, covered: C.covered, shown: C.shown, base: map ? { kind: 'source', t: map.toMedia(te) } : { kind: 'cut', t: te } };
       this.emit('drawn', dr);
     }
     if (this.pendingWhat.some((w) => w !== 'font') && !this.inputs.playing) {

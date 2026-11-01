@@ -1993,6 +1993,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
       todo ya aplicado lo más rápido posible; volver a entrar sin esperar. Revisar también el trabajo que se repite de
       fondo, y que el servidor aguante a muchas personas a la vez (medir: tiempo hasta el cuadro completo, pedidos y
       bytes por apertura, trabajos del motor que se lanzan solos, CPU del servidor con varias pestañas).
+  14. **Chroma key falla al probarlo (dueño, 2026-10-31):** reproducir con su footage y corregir (preguntar el caso:
+      qué video, qué parámetros, qué se ve mal). En el video promocional se muestra el resultado del motor sobre una
+      placa verde armada con el recorte de la persona.
+  15. Cuerpo cuando el corte no coincide con la versión abierta (la versión a de Dayan dura 87 s y el corte 130 s): el
+      reproductor muestra el original por piezas; la vista de la IA ya lee el cuerpo de ese video en ese segundo
+      (`base`), pero las herramientas del servidor (`find_space`, `body_at`, `check_cover`...) todavía leen el corte en el
+      segundo de la edición: pasar el tiempo por la EDL de la versión.
   13. Chroma key: (a) en pausa, con `person` distinto de `off`, el cuadro en vivo puede diferir del motor (MAD 4,0 en un
       cuadro de 3 sin placa) porque el recorte de la persona del reproductor y el del motor no son iguales: igualarlos o
       marcarlo aproximado; (b) probar con footage real de pantalla verde y con el modelo ormbg; (c) llave sobre un clip de

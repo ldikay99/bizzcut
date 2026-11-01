@@ -201,10 +201,14 @@ export function BodyView({ width, height }: { width: number; height: number }) {
       // the frame on screen, when it is this time's frame (its picture move, what covers the footage, the clips shown)
       const fps = useEditor.getState().fps || 30;
       const d = drawn && Math.abs(drawn.t - t) <= 1.5 / fps ? drawn : null;
-      // the footage's body, unless a clip covers the whole frame
+      // the footage's body, unless a clip covers the whole frame; from the video the player really shows: the cut, or
+      // the source played through the edited pieces (then the cut's samples would be of another moment)
       if (!d?.covered) {
-        const win = windowOf('', t);
-        if (win) draw(c, width, height, sampleAt(win.data, t), win.data, mapperFor(d));
+        const src = d?.base?.kind === 'source' ? '@source' : '';
+        const bt = d?.base ? d.base.t : t;
+        if (src) fetchWindow(src, Math.floor(bt / WINDOW) * WINDOW);
+        const win = windowOf(src, bt);
+        if (win) draw(c, width, height, sampleAt(win.data, bt), win.data, mapperFor(d));
       }
       // every video clip shown on this frame: its own body, through its box, cut to its shape
       for (const sh of d?.shown ?? []) {
