@@ -138,5 +138,19 @@ class SoundtrackTest(unittest.TestCase):
         self.assertEqual(len(x), r['index']['impact']['frames'])
 
 
+
+class MusicWithoutVoiceTest(unittest.TestCase):
+    """A video with no voice (a music-only promo): silence measures -70 LUFS, so levelling the music 9 LU under it sank
+    the music by about 60 dB (inaudible in the export and in the editor). The music now leads at MUSIC_ALONE_LUFS."""
+
+    def test_under_the_voice(self):
+        self.assertAlmostEqual(M.music_gain_db(-16.0, -12.0, 9.0), -13.0)
+
+    def test_no_voice_the_music_leads(self):
+        for silent in (-70.0, -55.0, None):
+            self.assertAlmostEqual(M.music_gain_db(silent, -12.0, 9.0), M.MUSIC_ALONE_LUFS + 12.0)
+        self.assertGreater(M.music_gain_db(-70.0, -12.0), -10.0)
+
+
 if __name__ == '__main__':
     unittest.main()

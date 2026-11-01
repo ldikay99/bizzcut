@@ -703,13 +703,13 @@ def mix_audio(video, plan, meta, duration, tmp, log=_log):
     music = None; music_db = float(meta.get('music_db', -22))
     if mcfg.get('file') and os.path.exists(str(mcfg['file'])):   # arrange the track to the edit, level it to the voice
         from .music import arrange, music_marks
-        from .master import integrated
+        from .master import integrated, music_gain_db
         hits, drops = music_marks(plan, mcfg)
         music = Path(tmp) / 'music.wav'
         arrange(mcfg['file'], music, duration, hits, drops, ending=mcfg.get('ending', 'fade'), log=log, build=on(mcfg.get('build')),
                 builds=mcfg.get('builds') or (), stops=mcfg.get('stops') or (), stop_len=float(mcfg.get('stop_len', 0.6)))
         voice_lufs, _ = integrated(video); music_lufs, _ = integrated(music)
-        music_db = (voice_lufs - float(mcfg.get('under_voice', 9))) - music_lufs   # 9 LU under the voice: felt, not masking
+        music_db = music_gain_db(voice_lufs, music_lufs, float(mcfg.get('under_voice', 9)))   # 9 LU under the voice: felt, not masking; no voice: the music leads
         music_db += float(lane('music').get('gain_db', 0) or 0)              # Music lane volume
     kw = sfx_options(meta, video, lane)
     sfx_wav = SFX.render_track(ev, duration, Path(tmp) / 'sfx.wav', **kw) if ev else None

@@ -2000,6 +2000,13 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
       reproductor muestra el original por piezas; la vista de la IA ya lee el cuerpo de ese video en ese segundo
       (`base`), pero las herramientas del servidor (`find_space`, `body_at`, `check_cover`...) todavía leen el corte en el
       segundo de la edición: pasar el tiempo por la EDL de la versión.
+  16. ~~Video sin voz (promo solo con música): la música se nivelaba 9 LU bajo una voz que no existe (el silencio mide
+      -70 LUFS) y quedaba unos 60 dB abajo, muda en la exportación y en el editor; `check_sound` daba `music_level` n.a.,
+      11 huecos y -11,9 LUFS.~~ Hecho: `master.music_gain_db` (export y mezcla en vivo) pone la música a -16 LUFS antes
+      del master cuando la voz mide -50 LUFS o menos; la prueba `MusicWithoutVoiceTest` lo cubre.
+  17. Video subido sin pista de audio: `mix_audio` devuelve nada si el archivo no trae audio, así que la exportación
+      sale muda aunque tenga música y efectos. Arreglo pendiente: generar una pista silenciosa al cortar. Mientras tanto,
+      subir con una pista silenciosa (lo hecho con el promo).
   13. Chroma key: (a) en pausa, con `person` distinto de `off`, el cuadro en vivo puede diferir del motor (MAD 4,0 en un
       cuadro de 3 sin placa) porque el recorte de la persona del reproductor y el del motor no son iguales: igualarlos o
       marcarlo aproximado; (b) probar con footage real de pantalla verde y con el modelo ormbg; (c) llave sobre un clip de

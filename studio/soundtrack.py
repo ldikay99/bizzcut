@@ -250,7 +250,7 @@ def build(cut, plan, out_dir, chunk=10.0, log=_log, cancel=lambda: False, debug=
         speech_duck = False
         if mcfg.get('file') and os.path.exists(str(mcfg['file'])):
             m = music_part(cut, pl, mcfg, duration, log)
-            music_db = (v['voice_lufs'] - float(mcfg.get('under_voice', 9))) - m['lufs'] + float(lane('music').get('gain_db', 0) or 0)
+            music_db = M.music_gain_db(v['voice_lufs'], m['lufs'], float(mcfg.get('under_voice', 9))) + float(lane('music').get('gain_db', 0) or 0)
             mx = m['x']
             if len(mx): mx = np.tile(mx, (n // len(mx) + 1, 1))[:n]
             speech_duck = dk['mode'] != 'compressor'

@@ -56,6 +56,20 @@ def integrated(path):
     return (float(i.group(1)) if i else -70.0), (float(tp.group(1)) if tp else 0.0)
 
 
+#: below this the "voice" is silence (a video with no sound, a music-only promo): the music leads instead
+NO_VOICE_LUFS = -50.0
+#: where the music sits before the master when there is no voice to sit under (the master then levels it to the target)
+MUSIC_ALONE_LUFS = -16.0
+
+
+def music_gain_db(voice_lufs, music_lufs, under_voice=9.0):
+    """Gain (dB) that puts the arranged music `under_voice` LU under the voice; with no voice (silence measures
+    -70 LUFS) it would sink 60 dB, so the music is set to MUSIC_ALONE_LUFS and leads the mix."""
+    if voice_lufs is None or voice_lufs <= NO_VOICE_LUFS:
+        return MUSIC_ALONE_LUFS - music_lufs
+    return (voice_lufs - under_voice) - music_lufs
+
+
 def mix_graph(has_sfx, has_music, gate_thr, music_db=-22.0, duck=4.0, carve=4.0, glue_thr_db=-20.0, sidechain=True, stems=False):
     """filter_complex for inputs [0]=voice, [1]=sfx, [2]=music -> [mix] (pre-level). sidechain=False: the music
     arrives already ducked (speech-keyed, audio_fx.duck_gain), no compressor on it."""
