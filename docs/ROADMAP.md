@@ -2007,6 +2007,8 @@ Hecho del MCP (2026-10-28): `open_project`, `add_asset`, `delete_project`, `list
   17. Video subido sin pista de audio: `mix_audio` devuelve nada si el archivo no trae audio, así que la exportación
       sale muda aunque tenga música y efectos. Arreglo pendiente: generar una pista silenciosa al cortar. Mientras tanto,
       subir con una pista silenciosa (lo hecho con el promo).
+  18. Master con solo música (sin voz): con `loudness: -10` la exportación del comercial salió a -11,3 LUFS (pico
+      -1,7 dBTP); `check_sound` lo marca crítico. Revisar por qué el master no llega al objetivo cuando no hay voz.
   13. Chroma key: (a) en pausa, con `person` distinto de `off`, el cuadro en vivo puede diferir del motor (MAD 4,0 en un
       cuadro de 3 sin placa) porque el recorte de la persona del reproductor y el del motor no son iguales: igualarlos o
       marcarlo aproximado; (b) probar con footage real de pantalla verde y con el modelo ormbg; (c) llave sobre un clip de
