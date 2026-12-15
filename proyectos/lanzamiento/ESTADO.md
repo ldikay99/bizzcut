@@ -1,6 +1,6 @@
 # Estado de la revisión
 ## Videos y carruseles · RECHAZADOS por el dueño (2026-12-15) y retirados
-Parecían todos iguales, dibujados con código, hablando de BizzCut y con la misma marca de paletas. Se reemplazan por un solo video de 30 s con material real.
+Parecían todos iguales, dibujados con código, hablando de BizzCut y con la misma marca de paletas. Los reemplaza un solo video de 30 s con material real: `proyectos/treinta-segundos/` (terminado; falta que el dueño lo vea y lo oiga).
 
 ## Sonidos y música · APROBADOS en medidas; falta el oído del dueño
 - 534 efectos y 8 piezas en 5 versiones. Banco cerrado: `kit/sonidos/CERRADO.txt`.

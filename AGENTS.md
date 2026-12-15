@@ -73,6 +73,7 @@ Los siete primeros se arman igual: `docs/06-piezas-html.md`. Ideas por tipo de n
 | `proyectos/tutorial-bizzcut/` | Tutorial completo de BizzCut: guion, escenas, tiempos de la voz y mezcla | Entregado |
 | `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
 | `proyectos/lanzamiento/` | Textos de venta y estado en `ESTADO.md` | En revisión del dueño |
+| `proyectos/treinta-segundos/` | «Este video dura 30 segundos»: material real (NASA, NOAA, bancos libres) con contadores en vivo. Créditos y cifras en `CREDITOS.md` | En revisión del dueño |
 | `proyectos/objetos-render/` | Objetos y piezas hechos en Blender | Prueba; sin aprobar |
 | `proyectos/helado-bizzcut/` | Consola congelada, en Blender | Antecedente de la imagen de invierno |
 | `proyectos/splash-bizzcut/` | Splash de pintura | **Descartado** (se veía falso). Solo como registro de lo que no funcionó |
