@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Plantilla de carrusel · 5 láminas de 1080×1350</title>
+<!-- Cada <section> es una lámina que dura 1 s: la foto del segundo 0.5 es la lámina 1, la del 1.5 la 2, etc.
+     Cópiala a proyectos/<p>/carrusel.html y cambia ../../../kit por ../../kit. Estilo: editorial-suizo. Negocio ficticio. -->
+<link rel="stylesheet" href="../../../kit/estilos/comun/pieza.css"><link rel="stylesheet" href="../../../kit/estilos/editorial-suizo/suizo.css">
+<style>
+  section { position: absolute; inset: 0; }
+  .sz-grilla { grid-template-rows: auto 1fr auto; }
+  .cab { grid-column: 1 / 7; display: flex; justify-content: space-between; }
+  .medio { grid-column: 1 / 7; align-self: center; }
+  .pie { grid-column: 1 / 7; }
+  .portada .sz-titular { font-size: 204px; }
+  .paso .sz-numero { font-size: 330px; color: var(--sz-acento); }
+  .paso .sz-titular { font-size: 128px; margin-top: 26px; }
+  .paso .sz-texto { font-size: 44px; margin-top: 30px; max-width: 860px; }
+  /* Continuidad: una barra a la misma altura que sale por la derecha de cada lámina y entra por la izquierda de la siguiente */
+  .hilo { position: absolute; top: 1128px; height: 14px; background: var(--sz-acento); }
+  .hilo.sale { left: 72px; right: 0; } .hilo.pasa { left: 0; right: 0; } .hilo.llega { left: 0; width: 520px; }
+  .sigue { position: absolute; right: 72px; top: 1050px; }
+  .cierre .sz-titular { font-size: 190px; }
+</style></head>
+<body>
+<div class="sz-lamina" data-composition-id="carrusel" data-width="1080" data-height="1350" data-duration="5">
+
+  <section class="portada" data-start="0" data-duration="1">
+    <div class="sz-grilla">
+      <div class="cab"><div class="sz-etiqueta">Barro Lento</div><div class="sz-etiqueta sz-gris">01 / 05</div></div>
+      <div class="medio"><h1 class="sz-titular">Tu primera<br>clase de<br>torno.</h1><div class="sz-texto" style="font-size:44px;margin-top:36px">Tres cosas que nadie te avisa.</div></div>
+      <div class="pie"></div>
+    </div>
+    <div class="sz-etiqueta sigue">Desliza</div><div class="hilo sale"></div>
+  </section>
+
+  <section class="paso" data-start="1" data-duration="1">
+    <div class="sz-grilla">
+      <div class="cab"><div class="sz-etiqueta">Barro Lento</div><div class="sz-etiqueta sz-gris">02 / 05</div></div>
+      <div class="medio"><div class="sz-numero">1</div><h2 class="sz-titular">Te vas a<br>ensuciar.</h2><div class="sz-texto">Ven con ropa que no te importe y las uñas cortas. El delantal lo ponemos nosotros.</div></div>
+      <div class="pie"></div>
+    </div>
+    <div class="hilo pasa"></div>
+  </section>
+
+  <section class="paso" data-start="2" data-duration="1">
+    <div class="sz-grilla">
+      <div class="cab"><div class="sz-etiqueta">Barro Lento</div><div class="sz-etiqueta sz-gris">03 / 05</div></div>
+      <div class="medio"><div class="sz-numero">2</div><h2 class="sz-titular">La primera<br>se cae.</h2><div class="sz-texto">Centrar el barro es lo difícil. Si no sale a la primera, está bien: para eso es la clase.</div></div>
+      <div class="pie"></div>
+    </div>
+    <div class="hilo pasa"></div>
+  </section>
+
+  <section class="paso" data-start="3" data-duration="1">
+    <div class="sz-grilla">
+      <div class="cab"><div class="sz-etiqueta">Barro Lento</div><div class="sz-etiqueta sz-gris">04 / 05</div></div>
+      <div class="medio"><div class="sz-numero">3</div><h2 class="sz-titular">No te la<br>llevas hoy.</h2><div class="sz-texto">La pieza se seca, se hornea y se esmalta. Te avisamos cuando esté lista.</div></div>
+      <div class="pie"></div>
+    </div>
+    <div class="hilo pasa"></div>
+  </section>
+
+  <section class="cierre" data-start="4" data-duration="1">
+    <div class="sz-grilla">
+      <div class="cab"><div class="sz-etiqueta">Barro Lento</div><div class="sz-etiqueta sz-gris">05 / 05</div></div>
+      <div class="medio"><h2 class="sz-titular">Ahora sí:<br>manos<br>al torno.</h2><div class="sz-texto" style="font-size:44px;margin-top:36px">Sábados, 10:00. Escribe <b class="sz-acento">TORNO</b> y te guardamos lugar.</div></div>
+      <div class="pie"></div>
+    </div>
+    <div class="hilo llega"></div>
+  </section>
+</div>
+<script src="../../../kit/estilos/comun/gsap.min.js"></script><script src="../../../kit/estilos/comun/pieza.js"></script>
+<script>const tl = gsap.timeline({ paused: true }); tl.set({}, {}, 5); Pieza.registrar(tl);</script>
+</body></html>

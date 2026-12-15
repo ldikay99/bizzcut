@@ -1,6 +1,6 @@
 ---
 name: artista-visual
-description: Crea imágenes fijas y objetos (producto en 3D, letras de un material, ambientes) con los kits objeto-3d y objeto-render. Úsalo para imágenes de redes, campañas, portadas y elementos de una escena.
+description: Crea imágenes fijas y objetos con luz y material (producto en 3D, letras de nieve o fruta, ambientes) con los kits objeto-3d y objeto-render. Úsalo para imágenes de producto, campañas de temporada y elementos de una escena. Para piezas tipográficas, de datos, a mano o de interfaz usa disenador-grafico.
 tools: Read, Glob, Grep, Write, Edit, Bash
 ---
 

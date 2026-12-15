@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Cuaderno y marcador · video · Verde Vivo</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="cuaderno.css"></head>
+<body>
+<div class="cd-hoja" id="hoja" data-composition-id="cuaderno-video" data-width="1080" data-height="1920" data-duration="6"></div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="cuaderno.js"></script><script src="ejemplo_escena.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const e = hojaSuculenta(document.getElementById('hoja'), 290, { x0: 140, y0: 330, x1: 1030, y1: 1580 }), tl = gsap.timeline(), C = Cuaderno;
+    let t = C.escribir(tl, e.titulo, 0.15, { vel: 1300 });
+    C.dibujar(tl, e.resalta, t, { vel: 2600 });
+    t = C.escribir(tl, e.sub, t + 0.2, { vel: 1500 });
+    C.dibujar(tl, [e.maceta, e.planta, e.sombra], 1.0, { vel: 2300 });      // la planta se dibuja mientras se escriben las notas
+    for (const [n, extra] of [[e.n1, e.gota], [e.n2, e.sol], [e.n3, [e.flecha, e.gotitas]]]) {
+      t = C.dibujar(tl, n.num, t + 0.12, { vel: 1400 });
+      t = C.escribir(tl, n.txt, t - 0.1, { vel: 1500, pausa: 0.04 });
+      C.dibujar(tl, extra, t - 0.2, { vel: 1600 });
+    }
+    t = C.dibujar(tl, e.caja, t + 0.25, { vel: 3000 });
+    t = C.escribir(tl, e.cierre, t - 0.2, { vel: 1500 });
+    t = C.escribir(tl, e.firma, t, { vel: 1200 });
+    C.dibujar(tl, e.raya, t - 0.05);
+    const total = Cuaderno.encajar(tl, t + 0.4, 5.0);   // todo queda escrito en el segundo 5; el último segundo es para leer
+    total.set({}, {}, 6);
+    Pieza.registrar(total);
+  });
+</script>
+</body></html>

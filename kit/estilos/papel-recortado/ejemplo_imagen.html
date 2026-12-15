@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Papel recortado · imagen · La Huerta de Lola</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="papel.css"></head>
+<body>
+<div class="pp-mesa" id="mesa" data-composition-id="papel-imagen" data-width="1080" data-height="1350" data-duration="1"></div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="papel.js"></script><script src="ejemplo_escena.js"></script>
+<script>
+  document.fonts.ready.then(() => { escenaJugo(document.getElementById('mesa'), 0); Pieza.registrar(gsap.timeline({ paused: true })); });
+</script>
+</body></html>

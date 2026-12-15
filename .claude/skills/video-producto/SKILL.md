@@ -5,7 +5,9 @@ description: Crea un video 16:9 de 75 a 100 s que vende un producto de software 
 
 # Video de producto
 
-Ficha: `docs/estilos/producto-promo.md`. Muestra más pulida: `proyectos/producto-constructora/`.
+Ficha: `docs/estilos/producto-promo.md`. Muestra más pulida: `proyectos/producto-constructora/` (su guion: `proyectos/producto-constructora/guion.md`). Otras: `proyectos/producto-abogados/`, `producto-ecommerce/` y `producto-estetica/`.
+
+Para mostrar **una** función en pocos segundos y en vertical, usa `pieza-grafica` con el estilo `interfaz-ampliada`.
 
 ## Arco
 Dolor del sector → qué es → el panel en un negocio real → 2 a 4 momentos donde un cliente escribe y el panel cambia → lo que la IA no hace → nombre y promesa. Sin precios.
@@ -19,6 +21,6 @@ Dolor del sector → qué es → el panel en un negocio real → 2 a 4 momentos 
 
 ## Pasos
 1. Levanta el producto, confirma en vivo que funciona y captura las vistas.
-2. `guion.md` con una foto por frase.
-3. Video mudo con voz guía; luego se encaja la voz real palabra por palabra (`kit/herramientas/voz_real/`).
-4. Render, unión a −14 LUFS y `revision-final`.
+2. `proyectos/<p>/guion.md` con una foto por frase.
+3. Video mudo con voz guía; luego se encaja la voz real palabra por palabra (`kit/herramientas/voz_real/LEEME.md`).
+4. Render por la cola (`kit/herramientas/turno.sh video …`), unión a −14 LUFS (skill `sonido-y-voz`) y `revision-final`.

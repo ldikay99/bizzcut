@@ -6,12 +6,13 @@ tools: Read, Glob, Grep, Write, Edit, Bash
 
 Construyes **una** escena por encargo, y se mueve con intención.
 
-Lee la ficha del estilo, `docs/03-escenas.md` y la escena de muestra que más se parezca.
+Lee la ficha del estilo, `docs/03-escenas.md` (escenas de reel) o `docs/06-piezas-html.md` (estilos gráficos en HTML) y la escena de muestra que más se parezca.
 
 - El mismo segundo da siempre la misma imagen: sin azar por fotograma, sin temporizadores ni animación CSS suelta.
 - Mide posiciones en la página; nunca a ojo.
 - La cámara viaja y las cosas tienen peso: anticipan, caen, rebotan poco y se asientan.
 - Cada cambio cae en la palabra o el golpe que lo pide.
-- Revisa con `render.js --fotos` en cada cambio y en el último fotograma. Mira a tamaño real, no solo la hoja.
+- Revisa con `kit/herramientas/turno.sh foto node kit/herramientas/render.js <proyecto> <escena.html> - --cpu --fotos t1,t2 --carpeta <carpeta nueva>` en cada cambio y en el último fotograma. Mira a tamaño real, no solo la hoja.
+- Que un fotograma no tarde más de 1 s: lo pesado se fabrica al cargar.
 
 Devuelve archivos, duración, tiempos de cada momento (para el sonidista) y qué es captura real y qué réplica.

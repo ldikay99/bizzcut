@@ -38,14 +38,7 @@ B(3.12, 4.20, [
 
 ## Zona segura de Reels, TikTok y Shorts
 
-La interfaz de las redes tapa parte del video. En un cuadro de 1080×1920:
-
-| Zona | Qué la tapa | Límite |
-|---|---|---|
-| Arriba | "Reels", cámara, pestañas | nada importante por encima de **270 px** |
-| Abajo | usuario, descripción, música, botón de seguir | nada importante por debajo de **1440 px** |
-| Derecha | me gusta, comentarios, compartir, audio | nada importante a la derecha de **940 px** |
-| Izquierda | borde | margen de **64 px** |
+La interfaz de las redes tapa parte del video. Los límites (arriba 270, abajo 1440, derecha 940, izquierda 64, en 1080×1920) están en una sola tabla: `docs/06-piezas-html.md`, «Zonas seguras».
 
 - `caso.js` mide cada subtítulo al crearlo. Si se sale, lo achica (si es más ancho que la zona) y lo mueve hacia adentro. Las medidas están en `CC.ZONA`.
 - Las **escenas de gráficos** también tienen que caber: su contenido va dentro de la zona segura y por debajo de la franja de subtítulos.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Papel recortado · video · La Huerta de Lola</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="papel.css"></head>
+<body>
+<div class="pp-mesa" id="mesa" data-composition-id="papel-video" data-width="1080" data-height="1920" data-duration="5"></div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="papel.js"></script><script src="ejemplo_escena.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const e = escenaJugo(document.getElementById('mesa'), 215, { x0: 55, y0: 300, x1: 1020, y1: 1525 }), tl = gsap.timeline({ paused: true }), P = Papel;
+    P.deslizar(tl, e.sol, 0.08, { dy: 900, dur: 0.6 });
+    P.caer(tl, e.vaso, 0.35);
+    P.caer(tl, e.jugo, 0.6, { desde: -120, giro: 4 });
+    P.deslizar(tl, e.pitillo, 0.8, { dy: -700, giro: -20, dur: 0.42 });
+    P.caer(tl, e.l1, 1.0);
+    P.caer(tl, e.l2, 1.45, { cada: 0.07 });
+    P.deslizar(tl, e.naranja, 2.0, { dx: -420, giro: -220, dur: 0.6 });
+    P.caer(tl, e.rodaja, 2.2, { giro: 60 });
+    P.deslizar(tl, [e.zana, e.zh1, e.zh2], 2.35, { dx: 420, giro: 30, cada: 0.09 });
+    P.caer(tl, [e.hoja1, e.hoja2], 2.6, { desde: -90, giro: 40 });
+    P.caer(tl, e.confeti, 2.65, { desde: -60, giro: 90, cada: 0.05 });
+    P.deslizar(tl, e.tira, 3.15, { dx: -900, giro: -8, dur: 0.5 });
+    P.caer(tl, [e.hoy, e.marca], 3.6, { cada: 0.2, desde: -140 });
+    P.temblor(tl, Object.values(e).flat(), 0, 5);
+    tl.set({}, {}, 5);
+    Pieza.registrar(tl, { pasos: 12 });
+  });
+</script>
+</body></html>

@@ -1,0 +1,34 @@
+/* Datos que cuentan una historia: el titular dice la conclusión, el gráfico la demuestra y UN solo dato lleva color. */
+@font-face { font-family: Serif4; src: url(fuentes/source-serif-var.woff2) format('woff2'); font-weight: 200 900; }
+@font-face { font-family: Plex; src: url(fuentes/plex-sans-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: Plex; src: url(fuentes/plex-sans-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: PlexMono; src: url(fuentes/plex-mono-500.woff2) format('woff2'); font-weight: 500; }
+:root {
+  --dt-fondo: #f5f3ee;
+  --dt-tinta: #16181d;
+  --dt-gris: #77746c;        /* texto secundario */
+  --dt-apagado: #cdc9bf;     /* todo lo que NO es el dato */
+  --dt-dato: #2447e0;        /* el dato. Uno por pieza. */
+  --dt-linea: #dedad0;       /* rejilla */
+}
+.dt-lamina { background: var(--dt-fondo); color: var(--dt-tinta); font-family: Plex, sans-serif; }
+.dt-caja { position: absolute; inset: 84px 72px 72px; display: flex; flex-direction: column; }
+.dt-caja.zona-ig { inset: 280px 140px 480px 72px; }   /* 9:16 dentro de la zona segura (docs/06-piezas-html.md) */
+.dt-sello { font-family: PlexMono, monospace; font-size: 24px; letter-spacing: .08em; text-transform: uppercase; color: var(--dt-dato); }
+.dt-titular { font-family: Serif4, serif; font-weight: 700; font-size: 88px; line-height: 1.02; letter-spacing: -.018em; margin: 22px 0 0; font-variation-settings: "opsz" 60; }
+.dt-titular em { font-style: normal; color: var(--dt-dato); }
+.dt-bajada { font-size: 34px; line-height: 1.3; color: var(--dt-gris); margin-top: 26px; }
+.dt-grafico { flex: 1; position: relative; margin-top: 40px; min-height: 0; }
+.dt-grafico svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dt-grafico text { font-family: Plex, sans-serif; }
+.dt-eje { font-family: PlexMono, monospace; font-size: 26px; fill: var(--dt-gris); }
+.dt-valor { font-weight: 600; font-size: 34px; fill: var(--dt-gris); }
+.dt-valor.dato { fill: var(--dt-dato); font-size: 44px; }
+.dt-nota { font-size: 30px; font-weight: 600; fill: var(--dt-tinta); }
+.dt-nota-2 { font-size: 27px; fill: var(--dt-gris); }
+.dt-pie { display: flex; justify-content: space-between; align-items: baseline; gap: 30px; border-top: 2px solid var(--dt-tinta); padding-top: 18px; margin-top: 34px;
+  font-family: PlexMono, monospace; font-size: 21px; color: var(--dt-gris); }
+.dt-pie b { color: var(--dt-tinta); font-weight: 500; }
+/* número protagonista */
+.dt-numero { font-family: Serif4, serif; font-weight: 800; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.03em; line-height: .86; color: var(--dt-dato); }
+.dt-numero-pie { font-size: 28px; line-height: 1.2; color: var(--dt-gris); }

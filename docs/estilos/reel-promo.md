@@ -9,7 +9,7 @@ Reel para IG y TikTok que vende algo nuestro, por ejemplo el editor BizzCut, con
 @vibha.in.progress («así quiero, así me gustan»): texto detrás de la cabeza, tarjetas en órbita, checklist, sello, comentario de IG, contador. Su código y sus diseños tienen licencia no comercial, así que se hacen versiones propias. **Antes de construir, se le muestran referencias al usuario.**
 
 ## Reglas
-- **reel-studio primero, nunca desde cero.** Los efectos tipo Vibha ya existen ahí (`knowledge/recipes/`, `studio/templates/`, `python -m studio` con matting, depth, grade y sound). El usuario lo ha repetido «mil y una veces».
+- **reel-studio primero, nunca desde cero.** Los efectos tipo Vibha ya existen ahí: en este repo, las recetas están en `reel-studio/conocimiento/recipes/`; en el editor instalado (`../reel-studio`), `studio/templates/` y `python -m studio` con matting, depth, grade y sound. El usuario lo ha repetido «mil y una veces».
 - **Dayanne en casi todo el reel,** con los efectos aplicados de verdad sobre sus tomas. Solo tomas en crudo: nada de borrar o tapar subtítulos quemados.
 - **Ritmo:** un corte cada 0,5 a 1,2 s, tipografía promo grande y movimiento constante. Nada de media pantalla vacía.
 - **La cara se respeta:**

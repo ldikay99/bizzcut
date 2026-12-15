@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Datos · video · La Espiga</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="datos.css">
+<style>
+  .dt-titular { font-size: 86px; } .dt-bajada { font-size: 38px; } .dt-eje { font-size: 28px; } .dt-pie { font-size: 23px; }
+  .quedan { position: absolute; right: 0; top: 30px; text-align: right; z-index: 2; }
+  .quedan .dt-numero { font-size: 170px; }
+</style></head>
+<body>
+<div class="dt-lamina" data-composition-id="datos-video" data-width="1080" data-height="1920" data-duration="6">
+  <div class="dt-caja zona-ig">
+    <div class="dt-sello" id="sello">La Espiga · panadería</div>
+    <h1 class="dt-titular" id="tit">El pan de masa madre<br><em>se acaba antes</em><br><em>de las 11.</em></h1>
+    <div class="dt-bajada" id="baj">Panes vendidos por hora, un sábado.</div>
+    <div class="dt-grafico" id="g">
+      <div class="quedan" id="q"><div class="dt-numero" id="n">80</div><div class="dt-numero-pie">panes en la vitrina</div></div>
+    </div>
+    <div class="dt-pie" id="pie"><span>Datos de ejemplo · negocio ficticio</span><span><b>Aparta el tuyo: PAN</b></span></div>
+  </div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="datos.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const $ = s => document.querySelector(s), tl = gsap.timeline({ paused: true });
+    const g = Datos.barras($('#g'), { max: 33, margen: { arriba: 50, abajo: 64 }, datos: [
+      { e: '7:00', v: 8 }, { e: '8:00', v: 17 }, { e: '9:00', v: 26 }, { e: '10:00', v: 29, dato: true },
+      { e: '11:00', vacio: 'sin pan' }, { e: '12:00', vacio: '' }, { e: '13:00', vacio: '' }] });
+    const nota = Datos.nota(g, g.x(4) + 34, g.y(13.5), g.x(3) + g.ancho + 6, g.y(9), '10:40', 'sale el último pan');
+    tl.fromTo('#sello', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.1);
+    tl.fromTo(Pieza.partir($('#tit')), { yPercent: 150 }, { yPercent: 0, duration: 0.6, ease: 'power4.out', stagger: 0.1 }, 0.2);
+    tl.fromTo('#baj', { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 0.4 }, 0.8);
+    tl.fromTo('#q', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 1.0);
+    Datos.crecer(tl, g, 1.1, { cada: 0.42, dur: 0.5 });            // 7:00 en 1,45 · 8:00 en 1,87 · 9:00 en 2,29 · 10:00 en 2,71
+    // el número baja con cada barra: 80 → 72 → 55 → 29 → 0
+    [[80, 72, 1.45], [72, 55, 1.87], [55, 29, 2.29], [29, 0, 2.71]].forEach(([a, b, t]) => Datos.contar($('#n'), a, b, t, 0.4));
+    tl.fromTo(g.vacias, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, stagger: 0.18 }, 3.5);
+    Datos.guiar(tl, nota, 3.6);
+    tl.fromTo('#pie', { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, 4.3);
+    tl.set({}, {}, 6);
+    Pieza.registrar(tl, { cuadro: Datos.cuadro });
+  });
+</script>
+</body></html>

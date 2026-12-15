@@ -58,3 +58,13 @@ proyectos/**/hoja*/
 !proyectos/objetos-render/salida/
 !proyectos/splash-bizzcut/salida/
 !proyectos/tutorial-bizzcut/video/assets/hoja/
+
+# Materia prima del banco de sonidos (7 GB, se vuelve a descargar con FUENTES.json)
+kit/sonidos/fuentes/*
+!kit/sonidos/fuentes/FUENTES.json
+!kit/sonidos/fuentes/origenes.json
+
+# Espectrogramas de revisión del banco (se regeneran con kit/sonidos/scripts)
+kit/sonidos/hojas/
+kit/sonidos/musica/hojas/
+kit/sonidos/**/*.log

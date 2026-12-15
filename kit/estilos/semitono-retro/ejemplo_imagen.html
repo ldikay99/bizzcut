@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Semitono retro · imagen · Café Cometa</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="semitono.css"></head>
+<body>
+<div class="st-papel" id="papel" data-composition-id="semitono-imagen" data-width="1080" data-height="1350" data-duration="1"></div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="semitono.js"></script><script src="ejemplo_escena.js"></script>
+<script>document.fonts.ready.then(() => { aficheCafe(document.getElementById('papel'), 1350); Pieza.registrar(gsap.timeline({ paused: true })); });</script>
+</body></html>

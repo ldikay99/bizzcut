@@ -18,6 +18,6 @@ GitHub → clonar → Claude Code instala y resuelve un error → el producto an
 
 ## Pasos
 1. Guion **continuo**, en un solo texto: la voz se genera de una vez, no por bloques. Lo que va en pantalla, en otra sección.
-2. Transcribe la voz real y amarra cada cambio a la palabra que lo dice.
-3. Escenas con los componentes de Mac de `challenge/kit/` (Safari, VS Code, Finder, Claude Code).
-4. Render por escenas, mezcla a −14 LUFS y `revision-final`.
+2. Transcribe la voz real y amarra cada cambio a la palabra que lo dice (`kit/herramientas/voz_real/LEEME.md`).
+3. Escenas con los componentes de Mac de `challenge/kit/` (Safari, VS Code, Finder, Claude Code): empieza por `challenge/kit/README.md` y parte de las escenas de `proyectos/tutorial-bizzcut/`.
+4. Render por escenas con `kit/herramientas/turno.sh video node kit/herramientas/render.js … --cpu --workers 1`, mezcla a −14 LUFS (skill `sonido-y-voz`) y `revision-final`.

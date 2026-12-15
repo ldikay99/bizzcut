@@ -1,0 +1,30 @@
+/* Editorial suizo: grilla, una sola familia en dos anchos, un solo color de acento. Sin sombras, sin degradados, sin iconos. */
+@font-face { font-family: Archivo; src: url(fuentes/archivo-var.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+:root {
+  --sz-papel: #f1eee6;   /* blanco roto, nunca blanco puro */
+  --sz-tinta: #111110;
+  --sz-acento: #e8380d;  /* UNO por pieza: cámbialo por el color de la marca */
+  --sz-gris: #8b877d;
+  --sz-m: 72px;          /* margen exterior y módulo de la grilla */
+}
+.sz-lamina { background: var(--sz-papel); color: var(--sz-tinta); font-family: Archivo, sans-serif; }
+/* Grilla de 6 columnas: todo se alinea a una línea de columna. Coloca con grid-column y grid-row. */
+.sz-grilla { position: absolute; inset: var(--sz-m); display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 24px; }
+.sz-grilla.zona-ig { inset: 280px 140px 480px var(--sz-m); }   /* 9:16 dentro de la zona segura (docs/06-piezas-html.md) */
+/* Titular: condensado, negro, interlineado apretado, pegado a la izquierda. Nunca centrado. */
+.sz-titular { font-stretch: 62%; font-weight: 900; line-height: .84; letter-spacing: -.012em; text-transform: uppercase; margin: 0; font-size: 1em; }
+/* Etiqueta: ancha, pequeña, mayúsculas espaciadas. Es el contrapunto del titular. */
+.sz-etiqueta { font-stretch: 125%; font-weight: 600; font-size: 21px; line-height: 1.35; letter-spacing: .09em; text-transform: uppercase; }
+.sz-texto { font-stretch: 100%; font-weight: 450; font-size: 30px; line-height: 1.28; letter-spacing: -.005em; }
+.sz-texto b { font-weight: 800; }
+.sz-numero { font-stretch: 62%; font-weight: 900; font-variant-numeric: tabular-nums; line-height: .8; }
+.sz-acento { color: var(--sz-acento); }
+.sz-gris { color: var(--sz-gris); }
+.sz-regla { height: 3px; background: var(--sz-tinta); transform-origin: 0 50%; }
+.sz-regla.fina { height: 1.5px; }
+.sz-regla.vertical { width: 3px; height: auto; transform-origin: 50% 0; }
+/* Formas: solo círculo, barra y cuadrado, planos. multiply deja leer el texto que cruzan. */
+.sz-tacha { position: absolute; background: var(--sz-acento); mix-blend-mode: multiply; }   /* la crea Suizo.tachar */
+.sz-circulo { position: absolute; border-radius: 50%; background: var(--sz-acento); mix-blend-mode: multiply; }
+.sz-barra { position: absolute; background: var(--sz-acento); mix-blend-mode: multiply; }
+.sz-giro { position: absolute; transform-origin: 0 0; transform: rotate(-90deg); white-space: nowrap; }

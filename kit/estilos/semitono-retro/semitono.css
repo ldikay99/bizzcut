@@ -1,0 +1,32 @@
+/* Semitono retro: impresión a dos tintas sobre papel crema. Cada tinta es una capa; donde se cruzan sale la tercera.
+   Las sombras no existen: se hacen con trama de puntos. La segunda tinta siempre cae un poco corrida. */
+@font-face { font-family: AlfaSlab; src: url(fuentes/alfa-slab-one.woff2) format('woff2'); }
+@font-face { font-family: Barlow; src: url(fuentes/barlow-condensed-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: Barlow; src: url(fuentes/barlow-condensed-800.woff2) format('woff2'); font-weight: 800; }
+:root {
+  --st-papel: #f2e8d3;
+  --st-a: #ff5647;      /* tinta 1: coral fluorescente */
+  --st-b: #2450c8;      /* tinta 2: azul */
+  --st-corrida-x: 7px;  /* cuánto se corre la tinta 2 (el «fuera de registro») */
+  --st-corrida-y: 5px;
+}
+.st-papel { background: var(--st-papel); font-family: Barlow, sans-serif; }
+/* Capas de tinta: todo lo que va dentro se imprime en ese color. multiply hace la mezcla. */
+.st-tinta { position: absolute; inset: 0; mix-blend-mode: multiply; }
+.st-tinta.a { color: var(--st-a); }
+.st-tinta.b { color: var(--st-b); transform: translate(var(--st-corrida-x), var(--st-corrida-y)); }
+.st-tinta svg { position: absolute; overflow: visible; }
+.st-tinta * { fill: currentColor; }
+.st-tinta .linea { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.st-abs { position: absolute; }
+/* Tipografía: slab enorme para la palabra, condensada para todo lo demás. Mayúsculas siempre. */
+.st-titular { font-family: AlfaSlab, serif; line-height: .86; text-transform: uppercase; white-space: nowrap; letter-spacing: .005em; }
+.st-rotulo { font-family: Barlow, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; white-space: nowrap; }
+.st-rotulo.fino { font-weight: 600; letter-spacing: .2em; }
+.st-marco { position: absolute; inset: 38px; border: 7px solid currentColor; }
+.st-marco::after { content: ""; position: absolute; inset: 10px; border: 2.5px solid currentColor; }
+.st-cinta { position: absolute; background: currentColor; display: flex; align-items: center; justify-content: center; }
+.st-cinta > * { color: var(--st-papel); }
+/* Imperfección de imprenta: motas claras donde la tinta no agarró, y grano de papel encima de todo. */
+.st-motas { position: absolute; inset: 0; pointer-events: none; z-index: 20; opacity: .5; }
+.st-grano { position: absolute; inset: 0; pointer-events: none; z-index: 21; mix-blend-mode: multiply; opacity: .8; }

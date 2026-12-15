@@ -1,0 +1,28 @@
+/* Isométrico: un mundo pequeño visto siempre desde el mismo ángulo, hecho de cajas. Sirve para explicar un proceso o un recorrido.
+   Colores planos y tres tonos por caja (techo claro, cara izquierda media, cara derecha oscura). Sin degradados ni contornos. */
+@font-face { font-family: Outfit; src: url(fuentes/outfit-var.woff2) format('woff2'); font-weight: 100 900; }
+:root {
+  --is-fondo: #f4efe4;
+  --is-tinta: #1b2a4a;
+  --is-gris: #6c7791;
+  --is-a: #ff7a59;   /* coral */
+  --is-b: #1fb5a3;   /* verde agua */
+  --is-c: #ffc94a;   /* amarillo */
+}
+.is-lamina { background: var(--is-fondo); color: var(--is-tinta); font-family: Outfit, sans-serif; }
+.is-mundo { position: absolute; overflow: visible; }
+.is-titular { position: absolute; font-weight: 800; font-size: 104px; line-height: .98; letter-spacing: -.03em; }
+.is-titular em { font-style: normal; color: var(--is-a); }
+.is-bajada { position: absolute; font-weight: 500; font-size: 36px; color: var(--is-gris); }
+/* Marcador numerado que flota sobre un punto del mundo */
+.is-marca { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: var(--is-tinta); color: #fff;
+  font-weight: 800; font-size: 40px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 0 rgba(27,42,74,.14); }
+.is-marca::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 34px; margin-left: -2px; background: var(--is-tinta); border-radius: 2px; }
+/* Pasos al pie */
+.is-pasos { position: absolute; display: flex; gap: 18px; }
+.is-paso { flex: 1; background: #fff; border-radius: 28px; padding: 24px 26px 26px; box-shadow: 0 8px 0 rgba(27,42,74,.08); }
+.is-paso b { display: flex; align-items: center; gap: 14px; font-weight: 800; font-size: 38px; letter-spacing: -.01em; }
+.is-paso b i { font-style: normal; width: 46px; height: 46px; border-radius: 50%; background: var(--is-tinta); color: #fff; font-size: 26px; display: flex; align-items: center; justify-content: center; flex: none; }
+.is-paso span { display: block; font-size: 27px; line-height: 1.2; color: var(--is-gris); margin-top: 10px; font-weight: 500; }
+.is-pie { position: absolute; font-size: 28px; font-weight: 600; color: var(--is-gris); }
+.is-pie b { color: var(--is-tinta); font-weight: 800; }

@@ -1,0 +1,35 @@
+/* Cuaderno y marcador: una hoja cuadriculada y todo escrito o dibujado a mano. Ninguna letra de computador. */
+@font-face { font-family: Marcador; src: url(fuentes/permanent-marker.woff2) format('woff2'); }
+@font-face { font-family: Caveat; src: url(fuentes/caveat-var.woff2) format('woff2'); font-weight: 400 700; }
+:root {
+  --cd-papel: #fbfaf4;
+  --cd-linea: rgba(96, 150, 214, .26);   /* cuadrícula */
+  --cd-margen: rgba(226, 84, 84, .5);    /* línea roja del margen */
+  --cd-negro: #1c1c26;                   /* marcador negro (azulado, nunca #000) */
+  --cd-verde: #1f9d63; --cd-rojo: #e4472f; --cd-azul: #2b62d9;
+  --cd-resalta: #ffe83d;                 /* resaltador */
+  --cd-paso: 45px;                       /* tamaño del cuadro */
+}
+.cd-hoja { background-color: var(--cd-papel); color: var(--cd-negro);
+  background-image:
+    linear-gradient(90deg, transparent 118px, var(--cd-margen) 118px, var(--cd-margen) 121px, transparent 121px),
+    linear-gradient(var(--cd-linea) 2px, transparent 2px), linear-gradient(90deg, var(--cd-linea) 2px, transparent 2px);
+  background-size: auto, var(--cd-paso) var(--cd-paso), var(--cd-paso) var(--cd-paso);
+  background-position: 0 0, 0 12px, 30px 0; }
+/* agujeros de la argolla y sombra del lomo */
+.cd-hoja::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 110px; z-index: 1;
+  background:
+    radial-gradient(circle at 56px 50%, #d9d4c6 0 19px, rgba(0,0,0,.22) 19px 21px, transparent 22px) 0 0 / 110px 33.33% repeat-y,
+    linear-gradient(90deg, rgba(60,50,30,.13), transparent 70%); }
+.cd-grano { position: absolute; inset: 0; mix-blend-mode: multiply; opacity: .7; pointer-events: none; z-index: 9; }
+.cd-tinta, .cd-fondo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cd-fondo { z-index: 2; mix-blend-mode: multiply; }   /* resaltador: va DEBAJO del texto */
+.cd-tinta { z-index: 4; mix-blend-mode: multiply; }
+.cd-tinta path, .cd-fondo path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* Texto a mano. Titulares con Marcador, notas con Caveat. Siempre un poco torcido. */
+.cd-t { position: absolute; z-index: 3; white-space: nowrap; transform-origin: 0 50%; mix-blend-mode: multiply; }
+.cd-titulo { font-family: Marcador, cursive; font-size: 92px; line-height: 1.02; letter-spacing: .01em; }
+.cd-nota { font-family: Caveat, cursive; font-weight: 700; font-size: 64px; line-height: 1.02; }
+.cd-chica { font-family: Caveat, cursive; font-weight: 600; font-size: 46px; }
+.cd-num { font-family: Marcador, cursive; font-size: 70px; }
+.cd-verde { color: var(--cd-verde); } .cd-rojo { color: var(--cd-rojo); } .cd-azul { color: var(--cd-azul); }

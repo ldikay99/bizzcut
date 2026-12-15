@@ -4,31 +4,66 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 
 ## Cómo empezar
 1. **Abre `.claude/skills/crear-contenido/SKILL.md`.** Traduce cualquier pedido a una pieza, un estilo y un orden de trabajo.
-2. **Lee la skill del formato y su ficha.** Son texto normal: si tu herramienta no las carga sola, ábrelas tú.
-3. **Mira la muestra aprobada.** Es el nivel mínimo, no una inspiración.
-4. **Lee `docs/experiencia.md` una vez.** Qué funciona, qué se rechazó y por qué.
+2. **Elige el estilo con `docs/cual-estilo.md`.** No todo es 3D: se elige por lo que la pieza tiene que lograr.
+3. **Lee la skill del formato y la ficha del estilo** (`docs/estilos/<estilo>.md`). Son texto normal: si tu herramienta no las carga sola, ábrelas tú.
+4. **Mira la muestra aprobada.** Es el nivel mínimo, no una inspiración.
+5. **Lee `docs/experiencia.md` una vez.** Qué funciona, qué se rechazó y por qué.
 
-| Si piden | Skill (`.claude/skills/`) | Muestra aprobada |
+## Qué pieza
+| Si piden | Skill (`.claude/skills/`) | Muestra |
 |---|---|---|
-| Imagen de temporada o campaña, letras de un material | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/` |
-| Imagen o post de un producto, objeto suelto | `imagen-producto` | `proyectos/editor-imagenes-ig/salida/` |
-| Promo animada, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/` |
+| Post, afiche, gráfico o video corto sin personas | `pieza-grafica` | `kit/estilos/<estilo>/referencia.jpg` |
+| Carrusel | `carrusel` | `.claude/skills/carrusel/plantilla.html` |
+| Historia de Instagram | `historia-instagram` | |
+| Anuncio pagado y variantes | `anuncio-pagado` | |
+| Imagen de un producto como objeto | `imagen-producto` | `proyectos/editor-imagenes-ig/salida/` |
+| Imagen de temporada, letras de un material | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/` |
+| Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
-| Video corto que vende un software | `video-producto` | `proyectos/producto-constructora/` |
+| Video 16:9 que vende un software | `video-producto` | `proyectos/producto-constructora/` |
 | Tutorial de un repo o producto | `tutorial-producto` | `proyectos/tutorial-crm/`, `proyectos/tutorial-bizzcut/` |
 | Clase: guion, apoyos y montaje | `clase-con-apoyos` | `challenge/kit/ejemplos/dia-01/` |
-| Efectos, voz o mezcla | `sonido-y-voz` | `kit/estilos/objeto-3d/estaciones/sonido_invierno.json` |
-| Revisar antes de entregar, **siempre** | `revision-final` | |
 
-**Equipo de agentes** (`.claude/agents/`): `director`, `guionista-comercial`, `artista-visual`, `animador-escenas`, `sonidista`, `revisor-calidad`. Las clases tienen los suyos en `challenge/.claude/agents/`. Sin subagentes, asume cada papel por turno.
+## Antes y después de la pieza
+| Si necesitas | Skill |
+|---|---|
+| Logo, colores y tono del cliente, sin inventar | `marca-cliente` |
+| Calendario de la semana o del mes | `calendario-contenido` |
+| Gancho y guion de video corto | `guion-video-corto` |
+| Texto de la publicación y llamada a la acción | `texto-publicacion` |
+| Varios formatos a partir de una pieza | `multiplicar-pieza` |
+| Efectos, voz o mezcla | `sonido-y-voz` |
+| Revisar antes de entregar, **siempre** | `revision-final` |
 
-**Edición con tomas reales:** `reel-studio/skills/` y `reel-studio/conocimiento/recipes/`, una receta por efecto.
+## Los estilos
+| Estilo | Sirve para | Ficha en `docs/estilos/` |
+|---|---|---|
+| editorial-suizo | Una frase, un evento, una postura | `editorial-suizo.md` |
+| papel-recortado | Comida, producto del día, marcas cálidas | `papel-recortado.md` |
+| cuaderno-marcador | Enseñar, consejos para guardar | `cuaderno-marcador.md` |
+| datos-historia | Un número real que convence | `datos-historia.md` |
+| semitono-retro | Marcas con actitud, afiches | `semitono-retro.md` |
+| interfaz-ampliada | Software funcionando, una función | `interfaz-ampliada.md` |
+| isometrico | Procesos y recorridos | `isometrico.md` |
+| objeto-3d, objeto-render | Producto como objeto, temporada | `objeto-3d.md`, `objeto-render.md` |
+| promo-animada | Promo 3D con cámara | `promo-animada.md` |
+| caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
+| producto-promo, tutorial-repo | Videos 16:9 de software | `producto-promo.md`, `tutorial-repo.md` |
+
+Los siete primeros se arman igual: `docs/06-piezas-html.md`. Ideas por tipo de negocio (72): `docs/ideas/`.
+
+**Equipo de agentes** (`.claude/agents/`): `estratega`, `director`, `guionista-comercial`, `disenador-grafico`, `artista-visual`, `animador-escenas`, `sonidista`, `revisor-calidad`. Las clases tienen los suyos en `challenge/.claude/agents/`. Sin subagentes, asume cada papel por turno.
+
+**Edición con tomas reales:** `reel-studio/skills/` y `reel-studio/conocimiento/recipes/`, una receta por efecto. El editor se instala aparte en `../reel-studio` (`INSTALAR.md`).
 
 ## Siempre
 - **Sin claves, videos, audios ni datos de clientes** en el repo.
+- **Verdad:** ninguna cifra, testimonio, cliente ni resultado inventado. Lo que es de ejemplo lo dice. Lo que falta se pregunta.
+- **Render por la cola:** `kit/herramientas/turno.sh video …` o `turno.sh foto …`, con `--cpu --workers 1`.
 - **Sin personas** en imágenes de producto. La app se llama **BizzCut**.
 - **No borres:** mueve a una papelera. No sobrescribas entregas.
+- **Lo aprobado se congela.** Cuando una pieza gusta, se copia a `proyectos/<p>/versiones/vN_<nota>/` con su video, su audio, su partitura de sonido, su fuente y el motor que usó, más un `LEEME.md`. Los cambios van en una versión nueva (`v2_…`), nunca encima. Ejemplo: `proyectos/ig-idea/versiones/v1_aprobada/`. A git van la fuente y la partitura; los `.mp4` y `.wav` se quedan en el computador.
 - **Avance visible** en los procesos largos: no tapes la salida con `tail` ni `grep`.
 
 ## Los proyectos del estilo nuevo

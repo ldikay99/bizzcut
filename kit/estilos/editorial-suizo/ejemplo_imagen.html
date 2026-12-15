@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Editorial suizo · imagen · Barro Lento</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="suizo.css">
+<style>
+  .cab { grid-column: 1 / 7; grid-row: 1; display: flex; justify-content: space-between; align-items: flex-start; }
+  .titular { grid-column: 1 / 7; grid-row: 2; font-size: 322px; margin-top: 92px; position: relative; z-index: 2; }
+  .sz-circulo { width: 560px; height: 560px; right: -150px; top: 318px; }
+  .pie { grid-column: 1 / 7; grid-row: 3; align-self: end; display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 24px; row-gap: 20px; }
+  .pie .sz-regla { grid-column: 1 / 7; }
+  .c1 { grid-column: 1 / 3; } .c2 { grid-column: 3 / 5; } .c3 { grid-column: 5 / 7; }
+  .sz-grilla { grid-template-rows: auto auto 1fr; }
+</style></head>
+<body>
+<div class="sz-lamina" data-composition-id="suizo-imagen" data-width="1080" data-height="1350" data-duration="1">
+  <div class="sz-circulo"></div>
+  <div class="sz-grilla">
+    <div class="cab">
+      <div class="sz-etiqueta">Barro Lento<br><span class="sz-gris">Taller de cerámica</span></div>
+      <div class="sz-etiqueta" style="text-align:right">Taller abierto<br><span class="sz-gris">N.º 04</span></div>
+    </div>
+    <h1 class="sz-titular titular">Manos<br>al torno.</h1>
+    <div class="pie">
+      <div class="sz-regla"></div>
+      <div class="c1"><div class="sz-etiqueta sz-gris">Cuándo</div><div class="sz-texto"><b>Sábados</b><br>10:00 a 13:00</div></div>
+      <div class="c2"><div class="sz-etiqueta sz-gris">Para quién</div><div class="sz-texto"><b>Principiantes.</b><br>Ocho por turno.</div></div>
+      <div class="c3"><div class="sz-etiqueta sz-gris">Cómo entrar</div><div class="sz-texto">Escribe <b class="sz-acento">TORNO</b><br>y te guardamos lugar.</div></div>
+    </div>
+  </div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script>
+<script>Pieza.registrar(gsap.timeline({ paused: true }));</script>
+</body></html>

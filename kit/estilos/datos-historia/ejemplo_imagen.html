@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Datos · imagen · La Espiga</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="datos.css"></head>
+<body>
+<div class="dt-lamina" data-composition-id="datos-imagen" data-width="1080" data-height="1350" data-duration="1">
+  <div class="dt-caja">
+    <div class="dt-sello">La Espiga · panadería</div>
+    <h1 class="dt-titular">El pan de masa madre <em>se acaba antes de las 11.</em></h1>
+    <div class="dt-bajada">Panes vendidos por hora, un sábado. Horneamos 80.</div>
+    <div class="dt-grafico" id="g"></div>
+    <div class="dt-pie"><span>Datos de ejemplo de un negocio ficticio</span><span><b>Aparta el tuyo: escribe PAN</b></span></div>
+  </div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="datos.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const g = Datos.barras(document.getElementById('g'), { max: 36, margen: { arriba: 70, abajo: 64 }, datos: [
+      { e: '7:00', v: 8 }, { e: '8:00', v: 17 }, { e: '9:00', v: 26 }, { e: '10:00', v: 29, dato: true },
+      { e: '11:00', vacio: 'sin pan' }, { e: '12:00', vacio: '' }, { e: '13:00', vacio: '' }] });
+    Datos.nota(g, g.x(4) + 40, g.y(27), g.x(3) + g.ancho + 6, g.y(22), '10:40', 'sale el último pan');
+    Pieza.registrar(gsap.timeline({ paused: true }));
+  });
+</script>
+</body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Editorial suizo · video · Barro Lento</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="suizo.css">
+<style>
+  .sz-grilla { grid-template-rows: auto 1fr auto; }
+  .cab { grid-column: 1 / 7; display: flex; justify-content: space-between; }
+  .medio { grid-column: 1 / 7; align-self: center; position: relative; }
+  .a { font-size: 204px; position: relative; display: inline-block; }
+  .b { font-size: 312px; margin-top: 36px; position: relative; }
+  .sz-circulo { width: 480px; height: 480px; left: 560px; top: 830px; }
+  .pie { grid-column: 1 / 7; display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 24px; row-gap: 22px; }
+  .pie .sz-regla { grid-column: 1 / 7; }
+  .pie .sz-texto { font-size: 38px; } .pie .sz-etiqueta { font-size: 23px; }
+  .p1 { grid-column: 1 / 4; } .p2 { grid-column: 4 / 7; }
+</style></head>
+<body>
+<div class="sz-lamina" data-composition-id="suizo-video" data-width="1080" data-height="1920" data-duration="5">
+  <div class="sz-circulo" id="circ"></div>
+  <div class="sz-grilla zona-ig">
+    <div class="cab">
+      <div class="sz-etiqueta eti">Barro Lento</div>
+      <div class="sz-etiqueta sz-gris eti">Taller de cerámica</div>
+    </div>
+    <div class="medio">
+      <div class="a"><h1 class="sz-titular" id="a">Menos<br>pantalla.</h1></div>
+      <h1 class="sz-titular b" id="b">Más<br>barro.</h1>
+    </div>
+    <div class="pie">
+      <div class="sz-regla" id="regla"></div>
+      <div class="p1 info"><div class="sz-etiqueta sz-gris">Taller abierto</div><div class="sz-texto"><b>Sábados, 10:00</b></div></div>
+      <div class="p2 info"><div class="sz-etiqueta sz-gris">Cómo entrar</div><div class="sz-texto">Escribe <b class="sz-acento">TORNO</b></div></div>
+    </div>
+  </div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="suizo.js"></script>
+<script>
+  document.fonts.ready.then(() => {     // con la fuente ya cargada: Suizo.tachar mide el ancho real de cada línea
+    const $ = s => document.querySelector(s), tl = gsap.timeline({ paused: true });
+    Suizo.bloque(tl, '.eti', 0.1);
+    Suizo.titular(tl, $('#a'), 0.25);
+    Suizo.tachar(tl, $('#a'), 1.5);
+    tl.to('#a', { color: '#8b877d', duration: 0.3, ease: 'none' }, 1.6);
+    Suizo.titular(tl, $('#b'), 2.0, { cada: 0.12, dur: 0.8 });
+    tl.fromTo('#circ', { scale: 0 }, { scale: 1, duration: 0.9, ease: 'expo.out' }, 2.25);
+    tl.to('#circ', { x: -60, y: -40, duration: 2.6, ease: 'none' }, 2.4);     // deriva lenta: nada queda del todo quieto
+    Suizo.regla(tl, $('#regla'), 3.1);
+    Suizo.bloque(tl, '.info', 3.35, 0.12);
+    Pieza.registrar(tl);
+  });
+</script>
+</body></html>

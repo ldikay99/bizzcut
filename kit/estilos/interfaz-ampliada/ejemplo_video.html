@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Interfaz ampliada · video · Turnito</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="interfaz.css">
+<style>
+  .ia-frase { left: 72px; top: 280px; font-size: 112px; }
+  .ia-ventana { left: 64px; top: 570px; width: 876px; height: 1500px; }
+  .ia-velo.abajo { height: 560px; }
+</style></head>
+<body>
+<div class="ia-escena" data-composition-id="interfaz-video" data-width="1080" data-height="1920" data-duration="6">
+  <div class="ia-frase" id="frase">Tú cortas.<br><i>La agenda se llena.</i></div>
+  <div class="ia-ventana" id="ventana">
+    <div class="ia-camara" id="camara"></div>
+    <div class="ia-dedo" id="dedo"></div><div class="ia-onda" id="onda"></div>
+    <div class="ia-velo abajo" id="velo"></div>
+  </div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="interfaz.js"></script><script src="ejemplo_ui.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const $ = s => document.querySelector(s), cam = $('#camara'), ven = $('#ventana'), I = Interfaz, tl = gsap.timeline({ paused: true });
+    agendaUI(cam);
+    const VISIBLE = 870, Z = 876 / 960;                     // alto de ventana dentro de la zona segura (hasta y = 1440) y zoom base: la interfaz mide 960 y la ventana 876
+    const ver = (el, zoom, cy = VISIBLE / 2) => ({ ...I.centro(el, cam), zoom: zoom * Z, cy });
+    gsap.set('#barra', { scaleX: 6 / 8 }); gsap.set('#hecho', { autoAlpha: 0 });
+    gsap.set(cam, I.encuadre(cam, ven, { x: 480, y: 495, zoom: Z, cy: 495 * Z }));
+    // 0,0  entra la frase y sube la ventana
+    tl.fromTo(Pieza.partir($('#frase')), { yPercent: 150 }, { yPercent: 0, duration: 0.7, ease: 'power4.out', stagger: 0.14 }, 0.1);
+    tl.fromTo(ven, { y: 900 }, { y: 0, duration: 0.9, ease: 'power4.out' }, 0.15);
+    // 1,0  la cámara baja al turno libre de las 10:30 y lo amplía
+    I.camara(tl, cam, ven, ver($('#aL').closest('.ia-fila'), 1), 1.0, 0.8);
+    // 1,9  entra la reserva sola
+    I.cambio(tl, '#aL', '#aN', 1.9);
+    // 2,5  la cámara sigue al de las 12:00, que también se llena
+    I.camara(tl, cam, ven, ver($('#bL').closest('.ia-fila'), 1, 500), 2.45, 0.6);
+    I.cambio(tl, '#bL', '#bN', 3.05);
+    // 3,6  sube al contador: 6 → 7 → 8 de 8
+    I.camara(tl, cam, ven, { ...I.centro($('#datoTurnos'), cam), zoom: 1.55, cy: 360, cx: 425 }, 3.55, 0.7);
+    tl.set('#nTurnos', { textContent: '7' }, 1.95).set('#nTurnos', { textContent: '8' }, 3.1);
+    tl.to('#barra', { scaleX: 7 / 8, duration: 0.3 }, 1.95).to('#barra', { scaleX: 1, duration: 0.3 }, 3.1);
+    tl.fromTo('#nTurnos', { scale: 1 }, { scale: 1.25, duration: 0.14, yoyo: true, repeat: 1, transformOrigin: '50% 60%' }, 4.0);
+    // 4,3  baja al botón, el dedo lo toca y queda «enviados»
+    I.camara(tl, cam, ven, { ...I.centro($('#boton'), cam), zoom: Z, cy: 780 }, 4.3, 0.6);
+    const b = I.centro($('#boton'), cam), enVentana = { x: b.x * Z, y: 780 };          // el dedo vive en la ventana, no en la cámara
+    const golpe = I.toque(tl, $('#dedo'), $('#onda'), enVentana, 4.5);
+    tl.to('#hecho', { autoAlpha: 1, duration: 0.2 }, golpe);
+    tl.set({}, {}, 6);
+    Pieza.registrar(tl);
+  });
+</script>
+</body></html>

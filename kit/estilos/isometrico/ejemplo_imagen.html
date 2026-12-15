@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Isométrico · imagen · Envíos Colibrí</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="iso.css">
+<style>
+  .is-titular { left: 72px; top: 76px; }
+  .is-bajada { left: 76px; top: 300px; }
+  .is-mundo { left: 0; top: 330px; }
+  .is-pasos { left: 60px; right: 60px; top: 1030px; }
+  .is-pie { left: 72px; right: 72px; bottom: 54px; display: flex; justify-content: space-between; }
+</style></head>
+<body>
+<div class="is-lamina" id="lam" data-composition-id="iso-imagen" data-width="1080" data-height="1350" data-duration="1">
+  <h1 class="is-titular" style="margin:0">Pides hoy.<br><em>Llega hoy.</em></h1>
+  <div class="is-bajada">Así viaja tu pedido dentro de la ciudad.</div>
+  <svg class="is-mundo" id="mundo" width="1080" height="680" viewBox="0 0 1080 680"></svg>
+  <div class="is-pasos">
+    <div class="is-paso"><b><i>1</i>Pides</b><span>Por mensaje, antes del mediodía.</span></div>
+    <div class="is-paso"><b><i>2</i>Empacamos</b><span>Lo alistamos en la tienda.</span></div>
+    <div class="is-paso"><b><i>3</i>Llega</b><span>A tu puerta, esa misma tarde.</span></div>
+  </div>
+  <div class="is-pie"><span><b>Envíos Colibrí</b> · mensajería de barrio</span><span>Escribe <b>ENVÍO</b></span></div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="iso.js"></script><script src="ejemplo_escena.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const e = mundoEnvios(document.getElementById('mundo'), { u: 54, ox: 440, oy: 140 });
+    const p = e.m.paso(4.6, 0); gsap.set(e.camioneta, { x: p.x, y: p.y });       // la camioneta, a medio camino
+    const lam = document.getElementById('lam');
+    [[2.4, 2.7, 3.9, 1], [6.1, 3.0, 2.7, 2], [9.8, 2.8, 3.8, 3]].forEach(([x, y, z, n]) => {
+      const [px, py] = e.m.px(x, y, z), d = document.createElement('div');
+      d.className = 'is-marca'; d.textContent = n; d.style.left = px + 'px'; d.style.top = (330 + py) + 'px'; lam.appendChild(d);
+    });
+    Pieza.registrar(gsap.timeline({ paused: true }));
+  });
+</script>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Interfaz ampliada · imagen · Turnito</title>
+<link rel="stylesheet" href="../comun/pieza.css"><link rel="stylesheet" href="interfaz.css">
+<style>
+  .ia-frase { left: 72px; top: 84px; font-size: 116px; }
+  .ia-ventana { left: 60px; top: 400px; width: 960px; height: 800px; }
+  .ia-velo.arriba { height: 190px; } .ia-velo.abajo { height: 190px; }
+  .ia-pie { left: 72px; right: 72px; bottom: 62px; display: flex; justify-content: space-between; }
+  .ia-pie b { color: var(--ia-tinta); font-weight: 600; }
+</style></head>
+<body>
+<div class="ia-escena" data-composition-id="interfaz-imagen" data-width="1080" data-height="1350" data-duration="1">
+  <div class="ia-frase">Dos turnos nuevos.<br><i>Cero llamadas.</i></div>
+  <div class="ia-ventana" id="ventana">
+    <div class="ia-camara" id="camara"></div>
+    <div class="ia-velo arriba"></div><div class="ia-velo abajo"></div>
+  </div>
+  <div class="ia-pie"><span><b>Turnito</b> · reservas para barberías</span><span>Pídelo: escribe <b>TURNO</b></span></div>
+</div>
+<script src="../comun/gsap.min.js"></script><script src="../comun/pieza.js"></script><script src="interfaz.js"></script><script src="ejemplo_ui.js"></script>
+<script>
+  document.fonts.ready.then(() => {
+    const cam = document.getElementById('camara'), ven = document.getElementById('ventana');
+    agendaUI(cam);
+    gsap.set(['#aL', '#bL', '#hecho'], { autoAlpha: 0 }); gsap.set('#nTurnos', { textContent: '8' });
+    const fila = document.querySelector('#aL').closest('.ia-fila').nextElementSibling;       // la de en medio: 11:15
+    gsap.set(cam, Interfaz.encuadre(cam, ven, { ...Interfaz.centro(fila, cam), zoom: 1 }));
+    Pieza.registrar(gsap.timeline({ paused: true }));
+  });
+</script>
+</body></html>
