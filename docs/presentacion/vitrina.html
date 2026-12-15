@@ -45,12 +45,6 @@ const V = {
   estilos: () => { f.style.background = 'radial-gradient(1200px 900px at 68% 40%,#8ff0e0,#22bfae 55%,#0b7d76)'; document.body.style.setProperty('--s', '0,50,50');
     pone('lam', 'e7', 850, 50, 310, -6, 1); pone('lam', 'e1', 1190, 30, 320, 2, 2); pone('lam', 'e4', 1530, 60, 310, 6, 1); pone('lam', 'e3', 770, 520, 290, 4, 3); pone('lam', 'e5', 1040, 480, 310, -4, 5); pone('lam', 'e2', 1325, 495, 290, 3, 4); pone('lam', 'e6', 1590, 520, 285, -3, 3);
     palabra('Estilos', 94, 340, 186, es('#fff3c9', '#ffd24a'), { som: '0,50,50', grueso: 17, canto: '#a87a10' }); pincel('para no repetirte', 104, 452, 76, '#012b2a'); papel(['Un afiche a dos', 'tintas para mi café,', 'nada de 3D'], 110, 580, { rot: -2.6, som: '0,50,50', cinta: '#b8f2ea', acento: '#0b7d76' }); },
-  carruseles: () => { f.style.background = 'radial-gradient(1200px 900px at 68% 40%,#b7a4ff,#6a4df5 55%,#3a22b0)'; document.body.style.setProperty('--s', '20,0,90');
-    pone('lam', 'car08', 960, 60, 310, -5, 1); pone('lam', 'car05', 1265, 30, 315, 1, 2); pone('lam', 'car07', 1565, 65, 305, 5, 1); pone('lam', 'car01', 900, 500, 330, 4, 3); pone('lam', 'car02', 1215, 455, 360, -3, 5); pone('lam', 'car03', 1550, 505, 320, 4, 4);
-    palabra('Carruseles', 88, 330, 134, es('#ffffff', '#e6ddff'), { som: '20,0,90', grueso: 15, canto: '#8c7ad0' }); pincel('que se guardan', 104, 438, 76, '#12003f'); papel(['Un carrusel: las cinco', 'fotos que necesita', 'cualquier producto'], 110, 570, { rot: 2.4, som: '20,0,90', cinta: '#d6caff', acento: '#6a4df5' }); },
-  videos: () => { f.style.background = 'radial-gradient(1200px 900px at 68% 40%,#ffb26b,#ff6f3c 55%,#c93a12)'; document.body.style.setProperty('--s', '110,25,0');
-    pone('cel', 'vid03', 850, 280, 262, -9, 1); pone('cel', 'vid07', 1030, 170, 290, -5, 2); pone('cel', 'vid08', 1245, 90, 320, 0, 4); pone('cel', 'vid01', 1480, 170, 290, 5, 3); pone('cel', 'vid02', 1640, 280, 250, 8, 1);
-    palabra('Videos', 94, 350, 188, es('#fff7d6', '#ffe08a'), { som: '110,25,0', grueso: 17, canto: '#b07a1a' }); pincel('con idea, no con relleno', 104, 462, 66, '#3a0d00'); papel(['Explica en 20 s', 'por qué una foto', 'se ve barata'], 110, 590, { rot: -2.4, som: '110,25,0', cinta: '#ffd9b8', acento: '#e0481a' }); },
 };
 window.LISTO = (async () => { await fuentes(); V[E](); await Promise.all([...document.images].map(i => i.decode())); })();
 </script></body></html>

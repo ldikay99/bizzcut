@@ -31,18 +31,6 @@
 
 <br>
 
-<p align="center"><img src="docs/presentacion/paneles/carruseles.jpg" width="100%" alt="Carruseles sobre producto, cada uno con su propio diseño"></p>
-
-**Una idea útil por lámina.** Portada que detiene, desarrollo que enseña y cierre con un paso claro, con el texto de la publicación incluido.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/videos.jpg" width="100%" alt="Videos cortos con estilos distintos: cuaderno, pop, comparación, bloques y calendario"></p>
-
-**Quince a treinta segundos que explican algo.** Cada video sale con su portada, su texto y su versión sin sonido.
-
-<br>
-
 <p align="center"><img src="docs/presentacion/paneles/reels.jpg" width="100%" alt="Reels con personas de verdad"></p>
 
 **Entregas tus tomas en crudo y vuelve un reel.** Escoge la mejor repetición, corta los silencios, pone los subtítulos y mueve los efectos alrededor de la persona, nunca sobre su cara.

@@ -1,11 +1,6 @@
 # Estado de la revisión
-## Carruseles · APROBADOS los 10 (v2, 96 láminas)
-Revisados lámina por lámina en dos rondas. Decide el dueño antes de publicar: si cumple las ofertas personales de las respuestas («mándame tu página…» en 01, 04, 06 y 07) y cómo se entrega BizzCut a quien comente EDITOR o GUION.
-Orden sugerido: 01, 03, 06, 02, 09, 04, 08, 07, 05, 10.
-
-## Videos
-- APROBADOS los diez, imagen y mezcla (medida, no oída). Congelados en versiones/final_con_sonido. El 09 se publica después de IDEA.
-- Decide el dueño: el 02 dice «lo pides hoy y hoy mismo ves el primer borrador». Publicarlo solo si lo va a cumplir.
+## Videos y carruseles · RECHAZADOS por el dueño (2026-12-15) y retirados
+Parecían todos iguales, dibujados con código, hablando de BizzCut y con la misma marca de paletas. Se reemplazan por un solo video de 30 s con material real.
 
 ## Sonidos y música · APROBADOS en medidas; falta el oído del dueño
 - 534 efectos y 8 piezas en 5 versiones. Banco cerrado: `kit/sonidos/CERRADO.txt`.
