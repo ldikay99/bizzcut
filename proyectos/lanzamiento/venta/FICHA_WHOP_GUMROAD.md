@@ -33,7 +33,7 @@ BizzCut es una carpeta que conviertes en un estudio de contenido. La abres con t
 
 [SOLO SI SE PUBLICA LA EDICIÓN CON SONIDOS, y con la cantidad que imprima `empaquetar.sh`:]
 - Edición con sonidos: un banco propio de {N} efectos [y {M} piezas de música original] para tus videos y los de tus clientes.
-  (Al 2026-12-15: N = 534 efectos y M = 8 piezas de música, cada una en cinco versiones. Los números vigentes están en `bizzcut-estudio/paquetes/CONTENIDO_SONIDOS.txt`. La música va en un archivo aparte, `bizzcut-1.0.0-musica.zip` (unos 180 MB, en FLAC), que se sube como segundo archivo de la edición con sonidos. **Nadie la ha escuchado todavía:** no la publiques sin oírla.)
+  (Al 2026-12-15: N = 534 efectos y M = 8 piezas de música, cada una en cinco versiones. Los números vigentes están en `bizzcut-estudio/paquetes/CONTENIDO_SONIDOS.txt`. La música va en un archivo aparte, `bizzcut-1.0.0-musica.zip` (169 MB, en FLAC), que se sube como segundo archivo de la edición con sonidos. **Nadie la ha escuchado todavía:** no la publiques sin oírla.)
 
 **Lo que necesitas (léelo antes de comprar)**
 

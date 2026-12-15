@@ -49,7 +49,7 @@ No. No usa generadores de imágenes. Dibuja letras, objetos y fondos calculados;
 
 **¿Tiene voz o música?**
 No genera voces. La edición sin sonidos entrega videos mudos; puedes poner el audio en la aplicación donde publicas.
-La edición con sonidos trae un banco propio de efectos (534 al 2026-12-15; el número vigente está en `bizzcut-estudio/paquetes/CONTENIDO_SONIDOS.txt`). También trae 8 piezas de música original, en una descarga aparte de unos 180 MB. [Publicar esta frase solo después de escuchar la música; la cantidad vigente está en ese mismo archivo.]
+La edición con sonidos trae un banco propio de efectos (534 al 2026-12-15; el número vigente está en `bizzcut-estudio/paquetes/CONTENIDO_SONIDOS.txt`). También trae 8 piezas de música original, en una descarga aparte de 169 MB. [Publicar esta frase solo después de escuchar la música; la cantidad vigente está en ese mismo archivo.]
 
 **¿Publica por mí?**
 No. Te entrega los archivos; tú publicas.

@@ -5,7 +5,17 @@ Fecha: 2026-12-15. Carpetas de trabajo: `/home/dikay/Documentos/bizzcut-estudio/
 ## 1. Qué hay
 
 ### La edición para clientes
-- **Paquetes** (fuera de git): `/home/dikay/Documentos/bizzcut-estudio/paquetes/bizzcut-1.0.0.zip` (19 MB) y `/home/dikay/Documentos/bizzcut-estudio/paquetes/bizzcut-1.0.0-con-sonidos.zip` (72 MB, 534 efectos). Los dos salen del mismo origen; el segundo es el primero más `kit/sonidos/`. La música (8 piezas, 5 versiones cada una) va en `bizzcut-1.0.0-musica.zip`, que se descomprime encima de la edición con sonidos. `fabrica/musica.sh` la pasa de WAV de 24 bits (543 MB) a FLAC de 16 bits con dither: **179 MB** medidos en la prueba. Comprobado con el Python del comprador: mismo número de muestras en los 40 archivos, diferencia máxima con el WAV de 0,00006 (−84,5 dBFS, dos pasos de 16 bits), y en los 8 bucles el salto entre la última muestra y la primera es el mismo que en el WAV y queda muy por debajo del salto normal entre muestras; `sonido.py` mezcló una partitura con música FLAC sin cambios. **Los paquetes de `paquetes/` todavía son los anteriores (música en WAV, 507 MB): falta el armado final, que espera el cierre del banco y de dos estilos.**
+- **Paquetes** (fuera de git): `/home/dikay/Documentos/bizzcut-estudio/paquetes/bizzcut-1.0.0.zip` (19 MB) y `/home/dikay/Documentos/bizzcut-estudio/paquetes/bizzcut-1.0.0-con-sonidos.zip` (72 MB, 534 efectos). Los dos salen del mismo origen; el segundo es el primero más `kit/sonidos/`. La música (8 piezas, 5 versiones cada una) va en `bizzcut-1.0.0-musica.zip`, que se descomprime encima de la edición con sonidos. `fabrica/musica.sh` la pasa de WAV de 24 bits (543 MB) a FLAC de 16 bits con dither: **179 MB** medidos en la prueba. Comprobado con el Python del comprador: mismo número de muestras en los 40 archivos, diferencia máxima con el WAV de 0,00006 (−84,5 dBFS, dos pasos de 16 bits), y en los 8 bucles el salto entre la última muestra y la primera es el mismo que en el WAV y queda muy por debajo del salto normal entre muestras; `sonido.py` mezcló una partitura con música FLAC sin cambios. **Armado final hecho** tras el cierre del banco (`kit/sonidos/CERRADO.txt`):
+
+| Zip | Peso | sha256 |
+|---|---|---|
+| `bizzcut-1.0.0.zip` | 19 MB (19 324 171 bytes) | `9b284b412686eb70a0d3ca8d666603ee205536f246d843ce8f14c15fbc2623ff` |
+| `bizzcut-1.0.0-con-sonidos.zip` | 72 MB (74 984 498 bytes) | `4164b85622fd15b840b79f25b6c463cade9f709c931068c3f7afcfc2c8746f2c` |
+| `bizzcut-1.0.0-musica.zip` | 169 MB (177 038 428 bytes) | `b9c200b64398941aa898c9e3ef8e5c4bcebd599d93595733f7b95b2f37f76e74` |
+
+Prueba final como comprador (carpeta nueva, HOME temporal, sin sudo, Linux): con-sonidos + música descomprimidos, `./instalar.sh` completo en **103 s**, diagnóstico todo en verde (534 efectos y 8 piezas de música); proyecto nuevo e imagen 1080×1920 en **2 s** (mirada); video de 6 s por la cola con `--cpu --workers 1` en **144 s** (H.264 High 4.0, yuv420p, BT.709, 180 fotogramas; fotogramas mirados); el mismo video con 8 efectos del banco (0 ms de desfase, −23,9 LUFS, pico −2,2 dBTP) y con música FLAC debajo (−24,3 LUFS, pico −2,5 dBTP). Después de esa prueba solo cambió `muestras/cafeteria_con_sonido.mp4` (rehecha con los whooshes nuevos); el resto de los zips es idéntico a lo instalado.
+
+**La licencia del banco (`kit/sonidos/LICENCIA.md`) y la del producto (`LICENCIA.md`) son borradores hasta que el dueño las apruebe.** En el paquete van sin el aviso de borrador. El anexo provisional ya no se incluye (la licencia del banco ya prohíbe revender y registrar como propio); quedó en `/tmp/bizzcut-papelera/estudio-anexo/ANEXO.md`.
 - **Producto armado:** `/home/dikay/Documentos/bizzcut-estudio/producto/`. No se edita a mano: se regenera.
 - **Fábrica:** `/home/dikay/Documentos/bizzcut-estudio/fabrica/` (`armar.sh`, `verificar.sh`, `empaquetar.sh`, `muestras.sh`, `incluir.rsync`, `limpieza.sed`, `prohibido.txt`, `capa/`). Cómo se usa: `fabrica/LEEME.md`. Para recoger lo que añadan los demás: `fabrica/armar.sh --paquetes`.
 
@@ -58,7 +68,7 @@ Qué trae el producto:
 
 ## 3. Qué falta
 - **Escuchar el sonido y la música.** El banco llegó completo durante la noche: 534 efectos, 8 piezas de música y su licencia. Nadie los ha oído (ni quien los hizo ni yo). Antes de vender la edición con sonidos hay que escuchar `muestras/cafeteria_con_sonido.mp4` (mezcla de la plantilla: 8 efectos con 0 ms de desfase, −23,8 LUFS, pico −2,2 dBTP) y las 8 piezas. Si la música no convence, basta con no subir `bizzcut-1.0.0-musica.zip` y quitar la frase de la página (poner `musica=0` en `paquetes/CONTENIDO_SONIDOS.txt` y correr `construir_pagina.py`).
-- **Licencia del banco:** la que escribió el agente de sonido permite más de lo que se me indicó (no prohíbe revender el banco suelto). Al empaquetar se le añade un anexo con las dos restricciones pedidas: no revender ni repartir sueltos, no registrar como propios (`fabrica/licencia-sonidos-provisional/ANEXO.md`). Que el abogado lo vea.
+- **Licencias en borrador:** la del producto y la del banco de sonidos esperan la aprobación del dueño y la lectura de un abogado.
 - Prueba real en Mac y en WSL (día 2 y 3 del plan).
 
 ## 4. Qué debe decidir el dueño

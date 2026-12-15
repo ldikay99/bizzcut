@@ -16,8 +16,8 @@ Orden sugerido: 01, 03, 06, 02, 09, 04, 08, 07, 05, 10.
 ## Estilos y skills · APROBADOS
 7 estilos con su video de ejemplo, 9 skills, 2 agentes y 72 ideas.
 
-## Versión para vender · APROBADA; falta el armado final con los sonidos nuevos
-- Paquetes en ~/Documentos/bizzcut-estudio/paquetes/. Sin datos personales ni material ajeno (comprobado dos veces).
-- Página, ficha, mensajes, preguntas, plan de 14 días y licencias en venta/.
-- Decide el dueño antes de cobrar: precios, soporte, reembolso, abogado para la licencia, escribir a GSAP, probar en Mac y en Windows con WSL.
+## Versión para vender · APROBADA, todavía NO lista para cobrar
+- Paquetes finales en `~/Documentos/bizzcut-estudio/paquetes/`: 19 MB sin sonidos, 72 MB con 534 efectos, 169 MB de música. Revisados por dentro: sin datos privados ni material ajeno. Instalación desde cero probada solo en Linux.
+- Faltan datos del dueño en `LICENCIA.md` (nombre legal, reembolso, soporte) y en la página (precios y soporte). La licencia del producto lleva el aviso de borrador dentro del zip: al completarla hay que volver a empaquetar.
+- Antes de cobrar: abogado para las dos licencias, respuesta de GSAP, prueba en Mac y en Windows con WSL.
 - Excluye a propósito la edición de reels con personas: depende de reel-studio y de la imagen de Dayanne.
