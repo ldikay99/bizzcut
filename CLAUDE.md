@@ -70,3 +70,5 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 - `kit/herramientas/`: `render.js`, `armar.py`, `transcribir.py`, `revisar.py`.
 - `proyectos/_plantilla/`: `capa_subs.html`, `escena_plantilla.html` y `montaje.json`.
 - `referencia/`: mediciones del reel original (tokens, análisis, fotogramas). Son de consulta: no hay que editarlas.
+
+Para usar este repo con otra IA: `AGENTS.md` (tabla de pedidos, muestras aprobadas y lo aprendido con las correcciones).

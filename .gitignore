@@ -52,3 +52,9 @@ challenge/proyectos/**/capturas*/
 proyectos/**/revision/
 proyectos/**/revisar/
 proyectos/**/hoja*/
+# excepción: imágenes finales y piezas que otra IA necesita como referencia (nunca videos ni audio)
+!proyectos/estaciones-bizzcut/salida/
+!proyectos/helado-bizzcut/salida/
+!proyectos/objetos-render/salida/
+!proyectos/splash-bizzcut/salida/
+!proyectos/tutorial-bizzcut/video/assets/hoja/

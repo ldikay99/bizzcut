@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../../kit/estilos/objeto-3d/base.css"><script src="../../../kit/estilos/objeto-3d/comun.js"></script><script src="../../../kit/estilos/objeto-3d/disp.js"></script><style>
+body{background:radial-gradient(120% 80% at 70% 62%,#9BF5B4 0%,#3DDC74 45%,#16A34A 100%);color:#111}
+.marca{color:#111}
+.claude{position:absolute;top:104px;right:80px;display:flex;align-items:center;gap:10px;font:600 24px Inter;color:#111;border:2px solid #111;border-radius:30px;padding:10px 20px}
+.claude svg{width:24px;height:24px;color:#E0582B}
+.h1{position:absolute;top:206px;left:76px;font:800 138px/.96 Jakarta;letter-spacing:-6px}
+.h1 span{display:inline-block;background:#111;color:#3DDC74;padding:2px 26px 14px;border-radius:26px;margin-top:12px;transform:rotate(-2deg)}
+.sub{position:absolute;top:530px;left:80px;width:900px;font:500 32px/1.38 Inter;color:#0b3a1c}
+.st{position:absolute;box-shadow:0 24px 50px rgba(0,60,20,.35)}
+.cta{position:absolute;left:78px;right:78px;top:1748px;display:flex;align-items:center;gap:22px}
+.cta .bt{background:#111;color:#3DDC74;font:800 34px Jakarta;padding:22px 38px;border-radius:50px;box-shadow:0 16px 40px rgba(0,0,0,.3)}
+.cta span{font:600 25px/1.35 Inter;color:#0b3a1c}
+</style></head><body>
+<div class="marca" id="marca"></div><div class="claude" id="cl"></div>
+<div class="h1">Tu clase lista<br><span>en minutos.</span></div>
+<div class="sub">Sube tus tomas. BizzCut arma la clase, quita los silencios y crea los apoyos por ti.</div>
+<div id="esc" class="abs" style="left:0;top:0;width:1080px;height:1920px"></div>
+<div class="cta"><div class="bt">Pruébalo hoy →</div><span>Reels · Clases<br>Tutoriales · Promos</span></div>
+<div class="grano" style="opacity:.05"></div>
+<script>
+document.getElementById('marca').innerHTML=logo('#111','#3DDC74')+'BizzCut';
+document.getElementById('cl').innerHTML=CHISPA+'Funciona con Claude';
+const E=document.getElementById('esc');
+bizzcut(E,{x:236,y:690,escala:.94,rx:46,rz:-24,cuerpo:'#1b1b20',canto:'#0c0c0f',pad:'#2b2b32',acento:'#22C55E',pant:'#0f0f13',tinta:'#f2f2f4',gris:'#8a8a94',lit:[0,2],perilla:0,leds:10,sombra:.45,estado:'−38 s DE SILENCIOS'});
+orden(E,64,700,'Arma la clase con apoyos','#22C55E',-3);
+cursorClaude(E,520,1418,'#22C55E');
+h('div','left:640px;top:1520px;transform:rotate(5deg);background:#fff;border-radius:26px;padding:16px 26px;box-shadow:0 24px 50px rgba(0,60,20,.35);font:800 54px/1 Jakarta;letter-spacing:-2px;color:#111',E,'17:31<small style="display:block;font:700 20px Inter;letter-spacing:0;margin-top:6px;color:#6b6b70">clase_dia_03.mp4 · listo</small>');
+h('div','left:60px;top:1560px;transform:rotate(-4deg);background:#111;color:#fff;border-radius:40px;padding:16px 26px;font:700 28px Inter;display:flex;align-items:center;gap:12px;box-shadow:0 24px 50px rgba(0,60,20,.35)',E,'<span style="width:30px;height:30px;color:#22C55E;display:inline-block">'+TIJERA+'</span>112 efectos listos');
+</script></body></html>

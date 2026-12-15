@@ -133,6 +133,18 @@ async function prepare(page, url) {
   });
 }
 
+// Progreso: en la terminal, una línea que se reescribe; en un registro (segundo plano), una línea nueva cada 10 s para poder seguirlo.
+let ultimoAviso = -1;
+function avance(n, total, seg) {
+  const falta = n ? Math.round((total - n) * seg / n) : 0;
+  const txt = `  ${n}/${total} fotogramas · ${Math.round(100 * n / total)} % · ${(n / seg).toFixed(2)} fps · van ${Math.floor(seg / 60)}m${String(Math.floor(seg % 60)).padStart(2, '0')}s` + (n ? ` · faltan ~${falta < 60 ? falta + ' s' : Math.ceil(falta / 60) + ' min'}` : '');
+  if (process.stdout.isTTY) return '\r' + txt + '   ';
+  const k = Math.floor(seg / 10);
+  if (k === ultimoAviso) return '';
+  ultimoAviso = k;
+  return txt + '\n';
+}
+
 const FOCO = [];   // foco por fotograma (índice = fotograma de la línea de tiempo)
 async function renderChunk(page, cdp, a, b, file, threads, prog) {
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', PNG ? 'png' : 'mjpeg', '-i', '-',
@@ -257,7 +269,7 @@ async function fotos(url) {
     const tick = setInterval(() => {
       if (prog.n !== last) { last = prog.n; lastT = Date.now(); }
       else if (Date.now() - lastT > 90000) { console.error('\nSin avance en 90 s: prueba con --workers 2 o --cpu.'); process.exit(2); }
-      process.stdout.write(`\r  ${prog.n}/${fb - fa}  ${(prog.n / ((Date.now() - T) / 1000)).toFixed(1)} fps   `);
+      process.stdout.write(avance(prog.n, fb - fa, (Date.now() - T) / 1000));
     }, 500);
     const chunks = [];
     try {
