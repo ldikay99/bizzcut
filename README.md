@@ -8,7 +8,12 @@
 
 <br>
 
-<!-- VIDEO -->
+<p align="center"><a href="https://github.com/ldikay99/bizzcut/releases/tag/invierno"><img src="docs/presentacion/invierno.webp" width="100%" alt="Video de invierno: las letras se congelan, se encienden y derriten el hielo de la consola"></a></p>
+
+<p align="center"><b>Diez segundos de nieve, fuego y hielo que se derrite.</b><br>Sin cámara, sin Blender y sin generador de video. <a href="https://github.com/ldikay99/bizzcut/releases/tag/invierno">Míralo con sonido</a></p>
+
+<br>
+
 
 <p align="center"><b>Todo lo que ves en esta página se hizo con este repo.</b><br>También los títulos inflados y las notas pegadas con cinta.</p>
 
