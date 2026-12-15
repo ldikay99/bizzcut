@@ -16,8 +16,8 @@ Cinco videos verticales (1080×1920, 30 fps, H.264 High 4.0, BT.709), cada uno c
 
 En cada carpeta:
 
-- `video.html` (fuente), `sonido.json` (partitura), `sfx.wav` y `mezcla.wav` (efectos sin y con mezcla final).
-- `salida/video.mp4` (con efectos), `salida/video_sin_sonido.mp4`, `salida/portada.jpg` (1080×1920, compuesta aparte, no es un fotograma cualquiera), `salida/publicacion.md` (texto, llamada, etiquetas, texto alternativo, respuesta por mensaje y respuesta pública).
+- `video.html` (fuente), `sonido.json` (partitura), `sfx.wav` y `mezcla.wav` (archivos de trabajo de mi mezcla; la final es del agente de sonido).
+- `salida/video.mp4` (con efectos), `salida/video_con_musica.mp4`, `salida/video_sin_sonido.mp4`, `salida/portada.jpg` (1080×1920, compuesta aparte, no es un fotograma cualquiera), `salida/publicacion.md` (texto, llamada, etiquetas, texto alternativo, respuesta por mensaje y respuesta pública).
 - `lo_que_se_envia/` con el archivo real que se promete en el video:
   - 01: `plan_pedir_y_revisar.md`
   - 02: `encargo_que_no_se_atrasa.md`
@@ -64,28 +64,27 @@ Es un negocio inventado: no hay cliente, testimonio ni cifra detrás. Cada `publ
 
 ### Sonido (no puedo oír: pendiente de tu oído)
 
-Solo usé el banco `kit/sonidos/`. Seguí el criterio de IDEA v1: cada cosa suena a lo que es, el aviso cae un instante antes, el golpe grande va en el cambio y nada se repite seguido. Mezcla final con compresión suave y limitador con sobremuestreo, ajustada midiendo hasta -17 LUFS.
+Las partituras (`NN/sonido.json`) son mías y solo usan el banco `kit/sonidos/`. Siguen el criterio de IDEA v1: cada cosa suena a lo que es, el aviso cae un instante antes, el golpe grande va en el cambio y nada se repite seguido. La herramienta imprime el desfase de cada sonido contra su fotograma: los ataques caen en +0 ms salvo los que anticipan a propósito (soplidos, deslizamientos).
 
-| Video | Sonidos | Integrado | Rango (LRA) | Pico |
+**La mezcla final y la versión con música las hizo el agente de sonido**, no yo. Medí lo que hoy está en `salida/video.mp4` (`ffmpeg ebur128`):
+
+| Video | Sonidos en la partitura | Integrado | Rango (LRA) | Pico |
 |---|---|---|---|---|
-| 01 | 42 | -17,0 LUFS | 4,7 LU | -1,8 dBFS |
-| 02 | 36 | -17,0 LUFS | 8,6 LU | -1,4 dBFS |
-| 03 | 44 | -17,1 LUFS | 3,9 LU | -2,0 dBFS |
-| 04 | 30 | -17,0 LUFS | 7,0 LU | -1,5 dBFS |
-| 05 | 39 | -17,0 LUFS | 5,7 LU | -1,4 dBFS |
+| 01 | 42 | -18,1 LUFS | 3,6 LU | -1,3 dBFS |
+| 02 | 38 | -18,0 LUFS | 6,0 LU | -1,6 dBFS |
+| 03 | 44 | -18,0 LUFS | 4,1 LU | -1,6 dBFS |
+| 04 | 30 | -18,0 LUFS | 4,6 LU | -1,3 dBFS |
+| 05 | 39 | -18,0 LUFS | 5,7 LU | -1,3 dBFS |
 
-Referencia: IDEA v1 mide -17,2 LUFS y -0,9 dBFS. La herramienta imprime el desfase de cada sonido contra su fotograma; los ataques caen en +0 ms salvo los que por diseño anticipan (soplidos, deslizamientos).
+Cada `salida/` trae además `video_con_musica.mp4` (del agente de sonido; no lo medí ni lo revisé).
 
-Para llegar a -17 con efectos sueltos hubo que subir entre 13 y 18 dB y dejar trabajar al limitador. Las medidas están en regla, pero es justo lo que hay que escuchar: si algún golpe suena aplastado, baja 1 o 2 dB ese sonido en `sonido.json` y corre `_comun/sonar.sh <carpeta>`.
+**El `sonido.json` del 02 cambió** con el nuevo momento de las piezas: las tres se pegan en 12,40 / 12,90 / 13,40 (antes 12,50 / 13,14 / 13,74) y hay dos sonidos nuevos, un soplido en 13,50 cuando crecen y un golpe en 13,86 cuando llenan la pantalla. El archivo quedó al día a las 04:42, antes de la mezcla final de las 06:25; conviene que el agente de sonido confirme que mezcló con esa partitura.
+
+**Un tropiezo mío, ya reparado:** a las 06:45 una tanda mía que había quedado esperando volvió a escribir `salida/video.mp4` del 02 y del 05 con mi mezcla vieja. La detuve, mandé esos dos archivos a `/tmp/bizzcut-papelera/pisado_0645/` y restauré los del agente de sonido desde `versiones/final_con_sonido/`; comprobé con `cmp` que son idénticos byte a byte. `sfx.wav` y `mezcla.wav` de esas dos carpetas sí quedaron regenerados por mí (son archivos de trabajo, no entregas).
 
 ## Qué falta
 
-- **Música.** `kit/sonidos/musica/LISTA.txt` no había aparecido al cerrar (hay carpetas con piezas, pero sin la señal de «lista»), así que no hice `video_con_musica.mp4`. Lo que le iría a cada uno:
-  - 01: pulso electrónico seco, tipo videojuego de 8 bits, que se detenga en «Cabe».
-  - 02: algo juguetón y acústico (ukelele o pizzicato) que se vaya impacientando y resuelva en «HOY».
-  - 03: casi nada; guitarra o piano muy suave, porque el protagonista es el sonido del bolígrafo.
-  - 04: tensión con reloj los primeros 4 s y después un acorde limpio y abierto.
-  - 05: ritmo ligero y moderno, constante, de fondo.
+- **Música:** ya está (`video_con_musica.mp4`, del agente de sonido). No la elegí yo; lo que me parecía que le iba a cada uno: 01 pulso electrónico seco que se detenga en «Cabe»; 02 algo juguetón y acústico que se impaciente y resuelva en «HOY»; 03 casi nada, porque el protagonista es el bolígrafo; 04 tensión de reloj 4 s y luego un acorde abierto; 05 ritmo ligero y constante.
 - **Oído humano** sobre los cinco.
 - El primer fotograma del 04 muestra el cartel y el muro entra en las primeras décimas; funciona, pero si quieres el muro completo desde el fotograma 0 es un cambio de una línea y un render.
 
@@ -95,7 +94,7 @@ Para llegar a -17 con efectos sueltos hubo que subir entre 13 y 18 dB y dejar tr
 2. **«Fresquito».** ¿Se queda como negocio de ejemplo de toda la serie o prefieres otro rubro u otro nombre? Cambiarlo es editar `_comun/negocio/pieza.html` y volver a renderizar.
 3. **La respuesta por mensaje.** Entrega el archivo y cierra con una pregunta y una línea sobre BizzCut, sin precio ni enlace. Decide si agregas enlace o precio y en qué momento de la conversación.
 4. **Formato de lo que se envía.** Está en texto para pegar en el chat. Si lo prefieres como imagen o PDF con diseño, se hace aparte.
-5. **Volumen.** -17 LUFS como pidió el coordinador; si en tu celular se siente fuerte junto a otros reels, se baja en un paso.
+5. **Volumen.** La mezcla final quedó en -18 LUFS (la referencia IDEA v1 mide -17,2). Es decisión de oído: escúchalo en el celular junto a otros reels.
 6. **Orden de publicación.** Sugerencia: 04, 02, 05, 03, 01, alternando colores y dejando el 01 lejos del 09.
 7. **El cierre del 03** no nombra a BizzCut en pantalla (el texto de la publicación sí). Si quieres la marca en el video, cabe una línea más.
 
@@ -108,8 +107,8 @@ Para llegar a -17 con efectos sueltos hubo que subir entre 13 y 18 dB y dejar tr
 - 04: rehecho como reto («Encuentra tu producto») antes de renderizar.
 - 02 (segunda vuelta): en «Hoy ves el borrador» las tres piezas crecen hasta ocupar casi todo el ancho, con la de maracuyá al frente, durante 1,6 s; los carteles no tapan ni quedan tapados.
 - 05 (segunda vuelta): la barra del inicio quedó con el mismo margen que el título.
-- 03 y 04: aprobados por el coordinador y congelados en `versiones/aprobada/`; no se tocaron después.
-- Volumen: los cinco a -17 ± 0,1 LUFS con pico por debajo de -1 dBFS.
+- Los cinco quedaron aprobados en imagen por el coordinador y congelados en `versiones/aprobada/`.
+- Volumen: mi mezcla llegó a -17,0 LUFS en los cinco; la que quedó en `salida/` es la del agente de sonido, a -18.
 - Versiones: lo anterior está en `NN/versiones/v1/`.
 
 ## Límites respetados
