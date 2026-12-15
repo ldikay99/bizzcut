@@ -1,103 +1,102 @@
-# Bizzcut
+<p align="center"><img src="docs/presentacion/paneles/muro.jpg" width="100%" alt="BizzCut. Tú lo pides y sale así."></p>
 
-**El kit de edición de reels de Bizzgrowth.** Va de las tomas en crudo al reel terminado:
-- subtítulos animados;
-- escenas de gráficos;
-- armado;
-- revisión fotograma por fotograma.
+<h3 align="center">Un estudio de contenido completo que maneja cualquier IA.</h3>
 
-Cada look es un **estilo** reutilizable.
+<p align="center">Imágenes, reels, promos, videos de producto, clases y tutoriales.<br>Tú escribes una frase. La IA dirige, construye, revisa y entrega.</p>
 
-Se parte siempre de las **tomas en crudo**. Lo puede manejar una persona, pero está pensado para que **Claude Code** haga casi todo: lee `CLAUDE.md` y sigue la guía.
+<p align="center"><b>21 skills</b> &nbsp;·&nbsp; <b>9 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
 
-## Qué trae este repo (todo junto)
-| Carpeta | Qué es |
-|---|---|
-| `kit/`, `docs/`, `proyectos/` | Bizzcut: herramientas de reels, los 6 estilos (`docs/estilos/`) y todos los proyectos con sus fuentes. No van videos, audios, renders, tomas, capturas de pantalla (se regeneran con los `capturar*.js`) ni clones de repos de producto |
-| `challenge/` | **AI Challenge** completo: kit (componentes de macOS, VS Code, Safari, Claude Code, motor de animación, `render.js`, montaje en FilmCraft, sonido), editor `estudio/`, referencias y fuentes de cada día. Trae sus skills y agentes en `challenge/.claude/` (`guion-clase`, `videos-soporte`, `montaje-soporte`, `preparar-dia`; `animador`, `guionista`, `revisor-visual`). Para usarlos, abre Claude dentro de `challenge/` |
-| `laboratorio/` | Lo propio de OpusVideos: engine-film, bidflow, pruebas de HyperFrames (ver `laboratorio/LEEME.md`) |
-| `reel-studio/` (aquí) + `../reel-studio` | Aquí está el estilo medido y su importador. El editor reel-studio completo lo clona e instala `./instalar.sh` al lado, con sus skills (`reel-edit`, `scene-design`, `sound-design`, `support-takes`, `class-video`, `scene-to-ae`) y su conocimiento (`knowledge/recipes`) |
+<br>
 
-`./instalar.sh` deja todo andando. También ajusta las rutas de los scripts si el repo está en otra carpeta.
+<!-- VIDEO -->
 
-## Estilos
+<p align="center"><b>Todo lo que ves en esta página se hizo con este repo.</b><br>También los títulos inflados y las notas pegadas con cinta.</p>
 
-| Estilo | Para qué | Cómo se ve |
-|---|---|---|
-| **caso-cliente** (violeta) | Casos de clientes: qué se le hizo, cómo funciona, el resultado | Subtítulos de 3 niveles con la palabra clave en serif violeta; insignias de vidrio; escenas violeta que muestran el caso real (la bandeja que se llena, el agente respondiendo, la llamada, la cita agendada) |
-| **producto-promo** (16:9, corto) | Videos de producto para vender software: el dolor del sector, el producto funcionando (WhatsApp en un iPhone junto al panel real) y el cierre | Mac real en Safari, abre y cierra en el README, zooms limpios, mudo con voz guía y luego la voz real encajada palabra por palabra. Ficha: [docs/estilos/producto-promo.md](docs/estilos/producto-promo.md) |
-| **objeto-3d** (imágenes 9:16) | Imágenes de producto para redes: el producto como objeto 3D con un titular-beneficio | Consola o aparato en 3D inclinado, fondos saturados, tarjetas «Tú a Claude», nunca personas. Ficha: [docs/estilos/objeto-3d.md](docs/estilos/objeto-3d.md) |
-| **objeto-3d, temporada** (imágenes 16:9) | Imágenes de campaña: invierno, primavera, verano, otoño o la que se arme | Letras hechas del material de la escena, notas a mano, consola realista, nunca personas. Sin Blender. Skill `imagen-temporada`, muestras en `kit/estilos/objeto-3d/estaciones/referencia/` |
-| **objeto-render** (imágenes y objetos sueltos) | La evolución de objeto-3d para imagen fija: objetos con luz, metal, vidrio y sombras reales | Parece hecho por un modelo de imagen, con el logo y los textos exactos. Nunca personas. Ficha: [docs/estilos/objeto-render.md](docs/estilos/objeto-render.md) |
-| **promo-animada** (9:16, sin personas) | Promo animada de un producto para redes (BizzSound, Open Bot Avatar) | Producto como objeto 3D en movimiento, cámara virtual, solo SFX, sin música ni voz, «Comenta PALABRA». Ficha: [docs/estilos/promo-animada.md](docs/estilos/promo-animada.md) |
-| **reel-promo** (9:16, con Dayanne) | Reel promocional que vende algo nuestro con Dayanne hablando | Dayanne protagonista, efectos alrededor y detrás de ella con reel-studio, cortes rápidos, nada sobre la cara. Ficha: [docs/estilos/reel-promo.md](docs/estilos/reel-promo.md) |
-| **tutorial-repo** (16:9) | Tutorial de instalar, usar y adaptar un repo o producto | Empieza en GitHub, Mac real a pantalla completa, Claude Code, adaptación real, ritmo lento. Ficha: [docs/estilos/tutorial-repo.md](docs/estilos/tutorial-repo.md) |
+<br>
 
-Los estilos nuevos van al lado, en `kit/estilos/<nombre>/`. Ver [Agregar un estilo](#agregar-un-estilo).
+<p align="center"><img src="docs/presentacion/paneles/imagenes.jpg" width="100%" alt="Imágenes que no parecen código: cuatro estaciones y tres piezas para redes"></p>
 
-### caso-cliente
+**La nieve tiene peso, la fruta tiene jugo y el fuego ilumina lo que toca.** No hay banco de fotos ni generador de imágenes: cada punto de luz se calcula. Las cuatro estaciones salen juntas en unos 20 segundos, sin tarjeta gráfica, y los textos quedan exactos.
 
-![Subtítulos: original editado a mano frente a la capa del kit](docs/img/subtitulos.jpg)
-*Los subtítulos del kit replican los del reel de referencia, medidos sobre sus fotogramas: tipografías, degradado, tamaños y tiempos. En esta imagen el fondo está desenfocado solo para que se vea únicamente la capa del kit; en el reel va sobre la toma en crudo, nítida.*
+<br>
 
-![Gráficos: antes y ahora](docs/img/antes_despues.jpg)
-*Las escenas de gráficos, rehechas: en vez de íconos genéricos, el caso concreto. Laura escribe por Instagram, el agente le responde y agenda; el agente llama a Camila, que dejó sus datos en el anuncio; y el recorrido completo del paciente.*
+<p align="center"><img src="docs/presentacion/paneles/reels.jpg" width="100%" alt="Reels con personas de verdad"></p>
 
-![Escenas del ejemplo](docs/img/escenas.jpg)
+**Entregas tus tomas en crudo y vuelve un reel.** Escoge la mejor repetición, corta los silencios, pone los subtítulos y mueve los efectos alrededor de la persona, nunca sobre su cara.
 
----
+<br>
 
-## Qué hay aquí
+<p align="center"><img src="docs/presentacion/paneles/promos.jpg" width="100%" alt="Promos animadas con vida propia"></p>
 
-| Carpeta | Qué es |
-|---|---|
-| `kit/estilos/<estilo>/` | Los estilos. `caso-cliente/` trae `caso.css` (colores, tipografías, vidrio) y `caso.js` (`CC.subtitulos`, `CC.insignia`, íconos) |
-| `kit/herramientas/` | `inventario.py` ordena muchas tomas: qué dice cada una y qué frases se repitieron. `armar.py` corta por frases pegado a la voz y arma el reel. `transcribir.py` da tiempos por palabra y un borrador de subtítulos, y verifica el corte. `render.js` convierte HTML a video. `revisar.py` hace hojas de fotogramas |
-| `material/` | Donde se suelta el material en crudo (no va al repo) |
-| `kit/fuentes/` | Inter y Tinos (licencias libres, ver `kit/fuentes/LICENCIAS.md`) |
-| `proyectos/fede/` | **Ejemplo completo del estilo caso-cliente:** el reel de la Clínica Fede (subtítulos y las 3 escenas de gráficos) |
-| `proyectos/_plantilla/` | Lo que se copia al crear un reel nuevo (`./nuevo_reel.sh`) |
-| `reel-studio/` | Los estilos medidos para **reel-studio** (`st_caso-cliente-violeta`) y su importador |
-| `referencia/` | Mediciones del reel de referencia de caso-cliente: tokens de diseño, análisis, transcripción y fotogramas |
-| `docs/` | La guía, paso a paso |
+**Tu producto se vuelve un objeto con vida.** La cámara viaja, las cosas pesan y cada golpe suena en su fotograma. Nadie tiene que salir a cámara.
 
-## Empezar
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/producto.jpg" width="100%" alt="Videos de producto funcionando de verdad"></p>
+
+**El software se vende funcionando.** Un cliente escribe por WhatsApp y el panel cambia en ese instante, con pantallas reales y datos de demostración.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/clases.jpg" width="100%" alt="Clases con apoyos visuales"></p>
+
+**Grabas la clase; los apoyos llegan solos.** Escucha lo que de verdad dijiste, aunque hayas improvisado, y pone cada gráfico en la palabra que lo necesita.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/tutoriales.jpg" width="100%" alt="Tutoriales paso a paso"></p>
+
+**Del repo al negocio andando.** Muestra la instalación completa y adapta el producto a otra empresa frente a la cámara: marca, módulos, catálogo y tono.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/laboratorio.jpg" width="100%" alt="Mundos 3D: reloj, perfume y ciudad"></p>
+
+**Y cuando hace falta impresionar,** un reloj se desarma en el aire, un perfume flota y amanece sobre una ciudad entera.
+
+<br>
+
+## Empieza en tres pasos
 
 ```bash
-gh repo clone Bizzgrowth/bizzcut
-cd bizzcut
-./instalar.sh          # ffmpeg, Node, Python, Chrome, dependencias y reel-studio (detalle en INSTALAR.md)
-./nuevo_reel.sh mi-reel
+gh repo clone ldikay99/bizzcut && cd bizzcut
+./instalar.sh
 ```
 
-Después, abre Claude Code en esta carpeta y dile, por ejemplo:
+Abre tu IA en la carpeta y dile:
 
-> "Editemos el reel `mi-reel` con el estilo caso-cliente. Las tomas están en `proyectos/mi-reel/tomas/`."
+> **Lee AGENTS.md. Quiero una promo animada de mi cafetería para Instagram.**
 
-Claude sigue `docs/01-flujo.md`: inventariar el material, cortar, transcribir, subtitular, crear las escenas, armar y revisar.
+Pensado para Claude, Codex, Gemini, Cursor o cualquier IA que lea archivos y ejecute comandos. El conocimiento está escrito en el repo, no en la memoria de un modelo.
 
-## La guía
+<br>
 
-1. [Instalar](INSTALAR.md)
-2. [Flujo completo de un reel](docs/01-flujo.md): de las tomas en crudo al `final.mp4`
-3. [Subtítulos e insignias](docs/02-subtitulos.md)
-4. [Escenas de gráficos](docs/03-escenas.md)
-5. [Revisión y reglas contra el desborde](docs/04-revision.md)
-6. [reel-studio: cortes, cámara, transiciones, recorte de persona, música y máster](docs/05-reel-studio.md)
-7. [Estilo caso-cliente: medidas, paleta y qué se mejoró del original](docs/estilos/caso-cliente.md)
+## Por qué sale bien
 
-## Agregar un estilo
+**Sabe qué hacer.** Cada formato tiene su skill, su ficha y una muestra aprobada que debe igualar.
 
-Un estilo nuevo, por ejemplo para tutoriales, entrevistas o lanzamientos, se arma igual que caso-cliente:
+**Trabaja en equipo.** Un director define la idea; guionista, artista, animador y sonidista la construyen; un revisor con ojos frescos busca lo que está mal.
 
-1. **Referencia.** Un reel ya editado que guste. Se mide con reel-studio (`measure_style`) y con fotogramas a resolución completa: tipografías, colores, tamaños, ritmo.
-2. **`kit/estilos/<nombre>/`.** Un `.css` con los tokens y un `.js` con sus componentes (subtítulos, insignias, lo que tenga de propio), calibrados lado a lado contra la referencia.
-3. **`docs/estilos/<nombre>.md`.** La ficha: medidas, paleta, reglas y qué se mejora del original.
-4. **Ejemplo** en `proyectos/<ejemplo>/`, y el estilo de reel-studio exportado en `reel-studio/`.
+**Aprendió de los errores.** [Lo que aprendimos](docs/experiencia.md) guarda cada corrección real: qué se rechazó, por qué y qué funcionó en su lugar.
 
-El flujo (`docs/01-flujo.md`) y las herramientas (`armar.py`, `render.js`, `transcribir.py`, `revisar.py`) son los mismos para todos los estilos.
+**Se revisa antes de entregar.** Fotograma por fotograma, sonido por sonido.
 
-## Herramientas relacionadas (de Bizzgrowth)
+<br>
 
-- **[reel-studio](https://github.com/Bizzgrowth/reel-studio):** editor con IA. Aquí se usa para cortar las tomas, punch-ins, transiciones, recorte de persona, música y máster. `instalar.sh` lo descarga junto a este repo.
-- **[juez-reels](https://github.com/Bizzgrowth/juez-reels):** critica un reel ya terminado (gancho, ritmo, llamada a la acción) antes de publicarlo.
+## Nació de tres proyectos
+
+**AI Challenge** le dio las clases, las pantallas de Mac y el personaje. **reel-studio** le dio la edición con personas y las recetas de efectos. **OpusVideos** le dio el motor de cine y los mundos 3D. BizzCut los une con una sola forma de trabajar.
+
+<br>
+
+<p align="center">
+<a href="AGENTS.md"><b>Guía para la IA</b></a> &nbsp;·&nbsp;
+<a href=".claude/skills"><b>Skills</b></a> &nbsp;·&nbsp;
+<a href=".claude/agents"><b>Agentes</b></a> &nbsp;·&nbsp;
+<a href="docs/estilos"><b>Estilos</b></a> &nbsp;·&nbsp;
+<a href="reel-studio/conocimiento/recipes"><b>Recetas</b></a> &nbsp;·&nbsp;
+<a href="docs/01-flujo.md"><b>Flujo de un reel</b></a> &nbsp;·&nbsp;
+<a href="INSTALAR.md"><b>Instalación</b></a>
+</p>
+
+<p align="center"><sub>Creado por <a href="https://github.com/ldikay99">Dikay</a></sub></p>

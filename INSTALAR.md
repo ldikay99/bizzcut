@@ -3,7 +3,7 @@
 ## Lo rápido (macOS o Linux)
 
 ```bash
-gh repo clone Bizzgrowth/bizzcut
+gh repo clone ldikay99/bizzcut
 cd bizzcut
 ./instalar.sh
 ```
@@ -30,12 +30,12 @@ cd bizzcut
 
 ## Acceso a los repos
 
-Los dos repos son privados de la organización **Bizzgrowth** en GitHub, así que necesitas acceso a ella. La forma más fácil de clonarlos:
+Este repo es privado y personal. reel-studio se clona de la organización **Bizzgrowth**, así que necesitas acceso a ella; sin él, usa `./instalar.sh --sin-reel`: imágenes, promos, clases y tutoriales funcionan igual. La forma más fácil de clonar:
 
 ```bash
 brew install gh        # o https://cli.github.com
 gh auth login
-gh repo clone Bizzgrowth/bizzcut
+gh repo clone ldikay99/bizzcut
 ```
 
 ## Conectar reel-studio con Claude Code

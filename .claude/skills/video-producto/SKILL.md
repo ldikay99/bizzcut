@@ -1,0 +1,24 @@
+---
+name: video-producto
+description: Crea un video 16:9 de 75 a 100 s que vende un producto de software mostrándolo funcionar de verdad (panel real junto a WhatsApp en un iPhone). Úsala cuando pidan "video del producto", "demo para vender", "video para Whop, la web o la landing" de un CRM, una app o una plataforma.
+---
+
+# Video de producto
+
+Ficha: `docs/estilos/producto-promo.md`. Muestra más pulida: `proyectos/producto-constructora/`.
+
+## Arco
+Dolor del sector → qué es → el panel en un negocio real → 2 a 4 momentos donde un cliente escribe y el panel cambia → lo que la IA no hace → nombre y promesa. Sin precios.
+
+## Reglas
+- **Capturas reales del producto corriendo,** en una Mac a pantalla completa. Nunca cajas inventadas.
+- Datos ficticios y creíbles; jamás de clientes reales.
+- Los zooms no cortan palabras ni títulos. El teléfono no tapa el menú.
+- El cursor hace clic justo en la fila que después se abre.
+- Si se muestra GitHub, se abre en el README, nunca en la raíz.
+
+## Pasos
+1. Levanta el producto, confirma en vivo que funciona y captura las vistas.
+2. `guion.md` con una foto por frase.
+3. Video mudo con voz guía; luego se encaja la voz real palabra por palabra (`kit/herramientas/voz_real/`).
+4. Render, unión a −14 LUFS y `revision-final`.

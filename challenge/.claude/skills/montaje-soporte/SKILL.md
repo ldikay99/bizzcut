@@ -13,7 +13,7 @@ Herramientas: `kit/montaje/` (`transcribir.py`, `linea.py`, `ver.py`, `armar_sop
 Dayanne improvisa: cambia ejemplos y nombres, e incluso inventa su propio proyecto en pantalla. Los apoyos salen de **lo que grabó**.
 1. Busca los ids de los medios con `filmcraft-cli --project Dia_NN/Dia_NN.fcproj inspect project`. Cada toma es una cámara o una grabación de pantalla.
 2. Transcribe cada toma:
-   `/home/dikay/Documentos/reel-studio/.venv/bin/python kit/montaje/transcribir.py toma.mp4 toma.json …`
+   `../../reel-studio/.venv/bin/python kit/montaje/transcribir.py toma.mp4 toma.json …`
    Es la única venv con faster-whisper.
 3. Pasa las transcripciones a tiempo de montaje:
    `python3 kit/montaje/linea.py Dia_NN/Dia_NN.fcproj tomas.json proyectos/dia-NN-slug/beats/linea.json`

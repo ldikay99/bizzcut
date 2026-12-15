@@ -5,7 +5,7 @@ description: (Bizzcut) Crea imágenes 16:9 de campaña o temporada de un product
 
 # Imagen de temporada
 
-Es la versión 16:9 del estilo **objeto-3d**. Ficha con todas las recetas: `docs/estilos/objeto-3d.md`, desde "Ambientes". Motor: `kit/estilos/objeto-3d/estaciones/`. Muestras aprobadas: `estaciones/referencia/*.jpg`; míralas antes de empezar, son el nivel mínimo.
+Es la versión 16:9 del estilo **objeto-3d**. Ficha con todas las recetas: `docs/estilos/objeto-3d.md`, desde "Ambientes". Motor: `kit/estilos/objeto-3d/estaciones/`. Muestras aprobadas: `kit/estilos/objeto-3d/estaciones/referencia/`; míralas antes de empezar, son el nivel mínimo.
 
 ## Pasos
 1. **Frase.** Un beneficio corto donde la palabra clave sea el material: FRÍO de nieve, CALIENTE de fuego.
@@ -23,7 +23,7 @@ Es la versión 16:9 del estilo **objeto-3d**. Ficha con todas las recetas: `docs
 - Si cambias el motor, vuelve a sacar las cuatro estaciones y compáralas con `referencia/`.
 
 ## En video
-Base: `estaciones/video_invierno.html` (10 s; **pendiente de aprobación**). Todo sale de `cuadro(t)`; tiempos en `Q`, cámara en `CAM`.
+Base: `kit/estilos/objeto-3d/estaciones/video_invierno.html` (10 s; **pendiente de aprobación**). Todo sale de `cuadro(t)`; tiempos en `Q`, cámara en `CAM`.
 1. Fotos de control: `node kit/herramientas/render.js kit/estilos/objeto-3d estaciones/video_invierno.html --cpu --fotos 1,4,8 --carpeta <dir>`
 2. Render: el mismo comando con `<salida.mp4> --cpu --workers 1` en lugar de `--fotos`.
-3. Efectos: `kit/herramientas/sonido.py` con una copia de `estaciones/sonido_invierno.json`. Solo efectos; la música la pone quien edita.
+3. Efectos: `kit/herramientas/sonido.py` con una copia de `kit/estilos/objeto-3d/estaciones/sonido_invierno.json`. Solo efectos; la música la pone quien edita.

@@ -11,7 +11,7 @@ Cada look es un **estilo** con su ficha en `docs/estilos/<nombre>.md` (y su cód
 - **objeto-3d**: imágenes 9:16 de producto, **sin personas** (kit en `kit/estilos/objeto-3d/`). Su versión 16:9 de **temporada o campaña**, con letras de nieve, fuego o fruta, está en `kit/estilos/objeto-3d/estaciones/`: skill `imagen-temporada`.
 - **objeto-render**: la evolución de objeto-3d para **imágenes fijas y objetos sueltos**, con luz calculada en Blender, **sin personas** (kit en `kit/estilos/objeto-render/`). Para animar se sigue usando objeto-3d.
 
-**Primero ubica el pedido en UN estilo y lee solo esa ficha. No mezcles reglas entre estilos.** Si el pedido cabe en dos (por ejemplo, «una promo de BizzCut»: imagen, promo animada o reel con Dayanne), haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver "Agregar un estilo" en el README). No fuerces caso-cliente en todo.
+**Primero ubica el pedido en UN estilo y lee solo esa ficha. No mezcles reglas entre estilos.** Si el pedido cabe en dos (por ejemplo, «una promo de BizzCut»: imagen, promo animada o reel con Dayanne), haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver "Un estilo nuevo" en la skill `crear-contenido`). No fuerces caso-cliente en todo.
 
 ## Qué más hay en el repo
 - `challenge/`: el AI Challenge completo, con su kit, sus skills y sus agentes en `challenge/.claude/`. Sus videos de clase usan el estilo **challenge** (paleta crema), y ese estilo no se usa fuera de las clases.
@@ -72,3 +72,6 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 - `referencia/`: mediciones del reel original (tokens, análisis, fotogramas). Son de consulta: no hay que editarlas.
 
 Para usar este repo con otra IA: `AGENTS.md` (tabla de pedidos, muestras aprobadas y lo aprendido con las correcciones).
+
+## Skills y agentes
+Empieza por la skill `crear-contenido`: elige formato, estilo y orden. Hay una por tipo de pieza en `.claude/skills/` y un equipo de agentes en `.claude/agents/`. Lo aprendido con las correcciones está en `docs/experiencia.md`. Las skills y recetas del editor están en `reel-studio/skills/` y `reel-studio/conocimiento/`.

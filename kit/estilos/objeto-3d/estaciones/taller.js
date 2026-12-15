@@ -1,6 +1,7 @@
 // Taller: todo lo que se ve (consola, letras, íconos, papel) se fabrica aquí como objeto, con una sola luz de estudio.
 const FU = { titan: 'titan-one', shri: 'shrikhand', cepillo: 'caveat-brush', knewave: 'knewave', kaushan: 'kaushan-script', gochi: 'gochi-hand', chango: 'chango', bowlby: 'bowlby-one' };
-const fuentes = () => Promise.all([...Object.entries(FU).map(([n, f]) => { const a = new FontFace(n, `url(../fuentes/${f}.woff2)`); document.fonts.add(a); return a.load(); }), document.fonts.load('800 40px Jakarta'), document.fonts.load('600 20px Jakarta')]);
+const FUENTES = new URL('../fuentes/', document.currentScript.src).href; // desde cualquier carpeta
+const fuentes = () => Promise.all([...Object.entries(FU).map(([n, f]) => { const a = new FontFace(n, `url(${FUENTES}${f}.woff2)`); document.fonts.add(a); return a.load(); }), document.fonts.load('800 40px Jakarta'), document.fonts.load('600 20px Jakarta')]);
 const lienzo = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, mez = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const rnd = (k, s = 0) => _R[((k * 7919 + s * 104729) % 65536 + 65536) % 65536];
 // distancia exacta al borde (dentro de la máscara)

@@ -1,6 +1,6 @@
 # Calendario del AI Challenge (31 clases)
 
-Fuente: /home/dikay/Imágenes/ai_challenge.png. Dayanne narra **todas** las clases a cámara; Jonathan ayuda tras bambalinas y **no se menciona nunca**.
+Fuente: el calendario original del challenge. Dayanne narra **todas** las clases a cámara; Jonathan ayuda tras bambalinas y **no se menciona nunca**.
 Modalidad y estado los manejan ellos: no hacen falta en los guiones.
 
 | # | Clase | Grabación |
