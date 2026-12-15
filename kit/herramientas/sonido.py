@@ -8,7 +8,9 @@ Lee `sonido.json` del proyecto:
     "prueba": "salida/v6_sfx.wav",          // voz + efectos, solo audio
     "librerias": {"boom": "/media/.../Sounds"},
     "agachar_db": 4,                        // cuánto bajan los efectos cuando hay voz
+    "limitador": true,                      // opcional: contiene los picos en vez de bajar toda la pista (golpes secos del banco propio)
     "sonidos": {
+      "foto":   {"archivo": "banco:camara/obturador", "db": -6},   // banco propio (kit/sonidos): turna sus variaciones solo
       "viento": {"archivo": "boom:Boom Library - Casual UI/Designed/UIMvmt_WHOOSH NEUTRAL-Wind Blow_B00M_CUDS.wav",
                  "var": [1, 3],             // variaciones del kit que se turnan (los archivos traen varias tomas)
                  "ancla": "pico",           // pico: el punto más fuerte cae en t (whooshes) · inicio: el ataque cae en t
@@ -18,6 +20,10 @@ Lee `sonido.json` del proyecto:
     },
     "cues": [[16.00, "viento", "entra a la escena"], [22.82, "golpe", "sello 24/7", {"db": -2}]]
   }
+
+Banco propio («banco:»): los sonidos de kit/sonidos, que sí se pueden redistribuir. "banco:camara/obturador" turna todas
+sus variaciones; "banco:camara/obturador_2" usa solo esa; "var": [1, 3] elige por número. Traen su ancla en el catálogo
+(inicio, pico o cero) y no necesitan "librerias" ni "kit". Lista: kit/sonidos/catalogo.json.
 
 Cada sonido se nivela por su parte más fuerte (RMS de 50 ms a -18 dBFS) y después se le aplica su `db` (y el de la cue).
 Los kits de Boom traen varias tomas en un archivo: se separan por silencio conservando la cola natural.
@@ -82,13 +88,45 @@ def rms50(y):
     return np.sqrt(np.convolve(m, np.ones(w) / w, "same") + 1e-12)
 
 
+BANCO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sonidos")
+_catalogo = None
+
+
+def del_banco(clave):
+    """"camara/obturador" → todas sus variaciones (obturador_1.wav, _2...) · "camara/obturador_2" → solo esa.
+    Devuelve [(ruta, ficha del catálogo)]. El banco propio vive en kit/sonidos y se puede redistribuir."""
+    global _catalogo
+    if _catalogo is None:
+        _catalogo = {c["archivo"]: c for c in json.load(open(os.path.join(BANCO, "catalogo.json"), encoding="utf-8"))["sonidos"]}
+    clave = clave[:-4] if clave.endswith(".wav") else clave
+    fichas = [c for a, c in _catalogo.items() if re.fullmatch(re.escape(clave) + r"_\d+\.wav", a)]
+    fichas.sort(key=lambda c: int(re.search(r"_(\d+)\.wav$", c["archivo"]).group(1)))
+    if not fichas and clave + ".wav" in _catalogo: fichas = [_catalogo[clave + ".wav"]]
+    if not fichas:
+        import difflib
+        nombres = sorted({c["clave"][6:] for c in _catalogo.values()})
+        cerca = difflib.get_close_matches(clave, nombres, 4, 0.4)
+        raise SystemExit(f"El banco no tiene «{clave}». Parecidos: {', '.join(cerca) or 'ninguno'}. Lista completa: kit/sonidos/catalogo.json")
+    return [(os.path.join(BANCO, c["archivo"]), c) for c in fichas]
+
+
 def preparar(spec, libs):
     pref, _, rel = spec["archivo"].partition(":")
-    path = os.path.join(libs[pref], rel) if rel else spec["archivo"]
-    y = cargar(path)
-    if spec.get("recorte"): y = y[int(spec["recorte"][0] * SR):int(spec["recorte"][1] * SR)]   # tramo [a, b] s del archivo
-    vs = tomas(y) if spec.get("kit", True) else [y]
-    elegidas = spec.get("var", [0]); elegidas = elegidas if isinstance(elegidas, list) else [elegidas]
+    if pref == "banco":
+        # banco propio: cada variación es un archivo. "var": [1, 3] elige por número de archivo; sin "var" se turnan todas.
+        fichas = del_banco(rel)
+        if spec.get("var") is not None:
+            quiero = spec["var"] if isinstance(spec["var"], list) else [spec["var"]]
+            fichas = [fichas[(v - 1) % len(fichas)] for v in quiero]
+        vs = [cargar(p) for p, _ in fichas]; elegidas = list(range(len(vs)))
+        if spec.get("recorte"): vs = [y[int(spec["recorte"][0] * SR):int(spec["recorte"][1] * SR)] for y in vs]
+        spec = {"hp": None, "ancla": fichas[0][1].get("ancla", "inicio"), **spec}      # ya vienen limpios y con su ancla
+    else:
+        path = os.path.join(libs[pref], rel) if rel else spec["archivo"]
+        y = cargar(path)
+        if spec.get("recorte"): y = y[int(spec["recorte"][0] * SR):int(spec["recorte"][1] * SR)]   # tramo [a, b] s del archivo
+        vs = tomas(y) if spec.get("kit", True) else [y]
+        elegidas = spec.get("var", [0]); elegidas = elegidas if isinstance(elegidas, list) else [elegidas]
     out = []
     for v in elegidas:
         s = filtrar(vs[v % len(vs)], spec.get("hp", 80), spec.get("lp"))
@@ -99,6 +137,7 @@ def preparar(spec, libs):
         nf = min(int(0.03 * SR), len(s) // 4); s[-nf:] *= np.linspace(1, 0, nf)[:, None]
         r = rms50(s)
         if spec.get("ancla", "inicio") == "pico": ancla = int(np.argmax(r))
+        elif spec.get("ancla") == "cero": ancla = 0                                     # el archivo empieza en t (ráfagas)
         else: ancla = int(np.argmax(np.abs(s).mean(1) > np.abs(s).max() * 0.3)) + int(spec.get("adelanto", 0.0) * SR)
         out.append((s, ancla))
     return out
@@ -121,6 +160,21 @@ def envolvente_voz(v):
     return out
 
 
+def limitar(y, techo_db=-2.0, mira_ms=2.0, suelta_ms=80.0):
+    """Limitador con anticipación: baja solo los picos que pasan del techo, sin distorsión audible.
+    Se activa con "limitador": true en la partitura; sirve cuando los golpes secos no dejan subir el conjunto."""
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    T = 10 ** (techo_db / 20); a = np.abs(y).max(1); g = np.minimum(1.0, T / np.maximum(a, 1e-9))
+    k = max(1, int(mira_ms * SR / 1000)); n = len(g)
+    g = minimum_filter1d(g, 2 * k + 1, mode="nearest")
+    r = np.exp(-1 / (suelta_ms * SR / 1000)); out = np.empty(n); x = 1.0
+    for i in range(n):
+        x = g[i] if g[i] < x else 1 - (1 - x) * r
+        out[i] = x
+    out = uniform_filter1d(np.minimum(out, g), k, mode="nearest")
+    return (y * out[:, None]).astype("float32")
+
+
 def pico_real(y):
     return 20 * np.log10(np.abs(resample_poly(y, 4, 1, axis=0)).max() + 1e-12)
 
@@ -130,8 +184,10 @@ def main():
     R = lambda p: p if os.path.isabs(p) else os.path.join(base, p)
     # sin voz (promo mudo): una pista de silencio de "duracion" segundos; los efectos van solos
     voz = voz_de(R(c["voz"])) if c.get("voz") else np.zeros((int(c["duracion"] * SR), 2), "float32"); dur = len(voz) / SR
-    sonidos = {k: preparar(s, c["librerias"]) for k, s in c["sonidos"].items()}
+    sonidos = {k: preparar(s, c.get("librerias", {})) for k, s in c["sonidos"].items()}
     turno = {k: 0 for k in sonidos}
+    ANCLAS = {k: sp.get("ancla") or (del_banco(sp["archivo"][6:])[0][1].get("ancla", "inicio") if sp["archivo"].startswith("banco:") else "inicio")
+              for k, sp in c["sonidos"].items()}
     bus = np.zeros((len(voz) + SR * 3, 2), "float32"); filas = []
     for cue in c["cues"]:
         t, sid, nota = cue[0], cue[1], cue[2] if len(cue) > 2 else ""
@@ -140,10 +196,11 @@ def main():
         g = 10 ** ((c.get("ganancia_db", 0) + c["sonidos"][sid].get("db", 0) + extra.get("db", 0)) / 20)
         i0 = int(round(t * SR)) - ancla; a, b = max(0, i0), i0 + len(s)
         bus[a:b] += s[a - i0:] * g
-        filas.append((t, sid, nota, c["sonidos"][sid].get("ancla", "inicio")))
+        filas.append((t, sid, nota, ANCLAS[sid]))
     bus = bus[:len(voz)]
     # se agacha debajo de la voz
     hay = envolvente_voz(voz); bus *= (10 ** (-c.get("agachar_db", 4) * hay / 20))[:, None]
+    if c.get("limitador"): bus = limitar(bus)
     tp = pico_real(bus)
     if tp > -1.5: bus *= 10 ** ((-1.5 - tp) / 20)
     sal = R(c["salida"]); sf.write(sal, bus, SR, subtype="PCM_24")

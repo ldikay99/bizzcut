@@ -1,0 +1,16 @@
+BANCO DE SONIDOS Y MÚSICA BIZZCUT · CERRADO
+Fecha: 2026-12-15
+
+Desde aquí no cambian ni los efectos ni la música. Es la señal para armar el producto que se vende.
+
+Efectos: 534 sonidos · 165 grupos · 26 categorías · WAV 48 kHz, 24 bits, estéreo
+  validar.py: 0 errores, 40 avisos · pico real máximo −1,5 dBTP
+  229 grabaciones CC0 de origen (CREDITOS.json)
+  Incluye la segunda versión de whooshes, látigos, subidas, bajadas y deslizar (capas de grabaciones reales)
+  y el arreglo de aire/whoosh_largo_3. La primera versión queda en fuentes/versiones/aire_v1_sintesis/.
+Música: 8 piezas originales × 5 versiones = 40 archivos · −14 LUFS · pico real por debajo de −1 dBTP
+  revisar_musica.py: 0 fallos, 1 aviso
+Muestras: muestras/muestra_banco.wav (41 s) · musica/muestra_musica.wav (90 s)
+Peso sin fuentes/: 789 MB (fuentes/ no se reparte).
+
+Pendiente del dueño: oírlo (quien lo hizo no puede oír) y aprobar LICENCIA.md, que es un borrador.

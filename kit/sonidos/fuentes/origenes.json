@@ -1,0 +1,4322 @@
+{
+"movimiento/deslizar_1.wav": {
+"origen": "grabaciones CC0 en capas",
+"fuentes": [
+"1104"
+],
+"corte_db": -83.8,
+"recortado": true
+},
+"movimiento/deslizar_3.wav": {
+"origen": "grabaciones CC0 en capas",
+"fuentes": [
+"1961",
+"1104"
+],
+"corte_db": -70.8,
+"recortado": true
+},
+"movimiento/subida_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1632",
+"1104",
+"1796"
+],
+"corte_db": -30.6,
+"recortado": true
+},
+"movimiento/deslizar_4.wav": {
+"origen": "grabaciones CC0 en capas",
+"fuentes": [
+"1104",
+"0785"
+],
+"corte_db": -85.7,
+"recortado": true
+},
+"movimiento/subida_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"0146",
+"1801"
+],
+"corte_db": -31.2,
+"recortado": true
+},
+"movimiento/bajada_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1799"
+],
+"corte_db": -90.2,
+"recortado": true
+},
+"movimiento/deslizar_2.wav": {
+"origen": "grabaciones CC0 en capas",
+"fuentes": [
+"0785",
+"1104"
+],
+"corte_db": -77.0,
+"recortado": true
+},
+"movimiento/bajada_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1632",
+"1800"
+],
+"corte_db": -77.6,
+"recortado": true
+},
+"movimiento/subida_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1795"
+],
+"corte_db": -27.7,
+"recortado": true
+},
+"movimiento/bajada_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"0146",
+"1796"
+],
+"corte_db": -83.8,
+"recortado": true
+},
+"camara/avance_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2818"
+],
+"corte_db": -59.7,
+"recortado": false
+},
+"camara/disparo_corto_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -44.3,
+"recortado": false
+},
+"camara/obturador_lento_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3022"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"camara/compacta_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2821"
+],
+"corte_db": -58.0,
+"recortado": false
+},
+"camara/obturador_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2544"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"camara/doble_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -45.8,
+"recortado": false
+},
+"camara/avance_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2817"
+],
+"corte_db": -59.3,
+"recortado": false
+},
+"camara/avance_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2819"
+],
+"corte_db": -76.4,
+"recortado": false
+},
+"camara/compacta_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2822"
+],
+"corte_db": -60.3,
+"recortado": false
+},
+"camara/rafaga_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -47.0,
+"recortado": false
+},
+"camara/obturador_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2395"
+],
+"corte_db": -48.1,
+"recortado": false
+},
+"camara/disparo_corto_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -44.4,
+"recortado": false
+},
+"camara/obturador_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3022"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"camara/obturador_lento_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0011"
+],
+"corte_db": -44.8,
+"recortado": false
+},
+"camara/avance_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2820"
+],
+"corte_db": -60.4,
+"recortado": false
+},
+"camara/obturador_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2394"
+],
+"corte_db": -44.7,
+"recortado": false
+},
+"camara/obturador_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0011"
+],
+"corte_db": -45.9,
+"recortado": false
+},
+"camara/rafaga_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"camara/rafaga_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -49.6,
+"recortado": false
+},
+"camara/disparo_corto_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0985"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"camara/obturador_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2544"
+],
+"corte_db": -46.9,
+"recortado": false
+},
+"agua/gota_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1385"
+],
+"corte_db": -51.7,
+"recortado": false
+},
+"agua/gota_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1385"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"agua/gota_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1384"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"agua/gota_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1384"
+],
+"corte_db": -49.1,
+"recortado": false
+},
+"agua/gota_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1384"
+],
+"corte_db": -51.4,
+"recortado": false
+},
+"aire/whoosh_corto_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0747",
+"0573"
+],
+"corte_db": -83.2,
+"recortado": true
+},
+"aire/whip_4.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1802"
+],
+"corte_db": -89.8,
+"recortado": true
+},
+"aire/whoosh_medio_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1632",
+"1104",
+"1799"
+],
+"corte_db": -84.6,
+"recortado": true
+},
+"aire/whip_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0573"
+],
+"corte_db": -64.4,
+"recortado": true
+},
+"aire/whoosh_corto_5.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0785",
+"0572"
+],
+"corte_db": -76.9,
+"recortado": true
+},
+"aire/whoosh_medio_4.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1632",
+"1801"
+],
+"corte_db": -83.9,
+"recortado": true
+},
+"aire/whoosh_largo_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0747",
+"0595",
+"0128"
+],
+"corte_db": -88.9,
+"recortado": true
+},
+"aire/whoosh_medio_5.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0785",
+"0399",
+"0128"
+],
+"corte_db": -80.8,
+"recortado": true
+},
+"aire/whoosh_medio_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0747",
+"0595",
+"0572"
+],
+"corte_db": -92.1,
+"recortado": true
+},
+"aire/whoosh_suave_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1632",
+"0595"
+],
+"corte_db": -92.0,
+"recortado": true
+},
+"aire/whoosh_largo_4.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"0146",
+"1796"
+],
+"corte_db": -84.6,
+"recortado": true
+},
+"aire/whoosh_largo_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1632",
+"0595",
+"1801"
+],
+"corte_db": -80.8,
+"recortado": true
+},
+"aire/whoosh_corto_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1104",
+"0013",
+"0573"
+],
+"corte_db": -77.4,
+"recortado": true
+},
+"aire/whoosh_medio_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1795"
+],
+"corte_db": -83.7,
+"recortado": true
+},
+"aire/whoosh_suave_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1802"
+],
+"corte_db": -90.1,
+"recortado": true
+},
+"aire/whip_2.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0572",
+"0013"
+],
+"corte_db": -63.7,
+"recortado": true
+},
+"aire/whoosh_corto_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1797"
+],
+"corte_db": -74.8,
+"recortado": true
+},
+"aire/whoosh_suave_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"1104",
+"0595",
+"1797"
+],
+"corte_db": -98.3,
+"recortado": true
+},
+"aire/whip_3.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0573",
+"2949"
+],
+"corte_db": -73.1,
+"recortado": true
+},
+"aire/whoosh_corto_4.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1632",
+"1800"
+],
+"corte_db": -52.3,
+"recortado": true
+},
+"aire/whoosh_largo_1.wav": {
+"origen": "grabaciones CC0 en capas, con aire sintetizado de apoyo",
+"fuentes": [
+"0595",
+"1796"
+],
+"corte_db": -75.7,
+"recortado": true
+},
+"teclado/rafaga_media_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"teclado/rafaga_corta_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -50.4,
+"recortado": false
+},
+"teclado/tecla_suave_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1726"
+],
+"corte_db": -49.9,
+"recortado": false
+},
+"teclado/rafaga_media_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -53.6,
+"recortado": false
+},
+"teclado/rafaga_larga_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -47.2,
+"recortado": false
+},
+"teclado/celular_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -47.2,
+"recortado": false
+},
+"teclado/tecla_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -45.2,
+"recortado": false
+},
+"teclado/tecla_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -47.5,
+"recortado": false
+},
+"teclado/barra_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"teclado/tecla_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -46.6,
+"recortado": false
+},
+"teclado/enter_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -45.2,
+"recortado": false
+},
+"teclado/rafaga_corta_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -50.5,
+"recortado": false
+},
+"teclado/barra_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"teclado/rafaga_corta_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -52.7,
+"recortado": false
+},
+"teclado/rafaga_media_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -48.7,
+"recortado": false
+},
+"teclado/celular_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -45.9,
+"recortado": false
+},
+"teclado/rafaga_media_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -50.9,
+"recortado": false
+},
+"teclado/rafaga_larga_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -49.6,
+"recortado": false
+},
+"teclado/tecla_7.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"teclado/barra_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"teclado/celular_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -46.3,
+"recortado": false
+},
+"teclado/enter_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -49.6,
+"recortado": false
+},
+"teclado/tecla_suave_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1727"
+],
+"corte_db": -48.6,
+"recortado": false
+},
+"teclado/tecla_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"teclado/tecla_suave_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1727"
+],
+"corte_db": -47.9,
+"recortado": false
+},
+"teclado/rafaga_larga_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1734"
+],
+"corte_db": -48.7,
+"recortado": false
+},
+"teclado/celular_rafaga_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -49.6,
+"recortado": false
+},
+"teclado/barra_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"teclado/celular_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -45.4,
+"recortado": false
+},
+"teclado/tecla_suave_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1726"
+],
+"corte_db": -49.7,
+"recortado": false
+},
+"teclado/rafaga_corta_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"teclado/tecla_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"teclado/celular_rafaga_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -51.8,
+"recortado": false
+},
+"teclado/tecla_suave_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1726"
+],
+"corte_db": -46.6,
+"recortado": false
+},
+"teclado/tecla_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1729"
+],
+"corte_db": -47.4,
+"recortado": false
+},
+"teclado/rafaga_larga_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1731"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"teclado/enter_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"teclado/enter_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1733"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"teclado/celular_rafaga_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -51.8,
+"recortado": false
+},
+"teclado/celular_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2650"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"golpes/suave_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0576"
+],
+"corte_db": -43.7,
+"recortado": false
+},
+"golpes/suave_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0576"
+],
+"corte_db": -39.7,
+"recortado": false
+},
+"golpes/cuerpo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0560"
+],
+"corte_db": -24.1,
+"recortado": true
+},
+"golpes/cuerpo_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0560"
+],
+"corte_db": -26.9,
+"recortado": true
+},
+"golpes/suave_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0576"
+],
+"corte_db": -50.5,
+"recortado": false
+},
+"golpes/cuerpo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2016"
+],
+"corte_db": -62.3,
+"recortado": true
+},
+"golpes/cuerpo_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2452"
+],
+"corte_db": -46.9,
+"recortado": true
+},
+"golpes/suave_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0576"
+],
+"corte_db": -48.1,
+"recortado": false
+},
+"papel/pagina_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2215"
+],
+"corte_db": -70.5,
+"recortado": false
+},
+"papel/pagina_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2216"
+],
+"corte_db": -64.6,
+"recortado": false
+},
+"papel/pagina_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0164"
+],
+"corte_db": -59.1,
+"recortado": false
+},
+"papel/pagina_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2213"
+],
+"corte_db": -82.5,
+"recortado": false
+},
+"interfaz/interruptor_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0025"
+],
+"corte_db": -55.2,
+"recortado": false
+},
+"interfaz/pop_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0547"
+],
+"corte_db": -58.7,
+"recortado": false
+},
+"interfaz/burbuja_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1074"
+],
+"corte_db": -77.0,
+"recortado": false
+},
+"interfaz/boligrafo_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0810"
+],
+"corte_db": -48.1,
+"recortado": false
+},
+"interfaz/clic_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2028"
+],
+"corte_db": -51.2,
+"recortado": false
+},
+"interfaz/tic_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1488"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"interfaz/notificacion_3.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -64.9,
+"recortado": false
+},
+"interfaz/pop_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1261"
+],
+"corte_db": -53.1,
+"recortado": false
+},
+"interfaz/pop_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1038"
+],
+"corte_db": -57.2,
+"recortado": false
+},
+"interfaz/boligrafo_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0810"
+],
+"corte_db": -49.3,
+"recortado": false
+},
+"interfaz/tic_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0466"
+],
+"corte_db": -48.7,
+"recortado": false
+},
+"interfaz/error_3.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -76.4,
+"recortado": false
+},
+"interfaz/burbuja_4.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1074"
+],
+"corte_db": -68.5,
+"recortado": false
+},
+"interfaz/boligrafo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0810"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"interfaz/exito_2.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -65.6,
+"recortado": false
+},
+"interfaz/burbuja_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1074"
+],
+"corte_db": -69.2,
+"recortado": false
+},
+"interfaz/tic_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1488"
+],
+"corte_db": -41.4,
+"recortado": false
+},
+"interfaz/exito_1.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -63.9,
+"recortado": false
+},
+"interfaz/notificacion_2.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -65.9,
+"recortado": false
+},
+"interfaz/pop_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1038"
+],
+"corte_db": -49.9,
+"recortado": false
+},
+"interfaz/clic_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0029"
+],
+"corte_db": -44.9,
+"recortado": false
+},
+"interfaz/tic_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0466"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"interfaz/interruptor_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2026"
+],
+"corte_db": -59.3,
+"recortado": false
+},
+"interfaz/interruptor_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2027"
+],
+"corte_db": -56.1,
+"recortado": false
+},
+"interfaz/error_2.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -68.9,
+"recortado": false
+},
+"interfaz/burbuja_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1074"
+],
+"corte_db": -66.3,
+"recortado": false
+},
+"interfaz/notificacion_4.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -62.9,
+"recortado": false
+},
+"interfaz/notificacion_1.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -58.4,
+"recortado": false
+},
+"interfaz/clic_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0029"
+],
+"corte_db": -48.2,
+"recortado": false
+},
+"interfaz/error_1.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -69.8,
+"recortado": false
+},
+"interfaz/boligrafo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0810"
+],
+"corte_db": -48.1,
+"recortado": false
+},
+"interfaz/exito_3.wav": {
+"origen": "instrumento real muestreado (CC0), tocado y editado",
+"fuentes": [
+"vsco2"
+],
+"corte_db": -63.5,
+"recortado": false
+},
+"interfaz/tic_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0466"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"interfaz/pop_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1038"
+],
+"corte_db": -58.2,
+"recortado": false
+},
+"interfaz/interruptor_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0026"
+],
+"corte_db": -51.5,
+"recortado": false
+},
+"interfaz/clic_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0054"
+],
+"corte_db": -47.8,
+"recortado": false
+},
+"interfaz/interruptor_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0026"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"interfaz/clic_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0029"
+],
+"corte_db": -50.9,
+"recortado": false
+},
+"interfaz/interruptor_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0025"
+],
+"corte_db": -52.4,
+"recortado": false
+},
+"raton/clic_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1740"
+],
+"corte_db": -62.0,
+"recortado": false
+},
+"raton/doble_clic_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1736"
+],
+"corte_db": -59.2,
+"recortado": false
+},
+"raton/doble_clic_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1739"
+],
+"corte_db": -61.1,
+"recortado": false
+},
+"raton/clic_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1738"
+],
+"corte_db": -63.6,
+"recortado": false
+},
+"raton/doble_clic_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1741"
+],
+"corte_db": -62.6,
+"recortado": false
+},
+"raton/clic_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1735"
+],
+"corte_db": -57.3,
+"recortado": false
+},
+"raton/doble_clic_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1743"
+],
+"corte_db": -62.6,
+"recortado": false
+},
+"raton/clic_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1742"
+],
+"corte_db": -61.4,
+"recortado": false
+},
+"camara/enfoque_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0688"
+],
+"corte_db": -54.5,
+"recortado": false
+},
+"camara/enfoque_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0688"
+],
+"corte_db": -54.7,
+"recortado": false
+},
+"camara/enfoque_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0688"
+],
+"corte_db": -57.7,
+"recortado": false
+},
+"aire/paso_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1797"
+],
+"corte_db": -60.9,
+"recortado": false
+},
+"aire/paso_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1802"
+],
+"corte_db": -59.3,
+"recortado": false
+},
+"aire/paso_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1798"
+],
+"corte_db": -61.1,
+"recortado": false
+},
+"aire/paso_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1799"
+],
+"corte_db": -60.6,
+"recortado": false
+},
+"aire/paso_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1795"
+],
+"corte_db": -59.1,
+"recortado": false
+},
+"aire/paso_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1801"
+],
+"corte_db": -59.6,
+"recortado": false
+},
+"aire/paso_7.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1800"
+],
+"corte_db": -61.5,
+"recortado": false
+},
+"aire/paso_8.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1796"
+],
+"corte_db": -58.7,
+"recortado": false
+},
+"aire/paso_corto_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0572"
+],
+"corte_db": -51.1,
+"recortado": false
+},
+"aire/paso_corto_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0572"
+],
+"corte_db": -49.8,
+"recortado": false
+},
+"aire/paso_corto_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0572"
+],
+"corte_db": -49.0,
+"recortado": false
+},
+"aire/paso_corto_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0573"
+],
+"corte_db": -46.5,
+"recortado": false
+},
+"aire/paso_corto_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0573"
+],
+"corte_db": -52.0,
+"recortado": false
+},
+"aire/paso_corto_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0573"
+],
+"corte_db": -47.4,
+"recortado": false
+},
+"agua/burbuja_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"agua/burbuja_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -48.1,
+"recortado": false
+},
+"agua/burbuja_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"agua/burbuja_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -47.8,
+"recortado": false
+},
+"agua/burbuja_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -49.6,
+"recortado": false
+},
+"agua/burbuja_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1074"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"agua/gota_metal_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1382"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"agua/gota_metal_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1382"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"agua/gota_metal_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1382"
+],
+"corte_db": -49.1,
+"recortado": false
+},
+"agua/gota_metal_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1382"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"frio/hielo_vaso_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2123"
+],
+"corte_db": -64.7,
+"recortado": false
+},
+"frio/hielo_vaso_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2124"
+],
+"corte_db": -64.0,
+"recortado": false
+},
+"frio/hielo_vaso_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2125"
+],
+"corte_db": -65.4,
+"recortado": false
+},
+"frio/hielo_vaso_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2126"
+],
+"corte_db": -63.3,
+"recortado": false
+},
+"frio/hielo_vaso_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2127"
+],
+"corte_db": -53.5,
+"recortado": false
+},
+"frio/hielo_vaso_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2128"
+],
+"corte_db": -64.8,
+"recortado": false
+},
+"frio/hielo_crujido_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2207"
+],
+"corte_db": -66.0,
+"recortado": false
+},
+"frio/hielo_crujido_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2205"
+],
+"corte_db": -40.9,
+"recortado": false
+},
+"frio/hielo_crujido_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2208"
+],
+"corte_db": -62.7,
+"recortado": false
+},
+"fuego/encendedor_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0049"
+],
+"corte_db": -44.3,
+"recortado": false
+},
+"fuego/fosforo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0004"
+],
+"corte_db": -50.5,
+"recortado": false
+},
+"fuego/fogata_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2857",
+"1340"
+],
+"corte_db": -106.7,
+"recortado": true
+},
+"fuego/fogata_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2857",
+"1340"
+],
+"corte_db": -80.9,
+"recortado": true
+},
+"fuego/fogata_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2857",
+"1340"
+],
+"corte_db": -81.0,
+"recortado": true
+},
+"madera/toque_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0095"
+],
+"corte_db": -51.5,
+"recortado": false
+},
+"madera/toque_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0095"
+],
+"corte_db": -43.4,
+"recortado": false
+},
+"madera/toque_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0095"
+],
+"corte_db": -50.5,
+"recortado": false
+},
+"madera/toque_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0095"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"madera/ramita_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1299"
+],
+"corte_db": -45.7,
+"recortado": false
+},
+"madera/ramita_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1299"
+],
+"corte_db": -35.9,
+"recortado": false
+},
+"madera/ramita_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1299"
+],
+"corte_db": -48.7,
+"recortado": false
+},
+"madera/ramita_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1300"
+],
+"corte_db": -46.2,
+"recortado": false
+},
+"madera/tabla_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1025"
+],
+"corte_db": -50.1,
+"recortado": false
+},
+"madera/tabla_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1025"
+],
+"corte_db": -54.2,
+"recortado": false
+},
+"madera/tabla_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1025"
+],
+"corte_db": -50.3,
+"recortado": false
+},
+"madera/tabla_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1025"
+],
+"corte_db": -47.1,
+"recortado": false
+},
+"madera/cajon_abrir_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1267"
+],
+"corte_db": -53.6,
+"recortado": false
+},
+"metal/campanilla_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2844"
+],
+"corte_db": -32.5,
+"recortado": true
+},
+"metal/campanilla_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2845"
+],
+"corte_db": -39.9,
+"recortado": true
+},
+"metal/triangulo.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1687"
+],
+"corte_db": -28.7,
+"recortado": true
+},
+"metal/lata.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0246"
+],
+"corte_db": -54.6,
+"recortado": false
+},
+"vidrio/brindis_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1323"
+],
+"corte_db": -59.5,
+"recortado": false
+},
+"vidrio/brindis_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1325"
+],
+"corte_db": -59.5,
+"recortado": false
+},
+"vidrio/copa_larga_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2886"
+],
+"corte_db": -41.0,
+"recortado": true
+},
+"vidrio/copa_larga_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2888"
+],
+"corte_db": -27.7,
+"recortado": true
+},
+"vidrio/botella_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0487"
+],
+"corte_db": -44.3,
+"recortado": false
+},
+"vidrio/botella_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0487"
+],
+"corte_db": -44.5,
+"recortado": false
+},
+"vidrio/botella_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0487"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"vidrio/botella_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0487"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"vidrio/vaso_mesa_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1204"
+],
+"corte_db": -46.5,
+"recortado": false
+},
+"vidrio/vaso_mesa_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1204"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"vidrio/vaso_mesa_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1204"
+],
+"corte_db": -43.9,
+"recortado": false
+},
+"vidrio/vaso_mesa_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1204"
+],
+"corte_db": -47.4,
+"recortado": false
+},
+"dinero/moneda_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0193"
+],
+"corte_db": -47.8,
+"recortado": false
+},
+"dinero/moneda_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0193"
+],
+"corte_db": -45.8,
+"recortado": false
+},
+"dinero/moneda_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0193"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"dinero/moneda_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0194"
+],
+"corte_db": -46.6,
+"recortado": false
+},
+"dinero/moneda_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0194"
+],
+"corte_db": -45.3,
+"recortado": false
+},
+"dinero/moneda_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0194"
+],
+"corte_db": -51.5,
+"recortado": false
+},
+"dinero/moneda_vaso_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0339"
+],
+"corte_db": -64.7,
+"recortado": false
+},
+"dinero/moneda_vaso_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0340"
+],
+"corte_db": -71.7,
+"recortado": false
+},
+"tela/sacudida_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0013"
+],
+"corte_db": -51.7,
+"recortado": false
+},
+"tela/sacudida_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0013"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"tela/sacudida_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0013"
+],
+"corte_db": -50.9,
+"recortado": false
+},
+"tela/sacudida_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0013"
+],
+"corte_db": -50.2,
+"recortado": false
+},
+"tela/bandera_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1788"
+],
+"corte_db": -58.4,
+"recortado": false
+},
+"objetos/cremallera_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3325"
+],
+"corte_db": -59.1,
+"recortado": false
+},
+"objetos/cremallera_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3326"
+],
+"corte_db": -69.6,
+"recortado": false
+},
+"objetos/cremallera_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3327"
+],
+"corte_db": -68.5,
+"recortado": false
+},
+"objetos/cremallera_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1864"
+],
+"corte_db": -57.8,
+"recortado": false
+},
+"objetos/cremallera_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1863"
+],
+"corte_db": -58.1,
+"recortado": false
+},
+"objetos/velcro_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0629"
+],
+"corte_db": -62.2,
+"recortado": true
+},
+"objetos/velcro_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0629"
+],
+"corte_db": -58.6,
+"recortado": true
+},
+"objetos/velcro_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0629"
+],
+"corte_db": -57.2,
+"recortado": true
+},
+"objetos/corcho_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0211"
+],
+"corte_db": -50.3,
+"recortado": false
+},
+"objetos/corcho_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0648"
+],
+"corte_db": -51.2,
+"recortado": false
+},
+"objetos/corcho_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0878"
+],
+"corte_db": -60.7,
+"recortado": false
+},
+"objetos/burbuja_plastico_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0462"
+],
+"corte_db": -47.9,
+"recortado": false
+},
+"objetos/burbuja_plastico_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0462"
+],
+"corte_db": -46.3,
+"recortado": false
+},
+"objetos/burbuja_plastico_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0462"
+],
+"corte_db": -47.1,
+"recortado": false
+},
+"objetos/burbuja_plastico_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0462"
+],
+"corte_db": -47.7,
+"recortado": false
+},
+"objetos/cerradura_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0037"
+],
+"corte_db": -50.0,
+"recortado": false
+},
+"objetos/cerradura_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0037"
+],
+"corte_db": -51.2,
+"recortado": false
+},
+"objetos/cerradura_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0037"
+],
+"corte_db": -51.1,
+"recortado": false
+},
+"objetos/puerta_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0224"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"objetos/puerta_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0224"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"objetos/puerta_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0224"
+],
+"corte_db": -42.0,
+"recortado": false
+},
+"objetos/puerta_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0224"
+],
+"corte_db": -52.1,
+"recortado": false
+},
+"rebotes/pelota_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0584"
+],
+"corte_db": -46.1,
+"recortado": false
+},
+"rebotes/pelota_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0584"
+],
+"corte_db": -46.3,
+"recortado": false
+},
+"rebotes/pingpong_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2237"
+],
+"corte_db": -46.1,
+"recortado": false
+},
+"rebotes/pingpong_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2237"
+],
+"corte_db": -47.5,
+"recortado": false
+},
+"rebotes/pingpong_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2237"
+],
+"corte_db": -49.3,
+"recortado": false
+},
+"rebotes/pingpong_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2238"
+],
+"corte_db": -44.8,
+"recortado": false
+},
+"rebotes/pingpong_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2238"
+],
+"corte_db": -46.6,
+"recortado": false
+},
+"rebotes/pingpong_serie_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2236"
+],
+"corte_db": -47.4,
+"recortado": false
+},
+"rebotes/pingpong_serie_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2239"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"rebotes/canica_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2241"
+],
+"corte_db": -62.7,
+"recortado": false
+},
+"rebotes/canica_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2240"
+],
+"corte_db": -70.2,
+"recortado": false
+},
+"rebotes/bola_metal.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2242"
+],
+"corte_db": -67.4,
+"recortado": false
+},
+"papel/rasgar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3239"
+],
+"corte_db": -63.6,
+"recortado": false
+},
+"papel/rasgar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3241"
+],
+"corte_db": -48.2,
+"recortado": false
+},
+"papel/rasgar_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0018"
+],
+"corte_db": -47.4,
+"recortado": false
+},
+"papel/rasgar_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0018"
+],
+"corte_db": -49.5,
+"recortado": false
+},
+"papel/arrugar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1220"
+],
+"corte_db": -66.8,
+"recortado": true
+},
+"papel/arrugar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1223"
+],
+"corte_db": -45.8,
+"recortado": true
+},
+"papel/hoja_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0785"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"papel/hoja_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0785"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"papel/hoja_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0785"
+],
+"corte_db": -47.7,
+"recortado": false
+},
+"papel/hoja_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0785"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"papel/hoja_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0785"
+],
+"corte_db": -46.8,
+"recortado": false
+},
+"escritura/rotulador_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1426"
+],
+"corte_db": -8.8,
+"recortado": true
+},
+"escritura/rotulador_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1426"
+],
+"corte_db": -18.7,
+"recortado": true
+},
+"escritura/rotulador_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1426"
+],
+"corte_db": -6.6,
+"recortado": true
+},
+"tiempo/tic_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2655"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"tiempo/tic_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2655"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"tiempo/tic_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2655"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"tiempo/tic_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2655"
+],
+"corte_db": -47.8,
+"recortado": false
+},
+"tiempo/tic_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2655"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"tiempo/tictac_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1372"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"tiempo/tictac_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1372"
+],
+"corte_db": -48.2,
+"recortado": false
+},
+"tiempo/tictac_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1372"
+],
+"corte_db": -50.7,
+"recortado": false
+},
+"tiempo/segundero_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0007"
+],
+"corte_db": -50.6,
+"recortado": false
+},
+"tiempo/segundero_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0007"
+],
+"corte_db": -49.1,
+"recortado": false
+},
+"tiempo/segundero_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0007"
+],
+"corte_db": -49.3,
+"recortado": false
+},
+"tiempo/segundero_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0007"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"tiempo/cronometro_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2138"
+],
+"corte_db": -50.2,
+"recortado": false
+},
+"tiempo/cronometro_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2138"
+],
+"corte_db": -51.6,
+"recortado": false
+},
+"tiempo/cuerda_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1674"
+],
+"corte_db": -47.0,
+"recortado": false
+},
+"tiempo/cuerda_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1674"
+],
+"corte_db": -46.1,
+"recortado": false
+},
+"tiempo/cuerda_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1674"
+],
+"corte_db": -48.6,
+"recortado": false
+},
+"cuerpo/latido_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1929"
+],
+"corte_db": -45.2,
+"recortado": false
+},
+"cuerpo/latido_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1929"
+],
+"corte_db": -52.0,
+"recortado": false
+},
+"cuerpo/latido_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1930"
+],
+"corte_db": -48.2,
+"recortado": false
+},
+"cuerpo/latido_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1930"
+],
+"corte_db": -47.5,
+"recortado": false
+},
+"cuerpo/latidos_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1929"
+],
+"corte_db": -41.8,
+"recortado": false
+},
+"cuerpo/latidos_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1930"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"agua/chapuzon_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1529"
+],
+"corte_db": -59.9,
+"recortado": true
+},
+"agua/chapuzon_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1530"
+],
+"corte_db": -56.5,
+"recortado": true
+},
+"agua/servir.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1242"
+],
+"corte_db": -46.2,
+"recortado": false
+},
+"frio/hielo_crujido_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2206"
+],
+"corte_db": -68.6,
+"recortado": false
+},
+"madera/mazo.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1588"
+],
+"corte_db": -59.8,
+"recortado": false
+},
+"madera/baquetas_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1969"
+],
+"corte_db": -47.9,
+"recortado": false
+},
+"madera/baquetas_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1969"
+],
+"corte_db": -41.4,
+"recortado": false
+},
+"madera/baquetas_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1969"
+],
+"corte_db": -49.0,
+"recortado": false
+},
+"madera/baquetas_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1489"
+],
+"corte_db": -42.9,
+"recortado": false
+},
+"madera/cajon_abrir_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1499"
+],
+"corte_db": -60.6,
+"recortado": false
+},
+"madera/cajon_cerrar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1500"
+],
+"corte_db": -55.1,
+"recortado": false
+},
+"tela/bandera_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1787"
+],
+"corte_db": -60.6,
+"recortado": false
+},
+"papel/libro_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1411"
+],
+"corte_db": -61.2,
+"recortado": false
+},
+"papel/libro_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1410"
+],
+"corte_db": -60.9,
+"recortado": false
+},
+"papel/libro_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1412"
+],
+"corte_db": -64.3,
+"recortado": false
+},
+"agua/chapuzon_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1534"
+],
+"corte_db": -59.0,
+"recortado": true
+},
+"agua/chapuzon_grande.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1520"
+],
+"corte_db": -48.2,
+"recortado": true
+},
+"fuego/fosforo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1271"
+],
+"corte_db": -50.5,
+"recortado": false
+},
+"fuego/siseo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0202"
+],
+"corte_db": -29.4,
+"recortado": true
+},
+"fuego/siseo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0202"
+],
+"corte_db": -25.0,
+"recortado": true
+},
+"fuego/siseo_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0202"
+],
+"corte_db": -26.6,
+"recortado": true
+},
+"fuego/siseo_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0202"
+],
+"corte_db": -29.1,
+"recortado": true
+},
+"madera/baquetas_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1489"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"madera/cajon_cerrar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1267"
+],
+"corte_db": -48.5,
+"recortado": false
+},
+"objetos/tijeras_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0008"
+],
+"corte_db": -49.5,
+"recortado": false
+},
+"objetos/tijeras_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0008"
+],
+"corte_db": -43.4,
+"recortado": false
+},
+"objetos/tijeras_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0008"
+],
+"corte_db": -48.9,
+"recortado": false
+},
+"objetos/tijeras_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0008"
+],
+"corte_db": -40.9,
+"recortado": false
+},
+"objetos/cinta_adhesiva_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0297"
+],
+"corte_db": -50.0,
+"recortado": true
+},
+"objetos/cinta_adhesiva_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0297"
+],
+"corte_db": -46.4,
+"recortado": true
+},
+"objetos/cinta_adhesiva_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0297"
+],
+"corte_db": -45.8,
+"recortado": true
+},
+"interfaz/pop_suave_1.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -76.2,
+"recortado": false
+},
+"interfaz/pop_suave_2.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -78.0,
+"recortado": false
+},
+"interfaz/pop_suave_3.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -74.0,
+"recortado": false
+},
+"camara/claqueta_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1011"
+],
+"corte_db": -44.3,
+"recortado": false
+},
+"camara/claqueta_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1011"
+],
+"corte_db": -46.8,
+"recortado": false
+},
+"camara/claqueta_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1011"
+],
+"corte_db": -46.4,
+"recortado": false
+},
+"camara/claqueta_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1011"
+],
+"corte_db": -48.8,
+"recortado": false
+},
+"aire/soplo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1602"
+],
+"corte_db": -61.7,
+"recortado": false
+},
+"aire/soplo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1603"
+],
+"corte_db": -48.7,
+"recortado": false
+},
+"aire/soplo_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0747"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"aire/soplo_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0747"
+],
+"corte_db": -51.1,
+"recortado": false
+},
+"aire/soplo_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0747"
+],
+"corte_db": -51.5,
+"recortado": false
+},
+"aire/spray_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0043"
+],
+"corte_db": -63.3,
+"recortado": false
+},
+"aire/spray_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0043"
+],
+"corte_db": -61.3,
+"recortado": false
+},
+"aire/spray_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0044"
+],
+"corte_db": -58.2,
+"recortado": false
+},
+"aire/spray_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0044"
+],
+"corte_db": -56.2,
+"recortado": false
+},
+"aire/latigo.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2949"
+],
+"corte_db": -57.3,
+"recortado": true
+},
+"oficina/grapadora_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1580"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"oficina/grapadora_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0009"
+],
+"corte_db": -45.7,
+"recortado": false
+},
+"oficina/cutter_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0443"
+],
+"corte_db": -49.3,
+"recortado": false
+},
+"oficina/cutter_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0443"
+],
+"corte_db": -45.6,
+"recortado": false
+},
+"oficina/cutter_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0443"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"oficina/cutter_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0443"
+],
+"corte_db": -46.9,
+"recortado": false
+},
+"oficina/corte_cinta.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1621"
+],
+"corte_db": -72.0,
+"recortado": false
+},
+"escritura/marcador_grueso_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0220"
+],
+"corte_db": -59.1,
+"recortado": false
+},
+"escritura/marcador_grueso_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0220"
+],
+"corte_db": -63.0,
+"recortado": false
+},
+"escritura/marcador_grueso_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0220"
+],
+"corte_db": -68.2,
+"recortado": false
+},
+"escritura/marcador_grueso_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0220"
+],
+"corte_db": -53.3,
+"recortado": false
+},
+"metal/timbre_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0479"
+],
+"corte_db": -41.7,
+"recortado": true
+},
+"metal/timbre_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2531"
+],
+"corte_db": -39.3,
+"recortado": true
+},
+"metal/timbre_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2533"
+],
+"corte_db": -35.7,
+"recortado": true
+},
+"metal/campanita_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0292"
+],
+"corte_db": -30.4,
+"recortado": true
+},
+"metal/campanita_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0293"
+],
+"corte_db": -21.6,
+"recortado": true
+},
+"metal/campanita_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0294"
+],
+"corte_db": -11.8,
+"recortado": true
+},
+"metal/ding.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1631"
+],
+"corte_db": -55.6,
+"recortado": false
+},
+"metal/triangulo_apagado.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1690"
+],
+"corte_db": -41.2,
+"recortado": true
+},
+"metal/crotalos.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2274"
+],
+"corte_db": -36.4,
+"recortado": true
+},
+"metal/barra_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1772"
+],
+"corte_db": -60.2,
+"recortado": false
+},
+"metal/barra_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1773"
+],
+"corte_db": -56.5,
+"recortado": false
+},
+"objetos/llaves_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0087"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"objetos/llaves_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0087"
+],
+"corte_db": -51.8,
+"recortado": false
+},
+"objetos/llaves_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0087"
+],
+"corte_db": -52.3,
+"recortado": false
+},
+"objetos/llaves_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0445"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"objetos/llaves_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0445"
+],
+"corte_db": -49.2,
+"recortado": false
+},
+"objetos/llaves_6.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0445"
+],
+"corte_db": -51.1,
+"recortado": false
+},
+"objetos/trinquete_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0794"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"objetos/trinquete_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0794"
+],
+"corte_db": -44.7,
+"recortado": false
+},
+"objetos/trinquete_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0794"
+],
+"corte_db": -44.7,
+"recortado": false
+},
+"objetos/trinquete_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0795"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"objetos/trinquete_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0795"
+],
+"corte_db": -47.8,
+"recortado": false
+},
+"objetos/destapar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1932"
+],
+"corte_db": -63.5,
+"recortado": false
+},
+"objetos/destapar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1392"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"objetos/destapar_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1392"
+],
+"corte_db": -46.9,
+"recortado": false
+},
+"objetos/destapar_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1392"
+],
+"corte_db": -48.4,
+"recortado": false
+},
+"objetos/globo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0551"
+],
+"corte_db": -48.8,
+"recortado": false
+},
+"objetos/globo_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0551"
+],
+"corte_db": -46.5,
+"recortado": false
+},
+"objetos/globo_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0551"
+],
+"corte_db": -44.4,
+"recortado": false
+},
+"objetos/bolsa_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1433"
+],
+"corte_db": -29.2,
+"recortado": true
+},
+"objetos/bolsa_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1433"
+],
+"corte_db": -14.9,
+"recortado": true
+},
+"objetos/bolsa_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1433"
+],
+"corte_db": -24.4,
+"recortado": true
+},
+"objetos/botella_plastico.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0775"
+],
+"corte_db": -39.9,
+"recortado": true
+},
+"objetos/cierre_electrico_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0190"
+],
+"corte_db": -46.0,
+"recortado": false
+},
+"objetos/cierre_electrico_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0190"
+],
+"corte_db": -46.1,
+"recortado": false
+},
+"objetos/cierre_electrico_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0190"
+],
+"corte_db": -44.4,
+"recortado": false
+},
+"objetos/dados_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0581"
+],
+"corte_db": -39.0,
+"recortado": false
+},
+"objetos/dados_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0581"
+],
+"corte_db": -61.9,
+"recortado": false
+},
+"objetos/dados_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0582"
+],
+"corte_db": -64.5,
+"recortado": false
+},
+"caidas/piedra_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1022"
+],
+"corte_db": -43.5,
+"recortado": false
+},
+"caidas/piedra_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1022"
+],
+"corte_db": -48.8,
+"recortado": false
+},
+"caidas/piedra_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1022"
+],
+"corte_db": -46.9,
+"recortado": false
+},
+"caidas/piedra_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1022"
+],
+"corte_db": -46.7,
+"recortado": false
+},
+"caidas/vaso_plastico_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0630"
+],
+"corte_db": -47.7,
+"recortado": false
+},
+"caidas/vaso_plastico_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0630"
+],
+"corte_db": -46.9,
+"recortado": false
+},
+"caidas/vaso_plastico_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0630"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"caidas/vaso_plastico_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0630"
+],
+"corte_db": -48.8,
+"recortado": false
+},
+"caidas/plato_roto.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1643"
+],
+"corte_db": -46.2,
+"recortado": false
+},
+"caidas/cuerpo.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2452"
+],
+"corte_db": -60.0,
+"recortado": false
+},
+"cuerpo/chasquido_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0483"
+],
+"corte_db": -50.4,
+"recortado": false
+},
+"cuerpo/chasquido_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0483"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"cuerpo/chasquido_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0483"
+],
+"corte_db": -43.9,
+"recortado": false
+},
+"cuerpo/chasquido_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0483"
+],
+"corte_db": -45.6,
+"recortado": false
+},
+"cuerpo/chasquido_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0483"
+],
+"corte_db": -47.0,
+"recortado": false
+},
+"cuerpo/dedos_mesa_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1427"
+],
+"corte_db": -60.9,
+"recortado": false
+},
+"cuerpo/dedos_mesa_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1427"
+],
+"corte_db": -59.7,
+"recortado": false
+},
+"cuerpo/dedos_mesa_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1427"
+],
+"corte_db": -54.6,
+"recortado": false
+},
+"cinta/rebobinar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2156"
+],
+"corte_db": -85.5,
+"recortado": false
+},
+"cinta/rebobinar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2154"
+],
+"corte_db": -64.9,
+"recortado": false
+},
+"cinta/rebobinar_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2155"
+],
+"corte_db": -85.5,
+"recortado": false
+},
+"vidrio/toque_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1203"
+],
+"corte_db": -47.5,
+"recortado": false
+},
+"vidrio/toque_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1203"
+],
+"corte_db": -48.0,
+"recortado": false
+},
+"vidrio/toque_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1203"
+],
+"corte_db": -47.7,
+"recortado": false
+},
+"vidrio/toque_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1203"
+],
+"corte_db": -47.0,
+"recortado": false
+},
+"vidrio/frotar_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0689"
+],
+"corte_db": -49.3,
+"recortado": false
+},
+"vidrio/frotar_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0689"
+],
+"corte_db": -49.5,
+"recortado": false
+},
+"vidrio/frotar_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0689"
+],
+"corte_db": -50.4,
+"recortado": false
+},
+"cocina/cucharita_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1196"
+],
+"corte_db": -46.0,
+"recortado": false
+},
+"cocina/cucharita_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1196"
+],
+"corte_db": -47.9,
+"recortado": false
+},
+"cocina/cucharita_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1196"
+],
+"corte_db": -50.1,
+"recortado": false
+},
+"cocina/cucharita_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1196"
+],
+"corte_db": -49.1,
+"recortado": false
+},
+"cocina/tabla_corte_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2068"
+],
+"corte_db": -44.8,
+"recortado": false
+},
+"cocina/tabla_corte_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2068"
+],
+"corte_db": -45.8,
+"recortado": false
+},
+"cocina/tabla_corte_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2068"
+],
+"corte_db": -43.6,
+"recortado": false
+},
+"agua/gas_abrir.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0811"
+],
+"corte_db": -38.2,
+"recortado": true
+},
+"frio/escarcha_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2219"
+],
+"corte_db": -50.2,
+"recortado": false
+},
+"frio/escarcha_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2219"
+],
+"corte_db": -50.9,
+"recortado": false
+},
+"frio/hielo_derretir_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2209"
+],
+"corte_db": -26.4,
+"recortado": true
+},
+"frio/hielo_derretir_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2209"
+],
+"corte_db": -35.5,
+"recortado": true
+},
+"madera/crujido_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3051"
+],
+"corte_db": -59.8,
+"recortado": false
+},
+"madera/crujido_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3052"
+],
+"corte_db": -58.6,
+"recortado": false
+},
+"madera/mazo_doble_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1589"
+],
+"corte_db": -59.5,
+"recortado": false
+},
+"madera/mazo_doble_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1590"
+],
+"corte_db": -59.2,
+"recortado": false
+},
+"golpes/tambor_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0561"
+],
+"corte_db": -50.9,
+"recortado": false
+},
+"golpes/tambor_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0561"
+],
+"corte_db": -49.8,
+"recortado": false
+},
+"golpes/tambor_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0561"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"golpes/tambor_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0561"
+],
+"corte_db": -50.7,
+"recortado": false
+},
+"movimiento/cepillo_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1961"
+],
+"corte_db": -49.4,
+"recortado": false
+},
+"movimiento/cuerda_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1818"
+],
+"corte_db": -72.3,
+"recortado": false
+},
+"movimiento/cuerda_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1819"
+],
+"corte_db": -59.3,
+"recortado": false
+},
+"movimiento/cuerda_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3421"
+],
+"corte_db": -75.2,
+"recortado": false
+},
+"tela/cortina_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0399"
+],
+"corte_db": -50.4,
+"recortado": false
+},
+"tela/cortina_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0399"
+],
+"corte_db": -48.3,
+"recortado": false
+},
+"tela/cortina_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0399"
+],
+"corte_db": -50.4,
+"recortado": false
+},
+"pasos/grava_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1117"
+],
+"corte_db": -57.5,
+"recortado": false
+},
+"pasos/grava_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1117"
+],
+"corte_db": -47.6,
+"recortado": false
+},
+"pasos/grava_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1117"
+],
+"corte_db": -44.5,
+"recortado": false
+},
+"pasos/grava_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1117"
+],
+"corte_db": -56.5,
+"recortado": false
+},
+"agua/chapuzon_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1532"
+],
+"corte_db": -46.8,
+"recortado": true
+},
+"dinero/caja_registradora_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0479",
+"1499",
+"0193"
+],
+"corte_db": -71.4,
+"recortado": false
+},
+"dinero/caja_registradora_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2531",
+"1499",
+"0193"
+],
+"corte_db": -75.8,
+"recortado": false
+},
+"dinero/caja_registradora_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2844",
+"1499",
+"0193"
+],
+"corte_db": -92.9,
+"recortado": false
+},
+"objetos/cinta_metrica_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0443"
+],
+"corte_db": -76.5,
+"recortado": false
+},
+"objetos/cinta_metrica_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0443"
+],
+"corte_db": -76.6,
+"recortado": false
+},
+"objetos/cinta_metrica_cierre_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0443",
+"0009"
+],
+"corte_db": -80.5,
+"recortado": false
+},
+"objetos/cinta_metrica_cierre_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0443",
+"0009"
+],
+"corte_db": -80.5,
+"recortado": false
+},
+"oficina/sello_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1025",
+"0576",
+"1580"
+],
+"corte_db": -74.0,
+"recortado": false
+},
+"oficina/sello_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1025",
+"0576",
+"1580"
+],
+"corte_db": -71.2,
+"recortado": false
+},
+"oficina/sello_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1025",
+"0576",
+"1580"
+],
+"corte_db": -68.1,
+"recortado": false
+},
+"movimiento/arrastrar_soltar_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0029",
+"1818",
+"1204"
+],
+"corte_db": -97.8,
+"recortado": false
+},
+"movimiento/arrastrar_soltar_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0029",
+"1819",
+"1204"
+],
+"corte_db": -70.0,
+"recortado": false
+},
+"movimiento/arrastrar_soltar_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0029",
+"1818",
+"1204"
+],
+"corte_db": -87.4,
+"recortado": false
+},
+"movimiento/arrastrar_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0029",
+"1818"
+],
+"corte_db": -59.4,
+"recortado": false
+},
+"movimiento/arrastrar_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"0029",
+"1819"
+],
+"corte_db": -73.6,
+"recortado": false
+},
+"movimiento/soltar_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1204"
+],
+"corte_db": -76.1,
+"recortado": false
+},
+"movimiento/soltar_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1204"
+],
+"corte_db": -70.4,
+"recortado": false
+},
+"interfaz/abrir_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1038"
+],
+"corte_db": -91.7,
+"recortado": false
+},
+"interfaz/abrir_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1038"
+],
+"corte_db": -83.3,
+"recortado": false
+},
+"interfaz/abrir_3.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1038"
+],
+"corte_db": -86.6,
+"recortado": false
+},
+"interfaz/cerrar_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0576"
+],
+"corte_db": -86.5,
+"recortado": false
+},
+"interfaz/cerrar_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0576"
+],
+"corte_db": -95.8,
+"recortado": false
+},
+"interfaz/cerrar_3.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0576"
+],
+"corte_db": -75.8,
+"recortado": false
+},
+"raton/rueda_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2655"
+],
+"corte_db": -67.7,
+"recortado": false
+},
+"raton/rueda_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2655"
+],
+"corte_db": -69.7,
+"recortado": false
+},
+"raton/rueda_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2655"
+],
+"corte_db": -69.5,
+"recortado": false
+},
+"raton/rueda_4.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2655"
+],
+"corte_db": -71.8,
+"recortado": false
+},
+"cinta/glitch_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2156"
+],
+"corte_db": -46.2,
+"recortado": false
+},
+"cinta/glitch_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2154"
+],
+"corte_db": -53.8,
+"recortado": false
+},
+"cinta/glitch_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2155"
+],
+"corte_db": -51.6,
+"recortado": false
+},
+"movimiento/zoom_entra_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -23.8,
+"recortado": true
+},
+"movimiento/zoom_entra_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -27.4,
+"recortado": true
+},
+"movimiento/zoom_entra_3.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -22.4,
+"recortado": true
+},
+"movimiento/zoom_sale_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -75.1,
+"recortado": false
+},
+"movimiento/zoom_sale_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -80.4,
+"recortado": false
+},
+"movimiento/zoom_sale_3.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"0747"
+],
+"corte_db": -68.7,
+"recortado": false
+},
+"objetos/resorte_1.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -62.3,
+"recortado": false
+},
+"objetos/resorte_2.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -62.1,
+"recortado": false
+},
+"objetos/resorte_3.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -61.5,
+"recortado": false
+},
+"cinta/adelantar_1.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -34.8,
+"recortado": true
+},
+"cinta/adelantar_2.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -38.2,
+"recortado": true
+},
+"frio/nieve_paso_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"2890"
+],
+"corte_db": -53.3,
+"recortado": false
+},
+"escritura/marcador_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0807"
+],
+"corte_db": -61.6,
+"recortado": false
+},
+"escritura/marcador_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0807"
+],
+"corte_db": -34.0,
+"recortado": false
+},
+"oficina/tiza_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0541"
+],
+"corte_db": -69.8,
+"recortado": false
+},
+"oficina/tiza_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0541"
+],
+"corte_db": -60.0,
+"recortado": false
+},
+"oficina/tiza_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0541"
+],
+"corte_db": -58.5,
+"recortado": false
+},
+"cuerpo/frotar_manos_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0663"
+],
+"corte_db": -54.7,
+"recortado": true
+},
+"movimiento/barrer_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0024"
+],
+"corte_db": -56.6,
+"recortado": false
+},
+"escritura/lapiz_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3233"
+],
+"corte_db": -56.2,
+"recortado": false
+},
+"escritura/lapiz_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3234"
+],
+"corte_db": -50.0,
+"recortado": false
+},
+"escritura/lapiz_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"3234"
+],
+"corte_db": -58.4,
+"recortado": false
+},
+"escritura/lapiz_4.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0221"
+],
+"corte_db": -58.6,
+"recortado": false
+},
+"escritura/lapiz_5.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"0221"
+],
+"corte_db": -56.6,
+"recortado": false
+},
+"fuego/vapor_1.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -56.8,
+"recortado": false
+},
+"fuego/vapor_2.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -63.3,
+"recortado": false
+},
+"fuego/vapor_3.wav": {
+"origen": "síntesis propia",
+"fuentes": [],
+"corte_db": -65.4,
+"recortado": false
+},
+"movimiento/soltar_3.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"1204"
+],
+"corte_db": -88.6,
+"recortado": false
+},
+"fuego/fogata_larga_1.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2857",
+"1340"
+],
+"corte_db": -79.6,
+"recortado": true
+},
+"fuego/fogata_larga_2.wav": {
+"origen": "grabaciones CC0 mezcladas",
+"fuentes": [
+"2857",
+"1340"
+],
+"corte_db": -74.5,
+"recortado": true
+},
+"cocina/crujido_1.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1598"
+],
+"corte_db": -78.6,
+"recortado": false
+},
+"cocina/crujido_2.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1599"
+],
+"corte_db": -59.5,
+"recortado": false
+},
+"cocina/crujido_3.wav": {
+"origen": "grabación CC0 editada",
+"fuentes": [
+"1600"
+],
+"corte_db": -105.5,
+"recortado": false
+},
+"fuego/llamarada_1.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1340",
+"0004"
+],
+"corte_db": -61.6,
+"recortado": true
+},
+"fuego/llamarada_2.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1340",
+"0004"
+],
+"corte_db": -68.2,
+"recortado": true
+},
+"fuego/llamarada_3.wav": {
+"origen": "grabaciones CC0 mezcladas con aire sintetizado",
+"fuentes": [
+"1340"
+],
+"corte_db": -62.3,
+"recortado": true
+}
+}

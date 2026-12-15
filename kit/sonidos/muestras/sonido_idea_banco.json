@@ -1,0 +1,262 @@
+{
+ "_": "«idea» con el banco propio de BizzCut (kit/sonidos). Mismos tiempos e intención que la partitura original; sin librerías comerciales.",
+ "duracion": 6.0,
+ "salida": "sfx_idea_banco.wav",
+ "agachar_db": 0,
+ "ganancia_db": 6.5,
+ "limitador": true,
+ "sonidos": {
+  "hielo": {
+   "hp": 500,
+   "max": 0.4,
+   "db": -9,
+   "archivo": "banco:frio/hielo_crujido"
+  },
+  "escarcha": {
+   "hp": 700,
+   "max": 1.2,
+   "db": -17,
+   "archivo": "banco:frio/escarcha"
+  },
+  "prende": {
+   "hp": 70,
+   "max": 1.6,
+   "db": -3,
+   "archivo": "banco:fuego/llamarada",
+   "var": [
+    1
+   ]
+  },
+  "papel": {
+   "hp": 200,
+   "max": 0.5,
+   "db": -8,
+   "archivo": "banco:papel/hoja",
+   "var": [
+    2,
+    4
+   ],
+   "ancla": "inicio"
+  },
+  "viento": {
+   "ancla": "pico",
+   "hp": 160,
+   "max": 1.3,
+   "db": -10,
+   "archivo": "banco:aire/whoosh_largo",
+   "var": [
+    1,
+    3
+   ]
+  },
+  "barrido": {
+   "ancla": "pico",
+   "hp": 140,
+   "db": -12,
+   "archivo": "banco:aire/whoosh_suave",
+   "var": [
+    3,
+    1
+   ]
+  },
+  "aparece": {
+   "max": 0.4,
+   "db": -10,
+   "archivo": "banco:agua/burbuja"
+  },
+  "pop": {
+   "db": -9,
+   "archivo": "banco:interfaz/pop"
+  },
+  "fogata": {
+   "hp": 250,
+   "max": 0.95,
+   "db": -24,
+   "archivo": "banco:fuego/fogata_larga"
+  },
+  "tecla": {
+   "max": 0.5,
+   "db": -9,
+   "archivo": "banco:teclado/enter"
+  },
+  "jugo": {
+   "hp": 90,
+   "max": 0.6,
+   "db": -7,
+   "archivo": "banco:cocina/crujido"
+  },
+  "agua": {
+   "max": 0.6,
+   "db": -11,
+   "archivo": "banco:agua/chapuzon",
+   "var": [
+    3
+   ]
+  },
+  "color": {
+   "max": 0.5,
+   "db": -7,
+   "archivo": "banco:agua/chapuzon",
+   "var": [
+    1
+   ]
+  },
+  "vuelve": {
+   "max": 0.3,
+   "db": -10,
+   "archivo": "banco:interfaz/clic",
+   "var": [
+    1
+   ]
+  },
+  "nota2": {
+   "ancla": "pico",
+   "hp": 250,
+   "max": 0.4,
+   "db": -9,
+   "archivo": "banco:papel/pagina",
+   "var": [
+    1,
+    4
+   ]
+  }
+ },
+ "cues": [
+  [
+   0.03,
+   "tecla",
+   "esto es código",
+   {
+    "db": -4.1
+   }
+  ],
+  [
+   0.66,
+   "barrido",
+   "sube el título",
+   {
+    "db": 3.9
+   }
+  ],
+  [
+   0.82,
+   "papel",
+   "nota: nieve",
+   {
+    "db": 0.4
+   }
+  ],
+  [
+   0.98,
+   "hielo",
+   "se congela",
+   {
+    "db": 2.3
+   }
+  ],
+  [
+   1.04,
+   "escarcha",
+   "corre la escarcha",
+   {
+    "db": 4.6
+   }
+  ],
+  [
+   1.12,
+   "hielo",
+   "carámbanos",
+   {
+    "db": -6.1
+   }
+  ],
+  [
+   1.82,
+   "nota2",
+   "nota: fuego",
+   {
+    "db": 2.0
+   }
+  ],
+  [
+   1.98,
+   "prende",
+   "se enciende",
+   {
+    "db": -8.0
+   }
+  ],
+  [
+   2.08,
+   "fogata",
+   "arde",
+   {
+    "db": 11.3
+   }
+  ],
+  [
+   2.8,
+   "papel",
+   "nota: fruta",
+   {
+    "db": 0.0
+   }
+  ],
+  [
+   2.96,
+   "jugo",
+   "se vuelve fruta",
+   {
+    "db": 1.7
+   }
+  ],
+  [
+   3.12,
+   "agua",
+   "caen las rodajas",
+   {
+    "db": -2.8
+   }
+  ],
+  [
+   3.92,
+   "color",
+   "estalla el color",
+   {
+    "db": -4.7
+   }
+  ],
+  [
+   4.06,
+   "pop",
+   "Comenta",
+   {
+    "db": 5.0
+   }
+  ],
+  [
+   4.28,
+   "aparece",
+   "y te lo envío",
+   {
+    "db": -1.3
+   }
+  ],
+  [
+   5.6,
+   "viento",
+   "vuelve el código",
+   {
+    "db": -4.0
+   }
+  ],
+  [
+   5.68,
+   "vuelve",
+   "código",
+   {
+    "db": -8.2
+   }
+  ]
+ ]
+}

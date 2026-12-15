@@ -21,6 +21,7 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 - Piezas originales en `kit/sonidos/musica/` (lista con carácter, tempo y uso en `LISTA.txt`; datos en `catalogo.json`): entera, corte de 30 s y de 15 s con final, bucle y versión `_voz` despejada para ir debajo de una voz.
 - Todas a −14 LUFS. Debajo de una voz, usa la versión `_voz` y bájala unos 12 a 16 dB.
 - Los tiempos fuertes de cada pieza están en el catálogo: corta la imagen ahí.
+- Música a la medida de un video ya montado: `python kit/sonidos/scripts/a_medida.py` (tabla `VIDEOS`: pieza, segundo en que entra y segundo del golpe de cierre). Graba la pieza con el largo justo, deja los efectos por encima y entrega −14 LUFS. No subas toda la mezcla de efectos contra el limitador: ese programa sube los flojos uno por uno.
 
 ## Voz
 - El guion se entrega **completo y de corrido**, listo para pegar.

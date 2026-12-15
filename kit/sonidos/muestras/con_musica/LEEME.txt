@@ -1,0 +1,100 @@
+Videos con música · pendiente de tu oído (quien los mezcló no puede oír; abajo van las medidas)
+
+04_visible · proyectos/lanzamiento/videos/04_visible/salida/video_con_musica.mp4
+  Luces bajas: Tipografía y reto contrarreloj: house elegante. La cuenta atrás va sola, la música entra con el mazo de «Tiempo» y cierra en VISIBLE.
+  Pulso 122.9 bpm (+2.4 % sobre el original). Entra en 4.0 s; el acorde final cae en 19.62 s de 22.0 s.
+  -14.0 LUFS, pico real -1.6 dBTP. En el total, la música va 3.6 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 7.9 dB (mediana) sobre la música que suena con él, mínimo 4.9 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.3 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 17.9 dB; ahora reduce 4.3 dB como máximo: se subieron uno por uno 14 de 30 efectos flojos (hasta 3.2 dB), se bajaron 12 muy fuertes (hasta 5.1 dB) y a 10 golpes se les redondeó solo la punta del ataque (mediana 0.0 dB, máximo 12.4 dB); el cuerpo de ningún golpe pierde más de 2.5 dB.
+  Con música el limitador reduce 2.4 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 4.00 mazo (+0 ms), 5.00 pasa (-24 ms), 6.88 pasa (+49 ms), 12.76 caja (+26 ms), 13.30 viento (-26 ms), 19.62 golpe (-0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+idea · kit/sonidos/muestras/idea_banco_con_musica.mp4
+  Día de feria: Nieve, fuego y fruta saliendo del código: acústica alegre. Dos compases y el acorde final en el estallido de color.
+  Pulso 122.4 bpm (+5.6 % sobre el original). Entra en 0.0 s; el acorde final cae en 3.92 s de 6.0 s.
+  -14.6 LUFS, pico real -1.7 dBTP. En el total, la música va 2.7 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 2.1 dB (mediana) sobre la música que suena con él, mínimo -2.0 dB.
+  Con música el limitador reduce 4.5 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.03 tecla (-30 ms), 0.98 hielo (-0 ms), 1.98 prende (-20 ms), 2.96 jugo (-20 ms), 3.92 color (-0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+01_tiempo · proyectos/lanzamiento/videos/01_tiempo/salida/video_con_musica.mp4
+  Calle arriba: Bloques de videojuego que caen: latino moderno con bombo a negras. Entra con el primer bloque y cierra en el golpe de TIEMPO.
+  Pulso 100.7 bpm (+4.9 % sobre el original). Entra en 0.0 s; el acorde final cae en 16.68 s de 18.5 s.
+  -14.6 LUFS, pico real -1.5 dBTP. En el total, la música va 2.7 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 7.5 dB (mediana) sobre la música que suena con él, mínimo 4.7 dB.
+  Solo efectos (salida/video.mp4): -18.1 LUFS, pico -1.3 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 16.5 dB; ahora reduce 4.9 dB como máximo: se subieron uno por uno 19 de 42 efectos flojos (hasta 3.3 dB), se bajaron 19 muy fuertes (hasta 3.8 dB) y a 16 golpes se les redondeó solo la punta del ataque (mediana 0.3 dB, máximo 8.2 dB); el cuerpo de ningún golpe pierde más de 1.9 dB.
+  Con música el limitador reduce 3.2 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 3.62 baja (-46 ms), 6.55 semana (+3 ms), 7.80 semana (-56 ms), 8.90 encoge (+36 ms), 8.96 blando (-24 ms), 11.30 aire (+19 ms), 11.36 escribe (-41 ms), 16.06 barrido (+24 ms), 16.68 golpe (+0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+02_hoy · proyectos/lanzamiento/videos/02_hoy/salida/video_con_musica.mp4
+  Día de feria: Papel recortado y calendario: acústica alegre hecha a mano. Cuatro compases ligeros mientras llegan las excusas, la banda entra en «era hoy» y cierra cuando late HOY.
+  Pulso 117.5 bpm (+1.3 % sobre el original). Entra en 0.0 s; el acorde final cae en 16.34 s de 19.0 s.
+  -14.6 LUFS, pico real -1.2 dBTP. En el total, la música va 2.7 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 5.4 dB (mediana) sobre la música que suena con él, mínimo 0.6 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.6 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 10.2 dB; ahora reduce 3.2 dB como máximo: se subieron uno por uno 0 de 38 efectos flojos (hasta 0.0 dB), se bajaron 0 muy fuertes (hasta -0.0 dB) y a 7 golpes se les redondeó solo la punta del ataque (mediana 0.0 dB, máximo 4.7 dB); el cuerpo de ningún golpe pierde más de 0.6 dB.
+  Con música el limitador reduce 3.9 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.00 pega (+0 ms), 4.64 globo (-44 ms), 5.60 mensaje (+17 ms), 6.58 rasga_c (+58 ms), 7.16 latigo (-11 ms), 7.60 boli (+59 ms), 8.20 pop (-30 ms), 10.26 golpe (-47 ms), 16.34 golpe (+0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+03_lista · proyectos/lanzamiento/videos/03_lista/salida/video_con_musica.mp4
+  Tarde en el balcón: Cuaderno y rotulador: bossa suave de guitarra. Entra con el clic del bolígrafo y cierra en el golpe de LISTA.
+  Pulso 132.5 bpm (+0.4 % sobre el original). Entra en 0.78 s; el acorde final cae en 17.08 s de 19.0 s.
+  -14.7 LUFS, pico real -1.7 dBTP. En el total, la música va 1.8 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 2.0 dB (mediana) sobre la música que suena con él, mínimo -2.9 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.6 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 9.9 dB; ahora reduce 3.7 dB como máximo: se subieron uno por uno 18 de 45 efectos flojos (hasta 2.4 dB), se bajaron 14 muy fuertes (hasta 2.7 dB) y a 8 golpes se les redondeó solo la punta del ataque (mediana 0.0 dB, máximo 4.2 dB); el cuerpo de ningún golpe pierde más de 1.0 dB.
+  Con música el limitador reduce 5.8 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.78 clic (+0 ms), 1.64 tacha (+46 ms), 2.64 tacha (-49 ms), 5.80 hoja (-39 ms), 7.60 marca (-28 ms), 9.42 esc3 (-37 ms), 9.86 pega (-24 ms), 11.22 esc3 (-26 ms), 11.66 mesa (-13 ms), 13.02 esc3 (-15 ms), 13.46 pega (-2 ms), 14.82 esc3 (-4 ms), 15.26 mesa (+9 ms), 16.68 marca (-53 ms), 17.08 remate (+0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+05_pieza · proyectos/lanzamiento/videos/05_pieza/salida/video_con_musica.mp4
+  Café tibio: Un chat tranquilo donde se pide y llega: lo-fi cálido. Dos compases de entrada, la guitarra canta desde el segundo pedido y cierra en el golpe de PIEZA.
+  Pulso 79.7 bpm (-0.3 % sobre el original). Entra en 0.0 s; el acorde final cae en 18.06 s de 20.0 s.
+  -14.6 LUFS, pico real -1.5 dBTP. En el total, la música va 2.8 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 8.0 dB (mediana) sobre la música que suena con él, mínimo 5.2 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.3 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 20.1 dB; ahora reduce 4.6 dB como máximo: se subieron uno por uno 18 de 41 efectos flojos (hasta 4.5 dB), se bajaron 10 muy fuertes (hasta 2.7 dB) y a 26 golpes se les redondeó solo la punta del ataque (mediana 1.6 dB, máximo 10.2 dB); el cuerpo de ningún golpe pierde más de 3.3 dB.
+  Con música el limitador reduce 3.5 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.00 etiqueta (+0 ms), 0.04 teclea1 (-40 ms), 2.20 etiqueta (+57 ms), 9.00 paso (+30 ms), 11.26 cierra (+27 ms), 18.06 golpe (+0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+07_onda · proyectos/lanzamiento/videos/07_onda/salida/video_con_musica.mp4
+  Paso a paso: Explica cómo está hecho un sonido: electrónica tranquila, sin melodía mientras se oyen los ejemplos; la melodía entra en «EN UN REEL» y cierra en COMENTA.
+  Pulso 96.1 bpm (+0.1 % sobre el original). Entra en 0.0 s; el acorde final cae en 22.48 s de 25.6 s.
+  -14.0 LUFS, pico real -1.3 dBTP. En el total, la música va 3.2 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 7.8 dB (mediana) sobre la música que suena con él, mínimo 2.9 dB.
+  Solo efectos (salida/video.mp4): -18.1 LUFS, pico -1.4 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 24.5 dB; ahora reduce 4.8 dB como máximo: se subieron uno por uno 11 de 35 efectos flojos (hasta 3.9 dB), se bajaron 17 muy fuertes (hasta 6.3 dB) y a 16 golpes se les redondeó solo la punta del ataque (mediana 0.6 dB, máximo 11.0 dB); el cuerpo de ningún golpe pierde más de 3.7 dB.
+  Con música el limitador reduce 2.4 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 1.25 posa (-1 ms), 2.50 desliza (-2 ms), 4.42 tecla (-49 ms), 10.00 papel (-9 ms), 17.50 enter (-16 ms), 22.48 tambor (+0 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+06_plano · proyectos/lanzamiento/videos/06_plano/salida/video_con_musica.mp4
+  Carta sin enviar: Un plano que se dibuja con calma: piano íntimo. El trazo inicial va solo, el piano entra con el PASO 1 y su último acorde cae en el sello PLANO.
+  Pulso 74.6 bpm (-1.9 % sobre el original). Entra en 1.66 s; el acorde final cae en 18.22 s de 20.0 s.
+  -14.6 LUFS, pico real -1.2 dBTP. En el total, la música va 2.4 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 7.1 dB (mediana) sobre la música que suena con él, mínimo 3.5 dB.
+  Solo efectos (salida/video.mp4): -18.3 LUFS, pico -1.3 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 23.6 dB; ahora reduce 5.9 dB como máximo: se subieron uno por uno 13 de 29 efectos flojos (hasta 4.6 dB), se bajaron 12 muy fuertes (hasta 6.5 dB) y a 18 golpes se les redondeó solo la punta del ataque (mediana 1.8 dB, máximo 11.3 dB); el cuerpo de ningún golpe pierde más de 3.8 dB.
+  Con música el limitador reduce 3.2 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 1.66 corto (+0 ms), 6.50 sube (-12 ms), 14.52 suelta (+16 ms), 17.75 desliza (+4 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+08_cara · proyectos/lanzamiento/videos/08_cara/salida/video_con_musica.mp4
+  Luces bajas: Que un producto no se vea barato: house elegante. Entra con el golpe de «barata» y cierra en CARA.
+  Pulso 118.8 bpm (-1.0 % sobre el original). Entra en 1.32 s; el acorde final cae en 19.5 s de 21.8 s.
+  -14.0 LUFS, pico real -2.4 dBTP. En el total, la música va 3.9 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 8.3 dB (mediana) sobre la música que suena con él, mínimo 1.5 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.4 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 19.8 dB; ahora reduce 4.5 dB como máximo: se subieron uno por uno 12 de 32 efectos flojos (hasta 3.9 dB), se bajaron 12 muy fuertes (hasta 4.5 dB) y a 9 golpes se les redondeó solo la punta del ataque (mediana 0.0 dB, máximo 9.6 dB); el cuerpo de ningún golpe pierde más de 2.7 dB.
+  Con música el limitador reduce 3.2 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 1.32 tambor (+0 ms), 11.40 sube (+20 ms), 16.50 medio (-30 ms), 19.50 golpe (+0 ms), 20.00 burbuja (+5 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+09_estudio · proyectos/lanzamiento/videos/09_estudio/salida/video_con_musica.mp4
+  Buen pulso: Seis oficios trabajando: funk con ganas. Entra con la claqueta y cierra en ESTUDIO.
+  Pulso 100.8 bpm (-3.0 % sobre el original). Entra en 0.08 s; el acorde final cae en 21.5 s de 23.6 s.
+  -14.0 LUFS, pico real -1.4 dBTP. En el total, la música va 4.0 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 8.0 dB (mediana) sobre la música que suena con él, mínimo 2.1 dB.
+  Solo efectos (salida/video.mp4): -18.3 LUFS, pico -1.4 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 23.9 dB; ahora reduce 5.0 dB como máximo: se subieron uno por uno 16 de 38 efectos flojos (hasta 5.2 dB), se bajaron 18 muy fuertes (hasta 4.5 dB) y a 17 golpes se les redondeó solo la punta del ataque (mediana 0.6 dB, máximo 12.0 dB); el cuerpo de ningún golpe pierde más de 3.3 dB.
+  Con música el limitador reduce 4.0 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.08 claqueta (+0 ms), 4.23 posa (+15 ms), 6.60 paso (+25 ms), 10.75 trinquete (+40 ms), 11.40 desliza (-15 ms), 12.00 tambor (-20 ms), 17.33 exito (+5 ms), 18.55 medio (-25 ms), 20.90 suave (+5 ms), 21.50 posa (-0 ms), 22.72 pop (-30 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+
+10_truco · proyectos/lanzamiento/videos/10_truco/salida/video_con_musica.mp4
+  Tarde en el balcón: Paseo por una galería con adivinanza: bossa suave. Entra con el primer foco y cierra en el mazo de TRUCO.
+  Pulso 132.1 bpm (+0.1 % sobre el original). Entra en 0.12 s; el acorde final cae en 20.1 s de 22.2 s.
+  -14.0 LUFS, pico real -1.5 dBTP. En el total, la música va 3.3 dB por encima de los efectos (son muy espaciados), pero se agacha bajo cada uno: cada efecto queda 7.8 dB (mediana) sobre la música que suena con él, mínimo -0.9 dB.
+  Solo efectos (salida/video.mp4): -18.0 LUFS, pico -1.3 dBTP. Subiendo toda la mezcla contra el limitador, este habría reducido 18.9 dB; ahora reduce 4.4 dB como máximo: se subieron uno por uno 17 de 35 efectos flojos (hasta 5.2 dB), se bajaron 16 muy fuertes (hasta 3.2 dB) y a 19 golpes se les redondeó solo la punta del ataque (mediana 1.4 dB, máximo 9.2 dB); el cuerpo de ningún golpe pierde más de 2.6 dB.
+  Con música el limitador reduce 3.0 dB como máximo.
+  Efectos que caen sobre el pulso (±60 ms): 0.12 luz (+0 ms), 0.52 luz (+54 ms), 1.00 posa (+28 ms), 3.30 crujido (-1 ms), 8.30 paso (-6 ms), 10.15 seg (-40 ms), 11.98 sube (-54 ms), 12.34 mazo (+40 ms), 16.00 tecleo (+13 ms), 20.10 mazo (-0 ms), 20.55 burbuja (+4 ms), 21.42 pop (+42 ms).
+  Imagen: copiada sin recodificar (misma huella md5 que el video mudo).
+

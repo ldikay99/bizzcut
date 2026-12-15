@@ -1,0 +1,16 @@
+MÚSICA ORIGINAL BIZZCUT · 8 piezas · todas a −14 LUFS · WAV 48 kHz 24 bits
+Cada pieza trae: <pieza>.wav (entera) · _30s · _15s (cortes con final) · _bucle (se repite sin salto) · _voz (despejada, para debajo de una voz)
+Aprobadas por medidas. PENDIENTE DE TU OÍDO: quien las compuso no puede oírlas.
+
+cafe_tibio          Café tibio          80 bpm   Do mayor    Lo-fi cálido: piano, contrabajo, batería polvorienta y guitarra que canta.       Videos tranquilos, rutinas, tutoriales.
+buen_pulso          Buen pulso          104 bpm  Mi menor    Funk seco: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico.  Promos con energía, producto, antes y después.
+tarde_en_el_balcon  Tarde en el balcón  132 bpm  Re mayor    Bossa suave: guitarra, contrabajo, aro, shaker y flauta.                           Comida, viajes, estilo de vida.
+carta_sin_enviar    Carta sin enviar    76 bpm   La menor    Piano íntimo, con cellos al final.                                                 Historias personales, cierres emotivos.
+dia_de_feria        Día de feria        116 bpm  Sol mayor   Acústica alegre: guitarra rasgueada, bombo, chasquidos, marimba y campanitas.      Promos alegres, lanzamientos, ofertas.
+luces_bajas         Luces bajas         120 bpm  La menor    House elegante: bombo a negras, piano eléctrico y un piano con pocas notas.        Moda, tecnología, promos nocturnas.
+paso_a_paso         Paso a paso         96 bpm   Do mayor    Electrónica tranquila: marimba constante, cuerda pulsada, colchón suave.           Tutoriales y demos: acompaña sin distraer.
+calle_arriba        Calle arriba        96 bpm   La menor    Latino moderno: bombo y aro en contratiempo, bajo, guitarra, congas, güiro, marimba. Promos con sabor, comida, eventos.
+
+Tempo, tonalidad, duración exacta, tiempos fuertes y secciones de cada archivo: musica/catalogo.json
+Medidas de la revisión: musica/revision.json · Espectrogramas: musica/hojas/
+Los videos se siguen entregando también sin música.

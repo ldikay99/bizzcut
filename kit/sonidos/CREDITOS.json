@@ -1,0 +1,3116 @@
+{
+ "nota": "Grabaciones de dominio público (CC0 1.0) usadas como materia prima. La licencia se comprobó en la página de cada sonido. CC0 no exige atribución; se agradece igual a su autor.",
+ "fuentes": [
+  {
+   "titulo": "Match #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/match-s0004.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Match (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/fosforo_2.wav",
+    "fuego/llamarada_1.wav",
+    "fuego/llamarada_2.wav"
+   ]
+  },
+  {
+   "titulo": "Clock",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/clock-s0007.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Clock: tick and tack (x9).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tiempo/segundero_1.wav",
+    "tiempo/segundero_2.wav",
+    "tiempo/segundero_3.wav",
+    "tiempo/segundero_4.wav"
+   ]
+  },
+  {
+   "titulo": "Scissors",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/scissors-s0008.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Scissors: closing (x3), opening and closing (x3), short closure (x1).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/tijeras_1.wav",
+    "objetos/tijeras_2.wav",
+    "objetos/tijeras_3.wav",
+    "objetos/tijeras_4.wav"
+   ]
+  },
+  {
+   "titulo": "Office stapler",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/stapler-s0009.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Stapler: slow (x1), fast (x1).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cinta_metrica_cierre_1.wav",
+    "objetos/cinta_metrica_cierre_2.wav",
+    "oficina/grapadora_2.wav"
+   ]
+  },
+  {
+   "titulo": "Camera",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/camera-s0011.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Digital SLR camera (Nikon D70s): development and release (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/obturador_6.wav",
+    "camara/obturador_lento_2.wav"
+   ]
+  },
+  {
+   "titulo": "Cloth",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cloth-s0013.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Cloth: Short tear (x2), tearing along (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whip_2.wav",
+    "aire/whoosh_corto_2.wav",
+    "tela/sacudida_1.wav",
+    "tela/sacudida_2.wav",
+    "tela/sacudida_3.wav",
+    "tela/sacudida_4.wav"
+   ]
+  },
+  {
+   "titulo": "Torn Paper #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/torn-paper-s0018.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Paper: Tear long (x2), short tear (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/rasgar_3.wav",
+    "papel/rasgar_4.wav"
+   ]
+  },
+  {
+   "titulo": "Broom",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/broom-s0024.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sweeping a concrete floor (x6).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/barrer_1.wav"
+   ]
+  },
+  {
+   "titulo": "Electronic switch",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/electronic-switch-s0025.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "An electronic switch (x3).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/interruptor_3.wav",
+    "interfaz/interruptor_4.wav"
+   ]
+  },
+  {
+   "titulo": "Electric switch",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/electric-switch-s0026.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Home switch: ON and OFF (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/interruptor_1.wav",
+    "interfaz/interruptor_2.wav"
+   ]
+  },
+  {
+   "titulo": "Computer mouse",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/computer-mouse-s0029.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Computer mouse: double click (x1), click (x1).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/clic_1.wav",
+    "interfaz/clic_2.wav",
+    "interfaz/clic_3.wav",
+    "movimiento/arrastrar_1.wav",
+    "movimiento/arrastrar_2.wav",
+    "movimiento/arrastrar_soltar_1.wav",
+    "movimiento/arrastrar_soltar_2.wav",
+    "movimiento/arrastrar_soltar_3.wav"
+   ]
+  },
+  {
+   "titulo": "Interior door lock",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/interior-door-lock-s0037.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Locking a lightweight door with a key.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cerradura_1.wav",
+    "objetos/cerradura_2.wav",
+    "objetos/cerradura_3.wav"
+   ]
+  },
+  {
+   "titulo": "Long spray",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/long-spray-s0043.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Long spray (x4).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/spray_1.wav",
+    "aire/spray_2.wav"
+   ]
+  },
+  {
+   "titulo": "Short spray",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/short-spray-s0044.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Short spray (x3).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/spray_3.wav",
+    "aire/spray_4.wav"
+   ]
+  },
+  {
+   "titulo": "Lighter",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/lighter-s0049.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Lighter (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/encendedor_1.wav"
+   ]
+  },
+  {
+   "titulo": "Pen cap",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pen-cap-s0054.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Opening and closing of a pen cap.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/clic_5.wav"
+   ]
+  },
+  {
+   "titulo": "Key placed on wooden table",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/key-placed-on-wooden-table-s0087.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Key placed on wooden table (x6).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/llaves_1.wav",
+    "objetos/llaves_2.wav",
+    "objetos/llaves_3.wav"
+   ]
+  },
+  {
+   "titulo": "Door Knock",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/door-knock-s0095.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Door Knock entry home (metal Vs metal).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/toque_1.wav",
+    "madera/toque_2.wav",
+    "madera/toque_3.wav",
+    "madera/toque_4.wav"
+   ]
+  },
+  {
+   "titulo": "Sword Through the Air",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/sword-through-the-air-s0128.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a sword that cuts through the air. Learn to make your own sound effects of swords https://lasonotheque.org/dossiers/techniques-bruitage-f112.html#22",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_largo_3.wav",
+    "aire/whoosh_medio_5.wav"
+   ]
+  },
+  {
+   "titulo": "Strong Wind #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/strong-wind-1-s0146.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Strong wind in a tree and a patch of jail. Noise needles of a pine tree, a bird cries, wind variable. Learn to imitate the sound of the wind https://www.libertivi.com/lelabodubruiteur_122",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_largo_4.wav",
+    "movimiento/bajada_3.wav",
+    "movimiento/subida_3.wav"
+   ]
+  },
+  {
+   "titulo": "Turned Page",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/turned-page-s0164.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Page of a book being turned.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/pagina_4.wav"
+   ]
+  },
+  {
+   "titulo": "Central locking",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/central-locking-s0190.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Car central locking (x6): Citroën Saxo 1.1.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cierre_electrico_1.wav",
+    "objetos/cierre_electrico_2.wav",
+    "objetos/cierre_electrico_3.wav"
+   ]
+  },
+  {
+   "titulo": "Coins #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/coins-1-s0193.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "13 coins falling on a floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/caja_registradora_1.wav",
+    "dinero/caja_registradora_2.wav",
+    "dinero/caja_registradora_3.wav",
+    "dinero/moneda_1.wav",
+    "dinero/moneda_2.wav",
+    "dinero/moneda_3.wav"
+   ]
+  },
+  {
+   "titulo": "Coins #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/coins-2-s0194.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "45 coins falling into a small terracotta pot.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/moneda_4.wav",
+    "dinero/moneda_5.wav",
+    "dinero/moneda_6.wav"
+   ]
+  },
+  {
+   "titulo": "Water that burns",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/water-that-burns-s0202.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Crackling as water instantly sizzles and evaporates the moment it hits a hot plate. 16 spurts of water, from a single drop to a larger amount.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/siseo_1.wav",
+    "fuego/siseo_2.wav",
+    "fuego/siseo_3.wav",
+    "fuego/siseo_4.wav"
+   ]
+  },
+  {
+   "titulo": "Champagne Cork #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/champagne-cork-s0211.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Champagne cork jumping (x2).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/corcho_1.wav"
+   ]
+  },
+  {
+   "titulo": "Marker (indelible marker)",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/marker-indelible-marker-s0220.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A permanent marker drawing and writing on a sheet of paper. Slight breath noise.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/marcador_grueso_1.wav",
+    "escritura/marcador_grueso_2.wav",
+    "escritura/marcador_grueso_3.wav",
+    "escritura/marcador_grueso_4.wav"
+   ]
+  },
+  {
+   "titulo": "Pencil #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pencil-s0221.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Pencil drawing and writing on a sheet of paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/lapiz_4.wav",
+    "escritura/lapiz_5.wav"
+   ]
+  },
+  {
+   "titulo": "Light door",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/light-door-s0224.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Opening then closing (x5) of a lightweight interior door.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/puerta_1.wav",
+    "objetos/puerta_2.wav",
+    "objetos/puerta_3.wav",
+    "objetos/puerta_4.wav"
+   ]
+  },
+  {
+   "titulo": "Tin can #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tin-1-s0246.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a tin that would drop on the floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/lata.wav"
+   ]
+  },
+  {
+   "titulo": "Small Bell #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/small-bell-1-s0292.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small bell.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/campanita_1.wav"
+   ]
+  },
+  {
+   "titulo": "Small bell #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/small-bell-2-s0293.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small bell.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/campanita_2.wav"
+   ]
+  },
+  {
+   "titulo": "Small Bell #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/small-bell-3-s0294.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small bell.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/campanita_3.wav"
+   ]
+  },
+  {
+   "titulo": "Adhesive tape #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/adhesive-tape-1-s0297.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of adhesive tape being unrolled (gaffer tape). The sound is long, shifting from higher-pitched to lower-pitched.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cinta_adhesiva_1.wav",
+    "objetos/cinta_adhesiva_2.wav",
+    "objetos/cinta_adhesiva_3.wav"
+   ]
+  },
+  {
+   "titulo": "Coin in cup #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/coin-in-cup-1-s0339.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Coin falling into a cup.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/moneda_vaso_1.wav"
+   ]
+  },
+  {
+   "titulo": "Coin in cup #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/coin-in-cup-2-s0340.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Coin falling into a cup.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/moneda_vaso_2.wav"
+   ]
+  },
+  {
+   "titulo": "Tent or curtain shower",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tent-or-curtain-shower-s0399.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Noise made by the friction of a shower curtain with your fingers. It is also the noise of a tent when rubbed in the same way.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_medio_5.wav",
+    "tela/cortina_1.wav",
+    "tela/cortina_2.wav",
+    "tela/cortina_3.wav"
+   ]
+  },
+  {
+   "titulo": "Cutter",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cutter-s0443.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a box cutter when the blade is extended or retracted.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cinta_metrica_1.wav",
+    "objetos/cinta_metrica_2.wav",
+    "objetos/cinta_metrica_cierre_1.wav",
+    "objetos/cinta_metrica_cierre_2.wav",
+    "oficina/cutter_1.wav",
+    "oficina/cutter_2.wav",
+    "oficina/cutter_3.wav",
+    "oficina/cutter_4.wav"
+   ]
+  },
+  {
+   "titulo": "Keys in a hand",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/keys-in-a-hand-s0445.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Various key sounds in someone’s hand.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/llaves_4.wav",
+    "objetos/llaves_5.wav",
+    "objetos/llaves_6.wav"
+   ]
+  },
+  {
+   "titulo": "Bubble wrap: Breakouts",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/bubble-wrap-breakouts-s0462.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Breakouts of a bubble of bubble wrap (x7). This is a paper of large bubbles of 2.5 cm in diameter.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/burbuja_plastico_1.wav",
+    "objetos/burbuja_plastico_2.wav",
+    "objetos/burbuja_plastico_3.wav",
+    "objetos/burbuja_plastico_4.wav"
+   ]
+  },
+  {
+   "titulo": "Block \"Meinl\" in wood",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/block-meinl-in-wood-s0466.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Multiple hits on a Meinl wood block.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/tic_1.wav",
+    "interfaz/tic_2.wav",
+    "interfaz/tic_3.wav"
+   ]
+  },
+  {
+   "titulo": "Counter bell #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/counter-bell-s0479.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "An all-metal counter bell ringing, such as one finds in hotels or bars.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/caja_registradora_1.wav",
+    "metal/timbre_1.wav"
+   ]
+  },
+  {
+   "titulo": "Finger clashes",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/finger-clashes-s0483.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A few light finger snaps.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cuerpo/chasquido_1.wav",
+    "cuerpo/chasquido_2.wav",
+    "cuerpo/chasquido_3.wav",
+    "cuerpo/chasquido_4.wav",
+    "cuerpo/chasquido_5.wav"
+   ]
+  },
+  {
+   "titulo": "Bottle clink",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/bottle-clink-s0487.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two glass wine bottles clinking together.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/botella_1.wav",
+    "vidrio/botella_2.wav",
+    "vidrio/botella_3.wav",
+    "vidrio/botella_4.wav"
+   ]
+  },
+  {
+   "titulo": "Chalk on Blackboard",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/chalk-on-blackboard-s0541.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Several chalk sounds on a blackboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "oficina/tiza_1.wav",
+    "oficina/tiza_2.wav",
+    "oficina/tiza_3.wav"
+   ]
+  },
+  {
+   "titulo": "Cap cider #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cap-cider-s0547.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a cap cider jumps.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/pop_5.wav"
+   ]
+  },
+  {
+   "titulo": "Balloon: burst",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/balloon-burst-s0551.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 balloons bursting.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/globo_1.wav",
+    "objetos/globo_2.wav",
+    "objetos/globo_3.wav"
+   ]
+  },
+  {
+   "titulo": "Djembe: Hand flat in the center",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/djembe-hand-flat-in-the-center-s0560.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Flat hand strikes the center of a skin djembe. x7.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "golpes/cuerpo_2.wav",
+    "golpes/cuerpo_3.wav"
+   ]
+  },
+  {
+   "titulo": "Djembe: hand on the edge",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/djembe-hand-on-the-edge-s0561.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Hand hitting the edge of a djembe. x11.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "golpes/tambor_1.wav",
+    "golpes/tambor_2.wav",
+    "golpes/tambor_3.wav",
+    "golpes/tambor_4.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-1-s0572.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh of a sword that cuts through the air. Learn how to make this sound effects: https://lasonotheque.org/dossiers/techniques-bruitage-f112.html#22",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_corto_1.wav",
+    "aire/paso_corto_2.wav",
+    "aire/paso_corto_3.wav",
+    "aire/whip_2.wav",
+    "aire/whoosh_corto_5.wav",
+    "aire/whoosh_medio_3.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-2-s0573.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh of a sword or an arrow through the air. Learn how to make this sound effects: https://lasonotheque.org/dossiers/techniques-bruitage-f112.html#22",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_corto_4.wav",
+    "aire/paso_corto_5.wav",
+    "aire/paso_corto_6.wav",
+    "aire/whip_1.wav",
+    "aire/whip_3.wav",
+    "aire/whoosh_corto_2.wav",
+    "aire/whoosh_corto_3.wav"
+   ]
+  },
+  {
+   "titulo": "Canvas bag on floor",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/canvas-bag-on-floor-s0576.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A canvas bag thrown on the floor. 9x.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "golpes/suave_1.wav",
+    "golpes/suave_2.wav",
+    "golpes/suave_3.wav",
+    "golpes/suave_4.wav",
+    "interfaz/cerrar_1.wav",
+    "interfaz/cerrar_2.wav",
+    "interfaz/cerrar_3.wav",
+    "oficina/sello_1.wav",
+    "oficina/sello_2.wav",
+    "oficina/sello_3.wav"
+   ]
+  },
+  {
+   "titulo": "Two dice on wooden table",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/two-dice-on-wooden-table-s0581.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two dice are thrown on a wooden table.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/dados_1.wav",
+    "objetos/dados_2.wav"
+   ]
+  },
+  {
+   "titulo": "Four dice on wooden table",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/four-dice-on-wooden-table-s0582.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Four dice are thrown on a wooden table.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/dados_3.wav"
+   ]
+  },
+  {
+   "titulo": "Tennis Ball: Bounce",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tennis-ball-bounce-s0584.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A tennis ball bounces on the ground.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/pelota_1.wav",
+    "rebotes/pelota_2.wav"
+   ]
+  },
+  {
+   "titulo": "Wind",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/wind-s0595.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Wind noise, made with a technique Foley: https://www.libertivi.com/lelabodubruiteur_122",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_corto_1.wav",
+    "aire/whoosh_corto_4.wav",
+    "aire/whoosh_largo_1.wav",
+    "aire/whoosh_largo_2.wav",
+    "aire/whoosh_largo_3.wav",
+    "aire/whoosh_largo_4.wav",
+    "aire/whoosh_medio_1.wav",
+    "aire/whoosh_medio_3.wav",
+    "aire/whoosh_medio_4.wav",
+    "aire/whoosh_suave_1.wav",
+    "aire/whoosh_suave_2.wav",
+    "aire/whoosh_suave_3.wav",
+    "movimiento/bajada_1.wav",
+    "movimiento/bajada_3.wav",
+    "movimiento/subida_1.wav",
+    "movimiento/subida_3.wav"
+   ]
+  },
+  {
+   "titulo": "Velcro tape",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/velcro-tape-s0629.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a Velcro fastener.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/velcro_1.wav",
+    "objetos/velcro_2.wav",
+    "objetos/velcro_3.wav"
+   ]
+  },
+  {
+   "titulo": "Plastic cup falling",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/plastic-cup-falling-s0630.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "plastic cup falling on the ground.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "caidas/vaso_plastico_1.wav",
+    "caidas/vaso_plastico_2.wav",
+    "caidas/vaso_plastico_3.wav",
+    "caidas/vaso_plastico_4.wav"
+   ]
+  },
+  {
+   "titulo": "Champagne cork #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/champagne-cork-2-s0648.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Champagne cork that pops.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/corcho_2.wav"
+   ]
+  },
+  {
+   "titulo": "Rubbing hands",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/rubbing-hands-s0663.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A man rubs his hands.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cuerpo/frotar_manos_1.wav"
+   ]
+  },
+  {
+   "titulo": "Autofocus Canon D600",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/autofocus-canon-d600-s0688.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Autofocus a DSLR. Canon D600.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/enfoque_1.wav",
+    "camara/enfoque_2.wav",
+    "camara/enfoque_3.wav"
+   ]
+  },
+  {
+   "titulo": "Cleaning glass",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cleaning-glass-s0689.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Cleaning a glass with a cloth.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/frotar_1.wav",
+    "vidrio/frotar_2.wav",
+    "vidrio/frotar_3.wav"
+   ]
+  },
+  {
+   "titulo": "Blow on hand",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/blow-on-hand-s0747.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Compressed air on one hand.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/soplo_3.wav",
+    "aire/soplo_4.wav",
+    "aire/soplo_5.wav",
+    "aire/whoosh_corto_3.wav",
+    "aire/whoosh_largo_3.wav",
+    "aire/whoosh_medio_3.wav",
+    "movimiento/zoom_entra_1.wav",
+    "movimiento/zoom_entra_2.wav",
+    "movimiento/zoom_entra_3.wav",
+    "movimiento/zoom_sale_1.wav",
+    "movimiento/zoom_sale_2.wav",
+    "movimiento/zoom_sale_3.wav"
+   ]
+  },
+  {
+   "titulo": "Plastic bottle crushed #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/plastic-bottle-crushed-1-s0775.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A plastic bottle crushed by hand. This is a bottle of Volvic water.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/botella_plastico.wav"
+   ]
+  },
+  {
+   "titulo": "Paper",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/paper-s0785.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Handling a paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_corto_5.wav",
+    "aire/whoosh_medio_5.wav",
+    "movimiento/deslizar_2.wav",
+    "movimiento/deslizar_4.wav",
+    "papel/hoja_1.wav",
+    "papel/hoja_2.wav",
+    "papel/hoja_3.wav",
+    "papel/hoja_4.wav",
+    "papel/hoja_5.wav"
+   ]
+  },
+  {
+   "titulo": "Small ratchet",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/small-ratchet-s0794.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small ratchet.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/trinquete_1.wav",
+    "objetos/trinquete_2.wav",
+    "objetos/trinquete_3.wav"
+   ]
+  },
+  {
+   "titulo": "Large ratchet",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/large-ratchet-s0795.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Large ratchet.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/trinquete_4.wav",
+    "objetos/trinquete_5.wav"
+   ]
+  },
+  {
+   "titulo": "Whiteboard marker",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whiteboard-marker-s0807.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a whiteboard marker with that which is written.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/marcador_1.wav",
+    "escritura/marcador_2.wav"
+   ]
+  },
+  {
+   "titulo": "Clicks pen",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/clicks-pen-s0810.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Clicks a retractable ballpoint pen.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/boligrafo_1.wav",
+    "interfaz/boligrafo_2.wav",
+    "interfaz/boligrafo_3.wav",
+    "interfaz/boligrafo_4.wav"
+   ]
+  },
+  {
+   "titulo": "Opening a bottle of sparkling water",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/opening-a-bottle-of-sparkling-water-s0811.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Opening a small plastic bottle of sparkling water.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/gas_abrir.wav"
+   ]
+  },
+  {
+   "titulo": "Wine stopper #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/wine-plastic-cap-s0878.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "The plastic cap of a bottle of white wine which is opened with a metal cap shot.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/corcho_3.wav"
+   ]
+  },
+  {
+   "titulo": "SLR Camera in Burst Mode #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/slr-camera-in-burst-mode-s0985.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "26 shots of a Canon EOS 600D SLR camera in burst mode at 3.5 frames per second.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/disparo_corto_1.wav",
+    "camara/disparo_corto_2.wav",
+    "camara/disparo_corto_3.wav",
+    "camara/doble_1.wav",
+    "camara/rafaga_1.wav",
+    "camara/rafaga_2.wav",
+    "camara/rafaga_3.wav"
+   ]
+  },
+  {
+   "titulo": "Clapperboard",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/clapperboard-s1011.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "7 movie clapboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/claqueta_1.wav",
+    "camara/claqueta_2.wav",
+    "camara/claqueta_3.wav",
+    "camara/claqueta_4.wav"
+   ]
+  },
+  {
+   "titulo": "Fall of Stone",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Many noises of pebbles falling. They are between 1 and 3 kg each and fall about 50 cm on a pile of stone.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "caidas/piedra_1.wav",
+    "caidas/piedra_2.wav",
+    "caidas/piedra_3.wav",
+    "caidas/piedra_4.wav"
+   ]
+  },
+  {
+   "titulo": "3 Blows at the Theater",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/3-blows-at-the-theater-s1025.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "The three blows, before the beginning of a France theatrical performance, struck with a stick called brigadier, preceded by the twelve strokes: https://en.wikipedia.org/wiki/Trois_coups This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/tabla_1.wav",
+    "madera/tabla_2.wav",
+    "madera/tabla_3.wav",
+    "madera/tabla_4.wav",
+    "oficina/sello_1.wav",
+    "oficina/sello_2.wav",
+    "oficina/sello_3.wav"
+   ]
+  },
+  {
+   "titulo": "Tongue clicks",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tongue-clicks-s1038.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "15 clicks of the tongue.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/abrir_1.wav",
+    "interfaz/abrir_2.wav",
+    "interfaz/abrir_3.wav",
+    "interfaz/pop_1.wav",
+    "interfaz/pop_2.wav",
+    "interfaz/pop_3.wav"
+   ]
+  },
+  {
+   "titulo": "Bubbles Burst",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/bubbles-burst-s1074.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "31 bubbles bursting. Sound effect made with the mouth.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/burbuja_1.wav",
+    "agua/burbuja_2.wav",
+    "agua/burbuja_3.wav",
+    "agua/burbuja_4.wav",
+    "agua/burbuja_5.wav",
+    "agua/burbuja_6.wav",
+    "interfaz/burbuja_1.wav",
+    "interfaz/burbuja_2.wav",
+    "interfaz/burbuja_3.wav",
+    "interfaz/burbuja_4.wav"
+   ]
+  },
+  {
+   "titulo": "Synthetic Coat Rubbed",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/synthetic-coat-rubbed-s1104.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Synthetic coat rubbed by hand.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_corto_2.wav",
+    "aire/whoosh_medio_2.wav",
+    "aire/whoosh_suave_3.wav",
+    "movimiento/deslizar_1.wav",
+    "movimiento/deslizar_2.wav",
+    "movimiento/deslizar_3.wav",
+    "movimiento/deslizar_4.wav",
+    "movimiento/subida_2.wav"
+   ]
+  },
+  {
+   "titulo": "Footsteps on gravels #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/footsteps-on-gravels-2-s1117.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A lot of footfall on a gravel floor. This file is easy to loop to infinity. It was realized in studio by a foley artist.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "pasos/grava_1.wav",
+    "pasos/grava_2.wav",
+    "pasos/grava_3.wav",
+    "pasos/grava_4.wav"
+   ]
+  },
+  {
+   "titulo": "Teaspoon, handled on a plate",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/teaspoon-handled-on-a-plate-s1196.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A small spoon used several times on a small plate.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cocina/cucharita_1.wav",
+    "cocina/cucharita_2.wav",
+    "cocina/cucharita_3.wav",
+    "cocina/cucharita_4.wav"
+   ]
+  },
+  {
+   "titulo": "Glasses, manipulations",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/glasses-manipulations-s1203.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Manipulations of table glasses.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/toque_1.wav",
+    "vidrio/toque_2.wav",
+    "vidrio/toque_3.wav",
+    "vidrio/toque_4.wav"
+   ]
+  },
+  {
+   "titulo": "Glass, Placed on Table",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/glass-placed-on-table-s1204.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Glass placed and then taken several times from a wooden table.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/arrastrar_soltar_1.wav",
+    "movimiento/arrastrar_soltar_2.wav",
+    "movimiento/arrastrar_soltar_3.wav",
+    "movimiento/soltar_1.wav",
+    "movimiento/soltar_2.wav",
+    "movimiento/soltar_3.wav",
+    "vidrio/vaso_mesa_1.wav",
+    "vidrio/vaso_mesa_2.wav",
+    "vidrio/vaso_mesa_3.wav",
+    "vidrio/vaso_mesa_4.wav"
+   ]
+  },
+  {
+   "titulo": "Ball paper #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ball-paper-1-s1220.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sheet of paper, wrinkled into a ball.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/arrugar_1.wav"
+   ]
+  },
+  {
+   "titulo": "Ball Paper #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ball-paper-4-s1223.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sheet of paper, wrinkled into a ball.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/arrugar_2.wav"
+   ]
+  },
+  {
+   "titulo": "Glass of water, filling #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/glass-of-water-filling-1-s1242.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Filling a small glass of water in glass, with a plastic bottle.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/servir.wav"
+   ]
+  },
+  {
+   "titulo": "Suction cup on plastic",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/suction-cup-on-plastic-s1261.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 detachments of a suction cup on a plastic window pillar.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/pop_4.wav"
+   ]
+  },
+  {
+   "titulo": "Wooden drawer #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/wooden-drawer-1-s1267.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two openings and closures of a wooden drawer.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/cajon_abrir_2.wav",
+    "madera/cajon_cerrar_2.wav"
+   ]
+  },
+  {
+   "titulo": "Match #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/match-2-s1271.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Match box. A failed trial. Then a match that we crack.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/fosforo_1.wav"
+   ]
+  },
+  {
+   "titulo": "Broken twigs #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/broken-twigs-1-s1299.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Several twigs broken by hand. A record in the forest.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/ramita_1.wav",
+    "madera/ramita_2.wav",
+    "madera/ramita_3.wav"
+   ]
+  },
+  {
+   "titulo": "Broken twigs #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/broken-twigs-2-s1300.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Several twigs broken by hand. A record in the forest.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/ramita_4.wav"
+   ]
+  },
+  {
+   "titulo": "Cheers, table glass #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cheers-table-glass-1-s1323.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two table glasses that are shocking.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/brindis_1.wav"
+   ]
+  },
+  {
+   "titulo": "Cheers, small wineglass #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cheers-small-wineglass-1-s1325.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two small wineglass that are shocking.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/brindis_2.wav"
+   ]
+  },
+  {
+   "titulo": "Gasoline fire #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/gasoline-fire-1-s1340.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "350 ml of gasoline catches fire.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/fogata_1.wav",
+    "fuego/fogata_2.wav",
+    "fuego/fogata_3.wav",
+    "fuego/fogata_larga_1.wav",
+    "fuego/fogata_larga_2.wav",
+    "fuego/llamarada_1.wav",
+    "fuego/llamarada_2.wav",
+    "fuego/llamarada_3.wav"
+   ]
+  },
+  {
+   "titulo": "Tic Tac mechanical alarm clock #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tic-tac-mechanical-alarm-clock-s1372.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Tic tac sound of a mechanical alarm clock . This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tiempo/tictac_1.wav",
+    "tiempo/tictac_2.wav",
+    "tiempo/tictac_3.wav"
+   ]
+  },
+  {
+   "titulo": "Drops, metal pan",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drops-metal-pan-s1382.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Many drops of water in a metal pan.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/gota_metal_1.wav",
+    "agua/gota_metal_2.wav",
+    "agua/gota_metal_3.wav",
+    "agua/gota_metal_4.wav"
+   ]
+  },
+  {
+   "titulo": "Drops of water #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drops-of-water-1-s1384.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Many drops of water.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/gota_1.wav",
+    "agua/gota_2.wav",
+    "agua/gota_3.wav"
+   ]
+  },
+  {
+   "titulo": "Drops of water #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drops-of-water-2-s1385.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Many drops of water.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/gota_4.wav",
+    "agua/gota_5.wav"
+   ]
+  },
+  {
+   "titulo": "Bottle Caps",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/bottle-caps-s1392.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Shocks of 2 capsules of beer bottles.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/destapar_2.wav",
+    "objetos/destapar_3.wav",
+    "objetos/destapar_4.wav"
+   ]
+  },
+  {
+   "titulo": "Closed book #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/closed-book-1-s1410.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A book that closes.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/libro_2.wav"
+   ]
+  },
+  {
+   "titulo": "Closed book #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/closed-book-2-s1411.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A book that closes.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/libro_1.wav"
+   ]
+  },
+  {
+   "titulo": "Closed book #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/closed-book-3-s1412.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A book that closes.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/libro_3.wav"
+   ]
+  },
+  {
+   "titulo": "Felt coloring",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/felt-coloring-s1426.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Coloring a sheet of paper with a felt.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/rotulador_1.wav",
+    "escritura/rotulador_2.wav",
+    "escritura/rotulador_3.wav"
+   ]
+  },
+  {
+   "titulo": "Impatient finger tapping #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/impatient-finger-tapping-1-s1427.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Fingers typing impatiently on a wooden table.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cuerpo/dedos_mesa_1.wav",
+    "cuerpo/dedos_mesa_2.wav",
+    "cuerpo/dedos_mesa_3.wav"
+   ]
+  },
+  {
+   "titulo": "Pack of chips, manipulation #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pack-of-chips-manipulation-1-s1433.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Handling a small bag of chips. They were so tasty :)",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/bolsa_1.wav",
+    "objetos/bolsa_2.wav",
+    "objetos/bolsa_3.wav"
+   ]
+  },
+  {
+   "titulo": "Drumsticks #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drumsticks-1-s1488.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Four shocks between two wooden drumsticks. Like before a piece of rock music. Tempo of 120 bpm.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/tic_4.wav",
+    "interfaz/tic_5.wav"
+   ]
+  },
+  {
+   "titulo": "Drumsticks #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drumsticks-2-s1489.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Four shocks between two wooden drumsticks. Like before a piece of rock music. Tempo of 120 bpm.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/baquetas_4.wav",
+    "madera/baquetas_5.wav"
+   ]
+  },
+  {
+   "titulo": "Wooden drawer, opening",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/wooden-drawer-opening-s1499.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Openings of a wooden drawer.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/caja_registradora_1.wav",
+    "dinero/caja_registradora_2.wav",
+    "dinero/caja_registradora_3.wav",
+    "madera/cajon_abrir_1.wav"
+   ]
+  },
+  {
+   "titulo": "Wooden drawer, closing",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/wooden-drawer-closing-s1500.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Closing of a wooden drawer.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/cajon_cerrar_1.wav"
+   ]
+  },
+  {
+   "titulo": "Splash, big #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/splash-big-2-s1520.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Big \"splash\" of a big stone thrown in a big water tank.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/chapuzon_grande.wav"
+   ]
+  },
+  {
+   "titulo": "Splash, Small #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/splash-small-1-s1529.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small \"splash\" of a small stone thrown into a pond.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/chapuzon_1.wav"
+   ]
+  },
+  {
+   "titulo": "Splash, small #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/splash-small-2-s1530.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small \"splash\" of a small stone thrown into a pond.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/chapuzon_2.wav"
+   ]
+  },
+  {
+   "titulo": "Splash, small #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/splash-small-4-s1532.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small \"splash\" of a small stone thrown into a pond.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/chapuzon_4.wav"
+   ]
+  },
+  {
+   "titulo": "Splash, small #6",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/splash-small-6-s1534.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small \"splash\" of a small stone thrown into a pond.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "agua/chapuzon_3.wav"
+   ]
+  },
+  {
+   "titulo": "Stapler on wood",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/stapler-on-wood-s1580.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Noise from a DIY stapler on wood.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "oficina/grapadora_1.wav",
+    "oficina/sello_1.wav",
+    "oficina/sello_2.wav",
+    "oficina/sello_3.wav"
+   ]
+  },
+  {
+   "titulo": "Gavel, 1 blow",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/gavel-1-blow-s1588.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A wooden hammer and his pile. The judges use it.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/mazo.wav"
+   ]
+  },
+  {
+   "titulo": "Gavel, 2 blows",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/gavel-2-blows-s1589.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two wooden hammer blows and his pile. The judges use it.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/mazo_doble_1.wav"
+   ]
+  },
+  {
+   "titulo": "Gavel, 3 Blows",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/gavel-3-blows-s1590.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Three wooden hammer blows and his pile. The judges use it.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/mazo_doble_2.wav"
+   ]
+  },
+  {
+   "titulo": "Raw carrot cut #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/raw-carrot-cut-1-s1598.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A raw carrot, cut with a knife.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cocina/crujido_1.wav"
+   ]
+  },
+  {
+   "titulo": "Raw carrot cut #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/raw-carrot-cut-2-s1599.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A raw carrot, cut with a knife.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cocina/crujido_2.wav"
+   ]
+  },
+  {
+   "titulo": "Raw carrot cut #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/raw-carrot-cut-3-s1600.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A raw carrot, cut with a knife.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cocina/crujido_3.wav"
+   ]
+  },
+  {
+   "titulo": "Blow hard #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/blow-hard-1-s1602.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A man is blowing hard. A candle for example.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/soplo_1.wav"
+   ]
+  },
+  {
+   "titulo": "Blow Hard #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/blow-hard-2-s1603.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A man is blowing hard. A candle for example.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/soplo_2.wav"
+   ]
+  },
+  {
+   "titulo": "Dymo, cuting",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/dymo-cuting-s1621.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Cuting of a \"LaSonotheque\" label with Dymo brand portable label printers.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "oficina/corte_cinta.wav"
+   ]
+  },
+  {
+   "titulo": "Microwave Bell",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/microwave-bell-s1631.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "The ding of a bell of a microwave.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/ding.wav"
+   ]
+  },
+  {
+   "titulo": "Flag in the wind #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/flag-in-the-wind-1-s1632.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a flag flying in the wind. Noise in the hands, with a fabric.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/whoosh_corto_4.wav",
+    "aire/whoosh_largo_2.wav",
+    "aire/whoosh_medio_2.wav",
+    "aire/whoosh_medio_4.wav",
+    "aire/whoosh_suave_2.wav",
+    "movimiento/bajada_2.wav",
+    "movimiento/subida_2.wav"
+   ]
+  },
+  {
+   "titulo": "Broken Plate #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/broken-plate-1-s1643.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A plate dropped on a concrete floor, which breaks.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "caidas/plato_roto.wav"
+   ]
+  },
+  {
+   "titulo": "Winder #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/winder-1-s1674.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Music box that you go back manually with a small key. Some turns. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tiempo/cuerda_1.wav",
+    "tiempo/cuerda_2.wav",
+    "tiempo/cuerda_3.wav"
+   ]
+  },
+  {
+   "titulo": "Triangle #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/triangle-1-s1687.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Triangle of 15 cm.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/triangulo.wav"
+   ]
+  },
+  {
+   "titulo": "Triangle muffled #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/triangle-muffled-1-s1690.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Muffled triangle of 15 cm.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/triangulo_apagado.wav"
+   ]
+  },
+  {
+   "titulo": "Slow MacBook keyboard #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/slow-macbook-keyboard-1-s1726.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slow noise of keys on a white MacBook keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/tecla_suave_1.wav",
+    "teclado/tecla_suave_2.wav",
+    "teclado/tecla_suave_3.wav"
+   ]
+  },
+  {
+   "titulo": "Slow MacBook keyboard #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/slow-macbook-keyboard-2-s1727.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slow noise of keys on a white MacBook keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/tecla_suave_4.wav",
+    "teclado/tecla_suave_5.wav"
+   ]
+  },
+  {
+   "titulo": "Slow MacBook Pro keyboard #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/slow-macbook-pro-keyboard-2-s1729.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slow noise of keys on a MacBook Pro keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/barra_1.wav",
+    "teclado/barra_2.wav",
+    "teclado/enter_3.wav",
+    "teclado/enter_4.wav",
+    "teclado/tecla_1.wav",
+    "teclado/tecla_2.wav",
+    "teclado/tecla_3.wav",
+    "teclado/tecla_4.wav"
+   ]
+  },
+  {
+   "titulo": "Quick iMac Keyboard",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/quick-imac-keyboard-s1731.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Quick noise from the keys of an iMac keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/rafaga_corta_1.wav",
+    "teclado/rafaga_corta_2.wav",
+    "teclado/rafaga_larga_1.wav",
+    "teclado/rafaga_larga_2.wav",
+    "teclado/rafaga_media_1.wav",
+    "teclado/rafaga_media_2.wav"
+   ]
+  },
+  {
+   "titulo": "Slow Keyboard",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/slow-keyboard-s1733.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slow noise from the keys of an computer keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/barra_3.wav",
+    "teclado/barra_4.wav",
+    "teclado/enter_1.wav",
+    "teclado/enter_2.wav",
+    "teclado/tecla_5.wav",
+    "teclado/tecla_6.wav",
+    "teclado/tecla_7.wav"
+   ]
+  },
+  {
+   "titulo": "Quick Keyboard",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/quick-keyboard-s1734.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Quick noise from the keys of an computer keyboard.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/rafaga_corta_3.wav",
+    "teclado/rafaga_corta_4.wav",
+    "teclado/rafaga_larga_3.wav",
+    "teclado/rafaga_larga_4.wav",
+    "teclado/rafaga_media_3.wav",
+    "teclado/rafaga_media_4.wav"
+   ]
+  },
+  {
+   "titulo": "Raspberry Mouse, Single Click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/raspberry-mouse-single-click-s1735.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A simple click of the Raspberry Pi computer mouse.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/clic_1.wav"
+   ]
+  },
+  {
+   "titulo": "Raspberry mouse, double click #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/raspberry-mouse-double-click-1-s1736.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A double click of the Raspberry Pi computer mouse.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/doble_clic_1.wav"
+   ]
+  },
+  {
+   "titulo": "MacBook Pro trackpad, single click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/macbook-pro-trackpad-single-click-s1738.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A single click on the trackpad, or touchpad, of the Apple MacBook Pro.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/clic_3.wav"
+   ]
+  },
+  {
+   "titulo": "MacBook Pro trackpad, double click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/macbook-pro-trackpad-double-click-s1739.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A double click on the trackpad, or touchpad, of the Apple MacBook Pro.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/doble_clic_3.wav"
+   ]
+  },
+  {
+   "titulo": "MacBook trackpad, simple click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/macbook-trackpad-simple-click-s1740.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A simple click on the trackpad, or touchpad, of the Apple white MacBook.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/clic_4.wav"
+   ]
+  },
+  {
+   "titulo": "MacBook Pro trackpad, double click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/macbook-pro-trackpad-double-click-s1741.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A double click on the trackpad, or touchpad, of the Apple white MacBook.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/doble_clic_4.wav"
+   ]
+  },
+  {
+   "titulo": "Apple Magic Mouse, Single Click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/apple-magic-mouse-single-click-s1742.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A simple click on the \"Magic Mouse\" from Apple.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/clic_2.wav"
+   ]
+  },
+  {
+   "titulo": "Apple Magic Mouse, double click",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/apple-magic-mouse-double-click-s1743.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A double click on the \"Magic Mouse\" from Apple.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/doble_clic_2.wav"
+   ]
+  },
+  {
+   "titulo": "Falling sheet steel bar #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/falling-sheet-steel-bar-2-s1772.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Steel bar made of sheet metal, which falls to the ground on a path.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/barra_1.wav"
+   ]
+  },
+  {
+   "titulo": "Falling sheet steel bar #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/falling-sheet-steel-bar-3-s1773.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Steel bar made of sheet metal, which falls to the ground on a path.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/barra_2.wav"
+   ]
+  },
+  {
+   "titulo": "Flag #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/flag-1-s1787.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Shaken nylon flag.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tela/bandera_1.wav"
+   ]
+  },
+  {
+   "titulo": "Flag #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/flag-2-s1788.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Shaken nylon flag.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tela/bandera_2.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-3-s1795.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a long rope.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_5.wav",
+    "aire/whoosh_medio_1.wav",
+    "movimiento/subida_1.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-4-s1796.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a long rope.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_8.wav",
+    "aire/whoosh_largo_1.wav",
+    "aire/whoosh_largo_4.wav",
+    "movimiento/bajada_3.wav",
+    "movimiento/subida_2.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #5",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-5-s1797.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a long wooden stick.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_1.wav",
+    "aire/whoosh_corto_1.wav",
+    "aire/whoosh_suave_3.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #10",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-10-s1798.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a large bamboo stick.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_3.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #6",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-6-s1799.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a wooden sheet.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_4.wav",
+    "aire/whoosh_medio_2.wav",
+    "movimiento/bajada_1.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #7",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-7-s1800.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a metal tube.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_7.wav",
+    "aire/whoosh_corto_4.wav",
+    "movimiento/bajada_2.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #8",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-8-s1801.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a metal tube.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_6.wav",
+    "aire/whoosh_largo_2.wav",
+    "aire/whoosh_medio_4.wav",
+    "movimiento/subida_3.wav"
+   ]
+  },
+  {
+   "titulo": "Whoosh #9",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whoosh-9-s1802.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Whoosh made with a wooden sheet.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/paso_2.wav",
+    "aire/whip_4.wav",
+    "aire/whoosh_suave_1.wav"
+   ]
+  },
+  {
+   "titulo": "Sliding rope #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/sliding-rope-1-s1818.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slipping a rope.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/arrastrar_1.wav",
+    "movimiento/arrastrar_soltar_1.wav",
+    "movimiento/arrastrar_soltar_3.wav",
+    "movimiento/cuerda_1.wav"
+   ]
+  },
+  {
+   "titulo": "Sliding rope #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/sliding-rope-2-s1819.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slipping a rope.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/arrastrar_2.wav",
+    "movimiento/arrastrar_soltar_2.wav",
+    "movimiento/cuerda_2.wav"
+   ]
+  },
+  {
+   "titulo": "Zip #8",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/zip-8-s1863.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a zipper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cremallera_5.wav"
+   ]
+  },
+  {
+   "titulo": "Zip #9",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/zip-9-s1864.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a zipper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cremallera_4.wav"
+   ]
+  },
+  {
+   "titulo": "Heart Beat #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/heart-beat-4-s1929.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Slow beating heart.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cuerpo/latido_1.wav",
+    "cuerpo/latido_2.wav",
+    "cuerpo/latidos_1.wav"
+   ]
+  },
+  {
+   "titulo": "Heart Beat #5",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/heart-beat-5-s1930.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Fast beating heart.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cuerpo/latido_3.wav",
+    "cuerpo/latido_4.wav",
+    "cuerpo/latidos_2.wav"
+   ]
+  },
+  {
+   "titulo": "Bottle of beer, opening #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/bottle-of-beer-opening-3-s1932.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Unclog a glass bottle of beer.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/destapar_1.wav"
+   ]
+  },
+  {
+   "titulo": "Brush",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/brush-s1961.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Large brush that is rubbed on a concrete wall.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/cepillo_1.wav",
+    "movimiento/deslizar_3.wav"
+   ]
+  },
+  {
+   "titulo": "Drumsticks #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/drumsticks-3-s1969.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two + four shocks between two wooden drumsticks . Like before a piece of rock music. Tempo of 120 bpm.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/baquetas_1.wav",
+    "madera/baquetas_2.wav",
+    "madera/baquetas_3.wav"
+   ]
+  },
+  {
+   "titulo": "Microphone, tapping #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/microphone-tapping-1-s2016.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a dynamic microphone being tapped.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "golpes/cuerpo_1.wav"
+   ]
+  },
+  {
+   "titulo": "Microphone, switch #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/microphone-switch-1-s2026.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a microphone being turned on.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/interruptor_5.wav"
+   ]
+  },
+  {
+   "titulo": "Microphone, switch #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/microphone-switch-2-s2027.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a microphone being turned on.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/interruptor_6.wav"
+   ]
+  },
+  {
+   "titulo": "Microphone, switch #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/microphone-switch-3-s2028.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a microphone being turned on.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/clic_4.wav"
+   ]
+  },
+  {
+   "titulo": "Cutting board, zucchini #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cutting-board-zucchini-1-s2068.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Cut with a knife, a zucchini, on a wooden cutting board.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cocina/tabla_corte_1.wav",
+    "cocina/tabla_corte_2.wav",
+    "cocina/tabla_corte_3.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-1-s2123.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_1.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-2-s2124.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_2.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-3-s2125.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_3.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-4-s2126.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_4.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #5",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-5-s2127.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_5.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes in a glass #6",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-in-a-glass-6-s2128.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "3 ice cubes put in a whisky glass.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_vaso_6.wav"
+   ]
+  },
+  {
+   "titulo": "Chronograph #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/stopwatch-2-s2138.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Two beats per second of a stopwatch. Easy to loop. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "tiempo/cronometro_1.wav",
+    "tiempo/cronometro_2.wav"
+   ]
+  },
+  {
+   "titulo": "Cassette: Back #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/audio-cassette-back-1-s2154.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Rewinding an audio cassette while playing a voice recording. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cinta/glitch_2.wav",
+    "cinta/rebobinar_2.wav"
+   ]
+  },
+  {
+   "titulo": "Cassette: Back #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/audio-cassette-back-2-s2155.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Rewinding an audio cassette while playing a voice recording. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cinta/glitch_3.wav",
+    "cinta/rebobinar_3.wav"
+   ]
+  },
+  {
+   "titulo": "Cassette: Back #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/audio-cassette-back-3-s2156.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Rewinding an audio cassette while playing a voice recording. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "cinta/glitch_1.wav",
+    "cinta/rebobinar_1.wav"
+   ]
+  },
+  {
+   "titulo": "Cracking ice #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cracking-ice-1-s2205.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Crack of ice. Noisy with a block of ice that I crush.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_crujido_3.wav"
+   ]
+  },
+  {
+   "titulo": "Cracking ice #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cracking-ice-2-s2206.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Crack of ice. Noisy with a block of ice that I crush.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_crujido_2.wav"
+   ]
+  },
+  {
+   "titulo": "Cracking ice #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cracking-ice-3-s2207.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Crack of ice. Noisy with a block of ice that I crush.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_crujido_1.wav"
+   ]
+  },
+  {
+   "titulo": "Cracking ice #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/cracking-ice-4-s2208.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Crack of ice. Noisy with a block of ice that I crush.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_crujido_4.wav"
+   ]
+  },
+  {
+   "titulo": "Ice cubes that melt",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ice-cubes-that-melt-s2209.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A few ice cubes that melt in a glass of water. Perfect for sounding a drooling animal.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/hielo_derretir_1.wav",
+    "frio/hielo_derretir_2.wav"
+   ]
+  },
+  {
+   "titulo": "Pages that turn #6",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pages-that-turn-6-s2213.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Turning page of a small paperback book.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/pagina_1.wav"
+   ]
+  },
+  {
+   "titulo": "Pages that turn #8",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pages-that-turn-8-s2215.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Turning page of a small paperback book.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/pagina_2.wav"
+   ]
+  },
+  {
+   "titulo": "Pages that Turn #9",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pages-that-turn-9-s2216.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Turning page of a small paperback book.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/pagina_3.wav"
+   ]
+  },
+  {
+   "titulo": "Defrost #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/defrost-1-s2219.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Defrosting a windshield by hand.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/escarcha_1.wav",
+    "frio/escarcha_2.wav"
+   ]
+  },
+  {
+   "titulo": "Ping-pong ball, bounce #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ping-pong-ball-bounce-1-s2236.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A table tennis ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/pingpong_serie_1.wav"
+   ]
+  },
+  {
+   "titulo": "Ping-pong ball, bounce #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ping-pong-ball-bounce-2-s2237.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A table tennis ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/pingpong_1.wav",
+    "rebotes/pingpong_2.wav",
+    "rebotes/pingpong_3.wav"
+   ]
+  },
+  {
+   "titulo": "Ping-pong ball, bounce #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ping-pong-ball-bounce-3-s2238.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A table tennis ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/pingpong_4.wav",
+    "rebotes/pingpong_5.wav"
+   ]
+  },
+  {
+   "titulo": "Ping-pong ball, bounce #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/ping-pong-ball-bounce-4-s2239.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A table tennis ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/pingpong_serie_2.wav"
+   ]
+  },
+  {
+   "titulo": "Glass ball, bounce #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/glass-ball-bounce-1-s2240.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A glass ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/canica_2.wav"
+   ]
+  },
+  {
+   "titulo": "Glass ball, bounce #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/glass-ball-bounce-2-s2241.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A glass ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/canica_1.wav"
+   ]
+  },
+  {
+   "titulo": "Metal ball, bounce #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/metal-ball-bounce-1-s2242.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A metal ball bouncing off a tiled floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "rebotes/bola_metal.wav"
+   ]
+  },
+  {
+   "titulo": "Finger Cymbals #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/finger-cymbals-1-s2274.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Small finger cymbals.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/crotalos.wav"
+   ]
+  },
+  {
+   "titulo": "Trigger of Camera #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/trigger-of-camera-1-s2394.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Trigger camera SLR type (Nikon D70S). Standard noise.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/obturador_1.wav"
+   ]
+  },
+  {
+   "titulo": "Trigger of camera #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/trigger-of-camera-2-s2395.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Trigger camera SLR type (Nikon D70S). Standard noise.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/obturador_2.wav"
+   ]
+  },
+  {
+   "titulo": "Body Fall #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/body-fall-1-s2452.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A man falling on a tiled floor, indoors. Thanks to Kellian F. and Yoann B.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "caidas/cuerpo.wav",
+    "golpes/cuerpo_4.wav"
+   ]
+  },
+  {
+   "titulo": "Counter Bell #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/counter-bell-3-s2531.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "An all-metal counter bell ringing, such as one finds in hotels or bars.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/caja_registradora_2.wav",
+    "metal/timbre_2.wav"
+   ]
+  },
+  {
+   "titulo": "Counter Bell #5",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/counter-bell-5-s2533.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A double ring of an all-metal counter bell, such as one finds in hotels or bars.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/timbre_3.wav"
+   ]
+  },
+  {
+   "titulo": "Trigger of camera #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/trigger-of-camera-3-s2544.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A trigger from an old film camera. Kodak Six-20 Brownie C. It was assembled in Great Britain from 1946 to 1953. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/obturador_3.wav",
+    "camara/obturador_4.wav"
+   ]
+  },
+  {
+   "titulo": "Finger on Smartphone",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/finger-on-smartphone-s2650.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of the finger on the screen of a smartphone when quietly writing a message. A sound to put very weakly.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "teclado/celular_1.wav",
+    "teclado/celular_2.wav",
+    "teclado/celular_3.wav",
+    "teclado/celular_4.wav",
+    "teclado/celular_5.wav",
+    "teclado/celular_rafaga_1.wav",
+    "teclado/celular_rafaga_2.wav",
+    "teclado/celular_rafaga_3.wav"
+   ]
+  },
+  {
+   "titulo": "Tic Tac Mechanical Alarm Clock #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/tic-tac-mechanical-alarm-clock-2-s2655.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Tic tac sound of a little mechanical alarm clock . Easy to loop. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "raton/rueda_1.wav",
+    "raton/rueda_2.wav",
+    "raton/rueda_3.wav",
+    "raton/rueda_4.wav",
+    "tiempo/tic_1.wav",
+    "tiempo/tic_2.wav",
+    "tiempo/tic_3.wav",
+    "tiempo/tic_4.wav",
+    "tiempo/tic_5.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, winder #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-winder-1-s2817.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Winder from a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/avance_1.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, winder #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-winder-2-s2818.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Winder from a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/avance_2.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, winder #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-winder-3-s2819.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Winder from a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/avance_3.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, winder #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-winder-4-s2820.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Winder from a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/avance_4.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, Triggering #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-triggering-1-s2821.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Triggering of a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/compacta_1.wav"
+   ]
+  },
+  {
+   "titulo": "Instamatic, triggering #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/instamatic-triggering-2-s2822.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Triggering of a Kodak Instamatic 133-X. This sound is part of the \" Museum of Lost Sounds \".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/compacta_2.wav"
+   ]
+  },
+  {
+   "titulo": "Typewriter, Bell #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/typewriter-bell-s2844.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a typewriter bell. It rings when you reach the end of the line. A \"Hermes Precisa 305\".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "dinero/caja_registradora_3.wav",
+    "metal/campanilla_1.wav"
+   ]
+  },
+  {
+   "titulo": "Typewriter, bell #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/typewriter-bell-s2845.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Sound of a typewriter bell. It rings when you reach the end of the line. A \"Hermes Precisa 305\".",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "metal/campanilla_2.wav"
+   ]
+  },
+  {
+   "titulo": "Fireplace #5",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/fireplace-5-s2857.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Fireplace. To learn how to make the sound effects of a fire https://www.libertivi.com/lelabodubruiteur_113",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "fuego/fogata_1.wav",
+    "fuego/fogata_2.wav",
+    "fuego/fogata_3.wav",
+    "fuego/fogata_larga_1.wav",
+    "fuego/fogata_larga_2.wav"
+   ]
+  },
+  {
+   "titulo": "Clink of glass, Toast #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/clink-of-glass-toast-1-s2886.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "When we want to make a toast, we clink a glass with a cutlery.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/copa_larga_1.wav"
+   ]
+  },
+  {
+   "titulo": "Clink of glass, Toast #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/clink-of-glass-toast-3-s2888.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "When we want to make a toast, we clink a glass with a cutlery.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "vidrio/copa_larga_2.wav"
+   ]
+  },
+  {
+   "titulo": "Footstep in the Snow #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/footstep-in-the-snow-2-s2890.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Human footsteps in the snow. Easy to loop. Made with a sound effect technique: https://lasonotheque.org/dossiers/techniques-bruitage-f112.html#2",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "frio/nieve_paso_1.wav"
+   ]
+  },
+  {
+   "titulo": "Whip crack #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/whip-crack-1-s2949.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A crack of the whip.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "aire/latigo.wav",
+    "aire/whip_3.wav"
+   ]
+  },
+  {
+   "titulo": "Old camera trigger",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/old-camera-trigger-s3022.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Flash Fex with electric bulb. We hear the sound of the shutter and the slight crack of the bulb as well as photos.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "camara/obturador_5.wav",
+    "camara/obturador_lento_1.wav"
+   ]
+  },
+  {
+   "titulo": "Squeaking parquet #1",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/squeaking-parquet-1-s3051.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A creaking of an oak floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/crujido_1.wav"
+   ]
+  },
+  {
+   "titulo": "Squeaking parquet #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/squeaking-parquet-2-s3052.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "A creaking of an oak floor.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "madera/crujido_2.wav"
+   ]
+  },
+  {
+   "titulo": "Pencil #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pencil-2-s3233.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "I write with a pencil on a sheet of paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/lapiz_1.wav"
+   ]
+  },
+  {
+   "titulo": "Pencil #3",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/pencil-3-s3234.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "I write with a pencil on a sheet of paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "escritura/lapiz_2.wav",
+    "escritura/lapiz_3.wav"
+   ]
+  },
+  {
+   "titulo": "Torn paper #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/torn-paper-2-s3239.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "I tear off a sheet of paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/rasgar_1.wav"
+   ]
+  },
+  {
+   "titulo": "Torn paper #4",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/torn-paper-4-s3241.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "I tear off a sheet of paper.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "papel/rasgar_2.wav"
+   ]
+  },
+  {
+   "titulo": "Zipper #10",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/zipper-10-s3325.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Zipper sound, short enough to sound like a trouser zipper (fly).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cremallera_1.wav"
+   ]
+  },
+  {
+   "titulo": "Zipper #11",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/zipper-11-s3326.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Zipper sound, short enough to sound like a trouser zipper (fly).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cremallera_2.wav"
+   ]
+  },
+  {
+   "titulo": "Zipper #12",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/zipper-12-s3327.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Zipper sound, short enough to sound like a trouser zipper (fly).",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "objetos/cremallera_3.wav"
+   ]
+  },
+  {
+   "titulo": "Rope #2",
+   "autor": "Joseph SARDIN - BigSoundBank.com",
+   "url": "https://bigsoundbank.com/rope-2-s3421.html",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "License CC0 (public domain): Free and royalty-free",
+   "descripcion": "Creaking of a rope recorded in a treetop adventure course.",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "movimiento/cuerda_3.wav"
+   ]
+  },
+  {
+   "titulo": "VSCO 2: Community Edition (instrumentos de orquesta muestreados)",
+   "autor": "Versilian Studios — Sam Gossner y colaboradores",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "licencia": "CC0 1.0 (dominio público)",
+   "licencia_en_la_pagina": "archivo LICENSE del repositorio: CC0 1.0 Universal",
+   "comprobado": "2026-12-15",
+   "usado_en": [
+    "interfaz/error_1.wav",
+    "interfaz/error_2.wav",
+    "interfaz/error_3.wav",
+    "interfaz/exito_1.wav",
+    "interfaz/exito_2.wav",
+    "interfaz/exito_3.wav",
+    "interfaz/notificacion_1.wav",
+    "interfaz/notificacion_2.wav",
+    "interfaz/notificacion_3.wav",
+    "interfaz/notificacion_4.wav"
+   ]
+  }
+ ]
+}

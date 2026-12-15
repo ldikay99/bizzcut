@@ -1,0 +1,70 @@
+Pista de muestra del banco BizzCut · 41.1 s · 68 sonidos
+
+  0.30 s  camara/obturador_1.wav                     Obturador de cámara réflex: foto, captura de pantalla, corte entre planos
+  0.82 s  camara/disparo_corto_1.wav                 Disparo rápido y seco: transición veloz, serie de fotos
+  1.14 s  camara/rafaga_1.wav                        Ráfaga de fotos: varias imágenes que pasan seguidas
+  2.39 s  camara/claqueta_1.wav                      Claqueta de cine: empieza la toma, acción, corte
+  2.59 s  raton/clic_1.wav                           Clic de ratón o trackpad: el cursor pulsa algo
+  2.92 s  raton/doble_clic_1.wav                     Doble clic de ratón o trackpad
+  3.52 s  raton/rueda_1.wav                          Rueda del ratón: scroll corto o largo
+  3.82 s  teclado/tecla_1.wav                        Una tecla de teclado de escritorio: letra que aparece
+  4.12 s  teclado/tecla_2.wav                        Una tecla de teclado de escritorio: letra que aparece
+  4.43 s  teclado/enter_1.wav                        Enter: tecla grande, grave y decidida. Enviar, confirmar, ejecutar
+  4.72 s  teclado/barra_1.wav                        Barra espaciadora: golpe ancho y hueco
+  5.06 s  teclado/rafaga_media_1.wav                 Escritura media (algo más de un segundo): una frase corta
+  6.32 s  teclado/celular_rafaga_1.wav               Escritura en celular: varios toques seguidos de pulgar
+  7.58 s  interfaz/clic_1.wav                        Clic pequeño y blando grabado (botón de plástico, microinterruptor, tapa): botón, casilla, selección
+  7.70 s  interfaz/tic_1.wav                         Tic seco de madera (bloque y baquetas): pasos de una lista, cuenta, marca
+  7.92 s  interfaz/pop_1.wav                         Pop grabado (chasquido de lengua, ventosa, tapa): algo aparece — etiqueta, ícono, burbuja de texto
+  8.11 s  interfaz/burbuja_1.wav                     Dos o tres burbujas reales seguidas que suben de tono: algo se llena, aparece un globo de texto
+  8.31 s  interfaz/interruptor_1.wav                 Interruptor: encender, apagar, activar una opción
+  8.50 s  interfaz/abrir_1.wav                       Abrir un panel, una ventana o un menú: aire que sube y pop
+  8.76 s  interfaz/cerrar_1.wav                      Cerrar un panel o una ventana: aire que baja y golpe blando
+  9.30 s  interfaz/notificacion_1.wav                Aviso: llega un mensaje o una notificación (dos notas de marimba, glockenspiel o arpa reales)
+ 10.02 s  interfaz/exito_1.wav                       Éxito: tarea terminada, listo, guardado (tres o cuatro notas reales que suben)
+ 10.85 s  interfaz/error_1.wav                       Error: algo no se pudo (dos notas graves y apagadas de marimba o arpa, sin zumbido)
+ 11.52 s  aire/whip_1.wav                            Latigazo: corte muy rápido, giro, texto que entra de golpe. 1 espada · 2 con tela · 3 con chasquido · 4 vara fina
+ 11.77 s  aire/whoosh_corto_1.wav                    Whoosh corto (un cuarto de segundo): entra un texto, corte rápido. 1 vara · 2 tela · 3 aire fino · 4 pesado · 5 papel
+ 12.09 s  aire/whoosh_medio_1.wav                    Whoosh medio (medio segundo): cambio de escena, movimiento de cámara. 1 vara · 2 tela · 3 aire fino · 4 pesado · 5 papel
+ 12.67 s  aire/paso_1.wav                            Paso de aire grabado de verdad (vara que corta el aire): movimiento con cuerpo, más grave que el whoosh diseñado
+ 13.03 s  aire/soplo_1.wav                           Soplido de verdad: apagar una vela, quitar el polvo, empujar algo con aire
+ 13.53 s  movimiento/deslizar_1.wav                  Deslizar con el dedo: pasar una tarjeta, swipe, mover un panel. 1 tela · 2 papel · 3 cepillo fino · 4 tela y papel, más largo
+ 13.83 s  movimiento/zoom_entra_1.wav                Zoom que se acerca: soplido real que crece y se abre
+ 14.29 s  movimiento/subida_1.wav                    Subida corta: algo crece, carga o se acerca; corta en seco justo en el cambio. 1 aire y vara · 2 tela · 3 viento grave
+ 14.78 s  movimiento/bajada_1.wav                    Bajada corta: algo se apaga, cae o se aleja. 1 vara · 2 tela · 3 pesado
+ 15.40 s  movimiento/arrastrar_soltar_1.wav          Arrastrar y soltar completo: agarra, mueve con roce y suelta
+ 16.11 s  cinta/rebobinar_1.wav                      Cinta de casete que retrocede: rebobinar, volver atrás, repetir
+ 16.98 s  cinta/glitch_1.wav                         Glitch suave hecho con cinta real: salto, error leve, cambio brusco sin sonar digital
+ 17.46 s  golpes/suave_1.wav                         Golpe suave grabado (bolso de lona contra el piso): algo se posa, aterriza una tarjeta
+ 17.81 s  golpes/cuerpo_1.wav                        Golpe con cuerpo, grave y seco (golpe de palma, parche, caída): sello, título que cae, remate
+ 18.17 s  oficina/sello_1.wav                        Sello de goma: aprobado, hecho, marca oficial
+ 18.48 s  oficina/grapadora_1.wav                    Grapadora: unir, fijar, confirmar con golpe
+ 18.77 s  papel/pagina_1.wav                         Pasar una página: cambio de página, siguiente punto, nota que cae
+ 19.82 s  papel/rasgar_1.wav                         Papel que se rasga
+ 20.69 s  papel/libro_1.wav                          Libro que se cierra de golpe
+ 21.21 s  escritura/lapiz_1.wav                      Lápiz que escribe un trazo en papel
+ 22.08 s  escritura/marcador_1.wav                   Marcador de pizarra: trazo que chirría suave
+ 23.22 s  objetos/tijeras_1.wav                      Tijeras que cortan: recortar, cortar un clip
+ 24.48 s  objetos/cinta_adhesiva_1.wav               Cinta adhesiva que se despega del rollo
+ 24.98 s  objetos/cremallera_1.wav                   Cremallera: abrir o cerrar un bolso, una chaqueta, una sección
+ 25.34 s  objetos/cinta_metrica_1.wav                Cinta métrica: la lámina sale con su tableteo; medir, tomar una medida
+ 26.60 s  dinero/moneda_1.wav                        Moneda que cae sobre otras o en una mesa
+ 27.35 s  dinero/caja_registradora_1.wav             Caja registradora: timbre, cajón y monedas. Venta, cobro, precio
+ 28.60 s  agua/gota_1.wav                            Gota de agua que cae
+ 28.95 s  agua/burbuja_1.wav                         Burbuja de agua real que revienta: aparece algo pequeño, pop mojado
+ 29.11 s  agua/chapuzon_1.wav                        Chapuzón pequeño: algo cae al agua
+ 30.37 s  frio/hielo_vaso_1.wav                      Cubos de hielo que caen en un vaso
+ 30.92 s  frio/hielo_crujido_1.wav                   Hielo que cruje y se quiebra: algo se congela o se rompe
+ 31.84 s  fuego/llamarada_1.wav                      Algo se prende: fósforo y llama que sube de golpe
+ 33.10 s  fuego/siseo_1.wav                          Agua sobre algo caliente: siseo de vapor, algo se apaga o se derrite
+ 34.36 s  madera/toque_1.wav                         Toque de nudillos en madera
+ 34.72 s  madera/mazo.wav                            Mazo de madera, un golpe seco: decisión, remate
+ 34.99 s  metal/timbre_1.wav                         Timbre de mostrador: atención, pedido listo, venta
+ 36.25 s  vidrio/brindis_1.wav                       Choque de copas, corto
+ 36.51 s  tela/sacudida_1.wav                        Tela que se sacude: algo se despliega, capa, cortina
+ 36.75 s  rebotes/pingpong_serie_1.wav               Pelota de ping-pong que rebota hasta quedarse quieta
+ 38.01 s  objetos/resorte_1.wav                      Resorte diseñado: rebote elástico, algo que salta o vibra
+ 38.59 s  caidas/piedra_1.wav                        Piedra que cae al suelo
+ 38.92 s  cuerpo/chasquido_1.wav                     Chasquido de dedos: así de fácil, listo, cambio
+ 39.15 s  cuerpo/latido_1.wav                        Un latido de corazón (dos golpes)
+ 39.73 s  tiempo/tictac_1.wav                        Reloj mecánico: dos segundos de tic-tac para poner debajo

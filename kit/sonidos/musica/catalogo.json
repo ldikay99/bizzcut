@@ -1,0 +1,2268 @@
+{
+ "piezas": [
+  {
+   "archivo": "musica/buen_pulso/buen_pulso.wav",
+   "pieza": "buen_pulso",
+   "titulo": "Buen pulso",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Funk seco y con ganas: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico y batería apretada",
+   "uso": "Promos con energía, presentaciones de producto, antes y después",
+   "instrumentos": "bajo eléctrico, guitarra eléctrica, piano eléctrico, piano, batería, pandereta, congas",
+   "tempo_bpm": 104,
+   "compas": "4/4",
+   "tonalidad": "Mi menor (dórico)",
+   "duracion": 63.164,
+   "lufs": -14.0,
+   "pico_dbtp": -2.05,
+   "crestas_db": 2.1,
+   "rango_db": 2.9,
+   "tiempos_fuertes": [
+    0.0,
+    2.308,
+    4.615,
+    6.923,
+    9.231,
+    11.538,
+    13.846,
+    16.154,
+    18.462,
+    20.769,
+    23.077,
+    25.385,
+    27.692,
+    30.0,
+    32.308,
+    34.615,
+    36.923,
+    39.231,
+    41.538,
+    43.846,
+    46.154,
+    48.462,
+    50.769,
+    53.077,
+    55.385,
+    57.692,
+    60.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 4.615,
+     "nombre": "A"
+    },
+    {
+     "t": 23.077,
+     "nombre": "B"
+    },
+    {
+     "t": 41.538,
+     "nombre": "A"
+    },
+    {
+     "t": 60.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/buen_pulso/buen_pulso_15s.wav",
+   "pieza": "buen_pulso",
+   "titulo": "Buen pulso",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Funk seco y con ganas: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico y batería apretada",
+   "uso": "Promos con energía, presentaciones de producto, antes y después",
+   "instrumentos": "bajo eléctrico, guitarra eléctrica, piano eléctrico, piano, batería, pandereta, congas",
+   "tempo_bpm": 104,
+   "compas": "4/4",
+   "tonalidad": "Mi menor (dórico)",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -1.76,
+   "crestas_db": 2.8,
+   "rango_db": 3.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.308,
+    4.615,
+    6.923,
+    9.231,
+    11.538,
+    13.846
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 9.231,
+     "nombre": "B"
+    },
+    {
+     "t": 13.846,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/buen_pulso/buen_pulso_30s.wav",
+   "pieza": "buen_pulso",
+   "titulo": "Buen pulso",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Funk seco y con ganas: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico y batería apretada",
+   "uso": "Promos con energía, presentaciones de producto, antes y después",
+   "instrumentos": "bajo eléctrico, guitarra eléctrica, piano eléctrico, piano, batería, pandereta, congas",
+   "tempo_bpm": 104,
+   "compas": "4/4",
+   "tonalidad": "Mi menor (dórico)",
+   "duracion": 30.0,
+   "lufs": -14.0,
+   "pico_dbtp": -1.7,
+   "crestas_db": 3.2,
+   "rango_db": 3.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.308,
+    4.615,
+    6.923,
+    9.231,
+    11.538,
+    13.846,
+    16.154,
+    18.462,
+    20.769,
+    23.077,
+    25.385,
+    27.692
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 18.462,
+     "nombre": "B"
+    },
+    {
+     "t": 27.692,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/buen_pulso/buen_pulso_bucle.wav",
+   "pieza": "buen_pulso",
+   "titulo": "Buen pulso",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Funk seco y con ganas: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico y batería apretada",
+   "uso": "Promos con energía, presentaciones de producto, antes y después",
+   "instrumentos": "bajo eléctrico, guitarra eléctrica, piano eléctrico, piano, batería, pandereta, congas",
+   "tempo_bpm": 104,
+   "compas": "4/4",
+   "tonalidad": "Mi menor (dórico)",
+   "duracion": 36.923,
+   "lufs": -14.0,
+   "pico_dbtp": -2.0,
+   "crestas_db": 2.4,
+   "rango_db": 2.7,
+   "tiempos_fuertes": [
+    0.0,
+    2.308,
+    4.615,
+    6.923,
+    9.231,
+    11.538,
+    13.846,
+    16.154,
+    18.462,
+    20.769,
+    23.077,
+    25.385,
+    27.692,
+    30.0,
+    32.308,
+    34.615
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 18.462,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.02239
+  },
+  {
+   "archivo": "musica/buen_pulso/buen_pulso_voz.wav",
+   "pieza": "buen_pulso",
+   "titulo": "Buen pulso",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Funk seco y con ganas: bajo eléctrico que camina, guitarra en golpes cortos, piano eléctrico y batería apretada",
+   "uso": "Promos con energía, presentaciones de producto, antes y después",
+   "instrumentos": "bajo eléctrico, guitarra eléctrica, piano eléctrico, piano, batería, pandereta, congas",
+   "tempo_bpm": 104,
+   "compas": "4/4",
+   "tonalidad": "Mi menor (dórico)",
+   "duracion": 63.168,
+   "lufs": -14.0,
+   "pico_dbtp": -1.93,
+   "crestas_db": 2.8,
+   "rango_db": 4.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.308,
+    4.615,
+    6.923,
+    9.231,
+    11.538,
+    13.846,
+    16.154,
+    18.462,
+    20.769,
+    23.077,
+    25.385,
+    27.692,
+    30.0,
+    32.308,
+    34.615,
+    36.923,
+    39.231,
+    41.538,
+    43.846,
+    46.154,
+    48.462,
+    50.769,
+    53.077,
+    55.385,
+    57.692,
+    60.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 4.615,
+     "nombre": "A"
+    },
+    {
+     "t": 23.077,
+     "nombre": "B"
+    },
+    {
+     "t": 41.538,
+     "nombre": "A"
+    },
+    {
+     "t": 60.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/cafe_tibio/cafe_tibio.wav",
+   "pieza": "cafe_tibio",
+   "titulo": "Café tibio",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Lo-fi cálido y pausado: piano vertical, contrabajo, batería polvorienta y una guitarra que canta",
+   "uso": "Videos tranquilos, tutoriales, rutinas, detrás de cámaras",
+   "instrumentos": "piano vertical, contrabajo, guitarra acústica, glockenspiel, batería",
+   "tempo_bpm": 80,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 82.539,
+   "lufs": -14.0,
+   "pico_dbtp": -2.03,
+   "crestas_db": 2.3,
+   "rango_db": 6.0,
+   "tiempos_fuertes": [
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    12.0,
+    15.0,
+    18.0,
+    21.0,
+    24.0,
+    27.0,
+    30.0,
+    33.0,
+    36.0,
+    39.0,
+    42.0,
+    45.0,
+    48.0,
+    51.0,
+    54.0,
+    57.0,
+    60.0,
+    63.0,
+    66.0,
+    69.0,
+    72.0,
+    75.0,
+    78.0,
+    81.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 6.0,
+     "nombre": "A"
+    },
+    {
+     "t": 30.0,
+     "nombre": "B"
+    },
+    {
+     "t": 54.0,
+     "nombre": "A"
+    },
+    {
+     "t": 78.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/cafe_tibio/cafe_tibio_15s.wav",
+   "pieza": "cafe_tibio",
+   "titulo": "Café tibio",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Lo-fi cálido y pausado: piano vertical, contrabajo, batería polvorienta y una guitarra que canta",
+   "uso": "Videos tranquilos, tutoriales, rutinas, detrás de cámaras",
+   "instrumentos": "piano vertical, contrabajo, guitarra acústica, glockenspiel, batería",
+   "tempo_bpm": 80,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.34,
+   "crestas_db": 1.5,
+   "rango_db": 6.5,
+   "tiempos_fuertes": [
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    12.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 12.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/cafe_tibio/cafe_tibio_30s.wav",
+   "pieza": "cafe_tibio",
+   "titulo": "Café tibio",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Lo-fi cálido y pausado: piano vertical, contrabajo, batería polvorienta y una guitarra que canta",
+   "uso": "Videos tranquilos, tutoriales, rutinas, detrás de cámaras",
+   "instrumentos": "piano vertical, contrabajo, guitarra acústica, glockenspiel, batería",
+   "tempo_bpm": 80,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 28.536,
+   "lufs": -14.0,
+   "pico_dbtp": -2.13,
+   "crestas_db": 2.0,
+   "rango_db": 8.6,
+   "tiempos_fuertes": [
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    12.0,
+    15.0,
+    18.0,
+    21.0,
+    24.0,
+    27.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 24.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/cafe_tibio/cafe_tibio_bucle.wav",
+   "pieza": "cafe_tibio",
+   "titulo": "Café tibio",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Lo-fi cálido y pausado: piano vertical, contrabajo, batería polvorienta y una guitarra que canta",
+   "uso": "Videos tranquilos, tutoriales, rutinas, detrás de cámaras",
+   "instrumentos": "piano vertical, contrabajo, guitarra acústica, glockenspiel, batería",
+   "tempo_bpm": 80,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 48.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.28,
+   "crestas_db": 1.6,
+   "rango_db": 4.5,
+   "tiempos_fuertes": [
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    12.0,
+    15.0,
+    18.0,
+    21.0,
+    24.0,
+    27.0,
+    30.0,
+    33.0,
+    36.0,
+    39.0,
+    42.0,
+    45.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 24.0,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.00971
+  },
+  {
+   "archivo": "musica/cafe_tibio/cafe_tibio_voz.wav",
+   "pieza": "cafe_tibio",
+   "titulo": "Café tibio",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Lo-fi cálido y pausado: piano vertical, contrabajo, batería polvorienta y una guitarra que canta",
+   "uso": "Videos tranquilos, tutoriales, rutinas, detrás de cámaras",
+   "instrumentos": "piano vertical, contrabajo, guitarra acústica, glockenspiel, batería",
+   "tempo_bpm": 80,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 82.557,
+   "lufs": -14.0,
+   "pico_dbtp": -1.76,
+   "crestas_db": 4.3,
+   "rango_db": 9.0,
+   "tiempos_fuertes": [
+    0.0,
+    3.0,
+    6.0,
+    9.0,
+    12.0,
+    15.0,
+    18.0,
+    21.0,
+    24.0,
+    27.0,
+    30.0,
+    33.0,
+    36.0,
+    39.0,
+    42.0,
+    45.0,
+    48.0,
+    51.0,
+    54.0,
+    57.0,
+    60.0,
+    63.0,
+    66.0,
+    69.0,
+    72.0,
+    75.0,
+    78.0,
+    81.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 6.0,
+     "nombre": "A"
+    },
+    {
+     "t": 30.0,
+     "nombre": "B"
+    },
+    {
+     "t": 54.0,
+     "nombre": "A"
+    },
+    {
+     "t": 78.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/calle_arriba/calle_arriba.wav",
+   "pieza": "calle_arriba",
+   "titulo": "Calle arriba",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Latino moderno: bombo a negras con el aro en contratiempo, bajo eléctrico en tresillo, guitarra arpegiada, congas, güiro y marimba al frente",
+   "uso": "Promos con sabor, comida, moda urbana, anuncios de evento",
+   "instrumentos": "guitarra acústica, bajo eléctrico, marimba, batería, congas, bongós, güiro, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 68.166,
+   "lufs": -14.0,
+   "pico_dbtp": -1.87,
+   "crestas_db": 3.2,
+   "rango_db": 5.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5,
+    40.0,
+    42.5,
+    45.0,
+    47.5,
+    50.0,
+    52.5,
+    55.0,
+    57.5,
+    60.0,
+    62.5,
+    65.0,
+    67.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 5.0,
+     "nombre": "A"
+    },
+    {
+     "t": 25.0,
+     "nombre": "B"
+    },
+    {
+     "t": 45.0,
+     "nombre": "A"
+    },
+    {
+     "t": 65.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/calle_arriba/calle_arriba_15s.wav",
+   "pieza": "calle_arriba",
+   "titulo": "Calle arriba",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Latino moderno: bombo a negras con el aro en contratiempo, bajo eléctrico en tresillo, guitarra arpegiada, congas, güiro y marimba al frente",
+   "uso": "Promos con sabor, comida, moda urbana, anuncios de evento",
+   "instrumentos": "guitarra acústica, bajo eléctrico, marimba, batería, congas, bongós, güiro, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.17,
+   "crestas_db": 1.9,
+   "rango_db": 7.2,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 2.5,
+     "nombre": "A"
+    },
+    {
+     "t": 12.5,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/calle_arriba/calle_arriba_30s.wav",
+   "pieza": "calle_arriba",
+   "titulo": "Calle arriba",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Latino moderno: bombo a negras con el aro en contratiempo, bajo eléctrico en tresillo, guitarra arpegiada, congas, güiro y marimba al frente",
+   "uso": "Promos con sabor, comida, moda urbana, anuncios de evento",
+   "instrumentos": "guitarra acústica, bajo eléctrico, marimba, batería, congas, bongós, güiro, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 28.168,
+   "lufs": -14.0,
+   "pico_dbtp": -1.99,
+   "crestas_db": 2.5,
+   "rango_db": 6.4,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 5.0,
+     "nombre": "A"
+    },
+    {
+     "t": 25.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/calle_arriba/calle_arriba_bucle.wav",
+   "pieza": "calle_arriba",
+   "titulo": "Calle arriba",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Latino moderno: bombo a negras con el aro en contratiempo, bajo eléctrico en tresillo, guitarra arpegiada, congas, güiro y marimba al frente",
+   "uso": "Promos con sabor, comida, moda urbana, anuncios de evento",
+   "instrumentos": "guitarra acústica, bajo eléctrico, marimba, batería, congas, bongós, güiro, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 40.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.04,
+   "crestas_db": 2.3,
+   "rango_db": 2.1,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 20.0,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.00335
+  },
+  {
+   "archivo": "musica/calle_arriba/calle_arriba_voz.wav",
+   "pieza": "calle_arriba",
+   "titulo": "Calle arriba",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Latino moderno: bombo a negras con el aro en contratiempo, bajo eléctrico en tresillo, guitarra arpegiada, congas, güiro y marimba al frente",
+   "uso": "Promos con sabor, comida, moda urbana, anuncios de evento",
+   "instrumentos": "guitarra acústica, bajo eléctrico, marimba, batería, congas, bongós, güiro, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 68.168,
+   "lufs": -14.0,
+   "pico_dbtp": -1.99,
+   "crestas_db": 2.5,
+   "rango_db": 3.4,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5,
+    40.0,
+    42.5,
+    45.0,
+    47.5,
+    50.0,
+    52.5,
+    55.0,
+    57.5,
+    60.0,
+    62.5,
+    65.0,
+    67.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 5.0,
+     "nombre": "A"
+    },
+    {
+     "t": 25.0,
+     "nombre": "B"
+    },
+    {
+     "t": 45.0,
+     "nombre": "A"
+    },
+    {
+     "t": 65.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/carta_sin_enviar/carta_sin_enviar.wav",
+   "pieza": "carta_sin_enviar",
+   "titulo": "Carta sin enviar",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Piano íntimo: una mano que arpegia y otra que canta, con cellos que entran al final",
+   "uso": "Historias personales, testimonios propios, cierres emotivos",
+   "instrumentos": "piano vertical, sección de cellos",
+   "tempo_bpm": 76,
+   "compas": "4/4",
+   "tonalidad": "La menor / Do mayor",
+   "duracion": 82.276,
+   "lufs": -14.0,
+   "pico_dbtp": -2.18,
+   "crestas_db": 1.9,
+   "rango_db": 9.5,
+   "tiempos_fuertes": [
+    0.0,
+    3.158,
+    6.316,
+    9.474,
+    12.632,
+    15.789,
+    18.947,
+    22.105,
+    25.263,
+    28.421,
+    31.579,
+    34.737,
+    37.895,
+    41.053,
+    44.211,
+    47.368,
+    50.526,
+    53.684,
+    56.842,
+    60.0,
+    63.158,
+    66.316,
+    69.474,
+    73.088
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 6.316,
+     "nombre": "A"
+    },
+    {
+     "t": 31.579,
+     "nombre": "B"
+    },
+    {
+     "t": 56.842,
+     "nombre": "A3"
+    },
+    {
+     "t": 69.474,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/carta_sin_enviar/carta_sin_enviar_15s.wav",
+   "pieza": "carta_sin_enviar",
+   "titulo": "Carta sin enviar",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Piano íntimo: una mano que arpegia y otra que canta, con cellos que entran al final",
+   "uso": "Historias personales, testimonios propios, cierres emotivos",
+   "instrumentos": "piano vertical, sección de cellos",
+   "tempo_bpm": 76,
+   "compas": "4/4",
+   "tonalidad": "La menor / Do mayor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.4,
+   "crestas_db": 1.4,
+   "rango_db": 7.4,
+   "tiempos_fuertes": [
+    0.0,
+    3.158,
+    6.316,
+    9.93
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 6.316,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/carta_sin_enviar/carta_sin_enviar_30s.wav",
+   "pieza": "carta_sin_enviar",
+   "titulo": "Carta sin enviar",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Piano íntimo: una mano que arpegia y otra que canta, con cellos que entran al final",
+   "uso": "Historias personales, testimonios propios, cierres emotivos",
+   "instrumentos": "piano vertical, sección de cellos",
+   "tempo_bpm": 76,
+   "compas": "4/4",
+   "tonalidad": "La menor / Do mayor",
+   "duracion": 30.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.22,
+   "crestas_db": 1.8,
+   "rango_db": 7.3,
+   "tiempos_fuertes": [
+    0.0,
+    3.158,
+    6.316,
+    9.474,
+    12.632,
+    15.789,
+    18.947,
+    22.562
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 18.947,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/carta_sin_enviar/carta_sin_enviar_bucle.wav",
+   "pieza": "carta_sin_enviar",
+   "titulo": "Carta sin enviar",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Piano íntimo: una mano que arpegia y otra que canta, con cellos que entran al final",
+   "uso": "Historias personales, testimonios propios, cierres emotivos",
+   "instrumentos": "piano vertical, sección de cellos",
+   "tempo_bpm": 76,
+   "compas": "4/4",
+   "tonalidad": "La menor / Do mayor",
+   "duracion": 50.526,
+   "lufs": -14.0,
+   "pico_dbtp": -2.14,
+   "crestas_db": 2.0,
+   "rango_db": 7.0,
+   "tiempos_fuertes": [
+    0.0,
+    3.158,
+    6.316,
+    9.474,
+    12.632,
+    15.789,
+    18.947,
+    22.105,
+    25.263,
+    28.421,
+    31.579,
+    34.737,
+    37.895,
+    41.053,
+    44.211,
+    47.368
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 25.263,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.0071
+  },
+  {
+   "archivo": "musica/carta_sin_enviar/carta_sin_enviar_voz.wav",
+   "pieza": "carta_sin_enviar",
+   "titulo": "Carta sin enviar",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Piano íntimo: una mano que arpegia y otra que canta, con cellos que entran al final",
+   "uso": "Historias personales, testimonios propios, cierres emotivos",
+   "instrumentos": "piano vertical, sección de cellos",
+   "tempo_bpm": 76,
+   "compas": "4/4",
+   "tonalidad": "La menor / Do mayor",
+   "duracion": 82.276,
+   "lufs": -14.0,
+   "pico_dbtp": -2.68,
+   "crestas_db": 1.0,
+   "rango_db": 9.3,
+   "tiempos_fuertes": [
+    0.0,
+    3.158,
+    6.316,
+    9.474,
+    12.632,
+    15.789,
+    18.947,
+    22.105,
+    25.263,
+    28.421,
+    31.579,
+    34.737,
+    37.895,
+    41.053,
+    44.211,
+    47.368,
+    50.526,
+    53.684,
+    56.842,
+    60.0,
+    63.158,
+    66.316,
+    69.474,
+    73.088
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 6.316,
+     "nombre": "A"
+    },
+    {
+     "t": 31.579,
+     "nombre": "B"
+    },
+    {
+     "t": 56.842,
+     "nombre": "A3"
+    },
+    {
+     "t": 69.474,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/dia_de_feria/dia_de_feria.wav",
+   "pieza": "dia_de_feria",
+   "titulo": "Día de feria",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Acústica alegre: guitarra rasgueada, bombo que pisa, chasquidos y pandereta, y una melodía de marimba y campanitas",
+   "uso": "Promos alegres, lanzamientos, anuncios de oferta, videos de comunidad",
+   "instrumentos": "guitarra acústica, contrabajo, marimba, glockenspiel, bombo, chasquidos, pandereta, shaker",
+   "tempo_bpm": 116,
+   "compas": "4/4",
+   "tonalidad": "Sol mayor",
+   "duracion": 60.905,
+   "lufs": -14.0,
+   "pico_dbtp": -2.48,
+   "crestas_db": 1.3,
+   "rango_db": 4.2,
+   "tiempos_fuertes": [
+    0.0,
+    2.069,
+    4.138,
+    6.207,
+    8.276,
+    10.345,
+    12.414,
+    14.483,
+    16.552,
+    18.621,
+    20.69,
+    22.759,
+    24.828,
+    26.897,
+    28.966,
+    31.034,
+    33.103,
+    35.172,
+    37.241,
+    39.31,
+    41.379,
+    43.448,
+    45.517,
+    47.586,
+    49.655,
+    51.724,
+    53.793,
+    55.862,
+    57.931,
+    60.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 8.276,
+     "nombre": "A"
+    },
+    {
+     "t": 24.828,
+     "nombre": "B"
+    },
+    {
+     "t": 41.379,
+     "nombre": "A"
+    },
+    {
+     "t": 57.931,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/dia_de_feria/dia_de_feria_15s.wav",
+   "pieza": "dia_de_feria",
+   "titulo": "Día de feria",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Acústica alegre: guitarra rasgueada, bombo que pisa, chasquidos y pandereta, y una melodía de marimba y campanitas",
+   "uso": "Promos alegres, lanzamientos, anuncios de oferta, videos de comunidad",
+   "instrumentos": "guitarra acústica, contrabajo, marimba, glockenspiel, bombo, chasquidos, pandereta, shaker",
+   "tempo_bpm": 116,
+   "compas": "4/4",
+   "tonalidad": "Sol mayor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.63,
+   "crestas_db": 1.1,
+   "rango_db": 9.9,
+   "tiempos_fuertes": [
+    0.0,
+    2.069,
+    4.138,
+    6.207,
+    8.276,
+    10.345,
+    12.414,
+    14.483
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 4.138,
+     "nombre": "A"
+    },
+    {
+     "t": 12.414,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/dia_de_feria/dia_de_feria_30s.wav",
+   "pieza": "dia_de_feria",
+   "titulo": "Día de feria",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Acústica alegre: guitarra rasgueada, bombo que pisa, chasquidos y pandereta, y una melodía de marimba y campanitas",
+   "uso": "Promos alegres, lanzamientos, anuncios de oferta, videos de comunidad",
+   "instrumentos": "guitarra acústica, contrabajo, marimba, glockenspiel, bombo, chasquidos, pandereta, shaker",
+   "tempo_bpm": 116,
+   "compas": "4/4",
+   "tonalidad": "Sol mayor",
+   "duracion": 27.81,
+   "lufs": -14.0,
+   "pico_dbtp": -2.65,
+   "crestas_db": 1.0,
+   "rango_db": 3.7,
+   "tiempos_fuertes": [
+    0.0,
+    2.069,
+    4.138,
+    6.207,
+    8.276,
+    10.345,
+    12.414,
+    14.483,
+    16.552,
+    18.621,
+    20.69,
+    22.759,
+    24.828,
+    26.897
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 16.552,
+     "nombre": "B"
+    },
+    {
+     "t": 24.828,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/dia_de_feria/dia_de_feria_bucle.wav",
+   "pieza": "dia_de_feria",
+   "titulo": "Día de feria",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Acústica alegre: guitarra rasgueada, bombo que pisa, chasquidos y pandereta, y una melodía de marimba y campanitas",
+   "uso": "Promos alegres, lanzamientos, anuncios de oferta, videos de comunidad",
+   "instrumentos": "guitarra acústica, contrabajo, marimba, glockenspiel, bombo, chasquidos, pandereta, shaker",
+   "tempo_bpm": 116,
+   "compas": "4/4",
+   "tonalidad": "Sol mayor",
+   "duracion": 33.103,
+   "lufs": -14.0,
+   "pico_dbtp": -2.68,
+   "crestas_db": 1.0,
+   "rango_db": 3.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.069,
+    4.138,
+    6.207,
+    8.276,
+    10.345,
+    12.414,
+    14.483,
+    16.552,
+    18.621,
+    20.69,
+    22.759,
+    24.828,
+    26.897,
+    28.966,
+    31.034
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 16.552,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.01291
+  },
+  {
+   "archivo": "musica/dia_de_feria/dia_de_feria_voz.wav",
+   "pieza": "dia_de_feria",
+   "titulo": "Día de feria",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Acústica alegre: guitarra rasgueada, bombo que pisa, chasquidos y pandereta, y una melodía de marimba y campanitas",
+   "uso": "Promos alegres, lanzamientos, anuncios de oferta, videos de comunidad",
+   "instrumentos": "guitarra acústica, contrabajo, marimba, glockenspiel, bombo, chasquidos, pandereta, shaker",
+   "tempo_bpm": 116,
+   "compas": "4/4",
+   "tonalidad": "Sol mayor",
+   "duracion": 60.927,
+   "lufs": -14.0,
+   "pico_dbtp": -1.88,
+   "crestas_db": 1.7,
+   "rango_db": 3.6,
+   "tiempos_fuertes": [
+    0.0,
+    2.069,
+    4.138,
+    6.207,
+    8.276,
+    10.345,
+    12.414,
+    14.483,
+    16.552,
+    18.621,
+    20.69,
+    22.759,
+    24.828,
+    26.897,
+    28.966,
+    31.034,
+    33.103,
+    35.172,
+    37.241,
+    39.31,
+    41.379,
+    43.448,
+    45.517,
+    47.586,
+    49.655,
+    51.724,
+    53.793,
+    55.862,
+    57.931,
+    60.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 8.276,
+     "nombre": "A"
+    },
+    {
+     "t": 24.828,
+     "nombre": "B"
+    },
+    {
+     "t": 41.379,
+     "nombre": "A"
+    },
+    {
+     "t": 57.931,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/luces_bajas/luces_bajas.wav",
+   "pieza": "luces_bajas",
+   "titulo": "Luces bajas",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "House elegante: bombo a negras, platillo al aire, piano eléctrico que respira con el bombo y un piano que deja caer pocas notas",
+   "uso": "Moda, tecnología, producto en cámara lenta, promos nocturnas",
+   "instrumentos": "piano eléctrico (síntesis), colchón y sub (síntesis), piano vertical, batería, shaker, chasquidos",
+   "tempo_bpm": 120,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 67.347,
+   "lufs": -14.0,
+   "pico_dbtp": -2.53,
+   "crestas_db": 1.2,
+   "rango_db": 2.2,
+   "tiempos_fuertes": [
+    0.0,
+    2.0,
+    4.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    22.0,
+    24.0,
+    26.0,
+    28.0,
+    30.0,
+    32.0,
+    34.0,
+    36.0,
+    38.0,
+    40.0,
+    42.0,
+    44.0,
+    46.0,
+    48.0,
+    50.0,
+    52.0,
+    54.0,
+    56.0,
+    58.0,
+    60.0,
+    62.0,
+    64.0,
+    66.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 8.0,
+     "nombre": "A"
+    },
+    {
+     "t": 24.0,
+     "nombre": "B"
+    },
+    {
+     "t": 40.0,
+     "nombre": "puente"
+    },
+    {
+     "t": 48.0,
+     "nombre": "A"
+    },
+    {
+     "t": 64.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/luces_bajas/luces_bajas_15s.wav",
+   "pieza": "luces_bajas",
+   "titulo": "Luces bajas",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "House elegante: bombo a negras, platillo al aire, piano eléctrico que respira con el bombo y un piano que deja caer pocas notas",
+   "uso": "Moda, tecnología, producto en cámara lenta, promos nocturnas",
+   "instrumentos": "piano eléctrico (síntesis), colchón y sub (síntesis), piano vertical, batería, shaker, chasquidos",
+   "tempo_bpm": 120,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.38,
+   "crestas_db": 1.5,
+   "rango_db": 5.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.0,
+    4.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0,
+    14.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 4.0,
+     "nombre": "A"
+    },
+    {
+     "t": 12.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/luces_bajas/luces_bajas_30s.wav",
+   "pieza": "luces_bajas",
+   "titulo": "Luces bajas",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "House elegante: bombo a negras, platillo al aire, piano eléctrico que respira con el bombo y un piano que deja caer pocas notas",
+   "uso": "Moda, tecnología, producto en cámara lenta, promos nocturnas",
+   "instrumentos": "piano eléctrico (síntesis), colchón y sub (síntesis), piano vertical, batería, shaker, chasquidos",
+   "tempo_bpm": 120,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 27.346,
+   "lufs": -14.0,
+   "pico_dbtp": -2.7,
+   "crestas_db": 1.0,
+   "rango_db": 1.8,
+   "tiempos_fuertes": [
+    0.0,
+    2.0,
+    4.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    22.0,
+    24.0,
+    26.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 16.0,
+     "nombre": "B"
+    },
+    {
+     "t": 24.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/luces_bajas/luces_bajas_bucle.wav",
+   "pieza": "luces_bajas",
+   "titulo": "Luces bajas",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "House elegante: bombo a negras, platillo al aire, piano eléctrico que respira con el bombo y un piano que deja caer pocas notas",
+   "uso": "Moda, tecnología, producto en cámara lenta, promos nocturnas",
+   "instrumentos": "piano eléctrico (síntesis), colchón y sub (síntesis), piano vertical, batería, shaker, chasquidos",
+   "tempo_bpm": 120,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 32.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.55,
+   "crestas_db": 1.2,
+   "rango_db": 1.5,
+   "tiempos_fuertes": [
+    0.0,
+    2.0,
+    4.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    22.0,
+    24.0,
+    26.0,
+    28.0,
+    30.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 16.0,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.02637
+  },
+  {
+   "archivo": "musica/luces_bajas/luces_bajas_voz.wav",
+   "pieza": "luces_bajas",
+   "titulo": "Luces bajas",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "House elegante: bombo a negras, platillo al aire, piano eléctrico que respira con el bombo y un piano que deja caer pocas notas",
+   "uso": "Moda, tecnología, producto en cámara lenta, promos nocturnas",
+   "instrumentos": "piano eléctrico (síntesis), colchón y sub (síntesis), piano vertical, batería, shaker, chasquidos",
+   "tempo_bpm": 120,
+   "compas": "4/4",
+   "tonalidad": "La menor",
+   "duracion": 67.39,
+   "lufs": -14.0,
+   "pico_dbtp": -2.59,
+   "crestas_db": 0.9,
+   "rango_db": 1.8,
+   "tiempos_fuertes": [
+    0.0,
+    2.0,
+    4.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0,
+    14.0,
+    16.0,
+    18.0,
+    20.0,
+    22.0,
+    24.0,
+    26.0,
+    28.0,
+    30.0,
+    32.0,
+    34.0,
+    36.0,
+    38.0,
+    40.0,
+    42.0,
+    44.0,
+    46.0,
+    48.0,
+    50.0,
+    52.0,
+    54.0,
+    56.0,
+    58.0,
+    60.0,
+    62.0,
+    64.0,
+    66.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 8.0,
+     "nombre": "A"
+    },
+    {
+     "t": 24.0,
+     "nombre": "B"
+    },
+    {
+     "t": 40.0,
+     "nombre": "puente"
+    },
+    {
+     "t": 48.0,
+     "nombre": "A"
+    },
+    {
+     "t": 64.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/paso_a_paso/paso_a_paso.wav",
+   "pieza": "paso_a_paso",
+   "titulo": "Paso a paso",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Electrónica tranquila: marimba que no para, cuerda pulsada que comenta, colchón suave y un pulso discreto",
+   "uso": "Tutoriales, explicaciones en pantalla, demos de producto: acompaña sin distraer",
+   "instrumentos": "marimba, cuerda pulsada, colchón y sub (síntesis), batería suave, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 75.771,
+   "lufs": -14.0,
+   "pico_dbtp": -2.41,
+   "crestas_db": 1.4,
+   "rango_db": 2.9,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5,
+    40.0,
+    42.5,
+    45.0,
+    47.5,
+    50.0,
+    52.5,
+    55.0,
+    57.5,
+    60.0,
+    62.5,
+    65.0,
+    67.5,
+    70.0,
+    72.5,
+    75.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 10.0,
+     "nombre": "A"
+    },
+    {
+     "t": 30.0,
+     "nombre": "B"
+    },
+    {
+     "t": 50.0,
+     "nombre": "A"
+    },
+    {
+     "t": 70.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/paso_a_paso/paso_a_paso_15s.wav",
+   "pieza": "paso_a_paso",
+   "titulo": "Paso a paso",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Electrónica tranquila: marimba que no para, cuerda pulsada que comenta, colchón suave y un pulso discreto",
+   "uso": "Tutoriales, explicaciones en pantalla, demos de producto: acompaña sin distraer",
+   "instrumentos": "marimba, cuerda pulsada, colchón y sub (síntesis), batería suave, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 15.0,
+   "lufs": -14.0,
+   "pico_dbtp": -3.31,
+   "crestas_db": 0.5,
+   "rango_db": 3.0,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 10.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/paso_a_paso/paso_a_paso_30s.wav",
+   "pieza": "paso_a_paso",
+   "titulo": "Paso a paso",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Electrónica tranquila: marimba que no para, cuerda pulsada que comenta, colchón suave y un pulso discreto",
+   "uso": "Tutoriales, explicaciones en pantalla, demos de producto: acompaña sin distraer",
+   "instrumentos": "marimba, cuerda pulsada, colchón y sub (síntesis), batería suave, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 30.0,
+   "lufs": -14.0,
+   "pico_dbtp": -2.73,
+   "crestas_db": 1.0,
+   "rango_db": 4.6,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 5.0,
+     "nombre": "A"
+    },
+    {
+     "t": 25.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/paso_a_paso/paso_a_paso_bucle.wav",
+   "pieza": "paso_a_paso",
+   "titulo": "Paso a paso",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Electrónica tranquila: marimba que no para, cuerda pulsada que comenta, colchón suave y un pulso discreto",
+   "uso": "Tutoriales, explicaciones en pantalla, demos de producto: acompaña sin distraer",
+   "instrumentos": "marimba, cuerda pulsada, colchón y sub (síntesis), batería suave, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 40.0,
+   "lufs": -14.0,
+   "pico_dbtp": -3.17,
+   "crestas_db": 0.6,
+   "rango_db": 1.9,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 20.0,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.0283
+  },
+  {
+   "archivo": "musica/paso_a_paso/paso_a_paso_voz.wav",
+   "pieza": "paso_a_paso",
+   "titulo": "Paso a paso",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Electrónica tranquila: marimba que no para, cuerda pulsada que comenta, colchón suave y un pulso discreto",
+   "uso": "Tutoriales, explicaciones en pantalla, demos de producto: acompaña sin distraer",
+   "instrumentos": "marimba, cuerda pulsada, colchón y sub (síntesis), batería suave, shaker",
+   "tempo_bpm": 96,
+   "compas": "4/4",
+   "tonalidad": "Do mayor",
+   "duracion": 75.799,
+   "lufs": -14.0,
+   "pico_dbtp": -2.96,
+   "crestas_db": 0.8,
+   "rango_db": 1.7,
+   "tiempos_fuertes": [
+    0.0,
+    2.5,
+    5.0,
+    7.5,
+    10.0,
+    12.5,
+    15.0,
+    17.5,
+    20.0,
+    22.5,
+    25.0,
+    27.5,
+    30.0,
+    32.5,
+    35.0,
+    37.5,
+    40.0,
+    42.5,
+    45.0,
+    47.5,
+    50.0,
+    52.5,
+    55.0,
+    57.5,
+    60.0,
+    62.5,
+    65.0,
+    67.5,
+    70.0,
+    72.5,
+    75.0
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 10.0,
+     "nombre": "A"
+    },
+    {
+     "t": 30.0,
+     "nombre": "B"
+    },
+    {
+     "t": 50.0,
+     "nombre": "A"
+    },
+    {
+     "t": 70.0,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/tarde_en_el_balcon/tarde_en_el_balcon.wav",
+   "pieza": "tarde_en_el_balcon",
+   "titulo": "Tarde en el balcón",
+   "version": "completa",
+   "que_es": "pieza entera",
+   "caracter": "Bossa suave: guitarra que acompaña, contrabajo, aro y shaker, y una flauta que canta sin prisa",
+   "uso": "Comida, viajes, estilo de vida, marcas con calma",
+   "instrumentos": "guitarra acústica, contrabajo, flauta, piano, batería con aro, shaker",
+   "tempo_bpm": 132,
+   "compas": "4/4",
+   "tonalidad": "Re mayor",
+   "duracion": 68.629,
+   "lufs": -14.0,
+   "pico_dbtp": -2.44,
+   "crestas_db": 1.4,
+   "rango_db": 4.1,
+   "tiempos_fuertes": [
+    0.0,
+    1.818,
+    3.636,
+    5.455,
+    7.273,
+    9.091,
+    10.909,
+    12.727,
+    14.545,
+    16.364,
+    18.182,
+    20.0,
+    21.818,
+    23.636,
+    25.455,
+    27.273,
+    29.091,
+    30.909,
+    32.727,
+    34.545,
+    36.364,
+    38.182,
+    40.0,
+    41.818,
+    43.636,
+    45.455,
+    47.273,
+    49.091,
+    50.909,
+    52.727,
+    54.545,
+    56.364,
+    58.182,
+    60.0,
+    61.818,
+    63.636,
+    65.455,
+    67.273
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 7.273,
+     "nombre": "A"
+    },
+    {
+     "t": 21.818,
+     "nombre": "A2"
+    },
+    {
+     "t": 36.364,
+     "nombre": "B"
+    },
+    {
+     "t": 50.909,
+     "nombre": "A2"
+    },
+    {
+     "t": 65.455,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/tarde_en_el_balcon/tarde_en_el_balcon_15s.wav",
+   "pieza": "tarde_en_el_balcon",
+   "titulo": "Tarde en el balcón",
+   "version": "15s",
+   "que_es": "corte de 15 s con final de verdad",
+   "caracter": "Bossa suave: guitarra que acompaña, contrabajo, aro y shaker, y una flauta que canta sin prisa",
+   "uso": "Comida, viajes, estilo de vida, marcas con calma",
+   "instrumentos": "guitarra acústica, contrabajo, flauta, piano, batería con aro, shaker",
+   "tempo_bpm": 132,
+   "compas": "4/4",
+   "tonalidad": "Re mayor",
+   "duracion": 14.101,
+   "lufs": -14.0,
+   "pico_dbtp": -2.84,
+   "crestas_db": 0.9,
+   "rango_db": 6.9,
+   "tiempos_fuertes": [
+    0.0,
+    1.818,
+    3.636,
+    5.455,
+    7.273,
+    9.091,
+    10.909,
+    12.727
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 3.636,
+     "nombre": "A2"
+    },
+    {
+     "t": 10.909,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/tarde_en_el_balcon/tarde_en_el_balcon_30s.wav",
+   "pieza": "tarde_en_el_balcon",
+   "titulo": "Tarde en el balcón",
+   "version": "30s",
+   "que_es": "corte de 30 s con final de verdad",
+   "caracter": "Bossa suave: guitarra que acompaña, contrabajo, aro y shaker, y una flauta que canta sin prisa",
+   "uso": "Comida, viajes, estilo de vida, marcas con calma",
+   "instrumentos": "guitarra acústica, contrabajo, flauta, piano, batería con aro, shaker",
+   "tempo_bpm": 132,
+   "compas": "4/4",
+   "tonalidad": "Re mayor",
+   "duracion": 28.638,
+   "lufs": -14.0,
+   "pico_dbtp": -2.29,
+   "crestas_db": 1.6,
+   "rango_db": 5.1,
+   "tiempos_fuertes": [
+    0.0,
+    1.818,
+    3.636,
+    5.455,
+    7.273,
+    9.091,
+    10.909,
+    12.727,
+    14.545,
+    16.364,
+    18.182,
+    20.0,
+    21.818,
+    23.636,
+    25.455,
+    27.273
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 3.636,
+     "nombre": "A2"
+    },
+    {
+     "t": 18.182,
+     "nombre": "B"
+    },
+    {
+     "t": 25.455,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  },
+  {
+   "archivo": "musica/tarde_en_el_balcon/tarde_en_el_balcon_bucle.wav",
+   "pieza": "tarde_en_el_balcon",
+   "titulo": "Tarde en el balcón",
+   "version": "bucle",
+   "que_es": "bucle sin costura: se repite sin salto",
+   "caracter": "Bossa suave: guitarra que acompaña, contrabajo, aro y shaker, y una flauta que canta sin prisa",
+   "uso": "Comida, viajes, estilo de vida, marcas con calma",
+   "instrumentos": "guitarra acústica, contrabajo, flauta, piano, batería con aro, shaker",
+   "tempo_bpm": 132,
+   "compas": "4/4",
+   "tonalidad": "Re mayor",
+   "duracion": 29.091,
+   "lufs": -14.0,
+   "pico_dbtp": -3.35,
+   "crestas_db": 0.5,
+   "rango_db": 3.5,
+   "tiempos_fuertes": [
+    0.0,
+    1.818,
+    3.636,
+    5.455,
+    7.273,
+    9.091,
+    10.909,
+    12.727,
+    14.545,
+    16.364,
+    18.182,
+    20.0,
+    21.818,
+    23.636,
+    25.455,
+    27.273
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "A"
+    },
+    {
+     "t": 14.545,
+     "nombre": "B"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia",
+   "costura": 0.00904
+  },
+  {
+   "archivo": "musica/tarde_en_el_balcon/tarde_en_el_balcon_voz.wav",
+   "pieza": "tarde_en_el_balcon",
+   "titulo": "Tarde en el balcón",
+   "version": "voz",
+   "que_es": "versión despejada para ir debajo de una voz: sin melodía y con la batería más ligera",
+   "caracter": "Bossa suave: guitarra que acompaña, contrabajo, aro y shaker, y una flauta que canta sin prisa",
+   "uso": "Comida, viajes, estilo de vida, marcas con calma",
+   "instrumentos": "guitarra acústica, contrabajo, flauta, piano, batería con aro, shaker",
+   "tempo_bpm": 132,
+   "compas": "4/4",
+   "tonalidad": "Re mayor",
+   "duracion": 68.606,
+   "lufs": -14.0,
+   "pico_dbtp": -2.27,
+   "crestas_db": 1.7,
+   "rango_db": 4.8,
+   "tiempos_fuertes": [
+    0.0,
+    1.818,
+    3.636,
+    5.455,
+    7.273,
+    9.091,
+    10.909,
+    12.727,
+    14.545,
+    16.364,
+    18.182,
+    20.0,
+    21.818,
+    23.636,
+    25.455,
+    27.273,
+    29.091,
+    30.909,
+    32.727,
+    34.545,
+    36.364,
+    38.182,
+    40.0,
+    41.818,
+    43.636,
+    45.455,
+    47.273,
+    49.091,
+    50.909,
+    52.727,
+    54.545,
+    56.364,
+    58.182,
+    60.0,
+    61.818,
+    63.636,
+    65.455,
+    67.273
+   ],
+   "secciones": [
+    {
+     "t": 0.0,
+     "nombre": "intro"
+    },
+    {
+     "t": 7.273,
+     "nombre": "A"
+    },
+    {
+     "t": 21.818,
+     "nombre": "A2"
+    },
+    {
+     "t": 36.364,
+     "nombre": "B"
+    },
+    {
+     "t": 50.909,
+     "nombre": "A2"
+    },
+    {
+     "t": 65.455,
+     "nombre": "final"
+    }
+   ],
+   "origen": "composición original de BizzCut, tocada con muestras CC0 y síntesis propia"
+  }
+ ],
+ "nota": "Música original de BizzCut. −14 LUFS, pico real por debajo de −1 dBTP, WAV 48 kHz 24 bits."
+}

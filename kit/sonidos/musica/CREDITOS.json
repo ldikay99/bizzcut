@@ -1,0 +1,54 @@
+{
+ "nota": "Toda la música es composición original de BizzCut, escrita en scripts/canciones.py. Los instrumentos grabados vienen de estas bibliotecas CC0 (licencia comprobada en el archivo LICENSE de cada repositorio el 2026-12-15); el resto es síntesis propia (scripts/banda.py). No hace falta dar crédito; se da por cortesía.",
+ "instrumentos": [
+  {
+   "titulo": "VSCO 2: Community Edition",
+   "autor": "Versilian Studios (Sam Gossner y colaboradores)",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "piano vertical, marimba, glockenspiel, arpa, flauta, sección de cellos"
+  },
+  {
+   "titulo": "Virtuosity Drums",
+   "autor": "Versilian Studios / Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/virtuosity_drums",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "batería y percusión latina"
+  },
+  {
+   "titulo": "Growlybass",
+   "autor": "Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/karoryfer.growlybass",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "bajo eléctrico"
+  },
+  {
+   "titulo": "Meatbass",
+   "autor": "Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/karoryfer.meatbass",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "contrabajo"
+  },
+  {
+   "titulo": "Emilyguitar",
+   "autor": "Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/karoryfer.emilyguitar",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "guitarra acústica"
+  },
+  {
+   "titulo": "Black and Green Guitars",
+   "autor": "Karoryfer Samples",
+   "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "guitarra eléctrica en golpes cortos"
+  },
+  {
+   "titulo": "Chasquidos de dedos del banco BizzCut (cuerpo/chasquido)",
+   "autor": "ver CREDITOS.json del banco",
+   "url": "",
+   "licencia": "CC0 1.0 (dominio público): se puede usar, modificar, vender y redistribuir sin pedir permiso ni dar crédito",
+   "usado_en": "percusión"
+  }
+ ]
+}
