@@ -4,7 +4,7 @@
 
 <p align="center">Imágenes, reels, promos, videos de producto, clases y tutoriales.<br>Tú escribes una frase. La IA dirige, construye, revisa y entrega.</p>
 
-<p align="center"><b>21 skills</b> &nbsp;·&nbsp; <b>9 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
+<p align="center"><b>30 skills</b> &nbsp;·&nbsp; <b>11 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
 
 <br>
 
@@ -22,6 +22,24 @@
 <p align="center"><img src="docs/presentacion/paneles/imagenes.jpg" width="100%" alt="Imágenes que no parecen código: cuatro estaciones y tres piezas para redes"></p>
 
 **La nieve tiene peso, la fruta tiene jugo y el fuego ilumina lo que toca.** No hay banco de fotos ni generador de imágenes: cada punto de luz se calcula. Las cuatro estaciones salen juntas en unos 20 segundos, sin tarjeta gráfica, y los textos quedan exactos.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/estilos.jpg" width="100%" alt="Siete estilos gráficos: isométrico, editorial, datos, cuaderno, dos tintas, papel recortado e interfaz"></p>
+
+**No todo tiene que ser 3D.** Siete estilos gráficos más, cada uno con su código, su ejemplo y una [guía para saber cuál usar](docs/cual-estilo.md) según lo que quieras contar.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/carruseles.jpg" width="100%" alt="Carruseles sobre producto, cada uno con su propio diseño"></p>
+
+**Una idea útil por lámina.** Portada que detiene, desarrollo que enseña y cierre con un paso claro, con el texto de la publicación incluido.
+
+<br>
+
+<p align="center"><img src="docs/presentacion/paneles/videos.jpg" width="100%" alt="Videos cortos con estilos distintos: cuaderno, pop, comparación, bloques y calendario"></p>
+
+**Quince a treinta segundos que explican algo.** Cada video sale con su portada, su texto y su versión sin sonido.
 
 <br>
 

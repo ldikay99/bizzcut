@@ -1,0 +1,69 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../_comun/base.css"><script src="../_comun/lam.js"></script>
+<style>
+:root{--p:#EEE8DA;--k:#16130F;--r:#C8102E}
+body{background:var(--p);color:var(--k);font-family:'playfair-display'}
+section{background:radial-gradient(90% 70% at 50% 40%,#F4EFE3,#E9E2D1)}
+.cab{left:60px;top:58px;width:960px;height:92px;border-top:8px solid var(--k);border-bottom:3px solid var(--k);display:flex;justify-content:space-between;align-items:center}
+.cab b{font:900 46px 'playfair-display';letter-spacing:.02em}.cab span{font:700 34px 'courier-prime';letter-spacing:.04em}
+.et{left:60px;font:700 36px 'courier-prime';letter-spacing:.16em}
+.dice{left:60px;width:960px;font:700 76px/1.08 'playfair-display';color:#3f3a32}
+.dice span{background:linear-gradient(var(--r),var(--r)) 0 56%/100% 5px no-repeat}
+.mejor{left:60px;width:960px;font:900 84px/1.04 'playfair-display';letter-spacing:-1.5px}
+.pq{left:60px;top:935px;width:960px;border-top:3px solid var(--k);padding-top:26px;font:400 39px/1.3 'courier-prime'}
+.pq b{font-weight:700;color:var(--r);letter-spacing:.12em}
+.pie{left:60px;top:1222px;width:960px;border-top:3px solid var(--k);padding-top:14px;display:flex;justify-content:space-between;font:700 34px 'courier-prime'}
+.filete{top:1296px;height:8px;background:var(--k)}
+</style></head><body>
+<template class="pan"><div class="filete" style="left:60px;width:10680px"></div></template>
+<section>
+ <div class="cab"><b>EL CORRECTOR</b><span>EDICIÓN DE PRODUCTO</span></div>
+ <div class="et" style="top:210px;color:var(--r)">SEIS FRASES GASTADAS</div>
+ <div class="mejor" style="top:270px;font-size:138px;line-height:.94;letter-spacing:-4px">Tu descrip&shy;ción, corregida.</div>
+ <div class="dice" style="top:610px;width:590px;font-size:64px;line-height:1.12"><span>«Miel 100 % natural de la mejor calidad»</span></div>
+ <div class="frasco" data-libre style="left:690px;top:560px;width:330px;height:370px"></div>
+ <div class="pq" style="top:960px;border:0;padding:0;font-size:42px">Si la frase le sirve a cualquier marca, no describe la tuya. Aquí van seis, con su reemplazo y el porqué.</div>
+ <div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>
+</section>
+<script>
+const F=[['«100 % natural»','«Solo miel. Sin azúcar añadida ni jarabes.»','«Natural» lo dice hasta el jabón. Di qué no tiene: eso sí se puede revisar en la etiqueta.'],
+['«De la mejor calidad»','«Cosechada en marzo y envasada sin calentar.»','La calidad no se afirma, se muestra. Busca el detalle del proceso que solo tú conoces.'],
+['«Ideal para toda la familia»','«Para el té de la tarde y el pan del desayuno.»','Un momento concreto deja que la persona se vea usándolo. «Toda la familia» no es nadie.'],
+['«Envíos a todo el país»','«Llega en 3 días, en frasco de vidrio con tapa sellada.»','Eso ya se da por hecho. La duda real es otra: si llega a tiempo y si llega entera.'],
+['«Precio accesible»','«500 g. A 15 g por día, te dura un mes.»','Barato o caro no dicen nada solos. Da la cuenta hecha: 15&nbsp;g&nbsp;×&nbsp;30&nbsp;días&nbsp;=&nbsp;450&nbsp;g. Cualquiera puede repetirla.'],
+['«¡No te lo pierdas!»','«Quedan 30 frascos de esta cosecha.»','La urgencia sirve solo si es verdad y tiene número. Si no hay límite real, no la uses.']];
+const fin=document.currentScript;
+F.forEach((f,i)=>{const s=document.createElement('section');s.innerHTML=`<div class="cab"><b>EL CORRECTOR</b><span>FRASE ${i+1} DE 6</span></div>
+ <div class="et" style="top:205px">DICE</div><div class="dice" style="top:255px"><span data-cruza>${f[0]}</span></div>
+ <div class="et" style="top:460px;color:var(--r)">MEJOR</div><div class="mejor" style="top:512px">${f[1]}</div>
+ <div class="pq"><b>POR QUÉ&nbsp;</b> ${f[2]}</div><div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>`;document.body.insertBefore(s,fin);});
+const t=document.createElement('template');t.innerHTML=`<section>
+ <div class="cab"><b>EL CORRECTOR</b><span>EL MÉTODO</span></div>
+ <div class="et" style="top:205px;color:var(--r)">PARA TU PROPIO TEXTO</div>
+ <div class="mejor" style="top:262px;font-size:112px;letter-spacing:-3px">La prueba del tachado</div>
+ <div class="pq" style="top:560px;border:0;font-size:44px;line-height:1.28"><b>1.</b> Copia la descripción de tu producto.<br><br><b>2.</b> Tacha toda frase que otra marca podría poner sin mentir.<br><br><b>3.</b> Lo que queda es tu descripción. Si no queda nada, ya sabes por dónde empezar.</div>
+ <div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>
+</section><section>
+ <div class="cab"><b>EL CORRECTOR</b><span>ÚLTIMA PÁGINA</span></div>
+ <div class="et" style="top:230px;color:var(--r)">¿CORREGIMOS LA TUYA?</div>
+ <div class="mejor" style="top:290px;font-size:150px;letter-spacing:-4px">Comenta<br><span style="display:inline-block;background:var(--r);color:var(--p);padding:0 26px 14px;margin:14px 0 0 -6px">TEXTO</span></div>
+ <div class="pq" style="top:740px;width:610px;border:0;font-size:42px">y te mando doce frases gastadas con su reemplazo, más la prueba del tachado para tu descripción.</div>
+ <div class="frasco" data-libre style="left:700px;top:770px;width:320px;height:358px"></div>
+ <div class="pie"><span>Guárdalo para tu próxima publicación</span><span>fin</span></div>
+</section>`;[...t.content.children].forEach(c=>document.body.insertBefore(c,fin));
+
+// frasco a modo de grabado de periódico: solo línea negra y tramas
+const K='#16130F',P='#F1ECDF';
+const cuerpo='M62 128 Q62 96 96 96 H244 Q278 96 278 128 V318 Q278 352 244 352 H96 Q62 352 62 318 Z';
+const FR=`<svg viewBox="0 0 340 380" width="100%" height="100%"><defs><clipPath id="cf"><path d="${cuerpo}"/></clipPath><clipPath id="cs"><ellipse cx="176" cy="356" rx="150" ry="16"/></clipPath></defs>
+ <g clip-path="url(#cs)">${[...Array(9)].map((_,i)=>`<path d="M10 ${342+i*4} H340" stroke="${K}" stroke-width="1.5"/>`).join('')}</g>
+ <path d="${cuerpo}" fill="${P}" stroke="${K}" stroke-width="5"/>
+ <g clip-path="url(#cf)">${[...Array(24)].map((_,i)=>`<path d="M62 ${140+i*9} H278" stroke="${K}" stroke-width="1.5"/>`).join('')}
+  ${[...Array(26)].map((_,i)=>`<path d="M${214+i*8} 96 L${150+i*8} 352" stroke="${K}" stroke-width="1.6"/>`).join('')}
+  <rect x="78" y="120" width="20" height="210" rx="10" fill="${P}"/><path d="M62 136 Q110 126 170 136 T278 134" stroke="${K}" stroke-width="3" fill="none"/></g>
+ <path d="M84 76 H256 V96 H84 Z" fill="${P}" stroke="${K}" stroke-width="5"/>
+ <rect x="74" y="26" width="192" height="52" rx="9" fill="${P}" stroke="${K}" stroke-width="5"/>${[...Array(15)].map((_,i)=>`<path d="M${88+i*12} 34 V70" stroke="${K}" stroke-width="${i>9?3:1.6}"/>`).join('')}
+ <rect x="88" y="176" width="164" height="118" fill="${P}" stroke="${K}" stroke-width="4"/><rect x="96" y="184" width="148" height="102" fill="none" stroke="${K}" stroke-width="1.5"/>
+ <text x="170" y="226" text-anchor="middle" font-family="playfair-display" font-weight="900" font-size="27" fill="${K}">LOS TILOS</text>
+ <path d="M112 240 H228" stroke="${K}" stroke-width="2"/><text x="170" y="268" text-anchor="middle" font-family="courier-prime" font-weight="700" font-size="16" letter-spacing="1.5" fill="${K}">MIEL · 500 g</text></svg>`;
+window.alCargar=(s,n)=>{s.querySelectorAll('.frasco').forEach(f=>f.innerHTML=FR);};
+</script></body></html>

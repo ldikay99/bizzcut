@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- V04 · VISIBLE · «Encuentra tu producto» · tipografía pura: un muro de palabras y una sola que hay que encontrar · 22 s -->
+<style>
+  @font-face { font-family: "Fra"; font-style: normal; font-weight: 300 900; src: url("../_comun/fuentes/fraunces.woff2") format("woff2"); }
+  @font-face { font-family: "Fra"; font-style: italic; font-weight: 300 900; src: url("../_comun/fuentes/fraunces-italic.woff2") format("woff2"); }
+  :root { --cob: #1f2bff; --crema: #f6efdf; --ber: #ff4a2b; }
+  html, body { margin: 0; background: #000; }
+  #raiz { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--cob); font-family: "Fra", serif; color: var(--crema); font-variation-settings: "opsz" 72; }
+  #muro { position: absolute; inset: 0; }
+  .fila { position: absolute; left: 0; white-space: nowrap; font-size: 56px; line-height: 84px; height: 84px; font-weight: 420; }
+  .fila i { font-weight: 380; }
+  .fila .sep { opacity: .55; padding: 0 18px; font-style: normal; }
+  #obj { position: relative; display: inline-block; line-height: 1; vertical-align: middle; font-weight: 420; border-radius: 6px; margin-top: -8px; }
+  #aro { position: absolute; left: -34px; right: -34px; top: -22px; bottom: -22px; border: 6px solid var(--ber); border-radius: 50%; }
+  /* la caja que habla */
+  #caja { position: absolute; left: 90px; top: 250px; width: 900px; height: 250px; background: var(--crema); color: #10155e; box-shadow: 14px 14px 0 rgba(8,12,110,.55); overflow: hidden; }
+  #caja .l { position: absolute; left: 46px; right: 46px; top: 0; height: 250px; display: flex; align-items: center; font-size: 88px; line-height: 1.04; font-weight: 560; letter-spacing: -1.5px; }
+  #caja .l i { font-weight: 500; color: var(--cob); }
+  #caja .l b { font-weight: 800; color: var(--ber); margin-right: 26px; font-size: 120px; vertical-align: -8px; }
+  #k0 { font-size: 78px !important; }
+  #cuenta { position: absolute; right: 40px; top: 18px; width: 170px; height: 214px; overflow: hidden; }
+  #cuenta span { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-size: 220px; line-height: 214px; font-weight: 800; color: var(--ber); }
+  #barra { position: absolute; left: 0; bottom: 0; height: 12px; width: 900px; background: var(--ber); transform-origin: 0 50%; }
+  /* la pieza real, anotada */
+  #pieza { position: absolute; left: 396px; top: 560px; width: 560px; height: 996px; box-shadow: 16px 16px 0 rgba(8,12,110,.6); }
+  #pieza img { display: block; width: 560px; height: 996px; }
+  .ap { position: absolute; font-style: italic; font-size: 64px; font-weight: 480; white-space: nowrap; }
+  .ap u { text-decoration: none; display: inline-block; width: 110px; height: 4px; background: var(--crema); vertical-align: middle; margin-left: 14px; }
+  /* cierre */
+  #fin { position: absolute; left: 90px; top: 520px; width: 900px; }
+  #fin .a { font-size: 150px; font-style: italic; font-weight: 420; line-height: 1; letter-spacing: -3px; }
+  #fin .p { display: inline-block; margin: 26px 0 22px; background: var(--ber); color: var(--crema); font-size: 196px; font-weight: 800; line-height: 1; padding: 14px 34px 30px; letter-spacing: -4px; box-shadow: 14px 14px 0 rgba(8,12,110,.55); }
+  #fin .c { font-size: 126px; font-weight: 420; line-height: 1; letter-spacing: -3px; }
+  #fin .d { margin-top: 56px; font-size: 50px; font-style: italic; font-weight: 400; line-height: 1.2; border-top: 3px solid var(--crema); padding-top: 30px; width: 800px; }
+  #velo { position: absolute; inset: 0; background: var(--cob); }
+</style>
+<script src="../_comun/gsap.min.js"></script>
+</head><body>
+<div id="raiz" data-composition-id="v04" data-width="1080" data-height="1920" data-duration="22">
+  <div id="muro"></div>
+  <div id="velo"></div>
+  <div id="pieza"><img src="../../../../docs/presentacion/img/ig1.jpg"></div>
+  <div class="ap" id="a1" style="left:70px;top:650px">grande<u></u></div>
+  <div class="ap" id="a2" style="left:70px;top:1010px">un color<u style="width:50px"></u></div>
+  <div class="ap" id="a3" style="left:70px;top:1380px">aire<u></u></div>
+  <div id="caja">
+    <div class="l" id="k0"><span>Encuentra<br><i>«tu producto».</i></span></div>
+    <div class="l" id="k1"><span>Tiempo.</span></div>
+    <div class="l" id="k2"><span>Estaba aquí.</span></div>
+    <div class="l" id="k3"><span>En el feed es<br>una palabra más.</span></div>
+    <div class="l" id="k4"><span><b>1</b>Hazlo grande.</span></div>
+    <div class="l" id="k5"><span><b>2</b>Dale un color.</span></div>
+    <div class="l" id="k6"><span><b>3</b>Déjale aire.</span></div>
+    <div class="l" id="k7"><span>Ya no hay<br>que buscarlo.</span></div>
+    <div class="l" id="k8"><span>Así arma BizzCut<br>cada pieza.</span></div>
+    <div id="cuenta"><span id="n3">3</span><span id="n2">2</span><span id="n1">1</span></div>
+    <div id="barra"></div>
+  </div>
+  <div id="fin">
+    <div class="a" id="fa">Comenta</div>
+    <div class="p" id="fp">VISIBLE</div>
+    <div class="c" id="fc">y te lo envío.</div>
+    <div class="d" id="fd">La prueba de los 3 segundos, para revisar tu próxima publicación.</div>
+  </div>
+</div>
+<script>
+// ruido del feed: todo lo que compite con tu producto
+const P = ["oferta", "nuevo", "promo", "solo hoy", "gratis", "descuento", "últimos días", "envío", "2x1", "novedad", "compra ya", "ahora", "llegó", "mira esto", "aprovecha", "liquidación", "sorteo", "tendencia", "estreno", "imperdible", "cupón", "reserva", "preventa"];
+const FILAS = 23, OBJ = 14, PASO = 84;
+const muro = document.getElementById("muro");
+for (let f = 0; f < FILAS; f++) {
+  const d = document.createElement("div"); d.className = "fila"; d.id = "f" + f; d.style.top = (f * PASO - 6) + "px";
+  let antes = "", despues = "";
+  const pal = k => { const w = P[(f * 7 + k * 3) % P.length]; return ((f + k) % 3 === 1 ? `<i>${w}</i>` : w) + `<span class="sep">·</span>`; };
+  for (let k = 0; k < 14; k++) antes += pal(k);
+  if (f === OBJ) {
+    for (let k = 14; k < 28; k++) despues += pal(k);
+    d.innerHTML = `<span id="pre">${antes}</span><span id="obj">tu producto<span id="aro"></span></span><span id="pos"><span class="sep">·</span>${despues}</span>`;
+  } else { for (let k = 14; k < 28; k++) antes += pal(k); d.innerHTML = antes; }
+  muro.appendChild(d);
+}
+
+Promise.all(['500 60px "Fra"', 'italic 500 60px "Fra"', '800 60px "Fra"']).then(() => document.fonts.load('500 60px "Fra"')).then(() => document.fonts.load('italic 500 60px "Fra"')).then(() => document.fonts.load('800 60px "Fra"')).then(() => {
+  const tl = gsap.timeline({ paused: true });
+  const DUR = 22;
+  const obj = document.getElementById("obj");
+  const X0 = 590;                                   // dónde queda «tu producto» cuando el muro se detiene
+  const base = f => f === OBJ ? X0 - obj.offsetLeft : -900 - ((f * 137) % 500);
+  const otras = []; for (let f = 0; f < FILAS; f++) if (f !== OBJ) otras.push("#f" + f);
+  gsap.set(["#k1", "#k2", "#k3", "#k4", "#k5", "#k6", "#k7", "#k8", "#n2", "#n1", "#pieza", ".ap", "#fin", "#aro", "#velo"], { autoAlpha: 0 });
+  const caja = (a, b, t) => {   // cambia el texto de la caja: sale hacia arriba, entra desde abajo
+    tl.to("#k" + a, { yPercent: -100, autoAlpha: 0, duration: 0.2, ease: "power3.in" }, t);
+    tl.fromTo("#k" + b, { yPercent: 100, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.3, ease: "power3.out" }, t + 0.14);
+  };
+
+  // ---------- 1 · búscalo (0 a 4) ----------
+  // el muro se mueve como un feed: cada renglón hacia un lado distinto, y entra renglón por renglón
+  for (let f = 0; f < FILAS; f++) {
+    const dir = f % 2 ? 1 : -1, b = base(f);
+    tl.fromTo("#f" + f, { x: b + dir * 190 }, { x: b, duration: 4.0, ease: "none", immediateRender: true }, 0);
+    tl.fromTo("#f" + f, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.1, immediateRender: true }, Math.abs(f - 4) * 0.018);
+  }
+  tl.fromTo("#caja", { y: -40, scale: 0.96 }, { y: 0, scale: 1, duration: 0.3, ease: "back.out(2)" }, 0);
+  tl.fromTo("#barra", { scaleX: 1 }, { scaleX: 0, duration: 3.0, ease: "none" }, 1.0);
+  [[3, 2, 2.0], [2, 1, 3.0]].forEach(([a, b, t]) => {
+    tl.to("#n" + a, { yPercent: -100, autoAlpha: 0, duration: 0.16, ease: "power3.in" }, t - 0.06);
+    tl.fromTo("#n" + b, { yPercent: 100, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.2, ease: "back.out(2.4)" }, t + 0.04);
+  });
+  tl.fromTo("#n3", { scale: 0.4 }, { scale: 1, duration: 0.25, ease: "back.out(3)" }, 1.0);
+  tl.fromTo("#cuenta", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.1 }, 1.0);
+
+  // ---------- 2 · estaba aquí (4 a 8,8) ----------
+  tl.to("#cuenta", { autoAlpha: 0, scale: 0.5, duration: 0.14 }, 3.96);
+  caja(0, 1, 3.96);
+  tl.to("#muro", { x: 10, duration: 0.05, repeat: 3, yoyo: true, ease: "none" }, 4.0).set("#muro", { x: 0 }, 4.21);   // frenazo
+  caja(1, 2, 4.9);
+  tl.to(otras, { opacity: 0.2, duration: 0.4, ease: "power1.out" }, 5.0);
+  tl.to(["#pre", "#pos"], { opacity: 0.2, duration: 0.4, ease: "power1.out" }, 5.0);
+  tl.fromTo("#aro", { autoAlpha: 0, scale: 2.4 }, { autoAlpha: 1, scale: 1, duration: 0.34, ease: "back.out(2)" }, 5.1);
+  tl.to("#aro", { scale: 1.12, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, 5.5);
+  caja(2, 3, 6.7);
+  tl.to(otras, { opacity: 1, duration: 0.5 }, 6.9).to(["#pre", "#pos"], { opacity: 1, duration: 0.5 }, 6.9);
+  tl.to("#aro", { autoAlpha: 0, scale: 0.8, duration: 0.2 }, 6.9);
+  for (let f = 0; f < FILAS; f++) if (f !== OBJ) tl.to("#f" + f, { x: `+=${(f % 2 ? 1 : -1) * 60}`, duration: 2.1, ease: "none" }, 6.9);   // el feed sigue pasando
+
+  // ---------- 3 · tres cambios (9 a 14,6) ----------
+  caja(3, 4, 8.9);
+  tl.to("#obj", { fontSize: 150, duration: 0.5, ease: "back.out(1.6)" }, 9.3);
+  tl.to("#f" + OBJ, { x: `-=${X0 - 150}`, duration: 0.5, ease: "power3.out" }, 9.3);
+  for (let f = 0; f < FILAS; f++) if (f !== OBJ) tl.to("#f" + f, { y: (f < OBJ ? -1 : 1) * 72, duration: 0.5, ease: "back.out(1.6)" }, 9.3);
+  caja(4, 5, 10.8);
+  tl.to("#obj", { backgroundColor: "#ff4a2b", paddingLeft: 26, paddingRight: 26, paddingBottom: 20, paddingTop: 4, duration: 0.01 }, 11.2);
+  tl.fromTo("#obj", { scale: 1.18 }, { scale: 1, duration: 0.4, ease: "back.out(2.5)", immediateRender: false }, 11.2);
+  caja(5, 6, 12.6);
+  tl.to(["#pre", "#pos"], { opacity: 0, duration: 0.3 }, 13.0);
+  [-4, -3, -2, -1, 1, 2, 3, 4].forEach((k, i) => tl.to("#f" + (OBJ + k), { x: `+=${(i % 2 ? 1 : -1) * 700}`, autoAlpha: 0, duration: 0.45, ease: "power2.in" }, 13.0 + Math.abs(k) * 0.05));
+  tl.to("#obj", { scale: 1.08, duration: 0.5, ease: "back.out(2)" }, 13.5);
+  caja(6, 7, 14.5);
+  tl.to("#obj", { scale: 1.12, duration: 1.6, ease: "none" }, 14.6);
+
+  // ---------- 4 · así lo hace el estudio (16,3 a 18,9) ----------
+  caja(7, 8, 16.3);
+  tl.to("#velo", { autoAlpha: 0.9, duration: 0.3 }, 16.3);
+  tl.fromTo("#pieza", { autoAlpha: 0, y: 500, rotation: 5 }, { autoAlpha: 1, y: 0, rotation: 0, duration: 0.45, ease: "back.out(1.3)" }, 16.42);
+  [["#a1", 17.0], ["#a2", 17.4], ["#a3", 17.8]].forEach(([s, t]) => tl.fromTo(s, { autoAlpha: 0, x: -50 }, { autoAlpha: 1, x: 0, duration: 0.25, ease: "power3.out" }, t));
+  tl.fromTo("#pieza img", { scale: 1 }, { scale: 1.03, duration: 2.4, ease: "none" }, 16.5);
+
+  // ---------- 5 · cierre (19 a 22) ----------
+  tl.to(["#pieza", ".ap"], { autoAlpha: 0, x: 900, duration: 0.3, ease: "power3.in" }, 18.9);
+  tl.to("#caja", { y: -700, duration: 0.3, ease: "power3.in" }, 18.9);
+  tl.to("#f" + OBJ, { autoAlpha: 0, duration: 0.25 }, 16.3);
+  tl.set("#fin", { autoAlpha: 1 }, 19.1);
+  tl.fromTo("#fa", { autoAlpha: 0, x: -80 }, { autoAlpha: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: true }, 19.16);
+  tl.fromTo("#fp", { autoAlpha: 0, scale: 0.3, transformOrigin: "0 50%" }, { autoAlpha: 1, scale: 1, duration: 0.34, ease: "back.out(2)", immediateRender: true }, 19.45);
+  tl.fromTo("#fc", { autoAlpha: 0, x: -80 }, { autoAlpha: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: true }, 19.85);
+  tl.fromTo("#fd", { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", immediateRender: true }, 20.3);
+  tl.to("#fp", { scale: 1.05, duration: 0.35, ease: "sine.inOut", yoyo: true, repeat: 1 }, 21.0);
+  tl.to({}, { duration: 0.01 }, DUR - 0.01);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["v04"] = tl;
+  if (window.__PORTADA) {   // foto de publicación: el reto, con el muro quieto
+    tl.seek(1.4);
+    window.__timelines["v04"] = { seek() {}, duration: () => 1 };
+  }
+});
+</script>
+</body></html>

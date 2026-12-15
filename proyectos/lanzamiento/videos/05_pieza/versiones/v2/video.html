@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- V05 · PIEZA · «Antes: una frase. Después: una pieza.» · chat ampliado: se escribe el pedido y aparece la pieza real · 20 s -->
+<style>
+  @font-face { font-family: "In"; font-weight: 500; src: url("../_comun/fuentes/inter-500.woff2") format("woff2"); }
+  @font-face { font-family: "In"; font-weight: 600; src: url("../_comun/fuentes/inter-600.woff2") format("woff2"); }
+  @font-face { font-family: "In"; font-weight: 700; src: url("../_comun/fuentes/inter-700.woff2") format("woff2"); }
+  :root { --vio: #5b3df5; --tinta: #1a1240; --lila: #ebe5ff; }
+  html, body { margin: 0; background: #000; }
+  #raiz { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: linear-gradient(180deg, #e6deff 0%, #f3eeff 55%, #e9e2ff 100%); font-family: "In", sans-serif; color: var(--tinta); }
+  #cam { position: absolute; inset: 0; transform-origin: 500px 1474px; }
+  #h0 { position: absolute; left: 70px; top: 500px; font-weight: 700; font-size: 140px; line-height: 1.04; letter-spacing: -5px; }
+  #h0 b { color: var(--vio); font-weight: 700; }
+  .m .tag { right: 26px; bottom: -34px; }
+  #ent .tag { right: 120px; top: -52px; }
+  /* cabecera */
+  #cab { position: absolute; left: 0; top: 0; width: 1080px; height: 372px; background: rgba(255,255,255,.86); box-shadow: 0 2px 0 rgba(90,60,200,.12), 0 14px 30px rgba(90,60,200,.10); z-index: 5; }
+  #av { position: absolute; left: 60px; top: 240px; width: 104px; height: 104px; border-radius: 30px; background: linear-gradient(140deg, #7a5cff, #4a2be0); box-shadow: 0 8px 18px rgba(80,50,220,.35); }
+  #av:before { content: ""; position: absolute; left: 38px; top: 28px; border-left: 36px solid #fff; border-top: 24px solid transparent; border-bottom: 24px solid transparent; }
+  #av:after { content: ""; position: absolute; left: 20px; top: 49px; width: 64px; height: 7px; background: #ffd23f; border-radius: 4px; transform: rotate(-38deg); }
+  #nom { position: absolute; left: 190px; top: 246px; font-weight: 700; font-size: 46px; letter-spacing: -1px; }
+  #est { position: absolute; left: 190px; top: 306px; font-weight: 500; font-size: 30px; color: #6b6590; }
+  #est i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #1fbf75; margin-right: 10px; }
+  /* hilo */
+  #marco { position: absolute; left: 0; top: 372px; width: 1080px; height: 1016px; overflow: hidden; }
+  #hilo { position: absolute; left: 0; top: 28px; width: 1080px; }
+  .m { position: absolute; }
+  .yo { right: 130px; background: var(--vio); color: #fff; font-weight: 500; font-size: 52px; line-height: 66px; padding: 30px 42px; border-radius: 48px 48px 12px 48px; max-width: 700px; box-shadow: 0 10px 22px rgba(70,40,210,.28); transform-origin: 100% 100%; }
+  .es { left: 60px; background: #fff; border-radius: 44px 44px 44px 12px; box-shadow: 0 10px 24px rgba(80,60,180,.14); transform-origin: 0 100%; }
+  .pasos { padding: 26px 30px 22px; white-space: nowrap; }
+  .pasos span { display: inline-block; font-weight: 600; font-size: 40px; padding: 14px 26px; border-radius: 999px; background: #efedf7; color: #9a96b4; margin-right: 12px; }
+  .pasos small { display: block; margin-top: 14px; font-weight: 500; font-size: 28px; color: #9a96b4; }
+  .img { padding: 12px; border-radius: 30px 30px 30px 12px; }
+  .img img { display: block; border-radius: 20px; }
+  .tag { position: absolute; z-index: 30; background: var(--tinta); color: #fff; font-weight: 700; font-size: 36px; letter-spacing: 3px; padding: 12px 24px; border-radius: 14px; transform: rotate(-5deg); box-shadow: 0 8px 16px rgba(20,10,70,.3); white-space: nowrap; }
+  .tag.d { background: #ffd23f; color: var(--tinta); }
+  /* barra para escribir */
+  #ent { position: absolute; left: 50px; top: 1414px; width: 900px; height: 120px; border-radius: 60px; background: #fff; box-shadow: 0 10px 26px rgba(80,60,180,.18), inset 0 0 0 3px rgba(91,61,245,.22); }
+  #txt { position: absolute; left: 44px; top: 0; right: 120px; line-height: 120px; font-weight: 500; font-size: 40px; white-space: nowrap; overflow: hidden; letter-spacing: -.7px; }
+  #ph { position: absolute; left: 44px; top: 0; line-height: 120px; font-weight: 500; font-size: 40px; color: #b3aecb; }
+  #car { display: inline-block; width: 4px; height: 52px; background: var(--vio); vertical-align: -10px; margin-left: 3px; }
+  #env { position: absolute; right: 14px; top: 14px; width: 92px; height: 92px; border-radius: 50%; background: var(--vio); }
+  #env:before { content: ""; position: absolute; left: 30px; top: 24px; width: 26px; height: 26px; border-left: 9px solid #fff; border-top: 9px solid #fff; transform: rotate(45deg); border-radius: 3px; top: 34px; left: 29px; }
+  /* visor de la pieza */
+  #velo { position: absolute; inset: 0; background: rgba(38,22,100,.80); z-index: 20; }
+  .vis { position: absolute; z-index: 25; border-radius: 22px; overflow: hidden; box-shadow: 0 30px 60px rgba(20,8,80,.45); background: #fff; }
+  .vis img { display: block; width: 100%; height: 100%; }
+  #cita { position: absolute; z-index: 26; left: 60px; top: 452px; background: var(--vio); color: #fff; font-weight: 500; font-size: 46px; padding: 26px 38px; border-radius: 44px 44px 12px 44px; white-space: nowrap; }
+  /* frase y cierre */
+  #frase { position: absolute; z-index: 40; left: 70px; top: 520px; width: 880px; font-weight: 700; font-size: 104px; line-height: 1.06; letter-spacing: -4px; color: #fff; }
+  #frase div { white-space: nowrap; }
+  #frase b { color: #ffd23f; font-weight: 700; }
+  #fin { position: absolute; z-index: 45; inset: 0; background: linear-gradient(180deg, #e6deff 0%, #f3eeff 55%, #e9e2ff 100%); }
+  #fin .b1 { position: absolute; left: 70px; top: 520px; background: #fff; font-weight: 700; font-size: 112px; letter-spacing: -4px; padding: 30px 50px 36px; border-radius: 60px 60px 60px 16px; box-shadow: 0 14px 30px rgba(80,60,180,.16); transform-origin: 0 100%; }
+  #fin .b2 { position: absolute; right: 120px; top: 760px; background: var(--vio); color: #fff; font-weight: 700; font-size: 200px; letter-spacing: -6px; line-height: 1; padding: 34px 56px 42px; border-radius: 80px 80px 18px 80px; box-shadow: 0 18px 36px rgba(70,40,210,.34); transform-origin: 100% 100%; }
+  #fin .b3 { position: absolute; left: 70px; top: 1090px; background: #fff; font-weight: 700; font-size: 100px; letter-spacing: -3.5px; padding: 30px 50px 36px; border-radius: 60px 60px 60px 16px; box-shadow: 0 14px 30px rgba(80,60,180,.16); transform-origin: 0 100%; white-space: nowrap; }
+  #fin .b4 { position: absolute; left: 80px; top: 1316px; font-weight: 600; font-size: 44px; color: #5a5484; letter-spacing: -.5px; line-height: 1.25; }
+</style>
+<script src="../_comun/gsap.min.js"></script>
+</head><body>
+<div id="raiz" data-composition-id="v05" data-width="1080" data-height="1920" data-duration="20">
+  <div id="cam">
+    <div id="marco"><div id="hilo"></div></div>
+    <div id="cab"><div id="av"></div><div id="nom">Estudio BizzCut</div><div id="est"><i></i>en línea</div></div>
+    <div id="ent"><div class="tag" id="ta0">ANTES</div><div id="ph">Escribe tu pedido…</div><div id="txt"><span id="tx"></span><span id="car"></span></div><div id="env"></div></div>
+  </div>
+  <div id="h0">Esto es solo<br><b>una frase.</b></div>
+  <div id="velo"></div>
+  <div id="cita">«Ahora la campaña de verano»</div>
+  <div class="vis" id="v1"><img src="../_comun/negocio/piezas/mandarina.jpg"></div>
+  <div class="vis" id="v2"><img src="../_comun/negocio/piezas/promo.jpg"></div>
+  <div class="vis" id="v3"><img src="../_comun/negocio/piezas/reel.jpg"></div>
+  <div class="tag d" id="td">DESPUÉS</div>
+  <div id="frase"><div id="fr1">Antes:</div><div id="fr2">una frase.</div><div id="fr3" style="margin-top:44px"><b>Después:</b></div><div id="fr4"><b>una pieza.</b></div></div>
+  <div id="fin">
+    <div class="b1" id="b1">Comenta</div>
+    <div class="b2" id="b2">PIEZA</div>
+    <div class="b3" id="b3">y te lo envío.</div>
+    <div class="b4" id="b4">10 pedidos para copiar y pegar,<br>listos para tu negocio.</div>
+  </div>
+</div>
+<script>
+const IMG = "../_comun/negocio/piezas/";   // piezas del negocio ficticio «Fresquito», fabricadas con el taller del repo
+const PASOS = `<span>dirige</span><span>construye</span><span>revisa</span><small>▸▸ acelerado</small>`;
+// mensajes del hilo: [id, tipo, y, alto, contenido]
+const M = [
+  ["u1", "yo", 0, 176, "Una imagen de mi paleta de mandarina"],
+  ["s1", "es pasos", 202, 150, PASOS],
+  ["p1", "es img", 378, 700, `<img src="${IMG}mandarina.jpg" width="440" height="783">`],
+  ["u2", "yo", 1104, 116, "Ahora la promo del 2×1 de este viernes"],
+  ["s2", "es pasos", 1246, 150, PASOS],
+  ["p2", "es img", 1422, 700, `<img src="${IMG}promo.jpg" width="440" height="783">`],
+  ["u3", "yo", 1866, 116, "¿Y la portada del reel?"],
+  ["s3", "es pasos", 2008, 150, PASOS],
+  ["p3", "es img", 2184, 700, `<img src="${IMG}reel.jpg" width="440" height="783">`],
+];
+const hilo = document.getElementById("hilo");
+for (const [id, cls, y, h, html] of M) { const d = document.createElement("div"); d.className = "m " + cls; d.id = id; d.innerHTML = html + (id === "u1" ? `<div class="tag" id="ta">ANTES</div>` : ""); hilo.appendChild(d); }
+const VENT = 960, HILO0 = 400;                         // alto visible del hilo y su y en pantalla
+const sc = id => { const m = M.find(x => x[0] === id); return Math.max(0, m[2] + m[3] - VENT); };
+
+Promise.all(['500 40px "In"', '600 40px "In"', '700 40px "In"'].map(f => document.fonts.load(f))).then(() => {
+  // el hilo se acomoda con las alturas reales de cada mensaje
+  let yy = 0; for (const m of M) { const e = document.getElementById(m[0]); e.style.top = yy + "px"; m[2] = yy; m[3] = e.offsetHeight; yy += m[3] + 26; }
+  const tl = gsap.timeline({ paused: true });
+  const DUR = 20;
+  gsap.set(M.map(m => "#" + m[0]), { autoAlpha: 0 });
+  gsap.set(["#velo", ".vis", "#ta", "#td", "#cita", "#frase", "#fin", "#ph"], { autoAlpha: 0 });
+
+  const escribir = (frase, t, cps, desde = 0) => {      // letra por letra en la barra
+    for (let i = desde; i <= frase.length; i++) tl.set("#tx", { textContent: frase.slice(0, i) }, t + (i - desde) / cps);
+    return t + (frase.length - desde) / cps;
+  };
+  const enviar = (id, t) => {                            // pulsa enviar: la barra se vacía y la burbuja sube al hilo
+    tl.to("#env", { scale: 0.82, duration: 0.07, ease: "power2.in" }, t).to("#env", { scale: 1, duration: 0.2, ease: "back.out(3)" }, t + 0.07);
+    tl.set("#tx", { textContent: "" }, t + 0.08).set("#ph", { autoAlpha: 1 }, t + 0.08);
+    tl.to("#hilo", { y: -sc(id), duration: 0.3, ease: "power3.out" }, t + 0.06);
+    tl.fromTo("#" + id, { autoAlpha: 0, y: 150, scale: 0.7 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.5)" }, t + 0.08);
+  };
+  const responder = (n, t, paso) => {                    // dirige, construye, revisa: se encienden uno a uno
+    const s = "#s" + n;
+    tl.to("#hilo", { y: -sc("s" + n), duration: 0.3, ease: "power3.out" }, t);
+    tl.fromTo(s, { autoAlpha: 0, y: 60, scale: 0.8 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, t);
+    [0, 1, 2].forEach(k => {
+      const e = document.querySelectorAll(s + " span")[k];
+      tl.to(e, { backgroundColor: "#d8f6e6", color: "#0f8a52", duration: 0.12 }, t + 0.22 + k * paso);
+      tl.fromTo(e, { scale: 1 }, { scale: 1.12, duration: 0.09, yoyo: true, repeat: 1, ease: "power1.out" }, t + 0.22 + k * paso);
+    });
+    return t + 0.22 + 3 * paso;
+  };
+  const llega = (n, t) => {
+    tl.to("#hilo", { y: -sc("p" + n), duration: 0.4, ease: "power3.out" }, t);
+    tl.fromTo("#p" + n, { autoAlpha: 0, y: 120, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.36, ease: "back.out(1.5)" }, t);
+  };
+  // la pieza se abre desde su sitio en el hilo hasta casi toda la pantalla, y vuelve
+  const abrir = (n, t0, t1, a, b) => {
+    tl.set("#v" + n, { autoAlpha: 1, left: a[0], top: a[1], width: a[2], height: a[3] }, t0);
+    tl.set("#p" + n + " img", { autoAlpha: 0 }, t0).set("#p" + n + " img", { autoAlpha: 1 }, t1 + 0.3);
+    tl.to("#velo", { autoAlpha: 1, duration: 0.3 }, t0);
+    tl.to("#v" + n, { left: b[0], top: b[1], width: b[2], height: b[3], duration: 0.45, ease: "back.out(1.15)" }, t0);
+    tl.fromTo("#v" + n + " img", { scale: 1 }, { scale: 1.06, duration: t1 - t0, ease: "none" }, t0 + 0.2);
+    tl.to("#v" + n, { left: a[0], top: a[1], width: a[2], height: a[3], duration: 0.3, ease: "power3.in" }, t1);
+    tl.to("#velo", { autoAlpha: 0, duration: 0.3 }, t1);
+    tl.set("#v" + n, { autoAlpha: 0 }, t1 + 0.3);
+  };
+  const rect = (n, w, h) => { const m = M.find(x => x[0] === "p" + n); return [72, HILO0 + m[2] - sc("p" + n) + 12, w, h]; };
+
+  // ---------- 1 · antes: una frase (0 a 3,6) ----------
+  const F1 = M[0][4], F2 = M[3][4], F3 = M[6][4];
+  gsap.set("#tx", { textContent: F1.slice(0, 5) });
+  // la barra está en el centro, grande: lo único que hay es una frase escribiéndose
+  tl.fromTo("#cam", { scale: 1.1, y: -470 }, { scale: 1.13, y: -470, duration: 1.7, ease: "none" }, 0);
+  tl.fromTo("#h0", { y: 0 }, { y: -14, duration: 1.7, ease: "none" }, 0);
+  tl.fromTo("#ta0", { scale: 1.6, rotation: -14 }, { scale: 1.15, rotation: -5, duration: 0.25, ease: "back.out(2.5)" }, 0);
+  const e1 = escribir(F1, 0, 26, 5);                      // en el fotograma 0 ya se está escribiendo
+  const tS = e1 + 0.45;
+  tl.to("#h0", { autoAlpha: 0, y: -120, duration: 0.3, ease: "power3.in" }, tS - 0.12);
+  tl.to("#cam", { scale: 1, y: 0, duration: 0.5, ease: "power3.inOut" }, tS - 0.1);
+  tl.to("#ta0", { autoAlpha: 0, duration: 0.1 }, tS + 0.3);
+  enviar("u1", tS + 0.3);
+  const tA = tS + 0.55;
+  tl.fromTo("#ta", { autoAlpha: 0, scale: 2, rotation: -20 }, { autoAlpha: 1, scale: 1, rotation: -5, duration: 0.22, ease: "back.out(2)" }, tA);
+  const r1 = responder(1, tA + 0.2, 0.3);
+  llega(1, r1 + 0.1);
+  const tP1 = r1 + 0.5;                                   // ≈ 3,9
+  // ---------- 2 · después: esto (3,9 a 6,6) ----------
+  const A1 = rect(1, 440, 783), B1 = [170, 232, 744, 1323];
+  abrir(1, tP1 + 0.25, 6.5, A1, B1);
+  tl.set("#td", { left: 120, top: 196 }, 0);
+  tl.fromTo("#td", { autoAlpha: 0, scale: 2.2, rotation: -24 }, { autoAlpha: 1, scale: 1.25, rotation: -5, duration: 0.24, ease: "back.out(2)" }, tP1 + 0.72);
+  tl.to("#td", { autoAlpha: 0, duration: 0.15 }, 6.45);
+
+  // ---------- 3 · otra (6,9 a 11,4) ----------
+  tl.set("#ph", { autoAlpha: 0 }, 6.9);
+  const e2 = escribir(F2, 6.9, 28);
+  enviar("u2", e2 + 0.15);
+  const r2 = responder(2, e2 + 0.55, 0.2);
+  llega(2, r2 + 0.08);
+  const A2 = rect(2, 440, 783);
+  abrir(2, r2 + 0.62, 11.2, A2, B1);
+
+  // ---------- 4 · y otra (11,5 a 15,4) ----------
+  tl.set("#ph", { autoAlpha: 0 }, 11.55);
+  const e3 = escribir(F3, 11.55, 28);
+  enviar("u3", e3 + 0.15);
+  const r3 = responder(3, e3 + 0.55, 0.2);
+  llega(3, r3 + 0.08);
+  const A3 = rect(3, 440, 783);
+  abrir(3, r3 + 0.6, 15.3, A3, B1);
+
+  // ---------- 5 · la idea, dicha (15,5 a 17,6) ----------
+  tl.to("#velo", { autoAlpha: 1, backgroundColor: "rgba(38,22,100,0.93)", duration: 0.25 }, 15.5);
+  tl.set("#frase", { autoAlpha: 1 }, 15.5);
+  [["#fr1", 15.56], ["#fr2", 15.72], ["#fr3", 16.3], ["#fr4", 16.46]].forEach(([s, t]) => tl.fromTo(s, { autoAlpha: 0, x: -70 }, { autoAlpha: 1, x: 0, duration: 0.26, ease: "power3.out", immediateRender: true }, t));
+  tl.to("#cam", { scale: 1.05, duration: 2.0, ease: "none" }, 15.5);
+  tl.to("#frase", { autoAlpha: 0, x: 60, duration: 0.2, ease: "power2.in" }, 17.45);
+
+  // ---------- 6 · cierre (17,6 a 20) ----------
+  tl.fromTo("#fin", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, 17.5);
+  tl.fromTo("#b1", { autoAlpha: 0, y: 90, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)", immediateRender: true }, 17.66);
+  tl.fromTo("#b2", { autoAlpha: 0, y: 120, scale: 0.5 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.8)", immediateRender: true }, 18.0);
+  tl.fromTo("#b3", { autoAlpha: 0, y: 90, scale: 0.6 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.8)", immediateRender: true }, 18.45);
+  tl.fromTo("#b4", { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: "power2.out", immediateRender: true }, 18.9);
+  tl.to("#b2", { scale: 1.05, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, 19.25);
+  // el cursor parpadea toda la pieza
+  for (let k = 0; k < DUR / 0.5; k++) tl.set("#car", { opacity: k % 2 ? 0 : 1 }, k * 0.5);
+  tl.to({}, { duration: 0.01 }, DUR - 0.01);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["v05"] = tl;
+  if (window.__PORTADA) {   // foto de publicación: la frase y la pieza que salió de ella
+    tl.seek(5.2);
+    gsap.set("#velo", { autoAlpha: 1, background: "linear-gradient(180deg, #e6deff 0%, #f3eeff 55%, #e9e2ff 100%)" });
+    gsap.set("#v1", { left: 250, top: 560, width: 580, height: 1031 });
+    gsap.set("#td", { left: 190, top: 520, scale: 1.25, rotation: -5 });
+    const c = document.getElementById("cita"); c.innerHTML = 'Una imagen de mi<br>paleta de mandarina<div class="tag" style="right:-40px;top:-40px">ANTES</div>';
+    gsap.set(c, { autoAlpha: 1, left: 130, top: 250, whiteSpace: "normal", fontSize: 62, lineHeight: 1.2 });
+    window.__timelines["v05"] = { seek() {}, duration: () => 1 };
+  }
+});
+</script>
+</body></html>

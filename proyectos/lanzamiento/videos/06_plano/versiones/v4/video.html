@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><title>06 · Plano</title>
+<style>
+@font-face{font-family:Mono;font-weight:400;src:url(../../../../kit/estilos/objeto-3d/fuentes/jbmono-400.woff2)}
+@font-face{font-family:Mono;font-weight:600;src:url(../../../../kit/estilos/objeto-3d/fuentes/jbmono-600.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../../../kit/estilos/objeto-3d/fuentes/inter-600.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../../../kit/estilos/objeto-3d/fuentes/inter-700.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#1f8a63}
+#raiz{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#1f8a63;color:#fff;font-family:Inter}
+#cam,#A,#B,#hud{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#cam{transform-origin:50% 47%}
+#mat{position:absolute;left:-400px;top:-400px;width:1880px;height:2720px;background-color:#1f8a63;
+ background-image:linear-gradient(rgba(255,255,255,.26) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.26) 2px,transparent 2px),linear-gradient(rgba(255,255,255,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.10) 1px,transparent 1px);
+ background-size:200px 200px,200px 200px,40px 40px,40px 40px}
+#luzmat{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 45%,rgba(190,255,220,.16),rgba(0,30,18,.22))}
+canvas,svg,img{position:absolute;display:block}
+.cab{position:absolute;left:90px;top:266px;width:900px}
+.chip{font:600 40px Mono;letter-spacing:5px;color:#ffd84a}
+.tit{font:600 124px/1.06 Mono;letter-spacing:-2px;margin-top:8px;white-space:nowrap}
+.sub{font:600 46px/1.2 Inter;margin-top:14px;color:rgba(255,255,255,.95);white-space:nowrap}
+.gan{font:600 86px/1.12 Mono;letter-spacing:-2px;white-space:nowrap}
+#cod{position:absolute;left:90px;top:1296px;width:900px;height:84px;border-radius:14px;background:rgba(0,38,24,.34);font:400 40px/84px Mono;padding-left:26px;white-space:pre;overflow:hidden}
+#cod b{color:#ffd84a;font-weight:600}
+#pasos{position:absolute;left:90px;top:1420px;display:flex;gap:18px;align-items:center}
+#pasos i{display:block;width:150px;height:14px;border-radius:7px;background:rgba(255,255,255,.25);overflow:hidden}
+#pasos i s{display:block;height:100%;width:0;background:#ffd84a}
+#caj{position:absolute;left:90px;top:1064px;width:900px;height:430px;border:4px solid #fff;background:rgba(18,112,78,.92)}
+#caj .f1{height:58px;border-bottom:3px solid #fff;display:flex;font:600 32px/55px Mono;letter-spacing:2px}
+#caj .f1 span{padding:0 20px;border-right:3px solid #fff;white-space:nowrap}
+#caj .com{position:absolute;left:40px;top:86px;font:700 74px Inter;letter-spacing:-1.5px}
+#caj .pal{position:absolute;left:36px;top:188px;background:#ffd84a;color:#0d5e40;font:600 132px/150px Mono;padding:0 28px;letter-spacing:2px;transform-origin:0 60%}
+#caj .env{position:absolute;left:40px;top:350px;font:700 60px Inter;letter-spacing:-1px;white-space:nowrap}
+</style></head><body>
+<div id="raiz" data-composition-id="plano" data-width="1080" data-height="1920" data-duration="20">
+ <div id="cam"><div id="mat"></div>
+  <div id="A"><div id="halo" style="position:absolute;left:236px;top:676px;width:608px;height:448px;border-radius:90px;box-shadow:0 0 70px 26px rgba(255,138,30,.95),0 0 160px 60px rgba(255,120,20,.5);opacity:0"></div><canvas id="som" width="1080" height="1100" style="left:0;top:350px"></canvas><canvas id="obj" width="860" height="700" style="left:110px;top:550px"></canvas><svg id="lin" width="1080" height="1920" viewBox="0 0 1080 1920"></svg></div>
+  <div id="B"><img id="con" src="consola.png" style="left:-50px;top:340px;width:1180px"></div>
+ </div>
+ <div id="luzmat"></div>
+ <div id="hud"></div>
+</div>
+<script src="../_comun/base.js"></script><script src="escena.js"></script></body></html>

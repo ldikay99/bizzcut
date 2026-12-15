@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- V01 · TIEMPO · «Tu semana ya está llena. ¿Y el contenido?» · agenda como juego de bloques · 20 s -->
+<style>
+  @font-face { font-family: "Jak"; font-weight: 400 800; src: url("../_comun/fuentes/bungee.woff2") format("woff2"); }
+  @font-face { font-family: "Mono"; font-weight: 600; src: url("../_comun/fuentes/jbmono-600.woff2") format("woff2"); }
+  @font-face { font-family: "Mono"; font-weight: 400; src: url("../_comun/fuentes/jbmono-400.woff2") format("woff2"); }
+  :root { --lima: #c8f542; --tinta: #10130a; --bosque: #175c3f; --mag: #ff2e88; --blanco: #fbfdf3; }
+  html, body { margin: 0; background: #000; }
+  #raiz { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--lima); font-family: "Jak", sans-serif; color: var(--tinta); }
+  /* cuadrícula de fondo: se desliza despacio toda la pieza */
+  #reja { position: absolute; left: -130px; top: -130px; width: 1340px; height: 2180px;
+    background-image: linear-gradient(rgba(16,19,10,.10) 2px, transparent 2px), linear-gradient(90deg, rgba(16,19,10,.10) 2px, transparent 2px);
+    background-size: 130px 130px; }
+  #cam { position: absolute; inset: 0; transform-origin: 540px 990px; }
+  /* tablero: 6 columnas x 6 filas de 130 */
+  #tab { position: absolute; left: 150px; top: 600px; width: 780px; height: 780px; }
+  #marco { position: absolute; left: -10px; top: -10px; width: 780px; height: 780px; border: 10px solid var(--tinta); border-radius: 14px; background: rgba(251,253,243,.55);
+    background-image: linear-gradient(rgba(16,19,10,.14) 2px, transparent 2px), linear-gradient(90deg, rgba(16,19,10,.14) 2px, transparent 2px); background-size: 130px 130px; background-position: -1px -1px; }
+  #dias { position: absolute; left: 0; top: -66px; width: 780px; height: 50px; display: flex; font: 600 30px "Mono", monospace; }
+  #dias span { width: 130px; text-align: center; }
+  .b { position: absolute; box-sizing: border-box; border: 6px solid var(--tinta); border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font: 400 34px "Jak", sans-serif; letter-spacing: .5px; box-shadow: inset -8px -8px 0 rgba(0,0,0,.16), inset 8px 8px 0 rgba(255,255,255,.22); }
+  .b span { display: block; white-space: nowrap; }
+  .b.v span { transform: rotate(-90deg); font-size: 30px; }
+  .negro { background: var(--tinta); color: var(--lima); }
+  .claro { background: var(--blanco); color: var(--tinta); }
+  .verde { background: var(--bosque); color: var(--blanco); }
+  .raya { background: repeating-linear-gradient(135deg, var(--blanco) 0 14px, #dfe6c6 14px 28px); color: var(--tinta); }
+  #cont { background: var(--mag); color: #fff; font-size: 62px; z-index: 5; box-shadow: inset -10px -10px 0 rgba(0,0,0,.18), inset 10px 10px 0 rgba(255,255,255,.28); overflow: hidden; }
+  #cont span { position: absolute; left: 0; right: 0; text-align: center; }
+  #cont .f { font-size: 44px; }
+  /* contador de semanas */
+  #sem { position: absolute; left: 700px; top: 392px; width: 230px; height: 118px; box-sizing: border-box; border: 6px solid var(--tinta); border-radius: 12px; background: var(--tinta); color: var(--lima);
+    font: 600 26px "Mono", monospace; text-align: center; padding-top: 10px; overflow: hidden; }
+  #sem .n { position: absolute; left: 0; right: 0; top: 42px; font: 400 62px "Jak", sans-serif; line-height: 1; }
+  /* aviso de que se sale del tablero */
+  #aviso { position: absolute; left: 150px; top: 482px; width: 520px; height: 0; border-top: 10px dashed #e0002f; }
+  /* textos */
+  .tit { position: absolute; left: 150px; width: 800px; font: 400 96px/1.0 "Jak", sans-serif; letter-spacing: -1px; }
+  #t1 { top: 268px; }
+  #t1 small { display: block; font: 600 34px "Mono", monospace; letter-spacing: 0; margin-bottom: 14px; }
+  .pie { position: absolute; left: 150px; top: 1424px; width: 800px; font: 400 82px/1.02 "Jak", sans-serif; letter-spacing: -1px; white-space: nowrap; }
+  .pie em { font-style: normal; background: var(--tinta); color: var(--lima); padding: 0 16px 6px; border-radius: 10px; }
+  .pie .m { background: var(--mag); color: #fff; }
+  .pie2 { font-size: 60px; line-height: 1.22; top: 1412px; white-space: normal; }
+  /* barra del pedido */
+  #barra { position: absolute; left: 150px; top: 250px; width: 780px; height: 118px; box-sizing: border-box; border: 6px solid var(--tinta); border-radius: 12px; background: var(--mag); color: #fff;
+    box-shadow: inset -8px -8px 0 rgba(0,0,0,.18), inset 8px 8px 0 rgba(255,255,255,.28); font: 600 38px "Mono", monospace; padding: 30px 0 0 30px; white-space: nowrap; overflow: hidden; }
+  #barra i { font-style: normal; }
+  #barra .car { display: inline-block; width: 20px; height: 42px; background: #fff; vertical-align: -8px; margin-left: 4px; }
+  .pz { position: absolute; box-sizing: border-box; border: 6px solid var(--tinta); border-radius: 12px; overflow: hidden; background: #fff; }
+  .pz img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+  #p1 { left: 150px; top: 396px; width: 780px; height: 439px; }
+  #p2 { left: 150px; top: 859px; width: 378px; height: 530px; }
+  #p3 { left: 552px; top: 859px; width: 378px; height: 530px; }
+  .dest { position: absolute; background: #fff; }
+  /* cierre */
+  #fin { position: absolute; inset: 0; }
+  #fin .a { position: absolute; left: 150px; top: 560px; font: 400 120px/1 "Jak", sans-serif; letter-spacing: -1px; }
+  #fin .p { position: absolute; left: 150px; top: 720px; width: 780px; height: 260px; box-sizing: border-box; border: 8px solid var(--tinta); border-radius: 16px; background: var(--mag); color: #fff;
+    font: 400 168px/244px "Jak", sans-serif; letter-spacing: -1px; text-align: center; box-shadow: inset -12px -12px 0 rgba(0,0,0,.18), inset 12px 12px 0 rgba(255,255,255,.28); }
+  #fin .c { position: absolute; left: 150px; top: 1020px; font: 400 84px/1 "Jak", sans-serif; letter-spacing: -1px; }
+  #fin .d { position: absolute; left: 154px; top: 1150px; font: 600 34px/1.35 "Mono", monospace; }
+  .mini { position: absolute; box-sizing: border-box; border: 6px solid var(--tinta); border-radius: 10px; box-shadow: inset -6px -6px 0 rgba(0,0,0,.16), inset 6px 6px 0 rgba(255,255,255,.22); }
+</style>
+<script src="../_comun/gsap.min.js"></script>
+</head><body>
+<div id="raiz" data-composition-id="v01" data-width="1080" data-height="1920" data-duration="20">
+  <div id="reja"></div>
+  <div id="cam">
+    <div class="tit" id="t1"><small>// lunes, 7:00 a. m.</small>Tu semana</div>
+    <div id="sem">SEMANA<div class="n" id="n1">1</div><div class="n" id="n2">2</div><div class="n" id="n3">3</div><div class="n" id="n4">4</div></div>
+    <div id="aviso"></div>
+    <div id="tab">
+      <div id="dias"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span></div>
+      <div id="marco"></div>
+      <div id="blq"></div>
+      <div class="b" id="cont"><span class="c">CONTENIDO</span><span class="f">PEDIR Y REVISAR</span></div>
+      <div class="dest" id="d0"></div>
+    </div>
+    <div class="pie" id="c1">Ya está <em>llena.</em></div>
+    <div class="pie" id="c2">¿Y el <em class="m">contenido?</em></div>
+    <div class="pie" id="c3">No cabe.</div>
+    <div class="pie pie2" id="c4">Otra semana<br>sin publicar.</div>
+    <div class="pie pie2" id="c5">¿Y si solo<br><em class="m">pides y revisas?</em></div>
+    <div class="pie" id="c6">Cabe.</div>
+  </div>
+  <div id="esc2">
+    <div id="barra"><i id="tx"></i><span class="car" id="car"></span></div>
+    <div class="pz" id="p1"><img src="../../../../docs/presentacion/img/invierno.jpg"></div>
+    <div class="pz" id="p2"><img src="../../../../docs/presentacion/img/ig2.jpg"></div>
+    <div class="pz" id="p3"><img src="../../../../docs/presentacion/img/promo3.jpg"></div>
+    <div class="pie pie2" id="c7">Y BizzCut<br>entrega <em>esto.</em></div>
+    <div class="dest" id="d1" style="left:150px;top:396px;width:780px;height:993px"></div>
+  </div>
+  <div id="fin">
+    <div id="minis"></div>
+    <div class="a" id="fa">Comenta</div>
+    <div class="p" id="fp">TIEMPO</div>
+    <div class="c" id="fc">y te lo envío.</div>
+    <div class="d" id="fd">// tú pides y revisas<br>// el estudio hace el resto</div>
+  </div>
+</div>
+<script>
+const C = 130;
+// [id, texto, col, fila, ancho, alto, clase, vertical, segundo en que toca fondo]
+const B = [
+  ["A", "CLIENTES",    0, 4, 3, 2, "negro", 0, 0.30],
+  ["Bq","PEDIDOS",     3, 4, 2, 2, "claro", 0, 0.66],
+  ["D", "ENTREGAS",    5, 2, 1, 4, "verde", 1, 1.00],
+  ["E", "MENSAJES",    0, 2, 2, 2, "raya",  0, 1.32],
+  ["Cu","CUENTAS",     3, 2, 2, 2, "negro", 0, 1.62],
+  ["F", "REUNIONES",   2, 2, 1, 2, "verde", 1, 1.90],
+  ["H", "PROVEEDORES", 0, 1, 4, 1, "claro", 0, 2.18],
+  ["I", "URGENTE",     4, 0, 2, 2, "raya",  0, 2.48],
+];
+const blq = document.getElementById("blq");
+for (const [id, tx, c, f, w, h, cls, v] of B) {
+  const d = document.createElement("div");
+  d.className = "b " + cls + (v ? " v" : ""); d.id = "b" + id;
+  d.style.cssText = `left:${c * C}px;top:${f * C}px;width:${w * C - 10}px;height:${h * C - 10}px`;
+  d.innerHTML = `<span>${tx}</span>`; blq.appendChild(d);
+}
+// bloquecitos del cierre (posiciones fijas, sin azar)
+const MINIS = [[150, 1440, 130, 130, "negro"], [280, 1440, 260, 130, "claro"], [540, 1440, 130, 130, "verde"], [670, 1310, 130, 260, "raya"], [800, 1440, 130, 130, "negro"], [150, 1310, 260, 130, "verde"], [410, 1310, 260, 130, "claro"], [800, 1310, 130, 130, "claro"]];
+const minis = document.getElementById("minis");
+MINIS.forEach(([x, y, w, h, cls], i) => { const d = document.createElement("div"); d.className = "mini " + cls; d.id = "m" + i; d.style.cssText = `left:${x}px;top:${y}px;width:${w - 10}px;height:${h - 10}px`; minis.appendChild(d); });
+
+Promise.all(['400 90px "Jak"', '600 30px "Mono"', '400 30px "Mono"'].map(f => document.fonts.load(f))).then(() => {
+  const tl = gsap.timeline({ paused: true });
+  const DUR = 20;
+  const golpe = (t, y = 14) => { tl.to("#cam", { y, duration: 0.04, ease: "none" }, t).to("#cam", { y: 0, duration: 0.22, ease: "elastic.out(1.4,0.4)" }, t + 0.04); };
+  const caer = (sel, t, alto, pasos = 5, dur = 0.24) => {   // cae a saltos, como en el juego, y se aplasta al tocar
+    tl.fromTo(sel, { y: -alto }, { y: 0, duration: dur, ease: `steps(${pasos})`, immediateRender: true }, t - dur);
+    tl.fromTo(sel, { scaleY: 0.9, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.2, ease: "back.out(3)" }, t);
+  };
+  const pie = (sel, a, b) => { tl.fromTo(sel, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.22, ease: "back.out(2)", immediateRender: true }, a); if (b) tl.to(sel, { autoAlpha: 0, y: -24, duration: 0.14, ease: "power2.in" }, b); };
+
+  tl.fromTo("#reja", { x: 0, y: 0 }, { x: 130, y: 130, duration: DUR, ease: "none" }, 0);
+  gsap.set(["#c1", "#c2", "#c3", "#c4", "#c5", "#c6", "#c7", "#esc2", "#fin", "#aviso", "#n2", "#n3", "#n4", "#sem", "#d0", "#d1", "#cont .f"], { autoAlpha: 0 });
+  gsap.set("#cont", { left: 0, top: 0, width: 4 * C - 10, height: 2 * C - 10, y: -1200 });
+  gsap.set("#cont span", { top: 86 }); gsap.set("#cont .f", { top: 34 });
+
+  // ---------- 1 · la semana se llena (0 a 3,3) ----------
+  B.forEach(([id, , , f, , h, , , t]) => {   // cada bloque arranca fuera de cuadro y baja una casilla por salto
+    let alto = 600 + (f + h) * C + 40, pasos = Math.ceil(alto / C), dur = Math.min(0.42, pasos * 0.034);
+    if (id === "A") { alto = 4 * C; pasos = 4; dur = 0.3; }   // el primero ya viene cayendo dentro del tablero en el fotograma 0
+    gsap.set("#b" + id, { y: -alto });
+    tl.fromTo("#b" + id, { y: -alto }, { y: 0, duration: dur, ease: `steps(${pasos})`, immediateRender: false }, t - dur);
+    tl.fromTo("#b" + id, { scaleY: 0.9, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.2, ease: "back.out(3)", immediateRender: false }, t);
+    golpe(t, 10 + (id === "A" ? 8 : 0));
+  });
+  // el primer bloque ya viene cayendo en el fotograma 0
+  tl.fromTo("#t1", { x: -30 }, { x: 0, duration: 0.3, ease: "power2.out" }, 0);
+  pie("#c1", 2.55, 3.62);
+  tl.to("#cam", { scale: 1.04, duration: 0.9, ease: "power1.inOut" }, 2.5).to("#cam", { scale: 1, duration: 0.3, ease: "power2.inOut" }, 3.4);
+
+  // ---------- 2 · el contenido no cabe (3,5 a 8,6) ----------
+  tl.to("#t1", { autoAlpha: 0, y: -40, duration: 0.18, ease: "power2.in" }, 3.38);
+  tl.set("#cont", { y: -700 }, 3.5).to("#cont", { y: -330, duration: 0.3, ease: "steps(5)" }, 3.5);   // flota sobre el tablero
+  tl.fromTo("#sem", { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.22, ease: "back.out(2.5)" }, 3.7);
+  pie("#c2", 3.72, 4.95);
+  const intento = (t, n) => {   // baja al hueco: entra la mitad y la otra mitad se sale del tablero
+    tl.to("#cont", { y: -130, duration: 0.2, ease: "steps(3)" }, t);
+    tl.to("#cont", { x: 9, duration: 0.05, repeat: 5, yoyo: true, ease: "none" }, t + 0.2).set("#cont", { x: 0 }, t + 0.52);
+    tl.set("#aviso", { autoAlpha: 1 }, t + 0.2).set("#aviso", { autoAlpha: 0 }, t + 0.32).set("#aviso", { autoAlpha: 1 }, t + 0.42).set("#aviso", { autoAlpha: 0 }, t + 0.74);
+    golpe(t + 0.2, 8);
+    tl.to("#cont", { y: -330, duration: 0.24, ease: "back.out(2)" }, t + 0.74);
+    if (n) {   // la semana cambia
+      tl.to("#n" + n, { y: -70, autoAlpha: 0, duration: 0.16, ease: "power2.in" }, t + 0.86);
+      tl.fromTo("#n" + (n + 1), { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.2, ease: "back.out(2)" }, t + 0.94);
+      tl.fromTo("#sem", { scale: 1.12 }, { scale: 1, duration: 0.25, ease: "power2.out" }, t + 0.94);
+    }
+  };
+  intento(4.35, 1);
+  pie("#c3", 5.02, 6.1);
+  intento(5.6, 2);
+  pie("#c4", 6.2, 8.4);
+  intento(6.85, 3);
+  tl.to("#cont", { rotation: -3, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 7.75);
+
+  // ---------- 3 · se encoge a una frase y cabe (8,6 a 10,6) ----------
+  pie("#c5", 8.5, 10.05);
+  tl.to("#cont", { scaleY: 1.12, scaleX: 0.95, duration: 0.2, ease: "power2.out", transformOrigin: "50% 50%" }, 8.72);
+  tl.to("#cont", { scaleY: 1, scaleX: 1, height: C - 10, y: -265, duration: 0.3, ease: "back.out(2.2)" }, 8.92);
+  tl.to("#cont .c", { autoAlpha: 0, duration: 0.1 }, 8.9).to("#cont .f", { autoAlpha: 1, duration: 0.12 }, 9.02);
+  tl.to("#cont", { y: -300, duration: 0.25, ease: "power2.out" }, 9.5);                      // anticipa
+  tl.to("#cont", { y: 0, duration: 0.2, ease: "steps(4)" }, 9.8);                             // cae en el hueco
+  golpe(10.0, 26);
+  tl.fromTo("#cont", { scaleY: 0.86, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.25, ease: "back.out(3)" }, 10.0);
+  tl.set("#d0", { left: 0, top: 0, width: 770, height: 120, autoAlpha: 0.95 }, 10.02).to("#d0", { autoAlpha: 0, duration: 0.3 }, 10.08);
+  tl.to("#sem", { autoAlpha: 0, scale: 0.6, duration: 0.15 }, 10.05);
+  pie("#c6", 10.12, 10.95);
+  tl.to("#cam", { scale: 1.06, duration: 0.7, ease: "power1.out" }, 10.1);
+
+  // ---------- 4 · de la frase sale la pieza (10,9 a 16,1) ----------
+  // los demás bloques se van por abajo; el bloque de la frase sube y se vuelve la barra del pedido
+  B.forEach(([id], i) => tl.to("#b" + id, { y: 1500, duration: 0.3, ease: "steps(6)" }, 10.9 + (7 - i) * 0.03));
+  tl.to(["#marco", "#dias"], { autoAlpha: 0, duration: 0.2 }, 11.0);
+  tl.to("#cam", { scale: 1, duration: 0.3, ease: "power2.inOut" }, 10.95);
+  tl.to("#cont", { y: -350, width: 770, duration: 0.34, ease: "back.out(1.5)" }, 11.0);
+  tl.to("#cont .f", { autoAlpha: 0, duration: 0.1 }, 11.22);
+  tl.set("#esc2", { autoAlpha: 1 }, 11.3).set("#cont", { autoAlpha: 0 }, 11.3);
+  gsap.set(["#p1", "#p2", "#p3"], { y: -1700 });
+  const FRASE = "Hazme la promo de esta semana";
+  for (let i = 1; i <= FRASE.length; i++) tl.set("#tx", { textContent: FRASE.slice(0, i) }, 11.32 + i * 0.036);
+  for (let k = 0; k < 9; k++) tl.set("#car", { autoAlpha: k % 2 ? 1 : 0 }, 12.45 + k * 0.4);
+  [["#p1", 12.75, 1300], ["#p2", 13.5, 1800], ["#p3", 14.2, 1800]].forEach(([s, t, a]) => {
+    tl.fromTo(s, { y: -a }, { y: 0, duration: 0.3, ease: "steps(6)" }, t - 0.3);
+    tl.fromTo(s, { scaleY: 0.93, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.22, ease: "back.out(3)" }, t);
+    tl.to("#esc2", { y: 12, duration: 0.04, ease: "none" }, t).to("#esc2", { y: 0, duration: 0.22, ease: "elastic.out(1.4,0.4)" }, t + 0.04);
+  });
+  tl.fromTo("#p1 img", { scale: 1.12 }, { scale: 1, duration: 3.4, ease: "none" }, 12.75);
+  tl.fromTo("#p2 img", { scale: 1.12 }, { scale: 1, duration: 2.6, ease: "none" }, 13.5);
+  tl.fromTo("#p3 img", { scale: 1.12 }, { scale: 1, duration: 1.9, ease: "none" }, 14.2);
+  pie("#c7", 14.5, 16.0);
+  // línea completa: destello y se despeja
+  tl.set("#d1", { autoAlpha: 1 }, 15.92).set("#d1", { autoAlpha: 0 }, 15.98).set("#d1", { autoAlpha: 1 }, 16.04);
+  tl.set(["#p1", "#p2", "#p3"], { autoAlpha: 0 }, 16.04);
+  tl.to("#d1", { scaleY: 0, transformOrigin: "50% 50%", duration: 0.16, ease: "power2.in" }, 16.06);
+  tl.to("#barra", { y: -500, duration: 0.2, ease: "power2.in" }, 16.0);
+  tl.set("#esc2", { autoAlpha: 0 }, 16.24);
+
+  // ---------- 5 · cierre (16,2 a 20) ----------
+  tl.set("#fin", { autoAlpha: 1 }, 16.2);
+  tl.fromTo("#fa", { autoAlpha: 0, x: -60 }, { autoAlpha: 1, x: 0, duration: 0.22, ease: "power3.out", immediateRender: true }, 16.24);
+  tl.fromTo("#fp", { y: -1300 }, { y: 0, duration: 0.26, ease: "steps(5)", immediateRender: true }, 16.42);
+  tl.fromTo("#fp", { scaleY: 0.84, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.3, ease: "back.out(3)" }, 16.68);
+  tl.to("#fin", { y: 22, duration: 0.04, ease: "none" }, 16.68).to("#fin", { y: 0, duration: 0.3, ease: "elastic.out(1.4,0.4)" }, 16.72);
+  tl.fromTo("#fc", { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: 0.24, ease: "back.out(2)", immediateRender: true }, 17.0);
+  tl.fromTo("#fd", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, immediateRender: true }, 17.5);
+  MINIS.forEach((m, i) => { const t = 17.3 + i * 0.3; tl.fromTo("#m" + i, { y: -1700 }, { y: 0, duration: 0.3, ease: "steps(6)", immediateRender: true }, t - 0.3); tl.fromTo("#m" + i, { scaleY: 0.88, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.2, ease: "back.out(3)" }, t); });
+  tl.to("#fp", { scale: 1.04, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1, transformOrigin: "50% 50%" }, 18.6);
+  tl.to({}, { duration: 0.01 }, DUR - 0.01);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["v01"] = tl;
+  if (window.__PORTADA) {   // foto de publicación: una escena compuesta, no un fotograma cualquiera
+    tl.seek(4.62);
+    gsap.set("#c2", { autoAlpha: 1, y: 0 }); gsap.set("#aviso", { autoAlpha: 1 }); gsap.set("#cam", { scale: 1.06, y: 0 });
+    window.__timelines["v01"] = { seek() {}, duration: () => 1 };
+  }
+});
+</script>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../_comun/base.css">
+<script src="../../../../kit/estilos/objeto-3d/comun.js"></script><script src="../../../../kit/estilos/objeto-3d/disp.js"></script><script src="../_comun/lam.js"></script>
+<style>
+@font-face{font-family:Jakarta;src:url(../../../../kit/estilos/objeto-3d/fuentes/jakarta-800.woff2);font-weight:800}
+@font-face{font-family:Inter;src:url(../../../../kit/estilos/objeto-3d/fuentes/inter-600.woff2);font-weight:600}
+@font-face{font-family:Inter;src:url(../../../../kit/estilos/objeto-3d/fuentes/inter-700.woff2);font-weight:700}
+@font-face{font-family:Mono;src:url(../../../../kit/estilos/objeto-3d/fuentes/jbmono-600.woff2);font-weight:600}
+:root{--y:#FFD60A;--k:#15131A}
+body{font-family:'inter';color:#fff}
+section{background:radial-gradient(80% 50% at 90% 85%,#FF4FB0 0%,rgba(255,79,176,0) 60%),linear-gradient(170deg,#7A3BFF,#4A4BFF 55%,#2A7BFF)}
+.et{left:64px;top:76px;font:600 34px 'jbmono';letter-spacing:.12em;color:var(--y)}
+.h{left:64px;top:130px;width:960px;font:800 88px/.98 'jakarta';letter-spacing:-3.5px}
+.h em{font-style:normal;display:inline-block;background:#fff;color:#5B3BFF;padding:2px 20px 10px;border-radius:22px;transform:rotate(-1.5deg);margin-top:8px}
+.ord{left:64px;width:900px;background:#fff;color:var(--k);border-radius:34px;padding:26px 34px 30px 30px;display:flex;gap:22px;align-items:flex-start;box-shadow:0 34px 60px -18px rgba(20,0,80,.55)}
+.ord i{flex:none;font-style:normal;width:64px;height:64px;border-radius:18px;background:var(--k);color:#fff;display:grid;place-items:center;font:700 40px 'inter'}
+.ord small{display:block;font:600 34px 'jbmono';letter-spacing:.1em;color:#8a8c95;font-size:34px}
+.ord span{font:700 46px/1.1 'inter';letter-spacing:-1.2px}
+.ord.mal{background:#E9E6F5;color:#6b6880}.ord.mal i{background:#A7A3BD}
+.nota{left:64px;width:900px;font:600 40px/1.2 'inter';letter-spacing:-.5px;color:#EDE8FF}
+.esc{left:0;top:0;width:1080px;height:1350px}
+.lista{left:64px;top:300px;width:952px;background:#fff;color:var(--k);border-radius:36px;padding:34px 40px 26px;box-shadow:0 34px 60px -18px rgba(20,0,80,.55)}
+.lista p{font:600 38px/1.18 'inter';letter-spacing:-.6px;margin-bottom:20px;display:flex;gap:16px}
+.lista p b{color:#5B3BFF;font-weight:700}
+</style></head><body>
+<section data-c='{"x":250,"y":560,"e":0.95,"lit":[],"leds":0}'>
+ <div class="et" style="top:130px">PARA UNA PERSONA O PARA UNA IA</div>
+ <div class="h" style="top:186px;font-size:128px;letter-spacing:-6px">Así se pide<br><em>un reel.</em></div>
+ <div class="nota" style="top:520px;width:560px;font-size:44px">Cinco líneas que te ahorran las rondas de correcciones.</div>
+</section>
+<section data-c='{"x":380,"y":800,"e":0.8,"lit":[],"leds":0}'>
+ <div class="et">EL PEDIDO DE SIEMPRE</div><div class="h">Esto no es un pedido:</div>
+ <div class="ord mal" style="top:360px"><i>›</i><div><small>TÚ, A QUIEN EDITA</small><span>«Edítame este video, que quede bonito.»</span></div></div>
+ <div class="nota" style="top:620px;width:700px">«Bonito» no se puede cumplir ni revisar. Quien edita adivina, tú corriges, y así tres veces.</div>
+</section>
+<script>
+const P=[['A QUIÉN Y PARA QUÉ','Dile para quién es.','«Es para dueños de cafeterías. Quiero que me escriban.»','Con eso se decide qué se queda y qué sobra.',[],3],
+['DÓNDE SE VA A VER','Dile el formato.','«Reel vertical, 30 segundos.»','El mismo material se corta distinto para cada sitio.',[7],5],
+['EL GANCHO','Dile con qué frase abre.','«Abre con: “el error que tiene tu carta”.»','Los dos primeros segundos los decides tú, no la suerte.',[7,1],8],
+['LO QUE SOBRA','Dile qué quitar.','«Quita silencios, muletillas y la toma repetida.»','Si no lo dices, lo dejan «por si acaso».',[7,1,0],11],
+['CÓMO SE VE','Dile el estilo, con un ejemplo.','«Subtítulos grandes, una palabra resaltada por frase.»','Un detalle concreto vale más que «moderno».',[7,1,0,2],14]];
+const fin=document.currentScript;
+P.forEach((p,i)=>{const s=document.createElement('section');s.dataset.c=JSON.stringify({x:380,y:800,e:.8,lit:p[4],leds:p[5]});
+ s.innerHTML=`<div class="et">LÍNEA ${i+1} DE 5 · ${p[0]}</div><div class="h">${p[1]}</div>
+ <div class="ord" style="top:${i==4?400:360}px"><i>›</i><div><small>TÚ, A QUIEN EDITA</small><span>${p[2]}</span></div></div>
+ <div class="nota" style="top:${i==4?660:620}px;width:620px">${p[3]}</div>`;document.body.insertBefore(s,fin);});
+const t=document.createElement('template');t.innerHTML=`<section data-c='{"x":600,"y":930,"e":0.62,"lit":[7,1,0,2],"leds":14}'>
+ <div class="et">PARA COPIAR</div><div class="h">El pedido completo</div>
+ <div class="lista"><p><b>1</b><span>Es para <u>[quién]</u>. Quiero que <u>[qué hagan]</u>.</span></p><p><b>2</b><span><u>[Formato]</u>, <u>[duración]</u>.</span></p><p><b>3</b><span>Abre con: «<u>[frase gancho]</u>».</span></p><p><b>4</b><span>Quita <u>[lo que sobra]</u>.</span></p><p><b>5</b><span>Que se vea <u>[detalle concreto]</u>.</span></p><p style="margin-top:30px;color:#6b6880"><b>+</b><span>Cierra con: «<u>[una sola acción]</u>».</span></p></div>
+ <div class="nota" style="top:900px;width:520px">Sirve igual para tu editor, tu sobrino o una IA. Guárdalo.</div>
+</section>
+<section data-c='{"x":360,"y":760,"e":0.84,"lit":[7,1,0,2],"leds":14}'>
+ <div class="et">Y AHORA, BIZZCUT</div><div class="h">Con BizzCut, ese pedido <em>es todo el trabajo.</em></div>
+ <div class="nota" style="top:520px;width:600px;font-size:42px">Le das a tu IA las tomas en crudo y esas cinco líneas. BizzCut escoge la mejor repetición, corta, subtitula y te devuelve el reel.</div>
+</section>
+<section data-c='{"x":440,"y":840,"e":0.74,"lit":[7,1,0,2],"leds":14}'>
+ <div class="et" style="top:130px">¿LO PROBAMOS CON TU VIDEO?</div>
+ <div class="h" style="top:190px;font-size:128px;letter-spacing:-6px">Comenta<br><em style="background:var(--y);color:var(--k)">EDITOR</em></div>
+ <div class="nota" style="top:560px;width:640px;font-size:46px">y te mando la plantilla del pedido y te cuento cómo funciona BizzCut.</div>
+</section>`;[...t.content.children].forEach(c=>document.body.insertBefore(c,fin));
+window.alCargar=(s,n)=>{if(!s.dataset.c)return;const c=JSON.parse(s.dataset.c);const E=document.createElement('div');E.className='esc';E.dataset.libre=1;s.insertBefore(E,s.firstChild);
+ bizzcut(E,{x:c.x,y:c.y,escala:c.e,rx:46,rz:-22,cuerpo:'#FFFDF7',canto:'#D9D2F5',pad:'#F1EEFB',acento:'#FFD60A',sobreAcento:'#15131A',pant:'#FFFFFF',tinta:'#15131A',gris:'#8E8AA6',lit:c.lit,perilla:c.lit.length?Math.min(3,c.lit.length-1):-1,leds:c.leds,sombra:.45,estado:c.leds>=14?'LISTO · 00:30':'ESPERANDO EL PEDIDO',
+  grads:['#7A3BFF,#2A7BFF','#FFD60A,#FF7A1A','#FF4FB0,#7A3BFF','#22C55E,#00C2A8','#2A7BFF,#7A3BFF'],palabras:['el','error','de','tu','carta'],palabraOn:1});
+ if(c.cur)cursorClaude(E,720,1010,'#15131A');};
+</script></body></html>

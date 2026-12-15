@@ -1,0 +1,295 @@
+{
+ "_": "Efectos de 07_onda. Solo banco propio kit/sonidos. Sin música ni voz. Criterio de IDEA v1: cada cosa suena a lo que es, la nota un instante antes del cambio, el golpe en el cambio, nada repetido seguido. El volumen final (-17 LUFS, pico <= -1 dBTP) lo fija _comun/sonar_b.py.",
+ "duracion": 25.6,
+ "salida": "trabajo/sfx.wav",
+ "agachar_db": 0,
+ "ganancia_db": 9,
+ "sonidos": {
+  "pop": {
+   "archivo": "banco:interfaz/pop_suave",
+   "db": 0
+  },
+  "posa": {
+   "archivo": "banco:golpes/suave",
+   "db": -5
+  },
+  "desliza": {
+   "archivo": "banco:movimiento/deslizar",
+   "db": -11
+  },
+  "corto": {
+   "archivo": "banco:aire/whoosh_corto",
+   "db": -13
+  },
+  "paso": {
+   "archivo": "banco:aire/paso_corto",
+   "db": -12
+  },
+  "suave": {
+   "archivo": "banco:aire/whoosh_suave",
+   "db": -11
+  },
+  "medio": {
+   "archivo": "banco:aire/whoosh_medio",
+   "db": -10
+  },
+  "tic": {
+   "archivo": "banco:interfaz/tic",
+   "db": -10
+  },
+  "clic": {
+   "archivo": "banco:interfaz/clic",
+   "db": -1
+  },
+  "tecla": {
+   "archivo": "banco:teclado/tecla_suave",
+   "db": -12
+  },
+  "tambor": {
+   "archivo": "banco:golpes/tambor",
+   "db": -4
+  },
+  "agudo": {
+   "archivo": "banco:metal/triangulo_apagado",
+   "db": -9
+  },
+  "papel": {
+   "archivo": "banco:papel/hoja",
+   "db": -5
+  },
+  "agua": {
+   "archivo": "banco:agua/gota",
+   "db": -3
+  },
+  "viento": {
+   "archivo": "banco:aire/soplo",
+   "db": -5
+  },
+  "cola": {
+   "archivo": "banco:vidrio/copa_larga",
+   "db": -7
+  },
+  "tecleo": {
+   "archivo": "banco:teclado/rafaga_media",
+   "db": -9,
+   "max": 0.7
+  },
+  "enter": {
+   "archivo": "banco:teclado/enter",
+   "db": -4
+  },
+  "claqueta": {
+   "archivo": "banco:camara/claqueta",
+   "db": -5
+  },
+  "sube": {
+   "archivo": "banco:movimiento/subida",
+   "db": -9
+  },
+  "golpe": {
+   "archivo": "banco:golpes/cuerpo",
+   "db": -2
+  },
+  "tijeras": {
+   "archivo": "banco:objetos/tijeras",
+   "db": -6,
+   "max": 0.45
+  },
+  "pop2": {
+   "archivo": "banco:interfaz/pop",
+   "db": -7
+  },
+  "trazo": {
+   "archivo": "banco:escritura/marcador_grueso",
+   "db": -6
+  },
+  "burbuja": {
+   "archivo": "banco:interfaz/burbuja",
+   "db": -9,
+   "max": 0.25
+  }
+ },
+ "cues": [
+  [
+   0.2,
+   "pop",
+   "el pop del título: la misma receta que se enseña después",
+   {
+    "var": 0
+   }
+  ],
+  [
+   1.25,
+   "posa",
+   "TIENE 4 PARTES"
+  ],
+  [
+   2.5,
+   "desliza",
+   "pasa a la parte 1"
+  ],
+  [
+   2.68,
+   "tic",
+   "GOLPE"
+  ],
+  [
+   3.42,
+   "clic",
+   "el golpe: un chasquido de milésimas"
+  ],
+  [
+   4.42,
+   "tecla",
+   "Dura 3 milésimas"
+  ],
+  [
+   4.7,
+   "clic",
+   "otra vez el golpe, solo"
+  ],
+  [
+   5.8,
+   "corto",
+   "pasa a la parte 2"
+  ],
+  [
+   5.98,
+   "tic",
+   "CUERPO"
+  ],
+  [
+   6.72,
+   "tambor",
+   "el tono, grave"
+  ],
+  [
+   7.75,
+   "agudo",
+   "el tono, agudo"
+  ],
+  [
+   9.1,
+   "paso",
+   "pasa a la parte 3"
+  ],
+  [
+   9.28,
+   "tic",
+   "AIRE"
+  ],
+  [
+   10.0,
+   "papel",
+   "textura de papel"
+  ],
+  [
+   11.05,
+   "agua",
+   "textura de agua"
+  ],
+  [
+   11.8,
+   "viento",
+   "textura de viento"
+  ],
+  [
+   12.4,
+   "suave",
+   "pasa a la parte 4"
+  ],
+  [
+   12.58,
+   "tic",
+   "COLA"
+  ],
+  [
+   13.3,
+   "cola",
+   "una copa que queda sonando: la cola"
+  ],
+  [
+   15.5,
+   "desliza",
+   "pasa a la receta"
+  ],
+  [
+   15.68,
+   "posa",
+   "NO SE GRABÓ"
+  ],
+  [
+   16.8,
+   "tecleo",
+   "se escribe la receta"
+  ],
+  [
+   17.5,
+   "enter",
+   "se ejecuta"
+  ],
+  [
+   17.82,
+   "pop",
+   "y suena el pop escrito",
+   {
+    "var": 0
+   }
+  ],
+  [
+   18.4,
+   "medio",
+   "pasa al reel"
+  ],
+  [
+   18.58,
+   "claqueta",
+   "EN UN REEL"
+  ],
+  [
+   19.2,
+   "tic",
+   "marca de CORTE"
+  ],
+  [
+   20.18,
+   "sube",
+   "el golpe viaja hacia el corte"
+  ],
+  [
+   20.22,
+   "golpe",
+   "cae justo en el corte"
+  ],
+  [
+   21.1,
+   "tijeras",
+   "se recorta la cola"
+  ],
+  [
+   21.7,
+   "pop2",
+   "Así pone los efectos BizzCut"
+  ],
+  [
+   22.3,
+   "paso",
+   "pasa al cierre"
+  ],
+  [
+   22.48,
+   "tambor",
+   "COMENTA"
+  ],
+  [
+   23.3,
+   "trazo",
+   "la línea escribe «onda»"
+  ],
+  [
+   24.45,
+   "burbuja",
+   "y te envío la guía"
+  ]
+ ]
+}

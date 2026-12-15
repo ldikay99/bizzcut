@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<!-- V02 · HOY · «Te lo mando mañana» · papel recortado, calendario de taco, animado a saltos (15 por segundo) · 19 s -->
+<style>
+  @font-face { font-family: "Bow"; src: url("../_comun/fuentes/bowlby-one.woff2") format("woff2"); }
+  @font-face { font-family: "Gochi"; src: url("../_comun/fuentes/gochi-hand.woff2") format("woff2"); }
+  :root { --coral: #f1694b; --crema: #fbf1dc; --marino: #1c2a5e; --mostaza: #f6b92b; --rojo: #d4301f; }
+  html, body { margin: 0; background: #000; }
+  #raiz { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--coral); font-family: "Bow", sans-serif; color: var(--marino); }
+  #cam { position: absolute; inset: 0; transform-origin: 540px 900px; }
+  .grano { position: absolute; inset: 0; background: url("../_comun/grano_papel.png") 0 0 / 1080px 1920px; pointer-events: none; }
+  /* recortes de fondo: dos formas de papel de otro tono */
+  .fondo1 { position: absolute; left: -120px; top: 1180px; width: 1400px; height: 900px; background: #e2553a; transform: rotate(-7deg); box-shadow: 0 -10px 0 rgba(120,30,10,.18); }
+  .fondo2 { position: absolute; left: 640px; top: -260px; width: 700px; height: 700px; border-radius: 50%; background: #f58a5f; box-shadow: 0 12px 0 rgba(150,40,10,.16); }
+  .sombra { filter: drop-shadow(0 9px 0 rgba(110,28,10,.30)) drop-shadow(0 20px 16px rgba(90,20,0,.22)); }
+  /* calendario */
+  #cal { position: absolute; left: 190px; top: 470px; width: 700px; height: 800px; }
+  #lomo { position: absolute; left: -16px; top: 0; width: 732px; height: 104px; background: var(--marino); border-radius: 18px 22px 10px 12px; z-index: 30; box-shadow: 0 8px 0 rgba(10,15,50,.5), 0 18px 18px rgba(60,10,0,.25); }
+  #lomo i { position: absolute; top: 30px; width: 44px; height: 44px; border-radius: 50%; background: var(--coral); box-shadow: inset 0 6px 0 rgba(0,0,0,.28); }
+  #lomo b { position: absolute; top: -34px; width: 22px; height: 92px; border-radius: 12px; background: #e9e3d2; box-shadow: 4px 0 0 rgba(0,0,0,.2); }
+  .taco { position: absolute; left: 0; top: 80px; width: 700px; height: 700px; background: #e6d9bd; border-radius: 6px; }
+  .hoja { position: absolute; left: 0; top: 80px; width: 700px; height: 690px; transform-origin: 50% 0; }
+  .hoja .p { position: absolute; inset: 0; background: var(--crema);
+    clip-path: polygon(0 12px, 4% 0, 9% 14px, 15% 3px, 22% 12px, 28% 2px, 35% 13px, 43% 4px, 50% 12px, 57% 1px, 64% 13px, 71% 4px, 78% 12px, 85% 2px, 92% 13px, 97% 3px, 100% 10px, 100% 100%, 0 100%); }
+  .hoja .dia { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-size: 66px; letter-spacing: 3px; color: var(--rojo); }
+  .hoja .num { position: absolute; left: 0; right: 0; top: 120px; text-align: center; font-size: 430px; line-height: 1.1; }
+  .hoja.hoy .p { background: var(--mostaza); }
+  .hoja.hoy .num { font-size: 250px; top: 230px; letter-spacing: 4px; }
+  .hoja.hoy .dia { color: var(--marino); font: 400 64px "Gochi", cursive; letter-spacing: 0; top: 120px; }
+  #sello { position: absolute; left: 380px; top: 500px; padding: 6px 22px 2px; border: 8px solid #1d8a5a; color: #1d8a5a; font-size: 50px; border-radius: 12px; transform: rotate(-12deg); letter-spacing: 2px; white-space: nowrap; }
+  #cerco { position: absolute; left: 110px; top: 170px; width: 480px; height: 470px; overflow: visible; }
+  #banderin { position: absolute; left: 236px; top: 28px; z-index: 31; transform-origin: 10% 50%; }
+  #banderin .f { background: var(--rojo); color: var(--crema); font-size: 40px; padding: 18px 70px 14px 30px; letter-spacing: 1.5px; clip-path: polygon(0 0, 100% 0, 88% 50%, 100% 100%, 0 100%); white-space: nowrap; }
+  /* globos de excusa */
+  .globo { position: absolute; z-index: 40; transform-origin: 20% 0; }
+  .globo .c { position: relative; background: var(--mostaza); padding: 26px 44px 30px; font: 400 74px/1 "Gochi", cursive; color: var(--marino); white-space: nowrap; border-radius: 40px 52px 44px 56px / 50px 42px 54px 44px;
+    box-shadow: 0 9px 0 rgba(120,60,0,.38), 0 22px 20px rgba(90,20,0,.22); }
+  .globo .c:before { content: ""; position: absolute; left: 70px; top: -34px; width: 70px; height: 70px; background: inherit; transform: rotate(45deg) skew(12deg, 12deg); border-radius: 8px; }
+  .globo .c span { position: relative; }
+  .globo.az .c { background: var(--crema); }
+  .globo.gr .c { background: #dcd3c0; color: #7a7466; font-size: 70px; }
+  /* tiras de título */
+  .tira { position: absolute; z-index: 45; background: var(--crema); font-size: 62px; line-height: 1.12; padding: 24px 40px 18px; white-space: nowrap; box-shadow: 0 8px 0 rgba(110,28,10,.30), 0 20px 18px rgba(90,20,0,.2);
+    clip-path: none; border-radius: 4px 10px 6px 12px; }
+  .tira.m { background: var(--marino); color: var(--crema); }
+  .tira.y { background: var(--mostaza); }
+  .tira .cinta, .foto .cinta { position: absolute; width: 130px; height: 44px; background: rgba(255,244,200,.82); box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  /* piezas pegadas */
+  .foto { position: absolute; z-index: 60; background: #fff; padding: 14px; box-shadow: 0 9px 0 rgba(110,28,10,.30), 0 22px 20px rgba(90,20,0,.25); }
+  .foto img { display: block; }
+  #etq { position: absolute; z-index: 62; left: 152px; top: 1384px; background: var(--marino); color: var(--crema); font-size: 34px; padding: 14px 26px 10px; transform: rotate(-4deg); letter-spacing: 1px; box-shadow: 0 6px 0 rgba(10,15,50,.5); white-space: nowrap; }
+</style>
+<script src="../_comun/gsap.min.js"></script>
+</head><body>
+<div id="raiz" data-composition-id="v02" data-width="1080" data-height="1920" data-duration="19">
+  <div class="fondo2"></div><div class="fondo1"></div>
+  <div id="cam">
+    <div id="cal">
+      <div class="taco sombra" style="transform:translate(10px,26px) rotate(1.2deg)"></div>
+      <div class="taco" style="transform:translate(-6px,16px) rotate(-.8deg);background:#efe3c8"></div>
+      <div id="hojas"></div>
+      <div id="lomo"><i style="left:150px"></i><i style="left:540px"></i><b style="left:161px"></b><b style="left:551px"></b></div>
+      <div id="banderin" class="sombra"><div class="f">TU LANZAMIENTO</div></div>
+    </div>
+    <div class="globo" id="g1" style="left:200px;top:1196px"><div class="c"><span>«Mañana te lo mando»</span></div></div>
+    <div class="globo az" id="g2" style="left:300px;top:1210px"><div class="c"><span>«Ya casi queda»</span></div></div>
+    <div class="globo" id="g3" style="left:240px;top:1190px"><div class="c"><span>«Mañana sin falta»</span></div></div>
+    <div class="globo az" id="g4" style="left:210px;top:1214px"><div class="c"><span>«Se me cruzó algo»</span></div></div>
+    <div class="globo" id="g5" style="left:270px;top:1196px"><div class="c"><span>«El lunes, seguro»</span></div></div>
+    <div class="globo gr" id="g6" style="left:470px;top:1210px"><div class="c"><span>visto ✓✓</span></div></div>
+    <div class="tira" id="t1" style="left:150px;top:268px">Pagaste tu video.<div class="cinta" style="left:-40px;top:-14px;transform:rotate(-24deg)"></div></div>
+    <div class="tira m" id="t2" style="left:230px;top:268px">Otra semana.</div>
+    <div class="tira m" id="t3" style="left:150px;top:240px">Y tu lanzamiento<br>era hoy.</div>
+    <div class="tira" id="t4" style="left:170px;top:268px">Mejor pídelo tú.<div class="cinta" style="right:-44px;top:-12px;transform:rotate(22deg)"></div></div>
+    <div class="tira m" id="t5" style="left:150px;top:268px">Lo pides hoy.</div>
+    <div class="foto" id="p1" style="left:110px;top:1074px"><img src="../../../../docs/presentacion/img/otono.jpg" width="520" height="293"><div class="cinta" style="left:190px;top:-24px;transform:rotate(-3deg)"></div></div>
+    <div class="foto" id="p2" style="left:694px;top:1044px"><img src="../../../../docs/presentacion/img/promo2.jpg" width="212" height="377"><div class="cinta" style="left:55px;top:-24px;transform:rotate(5deg)"></div></div>
+    <div class="foto" id="p3" style="left:520px;top:1100px"><img src="../../../../docs/presentacion/img/ig3.jpg" width="194" height="345"><div class="cinta" style="left:46px;top:-24px;transform:rotate(-6deg)"></div></div>
+    <div id="etq">hecho con BizzCut</div>
+    <div class="tira y" id="t6" style="left:330px;top:1462px">Lo ves hoy.</div>
+    <div class="tira" id="t7" style="left:210px;top:250px;font-size:104px;padding:26px 50px 16px">Comenta<div class="cinta" style="left:-44px;top:-12px;transform:rotate(-22deg)"></div></div>
+    <div class="tira m" id="t8" style="left:230px;top:1300px;font-size:76px">y te lo envío.</div>
+    <div class="tira" id="t9" style="left:262px;top:1462px;font-size:36px;padding:16px 28px 10px;letter-spacing:.5px">tu contenido, sin esperar a nadie</div>
+  </div>
+  <div class="grano"></div>
+</div>
+<script>
+// hojas del taco: [día, número, extra]
+const H = [["VIERNES", "28"], ["LUNES", "3"], ["MARTES", "4"], ["MIÉRCOLES", "5"], ["JUEVES", "6"], ["VIERNES", "7"], ["LUNES", "10"], ["MARTES", "11"], ["MIÉRCOLES", "12"], ["JUEVES", "13"], ["VIERNES", "14"], ["por fin:", "HOY"]];
+const hojas = document.getElementById("hojas");
+for (let i = H.length - 1; i >= 0; i--) {
+  const d = document.createElement("div"); d.className = "hoja sombra" + (i === 11 ? " hoy" : ""); d.id = "h" + i;
+  d.innerHTML = `<div class="p"></div><div class="dia">${H[i][0]}</div><div class="num">${H[i][1]}</div>` +
+    (i === 0 ? `<div id="sello">PAGADO</div>` : "") +
+    (i === 10 ? `<svg id="cerco" viewBox="0 0 480 470"><path id="cercop" d="M250 30 C 110 10, 20 110, 28 240 C 36 380, 150 452, 270 440 C 400 426, 470 330, 452 210 C 436 96, 340 24, 214 40" fill="none" stroke="#d4301f" stroke-width="16" stroke-linecap="round"/></svg>` : "");
+  hojas.appendChild(d);
+}
+// a dónde cae cada hoja arrancada: [x, giro] (fijo, sin azar)
+const CAE = [[-430, -38], [380, 31], [-300, 24], [430, -27], [-120, -44], [250, 40], [-460, 18], [470, 36], [-220, -30], [120, 22], [-380, 42]];
+
+Promise.all(['90px "Bow"', '90px "Gochi"'].map(f => document.fonts.load(f))).then(() => {
+  const tl = gsap.timeline({ paused: true });
+  const DUR = 19;
+  const mostrar = ["#g1", "#g2", "#g3", "#g4", "#g5", "#g6", "#t1", "#t2", "#t3", "#t4", "#t5", "#t6", "#t7", "#t8", "#t9", "#p1", "#p2", "#p3", "#etq", "#banderin"];
+  gsap.set(mostrar, { autoAlpha: 0 });
+  for (let i = 2; i < H.length; i++) gsap.set("#h" + i, { autoAlpha: 0 });   // solo se pintan la hoja de arriba y la siguiente
+  const len = document.getElementById("cercop").getTotalLength();
+  gsap.set("#cercop", { strokeDasharray: len, strokeDashoffset: len });
+
+  const arrancar = (i, t, d = 0.62) => {   // se levanta, se suelta y cae al montón de abajo
+    const [x, r] = CAE[i];
+    if (i + 2 < H.length) tl.set("#h" + (i + 2), { autoAlpha: 1 }, t);
+    tl.set("#h" + i, { zIndex: 50 + i }, t);
+    tl.to("#h" + i, { rotationX: -34, rotation: r * 0.12, transformPerspective: 1400, duration: d * 0.26, ease: "power2.out" }, t);
+    tl.to("#h" + i, { x, rotation: r, rotationX: 0, duration: d * 0.74, ease: "power1.out" }, t + d * 0.26);
+    tl.to("#h" + i, { y: 1190 + (i % 3) * 26, duration: d * 0.74, ease: "power2.in" }, t + d * 0.26);
+    tl.to("#cal", { y: -10, duration: 0.07, ease: "power2.out" }, t).to("#cal", { y: 0, duration: 0.2, ease: "back.out(3)" }, t + 0.07);
+  };
+  const pegar = (sel, t, giro, desde = "arriba") => {   // un recorte que llega y se asienta
+    tl.fromTo(sel, { autoAlpha: 0, scale: 1.35, rotation: giro + (desde === "arriba" ? -9 : 9), y: -50 }, { autoAlpha: 1, scale: 1, rotation: giro, y: 0, duration: 0.24, ease: "back.out(1.7)" }, t);
+  };
+  const quitar = (sel, t) => tl.to(sel, { autoAlpha: 0, scale: 0.8, y: 30, duration: 0.14, ease: "power2.in" }, t);
+
+  // cámara: se acerca despacio durante las excusas
+  tl.fromTo("#cam", { scale: 1 }, { scale: 1.05, duration: 6.2, ease: "none" }, 0);
+
+  // ---------- 1 · pagaste (0 a 0,6) ----------
+  arrancar(0, 0.0, 0.6);
+  pegar("#t1", 0.0, -3);
+
+  // ---------- 2 · una excusa por día (0,6 a 6,3) ----------
+  const EXC = [[1, 0.7, 1.9, 3], [2, 2.12, 3.2, -4], [3, 3.42, 4.4, 2], [4, 4.6, 5.4, -3], [5, 5.56, 6.28, 4]];
+  EXC.forEach(([i, a, b, giro]) => {
+    pegar("#g" + i, a, giro);
+    tl.to("#g" + i, { rotation: giro + 1.5, duration: 0.3, ease: "sine.inOut", yoyo: true, repeat: 1 }, a + 0.4);
+    quitar("#g" + i, b - 0.1);
+    arrancar(i, b);
+  });
+
+  // ---------- 3 · pasa otra semana y llega el día (6,3 a 9,8) ----------
+  quitar("#t1", 6.3); pegar("#t2", 6.42, 3);
+  [[6, 6.52], [7, 6.74], [8, 6.94], [9, 7.12]].forEach(([i, t]) => arrancar(i, t, 0.42));
+  tl.to("#cam", { scale: 1.17, y: -40, duration: 1.6, ease: "power2.inOut" }, 7.2);
+  tl.to("#cercop", { strokeDashoffset: 0, duration: 0.5, ease: "power1.inOut" }, 7.62);
+  tl.fromTo("#banderin", { autoAlpha: 0, rotation: -40, scale: 0.6 }, { autoAlpha: 1, rotation: -7, scale: 1, duration: 0.3, ease: "back.out(2.4)" }, 8.14);
+  quitar("#t2", 8.2); pegar("#t3", 8.36, -2);
+  pegar("#g6", 9.0, 3);
+  tl.to("#banderin", { rotation: -4, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 1 }, 8.6);
+
+  // ---------- 4 · hoy (9,9 a 15,2) ----------
+  quitar("#g6", 9.84); quitar("#t3", 9.86);
+  tl.to("#banderin", { autoAlpha: 0, y: 300, rotation: 30, duration: 0.3, ease: "power2.in" }, 9.9);
+  arrancar(10, 9.92, 0.6);
+  tl.to("#cam", { scale: 1, y: 0, duration: 0.5, ease: "power2.inOut" }, 9.95);
+  tl.fromTo("#h11", { scale: 0.94 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }, 10.2);
+  pegar("#t4", 10.3, -3);
+  quitar("#t4", 11.75); pegar("#t5", 11.9, 2);
+  pegar("#p1", 12.3, -5); pegar("#p2", 12.95, 6, "abajo"); pegar("#p3", 13.55, -2);
+  [["#p1", 12.3], ["#p2", 12.95], ["#p3", 13.55]].forEach(([s, t]) => { tl.to("#cam", { y: 10, duration: 0.05, ease: "none" }, t + 0.2).to("#cam", { y: 0, duration: 0.2, ease: "back.out(3)" }, t + 0.25); });
+  pegar("#etq", 14.0, -4);
+  pegar("#t6", 14.3, -3);
+  tl.to("#cam", { scale: 1.03, duration: 1.2, ease: "none" }, 14.3);
+
+  // ---------- 5 · cierre (15,5 a 19) ----------
+  [["#p1", -700, -30], ["#p2", 700, 28], ["#p3", 0, 12]].forEach(([s, x, r], k) => tl.to(s, { x, y: 1300, rotation: r, duration: 0.4, ease: "power2.in" }, 15.5 + k * 0.07));
+  quitar("#etq", 15.5); quitar("#t6", 15.56); quitar("#t5", 15.6);
+  tl.to("#cam", { scale: 1, duration: 0.3, ease: "power2.out" }, 15.6);
+  tl.to("#h11 .dia", { autoAlpha: 0, duration: 0.14 }, 15.6);
+  tl.to("#h11 .num", { y: -40, duration: 0.2, ease: "back.out(2)" }, 15.66);
+  pegar("#t7", 15.86, -4);
+  tl.fromTo("#h11", { scale: 1 }, { scale: 1.07, duration: 0.14, ease: "power2.out" }, 16.3).to("#h11", { scale: 1, duration: 0.3, ease: "back.out(3)" }, 16.44);
+  pegar("#t8", 16.7, 3, "abajo");
+  pegar("#t9", 17.4, -1.5);
+  tl.to("#t8", { rotation: 4.5, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 1 }, 17.9);
+  tl.to("#h11", { rotation: -1.5, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 1 }, 17.6);
+  tl.to({}, { duration: 0.01 }, DUR - 0.01);
+
+  // a saltos: 15 poses por segundo, como papel movido a mano
+  const fuera = gsap.timeline({ paused: true });
+  fuera.to(tl, { time: DUR, duration: DUR, ease: `steps(${DUR * 15})` }, 0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["v02"] = fuera;
+  if (window.__PORTADA) {   // foto de publicación: una escena compuesta, no un fotograma cualquiera
+    tl.seek(1.6);
+    gsap.set("#cam", { scale: 1.08 }); gsap.set("#g1", { autoAlpha: 1, scale: 1, rotation: 3, y: 0 });
+    window.__timelines["v02"] = { seek() {}, duration: () => 1 };
+  }
+});
+</script>
+</body></html>

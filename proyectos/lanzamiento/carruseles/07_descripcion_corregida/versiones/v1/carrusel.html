@@ -1,0 +1,51 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../_comun/base.css"><script src="../_comun/lam.js"></script>
+<style>
+:root{--p:#EEE8DA;--k:#16130F;--r:#C8102E}
+body{background:var(--p);color:var(--k);font-family:'playfair-display'}
+section{background:radial-gradient(90% 70% at 50% 40%,#F4EFE3,#E9E2D1)}
+.cab{left:60px;top:58px;width:960px;height:92px;border-top:8px solid var(--k);border-bottom:3px solid var(--k);display:flex;justify-content:space-between;align-items:center}
+.cab b{font:900 46px 'playfair-display';letter-spacing:.02em}.cab span{font:700 34px 'courier-prime';letter-spacing:.04em}
+.et{left:60px;font:700 36px 'courier-prime';letter-spacing:.16em}
+.dice{left:60px;width:960px;font:700 76px/1.08 'playfair-display';color:#3f3a32}
+.dice span{background:linear-gradient(var(--r),var(--r)) 0 56%/100% 5px no-repeat}
+.mejor{left:60px;width:960px;font:900 84px/1.04 'playfair-display';letter-spacing:-1.5px}
+.pq{left:60px;top:935px;width:960px;border-top:3px solid var(--k);padding-top:26px;font:400 39px/1.3 'courier-prime'}
+.pq b{font-weight:700;color:var(--r);letter-spacing:.12em}
+.pie{left:60px;top:1238px;width:960px;border-top:3px solid var(--k);padding-top:14px;display:flex;justify-content:space-between;font:700 34px 'courier-prime'}
+.filete{top:1296px;height:8px;background:var(--k)}
+</style></head><body>
+<template class="pan"><div class="filete" style="left:60px;width:10680px"></div></template>
+<section>
+ <div class="cab"><b>EL CORRECTOR</b><span>EDICIÓN DE PRODUCTO</span></div>
+ <div class="et" style="top:210px;color:var(--r)">SEIS FRASES GASTADAS</div>
+ <div class="mejor" style="top:270px;font-size:138px;line-height:.94;letter-spacing:-4px">Tu descrip&shy;ción, corregida.</div>
+ <div class="dice" style="top:720px;font-size:70px"><span>«Miel 100 % natural de la mejor calidad»</span></div>
+ <div class="pq" style="top:960px;border:0;padding:0;font-size:42px">Si la frase le sirve a cualquier marca, no describe la tuya. Aquí van seis, con su reemplazo y el porqué.</div>
+ <div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>
+</section>
+<script>
+const F=[['«100 % natural»','«Solo miel. Sin azúcar añadida ni jarabes.»','«Natural» lo dice hasta el jabón. Di qué no tiene: eso sí se puede revisar en la etiqueta.'],
+['«De la mejor calidad»','«Cosechada en marzo y envasada sin calentar.»','La calidad no se afirma, se muestra. Busca el detalle del proceso que solo tú conoces.'],
+['«Ideal para toda la familia»','«Para el té de la tarde y el pan del desayuno.»','Un momento concreto deja que la persona se vea usándolo. «Toda la familia» no es nadie.'],
+['«Envíos a todo el país»','«Llega en 3 días, en frasco de vidrio con tapa sellada.»','Eso ya se da por hecho. La duda real es otra: si llega a tiempo y si llega entera.'],
+['«Precio accesible»','«Un frasco de 500 g rinde unas 24 cucharadas.»','Barato o caro no significan nada solos. El precio se entiende por porción, por uso o por día.'],
+['«¡No te lo pierdas!»','«Quedan 30 frascos de esta cosecha.»','La urgencia sirve solo si es verdad y tiene número. Si no hay límite real, no la uses.']];
+const fin=document.currentScript;
+F.forEach((f,i)=>{const s=document.createElement('section');s.innerHTML=`<div class="cab"><b>EL CORRECTOR</b><span>FRASE ${i+1} DE 6</span></div>
+ <div class="et" style="top:205px">DICE</div><div class="dice" style="top:255px"><span>${f[0]}</span></div>
+ <div class="et" style="top:460px;color:var(--r)">MEJOR</div><div class="mejor" style="top:512px">${f[1]}</div>
+ <div class="pq"><b>POR QUÉ&nbsp;</b> ${f[2]}</div><div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>`;document.body.insertBefore(s,fin);});
+const t=document.createElement('template');t.innerHTML=`<section>
+ <div class="cab"><b>EL CORRECTOR</b><span>EL MÉTODO</span></div>
+ <div class="et" style="top:205px;color:var(--r)">PARA TU PROPIO TEXTO</div>
+ <div class="mejor" style="top:262px;font-size:112px;letter-spacing:-3px">La prueba del tachado</div>
+ <div class="pq" style="top:560px;border:0;font-size:44px;line-height:1.28"><b>1.</b> Copia la descripción de tu producto.<br><br><b>2.</b> Tacha toda frase que otra marca podría poner sin mentir.<br><br><b>3.</b> Lo que queda es tu descripción. Si no queda nada, ya sabes por dónde empezar.</div>
+ <div class="pie"><span>Miel Los Tilos, marca de ejemplo</span><span>sigue →</span></div>
+</section><section>
+ <div class="cab"><b>EL CORRECTOR</b><span>ÚLTIMA PÁGINA</span></div>
+ <div class="et" style="top:230px;color:var(--r)">¿CORREGIMOS LA TUYA?</div>
+ <div class="mejor" style="top:290px;font-size:150px;letter-spacing:-4px">Comenta<br><span style="display:inline-block;background:var(--r);color:var(--p);padding:0 26px 14px;margin:14px 0 0 -6px">TEXTO</span></div>
+ <div class="pq" style="top:760px;border:0;font-size:46px">y te mando doce frases gastadas con su reemplazo, más la prueba del tachado para hacerla con tu descripción.</div>
+ <div class="pie"><span>Guárdalo para tu próxima publicación</span><span>fin</span></div>
+</section>`;[...t.content.children].forEach(c=>document.body.insertBefore(c,fin));
+</script></body></html>

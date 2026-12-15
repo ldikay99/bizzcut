@@ -1,0 +1,144 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../_comun/base.css"><script src="../_comun/lam.js"></script>
+<style>
+:root{--a:#1747D1;--y:#FFD84A;--c:#F4EFE6;--k:#1B1A17}
+body{background:var(--a);color:#fff;font-family:'space-grotesk'}
+section{background:
+ linear-gradient(rgba(255,255,255,.16) 2px,transparent 2px) 0 30px/270px 270px,linear-gradient(90deg,rgba(255,255,255,.16) 2px,transparent 2px) 0 0/270px 270px,
+ linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 30px/54px 54px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/54px 54px,var(--a)}
+.mono{font:600 34px 'jbmono';letter-spacing:.08em}
+.y{color:var(--y)}
+.h1{left:66px;font:700 150px/.9 'space-grotesk';letter-spacing:-7px}
+.h2{left:66px;top:150px;font:700 104px/.95 'space-grotesk';letter-spacing:-4.5px}
+.num{left:66px;top:84px}
+.rec{left:66px;width:948px;background:var(--c);color:var(--k);border-radius:6px;box-shadow:0 30px 60px rgba(4,20,80,.45);display:grid;place-items:center;text-align:center}
+.rec:before,.rec:after{content:"";position:absolute;inset:-22px;border:2px dashed rgba(255,255,255,.6);pointer-events:none}
+.rec:after{inset:auto;left:-46px;top:-46px;width:30px;height:30px;border:0;border-right:3px solid var(--y);border-bottom:3px solid var(--y)}
+.fila{left:66px;width:948px;display:flex;gap:26px;align-items:flex-start}
+.fila .mono{flex:none;width:230px;padding-top:6px}
+.fila p{font:500 41px/1.2 'space-grotesk';letter-spacing:-.8px}
+.cota{top:1262px;height:3px;background:#fff}
+.tick{top:1240px;width:3px;height:47px;background:#fff}
+.bola{top:1233px;width:60px;height:60px;border-radius:50%;background:var(--y);color:var(--a);display:grid;place-items:center;font:700 40px 'space-grotesk'}
+.ad{width:620px;height:775px;background:var(--c);color:var(--k);border-radius:6px;box-shadow:0 30px 60px rgba(4,20,80,.45);font-family:'space-grotesk'}
+.ad>*{position:absolute}
+.btn{background:var(--k);color:#fff;border-radius:60px;display:grid;place-items:center;font-weight:700}
+.pin{width:58px;height:58px;border-radius:50%;background:var(--y);color:var(--a);display:grid;place-items:center;font:700 36px 'space-grotesk';box-shadow:0 6px 14px rgba(4,20,80,.4)}
+.gui{height:3px;background:var(--y);transform-origin:0 50%}
+.tach{font:700 66px/1.1 'space-grotesk';letter-spacing:-2.5px;text-decoration:line-through;text-decoration-color:var(--y);text-decoration-thickness:4px;margin-bottom:34px}
+</style></head><body>
+<template class="pan" data-encima="1">
+ <div class="cota" style="left:540px;width:9180px"></div>
+ <div class="bola" style="left:1050px">›</div><div class="bola" style="left:2130px">›</div><div class="bola" style="left:3210px">›</div><div class="bola" style="left:4290px">›</div><div class="bola" style="left:5370px">›</div><div class="bola" style="left:6450px">›</div><div class="bola" style="left:7530px">›</div><div class="bola" style="left:8610px">›</div><div class="bola" style="left:9690px">›</div>
+ <div class="tick" style="left:540px"></div>
+</template>
+
+<section><!-- 1 -->
+ <div class="mono y" style="left:66px;top:140px">PLANO N.º 1 · ESCALA 1:1</div>
+ <div class="h1" style="top:196px">El anuncio,<br>desar&shy;mado.</div>
+ <div id="expl" style="left:90px;top:480px"></div>
+ <div style="left:66px;top:1112px;width:900px;font:500 44px/1.15 'space-grotesk';letter-spacing:-1px">Seis piezas. Cada una hace un trabajo. Si falta una, se nota.</div>
+</section>
+
+<section><!-- 2 -->
+ <div class="mono y num">VISTA GENERAL</div>
+ <div style="left:66px;top:140px;width:940px;font:700 78px/.98 'space-grotesk';letter-spacing:-3px">Este anuncio tiene seis piezas.</div>
+ <div id="ad" style="left:66px;top:400px"></div>
+ <div style="left:726px;top:420px;width:300px">
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk';margin-bottom:52px"><span class="pin">1</span>Gancho</div>
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk';margin-bottom:52px"><span class="pin">2</span>Imagen</div>
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk';margin-bottom:52px"><span class="pin">3</span>Promesa</div>
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk';margin-bottom:52px"><span class="pin">4</span>Garantía</div>
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk';margin-bottom:52px"><span class="pin">5</span>Objeción</div>
+  <div style="display:flex;gap:16px;align-items:center;font:700 40px 'space-grotesk'"><span class="pin">6</span>Acción</div>
+ </div>
+</section>
+
+<section data-p="1"><div class="mono y num">PIEZA 1 DE 6</div><div class="h2">El gancho</div>
+ <div class="rec" style="top:330px;height:400px;padding:0 60px"><div style="font:700 68px/1.04 'space-grotesk';letter-spacing:-2.6px">¿Lo primero que haces al llegar es quitarte los zapatos?</div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Que la persona correcta se reconozca y deje de deslizar.</p></div>
+ <div class="fila" style="top:1010px"><span class="mono y">CÓPIALO</span><p>Abre con un momento de su día, no con el nombre de tu marca.</p></div>
+</section>
+
+<section data-p="2"><div class="mono y num">PIEZA 2 DE 6</div><div class="h2">La imagen</div>
+ <div class="rec" style="top:330px;height:400px"><div id="z2" style="width:620px;height:340px"></div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Que se entienda qué vendes en un segundo, sin leer nada.</p></div>
+ <div class="fila" style="top:1010px"><span class="mono y">CÓPIALO</span><p>Un solo objeto, grande, sobre un fondo limpio.</p></div>
+</section>
+
+<section data-p="3"><div class="mono y num">PIEZA 3 DE 6</div><div class="h2">La promesa</div>
+ <div class="rec" style="top:330px;height:400px;padding:0 60px"><div style="font:700 76px/1.02 'space-grotesk';letter-spacing:-3px">Suela de <span style="background:#F26B3A;color:#fff;padding:0 12px;border-radius:8px">3 cm</span> que amortigua cada paso.</div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Decir qué gana la persona, con un dato que se puede medir.</p></div>
+ <div class="fila" style="top:1010px"><span class="mono y">CÓPIALO</span><p>Un beneficio y un número. Uno solo, no cinco.</p></div>
+</section>
+
+<section data-p="4"><div class="mono y num">PIEZA 4 DE 6</div><div class="h2">La garantía</div>
+ <div class="rec" style="top:330px;height:400px;padding:0 70px"><div style="font:700 66px/1.06 'space-grotesk';letter-spacing:-2.4px">Pruébalos 30 días.<br><span style="font-weight:500">Si no te convencen, los devuelves.</span></div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Quitarle a la persona el miedo a equivocarse.</p></div>
+ <div class="fila" style="top:960px"><span class="mono y">CÓPIALO</span><p>Promete solo lo que puedas cumplir. ¿Tienes reseñas reales? También van aquí. Nunca inventadas.</p></div>
+</section>
+
+<section data-p="5"><div class="mono y num">PIEZA 5 DE 6</div><div class="h2">La objeción</div>
+ <div class="rec" style="top:330px;height:400px"><div style="display:flex;align-items:center;gap:30px;font:700 70px/1 'space-grotesk';letter-spacing:-2.6px"><span style="display:grid;place-items:center;width:110px;height:110px;border-radius:50%;border:6px solid var(--k);font-size:64px">⇄</span><span style="text-align:left">Cambio de talla<br>gratis</span></div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Responder la duda que frena la compra, antes de que la pregunten.</p></div>
+ <div class="fila" style="top:1010px"><span class="mono y">CÓPIALO</span><p>¿Qué es lo último que te preguntan antes de pagar? Eso va aquí.</p></div>
+</section>
+
+<section data-p="6"><div class="mono y num">PIEZA 6 DE 6</div><div class="h2">La acción</div>
+ <div class="rec" style="top:330px;height:400px"><div class="btn" style="width:700px;height:150px;font-size:70px;letter-spacing:-2.4px">Elige tu talla&nbsp;→</div></div>
+ <div class="fila" style="top:810px"><span class="mono y">TRABAJO</span><p>Decir cuál es el paso que sigue. Uno solo.</p></div>
+ <div class="fila" style="top:960px"><span class="mono y">CÓPIALO</span><p>Un verbo y lo que pasa después: «Elige tu talla», no «Ver más».</p></div>
+</section>
+
+<section><!-- 9 -->
+ <div class="mono y num">PIEZAS QUE SOBRAN</div>
+ <div style="left:66px;top:140px;width:940px;font:700 92px/.96 'space-grotesk';letter-spacing:-4px">Y mira lo que no tiene.</div>
+ <div style="left:66px;top:450px;width:948px"><div class="tach">El logo gigante</div><div class="tach">Cinco beneficios a la vez</div><div class="tach">«Somos los mejores»</div><div class="tach">Tres botones distintos</div></div>
+ <div style="left:66px;top:1010px;width:900px;font:500 44px/1.18 'space-grotesk';letter-spacing:-1px">Cada pieza que sobra le quita fuerza a las que sí trabajan.</div>
+</section>
+
+<section><!-- 10 -->
+ <div class="mono y" style="left:66px;top:140px">ARMA EL TUYO</div>
+ <div class="h1" style="top:200px;font-size:132px">Comenta<br><span style="display:inline-block;background:var(--y);color:var(--a);padding:14px 26px 20px;margin:20px 0 0 -8px;border-radius:10px">ANUNCIO</span></div>
+ <div style="left:66px;top:640px;width:900px;font:500 50px/1.16 'space-grotesk';letter-spacing:-1.2px">y te mando la ficha de las seis piezas para que la llenes con tu producto.</div>
+ <div id="z10" style="left:560px;top:890px;width:460px;height:260px"></div>
+ <div class="mono" style="left:66px;top:1010px;width:460px;line-height:1.3">GUÁRDALO PARA TU PRÓXIMO ANUNCIO</div>
+</section>
+<script>
+// tenis de perfil, con proporciones de tenis real: puntera redonda, caña, lengüeta, ojales con cordones y suela gruesa.
+// modo 'color' (el anuncio) o 'linea' (plano). ex>0 = despiece en tres piezas: suela, capellada y cordonera.
+const P={sup:'M36 212 C28 170 32 122 46 94 C52 76 72 70 86 82 C100 94 114 106 134 106 C152 106 160 96 166 80 L196 66 L224 88 C268 122 324 146 382 158 C436 168 480 164 496 186 C504 198 502 210 492 213 Z',
+ boca:'M86 82 C100 94 114 106 134 106 C152 106 160 96 166 80 C146 90 112 92 86 82 Z',
+ media:'M30 210 C24 238 30 258 50 264 L444 264 C478 264 500 248 502 224 C502 216 498 212 490 212 Z',
+ piso:'M40 262 C44 274 54 280 70 280 L440 280 C466 280 486 270 496 252 C482 262 464 266 444 266 L50 266 Z',
+ cordonera:'M166 80 L196 60 L372 150 L352 190 C290 180 230 152 180 110 Z',
+ lengua:'M150 96 C150 60 168 40 190 44 C200 46 204 54 198 62 L166 82 Z'};
+function zap(modo,ex){const L=modo==='linea',s=L?'#fff':'#1B1A17',w=L?3:5,N='#F26B3A',C='#F4EFE6';ex=ex||0;
+ const cord=[0,1,2,3,4].map(i=>{const x=206+i*31,y=76+i*16;return `<path d="M${x} ${y} L${x-16} ${y+34}" stroke="${L?'#fff':s}" stroke-width="${L?5:13}" stroke-linecap="round"/>`+(L?'':`<path d="M${x} ${y} L${x-16} ${y+34}" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`)+`<circle cx="${x-18}" cy="${y+38}" r="${L?4:5}" fill="${L?'none':s}" stroke="${s}" stroke-width="2"/>`;}).join('');
+ return `<svg viewBox="0 ${-ex*1.3} 530 ${300+ex*2.3}" width="100%" height="100%" style="overflow:visible">
+ ${L?'':`<ellipse cx="266" cy="${286+ex}" rx="238" ry="${ex?9:12}" fill="rgba(20,20,40,.28)"/>`}
+ <g transform="translate(0 ${ex})"><path d="${P.piso}" fill="${L?'none':s}" stroke="${s}" stroke-width="${L?2:4}" stroke-linejoin="round"/><path d="${P.media}" fill="${L?'none':'#fff'}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>
+ <path d="M40 240 C180 246 360 246 496 236" fill="none" stroke="${s}" stroke-width="${L?2:3}" ${L?'stroke-dasharray="10 8"':''}/></g>
+ <g transform="translate(0 ${-ex*.15})"><path d="${P.sup}" fill="${L?'none':N}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>${L?'':`<path d="${P.boca}" fill="#9E3F1B" stroke="${s}" stroke-width="4" stroke-linejoin="round"/>`}
+ <path d="M410 164 C400 182 402 200 412 212" fill="none" stroke="${s}" stroke-width="${L?2:4}" stroke-linecap="round"/><path d="M36 188 C62 184 84 160 90 112" fill="none" stroke="${s}" stroke-width="${L?2:4}" stroke-linecap="round"/>
+ <path d="M112 208 L158 136 M146 210 L192 150" fill="none" stroke="${L?'#FFD84A':C}" stroke-width="${L?4:15}" stroke-linecap="round"/><path d="M46 94 C40 84 44 72 56 70" fill="none" stroke="${s}" stroke-width="${L?2:5}" stroke-linecap="round"/></g>
+ <g transform="translate(0 ${-ex*1.15})"><path d="${P.lengua}" fill="${L?'none':N}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/><path d="${P.cordonera}" fill="${L?'none':C}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>${cord}
+ <path d="M196 66 C176 40 150 44 152 60 C154 74 178 72 196 66 C214 38 240 40 240 56 C240 70 214 72 196 66" fill="none" stroke="${L?'#fff':s}" stroke-width="${L?4:11}" stroke-linejoin="round"/>${L?'':`<path d="M196 66 C176 40 150 44 152 60 C154 74 178 72 196 66 C214 38 240 40 240 56 C240 70 214 72 196 66" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>`}</g>
+ ${ex?[96,266,440].map(x=>`<path d="M${x} ${-ex*.9} V${300+ex*.7}" stroke="#fff" stroke-width="1.5" stroke-dasharray="6 9" opacity=".7"/>`).join(''):''}</svg>`}
+function anuncio(pins){return `<div class="ad" data-libre>
+ <div style="left:38px;top:34px;width:540px;font:700 41px/1.04 'space-grotesk';letter-spacing:-1.6px">¿Lo primero que haces al llegar es quitarte los zapatos?</div>
+ <div style="left:60px;top:196px;width:500px;height:290px">${zap('color')}</div>
+ <div style="left:38px;top:500px;width:540px;font:700 33px/1.06 'space-grotesk';letter-spacing:-1.2px">Suela de <span style="background:#F26B3A;color:#fff;padding:0 7px;border-radius:5px">3 cm</span> que amortigua cada paso.</div>
+ <div style="left:38px;top:590px;width:540px;font:500 22px/1.25 'space-grotesk'">Pruébalos 30 días. Si no te convencen, los devuelves.</div>
+ <div style="left:38px;top:668px;font:700 21px/1.2 'space-grotesk';border:3px solid #1B1A17;border-radius:40px;padding:10px 16px">⇄ Cambio de talla gratis</div>
+ <div class="btn" style="left:340px;top:660px;width:242px;height:66px;font-size:25px">Elige tu talla →</div>
+ <div style="left:38px;top:738px;font:700 17px 'jbmono';letter-spacing:.2em;opacity:.55">ANDÉN · TENIS PARA CAMINAR</div>
+ ${pins?[[1,-26,60],[2,-26,300],[3,-26,505],[4,-26,588],[5,-26,662],[6,590,662]].map(p=>`<div class="pin" style="left:${p[1]}px;top:${p[2]}px">${p[0]}</div>`).join(''):''}</div>`}
+window.alCargar=(s,n)=>{
+ const q=i=>s.querySelector(i);
+ if(q('#expl')){const e=q('#expl');e.style.width='700px';e.style.height='611px';e.innerHTML=zap('color',70);
+  [[1,470,96],[2,690,300],[3,700,500]].forEach(([k,x,y])=>{h('div',`left:${x}px;top:${y+27}px;width:${860-x}px`,e).className='gui';const b=h('div',`left:860px;top:${y}px`,e,k);b.className='pin';});}
+ if(q('#ad'))q('#ad').innerHTML=anuncio(1);
+ if(q('#z2'))q('#z2').innerHTML=zap('color');
+ if(q('#z10'))q('#z10').innerHTML=zap('linea');
+};
+</script></body></html>

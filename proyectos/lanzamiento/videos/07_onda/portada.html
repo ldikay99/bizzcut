@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>07 · Onda</title>
+<style>
+@font-face{font-family:Anton;src:url(../_comun/fuentes/anton-400.woff2)}
+@font-face{font-family:Mono;font-weight:600;src:url(../../../../kit/estilos/objeto-3d/fuentes/jbmono-600.woff2)}
+@font-face{font-family:Tight;font-weight:800;src:url(../_comun/fuentes/inter-tight-800.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#ff6fae}
+#raiz{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden;background:#ff6fae;color:#1b1140;font-family:Tight;font-weight:800}
+#cam{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 52%}
+#lienzo{position:absolute;left:-60px;top:0}
+#mundo{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.sec{position:absolute;top:0;width:1080px;height:1920px}
+.sec>*{position:absolute;white-space:nowrap}
+.num{left:90px;top:236px;font:400 58px/84px Anton;background:#1b1140;color:#fff4e0;padding:0 22px;border-radius:12px;letter-spacing:2px}
+.nom{left:84px;top:318px;font:400 264px/1 Anton;letter-spacing:2px;transform-origin:0 100%}
+.fr{left:90px;font:800 70px/1.15 Tight;letter-spacing:-1px}
+.caja{background:#fff4e0;padding:6px 26px 10px;border-radius:14px;box-shadow:8px 9px 0 #1b1140}
+</style></head><body>
+<div id="raiz" data-composition-id="onda" data-width="1080" data-height="1920" data-duration="1">
+ <div id="cam"><div id="mundo"></div><canvas id="lienzo" width="1200" height="1920"></canvas></div>
+</div>
+<script>window.__PORTADA=1</script><script src="../_comun/base.js"></script><script src="escena.js"></script></body></html>

@@ -1,0 +1,91 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../_comun/base.css"><script src="../_comun/lam.js"></script>
+<style>
+:root{--s:#B9CDB2;--d:#F7CDB0;--c:#FBF3E7;--b:#45203F;--n:#EE7B45}
+body{font-family:'nunito';color:var(--b)}
+section.s{background:var(--s)}section.d{background:var(--d)}section.c{background:var(--c)}
+.et{left:64px;top:72px;font:900 36px 'nunito';letter-spacing:.12em;color:var(--b);opacity:.75}
+.h{left:64px;top:124px;width:950px;font:900 84px/1.0 'nunito';letter-spacing:-2.5px}
+.obj{top:330px;width:420px;height:440px}
+.repisa{top:770px;height:26px;background:var(--b);border-radius:0 0 8px 8px;box-shadow:0 14px 0 rgba(69,32,63,.14)}
+.dice{left:64px;top:850px;width:950px;font:900 64px/1.04 'nunito';letter-spacing:-1.5px}
+.fila{left:64px;width:950px;font:600 44px/1.2 'nunito'}
+.fila b{font-weight:900}
+.chip{display:inline-block;background:var(--b);color:var(--c);border-radius:40px;padding:2px 22px 6px;font:900 34px 'nunito';letter-spacing:.06em;margin-right:12px}
+.tj{left:64px;width:952px;background:var(--c);border-radius:34px;padding:30px 38px 34px;font:600 40px/1.18 'nunito';display:flex;gap:26px;align-items:center}
+.tj i{flex:none;font:900 70px/1 'nunito';font-style:normal;color:var(--n);width:64px;text-align:center}
+.tj b{font-weight:900;display:block;font-size:46px;letter-spacing:-.8px;margin-bottom:4px}
+</style></head><body>
+<template class="pan" data-encima="1">
+ <div class="repisa" style="left:-20px;width:5420px;border-radius:0"></div><div class="repisa" style="left:7560px;width:1100px;border-radius:0"></div>
+ <div id="plantas"></div>
+</template>
+<section class="d">
+ <div class="et" style="top:130px">LA MISMA VELA, TRES EMPAQUES</div>
+ <div class="h" style="top:180px;font-size:104px;letter-spacing:-3.5px">El empaque<br>habla antes<br>que tú.</div>
+ <div class="obj" data-o="A" style="left:60px;top:482px;width:286px;height:300px"></div><div class="obj" data-o="B" style="left:397px;top:482px;width:286px;height:300px"></div><div class="obj" data-o="C" style="left:734px;top:482px;width:286px;height:300px"></div>
+ <div class="dice" style="top:890px;font-size:70px">¿Qué está diciendo el tuyo, y a quién?</div>
+</section>
+<section class="c">
+ <div class="et">EL PRODUCTO</div><div class="h">Lo de adentro no cambia.</div>
+ <div class="obj" data-o="V" style="left:330px"></div>
+ <div class="dice">Vela de soja, 200 g, aroma a higo.</div>
+ <div class="fila" style="top:1030px">Marca de ejemplo: <b>Brasa</b>. Vamos a vestirla de tres formas. Ninguna es «la bonita»: cada una le habla a una persona distinta.</div>
+</section>
+<section class="s">
+ <div class="et">EMPAQUE 1 · BOLSA DE PAPEL Y SELLO</div><div class="h">«Me hizo una persona.»</div>
+ <div class="obj" data-o="A" style="left:330px"></div>
+ <div class="fila" style="top:850px"><span class="chip">LE HABLA A</span>quien compra para sí, en una feria, y quiere conocer a quien lo hace.</div>
+ <div class="fila" style="top:1050px"><span class="chip">ELÍGELO SI</span>vendes cara a cara. El sello torcido es la prueba de que no salió de una fábrica.</div>
+</section>
+<section class="d">
+ <div class="et">EMPAQUE 2 · CAJA BLANCA Y CINTA</div><div class="h">«Soy un regalo que no falla.»</div>
+ <div class="obj" data-o="B" style="left:330px"></div>
+ <div class="fila" style="top:850px"><span class="chip">LE HABLA A</span>quien compra en línea para otra persona y no quiere equivocarse.</div>
+ <div class="fila" style="top:1050px"><span class="chip">ELÍGELO SI</span>te compran para regalar. Viaja sin romperse y se entrega tal cual, sin envolver.</div>
+</section>
+<section class="c">
+ <div class="et">EMPAQUE 3 · LATA ILUSTRADA</div><div class="h">«Me vas a querer guardar.»</div>
+ <div class="obj" data-o="C" style="left:330px"></div>
+ <div class="fila" style="top:850px"><span class="chip">LE HABLA A</span>quien decora su casa y deja las cosas lindas a la vista.</div>
+ <div class="fila" style="top:1050px"><span class="chip">ELÍGELO SI</span>vendes en tiendas de diseño. Cuando la vela se acaba, la lata sigue mostrando tu marca.</div>
+</section>
+<section class="s">
+ <div class="et">CÓMO ELEGIR</div><div class="h">No elijas el que más te gusta.</div>
+ <div class="tj" style="top:340px"><i>1</i><span><b>¿Dónde lo ven por primera vez?</b>En una mesa, en una pantalla o en una repisa ajena.</span></div>
+ <div class="tj" style="top:600px"><i>2</i><span><b>¿Es para sí o para regalar?</b>El regalo necesita verse terminado; lo propio, verse honesto.</span></div>
+ <div class="tj" style="top:860px"><i>3</i><span><b>¿Qué pasa con él después?</b>Si se bota, gasta poco. Si se queda, que lleve tu nombre.</span></div>
+</section>
+<section class="d">
+ <div class="et">LO QUE COMPARTEN LOS TRES</div><div class="h">Cuatro cosas que no se negocian</div>
+ <div class="tj" style="top:340px;padding:42px 38px 46px"><i>✓</i><span>El nombre se lee <b style="display:inline;font-size:40px">a dos pasos</b> de distancia.</span></div>
+ <div class="tj" style="top:565px;padding:42px 38px 46px"><i>✓</i><span>Dice <b style="display:inline;font-size:40px">qué hay adentro</b> sin abrirlo: aroma y tamaño.</span></div>
+ <div class="tj" style="top:790px;padding:42px 38px 46px"><i>✓</i><span><b style="display:inline;font-size:40px">Una sola cosa</b> destaca. Si todo resalta, nada resalta.</span></div>
+ <div class="tj" style="top:1015px;padding:42px 38px 46px"><i>✓</i><span><b style="display:inline;font-size:40px">Algo pasa al abrirlo:</b> una tarjeta, un olor, una frase.</span></div>
+</section>
+<section class="c">
+ <div class="et" style="top:130px">¿VEMOS EL TUYO?</div>
+ <div class="h" style="top:190px;font-size:140px;letter-spacing:-4px">Comenta<br><span style="display:inline-block;background:var(--n);color:var(--c);padding:0 28px 12px;border-radius:26px;margin:14px 0 0 -8px">EMPAQUE</span></div>
+ <div class="obj" data-o="V" style="left:700px;top:466px;width:300px;height:314px"></div>
+ <div class="fila" style="top:860px;font-size:48px">y te mando la hoja con las tres preguntas y las cuatro pruebas para decidir el empaque de tu producto.</div>
+</section>
+<script>
+const B='#45203F',C='#FBF3E7',N='#EE7B45';
+const O={
+V:`<ellipse cx="210" cy="426" rx="130" ry="10" fill="rgba(69,32,63,.18)"/><path d="M210 96 C190 70 204 44 212 30 C222 50 236 70 210 96Z" fill="${N}"/><path d="M210 92 C202 80 208 66 211 60 C216 70 220 80 210 92Z" fill="#FFD27A"/><path d="M210 96v34" stroke="${B}" stroke-width="6" stroke-linecap="round"/>
+ <rect x="100" y="140" width="220" height="286" rx="30" fill="#EBDCCB"/><rect x="100" y="140" width="220" height="60" rx="30" fill="#FFF8EC"/><rect x="100" y="170" width="220" height="30" fill="#FFF8EC"/><rect x="100" y="140" width="40" height="286" rx="20" fill="#fff" opacity=".35"/>
+ <rect x="100" y="250" width="220" height="110" fill="${B}"/><text x="210" y="322" text-anchor="middle" font-family="nunito" font-weight="900" font-size="50" fill="${C}" letter-spacing="4">BRASA</text>`,
+A:`<ellipse cx="210" cy="426" rx="150" ry="10" fill="rgba(69,32,63,.18)"/><path d="M90 130 L330 130 L346 426 L74 426 Z" fill="#CFA77B"/><path d="M90 130 L330 130 L334 196 L86 196Z" fill="#BE9466"/><path d="M90 130 L120 196 M330 130 L300 196" stroke="#A88055" stroke-width="4"/>
+ <path d="M150 162 h120" stroke="${C}" stroke-width="7" stroke-linecap="round"/><circle cx="210" cy="162" r="9" fill="${C}"/><path d="M210 170 C200 210 236 216 250 236" stroke="${C}" stroke-width="5" fill="none"/><rect x="236" y="228" width="64" height="40" rx="6" fill="${C}" transform="rotate(14 268 248)"/>
+ <g transform="rotate(-9 200 320)"><circle cx="200" cy="320" r="72" fill="none" stroke="${B}" stroke-width="7"/><circle cx="200" cy="320" r="58" fill="none" stroke="${B}" stroke-width="3" stroke-dasharray="4 7"/><text x="201" y="329" text-anchor="middle" font-family="nunito" font-weight="900" font-size="26" fill="${B}" letter-spacing="1.5">BRASA</text><text x="200" y="350" text-anchor="middle" font-family="nunito" font-weight="800" font-size="13" fill="${B}" letter-spacing="2">A MANO</text></g>`,
+B:`<ellipse cx="210" cy="426" rx="160" ry="10" fill="rgba(69,32,63,.18)"/><path d="M80 150 L130 110 L370 110 L340 150Z" fill="#fff"/><path d="M340 150 L370 110 L370 386 L340 426Z" fill="#E6DDD0"/><rect x="80" y="150" width="260" height="276" fill="#FFFDF9"/>
+ <rect x="190" y="150" width="40" height="276" fill="${B}"/><path d="M190 150 L240 110 L280 110 L230 150Z" fill="#5d3356"/><path d="M210 150 C170 110 150 130 180 150 M210 150 C250 106 276 126 240 150" fill="none" stroke="${B}" stroke-width="12" stroke-linecap="round"/>
+ <rect x="100" y="250" width="220" height="92" fill="#FFFDF9" stroke="${B}" stroke-width="3"/><text x="210" y="296" text-anchor="middle" font-family="nunito" font-weight="900" font-size="34" fill="${B}" letter-spacing="8">BRASA</text><text x="210" y="326" text-anchor="middle" font-family="nunito" font-weight="600" font-size="19" fill="${B}" letter-spacing="3">HIGO · 200 g</text>`,
+C:`<ellipse cx="210" cy="426" rx="140" ry="10" fill="rgba(69,32,63,.18)"/><rect x="90" y="170" width="240" height="256" rx="14" fill="#557A66"/><rect x="90" y="170" width="46" height="256" rx="14" fill="#fff" opacity=".14"/>
+ ${[[130,240,-30],[280,230,30],[150,380,20],[290,370,-25],[210,205,0]].map(([x,y,r])=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 26 C-30 10 -30 -22 0 -34 C30 -22 30 10 0 26Z" fill="#8FB59C"/><path d="M0 26V-30" stroke="#557A66" stroke-width="3"/></g>`).join('')}
+ <circle cx="120" cy="320" r="20" fill="#7A3B6B"/><circle cx="306" cy="300" r="16" fill="#7A3B6B"/>
+ <rect x="120" y="268" width="180" height="76" rx="38" fill="${C}"/><text x="210" y="320" text-anchor="middle" font-family="nunito" font-weight="900" font-size="38" fill="${B}" letter-spacing="3">BRASA</text>
+ <rect x="80" y="130" width="260" height="52" rx="12" fill="#6E947E"/><rect x="80" y="166" width="260" height="10" fill="#4A6C59"/>`};
+const planta=(x,k)=>`<svg style="position:absolute;left:${x-80}px;top:590px" width="160" height="182" viewBox="0 0 160 182">${k%2?`<path d="M80 110 C40 80 30 40 50 10 C76 36 84 70 80 110Z M80 110 C120 84 132 50 116 22 C92 44 82 76 80 110Z M80 110 C70 70 76 30 84 0 C96 30 94 70 80 110Z" fill="#557A66"/>`:`<path d="M80 112 V40" stroke="#557A66" stroke-width="6"/><circle cx="80" cy="36" r="26" fill="${N}"/><circle cx="52" cy="70" r="17" fill="#557A66"/><circle cx="108" cy="76" r="17" fill="#557A66"/>`}<path d="M40 110 H120 L110 182 H50Z" fill="#7A3B6B"/><rect x="34" y="104" width="92" height="18" rx="6" fill="#8d4a7c"/></svg>`;
+window.alCargar=(s,n)=>{s.querySelectorAll('[data-o]').forEach(e=>{e.dataset.libre=1;e.innerHTML=`<svg viewBox="0 0 420 440" width="100%" height="100%">${O[e.dataset.o]}</svg>`;});
+ const p=s.querySelector('#plantas');if(p){let t='';for(let k=1;k<5;k++)t+=planta(k*1080,k);p.innerHTML=t;}};
+</script></body></html>

@@ -68,3 +68,7 @@ kit/sonidos/fuentes/*
 kit/sonidos/hojas/
 kit/sonidos/musica/hojas/
 kit/sonidos/**/*.log
+
+# Capturas de revisión del lanzamiento (se quedan en el computador)
+proyectos/lanzamiento/videos/*/fotos*/
+proyectos/lanzamiento/videos/*/trabajo/*revision*/

@@ -69,8 +69,10 @@ Los siete primeros se arman igual: `docs/06-piezas-html.md`. Ideas por tipo de n
 ## Los proyectos del estilo nuevo
 | Carpeta | Qué es | Estado |
 |---|---|---|
-| `proyectos/estaciones-bizzcut/` | Las cuatro estaciones y el sonido del video de invierno | Imágenes **aprobadas**; video pendiente |
+| `proyectos/estaciones-bizzcut/` | Las cuatro estaciones y el sonido del video de invierno | Imágenes **aprobadas**; video de invierno entregado |
 | `proyectos/tutorial-bizzcut/` | Tutorial completo de BizzCut: guion, escenas, tiempos de la voz y mezcla | Entregado |
+| `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
+| `proyectos/lanzamiento/` | Diez videos, diez carruseles y los textos de venta. Estado en `ESTADO.md` | En revisión del dueño |
 | `proyectos/objetos-render/` | Objetos y piezas hechos en Blender | Prueba; sin aprobar |
 | `proyectos/helado-bizzcut/` | Consola congelada, en Blender | Antecedente de la imagen de invierno |
 | `proyectos/splash-bizzcut/` | Splash de pintura | **Descartado** (se veía falso). Solo como registro de lo que no funcionó |
