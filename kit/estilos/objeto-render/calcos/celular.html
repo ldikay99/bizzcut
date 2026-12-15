@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../../objeto-3d/base.css">
+<style>html,body{width:450px;height:930px;background:transparent}
+#p{position:absolute;inset:0;border-radius:72px;overflow:hidden;background:radial-gradient(circle at 25% 18%,#FFC800,transparent 48%),radial-gradient(circle at 88% 42%,#FF2E88,transparent 52%),radial-gradient(circle at 20% 80%,#6E3BFF,transparent 60%),#FF6A1A;color:#fff}
+#i{position:absolute;left:160px;top:18px;width:130px;height:36px;border-radius:20px;background:#000}
+.pl{position:absolute;left:155px;top:330px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.s{position:absolute;left:0;right:0;top:560px;text-align:center;font:800 56px/1.12 Jakarta;letter-spacing:-2px}.s b{display:inline-block;background:#131418;color:#FFD60A;border-radius:14px;padding:0 16px 6px;transform:rotate(-2deg)}
+.b{position:absolute;left:36px;right:36px;bottom:60px;height:8px;border-radius:4px;background:rgba(255,255,255,.35)}.b i{position:absolute;left:0;top:0;bottom:0;width:62%;background:#fff;border-radius:4px}
+.t{position:absolute;left:36px;right:36px;bottom:80px;display:flex;justify-content:space-between;font:600 20px Mono}</style>
+<div id="p"><div id="i"></div><div class="pl"><svg width="62" height="62" viewBox="0 0 24 24"><path d="M6 3.5v17a1 1 0 0 0 1.5.9l14-8.5a1 1 0 0 0 0-1.8l-14-8.5A1 1 0 0 0 6 3.5z" fill="#131418"/></svg></div>
+<div class="s" id="s"></div><div class="t"><span>0:17</span><span>0:27</span></div><div class="b"><i></i></div></div>
+<script>const q=new URLSearchParams(location.hash.slice(1));document.getElementById('s').innerHTML=`${q.get('l1')||'Tu reel'}<br><b>${q.get('l2')||'listo'}</b>`</script>

@@ -1,5 +1,6 @@
 # entornos
 .venv/
+**/.venv
 node_modules/
 __pycache__/
 # material de cada reel: pesado y del cliente; no va al repo

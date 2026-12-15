@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../../objeto-3d/base.css">
+<style>html,body{width:900px;height:620px;background:transparent;color:#fff}.k{font:600 20px Mono;letter-spacing:.14em;opacity:.65}.v{font:800 92px Jakarta;letter-spacing:-3px;line-height:1.05}
+.c{position:absolute;padding:20px 34px}.l{position:absolute;background:#fff;opacity:.9;border-radius:3px}</style><body>
+<script src="../../objeto-3d/comun.js"></script><script>
+const q=new URLSearchParams(location.hash.slice(1)),g=(k,d)=>q.get(k)||d;
+document.body.innerHTML=`
+<div class="c" style="left:10px;top:24px;display:flex;align-items:center;gap:22px;font:800 84px Jakarta;letter-spacing:-3px"><span style="width:92px;height:92px;display:inline-block">${logo(g('acento','#FF5A00'),g('cuerpo','#131418'))}</span>${g('titulo','BizzCut')}</div>
+<div class="l" style="left:40px;right:40px;top:196px;height:5px"></div><div class="l" style="left:40px;right:40px;top:392px;height:5px"></div>
+<div class="l" style="left:310px;top:196px;height:200px;width:5px"></div><div class="l" style="left:600px;top:196px;height:200px;width:5px"></div>
+<div class="c" style="left:10px;top:200px"><div class="k">ESCENA</div><div class="v">${g('a','01')}</div></div>
+<div class="c" style="left:300px;top:200px"><div class="k">TOMA</div><div class="v">${g('b','14')}</div></div>
+<div class="c" style="left:590px;top:200px"><div class="k">FORMATO</div><div class="v">${g('c','9:16')}</div></div>
+<div class="c" style="left:10px;top:404px"><div class="k">LO EDITA</div><div class="v" style="font-size:78px">${g('d','Claude')}</div></div>
+<div class="c" style="left:590px;top:404px"><div class="k">LISTO EN</div><div class="v" style="font-size:78px;color:${g('acento','#FF5A00')}">${g('e','0:27')}</div></div>`
+</script>

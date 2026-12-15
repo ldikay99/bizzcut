@@ -2,13 +2,14 @@
 
 Bizzcut es el kit de edición de reels de Bizzgrowth. Los reels son verticales (1080×1920, 30 fps) y se hacen a partir de **tomas en crudo**. Dayanne narra y graba; tú preparas el corte, los subtítulos, las escenas de gráficos, el armado y la revisión.
 
-Cada look es un **estilo** con su ficha en `docs/estilos/<nombre>.md` (y su código en `kit/estilos/<nombre>/` cuando lo tiene). Hay seis:
+Cada look es un **estilo** con su ficha en `docs/estilos/<nombre>.md` (y su código en `kit/estilos/<nombre>/` cuando lo tiene). Hay siete:
 - **caso-cliente** (violeta): reels de casos de clientes.
 - **producto-promo** (16:9): videos de producto que venden software (ejemplos en `proyectos/producto-*/`).
 - **tutorial-repo** (16:9): tutoriales de instalar, usar y adaptar un repo.
 - **reel-promo** (9:16): reel promocional **con Dayanne** a cámara.
 - **promo-animada** (9:16): promo animada de un producto, **sin personas**.
-- **objeto-3d**: imágenes 9:16 de producto, **sin personas** (kit en `kit/estilos/objeto-3d/`).
+- **objeto-3d**: imágenes 9:16 de producto, **sin personas** (kit en `kit/estilos/objeto-3d/`). Su versión 16:9 de **temporada o campaña**, con letras de nieve, fuego o fruta, está en `kit/estilos/objeto-3d/estaciones/`: skill `imagen-temporada`.
+- **objeto-render**: la evolución de objeto-3d para **imágenes fijas y objetos sueltos**, con luz calculada en Blender, **sin personas** (kit en `kit/estilos/objeto-render/`). Para animar se sigue usando objeto-3d.
 
 **Primero ubica el pedido en UN estilo y lee solo esa ficha. No mezcles reglas entre estilos.** Si el pedido cabe en dos (por ejemplo, «una promo de BizzCut»: imagen, promo animada o reel con Dayanne), haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver "Agregar un estilo" en el README). No fuerces caso-cliente en todo.
 

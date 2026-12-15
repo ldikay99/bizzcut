@@ -1,0 +1,38 @@
+{
+ "_": "Efectos de invierno, SIN música (la pone el editor).",
+ "duracion": 10.0, "salida": "sfx_invierno.wav", "agachar_db": 0, "ganancia_db": 7,
+ "librerias": {
+  "boom": "/media/dikay/Archivos/Sounds/Boom Library - Casual UI/Designed",
+  "mut": "/media/dikay/Archivos/Sounds/Boom Library Mutate Organic Construction Kit",
+  "obra": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit"
+ },
+ "sonidos": {
+  "pop": {"archivo": "boom:UIClick_CLICK-Plop Star_B00M_CUDS.wav", "var": [0, 1], "db": -9},
+  "brocha": {"archivo": "mut:PAPRHndl_DRY RAW-Baking Paper Squeeze Short Soft_B00M_MOCK.wav", "var": [0, 1], "ancla": "pico", "hp": 400, "max": 0.45, "db": -15},
+  "viento": {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL-Wind Blow_B00M_CUDS.wav", "var": [1, 3], "ancla": "pico", "hp": 160, "max": 1.3, "db": -10},
+  "hielo": {"archivo": "mut:ICEBrk_DRY RAW-Celery Crack Break Light Ice Texture_B00M_MOCK.wav", "var": [0, 1, 2, 3], "hp": 500, "max": 0.4, "db": -9},
+  "escarcha": {"archivo": "mut:ICEMvmt_DRY PROCESSED-Ice Movement Texture_B00M_MOCK.wav", "var": [0, 1], "hp": 700, "max": 1.2, "db": -17},
+  "piedra": {"archivo": "mut:ROCKImpt_EARTH PROCESSED-Rock Impact Crumble Low_B00M_MOCK.wav", "var": [0, 1, 2, 3], "hp": 70, "max": 0.35, "db": -9},
+  "prende": {"archivo": "obra:_(WAVs)_Weapons/Builder_Game_Torch_Light_2.wav", "kit": false, "hp": 70, "max": 1.6, "db": -3},
+  "fogata": {"archivo": "obra:_(WAVs)_Weapons/Builder_Game_Campfire_Loop.wav", "kit": false, "recorte": [0.5, 5.9], "hp": 250, "max": 5.3, "db": -24},
+  "vapor": {"archivo": "mut:WATRStm_WET RAW-Water Hot Pan Hiss Steam_B00M_MOCK.wav", "var": [0, 1], "hp": 300, "max": 1.5, "db": -11},
+  "sisea": {"archivo": "mut:WATRStm_WET RAW-Water Hot Pan Hiss Steam_B00M_MOCK.wav", "var": [2, 1], "hp": 600, "max": 0.55, "db": -7},
+  "gota": {"archivo": "boom:UIClick_CLICK-Drip_B00M_CUDS.wav", "var": [0, 1, 2], "db": -14},
+  "enciende": {"archivo": "boom:UIClick_CONFIRM-Power Up_B00M_CUDS.wav", "var": [0], "max": 0.8, "db": -11},
+  "boton": {"archivo": "boom:UIClick_CLICK-Chunky Monkey_B00M_CUDS.wav", "var": [0, 1, 2], "db": -8},
+  "barrido": {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL -Soft Blow_B00M_CUDS.wav", "var": [2, 3], "ancla": "pico", "hp": 140, "db": -12},
+  "papel": {"archivo": "mut:PAPRHndl_DRY RAW-Newspaper Movements Single_B00M_MOCK.wav", "var": [0], "hp": 200, "max": 0.5, "db": -8},
+  "raya": {"archivo": "mut:PAPRHndl_DRY RAW-Crisp Paper Movements Constant Slow_B00M_MOCK.wav", "kit": false, "recorte": [1.0, 1.28], "hp": 1500, "max": 0.27, "db": -17},
+  "aparece": {"archivo": "boom:UIMisc_MATCH-Bubble Blop_B00M_CUDS.wav", "var": [0, 1, 2], "max": 0.4, "db": -10}
+ },
+ "cues": [
+  [0.14, "pop", "logo"], [0.66, "viento", "la cámara entra a la frase"], [1.08, "brocha", "edita en"],
+  [1.36, "hielo", "F"], [1.45, "escarcha", "se congela", {"db": -1}], [1.72, "hielo", "R"], [2.04, "hielo", "Í"], [2.36, "hielo", "O", {"db": 1}],
+  [2.96, "barrido", "baja la cámara", {"db": -3}], [3.12, "brocha", "publica en"],
+  [3.46, "piedra", "C"], [3.61, "piedra", "L", {"db": -2}], [3.76, "piedra", "E", {"db": -1}], [3.91, "piedra", "T", {"db": -2}], [3.985, "piedra", "E final", {"db": 1}],
+  [4.08, "prende", "se enciende"], [4.5, "fogata", "sigue ardiendo"],
+  [5.24, "barrido", "vuelo a la consola"], [5.5, "vapor", "se derrite"], [5.86, "gota", ""], [6.02, "enciende", "pantalla"], [6.35, "boton", "perilla", {"db": -4}], [6.5, "boton", "cortar"], [6.66, "boton", "subtítulos"], [6.98, "gota", ""],
+  [7.2, "viento", "se abre el plano", {"db": -3}], [7.57, "papel", "cae la nota"], [7.62, "raya", ""], [7.89, "raya", ""], [8.16, "raya", ""],
+  [8.62, "aparece", "sin pausas"], [8.78, "aparece", "con subtítulos"], [8.94, "aparece", "listo"], [9.28, "gota", "se suelta la gota"], [9.55, "sisea", "toca el fuego"]
+ ]
+}

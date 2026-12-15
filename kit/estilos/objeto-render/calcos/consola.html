@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../../objeto-3d/base.css">
+<style>html,body{width:760px;height:1000px;background:transparent}</style><body>
+<script src="../../objeto-3d/comun.js"></script><script src="../../objeto-3d/disp.js"></script><script>
+// Solo lo impreso en la consola (letras y pantalla); el cuerpo lo pone el 3D. #cara o #pantalla
+const q=new URLSearchParams(location.hash.slice(1)), A=q.get('acento')||'#FF7A1A', T={acento:A,tinta:q.get('tinta')||'#fff',gris:q.get('gris')||'#9a9ca6',cuerpo:q.get('cuerpo')||'#17181c',sobreAcento:'#fff'}, b=document.body;
+const lit=(q.get('lit')||'0,2').split(',').map(Number);
+if(q.has('pantalla')){const P=h('div','left:56px;top:100px;width:648px;height:400px;background:#08090c;overflow:hidden',b);linea(P,T);
+  P.querySelectorAll('div').forEach(d=>{if(d.style.background.startsWith('rgba(0, 0, 0'))d.style.background='rgba(255,255,255,.1)'})}
+else{
+ h('div',`left:62px;top:38px;display:flex;align-items:center;gap:10px;font:800 32px Jakarta;letter-spacing:-.5px;color:${T.tinta}`,b,`<span style="width:36px;height:36px;display:inline-block">${logo(T.acento,T.cuerpo)}</span>BizzCut`);
+ h('div',`right:64px;top:50px;font:600 16px Mono;letter-spacing:.14em;color:${T.gris}`,b,'REEL 9:16 · 00:27');
+ ['CORTAR','SUBTÍTULOS','EFECTOS','RITMO'].forEach((n,i)=>h('div',`left:${50+i*166}px;top:694px;width:160px;text-align:center;font:600 16px Mono;letter-spacing:.1em;color:${T.gris}`,b,n));
+ ['CORTE','ZOOM','SUBS','FX','B-ROLL','SFX','MÚSICA','EXPORTAR'].forEach((n,i)=>h('div',`left:${66+i%4*166}px;top:${766+(i/4|0)*112}px;width:146px;height:96px;display:grid;place-items:center;font:600 18px Mono;letter-spacing:.06em;color:${lit.includes(i)?'#fff':T.gris}`,b,n));
+}
+</script>

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../../objeto-3d/base.css">
+<style>html,body{background:transparent}.h{position:absolute;left:76px;font:800 138px/1 Jakarta;letter-spacing:-6px;word-spacing:14px}.bx{display:inline-block;border-radius:26px;padding:4px 34px 20px 26px;transform:rotate(-2deg);margin-top:14px}
+.sub{position:absolute;left:80px;width:720px;font:500 38px/1.32 Inter}.cl{position:absolute;right:80px;top:104px;padding:13px 24px;border-radius:99px;font:600 25px Inter;border:2.5px solid}
+.cta{position:absolute;left:78px;bottom:84px;padding:24px 38px 27px;border-radius:99px;font:800 36px Jakarta;letter-spacing:-.5px}.pie{position:absolute;right:80px;bottom:96px;text-align:right;font:600 26px/1.35 Inter}</style><body>
+<script src="../../objeto-3d/comun.js"></script><script src="../../objeto-3d/disp.js"></script><script>
+const P={
+ minutos:{t:'#131418',f:'#FFD60A',a:'#FF5200',h:['Tu reel listo','en minutos.'],s:'Sube tus tomas. BizzCut corta, subtitula y le pone efectos por ti.',o:[200,1588,'Quita los silencios y subtitúlalo',-3]},
+ tomas:{t:'#fff',f:'#5B2BFF',a:'#FF5200',caja:'#FFD60A',ct:'#131418',h:['De 14 tomas','a 1 reel.'],s:'BizzCut escoge lo mejor de cada toma y arma el video.',o:[60,1530,'Escoge las mejores tomas',-3]},
+ silencios:{t:'#fff',f:'#FF2E74',a:'#FF2E74',caja:'#FFD60A',ct:'#131418',h:['Adiós,','silencios.'],s:'BizzCut encuentra cada pausa y la corta por ti.',o:[56,1250,'Quita los silencios',-4]}}[location.hash.slice(1)];
+const b=document.body;b.style.color=P.t;b.innerHTML=`<div class="marca"><span style="width:64px;height:64px">${logo(P.t,P.f)}</span>BizzCut</div><div class="cl"><span style="color:${P.t=='#fff'?'#FFD60A':P.a}">✦</span> Funciona con Claude</div>
+<div class="h" style="top:212px">${P.h[0]}<br><span class="bx" style="background:${P.caja||P.t};color:${P.ct||P.f}">${P.h[1]}</span></div><div class="sub" style="top:566px">${P.s}</div>
+<div class="cta" style="background:${P.t};color:${P.f}">Pruébalo hoy →</div><div class="pie">Reels · Clases<br>Tutoriales · Promos</div>`;
+orden(b,P.o[0],P.o[1],P.o[2],P.a,P.o[3]);
+</script>

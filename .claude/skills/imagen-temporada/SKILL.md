@@ -1,0 +1,29 @@
+---
+name: imagen-temporada
+description: (Bizzcut) Crea imágenes 16:9 de campaña o temporada de un producto (invierno, verano, Navidad, lanzamiento) con letras hechas de un material real (nieve, fuego, fruta, hojas) y la consola en 3D, sin personas y sin Blender; también su versión en video corto. Úsala cuando pidan una imagen "de temporada", "con nieve", "con frutas", "como las de las estaciones", "que no parezca HTML" o "que parezca de un modelo de imagen", o cuando pidan animar una de ellas.
+---
+
+# Imagen de temporada
+
+Es la versión 16:9 del estilo **objeto-3d**. Ficha con todas las recetas: `docs/estilos/objeto-3d.md`, desde "Ambientes". Motor: `kit/estilos/objeto-3d/estaciones/`. Muestras aprobadas: `estaciones/referencia/*.jpg`; míralas antes de empezar, son el nivel mínimo.
+
+## Pasos
+1. **Frase.** Un beneficio corto donde la palabra clave sea el material: FRÍO de nieve, CALIENTE de fuego.
+2. **Campaña nueva.** Colores en `temas.js`, textos y posiciones en `TXT` (`mensaje.js`), ambiente en `FX` (`estacion.html`). Material nuevo: una función en `MAT` (`taller.js`).
+3. **Sacar la imagen,** desde `kit/estilos/objeto-3d/estaciones/`:
+   `node ../rapido.mjs --tam 1920x1080 --salida <carpeta>/ "estacion.html#invierno"`
+4. **Revisar ampliado,** por recortes. Que ninguna palabra toque la consola, que todo se lea y que los botones queden despejados.
+5. **Entregar** un solo archivo por imagen en `proyectos/<p>/salida/`, en el tamaño exacto.
+
+## Lo que no se negocia
+- Sin personas y sin tarjetas, píldoras ni texto tipográfico puesto encima: los textos son objetos, pincel o letra a mano.
+- Una sola cámara y una sola luz (arriba a la izquierda) para toda la escena.
+- Cada objeto responde a la luz como el real: la fruta es translúcida y jugosa, el hielo refracta, el papel es mate.
+- Todo sorteo nuevo usa su propia semilla (`rnd`, `_R`). `az()` mueve la composición aprobada.
+- Si cambias el motor, vuelve a sacar las cuatro estaciones y compáralas con `referencia/`.
+
+## En video
+Base: `estaciones/video_invierno.html` (10 s; **pendiente de aprobación**). Todo sale de `cuadro(t)`; tiempos en `Q`, cámara en `CAM`.
+1. Fotos de control: `node kit/herramientas/render.js kit/estilos/objeto-3d estaciones/video_invierno.html --cpu --fotos 1,4,8 --carpeta <dir>`
+2. Render: el mismo comando con `<salida.mp4> --cpu --workers 1` en lugar de `--fotos`.
+3. Efectos: `kit/herramientas/sonido.py` con una copia de `estaciones/sonido_invierno.json`. Solo efectos; la música la pone quien edita.
