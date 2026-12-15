@@ -1,0 +1,263 @@
+{
+ "_": "Efectos de «IDEA» para Instagram, sin música.",
+ "duracion": 6.0,
+ "salida": "sfx_idea.wav",
+ "agachar_db": 0,
+ "ganancia_db": 7,
+ "librerias": {
+  "boom": "/media/dikay/Archivos/Sounds/Boom Library - Casual UI/Designed",
+  "mut": "/media/dikay/Archivos/Sounds/Boom Library Mutate Organic Construction Kit",
+  "obra": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit"
+ },
+ "sonidos": {
+  "hielo": {
+   "archivo": "mut:ICEBrk_DRY RAW-Celery Crack Break Light Ice Texture_B00M_MOCK.wav",
+   "var": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "hp": 500,
+   "max": 0.4,
+   "db": -9
+  },
+  "escarcha": {
+   "archivo": "mut:ICEMvmt_DRY PROCESSED-Ice Movement Texture_B00M_MOCK.wav",
+   "var": [
+    0,
+    1
+   ],
+   "hp": 700,
+   "max": 1.2,
+   "db": -17
+  },
+  "prende": {
+   "archivo": "obra:_(WAVs)_Weapons/Builder_Game_Torch_Light_2.wav",
+   "kit": false,
+   "hp": 70,
+   "max": 1.6,
+   "db": -3
+  },
+  "papel": {
+   "archivo": "mut:PAPRHndl_DRY RAW-Newspaper Movements Single_B00M_MOCK.wav",
+   "var": [
+    0
+   ],
+   "hp": 200,
+   "max": 0.5,
+   "db": -8
+  },
+  "viento": {
+   "archivo": "boom:UIMvmt_WHOOSH NEUTRAL-Wind Blow_B00M_CUDS.wav",
+   "var": [
+    1,
+    3
+   ],
+   "ancla": "pico",
+   "hp": 160,
+   "max": 1.3,
+   "db": -10
+  },
+  "barrido": {
+   "archivo": "boom:UIMvmt_WHOOSH NEUTRAL -Soft Blow_B00M_CUDS.wav",
+   "var": [
+    2,
+    3
+   ],
+   "ancla": "pico",
+   "hp": 140,
+   "db": -12
+  },
+  "aparece": {
+   "archivo": "boom:UIMisc_MATCH-Bubble Blop_B00M_CUDS.wav",
+   "var": [
+    0,
+    1,
+    2
+   ],
+   "max": 0.4,
+   "db": -10
+  },
+  "pop": {
+   "archivo": "boom:UIClick_CLICK-Plop Star_B00M_CUDS.wav",
+   "var": [
+    0,
+    1
+   ],
+   "db": -9
+  },
+  "fogata": {
+   "archivo": "obra:_(WAVs)_Weapons/Builder_Game_Campfire_Loop.wav",
+   "kit": false,
+   "recorte": [
+    0.5,
+    1.5
+   ],
+   "hp": 250,
+   "max": 0.95,
+   "db": -24
+  },
+  "tecla": {
+   "archivo": "boom:UIClick_CONFIRM-Press Enter_B00M_CUDS.wav",
+   "var": [
+    0
+   ],
+   "max": 0.5,
+   "db": -9
+  },
+  "jugo": {
+   "archivo": "mut:DSGNMisc_IMPACT-Crunch Wet Impact_B00M_MOCK.wav",
+   "var": [
+    0,
+    1
+   ],
+   "hp": 90,
+   "max": 0.6,
+   "db": -7
+  },
+  "agua": {
+   "archivo": "boom:UIClick_CONFIRM-Water Wobble_B00M_CUDS.wav",
+   "var": [
+    0
+   ],
+   "max": 0.6,
+   "db": -11
+  },
+  "color": {
+   "archivo": "boom:UIClick_CONFIRM-Splash Of Colour_B00M_CUDS.wav",
+   "var": [
+    0
+   ],
+   "max": 1.2,
+   "db": -7
+  },
+  "vuelve": {
+   "archivo": "mut:DSGNMisc_WET PROCESSED-Digital Organic Click Small_B00M_MOCK.wav",
+   "var": [
+    0
+   ],
+   "max": 0.3,
+   "db": -10
+  },
+  "nota2": {
+   "archivo": "mut:PAPRHndl_DRY RAW-Baking Paper Squeeze Short Soft_B00M_MOCK.wav",
+   "var": [
+    0,
+    1
+   ],
+   "ancla": "pico",
+   "hp": 250,
+   "max": 0.4,
+   "db": -9
+  }
+ },
+ "cues": [
+  [
+   0.03,
+   "tecla",
+   "esto es código"
+  ],
+  [
+   0.66,
+   "barrido",
+   "sube el título",
+   {
+    "db": -3
+   }
+  ],
+  [
+   0.82,
+   "papel",
+   "nota: nieve",
+   {
+    "db": 4
+   }
+  ],
+  [
+   0.98,
+   "hielo",
+   "se congela",
+   {
+    "db": 2
+   }
+  ],
+  [
+   1.04,
+   "escarcha",
+   "corre la escarcha"
+  ],
+  [
+   1.12,
+   "hielo",
+   "carámbanos",
+   {
+    "db": -3
+   }
+  ],
+  [
+   1.82,
+   "nota2",
+   "nota: fuego"
+  ],
+  [
+   1.98,
+   "prende",
+   "se enciende"
+  ],
+  [
+   2.08,
+   "fogata",
+   "arde"
+  ],
+  [
+   2.8,
+   "papel",
+   "nota: fruta",
+   {
+    "db": 6
+   }
+  ],
+  [
+   2.96,
+   "jugo",
+   "se vuelve fruta"
+  ],
+  [
+   3.12,
+   "agua",
+   "caen las rodajas"
+  ],
+  [
+   3.92,
+   "color",
+   "estalla el color",
+   {
+    "db": 7
+   }
+  ],
+  [
+   4.06,
+   "pop",
+   "Comenta"
+  ],
+  [
+   4.28,
+   "aparece",
+   "y te lo envío"
+  ],
+  [
+   5.6,
+   "viento",
+   "vuelve el código",
+   {
+    "db": -4
+   }
+  ],
+  [
+   5.68,
+   "vuelve",
+   "código"
+  ]
+ ]
+}
