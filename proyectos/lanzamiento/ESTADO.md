@@ -4,16 +4,17 @@ Revisados lámina por lámina en dos rondas. Decide el dueño antes de publicar:
 Orden sugerido: 01, 03, 06, 02, 09, 04, 08, 07, 05, 10.
 
 ## Videos
-- APROBADOS en imagen los diez (el 09 se publica después de IDEA). Mezcla final de sonido en curso.
+- APROBADOS los diez, imagen y mezcla (medida, no oída). Congelados en versiones/final_con_sonido. El 09 se publica después de IDEA.
 - Decide el dueño: el 02 dice «lo pides hoy y hoy mismo ves el primer borrador». Publicarlo solo si lo va a cumplir.
 
-## Sonidos y música
-- 534 efectos: revisión técnica aprobada. Se están rehaciendo los whooshes sintéticos, que se ven demasiado artificiales.
-- 8 canciones originales en 5 versiones cada una: medidas aprobadas (nivel, equilibrio, bucles sin salto). Pendiente del oído del dueño.
-- En curso: pista de muestra de música y una versión con música de cada video.
+## Sonidos y música · APROBADOS en medidas; falta el oído del dueño
+- 534 efectos y 8 piezas en 5 versiones. Banco cerrado: `kit/sonidos/CERRADO.txt`.
+- Para oír primero: `kit/sonidos/musica/muestra_musica.wav` (90 s) y `kit/sonidos/muestras/muestra_banco.wav` (41 s).
+- Decide el dueño: si le gustan los látigos nuevos, bastante más graves que los anteriores, y si en 02, 03 e IDEA con música quiere los efectos más presentes.
+- `kit/sonidos/LICENCIA.md` es un borrador hasta que la apruebe.
 
-## Estilos y skills · APROBADOS con tres arreglos en curso
-7 estilos, 9 skills, 2 agentes, 72 ideas. Faltan los 7 mp4 de ejemplo.
+## Estilos y skills · APROBADOS
+7 estilos con su video de ejemplo, 9 skills, 2 agentes y 72 ideas.
 
 ## Versión para vender · APROBADA; falta el armado final con los sonidos nuevos
 - Paquetes en ~/Documentos/bizzcut-estudio/paquetes/. Sin datos personales ni material ajeno (comprobado dos veces).
