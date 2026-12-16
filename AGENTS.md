@@ -72,6 +72,7 @@ Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha):
 | Carpeta | Qué es | Estado |
 |---|---|---|
 | `proyectos/estaciones-bizzcut/` | Las cuatro estaciones y el sonido del video de invierno | Imágenes **aprobadas**; video de invierno entregado |
+| `proyectos/estaciones-bizzcut/navidad/` | Video navideño vertical de 15 s (`video_navidad.html`, `sonido.py`, `musica.py`), CTA «Comenta FRÍO y te envío el link» | Storyboard **aprobado** y congelado en `versiones/navidad_v1/`; video en revisión del dueño |
 | `proyectos/tutorial-bizzcut/` | Tutorial completo de BizzCut: guion, escenas, tiempos de la voz y mezcla | Entregado |
 | `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
 | `proyectos/lanzamiento/` | Textos de venta y estado en `ESTADO.md` | En revisión del dueño |
