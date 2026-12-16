@@ -11,6 +11,7 @@
 //
 // Variables de entorno:
 //   CHROME=/ruta/a/chrome   si Chrome no está en la ruta de siempre
+//   ESPERA=300              segundos que se espera a que la página termine de armarse (60 por defecto)
 //   GPU_VULKAN=1            (Linux con AMD vieja) dibuja por Vulkan; en el resto se usa la GPU por defecto
 //
 // Sirve la RAÍZ del repo en un servidor local, así una composición en proyectos/<p>/ puede usar ../../kit/...
@@ -26,6 +27,7 @@ const flag = n => argv.includes('--' + n);
 const pos = argv.filter((a, i) => !a.startsWith('--') && !VALUED.includes((argv[i - 1] || '').slice(2)) && argv[i - 2] !== '--portada');
 const [PROJ, COMP, OUT] = pos;
 const FOTOS = opt('fotos');
+const ESPERA = 1000 * (+process.env.ESPERA || 60);
 if (!PROJ || !COMP || (!OUT && !FOTOS)) { console.error('Uso: node kit/herramientas/render.js <proyecto> <composicion.html> <salida.mp4> [--alfa] [--fotos t1,t2 --carpeta dir] [--frames a-b] [--cpu]'); process.exit(1); }
 const ROOT = path.resolve(__dirname, '..', '..');   // raíz del repo
 const REL = path.relative(ROOT, path.resolve(PROJ, COMP)).split(path.sep).join('/');
@@ -83,11 +85,11 @@ const server = http.createServer((req, res) => {
 async function prepare(page, url) {
   await page.setViewport({ width: VW, height: VH, deviceScaleFactor: 1 });
   await page.evaluateOnNewDocument(sc => { window.__timelines = {}; window.__sinCamara = sc; }, SIN_CAMARA);
-  await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(url, { waitUntil: 'networkidle0', timeout: ESPERA });
   await page.waitForFunction(() => {
     const r = document.querySelector('[data-composition-id]');
     return r && window.__timelines[r.dataset.compositionId] && document.fonts.status === 'loaded';
-  }, { timeout: 60000, polling: 100 });
+  }, { timeout: ESPERA, polling: 100 });
   return page.evaluate(async () => {
     await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
     const root = document.querySelector('[data-composition-id]');

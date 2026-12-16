@@ -10,6 +10,10 @@ El video de Navidad gustó mucho y aun así dejó una duda: «se sabe que es un 
 2. **Se muestra el antes y el después** de algo que el público reconoce como suyo, no el aparato encendiéndose.
 3. **Prueba:** alguien que nunca oyó de la marca ve el video una vez y sin sonido. ¿Puede decir qué es, para qué sirve y qué hacer ahora? Si no, falta guion, no efectos.
 
+**Cómo se resolvió:** 16 s delante de la parte aprobada, con un personaje (Copo, un muñeco de nieve que graba su primer video): grabar es fácil → editar es eterno → solo pídelo → adiós, silencios → ¡listo! → «BizzCut, tu editor de video con IA». Fuente en `proyectos/estaciones-bizzcut/copo/`.
+- **Unir dos partes sin corte:** la nueva termina dentro de la primera escena de la vieja (mismo regalo, misma nieve); solo se acerca la cámara.
+- **Un personaje que sostiene algo lo agarra con su cuerpo:** el brazo nace detrás del torso y los dedos pasan por delante del objeto. Manos sueltas pegadas al cartel se ven falsas.
+
 ## Cómo está armado
 | Regla | Cómo se ve en Navidad |
 |---|---|
@@ -58,7 +62,7 @@ Base: `proyectos/estaciones-bizzcut/versiones/navidad_v2_aprobada/fuente/`. No s
 ## Sonido
 - **Efectos reales del banco propio** (`sonido.py`): cada material suena a lo que es, en su fotograma.
 - **Música original escrita para la pieza** (`musica.py`): los acentos caen con los cambios de escena y se agacha debajo de los efectos.
-- Se entrega también sin música.
+- **Un solo render y un solo archivo:** la imagen se renderiza una vez y el audio completo se une después sin recodificar. No se entregan versiones mudas ni sin música, salvo que las pidan.
 
 ## Lo que falló y no se repite
 - Todo sale de `cuadro(t)`, sin azar por fotograma: el mismo segundo da siempre la misma imagen.

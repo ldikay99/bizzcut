@@ -17,7 +17,7 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 - Las librerías comerciales no están en el repo ni se pueden redistribuir: lo que se entrega o se vende sale del banco propio. Cambia `librerias` por tus carpetas solo para trabajo interno.
 
 ## Música
-- Los videos se siguen entregando **también sin música**. La música va aparte, solo si la piden.
+- **Un solo archivo final.** Si la música está pedida o aprobada, se entrega con efectos y música ya unidos; no se sacan además la muda ni la versión sin música.
 - Piezas originales en `kit/sonidos/musica/` (lista con carácter, tempo y uso en `LISTA.txt`; datos en `catalogo.json`): entera, corte de 30 s y de 15 s con final, bucle y versión `_voz` despejada para ir debajo de una voz.
 - Todas a −14 LUFS. Debajo de una voz, usa la versión `_voz` y bájala unos 12 a 16 dB.
 - Los tiempos fuertes de cada pieza están en el catálogo: corta la imagen ahí.
