@@ -52,7 +52,7 @@ Si el pedido cabe en dos, haz **una** pregunta corta. Si no cabe en ninguno, sig
 ## 4. Orden de trabajo
 1. **Marca.** Si es para un cliente y no existe `proyectos/<cliente>/marca/MARCA.md`, primero `marca-cliente`.
 2. **Mira la muestra aprobada** del estilo. Es el nivel mínimo.
-3. **Idea y propósito, antes del storyboard.** Dos frases: qué siente o entiende quien la ve, y **qué debe hacer después** (comentar, guardar, seguir, compartir, comprar). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`.
+3. **Idea y propósito, antes del storyboard.** Dos frases: qué siente o entiende quien la ve, y **qué debe hacer después** (comentar, guardar, seguir, compartir, comprar). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`. Y si promociona algo, debe decir **qué es y para qué sirve** a alguien que nunca oyó de la marca: la cuenta puede no tener historial que lo explique (pasó con Navidad).
 4. **Texto primero:** titular, apoyo y llamada a la acción, antes de componer.
 5. **Plan por momentos** (video) o **composición** (imagen). En video, qué se oye y qué se ve en cada segundo.
 6. **Construye** con el kit. Nunca desde cero: casi todo ya existe en `kit/`, `challenge/kit/`, `reel-studio/` o `laboratorio/`.

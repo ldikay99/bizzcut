@@ -15,6 +15,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **interfaz-ampliada** | La pantalla real del producto, enorme | imagen y video |
 | **isometrico** | Un mundo pequeño que explica un recorrido | imagen y video |
 | **objeto-3d** | Producto como objeto 3D, **sin personas**. Su versión de **temporada**, con letras de nieve, fuego o fruta, está en `kit/estilos/objeto-3d/estaciones/` (skill `imagen-temporada`) | imagen y video |
+| **temporada-video** | Reel vertical de campaña con historia: un objeto guía, letras de materiales y un mundo de color por escena, **sin personas** (skill `imagen-temporada`) | 9:16 |
 | **objeto-render** | Imágenes fijas y objetos con luz calculada en Blender. Para animar se usa objeto-3d | imagen |
 | **promo-animada** | Promo 3D de un producto, con cámara virtual, **sin personas** | 9:16 |
 | **reel-promo** | Reel promocional con una persona a cámara | 9:16 |

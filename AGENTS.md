@@ -19,6 +19,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Anuncio pagado y variantes | `anuncio-pagado` | |
 | Imagen de un producto como objeto | `imagen-producto` | `proyectos/editor-imagenes-ig/salida/` |
 | Imagen de temporada, letras de un material | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/` |
+| Reel de temporada o campaña con historia | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/navidad_video.jpg` |
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
@@ -49,6 +50,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | interfaz-ampliada | Software funcionando, una función | `interfaz-ampliada.md` |
 | isometrico | Procesos y recorridos | `isometrico.md` |
 | objeto-3d, objeto-render | Producto como objeto, temporada | `objeto-3d.md`, `objeto-render.md` |
+| temporada-video | Reel vertical de campaña con historia | `temporada-video.md` |
 | promo-animada | Promo 3D con cámara | `promo-animada.md` |
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
 | producto-promo, tutorial-repo | Videos 16:9 de software | `producto-promo.md`, `tutorial-repo.md` |
@@ -72,7 +74,7 @@ Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha):
 | Carpeta | Qué es | Estado |
 |---|---|---|
 | `proyectos/estaciones-bizzcut/` | Las cuatro estaciones y el sonido del video de invierno | Imágenes **aprobadas**; video de invierno entregado |
-| `proyectos/estaciones-bizzcut/navidad/` | Video navideño vertical de 15 s (`video_navidad.html`, `sonido.py`, `musica.py`), CTA «Comenta FRÍO y te envío el link» | Storyboard **aprobado** y congelado en `versiones/navidad_v1/`; video en revisión del dueño |
+| `proyectos/estaciones-bizzcut/navidad/` | Video navideño vertical de 15 s (`video_navidad.html`, `sonido.py`, `musica.py`), CTA «Comenta FRÍO y te envío el link» | **Aprobado** y congelado en `versiones/navidad_v2_aprobada/`. Receta: `docs/estilos/temporada-video.md` |
 | `proyectos/tutorial-bizzcut/` | Tutorial completo de BizzCut: guion, escenas, tiempos de la voz y mezcla | Entregado |
 | `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
 | `proyectos/lanzamiento/` | Textos de venta y estado en `ESTADO.md` | En revisión del dueño |

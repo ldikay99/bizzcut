@@ -23,6 +23,9 @@ Es la versión 16:9 del estilo **objeto-3d**. Ficha con todas las recetas: `docs
 - Si cambias el motor, vuelve a sacar las cuatro estaciones y compáralas con `referencia/`.
 
 ## En video
+**Reel vertical con historia (lo primero que se usa):** ficha `docs/estilos/temporada-video.md` y base aprobada `proyectos/estaciones-bizzcut/versiones/navidad_v2_aprobada/fuente/` (Navidad, 15 s; se copia, no se edita). Antes del storyboard, contesta en el guion qué es el producto y qué hace por quien mira.
+
+Otras bases, más cortas:
 Bases: `kit/estilos/objeto-3d/estaciones/idea_ig.html` (9:16, 6 s; **aprobada**, congelada en `proyectos/ig-idea/versiones/v1_aprobada/`: no la edites, cópiala) y `video_invierno.html` (16:9, 10 s; pendiente de aprobación). Todo sale de `cuadro(t)`; tiempos en `Q`, cámara en `CAM`.
 1. Fotos de control, desde la raíz del repo: `kit/herramientas/turno.sh foto node kit/herramientas/render.js kit/estilos/objeto-3d estaciones/video_invierno.html - --cpu --fotos 1,4,8 --carpeta <dir>`
 2. Render: `kit/herramientas/turno.sh video node kit/herramientas/render.js kit/estilos/objeto-3d estaciones/video_invierno.html <salida.mp4> --cpu --workers 1`. Si un fotograma tarda más de 1 s, algo se está fabricando en cada fotograma: pásalo a la carga.

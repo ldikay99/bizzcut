@@ -1,0 +1,2594 @@
+[
+{
+"t": 0.1933,
+"k": "aire/whoosh_corto_5",
+"db": -10,
+"que": "cae el 24",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 0.2333,
+"k": "golpes/cuerpo_1",
+"db": 1,
+"que": "golpe del 24",
+"rev": 0.0
+},
+{
+"t": 0.2333,
+"k": "papel/libro_3",
+"db": -4,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 0.2333,
+"k": "golpes/cuerpo_2",
+"db": -6,
+"que": "",
+"rev": 0.0,
+"max": 0.4,
+"sale": 0.25
+},
+{
+"t": 0.2333,
+"k": "tela/sacudida_3",
+"db": -12,
+"que": "terciopelo",
+"rev": 0.0
+},
+{
+"t": 0.24330000000000002,
+"k": "cascabel",
+"db": -9,
+"que": "cascabel",
+"rev": 0.1,
+"semilla": 3
+},
+{
+"t": 0.35,
+"k": "aire/whoosh_largo_2",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": -0.4
+},
+{
+"t": 0.5,
+"k": "madera/toque_3",
+"db": -5.0,
+"que": "golpecito en la caja",
+"rev": 0.0,
+"pan": -0.25
+},
+{
+"t": 0.5,
+"k": "papel/libro_2",
+"db": -8.0,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"hpf": 180
+},
+{
+"t": 0.56,
+"k": "cascabel",
+"db": -19,
+"que": "",
+"rev": 0.0,
+"semilla": 10,
+"fuerza": 0.5
+},
+{
+"t": 0.75,
+"k": "madera/toque_1",
+"db": -3.5,
+"que": "golpecito en la caja",
+"rev": 0.0,
+"pan": 0.25
+},
+{
+"t": 0.75,
+"k": "papel/libro_3",
+"db": -6.5,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"hpf": 180
+},
+{
+"t": 0.81,
+"k": "cascabel",
+"db": -18,
+"que": "",
+"rev": 0.0,
+"semilla": 11,
+"fuerza": 0.5
+},
+{
+"t": 1.0,
+"k": "aire/whoosh_largo_4",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": -0.4
+},
+{
+"t": 1.0,
+"k": "madera/toque_4",
+"db": -2.0,
+"que": "golpecito en la caja",
+"rev": 0.0,
+"pan": 0
+},
+{
+"t": 1.0,
+"k": "papel/libro_2",
+"db": -5.0,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"hpf": 180
+},
+{
+"t": 1.06,
+"k": "cascabel",
+"db": -17,
+"que": "",
+"rev": 0.0,
+"semilla": 12,
+"fuerza": 0.5
+},
+{
+"t": 1.18,
+"k": "papel/libro_2",
+"db": -13.314285714285713,
+"que": "tiembla",
+"rev": 0.0,
+"st": 2.0,
+"max": 0.12,
+"pan": 0.5
+},
+{
+"t": 1.232,
+"k": "golpes/suave_2",
+"db": -12.125714285714285,
+"que": "",
+"rev": 0.0,
+"st": 2.3,
+"max": 0.12,
+"pan": -0.5
+},
+{
+"t": 1.282,
+"k": "madera/toque_3",
+"db": -10.98285714285714,
+"que": "",
+"rev": 0.0,
+"st": 2.6,
+"max": 0.12,
+"pan": 0.5
+},
+{
+"t": 1.3,
+"k": "cascabel",
+"db": -9,
+"que": "cascabel nervioso",
+"rev": 0.0,
+"semilla": 21,
+"dur": 0.3
+},
+{
+"t": 1.33,
+"k": "golpes/suave_4",
+"db": -9.885714285714283,
+"que": "",
+"rev": 0.0,
+"st": 2.9,
+"max": 0.12,
+"pan": -0.5
+},
+{
+"t": 1.3760000000000001,
+"k": "papel/libro_2",
+"db": -8.83428571428571,
+"que": "",
+"rev": 0.0,
+"st": 3.2,
+"max": 0.12,
+"pan": 0.5
+},
+{
+"t": 1.4200000000000002,
+"k": "golpes/suave_2",
+"db": -7.828571428571423,
+"que": "",
+"rev": 0.0,
+"st": 3.5,
+"max": 0.12,
+"pan": -0.5
+},
+{
+"t": 1.48,
+"k": "movimiento/subida_3",
+"db": -7,
+"que": "va a abrirse",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 1.5,
+"k": "papel/libro_3",
+"db": 2,
+"que": "salta la tapa",
+"rev": 0.0,
+"st": -2
+},
+{
+"t": 1.5,
+"k": "objetos/corcho_2",
+"db": -2,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 1.5,
+"k": "golpes/cuerpo_3",
+"db": -1,
+"que": "",
+"rev": 0.0,
+"max": 0.55,
+"sale": 0.35
+},
+{
+"t": 1.51,
+"k": "papel/rasgar_4",
+"db": -10,
+"que": "cartón",
+"rev": 0.0,
+"ancla": "pico",
+"st": -4
+},
+{
+"t": 1.52,
+"k": "fuego/vapor_2",
+"db": -13,
+"que": "polvo de nieve",
+"rev": 0.0,
+"lpf": 7000,
+"max": 0.8,
+"sale": 0.5
+},
+{
+"t": 1.52,
+"k": "metal/campanita_2",
+"db": -6,
+"que": "campanas",
+"rev": 0.25,
+"st": -2
+},
+{
+"t": 1.53,
+"k": "metal/timbre_3",
+"db": -15,
+"que": "",
+"rev": 0.25,
+"st": 3
+},
+{
+"t": 1.54,
+"k": "tela/bandera_2",
+"db": -7,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 1.55,
+"k": "frio/nieve_paso_1",
+"db": -3,
+"que": "estalla la nieve",
+"rev": 0.0,
+"ancla": "pico",
+"st": 2
+},
+{
+"t": 1.56,
+"k": "cascabel",
+"db": -6,
+"que": "",
+"rev": 0.12,
+"semilla": 5,
+"dur": 0.5
+},
+{
+"t": 1.72,
+"k": "aire/whoosh_largo_3",
+"db": -9,
+"que": "vuela la tapa",
+"rev": 0.0,
+"ancla": "pico",
+"pan": 0.5
+},
+{
+"t": 1.79875286399814,
+"k": "frio/nieve_paso_1",
+"db": -12.0,
+"que": "caen bolitas de nieve",
+"rev": 0.0,
+"de": 0.38,
+"max": 0.13,
+"st": 9.486069004847877,
+"pan": 0.3859599663432709
+},
+{
+"t": 1.85,
+"k": "movimiento/zoom_sale_2",
+"db": -17,
+"que": "sube la consola",
+"rev": 0.0,
+"st": -5
+},
+{
+"t": 1.8717562156997178,
+"k": "frio/nieve_paso_1",
+"db": -12.6,
+"que": "",
+"rev": 0.0,
+"de": 0.43,
+"max": 0.13,
+"st": 6.500831424556127,
+"pan": 0.5229748235547667
+},
+{
+"t": 1.950157959136967,
+"k": "frio/nieve_paso_1",
+"db": -13.2,
+"que": "",
+"rev": 0.0,
+"de": 0.48,
+"max": 0.13,
+"st": 9.106142091913831,
+"pan": 0.4158972002528647
+},
+{
+"t": 2.0490380485853117,
+"k": "frio/nieve_paso_1",
+"db": -13.8,
+"que": "",
+"rev": 0.0,
+"de": 0.53,
+"max": 0.13,
+"st": 6.515162134096568,
+"pan": -0.3102041430589173
+},
+{
+"t": 2.1,
+"k": "golpes/suave_3",
+"db": -9,
+"que": "se asienta",
+"rev": 0.0
+},
+{
+"t": 2.12,
+"k": "cascabel",
+"db": -13,
+"que": "",
+"rev": 0.0,
+"semilla": 8,
+"fuerza": 0.6
+},
+{
+"t": 2.127646087629624,
+"k": "frio/nieve_paso_1",
+"db": -14.4,
+"que": "",
+"rev": 0.0,
+"de": 0.38,
+"max": 0.13,
+"st": 7.225381529413233,
+"pan": 0.006367562541134575
+},
+{
+"t": 2.2,
+"k": "aire/whoosh_largo_4",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": 0.4
+},
+{
+"t": 2.2,
+"k": "frio/hielo_crujido_1",
+"db": -15,
+"que": "hielo",
+"rev": 0.1
+},
+{
+"t": 2.221604920562235,
+"k": "frio/nieve_paso_1",
+"db": -15.0,
+"que": "",
+"rev": 0.0,
+"de": 0.43,
+"max": 0.13,
+"st": 9.977501417171963,
+"pan": 0.4097266868992542
+},
+{
+"t": 2.308665376883235,
+"k": "frio/nieve_paso_1",
+"db": -15.6,
+"que": "",
+"rev": 0.0,
+"de": 0.48,
+"max": 0.13,
+"st": 9.944800738409423,
+"pan": -0.3985678224701614
+},
+{
+"t": 2.3798063610157354,
+"k": "frio/nieve_paso_1",
+"db": -16.2,
+"que": "",
+"rev": 0.0,
+"de": 0.53,
+"max": 0.13,
+"st": 8.062698021365154,
+"pan": -0.6384811888540632
+},
+{
+"t": 2.461070408363208,
+"k": "frio/nieve_paso_1",
+"db": -16.8,
+"que": "",
+"rev": 0.0,
+"de": 0.38,
+"max": 0.13,
+"st": 7.5744441013568515,
+"pan": -0.047311564544595286
+},
+{
+"t": 2.98,
+"k": "aire/whoosh_largo_2",
+"db": -3,
+"que": "ventisca",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 3.0,
+"k": "aire/whoosh_largo_4",
+"db": -6,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 3.02,
+"k": "frio/nieve_paso_1",
+"db": -10,
+"que": "",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3
+},
+{
+"t": 3.2,
+"k": "aire/paso_corto_1",
+"db": -15,
+"que": "pincel",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 3.2667,
+"k": "golpes/cuerpo_1",
+"db": -2,
+"que": "cae en la nieve",
+"rev": 0.0
+},
+{
+"t": 3.2667,
+"k": "golpes/suave_1",
+"db": -8,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 3.2767,
+"k": "cascabel",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"semilla": 13,
+"fuerza": 0.6
+},
+{
+"t": 3.2867,
+"k": "frio/nieve_paso_1",
+"db": -1,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 3.39,
+"k": "frio/nieve_paso_1",
+"db": -5.0,
+"que": "se compacta una letra",
+"rev": 0.0,
+"ancla": "pico",
+"de": 0.2,
+"max": 0.42,
+"st": 1,
+"pan": -0.45
+},
+{
+"t": 3.42,
+"k": "golpes/suave_1",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"pan": -0.45
+},
+{
+"t": 3.5775,
+"k": "frio/nieve_paso_1",
+"db": -4.5,
+"que": "se compacta una letra",
+"rev": 0.0,
+"ancla": "pico",
+"de": 0.22,
+"max": 0.42,
+"st": 3,
+"pan": -0.15000000000000002
+},
+{
+"t": 3.6075,
+"k": "golpes/suave_2",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"pan": -0.15000000000000002
+},
+{
+"t": 3.7,
+"k": "aire/whoosh_largo_4",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": -0.4
+},
+{
+"t": 3.765,
+"k": "frio/nieve_paso_1",
+"db": -4.0,
+"que": "se compacta una letra",
+"rev": 0.0,
+"ancla": "pico",
+"de": 0.24000000000000002,
+"max": 0.42,
+"st": 5,
+"pan": 0.14999999999999997
+},
+{
+"t": 3.795,
+"k": "golpes/suave_3",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"pan": 0.14999999999999997
+},
+{
+"t": 3.878343355463857,
+"k": "vidrio/toque_1",
+"db": -13,
+"que": "hielo fino",
+"rev": 0.3,
+"st": 7,
+"pan": -0.6
+},
+{
+"t": 3.9525,
+"k": "frio/nieve_paso_1",
+"db": -3.5,
+"que": "se compacta una letra",
+"rev": 0.0,
+"ancla": "pico",
+"de": 0.26,
+"max": 0.42,
+"st": 2,
+"pan": 0.4499999999999999
+},
+{
+"t": 3.9625845250898197,
+"k": "vidrio/toque_2",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": 8,
+"pan": -0.36
+},
+{
+"t": 3.98,
+"k": "frio/hielo_crujido_2",
+"db": -5,
+"que": "crecen los carámbanos",
+"rev": 0.12,
+"ancla": "pico",
+"de": 0.35,
+"max": 0.6
+},
+{
+"t": 3.9825,
+"k": "golpes/suave_4",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"pan": 0.4499999999999999
+},
+{
+"t": 4.0502823529319905,
+"k": "vidrio/toque_3",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": 9,
+"pan": -0.12
+},
+{
+"t": 4.13993746870787,
+"k": "vidrio/toque_4",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": 10,
+"pan": 0.12
+},
+{
+"t": 4.22,
+"k": "frio/escarcha_1",
+"db": -10,
+"que": "",
+"rev": 0.1,
+"ancla": "pico"
+},
+{
+"t": 4.224950298440547,
+"k": "vidrio/toque_1",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": 11,
+"pan": 0.36
+},
+{
+"t": 4.31023588051085,
+"k": "vidrio/toque_2",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": 12,
+"pan": 0.6
+},
+{
+"t": 4.4,
+"k": "aire/whoosh_largo_1",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": -0.4
+},
+{
+"t": 4.4,
+"k": "tela/cortina_2",
+"db": -13,
+"que": "baja el gorro",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 4.5,
+"k": "golpes/suave_2",
+"db": -2,
+"que": "cae el gorro",
+"rev": 0.0
+},
+{
+"t": 4.5,
+"k": "tela/sacudida_2",
+"db": -10,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 4.52,
+"k": "cascabel",
+"db": -7,
+"que": "",
+"rev": 0.1,
+"semilla": 15
+},
+{
+"t": 4.8,
+"k": "fuego/llamarada_3",
+"db": -5,
+"que": "sube el calor",
+"rev": 0.0,
+"max": 0.9,
+"sale": 0.4
+},
+{
+"t": 4.9,
+"k": "fuego/siseo_1",
+"db": -17,
+"que": "la nieve se evapora",
+"rev": 0.0,
+"max": 0.6,
+"sale": 0.4
+},
+{
+"t": 5.0,
+"k": "aire/whoosh_largo_1",
+"db": -7,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 5.3333,
+"k": "caidas/piedra_4",
+"db": -5.0,
+"que": "carbón 1",
+"rev": 0.0,
+"st": -5,
+"pan": -0.5
+},
+{
+"t": 5.3333,
+"k": "madera/tabla_1",
+"db": -9.0,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": -0.5
+},
+{
+"t": 5.3958,
+"k": "caidas/piedra_1",
+"db": -4.5,
+"que": "carbón 2",
+"rev": 0.0,
+"st": -4,
+"pan": -0.35714285714285715
+},
+{
+"t": 5.3958,
+"k": "madera/tabla_2",
+"db": -8.5,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": -0.35714285714285715
+},
+{
+"t": 5.4583,
+"k": "caidas/piedra_2",
+"db": -4.0,
+"que": "carbón 3",
+"rev": 0.0,
+"st": -3,
+"pan": -0.2142857142857143
+},
+{
+"t": 5.4583,
+"k": "madera/tabla_3",
+"db": -8.0,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": -0.2142857142857143
+},
+{
+"t": 5.5208,
+"k": "caidas/piedra_3",
+"db": -3.5,
+"que": "carbón 4",
+"rev": 0.0,
+"st": -5,
+"pan": -0.07142857142857145
+},
+{
+"t": 5.5208,
+"k": "madera/tabla_4",
+"db": -7.5,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": -0.07142857142857145
+},
+{
+"t": 5.5833,
+"k": "caidas/piedra_4",
+"db": -3.0,
+"que": "carbón 5",
+"rev": 0.0,
+"st": -4,
+"pan": 0.0714285714285714
+},
+{
+"t": 5.5833,
+"k": "madera/tabla_1",
+"db": -7.0,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": 0.0714285714285714
+},
+{
+"t": 5.6458,
+"k": "caidas/piedra_1",
+"db": -2.5,
+"que": "carbón 6",
+"rev": 0.0,
+"st": -3,
+"pan": 0.2142857142857143
+},
+{
+"t": 5.6458,
+"k": "madera/tabla_2",
+"db": -6.5,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": 0.2142857142857143
+},
+{
+"t": 5.7083,
+"k": "caidas/piedra_2",
+"db": -2.0,
+"que": "carbón 7",
+"rev": 0.0,
+"st": -5,
+"pan": 0.3571428571428571
+},
+{
+"t": 5.7083,
+"k": "madera/tabla_3",
+"db": -6.0,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": 0.3571428571428571
+},
+{
+"t": 5.7708,
+"k": "caidas/piedra_3",
+"db": -1.5,
+"que": "carbón 8",
+"rev": 0.0,
+"st": -4,
+"pan": 0.5
+},
+{
+"t": 5.7708,
+"k": "madera/tabla_4",
+"db": -5.5,
+"que": "",
+"rev": 0.0,
+"st": -3,
+"pan": 0.5
+},
+{
+"t": 5.7708,
+"k": "golpes/cuerpo_1",
+"db": -6,
+"que": "",
+"rev": 0.0,
+"st": -2
+},
+{
+"t": 5.97,
+"k": "fuego/fosforo_2",
+"db": -7,
+"que": "chispa",
+"rev": 0.0,
+"pan": -0.5
+},
+{
+"t": 6.0,
+"k": "fuego/llamarada_1",
+"db": 1,
+"que": "llamarada",
+"rev": 0.0,
+"max": 1.1,
+"sale": 0.5
+},
+{
+"t": 6.0,
+"k": "golpes/cuerpo_2",
+"db": -4,
+"que": "",
+"rev": 0.0,
+"max": 0.6,
+"sale": 0.4
+},
+{
+"t": 6.05,
+"k": "fuego/fogata_larga_2",
+"db": -6,
+"que": "brasas",
+"rev": 0.0,
+"ancla": "cero",
+"max": 1.0,
+"entra": 0.1,
+"sale": 0.25,
+"hpf": 200
+},
+{
+"t": 6.127696085759412,
+"k": "madera/ramita_1",
+"db": -6.847807274708964,
+"que": "chispas",
+"rev": 0.0,
+"pan": -0.4191505864182067,
+"st": -1.7827821363867598
+},
+{
+"t": 6.18,
+"k": "fuego/llamarada_2",
+"db": -4,
+"que": "",
+"rev": 0.0,
+"max": 0.9,
+"sale": 0.3,
+"pan": 0.3
+},
+{
+"t": 6.190149369682083,
+"k": "madera/ramita_2",
+"db": -6.019713621189527,
+"que": "",
+"rev": 0.0,
+"pan": -0.48375448651398417,
+"st": -2.3944041726172873
+},
+{
+"t": 6.295213286159233,
+"k": "madera/ramita_3",
+"db": -7.941255140789461,
+"que": "",
+"rev": 0.0,
+"pan": 0.48601034491221706,
+"st": -0.1616969983448424
+},
+{
+"t": 6.359670837894474,
+"k": "madera/ramita_4",
+"db": -10.451026369621726,
+"que": "",
+"rev": 0.0,
+"pan": 0.05760134992708421,
+"st": -0.9533665821979005
+},
+{
+"t": 6.434853575067716,
+"k": "madera/ramita_1",
+"db": -8.832415645915054,
+"que": "",
+"rev": 0.0,
+"pan": 0.13745769409009834,
+"st": -3.6444901459269783
+},
+{
+"t": 6.485505272044429,
+"k": "madera/ramita_2",
+"db": -9.06178192245076,
+"que": "",
+"rev": 0.0,
+"pan": -0.48972037930136736,
+"st": 0.8980286229144543
+},
+{
+"t": 6.555177846862012,
+"k": "madera/ramita_3",
+"db": -5.127512693532671,
+"que": "",
+"rev": 0.0,
+"pan": 0.12598837021485443,
+"st": -0.36966247702089206
+},
+{
+"t": 6.635519863231534,
+"k": "madera/ramita_4",
+"db": -6.94129853712327,
+"que": "",
+"rev": 0.0,
+"pan": -0.4888967731642838,
+"st": -1.3581191968708746
+},
+{
+"t": 6.68958255847318,
+"k": "madera/ramita_1",
+"db": -8.58501021137611,
+"que": "",
+"rev": 0.0,
+"pan": -0.5646142684955561,
+"st": 1.8069683062929283
+},
+{
+"t": 6.758600161494235,
+"k": "madera/ramita_2",
+"db": -6.969409024332291,
+"que": "",
+"rev": 0.0,
+"pan": -0.27941188592930155,
+"st": 1.2444621568970264
+},
+{
+"t": 6.846488589533538,
+"k": "madera/ramita_3",
+"db": -10.210305105150166,
+"que": "",
+"rev": 0.0,
+"pan": 0.4831040492243741,
+"st": 1.669689026869877
+},
+{
+"t": 6.96,
+"k": "aire/whoosh_medio_2",
+"db": -3,
+"que": "zambullida",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 7.0,
+"k": "golpes/cuerpo_4",
+"db": -5,
+"que": "corte",
+"rev": 0.0
+},
+{
+"t": 7.05,
+"k": "fuego/siseo_3",
+"db": -14,
+"que": "vapor",
+"rev": 0.0,
+"max": 0.85,
+"sale": 0.5,
+"lpf": 9000
+},
+{
+"t": 7.05,
+"k": "frio/hielo_derretir_1",
+"db": -10,
+"que": "se derrite",
+"rev": 0.0,
+"ancla": "cero",
+"max": 1.1,
+"sale": 0.4
+},
+{
+"t": 7.1,
+"k": "fuego/vapor_3",
+"db": -15,
+"que": "",
+"rev": 0.0,
+"max": 0.9,
+"sale": 0.5,
+"lpf": 8000
+},
+{
+"t": 7.2,
+"k": "agua/gota_1",
+"db": -6,
+"que": "gotas",
+"rev": 0.12,
+"pan": -0.6
+},
+{
+"t": 7.2299999999999995,
+"k": "frio/nieve_paso_1",
+"db": -14,
+"que": "resbala la nieve",
+"rev": 0.0,
+"ancla": "pico",
+"st": -5
+},
+{
+"t": 7.33,
+"k": "agua/gota_metal_2",
+"db": -6,
+"que": "",
+"rev": 0.12,
+"pan": 0.3
+},
+{
+"t": 7.42,
+"k": "agua/gota_3",
+"db": -6,
+"que": "",
+"rev": 0.12,
+"pan": 0.7
+},
+{
+"t": 7.5,
+"k": "interfaz/interruptor_6",
+"db": -2,
+"que": "prende la pantalla",
+"rev": 0.0
+},
+{
+"t": 7.504,
+"k": "interfaz/interruptor_1",
+"db": -7.0,
+"que": "prenden los bombillos",
+"rev": 0.0,
+"pan": 0.0,
+"st": 0.0
+},
+{
+"t": 7.504,
+"k": "vidrio/toque_1",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 5.0,
+"pan": 0.0,
+"max": 0.1
+},
+{
+"t": 7.52,
+"k": "movimiento/zoom_entra_1",
+"db": -14,
+"que": "",
+"rev": 0.0,
+"ancla": "cero",
+"lpf": 6000
+},
+{
+"t": 7.541499999999999,
+"k": "interfaz/interruptor_2",
+"db": -6.85,
+"que": "",
+"rev": 0.0,
+"pan": 0.5021492636296659,
+"st": 0.25
+},
+{
+"t": 7.541499999999999,
+"k": "vidrio/toque_2",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 5.4,
+"pan": 0.5021492636296659,
+"max": 0.1
+},
+{
+"t": 7.579,
+"k": "interfaz/interruptor_1",
+"db": -6.7,
+"que": "",
+"rev": 0.0,
+"pan": 0.6997015221290536,
+"st": 0.5
+},
+{
+"t": 7.579,
+"k": "vidrio/toque_3",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 5.8,
+"pan": 0.6997015221290536,
+"max": 0.1
+},
+{
+"t": 7.6,
+"k": "agua/gota_metal_4",
+"db": -6,
+"que": "",
+"rev": 0.12,
+"pan": -0.2
+},
+{
+"t": 7.616499999999999,
+"k": "interfaz/interruptor_2",
+"db": -6.55,
+"que": "",
+"rev": 0.0,
+"pan": 0.4728242263858054,
+"st": 0.75
+},
+{
+"t": 7.616499999999999,
+"k": "vidrio/toque_4",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 6.2,
+"pan": 0.4728242263858054,
+"max": 0.1
+},
+{
+"t": 7.654,
+"k": "interfaz/interruptor_1",
+"db": -6.4,
+"que": "",
+"rev": 0.0,
+"pan": -0.04086190039930606,
+"st": 1.0
+},
+{
+"t": 7.654,
+"k": "vidrio/toque_1",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 6.6,
+"pan": -0.04086190039930606,
+"max": 0.1
+},
+{
+"t": 7.69,
+"k": "agua/gota_5",
+"db": -6,
+"que": "",
+"rev": 0.12,
+"pan": -0.6
+},
+{
+"t": 7.6915,
+"k": "interfaz/interruptor_2",
+"db": -6.25,
+"que": "",
+"rev": 0.0,
+"pan": -0.5297617467155497,
+"st": 1.25
+},
+{
+"t": 7.6915,
+"k": "vidrio/toque_2",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 7.0,
+"pan": -0.5297617467155497,
+"max": 0.1
+},
+{
+"t": 7.72,
+"k": "tiempo/tic_1",
+"db": -12,
+"que": "luces de nivel",
+"rev": 0.0,
+"pan": -0.5
+},
+{
+"t": 7.728999999999999,
+"k": "interfaz/interruptor_1",
+"db": -6.1,
+"que": "",
+"rev": 0.0,
+"pan": -0.6973152261850883,
+"st": 1.5
+},
+{
+"t": 7.728999999999999,
+"k": "vidrio/toque_3",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 7.4,
+"pan": -0.6973152261850883,
+"max": 0.1
+},
+{
+"t": 7.75,
+"k": "tiempo/tic_2",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.44
+},
+{
+"t": 7.7665,
+"k": "interfaz/interruptor_2",
+"db": -5.95,
+"que": "",
+"rev": 0.0,
+"pan": -0.44188664651062454,
+"st": 1.75
+},
+{
+"t": 7.7665,
+"k": "vidrio/toque_4",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 7.800000000000001,
+"pan": -0.44188664651062454,
+"max": 0.1
+},
+{
+"t": 7.779999999999999,
+"k": "tiempo/tic_3",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.38
+},
+{
+"t": 7.803999999999999,
+"k": "interfaz/interruptor_1",
+"db": -5.8,
+"que": "",
+"rev": 0.0,
+"pan": 0.08158444339534554,
+"st": 2.0
+},
+{
+"t": 7.803999999999999,
+"k": "vidrio/toque_1",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 8.2,
+"pan": 0.08158444339534554,
+"max": 0.1
+},
+{
+"t": 7.81,
+"k": "tiempo/tic_4",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.32
+},
+{
+"t": 7.84,
+"k": "tiempo/tic_5",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.26
+},
+{
+"t": 7.8415,
+"k": "interfaz/interruptor_2",
+"db": -5.65,
+"que": "",
+"rev": 0.0,
+"pan": 0.5555675046944072,
+"st": 2.25
+},
+{
+"t": 7.8415,
+"k": "vidrio/toque_2",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 8.6,
+"pan": 0.5555675046944072,
+"max": 0.1
+},
+{
+"t": 7.86,
+"k": "agua/gota_metal_2",
+"db": -8,
+"que": "",
+"rev": 0.12,
+"pan": 0.3
+},
+{
+"t": 7.87,
+"k": "tiempo/tic_1",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.2
+},
+{
+"t": 7.879,
+"k": "interfaz/interruptor_1",
+"db": -5.5,
+"que": "",
+"rev": 0.0,
+"pan": 0.6925507726363672,
+"st": 2.5
+},
+{
+"t": 7.879,
+"k": "vidrio/toque_3",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 9.0,
+"pan": 0.6925507726363672,
+"max": 0.1
+},
+{
+"t": 7.8999999999999995,
+"k": "tiempo/tic_2",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.14
+},
+{
+"t": 7.9,
+"k": "interfaz/interruptor_3",
+"db": -8,
+"que": "perilla",
+"rev": 0.0,
+"pan": -0.4
+},
+{
+"t": 7.916499999999999,
+"k": "interfaz/interruptor_2",
+"db": -5.35,
+"que": "",
+"rev": 0.0,
+"pan": 0.40944203502423315,
+"st": 2.75
+},
+{
+"t": 7.916499999999999,
+"k": "vidrio/toque_4",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 9.4,
+"pan": 0.40944203502423315,
+"max": 0.1
+},
+{
+"t": 7.93,
+"k": "tiempo/tic_3",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.08000000000000002
+},
+{
+"t": 7.954,
+"k": "interfaz/interruptor_1",
+"db": -5.2,
+"que": "",
+"rev": 0.0,
+"pan": -0.12202874685608697,
+"st": 3.0
+},
+{
+"t": 7.954,
+"k": "vidrio/toque_1",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 9.8,
+"pan": -0.12202874685608697,
+"max": 0.1
+},
+{
+"t": 7.96,
+"k": "tiempo/tic_4",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": -0.020000000000000018
+},
+{
+"t": 7.99,
+"k": "tiempo/tic_5",
+"db": -12,
+"que": "",
+"rev": 0.0,
+"pan": 0.040000000000000036
+},
+{
+"t": 7.991499999999999,
+"k": "interfaz/interruptor_2",
+"db": -5.05,
+"que": "",
+"rev": 0.0,
+"pan": -0.5794785283599576,
+"st": 3.25
+},
+{
+"t": 7.991499999999999,
+"k": "vidrio/toque_2",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 10.2,
+"pan": -0.5794785283599576,
+"max": 0.1
+},
+{
+"t": 8.0,
+"k": "interfaz/interruptor_6",
+"db": -4,
+"que": "botón",
+"rev": 0.0,
+"pan": -0.4,
+"st": 2
+},
+{
+"t": 8.0,
+"k": "teclado/enter_4",
+"db": -5,
+"que": "",
+"rev": 0.0,
+"pan": -0.4
+},
+{
+"t": 8.029,
+"k": "interfaz/interruptor_1",
+"db": -4.9,
+"que": "",
+"rev": 0.0,
+"pan": -0.6854244104059218,
+"st": 3.5
+},
+{
+"t": 8.029,
+"k": "vidrio/toque_3",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 10.600000000000001,
+"pan": -0.6854244104059218,
+"max": 0.1
+},
+{
+"t": 8.0665,
+"k": "interfaz/interruptor_2",
+"db": -4.75,
+"que": "",
+"rev": 0.0,
+"pan": -0.3756010426003044,
+"st": 3.75
+},
+{
+"t": 8.0665,
+"k": "vidrio/toque_4",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 11.0,
+"pan": -0.3756010426003044,
+"max": 0.1
+},
+{
+"t": 8.104,
+"k": "interfaz/interruptor_1",
+"db": -4.6,
+"que": "",
+"rev": 0.0,
+"pan": 0.16205687757107726,
+"st": 4.0
+},
+{
+"t": 8.104,
+"k": "vidrio/toque_1",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 11.4,
+"pan": 0.16205687757107726,
+"max": 0.1
+},
+{
+"t": 8.12,
+"k": "agua/gota_2",
+"db": -8,
+"que": "",
+"rev": 0.12,
+"pan": 0.7
+},
+{
+"t": 8.141499999999999,
+"k": "interfaz/interruptor_2",
+"db": -4.45,
+"que": "",
+"rev": 0.0,
+"pan": 0.6014132703995477,
+"st": 4.25
+},
+{
+"t": 8.141499999999999,
+"k": "vidrio/toque_2",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 11.8,
+"pan": 0.6014132703995477,
+"max": 0.1
+},
+{
+"t": 8.179,
+"k": "interfaz/interruptor_1",
+"db": -4.300000000000001,
+"que": "",
+"rev": 0.0,
+"pan": 0.6759604435844941,
+"st": 4.5
+},
+{
+"t": 8.179,
+"k": "vidrio/toque_3",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 12.2,
+"pan": 0.6759604435844941,
+"max": 0.1
+},
+{
+"t": 8.2165,
+"k": "interfaz/interruptor_2",
+"db": -4.15,
+"que": "",
+"rev": 0.0,
+"pan": 0.34047908219765866,
+"st": 4.75
+},
+{
+"t": 8.2165,
+"k": "vidrio/toque_4",
+"db": -19,
+"que": "",
+"rev": 0.2,
+"st": 12.600000000000001,
+"pan": 0.34047908219765866,
+"max": 0.1
+},
+{
+"t": 8.25,
+"k": "interfaz/interruptor_6",
+"db": -4,
+"que": "botón",
+"rev": 0.0,
+"pan": 0.2,
+"st": 2
+},
+{
+"t": 8.25,
+"k": "teclado/enter_4",
+"db": -5,
+"que": "",
+"rev": 0.0,
+"pan": 0.2
+},
+{
+"t": 8.33,
+"k": "agua/gota_metal_4",
+"db": -8,
+"que": "",
+"rev": 0.12,
+"pan": -0.2
+},
+{
+"t": 8.43,
+"k": "objetos/tijeras_1",
+"db": -5,
+"que": "corta el silencio",
+"rev": 0.0,
+"ancla": "pico",
+"max": 0.5,
+"sale": 0.2
+},
+{
+"t": 8.540000000000001,
+"k": "interfaz/pop_2",
+"db": -8,
+"que": "se une",
+"rev": 0.0
+},
+{
+"t": 8.729999999999999,
+"k": "objetos/tijeras_3",
+"db": -5,
+"que": "corta el silencio",
+"rev": 0.0,
+"ancla": "pico",
+"max": 0.5,
+"sale": 0.2
+},
+{
+"t": 8.84,
+"k": "interfaz/pop_2",
+"db": -8,
+"que": "se une",
+"rev": 0.0
+},
+{
+"t": 8.92,
+"k": "aire/whoosh_corto_4",
+"db": -4,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 8.940000000000001,
+"k": "aire/whoosh_medio_1",
+"db": -1,
+"que": "latigazo",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 8.95,
+"k": "fuego/fogata_larga_1",
+"db": -19,
+"que": "chimenea de fondo",
+"rev": 0.0,
+"ancla": "cero",
+"max": 2.0,
+"entra": 0.15,
+"sale": 0.35,
+"hpf": 250
+},
+{
+"t": 9.06,
+"k": "cascabel",
+"db": -8,
+"que": "guirnalda",
+"rev": 0.1,
+"semilla": 31,
+"dur": 0.4
+},
+{
+"t": 9.07,
+"k": "vidrio/botella_2",
+"db": -11,
+"que": "bolas",
+"rev": 0.2,
+"pan": -0.5,
+"st": 4
+},
+{
+"t": 9.1033,
+"k": "papel/hoja_5",
+"db": -5,
+"que": "cae el papel",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 9.11,
+"k": "vidrio/botella_3",
+"db": -12,
+"que": "",
+"rev": 0.2,
+"pan": 0.4,
+"st": 6
+},
+{
+"t": 9.1333,
+"k": "golpes/suave_4",
+"db": -5,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 9.1433,
+"k": "papel/pagina_4",
+"db": -8,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 9.2,
+"k": "escritura/marcador_grueso_4",
+"db": -6,
+"que": "escribe el renglón 1",
+"rev": 0.0,
+"ancla": "cero",
+"de": 0,
+"max": 0.215,
+"entra": 0.006,
+"sale": 0.03,
+"st": 0,
+"pan": -0.15
+},
+{
+"t": 9.44,
+"k": "escritura/marcador_grueso_1",
+"db": -6,
+"que": "escribe el renglón 2",
+"rev": 0.0,
+"ancla": "cero",
+"de": 0.05,
+"max": 0.215,
+"entra": 0.006,
+"sale": 0.03,
+"st": 1,
+"pan": -0.15
+},
+{
+"t": 9.68,
+"k": "escritura/marcador_grueso_4",
+"db": -6,
+"que": "escribe el renglón 3",
+"rev": 0.0,
+"ancla": "cero",
+"de": 0.3,
+"max": 0.215,
+"entra": 0.006,
+"sale": 0.03,
+"st": 2,
+"pan": -0.15
+},
+{
+"t": 9.92,
+"k": "escritura/marcador_2",
+"db": -4,
+"que": "subraya",
+"rev": 0.0,
+"ancla": "cero",
+"de": 0.03,
+"max": 0.16,
+"sale": 0.04
+},
+{
+"t": 10.0,
+"k": "interfaz/pop_1",
+"db": -5,
+"que": "sin pausas",
+"rev": 0.0,
+"pan": -0.4
+},
+{
+"t": 10.0,
+"k": "metal/timbre_3",
+"db": -5.0,
+"que": "campanita",
+"rev": 0.2,
+"st": -5,
+"pan": -0.4,
+"max": 0.9,
+"sale": 0.6
+},
+{
+"t": 10.25,
+"k": "interfaz/pop_5",
+"db": -5,
+"que": "con subtítulos",
+"rev": 0.0,
+"pan": 0
+},
+{
+"t": 10.25,
+"k": "metal/timbre_3",
+"db": -4.5,
+"que": "campanita",
+"rev": 0.2,
+"st": -1,
+"pan": 0,
+"max": 0.9,
+"sale": 0.6
+},
+{
+"t": 10.5,
+"k": "interfaz/pop_4",
+"db": -5,
+"que": "¡listo!",
+"rev": 0.0,
+"pan": 0.4
+},
+{
+"t": 10.5,
+"k": "metal/timbre_3",
+"db": -4.0,
+"que": "campanita",
+"rev": 0.2,
+"st": 2,
+"pan": 0.4,
+"max": 0.9,
+"sale": 0.6
+},
+{
+"t": 10.9,
+"k": "frio/hielo_crujido_4",
+"db": -4,
+"que": "se congela la pantalla",
+"rev": 0.1,
+"ancla": "ataque"
+},
+{
+"t": 10.959999999999999,
+"k": "frio/escarcha_2",
+"db": -9,
+"que": "",
+"rev": 0.0,
+"ancla": "cero",
+"max": 0.5
+},
+{
+"t": 11.030000000000001,
+"k": "frio/hielo_crujido_3",
+"db": -3,
+"que": "",
+"rev": 0.1,
+"ancla": "pico",
+"de": 0.1,
+"max": 0.75
+},
+{
+"t": 11.2,
+"k": "golpes/cuerpo_1",
+"db": -2,
+"que": "cae la barra de hielo",
+"rev": 0.0,
+"st": -1
+},
+{
+"t": 11.2,
+"k": "frio/hielo_vaso_6",
+"db": -3,
+"que": "",
+"rev": 0.1
+},
+{
+"t": 11.209999999999999,
+"k": "vidrio/vaso_mesa_3",
+"db": -7,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 11.229999999999999,
+"k": "frio/nieve_paso_1",
+"db": -11,
+"que": "",
+"rev": 0.0,
+"ancla": "pico",
+"st": 3
+},
+{
+"t": 11.4,
+"k": "teclado/tecla_2",
+"db": -1,
+"que": "F",
+"rev": 0.0,
+"pan": -0.25
+},
+{
+"t": 11.4,
+"k": "vidrio/toque_1",
+"db": -16,
+"que": "",
+"rev": 0.15,
+"st": 6
+},
+{
+"t": 11.5,
+"k": "aire/whoosh_largo_4",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": 0.4
+},
+{
+"t": 11.5333,
+"k": "teclado/tecla_7",
+"db": -1,
+"que": "R",
+"rev": 0.0,
+"pan": -0.13
+},
+{
+"t": 11.5333,
+"k": "vidrio/toque_2",
+"db": -16,
+"que": "",
+"rev": 0.15,
+"st": 6
+},
+{
+"t": 11.6667,
+"k": "teclado/tecla_4",
+"db": -1,
+"que": "Í",
+"rev": 0.0,
+"pan": -0.010000000000000009
+},
+{
+"t": 11.6667,
+"k": "vidrio/toque_3",
+"db": -16,
+"que": "",
+"rev": 0.15,
+"st": 6
+},
+{
+"t": 11.8,
+"k": "teclado/tecla_6",
+"db": -1,
+"que": "O",
+"rev": 0.0,
+"pan": 0.10999999999999999
+},
+{
+"t": 11.8,
+"k": "vidrio/toque_4",
+"db": -16,
+"que": "",
+"rev": 0.15,
+"st": 6
+},
+{
+"t": 11.82,
+"k": "aire/paso_corto_2",
+"db": -19,
+"que": "cursor",
+"rev": 0.0,
+"ancla": "pico",
+"pan": 0.4
+},
+{
+"t": 12.0,
+"k": "aire/whoosh_largo_2",
+"db": -23,
+"que": "viento",
+"rev": 0.0,
+"ancla": "pico",
+"st": -3,
+"lpf": 2600,
+"pan": 0.4
+},
+{
+"t": 12.0,
+"k": "raton/clic_3",
+"db": 1,
+"que": "clic en Publicar",
+"rev": 0.0,
+"pan": 0.2
+},
+{
+"t": 12.0,
+"k": "raton/clic_4",
+"db": -2,
+"que": "",
+"rev": 0.0,
+"pan": 0.2
+},
+{
+"t": 12.04,
+"k": "fuego/fosforo_2",
+"db": -10,
+"que": "prende el botón",
+"rev": 0.0,
+"pan": 0.4
+},
+{
+"t": 12.05,
+"k": "frio/hielo_crujido_4",
+"db": -3,
+"que": "se agrieta",
+"rev": 0.08
+},
+{
+"t": 12.05,
+"k": "madera/ramita_1",
+"db": -11.0,
+"que": "",
+"rev": 0.0,
+"pan": 0.6,
+"st": -2
+},
+{
+"t": 12.06,
+"k": "fuego/llamarada_2",
+"db": -6,
+"que": "",
+"rev": 0.0,
+"max": 0.5,
+"sale": 0.2,
+"pan": 0.35
+},
+{
+"t": 12.06,
+"k": "vidrio/botella_1",
+"db": -17.0,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"pan": 0.6,
+"max": 0.09
+},
+{
+"t": 12.12578582832552,
+"k": "madera/ramita_2",
+"db": -10.5,
+"que": "",
+"rev": 0.0,
+"pan": 0.45999999999999996,
+"st": -2
+},
+{
+"t": 12.13578582832552,
+"k": "vidrio/botella_2",
+"db": -16.5,
+"que": "",
+"rev": 0.0,
+"st": 4,
+"pan": 0.45999999999999996,
+"max": 0.09
+},
+{
+"t": 12.18195079107729,
+"k": "madera/ramita_3",
+"db": -10.0,
+"que": "",
+"rev": 0.0,
+"pan": 0.31999999999999995,
+"st": -2
+},
+{
+"t": 12.19195079107729,
+"k": "vidrio/botella_3",
+"db": -16.0,
+"que": "",
+"rev": 0.0,
+"st": 5,
+"pan": 0.31999999999999995,
+"max": 0.09
+},
+{
+"t": 12.232509302567962,
+"k": "madera/ramita_4",
+"db": -9.5,
+"que": "",
+"rev": 0.0,
+"pan": 0.17999999999999994,
+"st": -2
+},
+{
+"t": 12.242509302567962,
+"k": "vidrio/botella_4",
+"db": -15.5,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"pan": 0.17999999999999994,
+"max": 0.09
+},
+{
+"t": 12.279739670999408,
+"k": "madera/ramita_1",
+"db": -9.0,
+"que": "",
+"rev": 0.0,
+"pan": 0.039999999999999925,
+"st": -2
+},
+{
+"t": 12.289739670999408,
+"k": "vidrio/botella_1",
+"db": -15.0,
+"que": "",
+"rev": 0.0,
+"st": 4,
+"pan": 0.039999999999999925,
+"max": 0.09
+},
+{
+"t": 12.324640135826531,
+"k": "madera/ramita_2",
+"db": -8.5,
+"que": "",
+"rev": 0.0,
+"pan": -0.10000000000000009,
+"st": -2
+},
+{
+"t": 12.33464013582653,
+"k": "vidrio/botella_2",
+"db": -14.5,
+"que": "",
+"rev": 0.0,
+"st": 5,
+"pan": -0.10000000000000009,
+"max": 0.09
+},
+{
+"t": 12.367767152314645,
+"k": "madera/ramita_3",
+"db": -8.0,
+"que": "",
+"rev": 0.0,
+"pan": -0.2400000000000001,
+"st": -2
+},
+{
+"t": 12.377767152314645,
+"k": "vidrio/botella_3",
+"db": -14.0,
+"que": "",
+"rev": 0.0,
+"st": 3,
+"pan": -0.2400000000000001,
+"max": 0.09
+},
+{
+"t": 12.409473130481274,
+"k": "madera/ramita_4",
+"db": -7.5,
+"que": "",
+"rev": 0.0,
+"pan": -0.3800000000000001,
+"st": -2
+},
+{
+"t": 12.419473130481274,
+"k": "vidrio/botella_4",
+"db": -13.5,
+"que": "",
+"rev": 0.0,
+"st": 4,
+"pan": -0.3800000000000001,
+"max": 0.09
+},
+{
+"t": 12.450000000000001,
+"k": "madera/ramita_1",
+"db": -7.0,
+"que": "",
+"rev": 0.0,
+"pan": -0.5200000000000001,
+"st": -2
+},
+{
+"t": 12.46,
+"k": "vidrio/botella_1",
+"db": -13.0,
+"que": "",
+"rev": 0.0,
+"st": 5,
+"pan": -0.5200000000000001,
+"max": 0.09
+},
+{
+"t": 12.5,
+"k": "caidas/plato_roto",
+"db": 0,
+"que": "revienta el hielo",
+"rev": 0.1
+},
+{
+"t": 12.5,
+"k": "golpes/cuerpo_3",
+"db": 1,
+"que": "",
+"rev": 0.0,
+"max": 0.6,
+"sale": 0.4
+},
+{
+"t": 12.5,
+"k": "frio/hielo_vaso_5",
+"db": -3,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 12.5,
+"k": "vidrio/brindis_2",
+"db": -8,
+"que": "",
+"rev": 0.2
+},
+{
+"t": 12.51,
+"k": "fuego/llamarada_1",
+"db": -3,
+"que": "el fuego abre el cierre",
+"rev": 0.0,
+"max": 0.7,
+"sale": 0.4
+},
+{
+"t": 12.54,
+"k": "frio/hielo_vaso_3",
+"db": -5,
+"que": "",
+"rev": 0.0,
+"pan": -0.5
+},
+{
+"t": 12.6,
+"k": "frio/hielo_vaso_1",
+"db": -8,
+"que": "",
+"rev": 0.0,
+"pan": 0.5,
+"st": 3
+},
+{
+"t": 12.64,
+"k": "aire/paso_corto_3",
+"db": -9,
+"que": "Comenta",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 12.66,
+"k": "vidrio/toque_1",
+"db": -9.0,
+"que": "pedacitos",
+"rev": 0.25,
+"st": 11.231334305567415,
+"pan": 0.11155063657484354
+},
+{
+"t": 12.705,
+"k": "vidrio/toque_2",
+"db": -9.7,
+"que": "",
+"rev": 0.25,
+"st": 5.163679630087415,
+"pan": -0.49205840805066825
+},
+{
+"t": 12.75,
+"k": "vidrio/toque_3",
+"db": -10.4,
+"que": "",
+"rev": 0.25,
+"st": 11.423245477956195,
+"pan": 0.08372238026762202
+},
+{
+"t": 12.7667,
+"k": "golpes/cuerpo_1",
+"db": 0,
+"que": "cae FRÍO",
+"rev": 0.0
+},
+{
+"t": 12.7667,
+"k": "papel/libro_3",
+"db": -5,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 12.7867,
+"k": "frio/nieve_paso_1",
+"db": -3,
+"que": "",
+"rev": 0.0,
+"ancla": "pico",
+"st": 2,
+"max": 0.7
+},
+{
+"t": 12.795,
+"k": "vidrio/toque_4",
+"db": -11.1,
+"que": "",
+"rev": 0.25,
+"st": 5.444419987591293,
+"pan": 0.6144910307143518
+},
+{
+"t": 12.84,
+"k": "vidrio/toque_1",
+"db": -11.8,
+"que": "",
+"rev": 0.25,
+"st": 9.132573641779846,
+"pan": 0.11151083915809268
+},
+{
+"t": 12.85,
+"k": "papel/hoja_3",
+"db": -10,
+"que": "asoma la consola",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 12.870000000000001,
+"k": "aire/paso_corto_6",
+"db": -9,
+"que": "y te envío el link",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 12.885,
+"k": "vidrio/toque_2",
+"db": -12.5,
+"que": "",
+"rev": 0.25,
+"st": 7.010302689039361,
+"pan": -0.14247154854859223
+},
+{
+"t": 12.93,
+"k": "vidrio/toque_3",
+"db": -13.2,
+"que": "",
+"rev": 0.25,
+"st": 5.915913701454759,
+"pan": -0.7391083412940175
+},
+{
+"t": 12.975,
+"k": "vidrio/toque_4",
+"db": -13.899999999999999,
+"que": "",
+"rev": 0.25,
+"st": 11.009750464874168,
+"pan": -0.05163165309744622
+},
+{
+"t": 13.0,
+"k": "golpes/suave_2",
+"db": -4,
+"que": "gorro",
+"rev": 0.0
+},
+{
+"t": 13.0,
+"k": "cascabel",
+"db": -3,
+"que": "remate de cascabeles",
+"rev": 0.15,
+"semilla": 41,
+"dur": 0.55
+},
+{
+"t": 13.0,
+"k": "metal/campanita_2",
+"db": -5,
+"que": "campana",
+"rev": 0.3,
+"st": -2
+},
+{
+"t": 13.02,
+"k": "metal/timbre_3",
+"db": -13,
+"que": "",
+"rev": 0.3,
+"st": -5
+},
+{
+"t": 13.25,
+"k": "fuego/fogata_1",
+"db": -25,
+"que": "calor de fondo",
+"rev": 0.0,
+"ancla": "cero",
+"max": 1.4,
+"entra": 0.4,
+"sale": 0.5
+},
+{
+"t": 13.5,
+"k": "cascabel",
+"db": -12,
+"que": "cascabel suave",
+"rev": 0.0,
+"semilla": 135,
+"fuerza": 0.5,
+"dur": 0.25
+},
+{
+"t": 14.0,
+"k": "cascabel",
+"db": -13,
+"que": "cascabel suave",
+"rev": 0.0,
+"semilla": 140,
+"fuerza": 0.5,
+"dur": 0.25
+},
+{
+"t": 14.12,
+"k": "movimiento/bajada_2",
+"db": -11,
+"que": "se guarda",
+"rev": 0.0,
+"max": 0.45,
+"sale": 0.2
+},
+{
+"t": 14.35,
+"k": "golpes/suave_3",
+"db": -8,
+"que": "toca el fondo",
+"rev": 0.0
+},
+{
+"t": 14.45,
+"k": "aire/whoosh_medio_3",
+"db": -8,
+"que": "vuelve la tapa",
+"rev": 0.0,
+"ancla": "pico",
+"pan": 0.45
+},
+{
+"t": 14.6,
+"k": "papel/libro_3",
+"db": 1,
+"que": "cierra la tapa",
+"rev": 0.0,
+"st": -1
+},
+{
+"t": 14.6,
+"k": "golpes/cuerpo_1",
+"db": -2,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 14.6,
+"k": "madera/toque_3",
+"db": -5,
+"que": "",
+"rev": 0.0
+},
+{
+"t": 14.62,
+"k": "cascabel",
+"db": -7,
+"que": "",
+"rev": 0.05,
+"semilla": 45
+},
+{
+"t": 14.819999999999999,
+"k": "aire/whoosh_corto_2",
+"db": -6,
+"que": "la nieve vuelve al principio",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 14.819999999999999,
+"k": "frio/nieve_paso_1",
+"db": -11,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+},
+{
+"t": 14.83,
+"k": "aire/whoosh_medio_5",
+"db": -8,
+"que": "",
+"rev": 0.0,
+"ancla": "pico"
+}
+]

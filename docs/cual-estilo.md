@@ -16,7 +16,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 | Que **recuerden** una marca con actitud | `semitono-retro` | Carácter y humor en dos tintas |
 | Que **confíen** por otra persona | `caso-cliente` / `reel-promo` | Una cara real y un caso real |
 | Que **sepan usar** el producto | `tutorial-repo` / `producto-promo` | Pantalla completa, paso a paso |
-| Campaña de temporada | `objeto-3d` (estaciones) | Letras de nieve, fuego o fruta |
+| Campaña de temporada | `objeto-3d` (estaciones) en imagen; `temporada-video` en reel | Letras de nieve, fuego o fruta |
 
 ## 2. Afina con el negocio
 | Negocio | Va bien | Evita |
