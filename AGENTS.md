@@ -13,6 +13,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Si piden | Skill (`.claude/skills/`) | Muestra |
 |---|---|---|
 | Post, afiche, gráfico o video corto sin personas | `pieza-grafica` | `kit/estilos/<estilo>/referencia.jpg` |
+| Collage con fotos reales, o un acento de papel sobre otro video | `collage-fotos` | `kit/estilos/collage-fotos/referencia_video.jpg` |
 | Carrusel | `carrusel` | `.claude/skills/carrusel/plantilla.html` |
 | Historia de Instagram | `historia-instagram` | |
 | Anuncio pagado y variantes | `anuncio-pagado` | |
@@ -41,6 +42,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 |---|---|---|
 | editorial-suizo | Una frase, un evento, una postura | `editorial-suizo.md` |
 | papel-recortado | Comida, producto del día, marcas cálidas | `papel-recortado.md` |
+| collage-fotos | Parar el dedo con fotos reales, historias; acento sobre otros estilos | `collage-fotos.md` |
 | cuaderno-marcador | Enseñar, consejos para guardar | `cuaderno-marcador.md` |
 | datos-historia | Un número real que convence | `datos-historia.md` |
 | semitono-retro | Marcas con actitud, afiches | `semitono-retro.md` |
@@ -51,7 +53,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
 | producto-promo, tutorial-repo | Videos 16:9 de software | `producto-promo.md`, `tutorial-repo.md` |
 
-Los siete primeros se arman igual: `docs/06-piezas-html.md`. Ideas por tipo de negocio (72): `docs/ideas/`.
+Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha): `docs/06-piezas-html.md`. Ideas por tipo de negocio (72): `docs/ideas/`.
 
 **Equipo de agentes** (`.claude/agents/`): `estratega`, `director`, `guionista-comercial`, `disenador-grafico`, `artista-visual`, `animador-escenas`, `sonidista`, `revisor-calidad`. Las clases tienen los suyos en `challenge/.claude/agents/`. Sin subagentes, asume cada papel por turno.
 
@@ -74,6 +76,7 @@ Los siete primeros se arman igual: `docs/06-piezas-html.md`. Ideas por tipo de n
 | `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
 | `proyectos/lanzamiento/` | Textos de venta y estado en `ESTADO.md` | En revisión del dueño |
 | `proyectos/treinta-segundos/` | «Este video dura 30 segundos»: material real (NASA, NOAA, bancos libres) con contadores en vivo. Créditos y cifras en `CREDITOS.md` | En revisión del dueño |
+| `proyectos/que-hay-adentro/` | Video de frutas en collage de fotos, 15 s, con música propia | Estilo **aprobado**: es la base de `collage-fotos`. El cierre con llamada a la acción está por decidir |
 | `proyectos/objetos-render/` | Objetos y piezas hechos en Blender | Prueba; sin aprobar |
 | `proyectos/helado-bizzcut/` | Consola congelada, en Blender | Antecedente de la imagen de invierno |
 | `proyectos/splash-bizzcut/` | Splash de pintura | **Descartado** (se veía falso). Solo como registro de lo que no funcionó |

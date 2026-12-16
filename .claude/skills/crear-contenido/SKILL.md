@@ -12,7 +12,7 @@ Tres preguntas que casi siempre se responden con lo que ya dijeron:
 - **¿Dónde se ve?** Feed: 1080×1350. Reel o historia: 1080×1920. Computador, YouTube o página: 1920×1080.
 
 ## 2. Elige el estilo
-**Lee `docs/cual-estilo.md`.** Se elige por lo que la pieza tiene que lograr (que deseen, que aprendan, que crean, que entiendan), no por lo más vistoso. No todo es 3D: una frase, un dato o una explicación casi nunca lo necesitan. Un estilo por pieza.
+**Lee `docs/cual-estilo.md`.** Se elige por lo que la pieza tiene que lograr (que deseen, que aprendan, que crean, que entiendan), no por lo más vistoso. No todo es 3D: una frase, un dato o una explicación casi nunca lo necesitan. Un estilo base por pieza. Si el pedido mezcla varios, uno manda y el otro es un acento: sección 6 de ese documento.
 
 ## 3. Abre la skill
 **Qué pieza**
@@ -20,6 +20,7 @@ Tres preguntas que casi siempre se responden con lo que ya dijeron:
 | Pedido | Skill |
 |---|---|
 | Post, afiche, lámina, gráfico o video corto sin personas, en un estilo gráfico | `pieza-grafica` |
+| Collage con fotos reales, «papel recortado», stop-motion, historia personal, o un acento de papel sobre otro video | `collage-fotos` |
 | Carrusel | `carrusel` |
 | Historia de Instagram | `historia-instagram` |
 | Anuncio pagado y sus variantes | `anuncio-pagado` |
@@ -51,7 +52,7 @@ Si el pedido cabe en dos, haz **una** pregunta corta. Si no cabe en ninguno, sig
 ## 4. Orden de trabajo
 1. **Marca.** Si es para un cliente y no existe `proyectos/<cliente>/marca/MARCA.md`, primero `marca-cliente`.
 2. **Mira la muestra aprobada** del estilo. Es el nivel mínimo.
-3. **Idea en una frase.** Qué siente o entiende quien la ve. Si no vende ni enseña, no se construye.
+3. **Idea y propósito, antes del storyboard.** Dos frases: qué siente o entiende quien la ve, y **qué debe hacer después** (comentar, guardar, seguir, compartir, comprar). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`.
 4. **Texto primero:** titular, apoyo y llamada a la acción, antes de componer.
 5. **Plan por momentos** (video) o **composición** (imagen). En video, qué se oye y qué se ve en cada segundo.
 6. **Construye** con el kit. Nunca desde cero: casi todo ya existe en `kit/`, `challenge/kit/`, `reel-studio/` o `laboratorio/`.

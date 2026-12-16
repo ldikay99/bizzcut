@@ -1,0 +1,4 @@
+trabajo/
+material/*
+!material/fuentes.json
+__pycache__/

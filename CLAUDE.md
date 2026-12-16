@@ -8,6 +8,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 |---|---|---|
 | **editorial-suizo** | Tipografía enorme, grilla y un solo color | imagen y video |
 | **papel-recortado** | Collage de cartulina en stop motion | imagen y video |
+| **collage-fotos** | Fotos reales recortadas, letras de revista y stop-motion. También como capa transparente sobre otros estilos | imagen, video y capa |
 | **cuaderno-marcador** | Hoja cuadriculada, escrito y dibujado a mano | imagen y video |
 | **datos-historia** | Un gráfico que demuestra una frase | imagen y video |
 | **semitono-retro** | Afiche impreso a dos tintas | imagen y video |
@@ -21,9 +22,9 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **producto-promo** | Video que vende un software (`proyectos/producto-*/`) | 16:9 |
 | **tutorial-repo** | Instalar, usar y adaptar un repo | 16:9 |
 
-Los siete primeros son gráficos, sin personas y sin 3D, y se arman igual: `docs/06-piezas-html.md`.
+Los gráficos (todos hasta isometrico) van sin 3D y se arman igual, en HTML: `docs/06-piezas-html.md`. La excepción es collage-fotos, que se hace en Python y sí admite personas recortadas.
 
-**Ubica el pedido en UN estilo y lee solo esa ficha. No mezcles reglas entre estilos.** Si el pedido cabe en dos, haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver «Un estilo nuevo» en la skill `crear-contenido`). No fuerces caso-cliente ni 3D en todo.
+**Cada pieza tiene UN estilo base: ubica el pedido, lee esa ficha y no mezcles sus reglas con las de otro.** Se le puede sumar un acento de otro estilo cuando lo piden o cuando a la pieza le falta algo concreto; cómo hacerlo está en `docs/cual-estilo.md`, sección 6. Si el pedido cabe en dos, haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver «Un estilo nuevo» en la skill `crear-contenido`). No fuerces caso-cliente ni 3D en todo.
 
 ## Qué más hay en el repo
 - `challenge/`: el AI Challenge completo, con su kit, sus skills y sus agentes en `challenge/.claude/`. Sus videos de clase usan el estilo **challenge** (paleta crema), y ese estilo no se usa fuera de las clases.

@@ -12,6 +12,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 | Que **vean** el software funcionando | `interfaz-ampliada` | Lo real gana; nada inventado |
 | Que **entiendan** un proceso o recorrido | `isometrico` | Se ve qué pasa primero y qué después |
 | Que **sientan** la marca cercana y artesanal | `papel-recortado` | Hecho a mano, cálido |
+| Que **se queden mirando** y lo compartan; contar una historia | `collage-fotos` | Fotos reales con ritmo y sorpresa |
 | Que **recuerden** una marca con actitud | `semitono-retro` | Carácter y humor en dos tintas |
 | Que **confíen** por otra persona | `caso-cliente` / `reel-promo` | Una cara real y un caso real |
 | Que **sepan usar** el producto | `tutorial-repo` / `producto-promo` | Pantalla completa, paso a paso |
@@ -20,13 +21,13 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 ## 2. Afina con el negocio
 | Negocio | Va bien | Evita |
 |---|---|---|
-| Comida, bebida, mercado | papel-recortado, semitono-retro, objeto-3d | datos-historia |
+| Comida, bebida, mercado | collage-fotos, papel-recortado, semitono-retro, objeto-3d | datos-historia |
 | Café, bar, barbería, ropa urbana, música | semitono-retro, editorial-suizo | cuaderno-marcador |
 | Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo | papel-recortado, semitono-retro |
 | Salud, legal, finanzas, consultoría | editorial-suizo, datos-historia, cuaderno-marcador | semitono-retro |
 | Educación, cursos, quien enseña | cuaderno-marcador, editorial-suizo, clases | objeto-3d |
 | Envíos, servicios a domicilio, inmobiliaria | isometrico, interfaz-ampliada | semitono-retro |
-| Niños, plantas, mascotas, manualidades | papel-recortado, cuaderno-marcador | editorial-suizo |
+| Niños, plantas, mascotas, manualidades | collage-fotos, papel-recortado, cuaderno-marcador | editorial-suizo |
 | Lujo, joyería, perfumería | objeto-render, editorial-suizo | papel-recortado, cuaderno-marcador |
 
 ## 3. Afina con el canal
@@ -49,14 +50,35 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 - Hay prisa: una imagen en `editorial-suizo` o `cuaderno-marcador` sale en minutos.
 - El texto no necesita ser un material. Letras infladas para decir un horario es disfrazar.
 
-## 6. Combinar en una misma campaña
+## 6. Mezclar estilos
+**En una campaña** se alternan, una pieza por estilo:
+
 | Momento | Estilo |
 |---|---|
-| Llamar la atención | editorial-suizo o semitono-retro |
+| Llamar la atención | collage-fotos, editorial-suizo o semitono-retro |
 | Explicar | cuaderno-marcador o isometrico |
 | Demostrar | interfaz-ampliada o datos-historia |
 | Cerrar | reel con persona, o la misma frase del inicio con la llamada a la acción |
 
-En una sola pieza, **un** estilo. Los colores de la marca pasan de uno a otro; las reglas no.
+**Dentro de una sola pieza** hay un estilo **base** y como máximo **un acento** de otro. Se mezcla si lo piden, o si a la pieza le falta algo que el acento resuelve. «Para que se vea más llamativo» no es una razón.
+
+1. **La base manda:** pone la paleta, la música y el ritmo. Ocupa al menos el 80 % del tiempo.
+2. **El acento entra con un motivo** (gancho, señalar, antes y después, llamada a la acción), hace su trabajo y sale.
+3. **Se contagia de la base:** usa sus colores y su dirección de luz. Conserva solo su gesto (el papel, el trazo, el material).
+4. **Entra en un corte o en un golpe de sonido.** Nunca disuelto.
+5. **Las prohibiciones se suman.** Si uno de los dos no lleva personas, la pieza no lleva personas.
+
+| Base | Acento que funciona | Para qué |
+|---|---|---|
+| reel-promo, caso-cliente | collage-fotos | La persona recortada en el gancho; flechas y círculos; la tira final |
+| producto-promo, tutorial-repo, interfaz-ampliada | collage-fotos (solo trazo y tira) | Señalar un botón; cerrar |
+| collage-fotos | interfaz-ampliada | La pantalla real del producto recortada como una foto más |
+| collage-fotos | objeto-3d | La consola de BizzCut entre los recortes, para cerrar |
+| objeto-3d | cuaderno-marcador | La orden a la IA en una nota escrita a mano |
+| datos-historia | collage-fotos | La foto real de lo que cuenta el número |
+
+No funcionan: dos estilos de letras protagonistas a la vez, semitono-retro con 3D, ni tres estilos en una pieza.
+
+**Cómo se junta:** el acento se saca con fondo transparente (`.mov` en collage-fotos, PNG en los demás) y se pone encima de la base con `overlay`. La orden exacta está en `docs/estilos/collage-fotos.md`.
 
 Cada estilo tiene su ficha en `docs/estilos/<estilo>.md` y sus referencias en `kit/estilos/<estilo>/referencia.jpg`. Cómo se arma una pieza: `docs/06-piezas-html.md`. Ideas por tipo de negocio: `docs/ideas/`.

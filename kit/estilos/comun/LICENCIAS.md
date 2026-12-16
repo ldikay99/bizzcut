@@ -6,6 +6,7 @@ Todas se descargaron de Google Fonts (subconjunto latino, `.woff2`) y permiten u
 |---|---|---|---|
 | editorial-suizo | `archivo-var.woff2` | Archivo (Omnibus-Type) | SIL OFL 1.1 |
 | papel-recortado | `bricolage-var.woff2` | Bricolage Grotesque (Mathieu Triay) | SIL OFL 1.1 |
+| collage-fotos | `slab`, `bowlby`, `titan`, `chango` y `caveat-brush` (`.ttf`) | Alfa Slab One, Bowlby One, Titan One, Chango, Caveat Brush | SIL OFL 1.1 |
 | cuaderno-marcador | `permanent-marker.woff2` | Permanent Marker (Font Diner) | Apache 2.0 |
 | cuaderno-marcador | `caveat-var.woff2` | Caveat (Impallari Type) | SIL OFL 1.1 |
 | datos-historia | `source-serif-var.woff2` | Source Serif 4 (Adobe) | SIL OFL 1.1 |
