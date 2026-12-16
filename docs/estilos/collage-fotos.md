@@ -24,7 +24,8 @@ Código: `kit/estilos/collage-fotos/` (`collage.py`, `recortar.py`). Muestras: `
 4. **Un protagonista grande** (del 70 al 90 % del ancho) y de 3 a 6 acompañantes que se montan sobre él.
 5. **Un momento de calma:** una escena sin color y sin música antes de la mejor. Sin eso todo pesa igual.
 6. **Todo golpe tiene sonido y cae en el pulso** de la música. Pulsos a fotograma exacto con `golpes=`.
-7. **Cierra con un propósito:** qué debe hacer quien lo ve. Sin eso queda bonito y no sirve para publicar.
+7. **El mensaje está desde el segundo 0, no solo al final.** Lo que se ve es una metáfora del producto y cada escena dice algo de él. Pegarle una llamada a la acción a un video que habla de otra cosa no funciona: «un video de frutas de papel, ¿qué me dice a mí?». Ejemplo resuelto: `proyectos/que-hay-adentro/corte.py` (la fruta es tu video sin editar, con botón de play; cada corte es un beneficio).
+8. **Textos dentro de la zona segura:** entre y 270 y 1440, y la llamada a la acción entre x 64 y 940.
 
 ## Colores y letras
 Fondos: azul `#1f4bff`/`#3d69ff`, menta `#25d0b6`/`#8df0de`, rosa `#ff2f87`/`#ff4c98`, morado `#7a2cff`/`#9a5cff`, naranja `#ff7a1a`/`#ff9d3c`, gris de calma `#d9d2c5`. Para un cliente, cambia estos por los suyos y deja el blanco y el negro en las letras.

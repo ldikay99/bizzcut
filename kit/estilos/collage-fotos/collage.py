@@ -65,6 +65,11 @@ def fila(txt, t, colores, ancho, s=7):
         o.append((z, x + z.shape[1] * .45, float(r.normal(0, t * .05)), float(r.normal(0, 4)))); x += z.shape[1] * .9
     return o
 
+@lru_cache(64)
+def papelito(txt, t, papel='#ffffff', tinta='#141414'):
+    """La tira con su texto, como recorte (BGRA)."""
+    f = ImageFont.truetype(AQUI + '/fuentes/caveat-brush.ttf', t); w, h = int(f.getlength(txt) + t * 1.1), int(t * 1.55); i = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(i); r = np.random.default_rng(len(txt)); n = max(4, w // 60); xs = np.linspace(3, w - 4, n); d.polygon([(a, 3 + r.uniform(0, t * .07)) for a in xs] + [(a, h - 4 - r.uniform(0, t * .07)) for a in xs[::-1]], fill=papel); d.text((w / 2, h * .49), txt, font=f, fill=tinta, anchor='mm'); return cv2.cvtColor(np.array(i), cv2.COLOR_RGBA2BGRA)
+
 class Hoja:
     """La mesa. c es BGRA premultiplicado: sin color de fondo queda transparente. Todo método devuelve la hoja, para encadenar."""
     def __init__(s, w=1080, h=1920, fondo=None):
@@ -114,7 +119,7 @@ class Hoja:
         return s
     def tira(s, txt, x, y, t=64, g=-1.5, papel='#ffffff', tinta='#141414', dist=14):
         """Una frase entera, escrita a pincel en una tira de papel: para lo que debe leerse de corrido (la llamada a la acción)."""
-        f = ImageFont.truetype(AQUI + '/fuentes/caveat-brush.ttf', t); w, h = int(f.getlength(txt) + t * 1.1), int(t * 1.55); i = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(i); r = np.random.default_rng(len(txt)); n = max(4, w // 60); xs = np.linspace(3, w - 4, n); d.polygon([(a, 3 + r.uniform(0, t * .07)) for a in xs] + [(a, h - 4 - r.uniform(0, t * .07)) for a in xs[::-1]], fill=papel); d.text((w / 2, h * .49), txt, font=f, fill=tinta, anchor='mm'); return s.pega(cv2.cvtColor(np.array(i), cv2.COLOR_RGBA2BGRA), x, y, w, g, 0, dist)
+        i = papelito(txt, t, papel, tinta); return s.pega(i, x, y, i.shape[1], g, 0, dist)
     def gotas(s, x, y, cols, t, n=44, s_=3, fuerza=(60, 190), cae=5.5):
         """Jugo, confeti o chispas de papel que saltan desde (x, y). t = segundos desde el golpe."""
         k = t / POSE

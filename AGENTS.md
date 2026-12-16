@@ -76,7 +76,7 @@ Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha):
 | `proyectos/ig-idea/` | Video IDEA para Instagram, en bucle de 6 s | **v1 aprobada** y congelada |
 | `proyectos/lanzamiento/` | Textos de venta y estado en `ESTADO.md` | En revisión del dueño |
 | `proyectos/treinta-segundos/` | «Este video dura 30 segundos»: material real (NASA, NOAA, bancos libres) con contadores en vivo. Créditos y cifras en `CREDITOS.md` | En revisión del dueño |
-| `proyectos/que-hay-adentro/` | Video de frutas en collage de fotos, 15 s, con música propia | Estilo **aprobado**: es la base de `collage-fotos`. El cierre con llamada a la acción está por decidir |
+| `proyectos/que-hay-adentro/` | Video de frutas en collage de fotos, 15 s, con música propia | Estilo **aprobado**: es la base de `collage-fotos`. Segunda versión con mensaje y llamada a la acción: `corte.py` («Lo bueno está adentro», 17,8 s), en revisión del dueño |
 | `proyectos/objetos-render/` | Objetos y piezas hechos en Blender | Prueba; sin aprobar |
 | `proyectos/helado-bizzcut/` | Consola congelada, en Blender | Antecedente de la imagen de invierno |
 | `proyectos/splash-bizzcut/` | Splash de pintura | **Descartado** (se veía falso). Solo como registro de lo que no funcionó |
