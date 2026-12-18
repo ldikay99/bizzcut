@@ -1,5 +1,5 @@
 """Transcribe voz/voz_raw.wav con faster-whisper y lo compara con el guion y con los tiempos de WordBoundary.
-Uso: /home/dikay/Documentos/reel-studio/.venv/bin/python voz/verificar.py"""
+Uso: /home/dikay/Documentos/bizzcut/motor/.venv/bin/python voz/verificar.py"""
 import json, os, re, subprocess, difflib, sys
 import numpy as np
 from faster_whisper import WhisperModel

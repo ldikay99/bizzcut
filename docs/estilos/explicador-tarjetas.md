@@ -92,7 +92,7 @@ La estructura es una guía: gancho (qué es) → el problema o el precio → la 
    - un solo video final.
 6. **La persona:**
    - el hueco queda con el papel. La toma se monta en el recuadro con el mismo crecimiento desde la esquina, o a pantalla completa en los tramos `completa`;
-   - para que la cabeza salga del marco hace falta la persona recortada (reel-studio, `docs/05-reel-studio.md`).
+   - para que la cabeza salga del marco hace falta la persona recortada (reel-studio, `docs/05-motor.md`).
 
 ## 7. Errores que ya pasaron (revísalos siempre)
 **La mascota:**

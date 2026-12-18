@@ -3,7 +3,7 @@
 import json, subprocess, sys
 import cv2, numpy as np
 V = sys.argv[1]
-fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/reel-studio/vendor/models/yunet.onnx", "", (540, 960), 0.6, 0.3, 20)
+fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/bizzcut/motor/vendor/models/yunet.onnx", "", (540, 960), 0.6, 0.3, 20)
 TR = [("s5c", 9.0, 9.55), ("s5d1", 9.55, 9.90), ("s6a", 10.30, 11.30), ("s6b", 11.30, 12.34), ("split_tu_toma", 12.34, 13.40), ("s8a", 15.80, 16.60), ("s8c", 16.60, 17.40)]
 res = {}
 for nm, a, b in TR:

@@ -2,7 +2,7 @@
 """Matte de persona + caja de cara por fotograma de cada toma (motor de reel-studio, RVM). Guarda tomas/<id>.caras.json
 con [cx, cy, w, h] en px de 1080x1920 (suavizado)."""
 import json, os, sys
-sys.path.insert(0, "/home/dikay/Documentos/reel-studio")
+sys.path.insert(0, "/home/dikay/Documentos/bizzcut/motor")
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from studio.track import track
 def main():

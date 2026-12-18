@@ -1,5 +1,5 @@
 # Transcribe tomas con tiempos por palabra (faster-whisper medium, CPU).
-# Uso:  WHISPER_PY=/home/dikay/Documentos/reel-studio/.venv/bin/python
+# Uso:  WHISPER_PY=/home/dikay/Documentos/bizzcut/motor/.venv/bin/python
 #       $WHISPER_PY kit/montaje/transcribir.py toma1.mp4 toma1.json [toma2.mp4 toma2.json ...]
 # Salida: [{"s","e","t","w":[[ini, fin, palabra, prob], ...]}, ...] en segundos del ARCHIVO (no del montaje).
 import sys, json, subprocess, time

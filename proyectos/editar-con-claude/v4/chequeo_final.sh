@@ -1,6 +1,6 @@
 #!/bin/bash
 # Comprobaciones finales del reel v4 (sin abrir reproductores).
-set -e; cd "$(dirname "$0")"; V=../salida/editar_con_claude_v4.mp4; PY=/home/dikay/Documentos/reel-studio/.venv/bin/python
+set -e; cd "$(dirname "$0")"; V=../salida/editar_con_claude_v4.mp4; PY=/home/dikay/Documentos/bizzcut/motor/.venv/bin/python
 echo "== formato"; ffprobe -v error -show_entries stream=codec_name,profile,level,pix_fmt,color_space,color_transfer,color_primaries,color_range,width,height,r_frame_rate,nb_frames -show_entries format=duration -of compact $V
 echo "== sonoridad"; ffmpeg -nostats -i $V -af ebur128=peak=true -f null - 2>&1 | grep -A12 "Summary" | grep -E "I:|LRA:|Peak:"
 echo "== negros / en blanco"; ffmpeg -v info -i $V -vf "blackdetect=d=0.03:pix_th=0.08" -an -f null - 2>&1 | grep -c black_start || true

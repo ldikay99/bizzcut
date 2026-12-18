@@ -32,7 +32,7 @@ Los gráficos (todos hasta isometrico) van sin 3D y se arman igual, en HTML: `do
 ## Qué más hay en el repo
 - `challenge/`: el AI Challenge completo, con su kit, sus skills y sus agentes en `challenge/.claude/`. Sus videos de clase usan el estilo **challenge** (paleta crema), y ese estilo no se usa fuera de las clases.
 - `laboratorio/`: código propio de OpusVideos (engine-film y otros), como fuente de ideas.
-- `reel-studio/`: las skills y recetas del editor. El editor en sí se instala con `./instalar.sh` en `../reel-studio`, al lado de esta carpeta.
+- `motor/`: el motor de reel-studio dentro del repo (recorte de persona, cuerpo, profundidad, objetos, cortes, oídos, sonido, editor web y MCP). Se instala con `./instalar.sh`. Qué hace cada comando y cuándo usarlo: `docs/05-motor.md`.
 - `docs/ideas/`: 72 ideas de piezas por tipo de negocio.
 
 ## Antes de empezar un reel
@@ -79,7 +79,7 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 |---|---|
 | Inventario de muchas tomas (primer paso) | `python kit/herramientas/inventario.py material/<sesión>` |
 | Reel nuevo | `./nuevo_reel.sh <nombre>` |
-| Cortar (por frases, por segundos o el export de reel-studio) | `python kit/herramientas/armar.py proyectos/<r>/montaje.json --solo-corte` |
+| Cortar (por frases, por segundos o el export del motor) | `python kit/herramientas/armar.py proyectos/<r>/montaje.json --solo-corte` |
 | Transcribir el corte | `python kit/herramientas/transcribir.py proyectos/<r>/salida/corte.mp4 proyectos/<r>` |
 | Fotos de una composición | `node kit/herramientas/render.js proyectos/<r> <comp>.html - --fotos 1,4,8 --carpeta proyectos/<r>/salida/fotos` |
 | Lo mismo, con otros procesos corriendo | Antepón `kit/herramientas/turno.sh foto` (fotos) o `kit/herramientas/turno.sh video` (render), y añade `--cpu --workers 1` |
@@ -93,8 +93,8 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 | Armar | `python kit/herramientas/armar.py proyectos/<r>/montaje.json [--rapido]` |
 | Revisar | `python kit/herramientas/revisar.py proyectos/<r>/salida/final.mp4 [--uniones t1,t2] [--en t --grande]` |
 
-## reel-studio
-Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, música y máster, usa **reel-studio** (`../reel-studio`, por MCP). Ver `docs/05-reel-studio.md`. El estilo medido es `st_caso-cliente-violeta`. Se exporta **sin subtítulos**, porque los subtítulos los pone este kit.
+## El motor (`motor/`)
+Para cortar mucho material, punch-ins, transiciones, el recorte de la persona (**texto detrás de la persona**), dónde cabe un texto sin tapar la cara, profundidad, objetos, revisar el sonido (`listen check`), música y máster, usa **el motor** (`motor/`, por CLI `python -m studio` o por MCP). Ver `docs/05-motor.md`. El estilo medido es `st_caso-cliente-violeta`. Se exporta **sin subtítulos**, porque los subtítulos los pone este kit.
 
 ## Dónde está cada cosa
 - `kit/estilos/caso-cliente/`: `caso.css` y `caso.js` (`CC.subtitulos`, `CC.insignia`, `CC.ICONOS`). API en `docs/02-subtitulos.md`.
@@ -107,4 +107,4 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 Para usar este repo con otra IA: `AGENTS.md` (tabla de pedidos, muestras aprobadas y lo aprendido con las correcciones).
 
 ## Skills y agentes
-Empieza por la skill `crear-contenido`: elige formato, estilo y orden. En `.claude/skills/` hay una por tipo de pieza (`imagen`, `editar-foto`, `meme`, `pieza-grafica`, `carrusel`, `historia-instagram`, `anuncio-pagado`, las de imagen, promo, reel, video y clase) y las de oficio (`marca-cliente`, `calendario-contenido`, `guion-video-corto`, `texto-publicacion`, `multiplicar-pieza`, `sonido-y-voz`, `revision-final`). El equipo de agentes está en `.claude/agents/`. Lo aprendido con las correcciones está en `docs/experiencia.md`. Las skills y recetas del editor están en `reel-studio/skills/` y `reel-studio/conocimiento/`.
+Empieza por la skill `crear-contenido`: elige formato, estilo y orden. En `.claude/skills/` hay una por tipo de pieza (`imagen`, `editar-foto`, `meme`, `pieza-grafica`, `carrusel`, `historia-instagram`, `anuncio-pagado`, las de imagen, promo, reel, video y clase) y las de oficio (`marca-cliente`, `calendario-contenido`, `guion-video-corto`, `texto-publicacion`, `multiplicar-pieza`, `sonido-y-voz`, `revision-final`). El equipo de agentes está en `.claude/agents/`. Lo aprendido con las correcciones está en `docs/experiencia.md`. Las skills del motor están enlazadas como `.claude/skills/motor-*` y sus 70 recetas en `motor/knowledge/recipes/`.

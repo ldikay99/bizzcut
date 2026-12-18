@@ -5,7 +5,7 @@ Uso: tiempos.py api   (tomas de la API: locucion/tomas/<clave>.mp3, con su aline
                        bloques de locucion/textos.json → se corta en los silencios entre bloques → voz/web/cortes/<clave>.wav)"""
 import json, os, re, subprocess, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PY = "/home/dikay/Documentos/reel-studio/.venv/bin/python"
+PY = "/home/dikay/Documentos/bizzcut/motor/.venv/bin/python"
 TR = "/home/dikay/Documentos/bizzcut/challenge/kit/montaje/transcribir.py"
 fuente = sys.argv[1] if len(sys.argv) > 1 else "api"
 textos = dict(json.load(open(f"{R}/locucion/textos.json")))

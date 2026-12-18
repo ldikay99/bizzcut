@@ -12,7 +12,7 @@ Uso:
 Cada fotograma comprueba que la capa FRENTE no pise la caja de la cara (+15 %) y lo reporta."""
 import argparse, json, math, os, subprocess, sys
 import cv2, numpy as np
-sys.path.insert(0, "/home/dikay/Documentos/reel-studio")
+sys.path.insert(0, "/home/dikay/Documentos/bizzcut/motor")
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import looks
 

@@ -6,7 +6,7 @@ import json, os, subprocess, sys
 import numpy as np
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SND = "/home/dikay/Documentos/reel-studio/studio/sound"
+SND = "/home/dikay/Documentos/bizzcut/motor/studio/sound"
 SR = 48000
 ev = json.load(open(os.path.join(AQUI, "eventos.json")))
 DUR = max(e["fin"] for e in ev)

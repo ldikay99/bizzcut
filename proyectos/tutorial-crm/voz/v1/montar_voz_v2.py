@@ -14,7 +14,7 @@ import numpy as np
 AQ = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(AQ, "web", "audio_crm.mpeg")
 WJ = os.path.join(AQ, "web", "_audio_crm.w.json")
-WHISPER_PY = "/home/dikay/Documentos/reel-studio/.venv/bin/python"
+WHISPER_PY = "/home/dikay/Documentos/bizzcut/motor/.venv/bin/python"
 TRANSCRIBIR = "/home/dikay/Documentos/bizzcut/challenge/kit/montaje/transcribir.py"
 SR, FPS = 44100, 30
 MAX_PAUSA, QUEDA = 0.9, 0.6

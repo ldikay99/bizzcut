@@ -110,7 +110,7 @@ El último tramo llena hasta el final del bloque. Para que cada imagen caiga sob
 "tomas": [{"archivo": "tomas/corte_reel_studio.mp4", "desde": 0, "hasta": 58.4}]
 ```
 
-Ver [05-reel-studio.md](05-reel-studio.md).
+Ver [05-motor.md](05-motor.md).
 
 **C. A mano, por segundos.** Por ejemplo `{"archivo": "tomas/A001.mov", "desde": 1.20, "hasta": 5.90}`, con `zoom` y `"entrada": "destello"` igual que arriba.
 

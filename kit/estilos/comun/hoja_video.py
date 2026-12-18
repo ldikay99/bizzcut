@@ -8,7 +8,9 @@ Las hojas sí: cada cuadro es un trozo de una imagen ya decodificada, así que e
                 [--croma 0x65DC08 [--tolerancia 0.16 --suave 0.06]] [--gris] [--calidad 82] [--por-hoja 56]
 
   --croma   quita una pantalla verde/azul (color del fondo, mídelo en un cuadro); sale WebP con transparencia
-  --ia      quita el fondo de cualquier toma con IA (Robust Video Matting de reel-studio); más lento
+  --ia      quita el fondo de cualquier toma con IA (Robust Video Matting del motor, bizzcut/motor); más lento.
+            Córrelo con motor/.venv/bin/python. Sirve para el TEXTO DETRÁS DE LA PERSONA con video:
+            hoja normal de la toma abajo, títulos en medio, hoja --ia de la misma toma encima.
   --gris    blanco y negro (la toma cruda del panel BEFORE, por ejemplo)
 
 Escribe nombre_0.webp, nombre_1.webp, ... y nombre.js (window.HOJAS[nombre] = {w, h, fps, cols, filas, n, hojas}).
@@ -70,8 +72,8 @@ def main():
 
 
 def matting(tmp, cuadros):
-    """Quita el fondo con Robust Video Matting (reel-studio), cuadro a cuadro con memoria entre cuadros."""
-    rs = os.path.expanduser(os.environ.get('REEL_STUDIO', '~/Documentos/reel-studio'))
+    """Quita el fondo con Robust Video Matting (motor/), cuadro a cuadro con memoria entre cuadros."""
+    rs = os.environ.get('MOTOR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'motor')
     sys.path.insert(0, rs)
     import numpy as np
     from studio.matting import Net

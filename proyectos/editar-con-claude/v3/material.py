@@ -10,7 +10,7 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import looks
 from tomas import R, SRC
 
-fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/reel-studio/vendor/models/yunet.onnx", "", (960, 540), 0.6, 0.3, 20)
+fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/bizzcut/motor/vendor/models/yunet.onnx", "", (960, 540), 0.6, 0.3, 20)
 
 
 def frame(d, t, w=960, h=540):

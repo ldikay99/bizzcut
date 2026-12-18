@@ -1,6 +1,6 @@
 """Recorta a la persona de una toma, 10 poses por segundo. recorta.py toma.mp4 nombre inicio dur"""
 import sys, os, cv2, numpy as np
-sys.path.insert(0, os.path.expanduser('~/Documentos/reel-studio'))
+sys.path.insert(0, os.path.expanduser('~/Documentos/bizzcut/motor'))
 from studio import matting as M
 v, n, a, d = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]); A = os.path.dirname(os.path.abspath(__file__)); c = cv2.VideoCapture(v); fps = c.get(5); P = [p for p in M.providers() if 'CPU' not in p][:1] + ['CPUExecutionProvider']
 net = M.Net('rvm', 'CPUExecutionProvider'); ini = max(0, round(a * fps) - 15); c.set(1, ini); fin = round((a + d) * fps); paso = fps / 10; k = 0

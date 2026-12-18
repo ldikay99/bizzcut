@@ -1,7 +1,7 @@
 """Recorta a Dayanne para el piloto: 12 poses por segundo, con RVM en ida y vuelta para que no se cuele la silla.
 recorta_piloto.py [nombre …]   → trabajo/mate2/<nombre>_kk.png"""
 import sys, os, cv2, numpy as np, time
-sys.path.insert(0, os.path.expanduser('~/Documentos/reel-studio'))
+sys.path.insert(0, os.path.expanduser('~/Documentos/bizzcut/motor'))
 from studio import matting as M
 A = os.path.dirname(os.path.abspath(__file__)); V = A + '/../editar-con-claude/v4/rs/tomas_dayanne.mp4'; PPS = 12
 TOMAS = {'hola': (9.07, 1.70), 'sueno': (52.45, 1.95), 'duda': (13.57, 1.80), 'i_ok': (20.45, .95), 'i_pelo': (41.10, 1.35), 'i_grito': (32.15, 1.10), 'i_cruza': (4.67, 1.15),

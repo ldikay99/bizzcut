@@ -2,7 +2,7 @@
 """Voz y efectos de «Las notas de voz de Sebastián».
 - voz.wav : la voz (edge-tts Brian/Ava/Andrew Multilingual, frase por frase) colocada a LEAD s, limpia y normalizada (-16 LUFS, pico -1,5 dBTP).
 - sfx.wav : la pista de efectos sola, armada con los eventos de escenas/NN_*.sfx.json (tiempos al fotograma).
-  Fuentes: SOLO /home/dikay/Documentos/reel-studio/studio/sound (cc0ui = CC0, cc0 = CC0 grabados, bank = sintetizados por el proyecto).
+  Fuentes: SOLO /home/dikay/Documentos/bizzcut/motor/studio/sound (cc0ui = CC0, cc0 = CC0 grabados, bank = sintetizados por el proyecto).
   Cada efecto se normaliza por su ventana más fuerte de 50 ms y queda `db` por debajo de esa referencia (≈ -18 a -30 dB bajo la voz).
 Uso: python3 mezcla.py   → voz.wav, sfx.wav (48 kHz estéreo, misma duración que el video)
 """
@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(AQUI, "escenas"))
 from comun import LEAD, TOTAL  # noqa: E402
 
 SR = 48000
-SND = "/home/dikay/Documentos/reel-studio/studio/sound"
+SND = "/home/dikay/Documentos/bizzcut/motor/studio/sound"
 N = int(round(TOTAL * SR))
 
 

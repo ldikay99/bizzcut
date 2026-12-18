@@ -32,3 +32,16 @@ $O ../../kit/oido/oido.py disena sonido/cues.json oido/sin_voz.wav sonido/receta
 $O ../../kit/oido/oido.py mezcla sonido/receta.json salida/sfx.wav --dur 33.1
 ```
 Para cambiar un sonido, pon `"usar": "/ruta/al/archivo.wav"` en el cue; para subirlo o bajarlo, `"db"`.
+
+## v2 (2026-12-18): títulos detrás de la persona y con color del original
+- **Capas:** como en el original, los títulos grandes (HERRAMIENTAS, el contador, RESULTADO, GRABAR, POR ESO) van **detrás** de la presentadora y la cabeza muerde la parte baja de las letras.
+  - Capa `#detras` (z 3): los títulos.
+  - Capa `#recorte` (z 4): las mismas tomas recortadas (`gen/p_*_rec.png`, hechas con `foto.py recorta --entera`), con el mismo movimiento que su toma.
+  - Los textos chicos ("Reels", "combo", "qué") siguen delante.
+- **Color medido en el original:** degradado #f9c11c → #f58c14 → #f25a0a, con filo claro arriba a la izquierda (`drop-shadow(-2px -2px 0)`), canto oscuro abajo a la derecha y sombra corta. Antes era crema → marrón con halo, y se veía apagado.
+- La pastilla "me ayudaron" pasó a naranja con letra blanca, como el original.
+- El sonido es el mismo `salida/sfx.wav`.
+- Salidas:
+  - `salida/ganchos_replica_v2.mp4`
+  - `salida/comparativa_ab_v2.mp4`
+- La v1 sigue en `salida/ganchos_replica.mp4`. El HTML anterior está en `versiones/v2_detras/reel_antes.html`.

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Ganchos · réplica del formato (ig-dg5c)</title>
+<!-- Réplica en código del reel de referencia (ref/original.mp4, 33,1 s, 9:16). Lo importante aquí es el DISEÑO DE SONIDO:
+     cada golpe de imagen tiene su efecto (ver sonido/receta.json, medido con kit/oido/oido.py sobre la referencia).
+     Persona: tomas generadas con Nano Banana (gen/p_*.png), una presentadora inventada. Para usar tomas reales,
+     cambia las <img class="toma"> por tus cuadros o por hojas de video (kit/estilos/comun/hoja_video.py).
+     Tiempos tomados del original: cortes 7,95 · 10,25 · 15,05 · 21,5 · 24,45 · 26,3 · 27,6 · 32,5. -->
+<link rel="stylesheet" href="../../kit/estilos/comun/pieza.css">
+<style>
+@font-face { font-family: Anton; src: url(../../kit/imagenes/fuentes/anton.woff2); }
+@font-face { font-family: Inter; src: url(../../kit/estilos/explicador-tarjetas/fuentes/inter-var.woff2); font-weight: 100 900; }
+body { background: #000; }
+#r { background: #000; overflow: hidden; }
+.capa { position: absolute; inset: 0; overflow: hidden; }
+.toma { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; visibility: hidden; transform-origin: 50% 40%; }
+.fondo { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(26px) saturate(1.15); }
+/* títulos dorados */
+.oro { position: absolute; left: 0; right: 0; text-align: center; font: 400 182px/1.1 Anton; letter-spacing: -1px; white-space: nowrap; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255,140,20,.75)) drop-shadow(0 0 60px rgba(255,110,0,.45)); transform: scaleY(1.18); transform-origin: 50% 50%; }
+.oro span, .oro .k { display: inline-block; background: linear-gradient(180deg, #fff1c2 0%, #ffd06a 32%, #ff9b1f 62%, #c85a05 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.oro .k span { background: none; }
+.num { font-size: 300px; letter-spacing: -6px; }
+.num .k { display: inline-block; transform: scaleX(.66); transform-origin: 50% 50%; margin: 0 -48px; }
+.chica { position: absolute; font: 500 30px Inter; color: #fff; letter-spacing: .2px; text-shadow: 0 2px 10px rgba(0,0,0,.6); white-space: nowrap; }
+.pildora { position: absolute; left: 330px; top: 360px; height: 46px; width: 400px; border-radius: 6px; border: 3px solid #ffc21a; background: rgba(40,20,0,.35); overflow: hidden; }
+.pildora i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ffb300, #ffd84a); }
+.pildora b { position: absolute; left: 16px; top: 8px; font: 600 24px Inter; color: #fff; z-index: 2; mix-blend-mode: difference; }
+.signo { position: absolute; font: 900 260px/1 Inter; color: #ffc928; filter: drop-shadow(0 0 22px rgba(255,170,0,.8)); }
+.negro { position: absolute; left: 0; right: 0; text-align: center; color: #0b0b0b; }
+.negro b { display: block; font: 900 120px/1 Inter; letter-spacing: -4px; }
+.negro i { display: block; font: 600 30px Inter; font-style: normal; margin-top: 4px; }
+/* tramas y destellos */
+.trama { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,180,40,.95) 32%, transparent 36%) 0 0 / 22px 22px;
+  -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); mask: radial-gradient(circle, #000 35%, transparent 70%); mix-blend-mode: screen; }
+.trama.blanca { background: radial-gradient(circle, rgba(255,255,255,.9) 30%, transparent 34%) 0 0 / 18px 18px; border-radius: 0;
+  -webkit-mask: radial-gradient(ellipse at 50% 50%, transparent 35%, #000 75%); mask: radial-gradient(ellipse at 50% 50%, transparent 35%, #000 75%); }
+#brocha { position: absolute; left: -80px; top: 1180px; width: 1150px; height: 820px; background: #ffc400;
+  clip-path: polygon(0 12%, 14% 4%, 30% 9%, 47% 2%, 63% 8%, 80% 3%, 100% 10%, 100% 100%, 0 100%); }
+#destello { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #fff7b0, #ffd21a 45%, rgba(255,190,0,0) 80%); mix-blend-mode: screen; opacity: 0; }
+/* escena naranja: iconos de vidrio */
+.vidrio { position: absolute; left: 50%; top: 980px; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 96px;
+  background: linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 55%, rgba(255,255,255,.2));
+  border: 3px solid rgba(255,255,255,.55); box-shadow: inset 0 2px 30px rgba(255,255,255,.35), inset 0 -20px 40px rgba(180,60,0,.25), 0 40px 80px rgba(140,40,0,.35);
+  backdrop-filter: blur(10px); display: grid; place-items: center; }
+.vidrio .dig { font: 300 250px/1 Inter; background: linear-gradient(180deg, #ffffff, #c9c9c9 50%, #8d8d8d); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 10px rgba(120,40,0,.35)); }
+.vidrio svg { position: absolute; width: 58%; height: 58%; filter: drop-shadow(0 8px 14px rgba(120,40,0,.35)); }
+.etiqueta { position: absolute; left: 0; right: 0; top: 1240px; text-align: center; font: 500 54px Inter; color: #fff; letter-spacing: 3px; text-shadow: 0 2px 16px rgba(140,40,0,.4); white-space: pre; }
+.aro { position: absolute; left: 50%; top: 980px; border-radius: 120px; border: 3px solid rgba(255,255,255,.5); }
+.insignia { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 14px; background: #fff; font: 800 36px/64px Inter; color: #e06a00; text-align: center; box-shadow: 0 8px 20px rgba(120,40,0,.3); }
+.cursor { position: absolute; width: 130px; height: 150px; left: 0; top: 0; filter: drop-shadow(0 8px 12px rgba(0,0,0,.35)); }
+.pixel { position: absolute; width: 46px; height: 46px; background: #ffd84a; box-shadow: 0 0 30px #ffb000; }
+#caja-c { position: absolute; left: 50%; top: 980px; width: 380px; height: 520px; margin: -260px 0 0 -190px; background: #2ee8e8; opacity: 0; mix-blend-mode: normal; }
+/* escena amarilla: cerebro en órbita */
+.orbita { position: absolute; left: 50%; top: 940px; border: 3px solid rgba(255,255,255,.75); border-radius: 50%; }
+.burbuja { position: absolute; left: 50%; top: 940px; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.5), rgba(255,255,255,.12) 60%, rgba(255,255,255,.04)); border: 3px solid rgba(255,255,255,.6); }
+#cerebro { position: absolute; left: 50%; top: 940px; width: 430px; margin: -175px 0 0 -215px; filter: drop-shadow(0 18px 24px rgba(150,50,0,.35)); }
+.emoji { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: #fff; box-shadow: 0 10px 24px rgba(150,60,0,.35); display: grid; place-items: center; }
+.emoji img { width: 76%; }
+#curva { position: absolute; left: 0; right: 0; top: 1360px; text-align: center; font: 500 50px Inter; color: #fff; transform: rotate(-24deg); text-shadow: 0 2px 14px rgba(150,60,0,.4); }
+#cono { position: absolute; left: 50%; top: 1080px; width: 240px; height: 260px; margin-left: -120px; background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0)); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+/* rayos x y cuadros de luz */
+.franja { position: absolute; left: 0; right: 0; overflow: hidden; }
+.franja img { position: absolute; left: 0; width: 1080px; height: 1920px; object-fit: cover; filter: grayscale(1) contrast(1.8) brightness(1.3) invert(.88); }
+.bloque { position: absolute; background: #ffb21a; box-shadow: 0 0 40px #ff8a00; mix-blend-mode: screen; }
+.raya { position: absolute; height: 4px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff, rgba(255,255,255,0)); box-shadow: 0 0 16px #ffc46a; }
+#invertir { position: absolute; inset: 0; backdrop-filter: invert(1) hue-rotate(180deg) saturate(1.6); opacity: 0; }
+</style></head>
+<body>
+<div id="r" data-composition-id="ig-dg5c" data-width="1080" data-height="1920" data-duration="33.1">
+
+  <!-- persona: tomas generadas (presentadora inventada) -->
+  <div class="capa" id="persona">
+    <img class="toma" id="t-medio" src="gen/p_medio.png">
+    <img class="toma" id="t-gesto" src="gen/p_gesto.png">
+    <img class="toma" id="t-manos" src="gen/p_manos.png">
+    <img class="toma" id="t-cerca" src="gen/p_cerca.png">
+  </div>
+
+  <!-- 0 – 7,95: títulos sobre la persona -->
+  <div class="capa" id="textos1">
+    <div class="trama" id="trama0" style="left:-260px; top:520px; width:900px; height:900px"></div>
+    <div id="brocha"></div>
+    <div class="pildora" id="pild"><i></i><b>me ayudaron</b></div>
+    <div class="oro" id="herr" style="top:430px"></div>
+    <div class="chica" id="que" style="left:150px; top:660px">qué</div>
+    <div class="signo" id="mas" style="left:120px; top:770px">+</div>
+    <div class="signo" id="por" style="left:880px; top:860px; font-size:150px">×</div>
+    <div class="chica" id="acli" style="left:600px; top:370px; font-size:22px; background:#ffc21a; color:#2a1600; padding:2px 10px; border-radius:6px; text-shadow:none">a un cliente</div>
+    <div class="oro num" id="cuenta" style="top:420px"></div>
+    <div class="chica" id="subs" style="left:190px; top:760px">suscriptores</div>
+    <div class="negro" id="reels" style="top:1330px"><b>Reels</b><i id="reels-i">en un solo Reel experto</i></div>
+  </div>
+
+  <!-- escena naranja: 1 · 2 · 3 -->
+  <div class="capa" id="naranja" style="visibility:hidden">
+    <img class="fondo" id="f-nar" src="gen/naranja.png">
+    <div class="trama blanca" id="trama1" style="inset:0"></div>
+    <div id="destello"></div>
+    <div class="aro" id="aro3" style="width:520px; height:520px; margin:-260px 0 0 -260px"></div>
+    <div class="vidrio" id="v1"><span class="dig" id="d1">1</span>
+      <svg id="ic-chispa" viewBox="0 0 100 100" style="opacity:0"><defs><linearGradient id="pl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bdbdbd"/></linearGradient></defs>
+        <path fill="url(#pl)" d="M40 18 C43 38 50 45 70 48 C50 51 43 58 40 78 C37 58 30 51 10 48 C30 45 37 38 40 18Z"/><path fill="url(#pl)" d="M74 12 C75.5 21 79 24.5 88 26 C79 27.5 75.5 31 74 40 C72.5 31 69 27.5 60 26 C69 24.5 72.5 21 74 12Z"/></svg>
+      <svg id="ic-doc" viewBox="0 0 100 100" style="opacity:0"><path fill="url(#pl)" d="M30 14h30l16 16v52a5 5 0 0 1-5 5H30a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z"/><path fill="#a9a9a9" d="M60 14v16h16z"/><rect x="34" y="42" width="34" height="5" rx="2" fill="#8a8a8a"/><rect x="34" y="53" width="34" height="5" rx="2" fill="#8a8a8a"/><rect x="34" y="64" width="24" height="5" rx="2" fill="#8a8a8a"/><path fill="url(#pl)" opacity=".7" d="M18 24h6v56a4 4 0 0 0 4 4h40v6H24a6 6 0 0 1-6-6z"/></svg>
+      <svg id="ic-anzuelo" viewBox="0 0 100 100" style="opacity:0"><path fill="none" stroke="url(#pl)" stroke-width="7" stroke-linecap="round" d="M56 10v52c0 13-9 22-21 22s-19-8-19-19l8-8"/><circle cx="56" cy="12" r="6" fill="none" stroke="url(#pl)" stroke-width="5"/><path fill="url(#pl)" d="M14 63l13-5-3 13z"/></svg>
+    </div>
+    <div id="caja-c"></div>
+    <div class="insignia" id="ib" style="left:540px; top:740px">B</div>
+    <div class="insignia" id="ic" style="left:540px; top:1220px">C</div>
+    <div class="etiqueta" id="et"></div>
+    <div class="pixel" id="px1" style="left:250px; top:860px"></div><div class="pixel" id="px2" style="left:780px; top:900px"></div>
+    <div class="pixel" id="px3" style="left:300px; top:1110px; width:28px; height:28px"></div><div class="pixel" id="px4" style="left:760px; top:1080px; width:30px; height:30px"></div>
+    <svg class="cursor" id="cur" viewBox="0 0 26 30"><path d="M9 2.5c1.3 0 2.3 1 2.3 2.3v8l1-.1c1.2 0 2.1.7 2.4 1.7.4-.4 1-.6 1.7-.6 1.1 0 2 .7 2.3 1.6.4-.3.9-.4 1.4-.4 1.4 0 2.4 1.1 2.4 2.4v5.2c0 3.8-3 6.9-6.8 6.9h-2.6c-2.2 0-4.2-1-5.5-2.8L2.4 19.6c-.8-1-.6-2.4.4-3.2 1-.7 2.3-.6 3.1.3l.8.9V4.8C6.7 3.5 7.7 2.5 9 2.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- 10,25: rayos x -->
+  <div class="capa" id="rayos" style="visibility:hidden"></div>
+  <div class="capa" id="textos2">
+    <div class="chica" id="cita" style="left:120px; top:700px; font-size:28px; white-space:pre"></div>
+    <div class="negro" id="combo" style="top:1340px; opacity:0"><i style="font-size:26px; margin:0 0 -8px">es un</i><b style="font-size:96px">combo</b><i style="font-size:24px">que da</i></div>
+    <div class="chica" id="irreal" style="left:230px; top:370px; font-size:24px">irreal</div>
+    <div class="oro" id="resul" style="top:400px"></div>
+    <div class="chica" id="nosolo" style="left:420px; top:350px; font-size:24px">no solo</div>
+    <div class="oro" id="grabar" style="top:380px"></div>
+    <div class="oro" id="final" style="top:380px"></div>
+  </div>
+  <div class="capa" id="luz" style="pointer-events:none"></div>
+
+  <!-- escena amarilla: el cerebro decide en 3 segundos -->
+  <div class="capa" id="amarillo" style="visibility:hidden">
+    <img class="fondo" id="f-ama" src="gen/amarillo.png">
+    <div class="orbita" id="o1" style="width:560px; height:560px; margin:-280px 0 0 -280px"></div>
+    <div class="orbita" id="o2" style="width:760px; height:760px; margin:-380px 0 0 -380px"></div>
+    <div class="orbita" id="o3" style="width:930px; height:930px; margin:-465px 0 0 -465px"></div>
+    <div id="cono"></div>
+    <div class="burbuja" id="burb"></div>
+    <img id="cerebro" src="gen/cerebro_rec.png">
+    <div class="emoji" id="e-ojos" style="left:830px; top:500px"><img src="gen/ojos_rec.png"></div>
+    <div class="emoji" id="e-foco" style="left:250px; top:600px"><img src="gen/foco_rec.png" style="width:52%"></div>
+    <div class="emoji" id="e-moneda" style="left:820px; top:1260px"><img src="gen/moneda_rec.png" style="width:70%"></div>
+    <div id="curva"></div>
+  </div>
+  <div id="invertir"></div>
+</div>
+<script src="../../kit/estilos/comun/gsap.min.js"></script>
+<script src="../../kit/estilos/comun/pieza.js"></script>
+<script>
+const DUR = 33.1, az = Pieza.azar(5);
+const tl = gsap.timeline({ paused: true });
+const $ = s => document.querySelector(s);
+const letras = (sel, txt) => { $(sel).innerHTML = [...txt].map(c => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join(''); return [...$(sel).children]; };
+const ver = (sel, a, b) => { tl.set(sel, { visibility: 'visible' }, a); if (b != null) tl.set(sel, { visibility: 'hidden' }, b); };
+
+// ---------- tomas (cada una con su respiración: empuje lento + leve deriva) ----------
+const TOMAS = [['#t-medio', 0, 7.95, 1.0, 1.06], ['#t-gesto', 3.32, 7.95, 1.08, 1.13], ['#t-manos', 10.25, 12.7, 1.02, 1.06], ['#t-gesto', 12.7, 15.05, 1.12, 1.16],
+  ['#t-medio', 21.5, 24.45, 1.0, 1.05], ['#t-cerca', 24.45, 26.3, 1.05, 1.12], ['#t-manos', 26.3, 27.6, 1.0, 1.04], ['#t-gesto', 32.5, DUR, 1.0, 1.03]];
+TOMAS.forEach(([s, a, b, z0, z1]) => {
+  tl.set(s, { visibility: 'visible', zIndex: 2 }, a); tl.set(s, { visibility: 'hidden', zIndex: 1 }, b);
+  tl.fromTo(s, { scale: z0, x: (az() - .5) * 20 }, { scale: z1, x: (az() - .5) * 30, duration: b - a, ease: 'none', immediateRender: false }, a);
+});
+ver('#textos1', 0, 7.95); ver('#naranja', 7.95, 10.25); ver('#naranja', 15.05, 21.5); ver('#amarillo', 27.6, 32.5);
+tl.set('#textos1, #textos2', { zIndex: 5 }, 0); tl.set('#amarillo, #naranja', { zIndex: 6 }, 0);
+
+// ---------- 0 – 3: brochazo, HERRAMIENTAS, barra ----------
+tl.fromTo('#trama0', { opacity: 1, scale: .9 }, { opacity: 0, scale: 1.15, duration: .55, ease: 'power2.in' }, 0);
+tl.fromTo('#brocha', { clipPath: 'polygon(0 12%, 14% 4%, 30% 9%, 47% 2%, 63% 8%, 80% 3%, 100% 10%, 100% 100%, 0 100%)' },
+  { clipPath: 'polygon(100% 12%, 100% 4%, 100% 9%, 100% 2%, 100% 8%, 100% 3%, 100% 10%, 100% 100%, 100% 100%)', duration: .34, ease: 'power2.in' }, 0.02);
+const H = letras('#herr', 'HERRAMIENTAS');
+gsap.set(H, { autoAlpha: 0 });
+H.forEach((l, i) => tl.fromTo(l, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .12, ease: 'power3.out' }, .36 + i * .045));
+tl.fromTo('#que', { autoAlpha: 0, x: -20 }, { autoAlpha: 1, x: 0, duration: .25 }, .62);
+tl.fromTo('#mas', { autoAlpha: 0, scale: 0, rotation: -90 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: .4, ease: 'back.out(2)' }, .43);
+tl.fromTo('#por', { autoAlpha: 0, scale: 0, rotation: 90 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: .35, ease: 'back.out(2)' }, .56);
+tl.to(['#mas', '#por'], { y: '-=30', duration: 2.2, ease: 'none' }, .9);
+tl.fromTo('#pild', { autoAlpha: 0, scaleX: .3 }, { autoAlpha: 1, scaleX: 1, duration: .22, ease: 'power3.out' }, 1.22);
+tl.fromTo('#pild i', { width: 0 }, { width: '100%', duration: 1.1, ease: 'power1.inOut' }, 1.3);
+tl.to(['#mas', '#por', '#que'], { autoAlpha: 0, duration: .15 }, 2.38);
+tl.to('#pild', { autoAlpha: 0, duration: .12 }, 2.4);
+H.forEach((l, i) => tl.to(l, { autoAlpha: 0, x: 60, duration: .1 }, 2.7 + i * .03));
+
+// ---------- 3,3 – 7,9: contador 19 000 → 1 000 000, Reels ----------
+tl.fromTo('#acli', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: .2 }, 3.36);
+tl.fromTo('#cuenta', { autoAlpha: 0, scale: 1.25 }, { autoAlpha: 1, scale: 1, duration: .3, ease: 'power3.out' }, 3.33);
+tl.fromTo('#subs', { autoAlpha: 0 }, { autoAlpha: 1, duration: .2 }, 3.5);
+tl.to('#subs', { autoAlpha: 0, duration: .1 }, 4.6); tl.set('#subs', { textContent: 'vistas' }, 4.75); tl.to('#subs', { autoAlpha: 1, duration: .15 }, 4.8);
+tl.fromTo('#cuenta', { filter: 'brightness(1)' }, { filter: 'brightness(1.9)', duration: .08, yoyo: true, repeat: 3 }, 4.64);
+tl.fromTo('#cuenta', { scale: 1.12 }, { scale: 1, duration: .5, ease: 'power3.out', immediateRender: false }, 5.02);
+tl.fromTo('#reels', { autoAlpha: 0 }, { autoAlpha: 1, duration: .01 }, 6.05);
+tl.set('#reels b', { autoAlpha: 0 }, 0); tl.set('#reels-i', { clipPath: 'inset(0 100% 0 0)' }, 0);
+tl.to('#reels-i', { clipPath: 'inset(0 0% 0 0)', duration: .9, ease: 'none' }, 6.05);
+tl.fromTo('#reels b', { autoAlpha: 0, scale: 1.4 }, { autoAlpha: 1, scale: 1, duration: .18, ease: 'back.out(2)' }, 7.2);
+const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+const cuenta = t => {
+  let n;
+  if (t < 3.33) return;
+  if (t < 4.6) n = 19000 * Math.min(1, (t - 3.33) / .7);
+  else if (t < 5.1) n = 19000 + (1000000 - 19000) * Math.pow((t - 4.6) / .5, 2);
+  else n = 1000000;
+  $('#cuenta').innerHTML = `<span style="transform:scaleX(.68);letter-spacing:-2px">${fmt(n)}</span>`;
+};
+
+// ---------- 7,95 – 10,25: icono 1 → gancho visual ----------
+tl.fromTo('#f-nar', { scale: 1.08, rotation: -2 }, { scale: 1.0, rotation: 2, duration: 13.6, ease: 'none' }, 7.95);
+tl.fromTo('#v1', { scale: .55, rotation: 18, y: 140, autoAlpha: 0 }, { scale: 1, rotation: 0, y: 0, autoAlpha: 1, duration: .45, ease: 'back.out(1.5)' }, 7.97);
+tl.fromTo('#cur', { x: 700, y: 1250, rotation: 12 }, { x: 560, y: 1000, rotation: 0, duration: .5, ease: 'power3.out' }, 8.2);
+tl.to('#cur', { scale: .82, duration: .07, yoyo: true, repeat: 1 }, 8.95);
+tl.to('#v1', { scale: .92, duration: .07, yoyo: true, repeat: 1 }, 8.95);
+tl.to('#d1', { autoAlpha: 0, scale: .4, duration: .12 }, 9.0);
+tl.fromTo('#ic-chispa', { opacity: 0, scale: .3 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2.2)' }, 9.03);
+tl.to('#v1', { scale: 1.3, duration: .4, ease: 'power3.out' }, 9.05);
+tl.fromTo('#trama1', { opacity: 0 }, { opacity: .9, duration: .06, yoyo: true, repeat: 1, repeatDelay: .12 }, 9.2);
+tl.to('#cur', { x: 520, y: 880, duration: .5, ease: 'power2.out' }, 9.1);
+tl.to('#cur', { autoAlpha: 0, duration: .15 }, 9.7);
+const ET = [[9.05, 9.6, 'gancho visual'], [15.75, 16.3, 'guion fuerte'], [18.5, 19.1, 'unir ganchos']];
+const escribe = (t, a, b, s) => s.slice(0, Math.max(0, Math.min(s.length, Math.round((t - a) / (b - a) * s.length))));
+
+// ---------- 10,25: rayos x → persona; cita escribiéndose ----------
+const R = $('#rayos');
+for (let i = 0; i < 9; i++) { const f = document.createElement('div'); f.className = 'franja'; f.style.top = (i * 213) + 'px'; f.style.height = '214px';
+  f.innerHTML = `<img src="gen/p_manos.png" style="top:${-i * 213}px">`; R.appendChild(f);
+  tl.fromTo(f, { x: (az() - .5) * 160 }, { x: (az() - .5) * 60, duration: .1, ease: 'steps(2)' }, 10.25); }
+ver('#rayos', 10.25, 10.37);
+const CITA = '« a veces una acción inesperada\n   en el video retiene más que mil palabras »';
+
+// ---------- 15,05 – 21,5: icono 2 → guion fuerte; icono 3 → unir ganchos ----------
+tl.set('#v1', { scale: .5, autoAlpha: 0, rotation: 0, y: 0 }, 15.04);
+tl.set('#d1', { textContent: '2', autoAlpha: 1, scale: 1 }, 15.04); tl.set('#ic-chispa', { opacity: 0 }, 15.04);
+tl.to('#v1', { autoAlpha: 1, scale: 1, duration: .35, ease: 'back.out(1.6)' }, 15.07);
+tl.fromTo('#destello', { opacity: 0 }, { opacity: .95, duration: .25, ease: 'power2.in' }, 15.72);
+tl.to('#destello', { opacity: 0, duration: .45, ease: 'power2.out' }, 16.0);
+tl.to('#d1', { autoAlpha: 0, duration: .08 }, 15.95);
+tl.fromTo('#ic-doc', { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2)' }, 16.0);
+tl.to('#v1', { scale: 1.3, duration: .35, ease: 'power3.out' }, 16.0);
+['#px1', '#px2', '#px3', '#px4'].forEach((p, i) => { tl.fromTo(p, { autoAlpha: 0 }, { autoAlpha: 1, duration: .03, yoyo: true, repeat: 5, repeatDelay: .05 }, 16.1 + i * .05); });
+tl.to('#v1', { autoAlpha: 0, scale: .6, duration: .15 }, 17.15);
+tl.set('#ic-doc', { opacity: 0 }, 17.2); tl.set('#d1', { textContent: '3', autoAlpha: 1, scale: 1 }, 17.2);
+tl.to('#v1', { autoAlpha: 1, scale: 1, duration: .3, ease: 'back.out(1.6)' }, 17.23);
+tl.fromTo('#aro3', { autoAlpha: 0, scale: .7 }, { autoAlpha: 1, scale: 1, duration: .3, ease: 'power3.out' }, 17.25);
+tl.fromTo('#ic', { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: .2, ease: 'back.out(3)' }, 17.54);
+tl.fromTo('#ib', { autoAlpha: 0, scale: 0 }, { autoAlpha: 1, scale: 1, duration: .2, ease: 'back.out(3)' }, 17.62);
+tl.fromTo('#trama1', { opacity: 0 }, { opacity: 1, duration: .05, yoyo: true, repeat: 3, repeatDelay: .06 }, 18.4);
+tl.fromTo('#destello', { opacity: 0 }, { opacity: .8, duration: .08, yoyo: true, repeat: 1 }, 18.42);
+tl.to('#d1', { autoAlpha: 0, duration: .05 }, 18.45);
+tl.fromTo('#ic-anzuelo', { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: .3, ease: 'power3.out' }, 18.47);
+tl.to('#v1', { rotation: -4, duration: 2.6, ease: 'none' }, 18.6);
+tl.set('#caja-c', { opacity: 1, background: '#ffd21a' }, 21.22); tl.set('#caja-c', { background: '#2ee8e8' }, 21.33); tl.set('#caja-c', { opacity: 0 }, 21.5);
+
+// ---------- 21,5 – 27,6: combo, RESULTADO, primer plano, GRABAR ----------
+tl.fromTo('#combo', { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: .16, ease: 'back.out(2)' }, 22.18);
+tl.to('#combo', { opacity: 0, duration: .1 }, 24.4);
+tl.fromTo('#irreal', { autoAlpha: 0 }, { autoAlpha: 1, duration: .15 }, 23.1);
+const RS = letras('#resul', 'RESULTADO'); gsap.set(RS, { autoAlpha: 0 });
+RS.forEach((l, i) => tl.fromTo(l, { autoAlpha: 0, scale: 1.6, filter: 'blur(8px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: .14, ease: 'power3.out' }, 23.25 + i * .06));
+tl.to(['#resul', '#irreal'], { autoAlpha: 0, duration: .06 }, 24.43);
+const L = $('#luz');
+for (let i = 0; i < 7; i++) { const b = document.createElement('div'); b.className = 'bloque';
+  const s = 40 + az() * 50; b.style.cssText = `width:${s}px;height:${s}px;left:${az() * 260}px;top:${560 + az() * 260}px;opacity:0`; L.appendChild(b);
+  tl.to(b, { opacity: .9, duration: .03, yoyo: true, repeat: 7, repeatDelay: .09 + az() * .1 }, 24.45 + az() * .5); }
+for (let i = 0; i < 3; i++) { const r = document.createElement('div'); r.className = 'raya'; r.style.cssText = `width:${520 + az() * 300}px;top:${600 + i * 110}px;left:-600px;opacity:.9`; L.appendChild(r);
+  tl.fromTo(r, { x: 0 }, { x: 1900, duration: .5, ease: 'power2.in' }, 24.45 + i * .12); }
+tl.fromTo('#nosolo', { autoAlpha: 0 }, { autoAlpha: 1, duration: .15 }, 26.32);
+const GR = letras('#grabar', 'GRABAR'); gsap.set(GR, { autoAlpha: 0 });
+GR.forEach((l, i) => tl.fromTo(l, { autoAlpha: 0, x: -30 }, { autoAlpha: 1, x: 0, duration: .1, ease: 'power3.out' }, 26.4 + i * .07));
+tl.set(['#grabar', '#nosolo'], { autoAlpha: 0 }, 27.6);
+
+// ---------- 27,6 – 32,5: cerebro y órbitas ----------
+tl.fromTo('#f-ama', { scale: 1.1 }, { scale: 1.0, duration: 5, ease: 'none' }, 27.6);
+tl.fromTo('#cerebro', { scale: .25, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .55, ease: 'back.out(1.7)' }, 27.62);
+tl.fromTo('#burb', { scale: .3, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, ease: 'power3.out' }, 27.62);
+['#o1', '#o2', '#o3'].forEach((o, i) => tl.fromTo(o, { scale: .4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .6, ease: 'power3.out' }, 27.8 + i * .1));
+tl.to('#cerebro', { y: -12, duration: .9, yoyo: true, repeat: 4, ease: 'sine.inOut' }, 28.4);
+tl.fromTo('#cono', { autoAlpha: 0, scaleY: 0, transformOrigin: '50% 0' }, { autoAlpha: 1, scaleY: 1, duration: .4 }, 28.5);
+[['#e-ojos', 28.46], ['#e-foco', 29.2], ['#e-moneda', 29.3]].forEach(([e, t]) => {
+  tl.fromTo(e, { scale: 0, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .3, ease: 'back.out(2.5)' }, t);
+  tl.to(e, { x: (az() - .5) * 50, y: (az() - .5) * 40, duration: 3, ease: 'sine.inOut' }, t + .3); });
+const CURVA = 'en los primeros 3 segundos';
+
+// ---------- 32,5: vuelta a la persona y destello invertido ----------
+const FI = letras('#final', 'POR ESO'); gsap.set(FI, { autoAlpha: 0 });
+FI.forEach((l, i) => tl.fromTo(l, { autoAlpha: 0, x: -30 }, { autoAlpha: 1, x: 0, duration: .08 }, 32.55 + i * .06));
+tl.set('#r', { filter: 'invert(1) hue-rotate(180deg) saturate(1.5)' }, 32.86); tl.set('#r', { filter: 'none' }, 32.97); tl.set('#r', { filter: 'invert(1) hue-rotate(180deg) saturate(1.5)' }, 33.0);
+tl.set({}, {}, DUR);
+
+Pieza.registrar(tl, { cuadro: t => {
+  cuenta(t);
+  const e = ET.find(([a, b]) => t >= a && t < (a === 9.05 ? 10.25 : a === 15.75 ? 17.15 : 21.5));
+  $('#et').textContent = e ? escribe(t, e[0], e[1], e[2]) : '';
+  $('#cita').textContent = t >= 10.6 && t < 15.05 ? escribe(t, 10.6, 12.4, CITA) : '';
+  $('#curva').textContent = t >= 29.5 && t < 32.5 ? escribe(t, 29.5, 30.6, CURVA) : '';
+} });
+</script>
+</body></html>

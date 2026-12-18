@@ -15,7 +15,7 @@ Ficha: `docs/estilos/caso-cliente.md`. Muestra: `proyectos/fede/` (subtítulos y
 2. **Corta.**
    - Con muchas tomas, primero `python kit/herramientas/inventario.py material/<sesión>`. Lee `material/<sesión>/_inventario/inventario.md`, arma el mapa del material (qué frase va, qué versión de las repetidas) y muéstraselo a quien pidió el reel. Después corta por frases (`"frases": [...]` en `proyectos/<r>/montaje.json`).
    - Con poco material: `python kit/herramientas/armar.py proyectos/<r>/montaje.json --solo-corte`.
-   - Con mucho, usa reel-studio (`docs/05-reel-studio.md`) y exporta sin subtítulos.
+   - Con mucho, usa reel-studio (`docs/05-motor.md`) y exporta sin subtítulos.
    - Anota la duración exacta que imprime.
 3. **Transcribe el corte:** `python kit/herramientas/transcribir.py proyectos/<r>/salida/corte.mp4 proyectos/<r>`. Si dice `⚠`, revisa esas uniones antes de seguir. Corrige nombres y términos en `palabras.json` y en el borrador.
 4. **Guion visual.** Una tabla de tramos con qué se dice y qué se ve: cámara, B-roll o escena.

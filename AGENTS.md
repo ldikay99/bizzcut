@@ -67,7 +67,7 @@ Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha):
 
 **Equipo de agentes** (`.claude/agents/`): `estratega`, `director`, `guionista-comercial`, `disenador-grafico`, `artista-visual`, `animador-escenas`, `sonidista`, `revisor-calidad`. Las clases tienen los suyos en `challenge/.claude/agents/`. Sin subagentes, asume cada papel por turno.
 
-**Edición con tomas reales:** `reel-studio/skills/` y `reel-studio/conocimiento/recipes/`, una receta por efecto. El editor se instala aparte en `../reel-studio` (`INSTALAR.md`).
+**Edición con tomas reales:** el motor en `motor/` (ver `docs/05-motor.md`), con sus skills enlazadas en `.claude/skills/motor-*` y `motor/knowledge/recipes/`, una receta por efecto. Se instala con `./instalar.sh`.
 
 ## Siempre
 - **Sin claves, videos, audios ni datos de clientes** en el repo.

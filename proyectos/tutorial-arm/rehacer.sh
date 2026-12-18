@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 A=voz/web/audio_arm.mpeg; J=voz/web/transcripcion_whisper.json
 if [ ! -f "$J" ] || [ "$A" -nt "$J" ]; then
-  /home/dikay/Documentos/reel-studio/.venv/bin/python /home/dikay/Documentos/bizzcut/challenge/kit/montaje/transcribir.py "$A" "$J"
+  /home/dikay/Documentos/bizzcut/motor/.venv/bin/python /home/dikay/Documentos/bizzcut/challenge/kit/montaje/transcribir.py "$A" "$J"
 fi
 python3 herramientas/tiempos_final.py
 video/render.sh

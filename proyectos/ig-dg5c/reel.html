@@ -16,15 +16,17 @@ body { background: #000; }
 .fondo { position: absolute; left: -6%; top: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(26px) saturate(1.15); }
 /* títulos dorados */
 .oro { position: absolute; left: 0; right: 0; text-align: center; font: 400 182px/1.1 Anton; letter-spacing: -1px; white-space: nowrap; color: transparent;
-  filter: drop-shadow(0 0 18px rgba(255,140,20,.75)) drop-shadow(0 0 60px rgba(255,110,0,.45)); transform: scaleY(1.18); transform-origin: 50% 50%; }
-.oro span, .oro .k { display: inline-block; background: linear-gradient(180deg, #fff1c2 0%, #ffd06a 32%, #ff9b1f 62%, #c85a05 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  /* medido en el original: amarillo puro arriba, naranja saturado abajo, filo claro arriba-izq, canto oscuro abajo-der, sombra corta */
+  filter: drop-shadow(-2px -2px 0 rgba(255,236,170,.95)) drop-shadow(3px 3px 0 #a8380a) drop-shadow(0 10px 14px rgba(40,10,0,.55)) drop-shadow(0 0 26px rgba(255,120,0,.35)) saturate(1.15);
+  transform: scaleY(1.18); transform-origin: 50% 50%; }
+.oro span, .oro .k { display: inline-block; background: linear-gradient(180deg, #fbd21e 0%, #f9c11c 12%, #f8a81a 38%, #f58c14 58%, #f36a0e 80%, #f25a0a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .oro .k span { background: none; }
 .num { font-size: 300px; letter-spacing: -6px; }
 .num .k { display: inline-block; transform: scaleX(.66); transform-origin: 50% 50%; margin: 0 -48px; }
 .chica { position: absolute; font: 500 30px Inter; color: #fff; letter-spacing: .2px; text-shadow: 0 2px 10px rgba(0,0,0,.6); white-space: nowrap; }
-.pildora { position: absolute; left: 330px; top: 360px; height: 46px; width: 400px; border-radius: 6px; border: 3px solid #ffc21a; background: rgba(40,20,0,.35); overflow: hidden; }
-.pildora i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ffb300, #ffd84a); }
-.pildora b { position: absolute; left: 16px; top: 8px; font: 600 24px Inter; color: #fff; z-index: 2; mix-blend-mode: difference; }
+.pildora { position: absolute; left: 330px; top: 360px; height: 50px; width: 400px; border-radius: 4px; border: 3px solid #ffe08a; background: rgba(40,20,0,.35); overflow: hidden; box-shadow: 0 0 18px rgba(255,140,0,.5); }
+.pildora i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #f57a10, #f9a81a 60%, #fbd21e); }
+.pildora b { position: absolute; left: 18px; top: 9px; font: 600 26px Inter; color: #fff; z-index: 2; text-shadow: 0 1px 3px rgba(120,40,0,.5); }
 .signo { position: absolute; font: 900 260px/1 Inter; color: #ffc928; filter: drop-shadow(0 0 22px rgba(255,170,0,.8)); }
 .negro { position: absolute; left: 0; right: 0; text-align: center; color: #0b0b0b; }
 .negro b { display: block; font: 900 120px/1 Inter; letter-spacing: -4px; }
@@ -77,18 +79,32 @@ body { background: #000; }
     <img class="toma" id="t-cerca" src="gen/p_cerca.png">
   </div>
 
-  <!-- 0 – 7,95: títulos sobre la persona -->
+  <!-- títulos grandes: van DETRÁS de la persona (la cabeza muerde la parte baja de las letras) -->
+  <div class="capa" id="detras" style="z-index:3">
+    <div class="oro" id="herr" style="top:430px"></div>
+    <div class="oro num" id="cuenta" style="top:340px"></div>
+    <div class="oro" id="resul" style="top:362px"></div>
+    <div class="oro" id="grabar" style="top:348px"></div>
+    <div class="oro" id="final" style="top:348px"></div>
+  </div>
+  <!-- la persona recortada (BiRefNet, lienzo entero) encima de los títulos, con el mismo movimiento que su toma -->
+  <div class="capa" id="recorte" style="z-index:4">
+    <img class="toma" id="t-medio-r" src="gen/p_medio_rec.png">
+    <img class="toma" id="t-gesto-r" src="gen/p_gesto_rec.png">
+    <img class="toma" id="t-manos-r" src="gen/p_manos_rec.png">
+    <img class="toma" id="t-cerca-r" src="gen/p_cerca_rec.png">
+  </div>
+
+  <!-- 0 – 7,95: textos chicos, delante de la persona -->
   <div class="capa" id="textos1">
     <div class="trama" id="trama0" style="left:-260px; top:520px; width:900px; height:900px"></div>
     <div id="brocha"></div>
     <div class="pildora" id="pild"><i></i><b>me ayudaron</b></div>
-    <div class="oro" id="herr" style="top:430px"></div>
     <div class="chica" id="que" style="left:150px; top:660px">qué</div>
     <div class="signo" id="mas" style="left:120px; top:770px">+</div>
     <div class="signo" id="por" style="left:880px; top:860px; font-size:150px">×</div>
-    <div class="chica" id="acli" style="left:600px; top:370px; font-size:22px; background:#ffc21a; color:#2a1600; padding:2px 10px; border-radius:6px; text-shadow:none">a un cliente</div>
-    <div class="oro num" id="cuenta" style="top:420px"></div>
-    <div class="chica" id="subs" style="left:190px; top:760px">suscriptores</div>
+    <div class="chica" id="acli" style="left:600px; top:300px; font-size:22px; background:#ffc21a; color:#2a1600; padding:2px 10px; border-radius:6px; text-shadow:none">a un cliente</div>
+    <div class="chica" id="subs" style="left:190px; top:640px">suscriptores</div>
     <div class="negro" id="reels" style="top:1330px"><b>Reels</b><i id="reels-i">en un solo Reel experto</i></div>
   </div>
 
@@ -114,17 +130,14 @@ body { background: #000; }
   </div>
 
   <!-- 10,25: rayos x -->
-  <div class="capa" id="rayos" style="visibility:hidden"></div>
+  <div class="capa" id="rayos" style="visibility:hidden; z-index:5"></div>
   <div class="capa" id="textos2">
     <div class="chica" id="cita" style="left:120px; top:700px; font-size:28px; white-space:pre"></div>
     <div class="negro" id="combo" style="top:1340px; opacity:0"><i style="font-size:26px; margin:0 0 -8px">es un</i><b style="font-size:96px">combo</b><i style="font-size:24px">que da</i></div>
-    <div class="chica" id="irreal" style="left:230px; top:370px; font-size:24px">irreal</div>
-    <div class="oro" id="resul" style="top:400px"></div>
-    <div class="chica" id="nosolo" style="left:420px; top:350px; font-size:24px">no solo</div>
-    <div class="oro" id="grabar" style="top:380px"></div>
-    <div class="oro" id="final" style="top:380px"></div>
+    <div class="chica" id="irreal" style="left:230px; top:332px; font-size:24px">irreal</div>
+    <div class="chica" id="nosolo" style="left:420px; top:318px; font-size:24px">no solo</div>
   </div>
-  <div class="capa" id="luz" style="pointer-events:none"></div>
+  <div class="capa" id="luz" style="pointer-events:none; z-index:5"></div>
 
   <!-- escena amarilla: el cerebro decide en 3 segundos -->
   <div class="capa" id="amarillo" style="visibility:hidden">
@@ -155,10 +168,11 @@ const ver = (sel, a, b) => { tl.set(sel, { visibility: 'visible' }, a); if (b !=
 const TOMAS = [['#t-medio', 0, 7.95, 1.0, 1.06], ['#t-gesto', 3.32, 7.95, 1.08, 1.13], ['#t-manos', 10.25, 12.7, 1.02, 1.06], ['#t-gesto', 12.7, 15.05, 1.12, 1.16],
   ['#t-medio', 21.5, 24.45, 1.0, 1.05], ['#t-cerca', 24.45, 26.3, 1.05, 1.12], ['#t-manos', 26.3, 27.6, 1.0, 1.04], ['#t-gesto', 32.5, DUR, 1.0, 1.03]];
 TOMAS.forEach(([s, a, b, z0, z1]) => {
-  tl.set(s, { visibility: 'visible', zIndex: 2 }, a); tl.set(s, { visibility: 'hidden', zIndex: 1 }, b);
-  tl.fromTo(s, { scale: z0, x: (az() - .5) * 20 }, { scale: z1, x: (az() - .5) * 30, duration: b - a, ease: 'none', immediateRender: false }, a);
+  const d = s + ', ' + s + '-r';
+  tl.set(d, { visibility: 'visible', zIndex: 2 }, a); tl.set(d, { visibility: 'hidden', zIndex: 1 }, b);
+  tl.fromTo(d, { scale: z0, x: (az() - .5) * 20 }, { scale: z1, x: (az() - .5) * 30, duration: b - a, ease: 'none', immediateRender: false }, a);
 });
-ver('#textos1', 0, 7.95); ver('#naranja', 7.95, 10.25); ver('#naranja', 15.05, 21.5); ver('#amarillo', 27.6, 32.5);
+ver('#textos1', 0, 7.95); ver('#cuenta', 0, 7.95); ver('#naranja', 7.95, 10.25); ver('#naranja', 15.05, 21.5); ver('#amarillo', 27.6, 32.5);
 tl.set('#textos1, #textos2', { zIndex: 5 }, 0); tl.set('#amarillo, #naranja', { zIndex: 6 }, 0);
 
 // ---------- 0 – 3: brochazo, HERRAMIENTAS, barra ----------

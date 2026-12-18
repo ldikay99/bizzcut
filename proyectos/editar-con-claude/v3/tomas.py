@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tomas de Dayanne del reel v3: recorte 9:16 centrado en su cara (1080x1920, 30 fps) con margen para transiciones.
-Uso: ../../../../reel-studio/.venv/bin/python tomas.py [ids...]   ->  tomas/<id>.mp4 + tomas/tomas.json (cara y recorte)."""
+Uso: ../../../motor/.venv/bin/python tomas.py [ids...]   ->  tomas/<id>.mp4 + tomas/tomas.json (cara y recorte)."""
 import json, os, subprocess, sys
 import cv2, numpy as np
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -29,7 +29,7 @@ TOMAS = {
     "s7h":  ("D4", 425.86, 1.74),     # el clip héroe del muro (sigue al s6c con duotono)
 }
 def main():
-    fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/reel-studio/vendor/models/yunet.onnx", "", (960, 540), 0.6, 0.3, 20)
+    fd = cv2.FaceDetectorYN.create("/home/dikay/Documentos/bizzcut/motor/vendor/models/yunet.onnx", "", (960, 540), 0.6, 0.3, 20)
 
     def caras(f, t0, dur):
         xs, ys, ws = [], [], []

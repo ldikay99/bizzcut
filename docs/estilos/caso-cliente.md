@@ -4,7 +4,7 @@
 
 **Objetivo:** replicar el sistema visual y **mejorarlo**, sobre todo los ejemplos gráficos.
 
-**También está en reel-studio** como estilo `st_caso-cliente-violeta` (11 reglas): `reel-studio/st_caso-cliente-violeta.json`, se importa con `reel-studio/importar_estilo.sh` y se aplica con `apply_style` (ver `docs/05-reel-studio.md`).
+**También está en reel-studio** como estilo `st_caso-cliente-violeta` (11 reglas): `reel-studio/st_caso-cliente-violeta.json`, se importa con `reel-studio/importar_estilo.sh` y se aplica con `apply_style` (ver `docs/05-motor.md`).
 
 **Cómo se midió:**
 - análisis de referencia de reel-studio: `referencia/analisis_reel_studio.json`;

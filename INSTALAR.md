@@ -21,16 +21,15 @@ cd bizzcut
    - **faster-whisper:** la transcripción con tiempos por palabra; la primera vez descarga el modelo, ~1,5 GB;
    - **Pillow:** las hojas de revisión.
 4. **Prueba:** renderiza 3 fotos de la escena de ejemplo en `proyectos/fede/salida/prueba/hoja.jpg`.
-5. **reel-studio:**
-   - lo clona en `../reel-studio`, al lado de esta carpeta;
-   - corre su instalador (`python3 setup_env.py`), que descarga sus modelos y tarda la primera vez;
+5. **El motor** (`motor/`, ya viene dentro del repo):
+   - corre su instalador (`setup_env.py`), que crea `motor/.venv` y descarga sus modelos; tarda la primera vez;
    - importa el estilo `st_caso-cliente-violeta`.
 
-   Para saltarte este paso: `./instalar.sh --sin-reel`.
+   Para saltarte este paso: `./instalar.sh --sin-motor`.
 
-## Acceso a los repos
+## Acceso al repo
 
-Este repo es privado y personal. reel-studio se clona de la organización **Bizzgrowth**, así que necesitas acceso a ella; sin él, usa `./instalar.sh --sin-reel`: imágenes, promos, clases y tutoriales funcionan igual. La forma más fácil de clonar:
+Este repo es privado y personal. Todo viene en él, motor incluido. La forma más fácil de clonar:
 
 ```bash
 brew install gh        # o https://cli.github.com
@@ -38,16 +37,16 @@ gh auth login
 gh repo clone ldikay99/bizzcut
 ```
 
-## Conectar reel-studio con Claude Code
+## Conectar el editor del motor con Claude Code
 
-reel-studio se maneja desde Claude Code por MCP. Una vez instalado:
+El editor del motor también se maneja desde Claude Code por MCP. Una vez instalado:
 
 ```bash
-cd ../reel-studio/server && pnpm start                                   # deja el servidor corriendo (http://127.0.0.1:5178)
+cd motor/server && pnpm start                                            # deja el servidor corriendo (http://127.0.0.1:5178)
 claude mcp add --transport http reel-studio http://127.0.0.1:5178/mcp    # una sola vez
 ```
 
-Desde entonces Claude tiene las herramientas de reel-studio (`open_project`, `cut_silences`, `apply_style`, `export`…). Las instrucciones completas están en el README de reel-studio y en `docs/05-reel-studio.md`.
+Desde entonces Claude tiene sus herramientas (`open_project`, `cut_silences`, `apply_style`, `export`…). Para lo que se hace por línea de comandos (`python -m studio …`), ver `docs/05-motor.md`.
 
 ## Windows
 

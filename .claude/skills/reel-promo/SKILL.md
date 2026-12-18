@@ -9,7 +9,7 @@ Ficha: `docs/estilos/reel-promo.md`. Muestra: `proyectos/editar-con-claude/` (v3
 
 ## Antes de construir
 - **Solo tomas en crudo.** Si el video ya trae subtítulos quemados, pide el original: no se tapan ni se borran.
-- **Busca el efecto en reel-studio:** `reel-studio/conocimiento/recipes/` tiene una receta por efecto (texto detrás de la persona, checklist, contador, comentario, antes y después) y `reel-studio/skills/reel-edit/` explica el flujo. Nunca desde cero. El editor en sí se instala aparte, en `../reel-studio` (`./instalar.sh`; ver `docs/05-reel-studio.md`).
+- **Busca el efecto en reel-studio:** `reel-studio/conocimiento/recipes/` tiene una receta por efecto (texto detrás de la persona, checklist, contador, comentario, antes y después) y `reel-studio/skills/reel-edit/` explica el flujo. Nunca desde cero. El editor en sí se instala aparte, en `../reel-studio` (`./instalar.sh`; ver `docs/05-motor.md`).
 - **Muestra referencias** y acuerda una.
 
 ## Reglas
@@ -24,6 +24,6 @@ Ficha: `docs/estilos/reel-promo.md`. Muestra: `proyectos/editar-con-claude/` (v3
 ## Pasos
 1. `python kit/herramientas/inventario.py material/<sesión>` (con `source .venv/bin/activate`) y mapa de qué dice cada toma. Gancho y guion: skill `guion-video-corto`.
 2. Guion visual por frase. Pregunta clave: **¿esto vende?**
-3. Corte, recorte de persona y efectos en reel-studio (`docs/05-reel-studio.md`).
+3. Corte, recorte de persona y efectos en reel-studio (`docs/05-motor.md`).
 4. Efectos de sonido por debajo de la voz y mezcla a −14 LUFS, con la skill `sonido-y-voz`.
 5. `revision-final`, mirando cada unión. Texto de la publicación: skill `texto-publicacion`.
