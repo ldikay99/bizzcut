@@ -5,13 +5,15 @@ description: Crea una imagen o un video corto (4 a 15 s) sin personas con uno de
 
 # Pieza gráfica
 
+¿Lleva foto o recorte? Es la skill `imagen`. Esta es para piezas dibujadas, escritas o de datos.
+
 Mecánica completa: `docs/06-piezas-html.md`. Cuál elegir: `docs/cual-estilo.md`.
 
 ## Pasos
 1. **Elige el estilo** con `docs/cual-estilo.md` y lee su ficha en `docs/estilos/<estilo>.md`, sobre todo «Cuándo NO».
 2. **Mira la referencia:** `kit/estilos/<estilo>/referencia.jpg` (imagen) y `referencia_video.jpg` (tres momentos del video). Es el nivel mínimo.
 3. **Escribe el texto antes de componer:** titular, apoyo y llamada a la acción. Si no cabe en el estilo, cambia el texto, no el tamaño de la letra.
-4. **Copia el ejemplo** `kit/estilos/<estilo>/ejemplo_imagen.html` o `ejemplo_video.html` a `proyectos/<p>/` y corrige las rutas (`../comun/` → `../../kit/estilos/comun/`, y el CSS y JS del estilo igual). Si el estilo tiene `ejemplo_escena.js`, cópialo y cámbialo: ahí está el contenido.
+4. **Copia el ejemplo** `kit/estilos/<estilo>/ejemplo_imagen.html` o `ejemplo_video.html` a `proyectos/<p>/` y corrige las rutas. **Cambia también la disposición, no solo el texto y el color:** el ejemplo es una posibilidad, y repetirlo hace que todo parezca igual. Ideas de dónde poner cada cosa en `kit/imagenes/referencia.jpg` (`../comun/` → `../../kit/estilos/comun/`, y el CSS y JS del estilo igual). Si el estilo tiene `ejemplo_escena.js`, cópialo y cámbialo: ahí está el contenido.
 5. **Pon la marca:** colores en las variables CSS del estilo (`--sz-acento`, `--dt-dato`, `--st-a`…). Las del cliente salen de la skill `marca-cliente`.
 6. **Fotos de control** en una carpeta nueva, mirar a tamaño real y corregir. Repite hasta que no haya nada que arreglar.
 7. **Render** por la cola y `revision-final`.
@@ -21,6 +23,7 @@ Mecánica completa: `docs/06-piezas-html.md`. Cuál elegir: `docs/cual-estilo.md
 **Mal:** el mismo pedido resuelto con un torno en 3D, letras de barro y cinco textos alrededor: nadie encuentra la fecha.
 
 ## Revisión
+- [ ] No es el ejemplo con otro texto: la disposición cambió.
 - [ ] Un solo estilo, y es el que pide el objetivo, no el más vistoso.
 - [ ] Se entiende en un segundo a tamaño de celular.
 - [ ] Ningún texto cortado, pisado ni fuera de la zona segura.

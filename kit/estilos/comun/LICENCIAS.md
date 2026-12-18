@@ -17,6 +17,10 @@ Todas se descargaron de Google Fonts (subconjunto latino, `.woff2`) y permiten u
 | interfaz-ampliada | `inter-400…700.woff2` | Inter (Rasmus Andersson) | SIL OFL 1.1 |
 | isometrico | `outfit-var.woff2` | Outfit (Rodrigo Fuenzalida) | SIL OFL 1.1 |
 
+**Imágenes (`kit/imagenes/fuentes/`):** Anton, Big Shoulders Display, Bodoni Moda, Jost, Fraunces, Unbounded, Dela Gothic One, Work Sans y DM Mono, todas SIL OFL 1.1; Special Elite, Apache 2.0. Fotos de muestra: CC0, ver `kit/imagenes/fotos/CREDITOS.md`.
+
+**Modelos de `foto.py`** (se descargan al usarse, no van en el repo): BiRefNet, MIT; IS-Net (DIS), Apache 2.0; LaMa, Apache 2.0.
+
 ## GSAP
 
 - **Qué se incluye:** `kit/estilos/comun/gsap.min.js`, **GSAP 3.14.2** (solo el núcleo, sin plugins). Su cabecera dice: «Copyright 2025, GreenSock. All rights reserved. Subject to the terms at https://gsap.com/standard-license». Es copia del archivo que ya estaba en `challenge/kit/recursos/gsap-3.14.2.min.js`.

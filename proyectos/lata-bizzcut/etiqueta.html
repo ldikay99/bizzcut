@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:A;src:url(archivo.ttf);font-weight:100 900;font-stretch:62% 125%}*{margin:0;box-sizing:border-box}body{width:2080px;height:1400px;overflow:hidden;background:var(--o);font-family:A;--o:#ff4a00;--n:#140805;--p:#fff;--t:#ff7a2e}
+body.m{--o:#000;--n:#000;--p:#fff;--t:#555}svg{position:absolute;left:0;top:0}</style><body><script>
+const M=location.hash.includes('metal');if(M)document.body.className='m';
+const R=(k,s)=>{const x=Math.sin(k*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};let s='';
+// onda de audio alrededor de toda la lata, con los silencios ya cortados
+for(const [y,a,o] of [[262,84,.9],[1238,96,.9]]){for(let k=0;k<150;k++){const x=k*13.87,v=.15+.85*Math.abs(Math.sin(k*.33)*Math.sin(k*.117+1))*(.5+.5*R(k,y));s+=`<rect x="${x+3}" y="${y-a*v}" width="7" height="${2*a*v}" rx="3.5" fill="var(--t)" opacity="${o}"/>`}}
+// rayos diagonales finos
+for(let k=0;k<26;k++){const x=k*80+20;s+=`<path d="M${x} 1400L${x+200} 0" stroke="var(--t)" stroke-width="${2+R(k,3)*5}" opacity=".35"/>`}
+const cara=cx=>{ // símbolo: el play de BizzCut, partido por el corte
+ const play=`M-118,-196 Q-150,-212 -150,-172 L-150,172 Q-150,212 -118,196 L178,26 Q214,0 178,-26 Z`;
+ return `<g transform="translate(${cx-12},600) scale(1.22)"><defs><clipPath id="a${cx}"><path d="M-400,-400H400V-130L-400,196Z"/></clipPath><clipPath id="b${cx}"><path d="M-400,400H400V-82L-400,244Z"/></clipPath></defs>
+ <g clip-path="url(#a${cx})" transform="translate(16,-12)"><path d="${play}" fill="var(--n)" stroke="var(--n)" stroke-width="30" stroke-linejoin="round"/><path d="${play}" fill="var(--p)"/></g>
+ <g clip-path="url(#b${cx})" transform="translate(-16,12)"><path d="${play}" fill="var(--n)" stroke="var(--n)" stroke-width="30" stroke-linejoin="round"/><path d="${play}" fill="var(--p)"/></g></g>
+ <text x="${cx}" y="1034" text-anchor="middle" font-size="168" font-weight="900" style="font-stretch:76%" letter-spacing="-3" fill="var(--p)" stroke="var(--n)" stroke-width="20" paint-order="stroke" stroke-linejoin="round">BizzCut</text>
+ <text x="${cx}" y="1108" text-anchor="middle" font-size="46" font-weight="800" letter-spacing="2" style="font-stretch:74%" fill="var(--n)">ENERGÍA PARA TUS VIDEOS</text>
+ <text x="${cx}" y="128" text-anchor="middle" font-size="58" font-weight="900" letter-spacing="3" style="font-stretch:74%" fill="var(--n)">0 SILENCIOS · 0 EEEH</text>`};
+s+=cara(1040)+cara(0)+cara(2080);
+// laterales: tabla nutricional del video
+const tabla=x=>`<g transform="translate(${x},420)" style="font-stretch:72%" fill="var(--n)"><rect x="0" y="0" width="300" height="395" rx="14" fill="none" stroke="var(--n)" stroke-width="5"/><text x="20" y="48" font-size="35" font-weight="900">Información del video</text><rect x="20" y="62" width="260" height="9"/>${[['Silencios','0 %'],['Eeeh y este','0 %'],['Subtítulos','100 %'],['Ritmo','100 %'],['Color','100 %'],['Ganas de verlo','alto']].map((r,k)=>`<text x="20" y="${116+k*50}" font-size="29" font-weight="700">${r[0]}</text><text x="280" y="${116+k*50}" text-anchor="end" font-size="29" font-weight="900">${r[1]}</text><rect x="20" y="${128+k*50}" width="260" height="2"/>`).join('')}<text x="150" y="470" text-anchor="middle" font-size="52" font-weight="900">500 ml</text><text x="150" y="512" text-anchor="middle" font-size="27" font-weight="700">Sírvase bien editado</text></g>`;
+s+=tabla(410)+tabla(1370);
+document.body.innerHTML=`<svg width="2080" height="1400" viewBox="0 0 2080 1400">${s}</svg>`;document.fonts.load('900 40px A').then(()=>0);
+</script>

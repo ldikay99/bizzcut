@@ -1,0 +1,36 @@
+/* Looks de imagen: letra, color y textura. Se combinan con cualquier composición de imagen.css.
+   Cambia la marca en las variables; no mezcles dos looks en una pieza. */
+@font-face { font-family: Anton; src: url(fuentes/anton.woff2); }
+@font-face { font-family: "Big Shoulders"; src: url(fuentes/bigshoulders.woff2); font-weight: 100 900; }
+@font-face { font-family: Bodoni; src: url(fuentes/bodoni.woff2); font-weight: 400 900; }
+@font-face { font-family: Bodoni; src: url(fuentes/bodoni-i.woff2); font-weight: 400 900; font-style: italic; }
+@font-face { font-family: Jost; src: url(fuentes/jost.woff2); font-weight: 100 900; }
+@font-face { font-family: Fraunces; src: url(fuentes/fraunces.woff2); font-weight: 100 900; }
+@font-face { font-family: Unbounded; src: url(fuentes/unbounded.woff2); font-weight: 200 900; }
+@font-face { font-family: Dela; src: url(fuentes/dela.woff2); }
+@font-face { font-family: "Work Sans"; src: url(fuentes/worksans.woff2); font-weight: 100 900; }
+@font-face { font-family: "Special Elite"; src: url(fuentes/specialelite.woff2); }
+@font-face { font-family: "DM Mono"; src: url(fuentes/dmmono.woff2); }
+.im { --fondo: #fff; --tinta: #111; --acento: #e8380d; background: var(--fondo); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+
+/* cine: un fotograma de película con su título. Foto a sangre; casi sin color en la letra */
+.e-cine { --fondo: #0d0d0e; --tinta: #f3eee2; --acento: #f2b544; --velo: linear-gradient(transparent 38%, rgba(8,8,10,.55) 62%, rgba(8,8,10,.93)); font: 500 31px/1.35 "Work Sans"; }
+.e-cine .titular { font: 400 150px/.94 Anton; text-transform: uppercase; } .e-cine .marca, .e-cine .datos { font-size: 24px; letter-spacing: .04em; } .e-cine .cta { font-weight: 650; color: var(--acento); }
+/* revista: página de revista impresa. Serif con carácter, foto grande, texto que se lee */
+.e-revista { --fondo: #f4efe6; --tinta: #23201b; --acento: #b4431f; font: 400 29px/1.45 "Work Sans"; }
+.e-revista .titular { font: 560 112px/.98 Fraunces; letter-spacing: -.025em; font-variation-settings: "SOFT" 0, "WONK" 1; } .e-revista em { font-style: normal; color: var(--acento); } .e-revista .marca { font: 600 30px/1 Fraunces; } .e-revista .datos { font-size: 24px; } .e-revista .cta { font-weight: 640; border-bottom: 3px solid var(--acento); padding-bottom: 6px; width: fit-content; }
+/* lujo: silencio. Letra fina y grande, un objeto, nada que grite. Nunca precio en grande */
+.e-lujo { --fondo: #e4ded3; --tinta: #2b2622; --acento: #7d6a52; font: 400 24px/1.5 Jost; }
+.e-lujo .titular { font: 400 118px/1.02 Bodoni; letter-spacing: -.02em; } .e-lujo .titular i { font-style: italic; } .e-lujo .marca { font: 500 22px/1 Jost; letter-spacing: .3em; text-transform: uppercase; } .e-lujo .cta { font: italic 500 32px/1.2 Bodoni; }
+/* brutal: cartel de pared. Dos colores que chocan, filo negro, sin sombras ni degradados */
+.e-brutal { --fondo: #ffd400; --tinta: #101010; --acento: #ff3d7f; --filo: 7px; font: 650 30px/1.25 "Work Sans"; }
+.e-brutal .titular { font: 400 190px/.88 Dela; letter-spacing: -.03em; text-transform: uppercase; } .e-brutal .marca { background: var(--tinta); color: var(--fondo); padding: 12px 20px; width: fit-content; } .e-brutal .cta { white-space: nowrap; background: var(--acento); color: var(--tinta); border: var(--filo) solid var(--tinta); padding: 16px 26px; font: 400 34px/1 Dela; width: fit-content; }
+/* noche: club y concierto. Foto teñida a dos colores de luz, letra ancha */
+.e-noche { --fondo: #0a0714; --tinta: #fff; --acento: #ff4d2e; --luz1: #2a12ff; --luz2: #ff2f6d; --velo: linear-gradient(160deg, rgba(10,7,20,.55), transparent 36%, rgba(10,7,20,.62) 66%, rgba(10,7,20,.85)); font: 400 29px/1.4 Unbounded; }
+.e-noche .titular { font: 800 120px/.95 Unbounded; letter-spacing: -.05em; } .e-noche > .visual > img { filter: grayscale(1) contrast(1.25) brightness(1.1); } .e-noche > .visual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, var(--luz1), var(--luz2) 75%); mix-blend-mode: color; } .e-noche .cta { background: var(--acento); color: #0a0714; padding: 18px 26px; font-weight: 700; width: fit-content; }
+/* expediente: documento encontrado. Blanco y negro, máquina de escribir. Suspenso, historia, archivo */
+.e-expediente { --fondo: #d9d3c4; --tinta: #1d1b18; --acento: #9c1c14; font: 400 29px/1.45 "Special Elite"; }
+.e-expediente .titular { font: 400 84px/1.06 "Special Elite"; letter-spacing: -.03em; } .e-expediente > .visual > img { filter: grayscale(1) contrast(1.35) brightness(.86); } .e-expediente .cta { color: var(--acento); } .e-expediente .sello { color: var(--acento); border: 6px solid; padding: 12px 20px 6px; font-size: 40px; line-height: 1; transform: rotate(-7deg); mix-blend-mode: multiply; width: fit-content; }
+/* limpio: tienda en línea. Color plano del producto, letra neutra, datos a la vista */
+.e-limpio { --fondo: #dfe9e4; --tinta: #14312b; --acento: #14312b; font: 450 29px/1.4 "Work Sans"; }
+.e-limpio .titular { font: 680 104px/.98 "Work Sans"; letter-spacing: -.045em; } .e-limpio .marca { font-weight: 680; } .e-limpio .cta { background: var(--acento); color: var(--fondo); padding: 18px 30px; border-radius: 999px; font-weight: 620; width: fit-content; }

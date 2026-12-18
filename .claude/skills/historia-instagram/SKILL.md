@@ -24,7 +24,7 @@ Una historia se ve durante pocos segundos, casi siempre sin sonido, y desaparece
 ## Pasos
 1. **Qué acción se busca:** responder, votar, tocar el enlace, escribir. De ahí sale el sticker.
 2. **Texto primero:** una línea por historia. Si son varias, cada una debe entenderse sola: mucha gente entra por la mitad.
-3. **Estilo:** el del resto de la campaña, simplificado. Para avisos, `editorial-suizo` o `semitono-retro`; para consejos, `cuaderno-marcador`; para producto, `papel-recortado` u `objeto-3d`.
+3. **Estilo:** el del resto de la campaña, simplificado. Para avisos, `editorial-suizo` o `semitono-retro`; para consejos, `cuaderno-marcador`; para producto, `papel-recortado` u `objeto-3d`. Con foto, la skill `imagen` en `f-9x16`.
 4. **Compón** copiando el `ejemplo_video.html` del estilo (ya respeta la zona). Añade `class="pz-guias"` a la raíz para ver las zonas y quítala antes de sacar la pieza.
 5. **Fija o con movimiento:** fija (imagen) dura 5 s en pantalla; con movimiento, de 4 a 8 s y que el texto quede quieto al menos 2 s.
 6. **Secuencia:** mismo fondo y misma posición del titular en todas; cambia una sola cosa por historia.

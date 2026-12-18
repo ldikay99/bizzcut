@@ -10,6 +10,13 @@ Cada línea de aquí costó una ronda de correcciones. Vale para cualquier pieza
 - **Un detalle vivo y pequeño:** huellas de pájaro, una gota que se suelta, una mariquita.
 - **Ampliar siempre.** Los defectos no se ven en la vista completa.
 
+## Por qué todo se parecía
+Cada estilo tenía un solo ejemplo, y los siete ponían lo mismo en el mismo sitio: titular arriba a la izquierda, dibujo en medio, pie abajo. Copiar el ejemplo y cambiar texto y color da siempre la misma pieza.
+- **La composición se decide aparte del look.** Primero qué manda (foto, palabra, objeto, datos); después, la letra y el color.
+- **No todos piden crear.** Muchos quieren arreglar una foto, un meme o «uno como este». Meterles un estilo encima es no haber escuchado.
+- **Un recorte se revisa ampliado.** A tamaño normal no se ven los agujeros, los halos ni el plato que se coló detrás del perro.
+- **La sombra sigue el contorno por donde toca el suelo.** Una elipse genérica abajo hace flotar al sujeto.
+
 ## Cuándo no hace falta 3D
 El repo dominaba el 3D y todo empezaba a parecerse. No siempre hay necesidad de un formato 3D en los textos: hay que saber cuándo usar qué. Guía completa en `docs/cual-estilo.md`.
 - **Se elige por lo que la pieza tiene que lograr.** Desear: objeto. Entender: isométrico. Aprender: cuaderno. Creer: datos o la pantalla real. Recordar una frase: tipografía.

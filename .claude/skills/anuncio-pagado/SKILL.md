@@ -13,6 +13,9 @@ Un anuncio llega a gente que **no conoce la marca** y que no pidió verlo. Tiene
 - **Se prueba.** Nunca se entrega una sola versión.
 - **Lo que promete, se cumple.** Las plataformas rechazan promesas de resultados, antes y después de salud, y textos que señalan a la persona («¿Estás gordo?»). Revisa las políticas vigentes de la plataforma antes de entregar: cambian.
 
+## Con qué se hace
+Con foto real, la skill `imagen`: cada variante en una **composición distinta**, así se prueba algo de verdad y no tres veces lo mismo. Sin foto, `pieza-grafica`.
+
 ## Qué se entrega
 | Pieza | Detalle |
 |---|---|

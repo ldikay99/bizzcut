@@ -1,0 +1,50 @@
+/* Esqueletos de composición. El ESTILO pone letra, color y textura; esto solo pone las cosas en su sitio.
+   <main class="im f-4x5 k-abajo e-foto"> con hijos: .marca .titular .apoyo .visual .datos .cta   (todos opcionales)
+   Formato: f-4x5 f-9x16 f-1x1 f-16x9 · Composición: k-… · Estilo: e-… */
+html, body { margin: 0; }
+.im, .im * { box-sizing: border-box; }
+.im { position: relative; overflow: hidden; isolation: isolate; display: grid; width: var(--W); height: var(--H); padding: var(--pt) var(--pr) var(--pb) var(--pl); column-gap: 32px; row-gap: 24px; }
+.f-4x5 { --W: 1080px; --H: 1350px; --pt: 64px; --pr: 64px; --pb: 64px; --pl: 64px; }
+.f-1x1 { --W: 1080px; --H: 1080px; --pt: 60px; --pr: 60px; --pb: 60px; --pl: 60px; }
+.f-9x16 { --W: 1080px; --H: 1920px; --pt: 270px; --pr: 140px; --pb: 480px; --pl: 64px; }   /* zonas seguras: docs/06-piezas-html.md */
+.f-16x9 { --W: 1920px; --H: 1080px; --pt: 64px; --pr: 96px; --pb: 64px; --pl: 96px; }
+.im h1, .im p, .im figure { margin: 0; font-weight: inherit; }
+.marca { grid-area: marca; } .titular { grid-area: titular; } .apoyo { grid-area: apoyo; } .datos { grid-area: datos; } .cta { grid-area: cta; }
+.visual { grid-area: visual; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.visual > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--foco, 50% 50%); }
+.titular, .apoyo { text-wrap: balance; }
+/* visual a sangre, detrás de todo, con velo opcional para que el texto se lea */
+.k-abajo > .visual, .k-cruce > .visual, .k-marco.sangre > .visual, .k-centro.sangre > .visual { position: absolute; inset: 0; z-index: -2; }
+.im::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--velo, none); pointer-events: none; }
+
+/* 1 esquina: titular arriba a la izquierda, visual en medio, pie. La de siempre: solo si nada la reemplaza */
+.k-esquina { grid-template: "marca marca" auto "titular titular" auto "apoyo apoyo" auto "visual visual" 1fr "datos cta" auto / 1fr auto; align-items: end; } .k-esquina > .visual { height: 100%; }
+/* 2 abajo: la imagen llena todo; el texto pesa en el borde inferior */
+.k-abajo { grid-template: "marca marca" auto ". ." 1fr "titular titular" auto "apoyo apoyo" auto "datos cta" auto / 1fr auto; align-items: end; }
+/* 3 centro: un solo eje */
+.k-centro { grid-template: "marca" auto "visual" 1fr "titular" auto "apoyo" auto "datos" auto "cta" auto / 1fr; justify-items: center; text-align: center; } .k-centro > .visual { width: 100%; height: 100%; }
+.k-centro.sangre { grid-template: "marca" auto "titular" 1fr "apoyo" auto "datos" auto "cta" auto / 1fr; align-items: center; }
+/* 4 columna: imagen de lado a lado en vertical, texto en la otra mitad. --corte = parte del ancho que ocupa la imagen (.48); .der la pasa a la derecha */
+.k-columna { --corte: .48; padding-left: calc(var(--W) * var(--corte) + 48px); grid-template: "marca" auto "titular" 1fr "apoyo" auto "datos" auto "cta" auto / 1fr; align-items: center; } .k-columna > .visual { position: absolute; inset: 0 auto 0 0; width: calc(var(--W) * var(--corte)); }
+.k-columna.der { padding-left: var(--pl); padding-right: calc(var(--W) * var(--corte) + 48px); } .k-columna.der > .visual { inset: 0 0 0 auto; }
+/* 5 franja: banda horizontal de borde a borde, texto arriba y abajo */
+.k-franja { grid-template: "marca cta" auto "titular titular" auto "visual visual" 1fr "apoyo datos" auto / 1fr 1fr; align-items: start; } .k-franja > .visual { height: 100%; margin: 0 calc(-1 * var(--pr)) 0 calc(-1 * var(--pl)); } .k-franja > .cta { justify-self: end; }
+/* 6 gigante: la palabra no cabe y se sale; el objeto la pisa. --ty = altura de la palabra */
+.k-gigante { grid-template: "marca cta" auto ". ." 1fr "apoyo datos" auto / 1fr 1fr; align-items: end; } .k-gigante > .titular { position: absolute; left: 50%; top: var(--ty, 46%); transform: translate(-50%, -50%) rotate(var(--giro, 0deg)); white-space: nowrap; z-index: -2; line-height: .8; } .k-gigante > .visual { position: absolute; left: 50%; top: 50%; width: var(--vw, 62%); height: var(--vh, 56%); transform: translate(-50%, -50%); z-index: -1; } .k-gigante > .cta, .k-gigante > .datos { justify-self: end; text-align: right; } .k-gigante > .marca, .k-gigante > .cta { align-self: start; }
+/* 7 vertical: el titular trepa por el borde */
+.k-vertical { grid-template: "titular marca" auto "titular visual" 1fr "titular apoyo" auto "titular datos" auto "titular cta" auto / auto 1fr; } .k-vertical > .titular { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; line-height: .82; align-self: end; } .k-vertical > .visual { height: 100%; }
+/* 8 ficha: la información es la protagonista (menú, precios, horario) */
+.k-ficha { grid-template: "marca marca" auto "titular titular" auto "apoyo apoyo" auto "datos datos" 1fr "cta cta" auto / 1fr 1fr; } .k-ficha > .visual { position: absolute; right: 0; top: 0; width: var(--vw, 34%); height: var(--vh, 26%); z-index: -1; }
+/* 9 mosaico: varias imágenes; el texto ocupa celdas como una más. Usa .visual.v1 … .v4 */
+.k-mosaico { --pt: 0px; --pr: 0px; --pb: 0px; --pl: 0px; gap: var(--junta, 10px); grid-template: "v1 v1 v2" 1.15fr "titular titular v2" 1fr "v3 apoyo apoyo" .8fr "v3 cta v4" .8fr / 1fr 1fr 1fr; } .k-mosaico > .v1 { grid-area: v1; } .k-mosaico > .v2 { grid-area: v2; } .k-mosaico > .v3 { grid-area: v3; } .k-mosaico > .v4 { grid-area: v4; } .k-mosaico > :not(.visual) { padding: 34px; display: grid; align-content: center; }
+/* 10 vacío: un objeto pequeño y mucho aire. --x --y = dónde vive el objeto */
+.k-vacio { grid-template: ". marca" auto ". ." 1fr "titular titular" auto "apoyo cta" auto / 1fr auto; align-items: end; } .k-vacio > .visual { position: absolute; left: var(--x, 52%); top: var(--y, 16%); width: var(--vw, 36%); height: var(--vh, 40%); overflow: visible; } .k-vacio > .visual > img { object-fit: contain; }
+/* 11 marco: el texto rodea la imagen por los cuatro bordes */
+.k-marco { row-gap: 20px; column-gap: 20px; grid-template: "titular titular titular" auto "datos visual cta" 1fr "apoyo apoyo apoyo" auto / auto 1fr auto; } .k-marco > .datos, .k-marco > .cta { writing-mode: vertical-rl; text-align: center; } .k-marco > .datos { transform: rotate(180deg); } .k-marco > .visual { height: 100%; } .k-marco > .apoyo { text-align: center; } .k-marco > .marca { grid-area: visual; z-index: 1; align-self: end; justify-self: center; padding-bottom: 28px; }
+/* 12 cruce: el titular va en dos partes, en esquinas opuestas: .titular > .a y .b */
+.k-cruce { grid-template: "a marca" auto ". ." 1fr "apoyo b" auto "datos cta" auto / minmax(0, 1fr) auto; align-items: end; } .k-cruce > .titular { display: contents; } .k-cruce > .titular > .a { grid-area: a; justify-self: start; align-self: start; } .k-cruce > .titular > .b { grid-area: b; justify-self: end; text-align: right; } .k-cruce > .marca { justify-self: end; align-self: start; text-align: right; } .k-cruce > .cta { justify-self: end; }
+/* horizontal: lo que cambia en 16:9 */
+.f-16x9.k-esquina { grid-template: "marca visual" auto "titular visual" auto "apoyo visual" 1fr "datos visual" auto "cta visual" auto / 1fr 1fr; align-items: start; }
+.f-16x9.k-ficha { grid-template: "marca datos" auto "titular datos" auto "apoyo datos" 1fr "cta datos" auto / .8fr 1fr; }
+.f-16x9.k-centro:not(.sangre) { grid-template: "marca marca" auto "visual titular" 1fr "visual apoyo" auto "visual cta" auto / 1fr 1fr; align-items: center; }
+.f-16x9.k-mosaico { grid-template: "v1 titular titular v2" 1.2fr "v1 apoyo v3 v2" 1fr "v4 v4 cta v2" .8fr / 1fr 1fr 1fr 1fr; }

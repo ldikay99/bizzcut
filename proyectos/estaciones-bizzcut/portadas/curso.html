@@ -1,0 +1,19 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../../../kit/estilos/objeto-3d/base.css"><script src="../../../kit/estilos/objeto-3d/comun.js"></script><script src="../../../kit/estilos/objeto-3d/disp.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/efectos.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/real.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/temas.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/taller.js"></script>
+<style>html,body{width:1920px;height:1080px;overflow:hidden}.c{position:absolute;inset:0}
+#mar{position:absolute;left:104px;top:112px;display:flex;align-items:center;gap:20px;font:800 60px Jakarta;letter-spacing:-1.8px;color:#fff;text-shadow:0 3px 12px rgba(30,0,110,.4)}#mar svg{width:78px;height:78px}
+#tit{position:absolute;left:98px;top:236px;font:800 164px/.98 Jakarta;letter-spacing:-8.4px;color:#fff;white-space:nowrap;text-shadow:0 2px 0 #d9ccff,0 5px 0 #b9a2ff,0 22px 34px rgba(25,0,100,.45)}
+#tit b{display:inline-block;margin:16px 0 0 2px;padding:8px 44px 32px 34px;border-radius:38px;background:linear-gradient(165deg,#ffe53b,#ffc400);color:#1c0a5e;transform:rotate(-2.4deg);text-shadow:none;box-shadow:inset 0 3px 2px rgba(255,255,255,.75),0 10px 0 #c98a00,0 38px 50px rgba(20,0,90,.5)}
+#sub{position:absolute;left:106px;top:834px;font:800 50px/1.25 Jakarta;letter-spacing:-1.3px;color:#fff;text-shadow:0 3px 12px rgba(30,0,110,.4)}#sub span{display:block;font:600 39px/1.4 Jakarta;letter-spacing:-.6px;color:#e6dcff}
+#tit i{font-style:normal;margin-left:-17px}
+.ig{position:absolute;border-radius:28px;overflow:hidden;box-shadow:0 4px 0 rgba(255,255,255,.5),0 12px 16px rgba(20,0,80,.4),0 44px 64px rgba(15,0,80,.55)}.ig img{width:100%;height:100%;display:block;object-fit:cover}.ig:after{content:"";position:absolute;inset:0;border-radius:28px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.45);background:linear-gradient(120deg,rgba(255,255,255,.32),rgba(255,255,255,.04) 26%,transparent 26.3%)}
+</style></head><body><div class="c" id="fo"></div><div class="c" id="at"></div><div class="c" id="con"></div><div class="c" id="tx"><div id="mar"></div><div id="tit">Graba<i>.</i><br>Pídelo<i>.</i><br><b>Publica<i>.</i></b></div><div id="sub">Curso + editor de video con IA<span>Reels · Clases · Imágenes 3D · Promos</span></div></div><div class="grano"></div><script>
+const $ = i => document.getElementById(i), [fo, at, con, tx] = ['fo', 'at', 'con', 'tx'].map($);
+window.LISTO = (async () => {
+  await fuentes(); sem(34); document.body.style.background = 'radial-gradient(1200px 1000px at 1330px 500px,#a37bff 0%,#6a35ff 48%,#3f12cf 100%)'; const T = TEMAS.primavera;
+  h('div', 'left:780px;top:-20px;width:1120px;height:1120px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,235,255,.62),rgba(210,180,255,.22) 60%,transparent)', fo);
+  for (const [f, x, y, w, hh, g] of [['ig_1.jpg', 822, 196, 316, 562, -11], ['ig_3.jpg', 1568, 176, 306, 544, 10]]) h('div', `left:${x}px;top:${y}px;width:${w}px;height:${hh}px;transform:rotate(${g}deg)`, at, `<img src="${f}">`).className = 'ig';
+  consolaReal(con, { x: 1030, y: 58, escala: .85, rx: 24, rz: -13, acento: '#6E3BFF', clara: true, som: '30,0,110', ...T.consola }, 'primavera');
+  $('mar').innerHTML = logo('#fff', '#5a2bf0') + 'BizzCut';
+  await Promise.all([...document.images].map(i => i.decode()));
+})();
+</script></body></html>

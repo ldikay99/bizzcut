@@ -14,6 +14,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **semitono-retro** | Afiche impreso a dos tintas | imagen y video |
 | **interfaz-ampliada** | La pantalla real del producto, enorme | imagen y video |
 | **isometrico** | Un mundo pequeño que explica un recorrido | imagen y video |
+| **imagen con foto** | 12 composiciones × 7 looks (cine, revista, lujo, brutal, noche, expediente, limpio): `docs/07-imagenes.md`, skill `imagen`. Incluye `editar-foto` y `meme` | imagen |
 | **objeto-3d** | Producto como objeto 3D, **sin personas**. Su versión de **temporada**, con letras de nieve, fuego o fruta, está en `kit/estilos/objeto-3d/estaciones/` (skill `imagen-temporada`) | imagen y video |
 | **temporada-video** | Reel vertical de campaña con historia: un objeto guía, letras de materiales y un mundo de color por escena, **sin personas** (skill `imagen-temporada`) | 9:16 |
 | **objeto-render** | Imágenes fijas y objetos con luz calculada en Blender. Para animar se usa objeto-3d | imagen |
@@ -25,7 +26,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 
 Los gráficos (todos hasta isometrico) van sin 3D y se arman igual, en HTML: `docs/06-piezas-html.md`. La excepción es collage-fotos, que se hace en Python y sí admite personas recortadas.
 
-**Cada pieza tiene UN estilo base: ubica el pedido, lee esa ficha y no mezcles sus reglas con las de otro.** Se le puede sumar un acento de otro estilo cuando lo piden o cuando a la pieza le falta algo concreto; cómo hacerlo está en `docs/cual-estilo.md`, sección 6. Si el pedido cabe en dos, haz una sola pregunta corta. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver «Un estilo nuevo» en la skill `crear-contenido`). No fuerces caso-cliente ni 3D en todo.
+**Cada pieza tiene UN estilo base: ubica el pedido, lee esa ficha y no mezcles sus reglas con las de otro.** Se le puede sumar un acento de otro estilo cuando lo piden o cuando a la pieza le falta algo concreto; cómo hacerlo está en `docs/cual-estilo.md`, sección 6. Si el pedido cabe en dos, elige y dilo. Qué preguntar y cómo: `docs/preguntas.md`. Si no cabe en ninguno, pregunta si se arma uno nuevo (ver «Un estilo nuevo» en la skill `crear-contenido`). No fuerces caso-cliente ni 3D en todo.
 
 ## Qué más hay en el repo
 - `challenge/`: el AI Challenge completo, con su kit, sus skills y sus agentes en `challenge/.claude/`. Sus videos de clase usan el estilo **challenge** (paleta crema), y ese estilo no se usa fuera de las clases.
@@ -53,7 +54,8 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 - **Zona segura 9:16:** nada importante por encima de 270 px, por debajo de 1440 px ni a la derecha de 940 px. Tabla única, con los demás formatos, en `docs/06-piezas-html.md`. Subtítulos de cámara: tamaño y posición **fijos** abajo (`abajo: 1420`, `claveMax: 130`), sin medir la cara. Insignias fijas arriba (`y: 0.22`). Se revisa con `revisar.py --zonas`.
 - **Solo tomas en crudo.** Nunca uses como base un video ya editado, porque sus subtítulos quemados quedarían duplicados con los nuestros. Nunca tapes ni borres textos quemados con desenfoques, parches o rellenos. Si solo hay un video editado, avisa y pide las tomas originales.
 - **Datos reales del caso.** Nombres, mensajes, horas, canales y cifras salen del cliente. Si faltan, se preguntan; no se inventan.
-- **Nada oscuro por defecto.** Las paletas oscuras ya fueron rechazadas: fondos claros o de color vivo, como el violeta del estilo caso-cliente.
+- **Nada oscuro por defecto.** Fondos claros o de color vivo. Lo oscuro entra cuando el tema lo pide (concierto, suspenso, fuego) o la persona lo pide.
+- **Nada en serie.** Los ejemplos del kit son una posibilidad, no la plantilla. Dos piezas seguidas de una marca cambian al menos dos de tres: composición, look y color de fondo (`node kit/imagenes/imagen.mjs --reciente`).
 - **Vertical pensado para vertical.** Nada de recortar un diseño horizontal: cada escena se compone para 1080×1920.
 - **Español real**, como se habla. Los términos que se dicen en inglés (dashboard, lead) quedan en inglés.
 - **Animación determinista.** Todo va en la línea de tiempo GSAP pausada:
@@ -75,6 +77,8 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 | Fotos de una composición | `node kit/herramientas/render.js proyectos/<r> <comp>.html - --fotos 1,4,8 --carpeta proyectos/<r>/salida/fotos` |
 | Lo mismo, con otros procesos corriendo | Antepón `kit/herramientas/turno.sh foto` (fotos) o `kit/herramientas/turno.sh video` (render), y añade `--cpu --workers 1` |
 | Capa de subtítulos | `node kit/herramientas/render.js proyectos/<r> capa_subs.html proyectos/<r>/salida/capa_subs.mov --alfa` |
+| Imagen con foto o meme: sacar y revisar | `node kit/imagenes/imagen.mjs proyectos/<p>/pieza.html` |
+| Editar una foto (fondo, borrar, luz, formato) | `python kit/imagenes/foto.py` (solo explica sus opciones) |
 | Escena | `node kit/herramientas/render.js proyectos/<r> escena_x.html proyectos/<r>/salida/escena_x.mp4` |
 | Armar | `python kit/herramientas/armar.py proyectos/<r>/montaje.json [--rapido]` |
 | Revisar | `python kit/herramientas/revisar.py proyectos/<r>/salida/final.mp4 [--uniones t1,t2] [--en t --grande]` |
@@ -85,6 +89,7 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 ## Dónde está cada cosa
 - `kit/estilos/caso-cliente/`: `caso.css` y `caso.js` (`CC.subtitulos`, `CC.insignia`, `CC.ICONOS`). API en `docs/02-subtitulos.md`.
 - `kit/estilos/<estilo>/`: CSS, JS, fuentes, ejemplos y referencias de cada estilo gráfico; lo común, en `kit/estilos/comun/` (`pieza.js`, `pieza.css`, GSAP, licencias).
+- `kit/imagenes/`: composiciones, looks, memes, edición de fotos, ejemplos y referencias.
 - `kit/herramientas/`: `render.js`, `turno.sh`, `armar.py`, `transcribir.py`, `revisar.py`, `sonido.py`.
 - `proyectos/_plantilla/`: `capa_subs.html`, `escena_plantilla.html` y `montaje.json`.
 - `referencia/`: mediciones del reel original (tokens, análisis, fotogramas). Son de consulta: no hay que editarlas.
@@ -92,4 +97,4 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 Para usar este repo con otra IA: `AGENTS.md` (tabla de pedidos, muestras aprobadas y lo aprendido con las correcciones).
 
 ## Skills y agentes
-Empieza por la skill `crear-contenido`: elige formato, estilo y orden. En `.claude/skills/` hay una por tipo de pieza (`pieza-grafica`, `carrusel`, `historia-instagram`, `anuncio-pagado`, las de imagen, promo, reel, video y clase) y las de oficio (`marca-cliente`, `calendario-contenido`, `guion-video-corto`, `texto-publicacion`, `multiplicar-pieza`, `sonido-y-voz`, `revision-final`). El equipo de agentes está en `.claude/agents/`. Lo aprendido con las correcciones está en `docs/experiencia.md`. Las skills y recetas del editor están en `reel-studio/skills/` y `reel-studio/conocimiento/`.
+Empieza por la skill `crear-contenido`: elige formato, estilo y orden. En `.claude/skills/` hay una por tipo de pieza (`imagen`, `editar-foto`, `meme`, `pieza-grafica`, `carrusel`, `historia-instagram`, `anuncio-pagado`, las de imagen, promo, reel, video y clase) y las de oficio (`marca-cliente`, `calendario-contenido`, `guion-video-corto`, `texto-publicacion`, `multiplicar-pieza`, `sonido-y-voz`, `revision-final`). El equipo de agentes está en `.claude/agents/`. Lo aprendido con las correcciones está en `docs/experiencia.md`. Las skills y recetas del editor están en `reel-studio/skills/` y `reel-studio/conocimiento/`.

@@ -1,0 +1,14 @@
+/* Memes. Formatos sin imágenes ajenas: la foto la pone la persona.  <main class="im f-1x1 m-leyenda"> */
+@import "looks.css";
+.im[class*=" m-"] { --pt: 0px; --pr: 0px; --pb: 0px; --pl: 0px; gap: 0; background: #fff; color: #0b0b0b; font: 560 56px/1.2 "Work Sans"; letter-spacing: -.015em; }
+.im[class*=" m-"] > .firma { position: absolute; right: 20px; bottom: 16px; font: 560 20px/1 "Work Sans"; color: #fff; text-shadow: 0 0 6px #000; opacity: .8; letter-spacing: 0; }
+/* leyenda: texto arriba en blanco, foto abajo. El más usado hoy */
+.m-leyenda { grid-template: "titular" auto "visual" 1fr / 1fr; } .m-leyenda > .titular { padding: 40px 48px 38px; text-wrap: pretty; } .m-leyenda > .visual { height: 100%; }
+/* clasico: letra blanca con filo negro, arriba y abajo */
+.m-clasico > .visual { position: absolute; inset: 0; } .m-clasico { grid-template: "a" auto "." 1fr "b" auto / 1fr; text-align: center; } .m-clasico > .a, .m-clasico > .b { z-index: 1; padding: 40px 40px 44px; font: 400 104px/1.02 Anton; letter-spacing: 0; text-transform: uppercase; color: #fff; -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-wrap: balance; } .m-clasico > .a { grid-area: a; } .m-clasico > .b { grid-area: b; }
+/* paneles: filas de foto + frase. Cada <section> es una fila: reacción a la izquierda, frase a la derecha */
+.m-paneles { grid-auto-rows: 1fr; grid-auto-flow: row; } .m-paneles > section { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; } .m-paneles > section + section { border-top: 8px solid #0b0b0b; } .m-paneles .visual { grid-area: auto; height: 100%; } .m-paneles section p { align-self: center; padding: 36px 40px; text-wrap: balance; }
+/* versus: expectativa / realidad, lado a lado */
+.im.m-versus { grid-template: "ta tb" auto "va vb" 1fr / 1fr 1fr; column-gap: 10px; background: #0b0b0b; } .m-versus > .ta, .m-versus > .tb { background: #fff; padding: 30px 24px; text-align: center; font-size: 46px; } .m-versus > .ta { grid-area: ta; } .m-versus > .tb { grid-area: tb; } .m-versus > .va { grid-area: va; } .m-versus > .vb { grid-area: vb; } .m-versus > .visual { height: 100%; }
+/* etiquetas: la foto manda y cada cosa lleva su nombre.  <b class="et" style="left:30%;top:52%">el cliente</b> */
+.m-etiquetas > .visual { position: absolute; inset: 0; } .m-etiquetas > .et { position: absolute; transform: translate(-50%, -50%); z-index: 1; font: 700 58px/1.04 "Work Sans"; text-align: center; color: #fff; -webkit-text-stroke: 11px #000; paint-order: stroke fill; white-space: pre-line; }

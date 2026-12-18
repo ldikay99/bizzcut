@@ -2,9 +2,13 @@
 
 No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por lo que se ve más impresionante. Lee esto antes de construir y elige **uno**.
 
+**¿Con foto o recorte?** Entonces se eligen dos cosas: composición y look, en `docs/07-imagenes.md`. Los estilos de abajo son para piezas dibujadas, escritas, en 3D o en video. Editar una foto y los memes no llevan estilo: skills `editar-foto` y `meme`.
+
 ## 1. Empieza por la pregunta
 | Lo que la pieza tiene que lograr | Estilo | Por qué |
 |---|---|---|
+| Que **se antojen, confíen o se emocionen** con algo que ya tiene buena foto | `imagen` con un look | La foto real convence más que un dibujo |
+| Que **se rían** y lo manden a alguien | `meme` | Se comparte lo que uno reconoce |
 | Que **deseen** un producto físico o de marca | `objeto-3d` / `objeto-render` | El objeto con luz real provoca antojo |
 | Que **paren el dedo** con una frase | `editorial-suizo` | Letra enorme, nada compite con ella |
 | Que **aprendan** algo y lo guarden | `cuaderno-marcador` | Parece el apunte de alguien que sabe |
@@ -21,14 +25,14 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 ## 2. Afina con el negocio
 | Negocio | Va bien | Evita |
 |---|---|---|
-| Comida, bebida, mercado | collage-fotos, papel-recortado, semitono-retro, objeto-3d | datos-historia |
-| Café, bar, barbería, ropa urbana, música | semitono-retro, editorial-suizo | cuaderno-marcador |
+| Comida, bebida, mercado | imagen (cine, brutal), collage-fotos, papel-recortado, semitono-retro, objeto-3d | datos-historia |
+| Café, bar, barbería, ropa urbana, música | imagen (brutal, noche), semitono-retro, editorial-suizo | cuaderno-marcador |
 | Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo | papel-recortado, semitono-retro |
 | Salud, legal, finanzas, consultoría | editorial-suizo, datos-historia, cuaderno-marcador | semitono-retro |
 | Educación, cursos, quien enseña | cuaderno-marcador, editorial-suizo, clases | objeto-3d |
 | Envíos, servicios a domicilio, inmobiliaria | isometrico, interfaz-ampliada | semitono-retro |
 | Niños, plantas, mascotas, manualidades | collage-fotos, papel-recortado, cuaderno-marcador | editorial-suizo |
-| Lujo, joyería, perfumería | objeto-render, editorial-suizo | papel-recortado, cuaderno-marcador |
+| Lujo, joyería, perfumería | imagen (lujo), objeto-render, editorial-suizo | papel-recortado, cuaderno-marcador |
 
 ## 3. Afina con el canal
 | Canal | Formato | Lo que cambia |

@@ -24,7 +24,7 @@ Se trabaja con lo que el cliente **dio**. Lo que falta se pregunta; no se comple
 5. **Tipografía:** si el cliente tiene una con licencia y da el archivo, se usa. Si no, se usa la del estilo elegido y **se dice**; no se busca «una parecida» a la del logo para hacerla pasar por la suya.
 6. **Tono:** saca tres frases reales de sus publicaciones o mensajes y escribe tres reglas («tutea», «frases cortas», «nunca dice “oferta”»).
 7. **Escribe `proyectos/<cliente>/marca/MARCA.md`** con la plantilla de abajo.
-8. **Aplica** en el estilo elegido cambiando solo sus variables CSS (`--sz-acento`, `--dt-dato`, `--st-a` y `--st-b`, `--ia-marca`, `--is-a`…). El estilo conserva sus reglas.
+8. **Aplica** en el estilo elegido cambiando solo sus variables CSS (`--sz-acento`, `--dt-dato`, `--st-a` y `--st-b`, `--ia-marca`, `--is-a`…; en la skill `imagen`, `--fondo`, `--tinta` y `--acento`). El estilo conserva sus reglas.
 
 ## Plantilla de `MARCA.md`
 ```
@@ -35,6 +35,7 @@ Colores: principal #…… · acento #…… · fondo #…… · texto #……  
 Tipografía: <la suya, con licencia> | la del estilo (no entregó la suya)
 Tono: 1) … 2) … 3) …   Ejemplo real: «…»
 No se dice / no se muestra: …
+Ya contestó: <lo que dijo en encargos anteriores, para no volver a preguntarlo>
 Pendiente de preguntar: …
 ```
 

@@ -3,16 +3,19 @@
 Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; si tú no lo haces, léelo completo ahora: ahí están los estilos, las reglas y los comandos.
 
 ## Cómo empezar
-1. **Abre `.claude/skills/crear-contenido/SKILL.md`.** Traduce cualquier pedido a una pieza, un estilo y un orden de trabajo.
+1. **Abre `.claude/skills/crear-contenido/SKILL.md`.** Distingue si piden crear, arreglar una foto, un meme, copiar una referencia o corregir algo, y lleva a la skill correcta. Qué preguntarle a la persona: `docs/preguntas.md`.
 2. **Elige el estilo con `docs/cual-estilo.md`.** No todo es 3D: se elige por lo que la pieza tiene que lograr.
 3. **Lee la skill del formato y la ficha del estilo** (`docs/estilos/<estilo>.md`). Son texto normal: si tu herramienta no las carga sola, ábrelas tú.
-4. **Mira la muestra aprobada.** Es el nivel mínimo, no una inspiración.
+4. **Mira la muestra aprobada.** Es el nivel mínimo de calidad, no una plantilla: no entregues el ejemplo con otro texto.
 5. **Lee `docs/experiencia.md` una vez.** Qué funciona, qué se rechazó y por qué.
 
 ## Qué pieza
 | Si piden | Skill (`.claude/skills/`) | Muestra |
 |---|---|---|
-| Post, afiche, gráfico o video corto sin personas | `pieza-grafica` | `kit/estilos/<estilo>/referencia.jpg` |
+| Post, afiche, menú, invitación, portada o banner con foto; o «como este» | `imagen` | `kit/imagenes/referencia.jpg` |
+| Editar una foto: fondo, borrar, luz, formato | `editar-foto` | `kit/imagenes/referencia_fotos.jpg` |
+| Meme | `meme` | `kit/imagenes/referencia_memes.jpg` |
+| Post, gráfico o video corto dibujado o solo con letra | `pieza-grafica` | `kit/estilos/<estilo>/referencia.jpg` |
 | Collage con fotos reales, o un acento de papel sobre otro video | `collage-fotos` | `kit/estilos/collage-fotos/referencia_video.jpg` |
 | Carrusel | `carrusel` | `.claude/skills/carrusel/plantilla.html` |
 | Historia de Instagram | `historia-instagram` | |
@@ -41,6 +44,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 ## Los estilos
 | Estilo | Sirve para | Ficha en `docs/estilos/` |
 |---|---|---|
+| imagen con foto | 12 composiciones × 7 looks | `../07-imagenes.md` |
 | editorial-suizo | Una frase, un evento, una postura | `editorial-suizo.md` |
 | papel-recortado | Comida, producto del día, marcas cálidas | `papel-recortado.md` |
 | collage-fotos | Parar el dedo con fotos reales, historias; acento sobre otros estilos | `collage-fotos.md` |

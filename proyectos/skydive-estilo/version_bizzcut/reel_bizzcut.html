@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Reel estilo tarjetas · BizzCut</title>
+<link rel="stylesheet" href="../../../kit/estilos/comun/pieza.css">
+<style>
+@font-face { font-family: Inter; src: url(../fuentes/inter-500.woff2); font-weight: 500; }
+@font-face { font-family: Inter; src: url(../fuentes/inter-600.woff2); font-weight: 600; }
+@font-face { font-family: Inter; src: url(../fuentes/inter-700.woff2); font-weight: 700; }
+@font-face { font-family: Jakarta; src: url(../fuentes/jakarta-600.woff2); font-weight: 600; }
+@font-face { font-family: Jakarta; src: url(../fuentes/jakarta-800.woff2); font-weight: 800; }
+@font-face { font-family: Brush; src: url(../fuentes/caveat-brush.ttf); }
+:root { --crema: #f4f1ea; --linea: rgba(40,35,25,.075); --tinta: #141414; --morado: #7b4dff; --morado2: #5a2fe0; --verde: #12805c; --amarillo: #f9d65c; }
+.raiz { background: var(--crema); font-family: Inter, sans-serif; color: var(--tinta); }
+.cuadricula { position: absolute; inset: -60px; background-image: linear-gradient(var(--linea) 2px, transparent 2px), linear-gradient(90deg, var(--linea) 2px, transparent 2px); background-size: 72px 72px; }
+.escena { position: absolute; inset: 0; visibility: hidden; }
+.titulo { position: absolute; left: 0; right: 0; text-align: center; font: 700 96px/1 Inter; letter-spacing: -.045em; }
+.tarjeta { position: absolute; background: #fbfaf8; border-radius: 44px; box-shadow: 0 2px 0 rgba(0,0,0,.04), 0 24px 50px -12px rgba(40,30,10,.22), 0 6px 14px rgba(40,30,10,.06); }
+.chip { position: absolute; background: #fbfaf8; border-radius: 30px; box-shadow: 0 16px 34px -10px rgba(40,30,10,.25); display: flex; align-items: center; gap: 24px; padding: 0 40px; font: 700 56px/1 Inter; letter-spacing: -.035em; }
+.pildora { position: absolute; left: 50%; background: #1b1b1b; color: #fff; border-radius: 22px; padding: 14px 32px 18px; font: 600 58px/1.05 Jakarta; letter-spacing: -.02em; white-space: nowrap; }
+.cursor { position: absolute; width: 78px; height: 96px; z-index: 30; filter: drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+.mascota { position: absolute; width: 143px; height: 110px; z-index: 25; image-rendering: pixelated; filter: drop-shadow(0 10px 8px rgba(40,20,90,.22)); }
+.check { width: 96px; height: 96px; border-radius: 50%; background: var(--verde); display: grid; place-items: center; flex: none; }
+.check svg { width: 52px; } .vacio { width: 96px; height: 96px; border-radius: 50%; border: 6px solid #d9d5cc; flex: none; }
+.icono-bc { width: 150px; height: 150px; border-radius: 40px; background: linear-gradient(150deg, #a07bff, var(--morado2)); box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), inset 0 6px 0 rgba(255,255,255,.25), 0 12px 24px -6px rgba(90,47,224,.5); display: grid; place-items: center; flex: none; }
+.icono-bc svg { width: 84px; }
+
+/* ── el hueco de la persona: aquí va su toma. Lo gris es solo guía y NO sale en el render final (#final) ── */
+.camara { position: absolute; left: 110px; top: 1300px; width: 860px; height: 700px; border-radius: 58px; border: 5px solid #232323; overflow: hidden; z-index: 20; }
+.hueco-fondo { position: absolute; inset: 0; background: linear-gradient(170deg, #d6dbe3, #b9c0cb); }
+.silueta { position: absolute; z-index: 21; pointer-events: none; }
+.silueta svg { width: 100%; height: 100%; display: block; }
+.rotulo { position: absolute; z-index: 22; font: 600 30px/1.2 Jakarta; color: #fff; background: rgba(35,35,35,.72); border-radius: 14px; padding: 10px 20px 12px; white-space: nowrap; }
+.pantalla-completa { position: absolute; inset: 0; z-index: 19; background: linear-gradient(170deg, #dfe2e8, #b6bcc6); }
+html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pantalla-completa { visibility: hidden !important; }
+html.final .camara { background: transparent; }
+
+/* A · ventana de un editor a mano */
+.editor { left: 110px; top: 420px; width: 860px; height: 520px; overflow: hidden; }
+.barra { height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 28px; border-bottom: 2px solid #ece8e0; }
+.barra i { width: 20px; height: 20px; border-radius: 50%; } .barra b { margin-left: auto; font: 600 26px Inter; color: #9a958b; }
+.pistas { padding: 30px 34px; display: grid; gap: 18px; }
+.pista { height: 74px; border-radius: 14px; display: flex; gap: 8px; }
+.pista span { border-radius: 12px; }
+.reloj { position: absolute; right: 34px; bottom: 30px; display: flex; align-items: center; gap: 16px; background: #1b1b1b; color: #fff; border-radius: 22px; padding: 16px 26px; font: 700 40px Inter; letter-spacing: -.03em; }
+.cabezal { position: absolute; top: 64px; bottom: 0; width: 6px; background: #ff4d2e; border-radius: 3px; }
+/* A2 · suscripción */
+.plan { left: 110px; top: 420px; width: 860px; height: 340px; background: linear-gradient(135deg, #2f2f37, #15151a); color: #fff; overflow: hidden; }
+.plan .nombre { position: absolute; left: 60px; top: 64px; font: 700 64px Inter; letter-spacing: -.04em; }
+.plan .sub { position: absolute; left: 62px; top: 150px; font: 500 34px Inter; color: #b7b4c4; }
+.candado { position: absolute; right: 60px; top: 60px; width: 120px; height: 120px; border-radius: 30px; background: var(--amarillo); display: grid; place-items: center; }
+.fila-chips { position: absolute; left: 110px; width: 860px; display: flex; justify-content: center; gap: 22px; }
+.fila-chips .chip { position: static; height: 128px; font-size: 50px; }
+.marca-amarilla { background: var(--amarillo); border-radius: 10px; padding: 0 10px; margin: 0 -10px; }
+
+/* C · la app */
+.app { left: 130px; top: 470px; width: 820px; height: 640px; overflow: hidden; }
+.app .cab { display: flex; align-items: center; gap: 34px; padding: 70px 64px 40px; }
+.app h3 { margin: 0; font: 700 84px/1 Inter; letter-spacing: -.05em; } .app small { display: block; font: 500 34px/1.3 Inter; color: #8c877d; margin-top: 12px; letter-spacing: -.01em; }
+.app .zona { margin: 0 64px; height: 300px; border-radius: 30px; border: 4px dashed #d6d0c4; display: grid; place-items: center; text-align: center; font: 600 36px/1.35 Inter; color: #8c877d; }
+.local { left: 50%; top: 1170px; height: 112px; font-size: 44px; white-space: nowrap; }
+.punto { width: 26px; height: 26px; border-radius: 50%; background: #22c07a; box-shadow: 0 0 0 8px rgba(34,192,122,.2); }
+
+/* D · pedírselo */
+.chat { left: 110px; top: 410px; width: 860px; height: 610px; }
+.burbuja { position: absolute; right: 44px; top: 40px; max-width: 620px; background: var(--morado); color: #fff; border-radius: 40px 40px 12px 40px; padding: 30px 40px 34px; font: 600 46px/1.22 Inter; letter-spacing: -.025em; }
+.tareas { position: absolute; left: 44px; right: 44px; top: 250px; display: grid; gap: 14px; }
+.tarea { height: 98px; border-radius: 26px; background: #f2efe8; display: flex; align-items: center; gap: 30px; padding: 0 30px; font: 600 48px Inter; letter-spacing: -.035em; }
+.tarea .check, .tarea .vacio { width: 72px; height: 72px; } .tarea .check svg { width: 38px; } .tarea .vacio { border-width: 5px; display: grid; place-items: center; } .tarea .vacio svg { width: 36px; opacity: 0; }
+.tarea span { flex: 1; }
+.interruptor { width: 112px; height: 64px; border-radius: 32px; background: #d8d3c9; position: relative; flex: none; }
+.interruptor i { position: absolute; top: 7px; left: 7px; width: 50px; height: 50px; border-radius: 50%; background: #fff; box-shadow: 0 3px 6px rgba(0,0,0,.2); }
+
+/* E · de tomas a reel */
+.tomas { position: absolute; left: 70px; top: 520px; display: grid; gap: 22px; }
+.toma { width: 330px; height: 150px; border-radius: 26px; background: #fbfaf8; box-shadow: 0 16px 30px -12px rgba(40,30,10,.28); display: flex; align-items: center; gap: 22px; padding: 0 24px; font: 600 38px Inter; letter-spacing: -.03em; }
+.toma i { width: 86px; height: 104px; border-radius: 16px; background: repeating-linear-gradient(135deg, #cfd5de 0 12px, #c3cad5 12px 24px); position: relative; flex: none; }
+.toma i::after { content: ""; position: absolute; left: 32px; top: 36px; border: 16px solid transparent; border-left: 26px solid #fff; border-right: 0; }
+.toma em { font-style: normal; color: #a19b90; font-weight: 500; font-size: 30px; display: block; }
+.flecha { position: absolute; left: 425px; top: 760px; width: 120px; }
+.telefono { position: absolute; left: 560px; top: 430px; width: 380px; height: 760px; border-radius: 56px; background: #1b1b1f; padding: 16px; box-shadow: 0 30px 50px -16px rgba(30,20,60,.45); }
+.telefono .pant { position: relative; width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: linear-gradient(170deg, #c6b3ff, #7b4dff 70%, #5a2fe0); }
+.telefono .sil { position: absolute; left: 40px; right: 40px; bottom: 0; height: 520px; }
+.telefono .subt { position: absolute; left: 50%; top: 380px; transform: translateX(-50%); background: #fff; color: #141414; border-radius: 14px; padding: 8px 18px 10px; font: 800 34px Jakarta; white-space: nowrap; }
+.listo { position: absolute; left: 585px; top: 1150px; height: 104px; font-size: 44px; }
+.listo .check { width: 64px; height: 64px; } .listo .check svg { width: 34px; }
+
+/* F · con tu IA */
+.ias { position: absolute; left: 110px; top: 420px; width: 860px; display: flex; justify-content: space-between; }
+.ia { width: 260px; text-align: center; font: 600 40px Inter; letter-spacing: -.03em; }
+.ia i { display: grid; place-items: center; width: 188px; height: 188px; margin: 0 auto 22px; border-radius: 48px; background: #fbfaf8; box-shadow: 0 18px 34px -12px rgba(40,30,10,.3); font: 700 92px Inter; font-style: normal; letter-spacing: -.06em; }
+.otra { left: 50%; top: 790px; height: 118px; font-size: 46px; background: #1b1b1b; color: #fff; white-space: nowrap; }
+
+/* G · llamada */
+.comenta { position: absolute; left: 0; right: 0; top: 1130px; text-align: center; font: 108px/1 Brush; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.45); }
+.palabra { position: absolute; left: 50%; top: 1252px; background: var(--amarillo); border-radius: 30px; padding: 18px 76px 24px; font: 800 120px/1 Inter; letter-spacing: -.04em; color: #141414; box-shadow: 0 14px 30px -10px rgba(0,0,0,.4); }
+</style></head>
+<body>
+<div class="raiz" data-composition-id="reel-tarjetas" data-width="1080" data-height="1920" data-duration="28.5">
+  <div class="cuadricula"></div>
+
+  <!-- A1 · 0 a 3,3 s -->
+  <section class="escena" id="a1">
+    <div class="titulo" style="top:272px">Editar un reel</div>
+    <div class="tarjeta editor" id="editor">
+      <div class="barra"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><b>proyecto_final_v7.mp4</b></div>
+      <div class="pistas">
+        <div class="pista"><span style="flex:3;background:#c9d4f5"></span><span style="flex:1.2;background:#c9d4f5"></span><span style="flex:2;background:#c9d4f5"></span><span style="flex:.8;background:#c9d4f5"></span></div>
+        <div class="pista"><span style="flex:1;background:#f8d4c4"></span><span style="flex:2.4;background:#f8d4c4"></span><span style="flex:1.3;background:#f8d4c4"></span></div>
+        <div class="pista"><span style="flex:.6;background:#d9cff8"></span><span style="flex:.9;background:#d9cff8"></span><span style="flex:.5;background:#d9cff8"></span><span style="flex:1.1;background:#d9cff8"></span><span style="flex:.7;background:#d9cff8"></span><span style="flex:.9;background:#d9cff8"></span></div>
+        <div class="pista"><span style="flex:4;background:#cfe9dc"></span></div>
+      </div>
+      <div class="cabezal" id="cabezal" style="left:240px"></div>
+      <div class="reloj"><svg width="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/></svg><span id="horas">toda la tarde</span></div>
+    </div>
+  </section>
+
+  <!-- A2 · 3,3 a 7 s -->
+  <section class="escena" id="a2">
+    <div class="titulo" style="top:272px">Apps de edición</div>
+    <div class="tarjeta plan" id="plan">
+      <div class="nombre">Plan Pro</div><div class="sub">Lo bueno está detrás del pago</div>
+      <div class="candado"><svg width="60" viewBox="0 0 24 24" fill="#1b1b1b"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h1.2c.7 0 1.3.6 1.3 1.3v8.4c0 .7-.6 1.3-1.3 1.3H5.8c-.7 0-1.3-.6-1.3-1.3v-8.4c0-.7.6-1.3 1.3-1.3zm2.6 0h4.8V7.5a2.4 2.4 0 0 0-4.8 0z"/></svg></div>
+    </div>
+    <div class="fila-chips" style="top:800px"><div class="chip" id="mes"><span class="marca-amarilla" id="resalta">Cada</span>&nbsp;mes</div><div class="chip" id="marca">Con su marca</div></div>
+  </section>
+
+  <!-- C · 10 a 14 s, solo gráfica -->
+  <section class="escena" id="c">
+    <div class="titulo" style="top:290px">Tu editor con IA</div>
+    <div class="tarjeta app" id="app">
+      <div class="cab"><div class="icono-bc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="6.5" cy="7" r="3"/><circle cx="6.5" cy="17" r="3"/><path d="M9 8.6 20 17M9 15.4 20 7"/></svg></div><div><h3>BizzCut</h3><small>Tú le hablas. Ella edita.</small></div></div>
+      <div class="zona" id="zona">Suelta aquí tus tomas</div>
+    </div>
+    <div class="chip local" id="local"><i class="punto"></i>En tu propio computador</div>
+  </section>
+
+  <!-- D · 14 a 18 s -->
+  <section class="escena" id="d">
+    <div class="titulo" style="top:272px">Se lo pides</div>
+    <div class="tarjeta chat" id="chat">
+      <div class="burbuja" id="burbuja">Corta los silencios y ponle subtítulos</div>
+      <div class="tareas">
+        <div class="tarea" id="t1"><span>Cortes</span><div class="vacio"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="tarea" id="t2"><span>Subtítulos</span><div class="vacio"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div></div>
+        <div class="tarea" id="t3"><span>Escenas</span><div class="interruptor" id="sw"><i></i></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- E · 18 a 22 s, solo gráfica -->
+  <section class="escena" id="e">
+    <div class="titulo" style="top:250px">De tomas a reel</div>
+    <div class="tomas"><div class="toma" id="o1"><i></i><div>Toma 1<em>0:42</em></div></div><div class="toma" id="o2"><i></i><div>Toma 2<em>1:15</em></div></div><div class="toma" id="o3"><i></i><div>Toma 3<em>0:58</em></div></div></div>
+    <svg class="flecha" id="flecha" viewBox="0 0 120 60" fill="none" stroke="#141414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 30h100M82 8l24 22-24 22"/></svg>
+    <div class="telefono" id="tel"><div class="pant"><svg class="sil" viewBox="0 0 300 520"><circle cx="150" cy="150" r="88" fill="rgba(255,255,255,.55)"/><path d="M0 520c0-150 60-250 150-250s150 100 150 250z" fill="rgba(255,255,255,.55)"/></svg><div class="subt">listo para subir</div></div></div>
+    <div class="chip listo" id="listo"><div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>Reel listo</div>
+  </section>
+
+  <!-- F · 22 a 26 s -->
+  <section class="escena" id="f">
+    <div class="titulo" style="top:272px">Con tu IA</div>
+    <div class="ias"><div class="ia" id="i1"><i style="color:#d9773f">C</i>Claude</div><div class="ia" id="i2"><i style="color:#141414">G</i>ChatGPT</div><div class="ia" id="i3"><i style="color:#3b78f2">G</i>Gemini</div></div>
+    <div class="chip otra" id="otra">o la que ya uses</div>
+  </section>
+
+  <!-- G · 26 a 28,5 s: llamada sobre la persona a pantalla completa -->
+  <section class="escena" id="g" style="z-index:40">
+    <div class="comenta" id="comenta">Comenta</div>
+    <div class="palabra" id="palabra">“EDITA”</div>
+  </section>
+
+  <!-- la persona a pantalla completa (B y G) -->
+  <div class="pantalla-completa" id="completa">
+    <div class="silueta" style="left:90px;top:300px;width:900px;height:1620px"><svg viewBox="0 0 300 540"><circle cx="150" cy="150" r="100" fill="#9aa3b0"/><path d="M-10 540c0-170 70-270 160-270s160 100 160 270z" fill="#9aa3b0"/></svg></div>
+    <div class="rotulo" style="left:64px;top:290px">TU TOMA · pantalla completa · cara arriba del centro</div>
+  </div>
+
+  <!-- la persona en el recuadro: la cabeza se sale por arriba -->
+  <div class="camara" id="camara"><div class="hueco-fondo"></div></div>
+  <div class="silueta" id="silueta" style="left:250px;top:1170px;width:580px;height:800px"><svg viewBox="0 0 300 414"><circle cx="150" cy="100" r="88" fill="#9aa3b0"/><path d="M-30 414c0-150 75-220 180-220s180 70 180 220z" fill="#9aa3b0"/></svg></div>
+  <div class="rotulo" id="rotulo" style="left:150px;top:1460px">TU TOMA · recortada · la cabeza sale del marco</div>
+
+  <!-- subtítulos (en el final salen de lo que digas) -->
+  <div class="pildora" id="sub" style="top:960px;z-index:35">Toda la tarde</div>
+
+  <svg class="cursor" id="cursor" viewBox="0 0 26 32"><path d="M2 2v24l6.5-6 4.4 9.5 4.4-2-4.3-9.3H22z" fill="#111" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
+  <svg class="mascota" id="mascota" viewBox="0 0 13 10" shape-rendering="crispEdges"></svg>
+</div>
+<script src="../../../kit/estilos/comun/gsap.min.js"></script>
+<script src="../../../kit/estilos/comun/pieza.js"></script>
+<script>
+if (location.hash.includes('final')) document.documentElement.classList.add('final');
+// mascota pixelada propia: un bichito morado con claqueta
+const PX = ['..KWKWKWKWK..', '..KKKKKKKKK..', '.PPPPPPPPPPP.', '.PPLPPPPPPPP.', 'PPPEPPPPPEPPP', 'PPPEPPPPPEPPP', '.PPPPPPPPPPP.', '.DDDDDDDDDDD.', '.D.D.....D.D.', '.D.D.....D.D.'];
+const COL = { K: '#1b1b1b', W: '#fff', P: '#8a5cf6', L: '#b9a0ff', E: '#15121f', D: '#6a3fe0' };
+document.getElementById('mascota').innerHTML = PX.flatMap((f, y) => [...f].map((c, x) => COL[c] ? `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>` : '')).join('');
+
+const tl = gsap.timeline({ paused: true });
+gsap.set(['#sub', '#local', '#otra', '#palabra'], { xPercent: -50 });
+const ESC = { a1: [0, 3.3], a2: [3.3, 7], c: [10, 14], d: [14, 18], e: [18, 22], f: [22, 26], g: [26, 28.5] };
+for (const [k, [a, b]] of Object.entries(ESC)) { tl.set('#' + k, { visibility: 'visible' }, a); tl.set('#' + k, { visibility: 'hidden' }, b); }
+// la persona: recuadro en las escenas partidas, pantalla completa en B y G, nada en las de gráfica sola
+const PARTIDA = [[0, 7], [14, 18], [22, 26]], COMPLETA = [[7, 10], [26, 28.5]];
+gsap.set(['#camara', '#silueta', '#rotulo', '#completa'], { visibility: 'hidden' });
+for (const [a, b] of PARTIDA) { tl.set(['#camara', '#silueta', '#rotulo'], { visibility: 'visible' }, a); tl.fromTo(['#camara', '#silueta', '#rotulo'], { y: a ? 260 : 0 }, { y: 0, duration: .45, ease: 'back.out(1.3)' }, a); tl.set(['#camara', '#silueta', '#rotulo'], { visibility: 'hidden' }, b); }
+for (const [a, b] of COMPLETA) { tl.set('#completa', { visibility: 'visible' }, a); tl.set('#completa', { visibility: 'hidden' }, b); }
+
+// subtítulo: posición según el tipo de escena (las palabras finales salen de tu toma)
+const SUBS = [[0, 'toda la tarde', 1010], [3.3, 'cada mes', 1010], [7, 'Por eso armamos', 1250], [10, 'BizzCut', 1330], [14, 'ponle subtítulos', 1062], [18, 'listo para subir', 1330], [22, 'la IA que ya usas', 1010]];
+SUBS.forEach(([t, txt, y]) => { tl.set('#sub', { textContent: txt, top: y, visibility: 'visible' }, t); tl.fromTo('#sub', { scale: .85 }, { scale: 1, duration: .18, ease: 'back.out(3)' }, t); });
+tl.set('#sub', { visibility: 'hidden' }, 26);
+
+const pop = (el, t, d = .5) => tl.fromTo(el, { scale: .82, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: d, ease: 'back.out(1.7)' }, t);
+const empuja = (el, t, d, a = 1, b = 1.07) => tl.fromTo(el, { scale: a }, { scale: b, duration: d, ease: 'none' }, t);   // la cámara se acerca despacio
+const cur = (t, x, y, d = .55) => tl.to('#cursor', { left: x, top: y, duration: d, ease: 'power2.inOut' }, t);
+const clic = t => tl.to('#cursor', { scale: .84, duration: .07, yoyo: true, repeat: 1, transformOrigin: '10% 10%' }, t);
+const masc = (t, x, y, giro = 0) => { tl.set('#mascota', { left: x, top: y, rotation: giro, visibility: 'visible' }, t); tl.fromTo('#mascota', { y: -40, scaleY: 1.1 }, { y: 0, scaleY: 1, duration: .35, ease: 'bounce.out', transformOrigin: '50% 100%' }, t); };
+const ver = (sel, t) => tl.set(sel, { visibility: 'visible' }, t);
+
+// A1: editor a mano, el cabezal avanza y la mascota se asoma
+pop('#editor', 0, .55); empuja('#editor', .3, 3);
+tl.fromTo('#cabezal', { left: 120 }, { left: 760, duration: 3, ease: 'none' }, .2);
+masc(.5, 840, 345); gsap.set('#cursor', { left: 700, top: 760, visibility: 'hidden' });
+// A2: el plan con candado, el cursor señala «cada mes»
+pop('#plan', 3.3); pop('#mes', 3.6, .4); pop('#marca', 3.8, .4); masc(3.5, 840, 345, 8);
+ver('#cursor', 3.4); tl.set('#cursor', { left: 700, top: 900 }, 3.4); cur(3.9, 300, 890); clic(4.5);
+tl.fromTo('#resalta', { backgroundColor: 'rgba(249,214,92,0)' }, { backgroundColor: 'rgba(249,214,92,1)', duration: .2 }, 4.55);
+tl.set('#cursor', { visibility: 'hidden' }, 7); tl.set('#mascota', { visibility: 'hidden' }, 7);
+// C: la app aparece y la cámara entra
+pop('#app', 10, .6); empuja('#app', 10.4, 3.6, 1, 1.09); pop('#local', 11.4, .45); masc(10.4, 820, 400);
+tl.set('#mascota', { visibility: 'hidden' }, 14);
+// D: se lo pides, y se marcan las tareas
+pop('#chat', 14, .5); pop('#burbuja', 14.3, .4); masc(14.2, 845, 335, -6);
+['t1', 't2'].forEach((id, i) => { const t = 15.3 + i * .55; tl.set(`#${id}`, { backgroundColor: '#e6f4ec' }, t); tl.set(`#${id} .vacio`, { borderColor: '#12805c', backgroundColor: '#12805c' }, t); tl.set(`#${id} .vacio svg`, { opacity: 1 }, t); tl.fromTo(`#${id} .vacio`, { scale: .6 }, { scale: 1, duration: .3, ease: 'back.out(3)' }, t); });
+ver('#cursor', 16.2); tl.set('#cursor', { left: 920, top: 1150 }, 16.2); cur(16.25, 870, 960, .5); clic(16.8);
+tl.to('#sw', { backgroundColor: '#12805c', duration: .15 }, 16.85); tl.to('#sw i', { x: 48, duration: .2, ease: 'power2.out' }, 16.85); tl.set('#t3', { backgroundColor: '#e6f4ec' }, 16.85);
+tl.set('#cursor', { visibility: 'hidden' }, 18); tl.set('#mascota', { visibility: 'hidden' }, 18);
+// E: las tomas viajan al teléfono
+['#o1', '#o2', '#o3'].forEach((s, i) => tl.fromTo(s, { x: -60, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: .35, ease: 'power3.out' }, 18.1 + i * .12));
+tl.fromTo('#flecha', { autoAlpha: 0, x: -30 }, { autoAlpha: 1, x: 0, duration: .3 }, 18.9); pop('#tel', 19.2, .55); pop('#listo', 20.2, .45); masc(19.6, 820, 370, 6);
+tl.set('#mascota', { visibility: 'hidden' }, 22);
+// F: las IA, una por una
+['#i1', '#i2', '#i3'].forEach((s, i) => pop(s, 22.1 + i * .4, .45)); pop('#otra', 23.6, .45); masc(23.2, 862, 352, -8);
+tl.set('#mascota', { visibility: 'hidden' }, 26);
+// G: llamada
+tl.fromTo('#comenta', { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .3 }, 26.5); pop('#palabra', 26.7, .4);
+gsap.set('#mascota', { visibility: 'hidden' });
+tl.set({}, {}, 28.5);
+Pieza.registrar(tl);
+</script>
+</body></html>

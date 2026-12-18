@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="stylesheet" href="../../../kit/estilos/objeto-3d/base.css"><script src="../../../kit/estilos/objeto-3d/comun.js"></script><script src="../../../kit/estilos/objeto-3d/disp.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/efectos.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/real.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/temas.js"></script><script src="../../../kit/estilos/objeto-3d/estaciones/taller.js"></script>
+<style>html,body{width:1920px;height:1080px;overflow:hidden}.c{position:absolute;inset:0}
+#mar{position:absolute;left:104px;top:84px;display:flex;align-items:center;gap:20px;font:800 56px Jakarta;letter-spacing:-1.6px;color:#14110a}#mar svg{width:74px;height:74px}
+#tit{position:absolute;left:100px;top:262px;font:800 116px/1 Jakarta;letter-spacing:-5.6px;color:#14110a;white-space:nowrap}
+#tit b{display:inline-block;margin:20px 0 0 -2px;padding:14px 36px 28px 30px;border-radius:30px;background:linear-gradient(160deg,#2a2823,#100f0c);color:#ffd60a;transform:rotate(-2deg);box-shadow:inset 0 3px 2px rgba(255,255,255,.28),0 9px 0 #000,0 34px 44px rgba(120,70,0,.4)}
+#sub{position:absolute;left:106px;top:612px;width:780px;font:600 42px/1.32 Jakarta;letter-spacing:-.8px;color:#3a2c05}
+#pla{position:absolute;left:104px;top:836px;display:flex;align-items:center;gap:28px;font:800 44px Jakarta;letter-spacing:-1px;color:#14110a}
+.ig{position:absolute;width:300px;height:533px;border-radius:26px;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 3px 0 #fff8,0 10px 14px rgba(90,50,0,.35),0 40px 60px rgba(110,60,0,.45)}.ig img{width:100%;height:100%;display:block}.ig:after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 26%,transparent 26.3%)}
+#chat{position:absolute;left:1000px;top:884px;padding:26px 40px 28px 30px;border-radius:40px 40px 40px 10px;background:linear-gradient(170deg,#fff,#f1ece0);display:flex;gap:22px;align-items:center;font:600 41px Jakarta;letter-spacing:-.9px;color:#1b1a17;transform:rotate(-3deg);box-shadow:inset 0 2px 1px #fff,0 6px 0 #d8cdb4,0 14px 18px rgba(80,45,0,.35),0 40px 60px rgba(90,50,0,.4);white-space:nowrap}
+</style></head><body><div class="c" id="fo"></div><div class="c" id="at"></div><div class="c" id="con"></div><div class="c" id="tx"><div id="mar"></div><div id="tit">Edita tus videos<br><b>con solo pedirlo</b></div><div id="sub">Prepara BizzCut, edita una clase y crea imágenes y promos, paso a paso.</div><div id="pla"></div><div id="chat"></div></div><div class="grano"></div><script>
+const $ = i => document.getElementById(i), [fo, at, con, tx] = ['fo', 'at', 'con', 'tx'].map($);
+window.LISTO = (async () => {
+  await fuentes(); sem(55); document.body.style.background = 'radial-gradient(1200px 1000px at 1400px 480px,#ffe95a 0%,#ffd60a 45%,#ffb800 100%)'; const T = TEMAS.verano;
+  h('div', 'left:880px;top:-60px;width:1100px;height:1100px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,240,.8),rgba(255,250,190,.25) 60%,transparent)', fo);
+  // lo que sale del editor: tres piezas reales
+  for (const [n, x, y, g] of [[3, 1588, 96, 10]]) h('div', `left:${x}px;top:${y}px;transform:rotate(${g}deg)`, at, `<img src="ig_${n}.jpg">`).className = 'ig';
+  consolaReal(con, { x: 1066, y: 40, escala: .84, rx: 24, rz: -13, acento: '#FF6A00', som: '110,66,0', ...T.consola }, 'verano');
+  $('mar').innerHTML = logo('#14110a', '#ffd60a') + 'BizzCut';
+  const bo = poneLienzo($('pla'), fabricar(170, 170, q => { q.beginPath(); q.arc(80, 76, 56, 0, 7); q.fill(); }, { ...MAT.esmalte('#ff8a2a', '#f04e00'), r: 22, k: .9 }, { grueso: 10, alto: 12, canto: '#a33400', som: '110,60,0', despues: g => { g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineJoin = 'round'; g.lineWidth = 9; g.beginPath(); g.moveTo(66, 54); g.lineTo(102, 76); g.lineTo(66, 98); g.closePath(); g.fill(); g.stroke(); } }), 0, 0, 'position:relative;margin:-24px -20px -24px -24px'); h('span', 'position:static', $('pla'), 'Tutorial completo · 3 min');
+  $('chat').innerHTML = '<span style="width:66px;height:66px;border-radius:20px;background:linear-gradient(160deg,#ff8a2a,#f04e00);display:grid;place-items:center;box-shadow:inset 0 2px 1px rgba(255,255,255,.5),0 4px 8px rgba(160,60,0,.4)"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg></span>Edita mi clase y ponle subtítulos';
+  await Promise.all([...document.images].map(i => i.decode()));
+})();
+</script></body></html>

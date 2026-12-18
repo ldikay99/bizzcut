@@ -8,12 +8,14 @@ description: Control de calidad obligatorio antes de entregar cualquier imagen o
 No se entrega con "detalles menores". Si lo ves, lo arreglas.
 
 ## Imagen
+0. Si se hizo con la skill `imagen` o `meme`: `node kit/imagenes/imagen.mjs <pieza.html>` sin avisos. Eso revisa medidas; lo de abajo lo revisas tú con los ojos.
 1. Tamaño exacto y un solo archivo.
 2. Mírala completa a tamaño de celular: ¿se entiende en un segundo?
 3. Amplía por recortes: bordes, sombras, texto, cruces entre objetos.
 4. ¿Algo parece página web, plantilla o calcomanía? Rehazlo.
 5. Compárala con la referencia del estilo (`kit/estilos/<estilo>/referencia.jpg` o la muestra de su skill). Si la tuya se ve peor, no está lista.
-6. Zonas seguras del formato (tabla en `docs/06-piezas-html.md`).
+6. ¿Es el ejemplo del kit con otro texto, o se parece a la pieza anterior de la marca? Cambia composición, look o color.
+7. Zonas seguras del formato (tabla en `docs/06-piezas-html.md`).
 
 ## Video
 1. Hoja de fotogramas (`source .venv/bin/activate && python kit/herramientas/revisar.py <video.mp4>`, con `--uniones t1,t2`, `--en <segundo> --grande` y `--zonas`) y, a tamaño real: cada transición, cada clic, cada final de escena. Sin Python: `ffmpeg -v error -i <video.mp4> -vf fps=2 <carpeta>/f_%03d.png`.
