@@ -19,7 +19,7 @@ Todo el video es la **ventana de un editor** que muestra cómo la IA editó una 
   - `material/hojas/persona*`: la toma pasada a hojas con `kit/estilos/comun/hoja_video.py`. Va en todas las estaciones, en su tiempo real, porque es una sola toma.
   - `material/hojas/fuente*`: la misma toma en blanco y negro para el panel SOURCE.
 - **Carrusel:** `material/hojas/reel0…7`, trozos de nuestros reels (sin personas) que corren dentro de las tarjetas.
-- **Música:** `musica.py`, un arreglo propio con stems de Synthwave Flashback 3, Kit 03 (105 BPM). Las capas entran con la historia, y la melodía principal justo en «music».
+- **Música:** fuera. `musica.py` (stems de Synthwave Flashback 3 por capas) sonó «pésimo y muy fuerte»; desde v3 va solo con efectos. Se deja el archivo como muestra de lo que no funcionó.
 - **Efectos:** `sonido.json`, con Boom Library Casual UI más el banco propio.
 - **Licencias:** las librerías de sonido son licencias del usuario y no van al repo.
 
@@ -36,9 +36,7 @@ python3 ../../kit/estilos/comun/hoja_video.py TU_TOMA.mp4 material/hojas/fuente 
 - Después se cambian los textos: el comentario, la marca de la app (`.cab .marca`), el pedido y las palabras con sus tiempos (`PAL`, `grande()` y `chica()`). Las palabras se sacan con `transcribir.py`.
 
 ## Salida (`salida/`)
-- `editor_en_vivo_demo_v2.mp4`: con la toma de prueba.
-- `editor_en_vivo_guia_v2.mp4`: con siluetas.
-- `editor_en_vivo_huecos_v2.mp4`: con los huecos vacíos.
-- `comparativa_v2.mp4`: al lado del original.
+- `editor_en_vivo_demo_v3.mp4`, `editor_en_vivo_guia_v3.mp4`, `editor_en_vivo_huecos_v3.mp4`: la toma de prueba, las siluetas y los huecos; solo efectos, sin música (`mezcla_v3_sin_musica.wav`).
+- `comparativa_v2.mp4`: al lado del original (aún con la música de v2).
 
 v1 (todo dibujado con CSS) queda en `versiones/v1_replica/`.
