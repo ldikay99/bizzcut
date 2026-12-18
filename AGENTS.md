@@ -26,6 +26,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
+| Reel donde alguien explica algo con tarjetas y mascota | `reel-explicador` | `kit/estilos/explicador-tarjetas/plantilla.html`, `proyectos/skydive-estilo/` |
 | Video 16:9 que vende un software | `video-producto` | `proyectos/producto-constructora/` |
 | Tutorial de un repo o producto | `tutorial-producto` | `proyectos/tutorial-crm/`, `proyectos/tutorial-bizzcut/` |
 | Clase: guion, apoyos y montaje | `clase-con-apoyos` | `challenge/kit/ejemplos/dia-01/` |
@@ -57,6 +58,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | temporada-video | Reel vertical de campaña con historia | `temporada-video.md` |
 | promo-animada | Promo 3D con cámara | `promo-animada.md` |
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
+| explicador-tarjetas | Alguien explica algo y cada idea es una tarjeta viva | `explicador-tarjetas.md` |
 | producto-promo, tutorial-repo | Videos 16:9 de software | `producto-promo.md`, `tutorial-repo.md` |
 
 Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha): `docs/06-piezas-html.md`. Ideas por tipo de negocio (72): `docs/ideas/`.

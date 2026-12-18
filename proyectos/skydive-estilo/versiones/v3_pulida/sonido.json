@@ -1,0 +1,327 @@
+{
+ "_": "Efectos de la réplica Freefall (banco propio BizzCut, CC0/propio). Sin voz: van solos; al montar la toma se agachan bajo la voz.",
+ "duracion": 28.4,
+ "salida": "salida/sfx_reel.wav",
+ "agachar_db": 0,
+ "ganancia_db": 4,
+ "limitador": true,
+ "sonidos": {
+  "aire": {
+   "archivo": "banco:aire/whoosh_corto",
+   "db": -14,
+   "hp": 150,
+   "ancla": "pico"
+  },
+  "suave": {
+   "archivo": "banco:aire/whoosh_suave",
+   "db": -18,
+   "hp": 180,
+   "ancla": "pico"
+  },
+  "clic": {
+   "archivo": "banco:raton/clic",
+   "db": -8
+  },
+  "pop": {
+   "archivo": "banco:interfaz/pop",
+   "db": -13
+  },
+  "cae": {
+   "archivo": "banco:interfaz/pop_suave",
+   "db": -15
+  },
+  "check": {
+   "archivo": "banco:interfaz/burbuja",
+   "db": -14
+  },
+  "marca": {
+   "archivo": "banco:escritura/marcador",
+   "db": -16,
+   "max": 0.5
+  },
+  "brocha": {
+   "archivo": "banco:escritura/rotulador",
+   "db": -17,
+   "max": 0.45
+  },
+  "switch": {
+   "archivo": "banco:interfaz/interruptor",
+   "db": -10
+  },
+  "teclas": {
+   "archivo": "banco:teclado/rafaga_media",
+   "db": -15,
+   "max": 0.9
+  },
+  "teclas2": {
+   "archivo": "banco:teclado/rafaga_corta",
+   "db": -15,
+   "max": 0.45
+  },
+  "abre": {
+   "archivo": "banco:interfaz/abrir",
+   "db": -12
+  },
+  "zin": {
+   "archivo": "banco:movimiento/zoom_entra",
+   "db": -15,
+   "ancla": "pico"
+  },
+  "zout": {
+   "archivo": "banco:movimiento/zoom_sale",
+   "db": -16,
+   "ancla": "pico"
+  },
+  "sube": {
+   "archivo": "banco:movimiento/deslizar",
+   "db": -15
+  }
+ },
+ "cues": [
+  [
+   0.02,
+   "suave",
+   ""
+  ],
+  [
+   0.2,
+   "brocha",
+   ""
+  ],
+  [
+   0.25,
+   "cae",
+   ""
+  ],
+  [
+   0.75,
+   "clic",
+   ""
+  ],
+  [
+   1.12,
+   "aire",
+   ""
+  ],
+  [
+   2.1,
+   "marca",
+   ""
+  ],
+  [
+   3.06,
+   "aire",
+   ""
+  ],
+  [
+   3.13,
+   "cae",
+   ""
+  ],
+  [
+   4.3,
+   "clic",
+   ""
+  ],
+  [
+   4.43,
+   "pop",
+   ""
+  ],
+  [
+   5.5,
+   "clic",
+   ""
+  ],
+  [
+   5.57,
+   "marca",
+   ""
+  ],
+  [
+   9.5,
+   "suave",
+   ""
+  ],
+  [
+   9.53,
+   "cae",
+   ""
+  ],
+  [
+   9.92,
+   "zin",
+   ""
+  ],
+  [
+   10.8,
+   "zout",
+   ""
+  ],
+  [
+   10.9,
+   "sube",
+   ""
+  ],
+  [
+   11.0,
+   "cae",
+   ""
+  ],
+  [
+   11.39,
+   "marca",
+   ""
+  ],
+  [
+   12.07,
+   "cae",
+   ""
+  ],
+  [
+   12.22,
+   "aire",
+   ""
+  ],
+  [
+   12.35,
+   "check",
+   ""
+  ],
+  [
+   12.75,
+   "check",
+   ""
+  ],
+  [
+   13.35,
+   "suave",
+   ""
+  ],
+  [
+   13.43,
+   "cae",
+   ""
+  ],
+  [
+   14.05,
+   "clic",
+   ""
+  ],
+  [
+   14.1,
+   "switch",
+   ""
+  ],
+  [
+   14.25,
+   "check",
+   ""
+  ],
+  [
+   15.07,
+   "check",
+   ""
+  ],
+  [
+   16.17,
+   "cae",
+   ""
+  ],
+  [
+   16.56,
+   "pop",
+   ""
+  ],
+  [
+   16.7,
+   "teclas",
+   ""
+  ],
+  [
+   17.97,
+   "cae",
+   ""
+  ],
+  [
+   18.6,
+   "clic",
+   ""
+  ],
+  [
+   18.75,
+   "zout",
+   ""
+  ],
+  [
+   18.9,
+   "abre",
+   ""
+  ],
+  [
+   20.0,
+   "clic",
+   ""
+  ],
+  [
+   20.2,
+   "teclas2",
+   ""
+  ],
+  [
+   20.72,
+   "check",
+   ""
+  ],
+  [
+   21.32,
+   "suave",
+   ""
+  ],
+  [
+   21.4,
+   "cae",
+   ""
+  ],
+  [
+   21.62,
+   "pop",
+   ""
+  ],
+  [
+   22.12,
+   "pop",
+   ""
+  ],
+  [
+   22.74,
+   "pop",
+   ""
+  ],
+  [
+   23.52,
+   "zout",
+   ""
+  ],
+  [
+   23.55,
+   "pop",
+   ""
+  ],
+  [
+   24.47,
+   "check",
+   ""
+  ],
+  [
+   26.5,
+   "aire",
+   ""
+  ],
+  [
+   26.62,
+   "pop",
+   ""
+  ]
+ ]
+}

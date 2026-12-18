@@ -1,0 +1,69 @@
+/* Estilo explicador-tarjetas: una persona explica algo (una herramienta, un truco, una noticia, su servicio)
+   y arriba de ella las ideas se vuelven tarjetas vivas sobre papel cuadriculado, con una mascota que acompaña.
+   Todo lleva prefijo ex- para no chocar con las clases de cada escena. Ficha: docs/estilos/explicador-tarjetas.md */
+@font-face { font-family: ExInter; src: url(fuentes/inter-var.woff2); font-weight: 100 900; }
+@font-face { font-family: ExPoppins; src: url(fuentes/poppins-600.woff2); font-weight: 600; }
+@font-face { font-family: ExBrocha; src: url(fuentes/caveat-brush.ttf); }
+
+:root {
+  --ex-papel: #f5f3ed;      /* fondo crema */
+  --ex-linea: #e4e2dc;      /* cuadrícula */
+  --ex-tinta: #141414;      /* títulos */
+  --ex-resalte: #f8d84a;    /* marcador amarillo */
+  --ex-ok: #1b8a4f;         /* checks */
+  --ex-pildora: #1d1d1d;    /* subtítulos */
+  --ex-acento: #f4612c;     /* color de tu marca: cámbialo por escena o por pieza */
+}
+:where(.ex-raiz) *, :where(.ex-raiz) *::before, :where(.ex-raiz) *::after { box-sizing: border-box; }
+.ex-raiz { background: var(--ex-papel); font-family: ExInter, sans-serif; color: var(--ex-tinta); overflow: hidden; }
+.ex-cuadricula { position: absolute; inset: 0; background-image: linear-gradient(var(--ex-linea) 2px, transparent 2px), linear-gradient(90deg, var(--ex-linea) 2px, transparent 2px); background-size: 72px 72px; background-position: -1px -1px; }
+.ex-escena { position: absolute; inset: 0; visibility: hidden; }
+.ex-lienzo { position: absolute; inset: 0; transform-origin: 50% 32%; }
+
+/* letra */
+.ex-titulo { position: absolute; left: 0; right: 0; text-align: center; font: 790 98px/1 ExInter; letter-spacing: -.045em; white-space: nowrap; }
+.ex-brocha { position: absolute; left: 0; right: 0; text-align: center; font: 94px/1 ExBrocha; color: #161616; white-space: nowrap; transform: skewX(-8deg); -webkit-text-stroke: 1.2px #161616; }
+.ex-resalte { position: absolute; background: var(--ex-resalte); border-radius: 6px; transform: rotate(-2deg); z-index: -1; }
+.ex-marcado { position: relative; z-index: 0; padding: 0 8px 6px; }
+.ex-marcado > i { position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; background: var(--ex-resalte); border-radius: 6px; z-index: -1; transform-origin: left; transform: rotate(-1.5deg); }
+.ex-etq { position: absolute; font: 750 44px ExInter; letter-spacing: -.03em; text-align: center; white-space: nowrap; }
+
+/* tarjetas */
+.ex-tarjeta { position: absolute; background: #fff; border-radius: 40px; box-shadow: 0 26px 50px -14px rgba(70,45,20,.22), 0 4px 12px rgba(70,45,20,.07); }
+.ex-icono { position: absolute; border-radius: 24%; background: linear-gradient(160deg, #ffffff, #f1efec); box-shadow: inset 0 -5px 0 rgba(0,0,0,.05), 0 14px 26px -10px rgba(40,30,20,.35), 0 2px 4px rgba(0,0,0,.06); display: grid; place-items: center; }
+.ex-icono > svg, .ex-icono > img { width: 70%; height: 70%; object-fit: contain; }
+.ex-check { width: 78px; height: 78px; border-radius: 50%; background: var(--ex-ok); display: grid; place-items: center; flex: none; }
+.ex-check svg { width: 56%; height: 56%; }
+.ex-boton { display: inline-block; height: 98px; padding: 0 44px; border-radius: 49px; background: #191a1c; color: #fff; font: 600 46px/98px ExInter; letter-spacing: -.01em; white-space: nowrap; }
+.ex-onda { display: flex; align-items: center; gap: 7px; height: 76px; overflow: hidden; }
+.ex-onda i { width: 8px; border-radius: 4px; flex: none; }
+.ex-interruptor { width: 168px; height: 86px; border-radius: 43px; background: #cfd3d9; position: relative; flex: none; }
+.ex-interruptor i { position: absolute; top: 9px; left: 9px; width: 68px; height: 68px; border-radius: 50%; background: #fff; box-shadow: 0 3px 6px rgba(0,0,0,.2); }
+.ex-fila { position: absolute; left: 45px; right: 45px; height: 106px; border-radius: 22px; background: #f1f1f2; display: flex; align-items: center; gap: 22px; padding: 0 30px; font: 700 50px ExInter; color: #6e7177; letter-spacing: -.035em; white-space: nowrap; }
+.ex-fila .ex-radio { width: 62px; height: 62px; border-radius: 50%; border: 4px solid #b6b9be; flex: none; position: relative; }
+.ex-fila .ex-radio .ex-check { position: absolute; left: -4px; top: -4px; width: 62px; height: 62px; }
+.ex-tecla { position: absolute; height: 206px; border-radius: 26px; background: #dcd8d1; }
+.ex-tecla > div { position: absolute; inset: 0 0 28px; border-radius: 26px; background: linear-gradient(#fbfaf8, #f3f1ed); box-shadow: inset 0 0 0 3px #ecebe8; display: grid; place-items: center; font: 500 50px ExInter; color: #222; }
+.ex-barra { position: absolute; height: 143px; border-radius: 72px; background: #1d1d1f; color: #fff; display: flex; align-items: center; gap: 26px; padding: 0 44px; font: 600 58px ExInter; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; box-shadow: 0 18px 30px -12px rgba(0,0,0,.45); }
+.ex-caret { display: inline-block; width: 5px; height: 58px; background: #fff; vertical-align: middle; margin-left: 4px; opacity: 0; }
+
+/* capas fijas (EX.montar las crea) */
+.ex-pildora { position: absolute; left: 50%; background: var(--ex-pildora); color: #fff; border-radius: 18px; padding: 4px 28px 8px; font: 600 62px/1.25 ExPoppins; letter-spacing: -.01em; white-space: nowrap; z-index: 35; visibility: hidden; }
+.ex-cursor { position: absolute; left: 0; top: 0; width: 66px; height: 82px; z-index: 30; filter: drop-shadow(0 4px 4px rgba(0,0,0,.28)); visibility: hidden; }
+.ex-flota { position: absolute; left: 0; top: 0; width: 295px; height: 192px; z-index: 25; pointer-events: none; }
+.ex-mascota { position: absolute; left: 0; top: 0; overflow: visible; filter: drop-shadow(0 9px 9px rgba(60,30,10,.22)); visibility: hidden; }
+.ex-onda-clic { position: absolute; left: 0; top: 0; width: 84px; height: 84px; border-radius: 50%; border: 6px solid rgba(25,25,25,.45); box-shadow: 0 0 0 3px rgba(255,255,255,.7); z-index: 29; opacity: 0; }
+
+/* la persona: recuadro abajo (la cabeza puede salir del marco) o pantalla completa.
+   Lo gris es guía; con <html class="final"> se oculta y queda el hueco para tu toma. */
+.ex-camara { position: absolute; left: 109px; top: 1305px; width: 862px; height: 700px; border-radius: 44px; border: 5px solid #2b2b2b; overflow: hidden; z-index: 20; visibility: hidden; }
+.ex-guia-fondo { position: absolute; inset: 0; background: linear-gradient(170deg, #d6dbe3, #b9c0cb); }
+.ex-silueta { position: absolute; left: 250px; top: 1150px; width: 580px; height: 800px; z-index: 21; visibility: hidden; }
+.ex-silueta svg { width: 100%; height: 100%; display: block; }
+.ex-rotulo { position: absolute; left: 150px; top: 1480px; z-index: 22; font: 600 30px/1.2 ExPoppins; color: #fff; background: rgba(35,35,35,.72); border-radius: 14px; padding: 8px 20px 10px; white-space: nowrap; visibility: hidden; }
+.ex-completa { position: absolute; inset: 0; z-index: 19; background: linear-gradient(170deg, #e4e4ea, #c3c6cf); visibility: hidden; }
+html.final .ex-guia-fondo, html.final .ex-silueta, html.final .ex-rotulo, html.final .ex-completa { opacity: 0 !important; }
+
+/* cierre: palabra para comentar */
+.ex-comenta { position: absolute; left: 0; right: 0; top: 1196px; text-align: center; font: 112px/1 ExBrocha; transform: skewX(-6deg); color: #fff; text-shadow: 0 3px 14px rgba(0,0,0,.4); z-index: 40; visibility: hidden; }
+.ex-palabra { position: absolute; left: 50%; top: 1337px; height: 156px; padding: 0 50px; border-radius: 20px; background: var(--ex-resalte); font: 850 112px/156px ExInter; letter-spacing: -.045em; color: #141414; white-space: nowrap; z-index: 40; visibility: hidden; }

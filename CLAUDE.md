@@ -21,6 +21,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **promo-animada** | Promo 3D de un producto, con cámara virtual, **sin personas** | 9:16 |
 | **reel-promo** | Reel promocional con una persona a cámara | 9:16 |
 | **caso-cliente** (violeta) | Reel de un caso de cliente | 9:16 |
+| **explicador-tarjetas** | Una persona explica algo (herramienta, truco, proceso, servicio) y cada idea es una tarjeta viva, con mascota pixel y «comenta la palabra» | 9:16 |
 | **producto-promo** | Video que vende un software (`proyectos/producto-*/`) | 16:9 |
 | **tutorial-repo** | Instalar, usar y adaptar un repo | 16:9 |
 

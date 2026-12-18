@@ -19,6 +19,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 | Que **se queden mirando** y lo compartan; contar una historia | `collage-fotos` | Fotos reales con ritmo y sorpresa |
 | Que **recuerden** una marca con actitud | `semitono-retro` | Carácter y humor en dos tintas |
 | Que **confíen** por otra persona | `caso-cliente` / `reel-promo` | Una cara real y un caso real |
+| Que **entiendan** algo que alguien explica a cámara (una herramienta, un truco, su servicio) | `explicador-tarjetas` | La cara da confianza y cada frase se vuelve una tarjeta que se mueve |
 | Que **sepan usar** el producto | `tutorial-repo` / `producto-promo` | Pantalla completa, paso a paso |
 | Campaña de temporada | `objeto-3d` (estaciones) en imagen; `temporada-video` en reel | Letras de nieve, fuego o fruta |
 
@@ -27,7 +28,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 |---|---|---|
 | Comida, bebida, mercado | imagen (cine, brutal), collage-fotos, papel-recortado, semitono-retro, objeto-3d | datos-historia |
 | Café, bar, barbería, ropa urbana, música | imagen (brutal, noche), semitono-retro, editorial-suizo | cuaderno-marcador |
-| Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo | papel-recortado, semitono-retro |
+| Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo, explicador-tarjetas | papel-recortado, semitono-retro |
 | Salud, legal, finanzas, consultoría | editorial-suizo, datos-historia, cuaderno-marcador | semitono-retro |
 | Educación, cursos, quien enseña | cuaderno-marcador, editorial-suizo, clases | objeto-3d |
 | Envíos, servicios a domicilio, inmobiliaria | isometrico, interfaz-ampliada | semitono-retro |

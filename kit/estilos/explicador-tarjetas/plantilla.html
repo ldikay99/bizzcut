@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>explicador-tarjetas · plantilla</title>
+<!-- Plantilla del estilo explicador-tarjetas (ficha: docs/estilos/explicador-tarjetas.md).
+     Copia este archivo a proyectos/<tu-proyecto>/ y cambia rutas, textos, tiempos y tarjetas.
+     Es un EJEMPLO de 13,8 s con textos de relleno: tu reel puede tener otro orden, otras tarjetas y otra duración.
+     Render: node kit/herramientas/render.js kit/estilos/explicador-tarjetas plantilla.html salida.mp4
+     Sin las guías grises (para poner tu toma): copia con <html class="final">. -->
+<link rel="stylesheet" href="../comun/pieza.css">
+<link rel="stylesheet" href="explicador.css">
+<style>
+/* lo propio de cada escena, con su prefijo */
+.p1-app { left: 107px; top: 335px; width: 866px; height: 470px; overflow: hidden; }
+.p1-app .cab { position: absolute; left: 54px; top: 58px; display: flex; align-items: center; gap: 34px; }
+.p1-app .ex-icono { position: relative; width: 150px; height: 150px; background: linear-gradient(150deg, #ff9a5c, var(--ex-acento)); }
+.p1-app b { display: block; font: 800 72px/1 ExInter; letter-spacing: -.045em; }
+.p1-app small { display: block; margin-top: 12px; font: 500 40px ExInter; color: #666; letter-spacing: -.02em; }
+.p1-app .ex-boton { position: absolute; left: 54px; right: 54px; bottom: 54px; text-align: center; }
+.p1-app::after { content: ''; position: absolute; left: -20px; right: -20px; bottom: -60px; height: 120px; background: linear-gradient(90deg, #39b6f0, #8ad7f5 30%, #e3a46c 70%, #a58bd0); filter: blur(18px); opacity: .55; }
+.p2-panel { left: 121px; top: 345px; width: 838px; height: 483px; }
+.p2-panel .cab { position: absolute; left: 50px; top: 40px; right: 50px; height: 120px; display: flex; align-items: center; gap: 20px; font: 650 62px ExInter; letter-spacing: -.035em; border-bottom: 3px solid #ebebeb; }
+.p3-icono { position: absolute; top: 380px; width: 193px; height: 193px; }
+.p3-icono .ex-icono { position: relative; width: 100%; height: 100%; }
+.p3-icono .ex-etq { left: -60px; right: -60px; top: 116%; font-size: 46px; }
+.p3-chip { left: 190px; top: 770px; width: 700px; height: 180px; border-radius: 46px; background: #1c1c1e; color: #fff; display: flex; align-items: center; gap: 30px; padding: 0 44px; font: 750 60px ExInter; letter-spacing: -.035em; }
+.p3-chip .ex-check { margin-left: auto; background: #a4ecc1; }
+</style></head>
+<body>
+<div class="ex-raiz" data-composition-id="explicador" data-width="1080" data-height="1920" data-duration="13.8">
+  <div class="ex-cuadricula"></div>
+
+  <!-- 1 · Gancho: la cosa de la que hablas, en una tarjeta que ya está al corte, inclinada, y se asienta -->
+  <section class="ex-escena" id="s1"><div class="ex-lienzo">
+    <div class="ex-titulo" style="top:130px">Tu Herramienta</div>
+    <div class="ex-tarjeta p1-app" id="app">
+      <div class="cab"><div class="ex-icono"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#fff"/></svg></div><div><b>Nombre App</b><small>Hace el trabajo por ti</small></div></div>
+      <div class="ex-boton" id="probar">Probar gratis</div>
+    </div>
+    <div class="ex-brocha" id="frase" style="top:850px">Hazlo en un clic</div>
+  </div></section>
+
+  <!-- 2 · Cómo funciona: un control que se acciona y filas que pasan a check -->
+  <section class="ex-escena" id="s2"><div class="ex-lienzo">
+    <div class="ex-titulo" style="top:130px">Cómo funciona</div>
+    <div class="ex-tarjeta p2-panel">
+      <div class="cab">Modo automático<div class="ex-interruptor" id="sw" style="margin-left:auto"><i></i></div></div>
+      <div class="ex-fila" id="f1" style="top:205px"><div class="ex-radio"><div class="ex-check" id="k1"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>Responde mensajes</div>
+      <div class="ex-fila" id="f2" style="top:335px"><div class="ex-radio"><div class="ex-check" id="k2"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>Agenda citas</div>
+    </div>
+  </div></section>
+
+  <!-- 3 · Con qué funciona: cada ícono crece cuando se nombra y la mascota salta encima -->
+  <section class="ex-escena" id="s3"><div class="ex-lienzo">
+    <div class="ex-titulo" style="top:130px">Se conecta con</div>
+    <div class="p3-icono" id="i1" style="left:164px"><div class="ex-icono"><svg viewBox="0 0 100 100"><rect x="10" y="14" width="80" height="76" rx="14" fill="#fff" stroke="#e6e6e6" stroke-width="3"/><rect x="10" y="14" width="80" height="24" rx="12" fill="#f0463a"/><text x="50" y="78" text-anchor="middle" font-family="ExInter" font-weight="500" font-size="40" fill="#1a1a1a">18</text></svg></div><div class="ex-etq">Calendario</div></div>
+    <div class="p3-icono" id="i2" style="left:443px"><div class="ex-icono"><svg viewBox="0 0 100 100"><path d="M50 12c22 0 40 15 40 34S72 80 50 80c-5 0-10-1-14-2L16 88l5-17c-7-7-11-15-11-25 0-19 18-34 40-34z" fill="#25c162"/><circle cx="34" cy="46" r="5" fill="#fff"/><circle cx="50" cy="46" r="5" fill="#fff"/><circle cx="66" cy="46" r="5" fill="#fff"/></svg></div><div class="ex-etq">Chat</div></div>
+    <div class="p3-icono" id="i3" style="left:719px"><div class="ex-icono"><svg viewBox="0 0 100 100"><rect x="12" y="24" width="76" height="54" rx="9" fill="#2a85f2"/><path d="M16 30l34 24 34-24" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></div><div class="ex-etq">Correo</div></div>
+    <div class="ex-tarjeta p3-chip" id="chip">Sin costo extra<div class="ex-check" id="chip-ok"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8" fill="none" stroke="#14512f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+  </div></section>
+</div>
+<script src="../comun/gsap.min.js"></script>
+<script src="../comun/pieza.js"></script>
+<script src="explicador.js"></script>
+<script>
+EX.montar();
+const tl = gsap.timeline({ paused: true }), ex = EX.crear(tl), FIN = 13.8;
+
+// estructura: escenas, dónde va la persona y subtítulos (los tiempos salen de tu toma: palabra por palabra)
+ex.escenas({ s1: [0, 4.4], s2: [4.4, 8.6], s3: [8.6, 11.2] }, { lentas: ['s1'] });
+ex.persona({ partida: [[0, 8.6]], completa: [[11.2, FIN]] });   // 8,6–11,2: solo gráficos
+ex.subtitulos([[0, 'Encontré una'], [.45, 'herramienta'], [.95, 'que hace'], [1.35, 'el trabajo'], [1.8, 'por ti'], [2.4, 'y es'], [2.7, 'gratis'], [3.3, 'en serio'],
+  [4.4, 'Solo activas'], [5.0, 'el modo'], [5.4, 'automático'], [6.0, 'y responde'], [6.5, 'y agenda'], [7.1, 'mientras'], [7.5, 'tú duermes'],
+  [8.6, 'Y se conecta'], [9.1, 'con tu'], [9.35, 'calendario'], [9.9, 'tu chat'], [10.4, 'y tu correo'], [11.2, '¿La quieres?']], 11.9);
+
+// 1 · tarjeta inclinada que se asienta, clic en el botón, frase a brocha
+gsap.set('#app', { transformPerspective: 1600, rotationY: -11, rotationX: 5, rotationZ: 1.2 });
+tl.to('#app', { rotationY: -3, rotationX: 2, rotationZ: .4, duration: 1.4, ease: 'sine.inOut' }, 0);
+ex.masc(.25, 890, 356, ['resaltador']);
+ex.ponCursor(0, 640, 900); ex.cur(.6, 520, 725, .55); ex.clic(1.4); tl.to('#probar', { scale: .95, duration: .08, yoyo: true, repeat: 1 }, 1.45);
+ex.revela('#frase', 2.6, .4); ex.masc(2.75, 890, 356, ['resaltador', 'gafas'], 'normal', 0, false); ex.fuera(3.2);
+
+// 2 · el interruptor se acciona y cada fila pasa a check cuando se nombra
+ex.masc(4.5, 205, 372, ['casco', 'martillo'], 'esfuerzo', -6);
+gsap.set(['#k1', '#k2'], { scale: 0 });
+ex.ponCursor(4.4, 980, 700); ex.cur(4.7, 870, 465, .5); ex.clic(5.35); ex.interruptor('#sw', 5.4);
+tl.to('#f1', { backgroundColor: '#e9f7ef', color: '#15532f', duration: .2 }, 6.0); tl.to('#k1', { scale: 1, duration: .3, ease: 'back.out(3)' }, 6.0);
+tl.to('#f2', { backgroundColor: '#e9f7ef', color: '#15532f', duration: .2 }, 6.5); tl.to('#k2', { scale: 1, duration: .3, ease: 'back.out(3)' }, 6.5);
+ex.masc(6.6, 205, 372, ['casco', 'martillo'], 'feliz', -6, false); ex.fuera(8.6); ex.nomasc(8.6);
+
+// 3 · íconos que crecen al nombrarse, la mascota salta de uno a otro, cierre con un dato
+['#i1', '#i2', '#i3'].forEach((s, i) => { const t = [9.35, 9.9, 10.4][i]; ex.pop(s, t, .38, .2); tl.fromTo(s, { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, t); });
+ex.masc(8.7, 540, 620, [], 'sorpresa'); ex.salta(9.4, 260, 392); ex.salta(9.95, 540, 392); ex.salta(10.45, 816, 392); ex.masc(10.5, 816, 392, [], 'feliz', 0, false);
+ex.pop('#chip', 10.6, .38, .45); tl.fromTo('#chip', { y: 60 }, { y: 0, duration: .38, ease: 'back.out(1.8)' }, 10.6);
+gsap.set('#chip-ok', { scale: 0 }); tl.to('#chip-ok', { scale: 1, duration: .32, ease: 'back.out(3)' }, 10.9); ex.nomasc(11.2);
+
+// cierre: la persona a pantalla completa y la palabra para comentar
+ex.cta(11.9, 'QUIERO');
+ex.cerrar(FIN);
+Pieza.registrar(tl);
+</script>
+</body></html>

@@ -47,6 +47,7 @@ Para crear, tres cosas que casi siempre se responden con lo que ya dijeron:
 | Promo animada 3D sin personas | `promo-animada` |
 | Reel promocional con alguien a cámara | `reel-promo` |
 | Reel de un caso de cliente | `reel-caso-cliente` |
+| Reel donde alguien explica algo (herramienta, truco, proceso, servicio) con tarjetas y mascota | `reel-explicador` |
 | Video 16:9 que vende un software | `video-producto` |
 | Tutorial de instalar, usar o adaptar un producto | `tutorial-producto` |
 | Clase con apoyos visuales | `clase-con-apoyos` |

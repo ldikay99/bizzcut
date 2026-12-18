@@ -12,14 +12,14 @@
 .marca-agua { position: absolute; left: 0; top: 120px; width: 1080px; height: 1080px; opacity: .42; filter: blur(2px); }
 .escena { position: absolute; inset: 0; visibility: hidden; }
 .lienzo { position: absolute; inset: 0; transform-origin: 50% 32%; }
-.titulo { position: absolute; left: 0; right: 0; text-align: center; font: 850 108px/1 Inter; letter-spacing: -.05em; white-space: nowrap; }
+.titulo { position: absolute; left: 0; right: 0; text-align: center; font: 790 98px/1 Inter; letter-spacing: -.045em; white-space: nowrap; }
 .sombra { box-shadow: 0 26px 50px -14px rgba(70,45,20,.22), 0 4px 12px rgba(70,45,20,.07); }
 .blanca { position: absolute; background: #fff; border-radius: 40px; }
-.brocha { position: absolute; left: 0; right: 0; text-align: center; font: 92px/1 Brush; color: #161616; white-space: nowrap; }
+.brocha { position: absolute; left: 0; right: 0; text-align: center; font: 94px/1 Brush; color: #161616; white-space: nowrap; transform: skewX(-8deg); -webkit-text-stroke: 1.2px #161616; }
 .resalte { position: absolute; background: #f8d84a; border-radius: 6px; transform: rotate(-2deg); }
 .pildora { position: absolute; left: 50%; background: #1d1d1d; color: #fff; border-radius: 18px; padding: 4px 28px 8px; font: 600 62px/1.25 Poppins; letter-spacing: -.01em; white-space: nowrap; z-index: 35; }
 .cursor { position: absolute; width: 66px; height: 82px; z-index: 30; filter: drop-shadow(0 4px 4px rgba(0,0,0,.28)); }
-.mascota { position: absolute; z-index: 25; overflow: visible; filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 10px 8px rgba(60,30,10,.25)); }
+.mascota { position: absolute; z-index: 25; overflow: visible; filter: drop-shadow(0 9px 9px rgba(60,30,10,.22)); }
 .tile { position: absolute; border-radius: 24%; background: linear-gradient(160deg, #ffffff, #f1efec); box-shadow: inset 0 -5px 0 rgba(0,0,0,.05), 0 14px 26px -10px rgba(40,30,20,.35), 0 2px 4px rgba(0,0,0,.06); display: grid; place-items: center; }
 .tile > svg { width: 78%; height: 78%; } .tile > svg.sky { width: 92%; height: 92%; }
 .etq { position: absolute; font: 750 44px Inter; letter-spacing: -.03em; text-align: center; white-space: nowrap; }
@@ -58,7 +58,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 .precio b { font: 800 104px/1 Inter; letter-spacing: -.045em; padding: 4px 10px 10px; border-radius: 10px; }
 .precio span { font: 550 56px Inter; color: #555; letter-spacing: -.02em; }
 /* 5 · GitHub */
-.tit-git { position: absolute; left: 0; right: 0; top: 252px; display: flex; justify-content: center; align-items: center; gap: 26px; font: 850 112px/1 Inter; letter-spacing: -.05em; }
+.tit-git { position: absolute; left: 0; right: 0; top: 252px; display: flex; justify-content: center; align-items: center; gap: 26px; font: 790 102px/1 Inter; letter-spacing: -.045em; }
 .nav { left: 90px; top: 495px; width: 900px; height: 720px; border-radius: 40px; overflow: hidden; }
 .nav .barra { height: 92px; display: flex; align-items: center; padding: 0 32px; gap: 14px; border-bottom: 2px solid #eeece8; }
 .nav .barra i { width: 20px; height: 20px; border-radius: 50%; }
@@ -74,6 +74,13 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 .repo small { font: 500 38px Inter; color: #555; border: 3px solid #d9d9d9; border-radius: 30px; padding: 4px 20px; }
 .ramas { position: absolute; left: 32px; right: 32px; top: 512px; border-top: 2px solid #eeece8; padding-top: 50px; display: flex; gap: 40px; align-items: center; font: 500 46px Inter; color: #333; white-space: nowrap; }
 .ramas span { display: flex; align-items: center; gap: 14px; } .ramas span:first-child { border: 3px solid #e3e3e3; border-radius: 18px; padding: 14px 30px; }
+.nav .barra { position: relative; z-index: 2; background: #fff; }
+.pagina { position: absolute; left: 0; top: 0; width: 900px; height: 1500px; padding-top: 150px; box-sizing: border-box; }
+.pagina .repo { top: 358px; } .pagina .ramas { top: 570px; }
+.miga { position: absolute; left: 32px; top: 100px; display: flex; align-items: center; gap: 14px; font: 500 34px Inter; color: #444; } .miga .ava { width: 40px; height: 40px; border-radius: 50%; background: #121212; } .miga i { font-style: normal; color: #999; } .miga b { font-weight: 650; color: #111; }
+.archivos { position: absolute; left: 32px; right: 32px; top: 800px; border: 3px solid #e3e3e3; border-radius: 22px; overflow: hidden; font: 500 38px Inter; color: #222; }
+.archivos > div { display: flex; align-items: center; gap: 22px; height: 92px; padding: 0 28px; border-top: 2px solid #eeece8; white-space: nowrap; } .archivos > div:first-child { border-top: 0; background: #f6f8fa; }
+.archivos b { font-weight: 500; width: 300px; } .archivos .cab b { width: auto; font-weight: 650; } .archivos span { color: #777; font-size: 34px; } .archivos .ava { width: 52px; height: 52px; border-radius: 50%; background: #121212; flex: none; }
 /* 6 · carpeta */
 .carpeta-atras { position: absolute; left: 142px; top: 662px; width: 797px; height: 560px; border-radius: 44px; background: linear-gradient(180deg, #d9643a, #c95530); }
 .papel-atras { position: absolute; left: 160px; top: 420px; width: 700px; height: 560px; border-radius: 30px; background: #efe2cf; transform: rotate(-6deg); }
@@ -88,7 +95,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 .voz .tile { position: relative; width: 168px; height: 168px; flex: none; }
 .voz .nom { font: 800 62px Inter; letter-spacing: -.04em; margin-bottom: 14px; }
 .voz .medio { flex: 1; min-width: 0; }
-.voz .onda { height: 70px; overflow: hidden; }
+.voz .onda { height: 76px; overflow: hidden; gap: 7px; } .voz .onda i { width: 8px; border-radius: 4px; } .voz .check { width: 92px; height: 92px; }
 /* 8 · Run It Locally */
 .local { left: 121px; top: 288px; width: 838px; height: 483px; border-radius: 40px; }
 .local .cab { position: absolute; left: 50px; top: 40px; right: 50px; height: 120px; display: flex; align-items: center; gap: 20px; font: 600 68px Inter; letter-spacing: -.035em; border-bottom: 3px solid #ebebeb; }
@@ -99,8 +106,8 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 .fila .radio .check { position: absolute; left: -4px; top: -4px; width: 62px; height: 62px; opacity: 0; }
 .nota { position: absolute; left: 0; right: 0; top: 838px; text-align: center; font: 450 40px Inter; color: #4d4d4d; }
 /* 9 · Hold to Talk */
-.tecla { position: absolute; top: 382px; height: 180px; border-radius: 26px; background: #dcd8d1; }
-.tecla .cara { position: absolute; inset: 0 0 18px; border-radius: 26px; background: linear-gradient(#fbfaf8, #f3f1ed); box-shadow: inset 0 0 0 3px #ecebe8; display: grid; place-items: center; text-align: center; color: #222; }
+.tecla { position: absolute; top: 372px; height: 206px; border-radius: 26px; background: #dcd8d1; }
+.tecla .cara { position: absolute; inset: 0 0 28px; border-radius: 26px; background: linear-gradient(#fbfaf8, #f3f1ed); box-shadow: inset 0 0 0 3px #ecebe8; display: grid; place-items: center; text-align: center; color: #222; }
 .barra-voz { position: absolute; left: 112px; width: 856px; height: 143px; border-radius: 72px; background: #1d1d1f; color: #fff; display: flex; align-items: center; gap: 26px; padding: 0 44px; font: 600 58px Inter; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; z-index: 3; box-shadow: 0 18px 30px -12px rgba(0,0,0,.45); }
 /* 10 · Voice to Action */
 .escritorio { left: 75px; top: 322px; width: 931px; height: 818px; border-radius: 50px; overflow: hidden; }
@@ -117,6 +124,8 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 .hora { position: relative; height: 112px; margin-left: 50px; }
 .hora span { position: absolute; left: 0; top: -14px; font: 450 36px Inter; color: #555; }
 .hora::after { content: ''; position: absolute; left: 120px; right: 50px; top: 0; height: 3px; background: #eeeeee; }
+#libre span:first-child { position: static; font: inherit; color: inherit; }
+#libre .check { position: static; }
 .evento { position: absolute; left: 136px; right: 64px; top: 8px; height: 96px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 28px; font: 650 46px Inter; letter-spacing: -.02em; border-left: 6px solid; }
 /* 11 · modelos */
 .modelo { position: absolute; text-align: center; }
@@ -132,7 +141,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute">
-  <defs>
+  <defs><filter id="mb" x="-25%" y="-5%" width="150%" height="110%"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter>
     <radialGradient id="g-nube" cx="42%" cy="38%" r="65%"><stop offset="0" stop-color="#f2fbff"/><stop offset=".35" stop-color="#a9dcff"/><stop offset=".75" stop-color="#4d9cf5"/><stop offset="1" stop-color="#2f6fe6"/></radialGradient>
     <linearGradient id="g-play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f527c"/><stop offset=".55" stop-color="#0c3470"/><stop offset="1" stop-color="#0b1466"/></linearGradient><radialGradient id="g-sky-centro" gradientUnits="userSpaceOnUse" cx="50" cy="54" r="44"><stop offset="0" stop-color="#3576ef"/><stop offset=".35" stop-color="#3a98f6"/><stop offset=".66" stop-color="#55d2fa"/><stop offset="1" stop-color="#bff3ff"/></radialGradient><filter id="f-sky" x="-10%" y="-10%" width="120%" height="120%"><feMorphology operator="erode" radius="5"/><feGaussianBlur stdDeviation="2.3"/></filter><filter id="f-sky2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
     <linearGradient id="g-gota" x1=".1" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset=".55" stop-color="#f4612c"/><stop offset="1" stop-color="#e8471f"/></linearGradient>
@@ -197,6 +206,8 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
     <div class="tit-git"><svg width="128" height="128" style="color:#111"><use href="#i-git"/></svg>GitHub</div>
     <div class="blanca nav sombra" id="nav">
       <div class="barra"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">github.com</div><div class="mas">+</div></div>
+      <div class="pagina" id="pagina">
+      <div class="miga"><div class="ava"></div>walidboulanouar <i>/</i> <b>freefall</b></div>
       <div class="pestanas">
         <div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Code</div>
         <div><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.6" fill="#444"/></svg>Issues <em>176</em></div>
@@ -205,6 +216,8 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
       </div>
       <div class="repo" id="repo"><div class="ava"></div><b>freefall</b><small>Public</small></div>
       <div class="ramas"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg>main<svg width="30" height="30" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6z" fill="#444"/></svg></span><span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg>Branches</span><span><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8" r="1.3" fill="#444"/></svg>Tags</span></div>
+      <div class="archivos"><div class="cab"><div class="ava"></div><b>walidboulanouar</b><span>Initial release</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>.github</b><span>ci: build workflow</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>app</b><span>voice loop + screen agent</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>assets</b><span>icons</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>docs</b><span>setup guide</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>scripts</b><span>install script</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>src</b><span>hold-to-talk hotkey</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.6"><path d="M6 2.8h8l4 4v14.4H6z"/><path d="M14 2.8v4h4"/></svg><b>README.md</b><span>Update README.md</span></div></div>
+      </div>
     </div>
   </div></section>
 
@@ -221,8 +234,8 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 
   <section class="escena" id="s7"><div class="lienzo">
     <div class="titulo" style="top:248px">Voice Control</div>
-    <div class="blanca voz sombra" id="v1" style="top:540px"><div class="tile"><svg><use href="#i-gota"/></svg></div><div class="medio"><div class="nom">Freefall</div><div class="onda" id="o1" data-color="#ec5a26" data-n="52"></div></div><div class="check" id="k1"><svg><use href="#i-ok"/></svg></div></div>
-    <div class="blanca voz sombra" id="v2" style="top:927px"><div class="tile" style="background:linear-gradient(160deg,#eef4ff,#dfe9fb)"><svg class="sky"><use href="#i-sky"/></svg></div><div class="medio"><div class="nom">Skydive</div><div class="onda" id="o2" data-color="#2f7df0" data-n="52"></div></div><div class="check" id="k2"><svg><use href="#i-ok"/></svg></div></div>
+    <div class="blanca voz sombra" id="v1" style="top:540px"><div class="tile"><svg><use href="#i-gota"/></svg></div><div class="medio"><div class="nom">Freefall</div><div class="onda" id="o1" data-color="#ec5a26" data-n="30"></div></div><div class="check" id="k1"><svg><use href="#i-ok"/></svg></div></div>
+    <div class="blanca voz sombra" id="v2" style="top:927px"><div class="tile" style="background:linear-gradient(160deg,#eef4ff,#dfe9fb)"><svg class="sky"><use href="#i-sky"/></svg></div><div class="medio"><div class="nom">Skydive</div><div class="onda" id="o2" data-color="#2f7df0" data-n="30"></div></div><div class="check" id="k2"><svg><use href="#i-ok"/></svg></div></div>
   </div></section>
 
   <section class="escena" id="s8"><div class="lienzo">
@@ -240,7 +253,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
     <div class="tecla" style="left:181px;width:218px"><div class="cara"><div><svg width="40" height="24" viewBox="0 0 20 12" fill="none" stroke="#222" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 7-7 7 7"/></svg><div style="font:450 37px Inter;margin-top:4px">Control</div></div></div></div>
     <div style="position:absolute;left:428px;top:420px;font:300 64px Inter;color:#444">+</div>
     <div class="tecla" style="left:505px;width:391px"><div class="cara"><div style="font:450 52px Inter">Space</div></div></div>
-    <div class="barra-voz" id="pide" style="top:709px"><svg width="74" height="62" style="flex:none"><use href="#i-ondaico"/></svg><span id="pide-t">Book a Call for 3 PM</span></div>
+    <div class="barra-voz" id="pide" style="top:709px"><svg width="74" height="62" style="flex:none"><use href="#i-ondaico"/></svg><span id="pide-t">Book a Call for 3 PM</span><b id="caret" style="display:inline-block;width:5px;height:58px;background:#fff;margin-left:-14px;border-radius:3px;opacity:0"></b></div>
   </div></section>
 
   <section class="escena" id="s10"><div class="lienzo">
@@ -263,7 +276,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
         <h4>Friday, Dec 18</h4>
         <div class="hora"><span>1 PM</span><div class="evento" style="background:#e3ecfa;border-color:#2b5bd0;color:#2852b5">Design Review</div></div>
         <div class="hora"><span>2 PM</span><div class="evento" style="background:#f1e7f8;border-color:#7c3fc6;color:#7339bd">Product Sync</div></div>
-        <div class="hora"><span>3 PM</span><div class="evento" id="libre" style="border-color:transparent;color:#9a9a9a;font-weight:450">Available</div></div>
+        <div class="hora"><span>3 PM</span><div class="evento" id="libre" style="border-color:transparent;color:#9a9a9a;font-weight:450"><span id="libre-t">Available</span><span class="check" id="libre-ok" style="width:62px;height:62px"><svg><use href="#i-ok"/></svg></span></div></div>
         <div class="hora"><span>4 PM</span></div>
       </div>
     </div>
@@ -271,7 +284,7 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
   </div></section>
 
   <section class="escena" id="s11"><div class="lienzo">
-    <div class="titulo" style="top:106px">Choose Your Model</div>
+    <div class="titulo" style="top:112px;font-size:88px">Choose Your Model</div>
     <div class="modelo" id="m1"><div class="tile" style="background:linear-gradient(#f08a5d,#db6a40)"><svg><use href="#i-claude"/></svg></div><div class="etq">Claude</div></div>
     <div class="modelo" id="m2"><div class="tile" style="background:linear-gradient(#2b2b2e,#111113)"><svg style="color:#fff;width:70%;height:70%"><use href="#i-openai"/></svg></div><div class="etq">ChatGPT</div></div>
     <div class="modelo" id="m3"><div class="tile"><svg style="width:62%;height:62%"><use href="#i-gem"/></svg></div><div class="etq">Gemini</div></div>
@@ -295,26 +308,44 @@ html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pa
 
   <div class="pildora" id="sub"></div>
   <svg class="cursor" id="cursor" viewBox="0 0 26 32"><path d="M2 2v24l6.5-6 4.4 9.5 4.4-2-4.3-9.3H22z" fill="#111" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
-  <svg class="mascota" id="mascota" viewBox="-6 -6 23 15" width="230" height="150" shape-rendering="crispEdges"></svg>
+  <div id="flota" style="position:absolute;left:0;top:0;width:295px;height:192px;z-index:25;pointer-events:none"><svg class="mascota" id="mascota" viewBox="-6 -6 23 15" width="295" height="192" shape-rendering="crispEdges" style="left:0;top:0"></svg></div>
+  <div id="rip" style="position:absolute;left:0;top:0;width:84px;height:84px;border-radius:50%;border:6px solid rgba(25,25,25,.45);box-shadow:0 0 0 3px rgba(255,255,255,.7);z-index:29;opacity:0"></div>
 </div>
 <script src="../../kit/estilos/comun/gsap.min.js"></script>
 <script src="../../kit/estilos/comun/pieza.js"></script>
 <script>
 if (location.hash.includes('final')) document.documentElement.classList.add('final');
 // mascota pixelada (11×8) y sus accesorios por escena
-const C = '#d27454';
-const cuerpo = `<g fill="${C}"><rect x="1" y="0" width="9" height="2"/><rect x="0" y="2" width="11" height="2"/><rect x="1" y="4" width="9" height="2"/><rect x="1" y="6" width="1" height="2"/><rect x="3" y="6" width="1" height="2"/><rect x="7" y="6" width="1" height="2"/><rect x="9" y="6" width="1" height="2"/><rect x="-1" y="2" width="1" height="1"/><rect x="11" y="2" width="1" height="1"/></g>`;
+const C = '#da7455', LUZ = '#e98b6c', SOMBRA = '#c25e3f', TINTA = '#231009';
+// silueta como el original: cuerpo 9×5,6, brazos a media altura, 4 patas; luz arriba y sombra abajo (volumen de vóxel)
+const cuerpo = `<g fill="${C}"><rect x="1" y="0" width="9" height="5.6"/><rect x="-.2" y="2" width="1.3" height="1.9"/><rect x="9.9" y="2" width="1.3" height="1.9"/>`
+  + [1.2, 3.2, 6.65, 8.65].map(x => `<rect x="${x}" y="5.5" width="1.15" height="2.35"/>`).join('') + `</g>`
+  + `<g fill="${LUZ}"><rect x="1" y="0" width="9" height=".32"/><rect x="-.2" y="2" width="1.3" height=".25"/><rect x="9.9" y="2" width="1.3" height=".25"/></g>`
+  + `<g fill="${SOMBRA}"><rect x="1" y="5.25" width="9" height=".35"/><rect x="-.2" y="3.65" width="1.3" height=".25"/><rect x="9.9" y="3.65" width="1.3" height=".25"/>`
+  + [1.2, 3.2, 6.65, 8.65].map(x => `<rect x="${x + .85}" y="5.6" width=".3" height="2.25"/>`).join('') + `</g>`;
 const OJOS = {
-  normal: '<g fill="#1a1412"><rect x="2.5" y="1.4" width="1" height="1.4"/><rect x="7.5" y="1.4" width="1" height="1.4"/></g>',
-  feliz: '<g fill="#1a1412"><rect x="2.2" y="2" width=".6" height=".6"/><rect x="2.8" y="1.4" width=".6" height=".6"/><rect x="3.4" y="2" width=".6" height=".6"/><rect x="7.2" y="2" width=".6" height=".6"/><rect x="7.8" y="1.4" width=".6" height=".6"/><rect x="8.4" y="2" width=".6" height=".6"/></g>',
-  bizco: '<g fill="#1a1412"><rect x="2.4" y="1.2" width=".6" height=".6"/><rect x="3" y="1.8" width=".6" height=".6"/><rect x="2.4" y="2.4" width=".6" height=".6"/><rect x="8" y="1.2" width=".6" height=".6"/><rect x="7.4" y="1.8" width=".6" height=".6"/><rect x="8" y="2.4" width=".6" height=".6"/></g>' };
+  normal: `<g fill="${TINTA}"><rect x="2.45" y="1.45" width="1.1" height="1.1"/><rect x="7.45" y="1.45" width="1.1" height="1.1"/></g>`,
+  cerrado: `<g fill="${TINTA}"><rect x="2.3" y="1.95" width="1.4" height=".38"/><rect x="7.3" y="1.95" width="1.4" height=".38"/></g>`,
+  feliz: `<g fill="none" stroke="${TINTA}" stroke-width=".36" stroke-linecap="round" shape-rendering="geometricPrecision"><path d="M2.3 2.5Q3 1.3 3.7 2.5M7.3 2.5Q8 1.3 8.7 2.5"/></g>`,
+  bizco: `<g fill="none" stroke="${TINTA}" stroke-width=".42" stroke-linejoin="miter" shape-rendering="geometricPrecision"><path d="M2.5 1.35 3.5 2 2.5 2.65M8.5 1.35 7.5 2 8.5 2.65"/></g>` };
+const NEGRO = '#1d0e09', T = 'shape-rendering="geometricPrecision"';
 const ACC = {
-  lapiz: '<g transform="rotate(-32 0 4)"><rect x="-5" y="3.3" width="5.2" height="1.5" fill="#f6c63c"/><rect x="-5" y="3.3" width="5.2" height=".5" fill="#ffe27a"/><rect x="-6" y="3.5" width="1" height="1.1" fill="#2a2a2a"/><rect x=".2" y="3.3" width="1" height="1.5" fill="#e9e2d6"/></g>',
-  gafas: '<g><rect x="1.4" y="1" width="3.6" height="2.1" fill="#111"/><rect x="6" y="1" width="3.6" height="2.1" fill="#111"/><rect x="5" y="1.3" width="1" height=".6" fill="#111"/><rect x="1.9" y="1.3" width=".9" height=".5" fill="#fff"/><rect x="6.5" y="1.3" width=".9" height=".5" fill="#fff"/></g>',
-  estrella: '<g transform="translate(-.2 -1.4)"><path d="M0-2.4.7-.7 2.4 0 .7.7 0 2.4-.7.7-2.4 0-.7-.7z" fill="#f7cc3a" stroke="#3a2a10" stroke-width=".25" shape-rendering="geometricPrecision"/></g>',
-  lentes: '<g fill="none" stroke="#111" stroke-width=".45"><rect x="1.6" y=".9" width="2.8" height="2.4"/><rect x="6.6" y=".9" width="2.8" height="2.4"/><path d="M4.4 2.1h2.2"/></g><g fill="#111"><rect x="2.6" y="1.6" width=".9" height="1"/><rect x="7.6" y="1.6" width=".9" height="1"/></g><g transform="translate(-5.2 2.4)"><rect width="3.8" height="2.7" fill="#fff" stroke="#333" stroke-width=".3"/><path d="M1.9 0v2.7M.5.7h1M.5 1.3h1M.5 1.9h1M2.3.7h1M2.3 1.3h1M2.3 1.9h1" stroke="#555" stroke-width=".2"/></g>',
-  casco: '<g><path d="M1.5 0V-1.4Q1.5-3.4 5.5-3.4T9.5-1.4V0z" fill="#f6c63c" shape-rendering="geometricPrecision"/><rect x=".6" y="-.5" width="9.8" height=".8" fill="#e7ad1f"/><rect x="5" y="-3.5" width="1" height="1" fill="#ffe27a"/></g><g transform="rotate(25 12 1)"><rect x="11.6" y="-.2" width=".7" height="4" fill="#8a5a33"/><rect x="10.6" y="-1" width="2.8" height="1.2" fill="#9aa0a8"/></g>' };
-const mascota = (acc = [], cara = 'normal') => cuerpo + (acc.includes('gafas') || acc.includes('lentes') ? '' : OJOS[cara]) + acc.map(a => ACC[a]).join('');
+  // resaltador amarillo con contorno negro, capuchón negro y punta biselada (no lápiz blanco)
+  lapiz: `<g transform="rotate(22 1 3.5) translate(1 3.5) scale(1.15) translate(-1 -3.5)" ${T}><rect x="-3.7" y="2.55" width="4.7" height="1.8" fill="#f6d93b" stroke="${NEGRO}" stroke-width=".38"/><rect x="-3.3" y="2.95" width="3.8" height=".42" fill="#fff08a"/><rect x="-4.85" y="2.7" width="1.15" height="1.5" fill="${NEGRO}"/><path d="M-4.85 2.98H-5.75V3.95H-4.85Z" fill="#f5c518"/></g>`,
+  // gafas pixel "deal with it": barra superior, lentes escalonados y brillos en diagonal
+  gafas: `<g fill="${NEGRO}"><rect x=".7" y="1" width="9.9" height=".55"/><rect x="1.35" y="1" width="3.4" height="1.75"/><rect x="1.75" y="2.7" width="2.7" height=".45"/><rect x="6.15" y="1" width="3.4" height="1.75"/><rect x="6.55" y="2.7" width="2.7" height=".45"/></g><g fill="#e4e9ee"><rect x="1.85" y="1.45" width=".8" height=".38"/><rect x="2.65" y="1.83" width=".4" height=".38"/><rect x="3.05" y="2.21" width=".4" height=".38"/><rect x="6.65" y="1.45" width=".8" height=".38"/><rect x="7.45" y="1.83" width=".4" height=".38"/><rect x="7.85" y="2.21" width=".4" height=".38"/></g>`,
+  // moneda dorada con estrella de 4 puntas y canto
+  estrella: `<g transform="translate(.45 -.2)" ${T}><circle cx="-.12" cy=".14" r="1.62" fill="#c9891c"/><circle r="1.6" fill="#f7cd43" stroke="#dca12e" stroke-width=".2"/><circle r="1.15" fill="none" stroke="#fbe07c" stroke-width=".14"/><path d="M0-.95.2-.2.95 0 .2.2 0 .95-.2.2-.95 0-.2-.2Z" fill="#9c5c08"/></g>`,
+  // lentes de nerd: marco grueso, cristal con brillo y pupila
+  lentes: `<g ${T}><rect x="1.45" y=".8" width="2.95" height="2.65" fill="#e88d72" stroke="${NEGRO}" stroke-width=".4"/><rect x="6.6" y=".8" width="2.95" height="2.65" fill="#e88d72" stroke="${NEGRO}" stroke-width=".4"/><path d="M4.4 2.1H6.6" stroke="${NEGRO}" stroke-width=".32"/><rect x="2.3" y="1.85" width=".95" height=".95" fill="${NEGRO}"/><rect x="7.4" y="1.85" width=".95" height=".95" fill="${NEGRO}"/><rect x="3.45" y="1.25" width=".42" height=".3" fill="#fff"/><rect x="8.55" y="1.25" width=".42" height=".3" fill="#fff"/></g>`,
+  libro: `<g transform="rotate(-7 -2.4 3.6)" ${T}><rect x="-4.5" y="2.2" width="3.9" height="2.75" fill="#fff" stroke="${NEGRO}" stroke-width=".36"/><path d="M-2.55 2.3V4.85" stroke="${NEGRO}" stroke-width=".3"/><path d="M-4.1 2.8H-2.9M-4.1 3.35H-2.9M-4.1 3.9H-2.9M-4.1 4.45H-2.9M-2.2 2.8H-1M-2.2 3.35H-1M-2.2 3.9H-1M-2.2 4.45H-1" stroke="#7b7b7b" stroke-width=".2"/></g>`,
+  // casco de obra plano (pixel) con cresta, y martillo de madera con cabeza de acero
+  casco: `<g><rect x="1.3" y="-1.9" width="8.4" height="2.2" fill="#f6c823"/><rect x="1.3" y="-1.9" width="8.4" height=".35" fill="#ffe37a"/><rect x=".75" y="-.05" width="9.5" height=".55" fill="#e4a913"/><rect x="5" y="-2.75" width="1" height=".9" fill="#f6c823"/><rect x="5" y="-2.75" width="1" height=".3" fill="#ffe37a"/></g>`
+    + `<g transform="rotate(22 11.1 4.3)" ${T}><rect x="11.1" y="4.0" width="3.4" height=".62" fill="#8a5c36" stroke="${NEGRO}" stroke-width=".22"/><rect x="14.35" y="3.05" width=".95" height="2.55" fill="#bcc3cc" stroke="${NEGRO}" stroke-width=".26"/><rect x="14.5" y="3.2" width=".3" height="2.25" fill="#e3e8ee"/></g>` };
+ACC.libro_d = ACC.libro.replace('rotate(-7 -2.4 3.6)', 'translate(15.8 0) rotate(7 -2.4 3.6)');
+// contorno tipo sticker crema y grueso, como el original (dilatación del alfa, no sombras en cruz)
+const DEFS = '<defs><filter id="pegat" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius=".5" result="d"/><feFlood flood-color="#fffaf1"/><feComposite in2="d" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+const mascota = (acc = [], cara = 'normal') => DEFS + '<g filter="url(#pegat)">' + cuerpo + (acc.includes('gafas') || acc.includes('lentes') ? '' : OJOS[cara]) + acc.map(a => ACC[a]).join('') + '</g>';
 
 // ondas de voz repetibles
 const az = Pieza.azar(7);
@@ -323,91 +354,131 @@ document.querySelectorAll('.onda').forEach(o => { const n = +o.dataset.n || 30, 
 
 const tl = gsap.timeline({ paused: true });
 gsap.set(['#sub', '#palabra'], { xPercent: -50 });
-const ESC = { s1: [0, 1.3], s2: [1.3, 3.08], s3: [3.08, 7], s5: [10, 11], s6: [11, 12], s7: [12, 13.4], s8: [13.4, 16.1], s9: [16.1, 18.15], s10: [18.15, 21.3], s11: [21.3, 26] };
-for (const [k, [a, b]] of Object.entries(ESC)) { tl.set('#' + k, { visibility: 'visible' }, a); tl.set('#' + k, { visibility: 'hidden' }, b); tl.fromTo(`#${k} .lienzo`, { scale: 1 }, { scale: 1.035, duration: b - a, ease: 'none' }, a); }
-gsap.set('#marca', { visibility: 'hidden' }); tl.set('#marca', { visibility: 'visible' }, 0); tl.set('#marca', { visibility: 'hidden' }, 7);
-const PARTIDA = [[0, 7], [13.4, 18.15], [21.3, 26]], COMPLETA = [[7, 10], [26, 28.4]], VIS = ['#camara', '#silueta', '#rotulo'];
+// cortes medidos en el original (detección de escena, ±1 fotograma)
+const ESC = { s1: [0, 1.45], s2: [1.0, 3.03], s3: [3.03, 6.97], s5: [9.47, 10.87], s6: [10.87, 12], s7: [12, 13.33], s8: [13.33, 16.07], s9: [16.07, 17.9], s10: [17.9, 21.3], s11: [21.3, 25.23] };
+// s1 y s2 comparten el mismo acercamiento (0–3,03) para que el título no salte durante el empuje lateral
+const ZOOM = { s1: [0, 3.03], s2: [0, 3.03] };
+for (const [k, [a, b]] of Object.entries(ESC)) { const [za, zb] = ZOOM[k] || [a, b]; tl.set('#' + k, { visibility: 'visible' }, a); tl.set('#' + k, { visibility: 'hidden' }, b); if (ZOOM[k] || k === 's5') tl.fromTo(`#${k} .lienzo`, { scale: 1 }, { scale: 1.035, duration: zb - za, ease: 'none' }, za);
+  else { tl.fromTo(`#${k} .lienzo`, { scale: 1.05 }, { scale: 1, duration: .32, ease: 'expo.out' }, a); tl.to(`#${k} .lienzo`, { scale: 1.03, duration: b - a - .32, ease: 'none' }, a + .32); } }
+gsap.set('#marca', { visibility: 'hidden' }); tl.set('#marca', { visibility: 'visible' }, 0); tl.set('#marca', { visibility: 'hidden' }, 6.97);
+const PARTIDA = [[0, 6.97], [13.33, 17.9], [21.3, 25.23]], COMPLETA = [[6.97, 9.47], [25.23, 28.4]], VIS = ['#camara', '#silueta', '#rotulo'];
 gsap.set([...VIS, '#completa', '#mascota', '#cursor'], { visibility: 'hidden' });
-for (const [a, b] of PARTIDA) { tl.set(VIS, { visibility: 'visible' }, a); tl.fromTo(VIS, { y: a ? 300 : 120 }, { y: 0, duration: .45, ease: 'back.out(1.2)' }, a); tl.set(VIS, { visibility: 'hidden' }, b); }
+// el recuadro de la cámara crece desde su esquina inferior izquierda (109, 2005), como en el original
+const ORIG = { '#camara': '0px 700px', '#silueta': '-141px 855px', '#rotulo': '-41px 525px' };
+for (const [a, b] of PARTIDA) { tl.set(VIS, { visibility: 'visible' }, a); VIS.forEach(v => tl.fromTo(v, { scale: .2, transformOrigin: ORIG[v] }, { scale: 1, duration: .42, ease: 'power2.out' }, a)); tl.set(VIS, { visibility: 'hidden' }, b); }
 for (const [a, b] of COMPLETA) { tl.set('#completa', { visibility: 'visible' }, a); tl.set('#completa', { visibility: 'hidden' }, b); }
 
-// subtítulos: palabras del original (se cambian por las de tu toma)
-const SUBS = [[0, 'Someone just'], [.48, 'open sourced'], [.96, 'OpenAI'], [1.28, 'Skydive'], [1.72, 'and made it'], [2.0, 'completely'], [2.44, 'free'], [3.08, 'OpenAI just'], [3.45, 'launched'], [3.8, 'Skydive'], [4.25, "but it's also"], [4.75, 'locked behind'], [5.35, "ChatGPT's"], [5.85, '$100 a month'], [6.5, 'plan'],
-  [6.98, 'So within'], [7.4, 'one day'], [7.9, 'a developer'], [8.5, 'reverse-engineered'], [9.2, 'it and put'], [9.6, 'a free version'], [10.2, 'free version'], [10.5, 'out on'], [10.75, 'GitHub'],
-  [11.06, 'This is'], [11.4, 'Freefall'], [12.0, 'and it does'], [12.5, 'everything'], [13.0, 'Skydive does'], [13.7, 'except'], [14.1, 'there are'], [14.5, 'no usage limits'], [15.3, 'and no'], [15.5, 'subscriptions'],
-  [16.1, 'Just hold'], [16.5, 'one key'], [17.0, 'and tell it'], [17.4, 'what you want'], [17.9, 'done'], [18.2, "and it'll watch"], [18.7, 'your screen'], [19.2, 'open your apps'], [19.9, 'and do all'], [20.3, 'the clicking'], [20.7, 'and typing'], [21.0, 'for you'],
-  [21.32, 'And it works'], [21.9, 'with Claude'], [22.4, 'ChatGPT'], [22.9, 'Gemini'], [23.3, 'or even'], [23.6, 'any free models'], [24.3, 'that run on'], [24.7, 'your computer'],
-  [25.3, 'Want to try it'], [25.9, 'for yourself?']];
+// subtítulos: bloques y tiempos leídos del original cada 0,1 s (se cambian por los de tu toma)
+const SUBS = [[0, 'Someone just'], [.5, 'open-sourced'], [.93, "OpenAI's"], [1.27, 'Skydive'], [1.7, 'and made it'], [2.07, 'completely'], [2.67, 'free'],
+  [3.03, 'OpenAI just'], [3.5, 'launched'], [3.8, 'Skydive'], [4.27, "but it's also"], [4.7, 'locked behind'], [5.17, "ChatGPT's"], [5.77, '$100 a month'], [6.5, 'plan'],
+  [6.97, 'So within'], [7.45, 'one day'], [8.0, 'a developer'], [8.5, 'reverse-engineered'], [9.3, 'it'], [9.47, 'and put a'], [9.8, 'free version'], [10.3, 'out on'], [10.57, 'GitHub'],
+  [11.03, 'This is'], [11.37, 'Freefall'], [12.0, 'and it does'], [12.37, 'everything'], [12.67, 'Skydive does'], [13.37, 'except'], [13.87, 'there are'], [14.2, 'no usage limits'], [15.03, 'and no'], [15.4, 'subscriptions'],
+  [16.07, 'Just hold'], [16.4, 'one key'], [16.7, 'and tell it'], [17.23, 'what you want'], [17.6, 'done'], [17.9, "and it'll watch"], [18.47, 'your screen'], [18.97, 'open your apps'], [19.67, 'and do all'], [20.0, 'the clicking'], [20.43, 'and typing'], [20.9, 'for you'],
+  [21.3, 'And it works'], [21.7, 'with Claude'], [22.17, 'ChatGPT'], [22.8, 'Gemini'], [23.2, 'or even'], [23.57, 'any free models'], [24.3, 'that run on'], [24.63, 'your computer'],
+  [25.23, 'Want to try it'], [25.8, 'for yourself?'], [26.33, 'Just']];
 const alto = t => PARTIDA.some(([a, b]) => t >= a && t < b) ? 965 : 1286;
-SUBS.forEach(([t, txt]) => { tl.set('#sub', { textContent: txt, top: alto(t), visibility: 'visible' }, t); });
-[0, 7, 10, 13.4, 18.15, 21.3].forEach(t => tl.set('#sub', { top: alto(t + .01) }, t));
-tl.set('#sub', { visibility: 'hidden' }, 26.8);
+SUBS.forEach(([t, txt]) => { tl.set('#sub', { textContent: txt, top: alto(t), visibility: 'visible' }, t); tl.fromTo('#sub', { scale: .84 }, { scale: 1, duration: .18, ease: 'back.out(2.6)' }, t); });
+[0, 6.97, 9.47, 13.33, 17.9, 21.3, 25.23].forEach(t => tl.set('#sub', { top: alto(t + .01) }, t));
+tl.set('#sub', { visibility: 'hidden' }, 26.47);
 
-const pop = (el, t, d = .45, de = .86) => tl.fromTo(el, { scale: de, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: d, ease: 'back.out(1.6)' }, t);
-const cur = (t, x, y, d = .5) => { tl.set('#cursor', { visibility: 'visible' }, t); tl.to('#cursor', { left: x, top: y, duration: d, ease: 'power2.inOut' }, t); };
-const clic = t => tl.to('#cursor', { scale: .84, duration: .07, yoyo: true, repeat: 1, transformOrigin: '10% 10%' }, t);
+// nada aparece con fundido: crece, se desliza o ya está al corte (como en el original)
+const pop = (el, t, d = .3, de = .5) => { gsap.set(el, { autoAlpha: 0 }); tl.set(el, { autoAlpha: 1 }, t); tl.fromTo(el, { scale: de }, { scale: 1, duration: d, ease: 'back.out(1.7)' }, t); };
+let cx = 0, cy = 0;
+// el cursor hace un arco (x e y con curvas distintas) y cada clic deja una onda
+const cur = (t, x, y, d = .5) => { cx = x; cy = y; tl.set('#cursor', { visibility: 'visible' }, t); tl.to('#cursor', { left: x, duration: d, ease: 'power3.inOut' }, t); tl.to('#cursor', { top: y, duration: d, ease: 'power1.inOut' }, t); };
+const clic = t => { tl.to('#cursor', { scale: .82, duration: .07, yoyo: true, repeat: 1, transformOrigin: '10% 10%' }, t); tl.set('#rip', { left: cx - 39, top: cy - 39 }, t); tl.fromTo('#rip', { scale: .25, opacity: .95 }, { scale: 1.35, opacity: 0, duration: .38, ease: 'power2.out', immediateRender: false }, t + .04); };
 const fuera = t => tl.set('#cursor', { visibility: 'hidden' }, t);
-const masc = (t, x, y, acc = [], cara = 'normal', giro = 0, cae = true) => { tl.set('#mascota', { left: x, top: y, rotation: giro, visibility: 'visible', innerHTML: mascota(acc, cara) }, t); if (cae) tl.fromTo('#mascota', { y: -36 }, { y: 0, duration: .35, ease: 'bounce.out' }, t); };
+// mascota 28 % más grande (como el original). #flota la ubica, flota y se ladea a saltos (animación viva, como el original);
+// #mascota cae, se aplasta y cambia de cara. Se anotan los estados para poner parpadeos donde no hay lentes.
+const ESTADOS = [];
+const masc = (t, x, y, acc = [], cara = 'normal', giro = 0, cae = true) => { ESTADOS.push([t, acc, cara]);
+  tl.set('#flota', { left: x - 32, top: y - 28 }, t); tl.set('#mascota', { rotation: giro, visibility: 'visible', innerHTML: mascota(acc, cara) }, t);
+  if (cae) { tl.fromTo('#mascota', { y: -60 }, { y: 0, duration: .26, ease: 'power2.in' }, t); tl.fromTo('#mascota', { scaleX: 1.18, scaleY: .78, transformOrigin: '50% 75%' }, { scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1.1,.45)' }, t + .26); }
+  else tl.fromTo('#mascota', { scale: .86, transformOrigin: '50% 75%' }, { scale: 1, duration: .3, ease: 'back.out(3)' }, t); };
+gsap.set('#flota', { transformOrigin: '50% 85%' });
+tl.to('#flota', { y: -8, duration: .34, ease: 'sine.inOut', yoyo: true, repeat: 83 }, 0);
+{ const az2 = Pieza.azar(31); let sg = 1; for (let t = .05; t < 28.2; t += .2 + az2() * .12) { sg = -sg; tl.to('#flota', { rotation: sg * (2.5 + az2() * 5), duration: .09, ease: 'power2.out' }, t); } }
+const parpadeos = () => { ESTADOS.sort((a, b) => a[0] - b[0]);
+  for (let tb = .9; tb < 25; tb += 1.55) { const i = ESTADOS.findLastIndex(e => e[0] <= tb); if (i < 0) continue; const [t0, acc, cara] = ESTADOS[i];
+    if (acc.includes('gafas') || acc.includes('lentes') || cara !== 'normal' || tb - t0 < .45 || (ESTADOS[i + 1] && ESTADOS[i + 1][0] - tb < .25)) continue;
+    tl.set('#mascota', { innerHTML: mascota(acc, 'cerrado') }, tb); tl.set('#mascota', { innerHTML: mascota(acc, cara) }, tb + .1); } };
+const barrido = (els, t, d = .38, fuerza = 20) => { tl.set(els, { filter: 'url(#mb)' }, t); tl.to('#mbg', { attr: { stdDeviation: fuerza + ' 0' }, duration: d / 2, ease: 'power1.in' }, t); tl.to('#mbg', { attr: { stdDeviation: '0 0' }, duration: d / 2, ease: 'power1.out' }, t + d / 2); tl.set(els, { filter: 'none' }, t + d); };
 const nomasc = t => tl.set('#mascota', { visibility: 'hidden' }, t);
+const teclea = (sel, txt, a, b) => { for (let i = 0; i <= txt.length; i++) tl.set(sel, { textContent: txt.slice(0, i) }, a + (b - a) * i / txt.length); };
 
-// 1 · tarjeta inclinada, clic en «Open Skydive», aparece la brocha
-gsap.set('#abrir', { transformPerspective: 1600, transformOrigin: '50% 50%' });
-tl.fromTo('#abrir', { rotationY: -24, rotationX: 10, rotationZ: 2, x: -20, autoAlpha: 0 }, { rotationY: -16, rotationX: 7, rotationZ: 1.5, x: 0, autoAlpha: 1, duration: .5, ease: 'power2.out' }, 0);
-tl.to('#abrir', { rotationY: -8, rotationX: 4, duration: 1.5, ease: 'none' }, .5);
-masc(.15, 770, 225, ['lapiz']);
-tl.set('#cursor', { left: 700, top: 560 }, 0); cur(.1, 710, 345, .6); clic(.8); tl.to('#boton', { scale: .95, duration: .08, yoyo: true, repeat: 1 }, .8);
-tl.set('#alt', { visibility: 'visible' }, 1.0); tl.fromTo('#alt', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .7, ease: 'none' }, 1.0); fuera(1.3);
-// 2 · Skydive → Freefall, luego «Free to Install»
-pop('#cambio', 1.3, .4, .92); pop('#t-free', 1.45, .4, .6); masc(1.3, 780, 210, ['lapiz'], 'normal', 0, false);
-tl.set('#alt', { visibility: 'hidden' }, 2.1); tl.set('#gratis', { visibility: 'visible' }, 2.1); tl.fromTo('#gratis-res', { scaleX: 0, transformOrigin: 'left' }, { scaleX: 1, duration: .25 }, 2.1);
-masc(2.1, 780, 210, ['lapiz', 'gafas'], 'normal', 0, false); tl.set('#gratis', { visibility: 'hidden' }, 3.08);
-// 3 · Skydive Access: View Plan → ChatGPT Pro con candado → $100
-pop('#acceso', 3.08, .4, .92); pop('#plan', 3.2, .4); gsap.set('#candado', { display: 'none' }); gsap.set('#precio', { autoAlpha: 0 });
-masc(3.2, 760, 215, ['estrella'], 'bizco'); masc(4.7, 760, 215, ['estrella'], 'normal', 0, false);
-tl.set('#cursor', { left: 1000, top: 900 }, 3.5); cur(3.8, 760, 690, .5); clic(4.35); tl.to('#ver', { scale: .94, duration: .07, yoyo: true, repeat: 1 }, 4.35);
-tl.set('#ver', { display: 'none' }, 4.6); tl.set('#candado', { display: 'grid' }, 4.6); tl.set('#plan-nom', { textContent: 'ChatGPT Pro' }, 4.6);
-pop('#precio', 4.8, .4); cur(4.9, 300, 845, .4); cur(5.5, 420, 830, .3); clic(5.85); tl.fromTo('#cien', { backgroundColor: 'rgba(248,216,74,0)' }, { backgroundColor: 'rgba(248,216,74,1)', duration: .2 }, 5.9); fuera(7); nomasc(7);
-// 5 · GitHub
-pop('#nav', 10, .4, .9); masc(10.1, 670, 425, ['lentes']);
-// 6 · carpeta
-tl.fromTo(['#c-atras', '#c-papel', '#c-frente'], { y: 260, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .4, ease: 'back.out(1.3)' }, 11);
-tl.fromTo('#ficha', { y: 420, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .5, ease: 'back.out(1.5)' }, 11.1);
-tl.fromTo('#c-res', { scaleX: 0 }, { scaleX: 1, duration: .35, ease: 'power2.out' }, 11.45); masc(11.2, 215, 830, ['lentes']);
+// 1 · tarjeta inclinada (ya está al empezar), clic en «Open Skydive», brocha
+gsap.set('#abrir', { transformPerspective: 1600, transformOrigin: '50% 50%', rotationY: -11, rotationX: 5, rotationZ: 1.2 });
+tl.to('#abrir', { rotationY: -4, rotationX: 2, rotationZ: .5, duration: 1.0, ease: 'sine.inOut' }, 0);
+masc(.25, 770, 225, ['lapiz']);
+tl.set('#cursor', { left: 650, top: 600 }, 0); cur(0, 710, 345, .55); clic(.75); tl.to('#boton', { scale: .95, duration: .08, yoyo: true, repeat: 1 }, .8);
+tl.set('#alt', { visibility: 'visible' }, .2); tl.fromTo('#alt', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .38, ease: 'none' }, .2); fuera(1.0);
+// 2 · empuje lateral: la tarjeta sale a la izquierda y entra Skydive → Freefall
+tl.to('#abrir', { x: -1150, duration: .38, ease: 'power2.inOut' }, 1.0);
+tl.fromTo('#cambio', { x: 1150 }, { x: 0, duration: .38, ease: 'power2.inOut' }, 1.0); barrido(['#abrir', '#cambio'], 1.0);
+tl.fromTo('#cambio .tile', { scale: .8 }, { scale: 1, duration: .4, ease: 'back.out(2.2)', stagger: .06 }, 1.28);
+tl.set('#alt', { visibility: 'hidden' }, 2.07); tl.set('#gratis', { visibility: 'visible' }, 2.07); tl.fromTo('#gratis', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .32, ease: 'none' }, 2.07); tl.fromTo('#gratis-res', { scaleX: 0, transformOrigin: 'left' }, { scaleX: 1, duration: .32, ease: 'none' }, 2.07);
+masc(2.2, 780, 210, ['lapiz', 'gafas'], 'normal', 0, false); tl.set('#gratis', { visibility: 'hidden' }, 3.03);
+// 3 · Skydive Access: entra inclinada y se endereza; View Plan → ChatGPT Pro con candado → $100
+gsap.set('#acceso', { transformPerspective: 1600, transformOrigin: '50% 60%' });
+tl.fromTo('#acceso', { rotationY: -24, rotationX: 10, rotationZ: -2 }, { rotationY: 0, rotationX: 0, rotationZ: 0, duration: .3, ease: 'power2.out' }, 3.03);
+gsap.set('#candado', { display: 'none' });
+masc(3.13, 770, 246, ['estrella'], 'bizco'); masc(4.45, 770, 246, ['estrella'], 'normal', 0, false);
+tl.set('#cursor', { left: 1010, top: 1000 }, 3.6); cur(3.65, 760, 690, .6); clic(4.3); tl.to('#ver', { scale: .94, duration: .07, yoyo: true, repeat: 1 }, 4.3);
+tl.set('#ver', { display: 'none' }, 4.4); tl.set('#candado', { display: 'grid' }, 4.4); tl.set('#plan-nom', { textContent: 'ChatGPT Pro' }, 4.4);
+pop('#precio', 4.43, .3, .6); cur(4.5, 300, 845, .45); cur(5.15, 420, 830, .3); clic(5.5); tl.fromTo('#cien', { backgroundColor: 'rgba(248,216,74,0)' }, { backgroundColor: 'rgba(248,216,74,1)', duration: .12 }, 5.55); fuera(6.97); nomasc(6.97);
+// 5 · GitHub: la página entra alejada y hace zoom al repo; al final todo se aleja hacia la carpeta
+masc(9.53, 735, 432, ['lentes', 'libro']);
+gsap.set('#pagina', { transformOrigin: '0px 92px' });
+tl.fromTo('#pagina', { scale: .55, y: 0 }, { scale: .58, duration: .4, ease: 'none' }, 9.47);
+tl.to('#pagina', { scale: 1, y: -58, duration: .14, ease: 'power2.out' }, 9.87); tl.fromTo('#pagina', { filter: 'blur(0px)' }, { filter: 'blur(5px)', duration: .07, ease: 'none', yoyo: true, repeat: 1 }, 9.87);
+tl.to('#pagina', { scale: 1.05, duration: .7, ease: 'none' }, 10.01);
+tl.to('#s5 .lienzo', { scale: .8, y: -30, filter: 'blur(4px)', duration: .16, ease: 'power2.in' }, 10.71);
+// 6 · carpeta: ya está al corte; la ficha sube desde dentro
+tl.fromTo('#ficha', { y: 380, rotation: 3 }, { y: 0, rotation: 0, duration: .3, ease: 'back.out(1.4)' }, 10.87);
+tl.fromTo('#c-res', { scaleX: 0 }, { scaleX: 1, duration: .3, ease: 'power2.out' }, 11.37); masc(11.0, 215, 830, ['lentes', 'libro_d']);
 // 7 · Voice Control
-pop('#v1', 12, .4); masc(12.1, 712, 448, ['lapiz']); gsap.set(['#o1', '#o2'], { clipPath: 'inset(0 100% 0 0)' }); gsap.set(['#k1', '#k2'], { scale: 0 });
-tl.to('#o1', { clipPath: 'inset(0 0% 0 0)', duration: .2, ease: 'none' }, 12.05); pop('#v2', 12.2, .4);
-tl.set('#o2', { clipPath: 'inset(0 0% 0 0)' }, 12.3); tl.fromTo('#o2', { scaleY: .22 }, { scaleY: 1, duration: .35, ease: 'power2.out' }, 12.85);
-tl.to('#k1', { scale: 1, duration: .3, ease: 'back.out(3)' }, 12.8); tl.to('#k2', { scale: 1, duration: .3, ease: 'back.out(3)' }, 13.0);
-// 8 · Run It Locally
-pop('#loc', 13.4, .4); masc(13.45, 60, 175, ['casco'], 'normal', -8);
-tl.set('#cursor', { left: 980, top: 760 }, 13.4); cur(13.45, 850, 380, .45); clic(14.0);
-tl.to('#sw', { backgroundColor: '#18794e', duration: .15 }, 14.05); tl.to('#sw i', { x: 82, duration: .2 }, 14.05);
-[['f1', 14.2, 'No App Usage Cap'], ['f2', 15.3, 'No Subscription']].forEach(([f, t, txt]) => {
+masc(12.07, 712, 448, ['lapiz']); gsap.set(['#o1', '#o2'], { clipPath: 'inset(0 100% 0 0)' }); gsap.set(['#k1', '#k2'], { scale: 0 });
+tl.to('#o1', { clipPath: 'inset(0 0% 0 0)', duration: .15, ease: 'none' }, 12.05);
+gsap.set('#v2', { autoAlpha: 0 }); tl.set('#v2', { autoAlpha: 1 }, 12.17); nomasc(12);
+tl.fromTo('#v2', { x: 420, rotation: 7 }, { x: 0, rotation: 0, duration: .2, ease: 'back.out(1.6)' }, 12.17); barrido('#v2', 12.17, .2, 18);
+tl.to('#o2', { clipPath: 'inset(0 0% 0 0)', duration: .15, ease: 'none' }, 12.27);
+tl.fromTo('#k1', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 12.33); masc(12.47, 712, 448, ['lapiz', 'gafas'], 'normal', 0, false);
+tl.fromTo('#k2', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 12.73);
+// 8 · Run It Locally (ya está al corte)
+masc(13.43, 2, 160, ['casco'], 'bizco', -8);
+tl.set('#cursor', { left: 980, top: 760 }, 13.33); cur(13.4, 850, 380, .4); clic(14.05);
+tl.to('#sw', { backgroundColor: '#18794e', duration: .12 }, 14.1); tl.to('#sw i', { x: 82, duration: .2, ease: 'back.out(2.2)' }, 14.1); tl.fromTo('#sw i', { scaleX: 1 }, { scaleX: 1.3, duration: .08, yoyo: true, repeat: 1, transformOrigin: '50% 50%' }, 14.1);
+[['f1', 14.23, 'No App Usage Cap'], ['f2', 15.05, 'No Subscription']].forEach(([f, t, txt]) => {
   tl.set('#' + f, { backgroundColor: '#e4f2e8', color: '#151515' }, t); tl.set(`#${f}t`, { textContent: txt }, t); tl.set(`#${f} .radio`, { borderColor: 'transparent' }, t);
-  tl.fromTo(`#${f} .check`, { scale: 0, opacity: 1 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(3)' }, t); });
-cur(14.3, 940, 520, .5); fuera(16.1); nomasc(16.1);
-// 9 · Hold to Talk
-masc(16.1, 660, 270, [], 'bizco', 4); masc(16.9, 660, 270, [], 'normal', 4, false);
-pop('#pide', 17.1, .35, .9); tl.fromTo('#pide-t', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .5, ease: 'none' }, 17.2);
-// 10 · Voice to Action
-pop('#esc', 18.15, .4, .94); gsap.set('#cal', { autoAlpha: 0 }); masc(18.2, 795, 255, ['lentes']);
-tl.set('#cursor', { left: 620, top: 1250 }, 18.15); cur(18.2, 600, 1000, .4); clic(18.65); tl.to('#dock-cal', { y: -16, duration: .15, yoyo: true, repeat: 1 }, 18.65);
-tl.set(['#escucha', '#dock'], { autoAlpha: 0 }, 18.9); pop('#cal', 18.9, .35, .9);
-cur(19.2, 1000, 930, .4); cur(19.6, 790, 1000, .5); clic(20.35);
-tl.set('#libre', { color: '#1d6b3d', fontWeight: 650, backgroundColor: '#e6f4ea', borderLeftColor: '#1f8a4c', boxShadow: 'inset 0 0 0 3px #1f8a4c', innerHTML: 'Client Call<span class="check" style="width:62px;height:62px"><svg><use href="#i-ok"/></svg></span>' }, 20.45);
-tl.fromTo('#libre', { scale: .92 }, { scale: 1, duration: .3, ease: 'back.out(3)' }, 20.45); cur(20.7, 1000, 1030, .35); fuera(21.3); nomasc(21.3);
-// 11 · Choose Your Model
-gsap.set(['#m1', '#m2', '#m3', '#lm'], { autoAlpha: 0 }); gsap.set('#lm-ok', { scale: 0 });
-masc(21.3, 70, 200);
-tl.set('#m1', { left: 164, top: 377, width: 193, height: 193 }, 21.9); pop('#m1', 21.9); masc(21.9, 165, 290, [], 'normal', 0, false);
-tl.set('#m2', { left: 443, top: 377, width: 193, height: 193 }, 22.4); pop('#m2', 22.4); masc(22.4, 440, 290, [], 'normal', 0, false);
-tl.set('#m3', { left: 719, top: 377, width: 193, height: 193 }, 22.9); pop('#m3', 22.9); masc(22.9, 715, 290, [], 'normal', 0, false);
-['#m1', '#m2', '#m3'].forEach((m, i) => tl.to(m, { left: [186, 463, 740][i], top: 307, width: 151, height: 151, duration: .35, ease: 'power2.inOut' }, 23.55));
-masc(23.6, 720, 205, [], 'feliz', 0, false);
-pop('#lm', 23.6, .4); tl.to('#lm-ok', { scale: 1, duration: .3, ease: 'back.out(3)' }, 24.3); nomasc(26);
+  tl.fromTo(`#${f} .check`, { scale: 0, opacity: 1 }, { scale: 1, opacity: 1, duration: .25, ease: 'back.out(3)' }, t); });
+cur(14.3, 940, 520, .5); fuera(16.07); nomasc(16.07);
+// 9 · Hold to Talk: la barra se abre y se escribe letra por letra
+masc(16.17, 660, 270, [], 'bizco', 4); masc(16.9, 660, 270, [], 'normal', 4, false);
+gsap.set('#pide', { autoAlpha: 0 }); tl.set('#pide', { autoAlpha: 1 }, 16.55); tl.set('#pide-t', { textContent: '' }, 16.55); tl.fromTo('#pide', { scaleX: .45 }, { scaleX: 1, duration: .12, ease: 'power2.out' }, 16.55);
+teclea('#pide-t', 'Book a Call for 3 PM', 16.7, 17.6); tl.set('#caret', { opacity: 1 }, 16.68); tl.to('#caret', { opacity: 0, duration: .01, yoyo: true, repeat: 3, repeatDelay: .22 }, 17.62);
+// 10 · Voice to Action: el cursor va al dock, la tarjeta se recoge y se abre el calendario
+gsap.set('#cal', { autoAlpha: 0 }); masc(17.97, 795, 255, ['lentes', 'libro']);
+tl.set('#cursor', { left: 190, top: 810 }, 17.9); cur(17.95, 600, 1000, .55); clic(18.6); tl.to('#dock-cal', { y: -16, duration: .15, yoyo: true, repeat: 1 }, 18.6);
+tl.to('#escucha', { scale: .2, y: 380, duration: .16, ease: 'power2.in' }, 18.72); tl.set(['#escucha', '#dock'], { autoAlpha: 0 }, 18.88);
+pop('#cal', 18.88, .28, .45); tl.fromTo('#cal', { y: 260 }, { y: 0, duration: .28, ease: 'back.out(1.4)' }, 18.88);
+cur(19.2, 1000, 930, .4); cur(19.55, 790, 1000, .4); clic(20.0);
+tl.set('#libre', { color: '#1d6b3d', fontWeight: 650, backgroundColor: '#e6f4ea', borderLeftColor: '#1f8a4c', boxShadow: 'inset 0 0 0 3px #1f8a4c' }, 20.1);
+tl.set('#libre-t', { textContent: '' }, 20.1); teclea('#libre-t', 'Client Call', 20.2, 20.6);
+gsap.set('#libre-ok', { autoAlpha: 0 }); tl.set('#libre-ok', { autoAlpha: 1 }, 20.7); tl.fromTo('#libre-ok', { scale: 0 }, { scale: 1, duration: .25, ease: 'back.out(3)' }, 20.7);
+cur(20.75, 1000, 1030, .35); fuera(21.3); nomasc(21.3);
+// 11 · Choose Your Model: cada logo crece al nombrarlo, la mascota salta encima
+gsap.set(['#m1', '#m2', '#m3'], { autoAlpha: 0 }); gsap.set('#lm-ok', { scale: 0 });
+masc(21.4, 150, 252);
+tl.set('#m1', { left: 164, top: 377, width: 193, height: 193 }, 21.6); pop('#m1', 21.6, .38, .2); tl.fromTo('#m1', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 21.6); masc(21.6, 165, 234, [], 'normal', 0, false);
+tl.set('#m2', { left: 443, top: 377, width: 193, height: 193 }, 22.1); pop('#m2', 22.1, .38, .2); tl.fromTo('#m2', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 22.1); masc(22.15, 440, 234, [], 'normal', 0, false);
+tl.set('#m3', { left: 719, top: 377, width: 193, height: 193 }, 22.72); pop('#m3', 22.72, .38, .2); tl.fromTo('#m3', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 22.72); masc(22.77, 715, 234, [], 'normal', 0, false);
+['#m1', '#m2', '#m3'].forEach((m, i) => tl.to(m, { left: [186, 463, 740][i], top: 307, width: 151, height: 151, duration: .3, ease: 'power2.inOut' }, 23.5));
+tl.to('#flota', { left: 700 - 32, top: 165 - 28, duration: .3, ease: 'power2.inOut' }, 23.5); masc(23.8, 700, 165, [], 'feliz', 0, false);
+pop('#lm', 23.5, .38, .45); tl.fromTo('#lm', { y: 60 }, { y: 0, duration: .38, ease: 'back.out(1.8)' }, 23.5); tl.fromTo('#lm-ok', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 24.45); nomasc(25.23);
 // 12 · llamada
-tl.set(['#comenta', '#palabra'], { visibility: 'visible' }, 26.8);
-tl.fromTo('#comenta', { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: .3 }, 26.8); pop('#palabra', 26.95, .4, .7);
+tl.set(['#comenta', '#palabra'], { visibility: 'visible' }, 26.47);
+tl.fromTo('#comenta', { y: 24, scale: .9 }, { y: 0, scale: 1, duration: .2, ease: 'power2.out' }, 26.47); pop('#palabra', 26.6, .36, .3); tl.fromTo('#palabra', { rotation: -6 }, { rotation: 0, duration: .5, ease: 'elastic.out(1,.5)' }, 26.6);
+parpadeos();
 tl.set({}, {}, 28.4);
 Pieza.registrar(tl);
 </script>

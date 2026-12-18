@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Freefall · réplica del reel</title>
+<link rel="stylesheet" href="../../kit/estilos/comun/pieza.css">
+<style>
+@font-face { font-family: Inter; src: url(fuentes/inter-var.woff2); font-weight: 100 900; }
+@font-face { font-family: Poppins; src: url(fuentes/poppins-500.woff2); font-weight: 500; }
+@font-face { font-family: Poppins; src: url(fuentes/poppins-600.woff2); font-weight: 600; }
+@font-face { font-family: Brush; src: url(fuentes/caveat-brush.ttf); }
+:where(.raiz) *, :where(.raiz) *::before { box-sizing: border-box; }
+.raiz { background: #f5f3ed; font-family: Inter, sans-serif; color: #141414; overflow: hidden; }
+.cuadricula { position: absolute; inset: 0; background-image: linear-gradient(#e4e2dc 2px, transparent 2px), linear-gradient(90deg, #e4e2dc 2px, transparent 2px); background-size: 72px 72px; background-position: -1px -1px; }
+.marca-agua { position: absolute; left: 0; top: 120px; width: 1080px; height: 1080px; opacity: .42; filter: blur(2px); }
+.escena { position: absolute; inset: 0; visibility: hidden; }
+.lienzo { position: absolute; inset: 0; transform-origin: 50% 32%; }
+.titulo { position: absolute; left: 0; right: 0; text-align: center; font: 790 98px/1 Inter; letter-spacing: -.045em; white-space: nowrap; }
+.sombra { box-shadow: 0 26px 50px -14px rgba(70,45,20,.22), 0 4px 12px rgba(70,45,20,.07); }
+.blanca { position: absolute; background: #fff; border-radius: 40px; }
+.brocha { position: absolute; left: 0; right: 0; text-align: center; font: 94px/1 Brush; color: #161616; white-space: nowrap; transform: skewX(-8deg); -webkit-text-stroke: 1.2px #161616; }
+.resalte { position: absolute; background: #f8d84a; border-radius: 6px; transform: rotate(-2deg); }
+.pildora { position: absolute; left: 50%; background: #1d1d1d; color: #fff; border-radius: 18px; padding: 4px 28px 8px; font: 600 62px/1.25 Poppins; letter-spacing: -.01em; white-space: nowrap; z-index: 35; }
+.cursor { position: absolute; width: 66px; height: 82px; z-index: 30; filter: drop-shadow(0 4px 4px rgba(0,0,0,.28)); }
+.mascota { position: absolute; z-index: 25; overflow: visible; filter: drop-shadow(0 9px 9px rgba(60,30,10,.22)); }
+.tile { position: absolute; border-radius: 24%; background: linear-gradient(160deg, #ffffff, #f1efec); box-shadow: inset 0 -5px 0 rgba(0,0,0,.05), 0 14px 26px -10px rgba(40,30,20,.35), 0 2px 4px rgba(0,0,0,.06); display: grid; place-items: center; }
+.tile > svg { width: 78%; height: 78%; } .tile > svg.sky { width: 92%; height: 92%; }
+.etq { position: absolute; font: 750 44px Inter; letter-spacing: -.03em; text-align: center; white-space: nowrap; }
+.check { width: 78px; height: 78px; border-radius: 50%; background: #1b8a4f; display: grid; place-items: center; flex: none; }
+.check svg { width: 56%; height: 56%; }
+.onda { display: flex; align-items: center; gap: 4px; }
+.onda i { width: 5px; border-radius: 3px; flex: none; }
+
+/* hueco de la persona: lo gris es guía y no sale en reel_final.html */
+.camara { position: absolute; left: 109px; top: 1305px; width: 862px; height: 700px; border-radius: 44px; border: 5px solid #2b2b2b; overflow: hidden; z-index: 20; }
+.hueco-fondo { position: absolute; inset: 0; background: linear-gradient(170deg, #d6dbe3, #b9c0cb); }
+.silueta { position: absolute; z-index: 21; } .silueta svg { width: 100%; height: 100%; display: block; }
+.rotulo { position: absolute; z-index: 22; font: 600 30px/1.2 Poppins; color: #fff; background: rgba(35,35,35,.72); border-radius: 14px; padding: 8px 20px 10px; white-space: nowrap; }
+.pantalla-completa { position: absolute; inset: 0; z-index: 19; background: linear-gradient(170deg, #e4e4ea, #c3c6cf); }
+html.final .hueco-fondo, html.final .silueta, html.final .rotulo, html.final .pantalla-completa { visibility: hidden !important; }
+
+/* 1 · Open Skydive (tarjeta inclinada) */
+.abrir { left: 107px; top: 277px; width: 866px; height: 478px; border-radius: 36px; overflow: hidden; background: #f1efee; }
+.abrir .franja { position: absolute; left: -20px; right: -20px; bottom: -20px; height: 150px; background: linear-gradient(90deg, #39b6f0, #8ad7f5 30%, #67c2e8 50%, #e3a46c 70%, #a58bd0); filter: blur(14px); }
+.abrir .panel { position: absolute; left: 0; right: 0; top: 0; bottom: 110px; background: linear-gradient(90deg, #efedec 70%, #f6f5f4 70%); border-radius: 0 0 34px 34px; box-shadow: 0 8px 20px rgba(0,0,0,.06); }
+.abrir .boton { position: absolute; left: 318px; top: 135px; width: 404px; height: 98px; border-radius: 49px; background: #191a1c; color: #fff; font: 500 46px/98px Inter; text-align: center; letter-spacing: -.01em; }
+.abrir .marca { position: absolute; left: 42px; top: 262px; display: flex; align-items: center; gap: 18px; font: 500 46px Inter; color: #5c5c5c; }
+.abrir .gris { position: absolute; left: 485px; top: 255px; width: 82px; height: 82px; opacity: .55; filter: grayscale(1); }
+/* 2 · Skydive → Freefall */
+.cambio { left: 104px; top: 265px; width: 872px; height: 486px; border-radius: 40px; overflow: hidden; background: linear-gradient(180deg, #84b2ef 0%, #bcd0f0 38%, #f1d7c8 62%, #f7b08c 85%, #f58c5f 100%); }
+.cambio::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,.18), transparent 40%, rgba(255,120,60,.18)); }
+/* 3 · Skydive Access */
+.acceso { left: 109px; top: 262px; width: 862px; height: 405px; border-radius: 40px; overflow: hidden; background: linear-gradient(180deg, #2f86f1 0%, #3aa3f6 45%, #47c8fb 100%); }
+.acceso::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 50%, rgba(170,220,255,.45)); }
+.acceso .txt { position: absolute; top: 172px; font: 650 46px Inter; color: #fff; letter-spacing: -.01em; z-index: 1; }
+.plan { left: 170px; top: 568px; width: 740px; height: 178px; border-radius: 34px; display: flex; align-items: center; padding: 0 42px; gap: 26px; }
+.plan .nom { font: 800 60px Inter; letter-spacing: -.04em; }
+.plan .ver { margin-left: auto; height: 97px; padding: 0 34px; white-space: nowrap; border-radius: 49px; background: #15171a; color: #fff; font: 750 44px/97px Inter; letter-spacing: -.03em; }
+.plan .candado { margin-left: 8px; width: 118px; height: 76px; border-radius: 20px; background: #16202c; display: grid; place-items: center; }
+.precio { left: 258px; top: 781px; width: 562px; height: 140px; border-radius: 30px; background: #faf8f4; display: flex; align-items: center; justify-content: center; gap: 30px; }
+.precio b { font: 800 104px/1 Inter; letter-spacing: -.045em; padding: 4px 10px 10px; border-radius: 10px; }
+.precio span { font: 550 56px Inter; color: #555; letter-spacing: -.02em; }
+/* 5 · GitHub */
+.tit-git { position: absolute; left: 0; right: 0; top: 252px; display: flex; justify-content: center; align-items: center; gap: 26px; font: 790 102px/1 Inter; letter-spacing: -.045em; }
+.nav { left: 90px; top: 495px; width: 900px; height: 720px; border-radius: 40px; overflow: hidden; }
+.nav .barra { height: 92px; display: flex; align-items: center; padding: 0 32px; gap: 14px; border-bottom: 2px solid #eeece8; }
+.nav .barra i { width: 20px; height: 20px; border-radius: 50%; }
+.nav .url { margin-left: 26px; flex: 1; height: 58px; border-radius: 16px; background: #f2f1ef; font: 500 34px/58px Inter; text-align: center; color: #333; }
+.nav .mas { width: 60px; text-align: center; font: 300 62px/1 Inter; color: #444; }
+.pestanas { display: flex; align-items: center; height: 128px; padding: 0 30px; border-bottom: 2px solid #eeece8; font: 500 46px Inter; color: #222; position: relative; }
+.pestanas > div { display: flex; align-items: center; gap: 16px; margin-right: 56px; }
+.pestanas em { font-style: normal; font: 600 38px Inter; background: #eeedeb; border-radius: 30px; padding: 6px 18px; }
+.pestanas .linea { position: absolute; left: 14px; bottom: -2px; width: 250px; height: 6px; border-radius: 3px; background: #fd8c73; margin: 0; }
+.repo { position: absolute; left: 32px; top: 300px; width: 632px; height: 168px; border: 6px solid #f08a2c; border-radius: 34px; display: flex; align-items: center; gap: 24px; padding: 0 28px; }
+.repo .ava { width: 86px; height: 86px; border-radius: 50%; flex: none; background: radial-gradient(circle at 50% 40%, #7a6656 0 22%, transparent 23%), radial-gradient(ellipse at 50% 105%, #2c2c2c 0 48%, transparent 49%), #121212; }
+.repo b { font: 600 72px Inter; letter-spacing: -.035em; }
+.repo small { font: 500 38px Inter; color: #555; border: 3px solid #d9d9d9; border-radius: 30px; padding: 4px 20px; }
+.ramas { position: absolute; left: 32px; right: 32px; top: 512px; border-top: 2px solid #eeece8; padding-top: 50px; display: flex; gap: 40px; align-items: center; font: 500 46px Inter; color: #333; white-space: nowrap; }
+.ramas span { display: flex; align-items: center; gap: 14px; } .ramas span:first-child { border: 3px solid #e3e3e3; border-radius: 18px; padding: 14px 30px; }
+.nav .barra { position: relative; z-index: 2; background: #fff; }
+.pagina { position: absolute; left: 0; top: 0; width: 900px; height: 1500px; padding-top: 150px; box-sizing: border-box; }
+.pagina .repo { top: 358px; } .pagina .ramas { top: 570px; }
+.miga { position: absolute; left: 32px; top: 100px; display: flex; align-items: center; gap: 14px; font: 500 34px Inter; color: #444; } .miga .ava { width: 40px; height: 40px; border-radius: 50%; background: #121212; } .miga i { font-style: normal; color: #999; } .miga b { font-weight: 650; color: #111; }
+.archivos { position: absolute; left: 32px; right: 32px; top: 800px; border: 3px solid #e3e3e3; border-radius: 22px; overflow: hidden; font: 500 38px Inter; color: #222; }
+.archivos > div { display: flex; align-items: center; gap: 22px; height: 92px; padding: 0 28px; border-top: 2px solid #eeece8; white-space: nowrap; } .archivos > div:first-child { border-top: 0; background: #f6f8fa; }
+.archivos b { font-weight: 500; width: 300px; } .archivos .cab b { width: auto; font-weight: 650; } .archivos span { color: #777; font-size: 34px; } .archivos .ava { width: 52px; height: 52px; border-radius: 50%; background: #121212; flex: none; }
+/* 6 · carpeta */
+.carpeta-atras { position: absolute; left: 142px; top: 662px; width: 797px; height: 560px; border-radius: 44px; background: linear-gradient(180deg, #d9643a, #c95530); }
+.papel-atras { position: absolute; left: 160px; top: 420px; width: 700px; height: 560px; border-radius: 30px; background: #efe2cf; transform: rotate(-6deg); }
+.ficha { left: 190px; top: 298px; width: 700px; height: 520px; border-radius: 34px; background: #fbfaf7; text-align: center; }
+.ficha .usuario { position: absolute; left: 0; right: 0; top: 160px; font: 450 42px Inter; color: #555; }
+.ficha .nombre { position: absolute; left: 0; right: 0; top: 245px; display: flex; justify-content: center; align-items: center; gap: 30px; }
+.ficha .nombre b { position: relative; z-index: 0; font: 600 118px/1 Inter; letter-spacing: -.045em; padding: 0 8px 10px; }
+.ficha .nombre b i { position: absolute; left: 0; top: -6px; bottom: -6px; width: 46%; background: #f8d84a; z-index: -1; border-radius: 4px; transform-origin: left; }
+.carpeta-frente { position: absolute; left: 134px; top: 880px; width: 805px; height: 400px; border-radius: 40px; background: linear-gradient(180deg, #f7a272, #ec7a46 70%, #e56d3b); box-shadow: 0 -6px 18px rgba(120,40,10,.18); display: flex; justify-content: center; padding-top: 140px; gap: 18px; color: #fff; font: 650 54px Inter; }
+/* 7 · Voice Control */
+.voz { left: 111px; width: 858px; height: 282px; border-radius: 44px; display: flex; align-items: center; gap: 40px; padding: 0 42px; }
+.voz .tile { position: relative; width: 168px; height: 168px; flex: none; }
+.voz .nom { font: 800 62px Inter; letter-spacing: -.04em; margin-bottom: 14px; }
+.voz .medio { flex: 1; min-width: 0; }
+.voz .onda { height: 76px; overflow: hidden; gap: 7px; } .voz .onda i { width: 8px; border-radius: 4px; } .voz .check { width: 92px; height: 92px; }
+/* 8 · Run It Locally */
+.local { left: 121px; top: 288px; width: 838px; height: 483px; border-radius: 40px; }
+.local .cab { position: absolute; left: 50px; top: 40px; right: 50px; height: 120px; display: flex; align-items: center; gap: 20px; font: 600 68px Inter; letter-spacing: -.035em; border-bottom: 3px solid #ebebeb; }
+.interruptor { margin-left: auto; width: 168px; height: 86px; border-radius: 43px; background: #cfd3d9; position: relative; }
+.interruptor i { position: absolute; top: 9px; left: 9px; width: 68px; height: 68px; border-radius: 50%; background: #fff; box-shadow: 0 3px 6px rgba(0,0,0,.2); }
+.fila { position: absolute; left: 45px; right: 45px; height: 106px; border-radius: 22px; background: #f1f1f2; display: flex; align-items: center; gap: 22px; padding: 0 30px; font: 700 52px Inter; color: #6e7177; letter-spacing: -.035em; }
+.fila .radio { width: 62px; height: 62px; border-radius: 50%; border: 4px solid #b6b9be; flex: none; position: relative; }
+.fila .radio .check { position: absolute; left: -4px; top: -4px; width: 62px; height: 62px; opacity: 0; }
+.nota { position: absolute; left: 0; right: 0; top: 838px; text-align: center; font: 450 40px Inter; color: #4d4d4d; }
+/* 9 · Hold to Talk */
+.tecla { position: absolute; top: 372px; height: 206px; border-radius: 26px; background: #dcd8d1; }
+.tecla .cara { position: absolute; inset: 0 0 28px; border-radius: 26px; background: linear-gradient(#fbfaf8, #f3f1ed); box-shadow: inset 0 0 0 3px #ecebe8; display: grid; place-items: center; text-align: center; color: #222; }
+.barra-voz { position: absolute; left: 112px; width: 856px; height: 143px; border-radius: 72px; background: #1d1d1f; color: #fff; display: flex; align-items: center; gap: 26px; padding: 0 44px; font: 600 58px Inter; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; z-index: 3; box-shadow: 0 18px 30px -12px rgba(0,0,0,.45); }
+/* 10 · Voice to Action */
+.escritorio { left: 75px; top: 322px; width: 931px; height: 818px; border-radius: 50px; overflow: hidden; }
+.escritorio > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.escucha { position: absolute; left: 123px; top: 226px; width: 684px; height: 207px; border-radius: 44px; background: rgba(255,255,255,.95); display: flex; align-items: center; gap: 28px; padding: 0 40px; box-shadow: 0 16px 30px -12px rgba(0,0,0,.25); }
+.escucha .tile { position: relative; width: 128px; height: 128px; flex: none; }
+.escucha b { display: block; font: 800 56px Inter; letter-spacing: -.04em; margin-bottom: 4px; }
+.dock { position: absolute; left: 115px; top: 600px; width: 654px; height: 151px; border-radius: 36px; background: rgba(255,255,255,.75); display: flex; align-items: center; justify-content: space-around; padding: 0 28px; }
+.dock .tile { position: relative; width: 117px; height: 117px; }
+.calendario { position: absolute; left: 37px; top: 57px; width: 856px; height: 686px; border-radius: 30px; background: #fff; overflow: hidden; }
+.calendario .cab { height: 89px; display: flex; align-items: center; gap: 12px; padding: 0 36px; border-bottom: 3px solid #eeeeee; font: 750 44px Inter; letter-spacing: -.02em; }
+.calendario .cab i { width: 20px; height: 20px; border-radius: 50%; }
+.calendario h4 { margin: 34px 0 28px 64px; font: 800 56px Inter; letter-spacing: -.035em; }
+.hora { position: relative; height: 112px; margin-left: 50px; }
+.hora span { position: absolute; left: 0; top: -14px; font: 450 36px Inter; color: #555; }
+.hora::after { content: ''; position: absolute; left: 120px; right: 50px; top: 0; height: 3px; background: #eeeeee; }
+#libre span:first-child { position: static; font: inherit; color: inherit; }
+#libre .check { position: static; }
+.evento { position: absolute; left: 136px; right: 64px; top: 8px; height: 96px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px 0 28px; font: 650 46px Inter; letter-spacing: -.02em; border-left: 6px solid; }
+/* 11 · modelos */
+.modelo { position: absolute; text-align: center; }
+.modelo .tile { position: relative; width: 100%; height: 100%; border-radius: 26%; }
+.modelo .etq { left: -60px; right: -60px; top: 118%; font-size: 47px; }
+.local-mod { left: 139px; top: 688px; width: 802px; height: 192px; border-radius: 46px; background: #1c1c1e; color: #fff; display: flex; align-items: center; gap: 34px; padding: 0 40px; }
+.local-mod b { display: block; font: 750 56px Inter; letter-spacing: -.035em; }
+.local-mod small { display: block; font: 450 36px Inter; color: #cfcfcf; margin-top: 6px; }
+.local-mod .ok { margin-left: auto; width: 86px; height: 86px; border-radius: 50%; background: #a4ecc1; display: grid; place-items: center; }
+/* 12 · llamada */
+.comenta { position: absolute; left: 0; right: 0; top: 1196px; text-align: center; font: 112px/1 Brush; transform: skewX(-6deg); color: #fff; text-shadow: 0 3px 14px rgba(0,0,0,.4); z-index: 40; }
+.palabra { position: absolute; left: 50%; top: 1337px; height: 156px; padding: 0 50px; border-radius: 20px; background: #f9d54a; font: 850 112px/156px Inter; letter-spacing: -.045em; color: #141414; white-space: nowrap; z-index: 40; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs><filter id="mb" x="-25%" y="-5%" width="150%" height="110%"><feGaussianBlur id="mbg" stdDeviation="0 0"/></filter>
+    <radialGradient id="g-nube" cx="42%" cy="38%" r="65%"><stop offset="0" stop-color="#f2fbff"/><stop offset=".35" stop-color="#a9dcff"/><stop offset=".75" stop-color="#4d9cf5"/><stop offset="1" stop-color="#2f6fe6"/></radialGradient>
+    <linearGradient id="g-play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f527c"/><stop offset=".55" stop-color="#0c3470"/><stop offset="1" stop-color="#0b1466"/></linearGradient><radialGradient id="g-sky-centro" gradientUnits="userSpaceOnUse" cx="50" cy="54" r="44"><stop offset="0" stop-color="#3576ef"/><stop offset=".35" stop-color="#3a98f6"/><stop offset=".66" stop-color="#55d2fa"/><stop offset="1" stop-color="#bff3ff"/></radialGradient><filter id="f-sky" x="-10%" y="-10%" width="120%" height="120%"><feMorphology operator="erode" radius="5"/><feGaussianBlur stdDeviation="2.3"/></filter><filter id="f-sky2" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="g-gota" x1=".1" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset=".55" stop-color="#f4612c"/><stop offset="1" stop-color="#e8471f"/></linearGradient>
+    <linearGradient id="g-gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7cf6"/><stop offset=".5" stop-color="#4b8ff5"/><stop offset=".72" stop-color="#9a6fd8"/><stop offset="1" stop-color="#ee5a4c"/></linearGradient>
+    <linearGradient id="g-mail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ab8ff"/><stop offset="1" stop-color="#1f7cf0"/></linearGradient>
+    <filter id="f-suave" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <symbol id="i-sky" viewBox="0 0 100 100"><g fill="#8eaad6"><circle cx="50" cy="50" r="29.85"/><circle cx="45.83" cy="26.36" r="20.35"/><circle cx="67.05" cy="31.72" r="19.85"/><circle cx="73.97" cy="51.26" r="20.35"/><circle cx="65.39" cy="69.70" r="19.85"/><circle cx="44.60" cy="73.38" r="20.35"/><circle cx="27.93" cy="61.74" r="19.85"/><circle cx="27.91" cy="40.62" r="20.35"/></g><g fill="#fbfeff"><circle cx="50" cy="50" r="29"/><circle cx="45.83" cy="26.36" r="19.5"/><circle cx="67.05" cy="31.72" r="19"/><circle cx="73.97" cy="51.26" r="19.5"/><circle cx="65.39" cy="69.70" r="19"/><circle cx="44.60" cy="73.38" r="19.5"/><circle cx="27.93" cy="61.74" r="19"/><circle cx="27.91" cy="40.62" r="19.5"/></g><mask id="sky-nucleo" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><g fill="#fff" filter="url(#f-sky)"><circle cx="50" cy="50" r="29"/><circle cx="45.83" cy="26.36" r="19.5"/><circle cx="67.05" cy="31.72" r="19"/><circle cx="73.97" cy="51.26" r="19.5"/><circle cx="65.39" cy="69.70" r="19"/><circle cx="44.60" cy="73.38" r="19.5"/><circle cx="27.93" cy="61.74" r="19"/><circle cx="27.91" cy="40.62" r="19.5"/></g></mask><rect width="100" height="100" fill="url(#g-sky-centro)" mask="url(#sky-nucleo)"/><clipPath id="sky-clip"><circle cx="50" cy="50" r="29"/><circle cx="45.83" cy="26.36" r="19.5"/><circle cx="67.05" cy="31.72" r="19"/><circle cx="73.97" cy="51.26" r="19.5"/><circle cx="65.39" cy="69.70" r="19"/><circle cx="44.60" cy="73.38" r="19.5"/><circle cx="27.93" cy="61.74" r="19"/><circle cx="27.91" cy="40.62" r="19.5"/></clipPath><g clip-path="url(#sky-clip)"><ellipse cx="66" cy="34" rx="15" ry="11" fill="#7fe6fc" opacity=".55" filter="url(#f-sky2)"/><ellipse cx="50" cy="69" rx="12" ry="8" fill="#5b4be8" opacity=".55" filter="url(#f-sky2)"/></g><path d="M41.5 40 63.5 46 55.5 52.5 51 61.5Z" fill="url(#g-play)" stroke="url(#g-play)" stroke-width="8" transform="translate(52 51) scale(1.1) translate(-52 -51)" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gota" viewBox="0 0 100 100"><path d="M12 14c26-1 58 10 72 36 12 22-2 44-24 44-20 0-34-16-32-36C29 41 22 27 12 14z" fill="url(#g-gota)"/><ellipse cx="62" cy="58" rx="10" ry="8" fill="#fff" opacity=".4" transform="rotate(-35 62 58)"/></symbol>
+    <symbol id="i-openai" viewBox="0 0 24 24"><path fill="currentColor" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-claude" viewBox="0 0 24 24"><path fill="#fff" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24"><path fill="url(#g-gem)" d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></symbol>
+    <symbol id="i-finder" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#3d97f3"/><path d="M50 0h28a22 22 0 0 1 22 22v56a22 22 0 0 1-22 22H58c-4-18-5-30-2-46-4 0-6-1-8-4 3-16 3-32 2-50z" fill="#a9dbff"/><path d="M33 34v10M67 34v10" stroke="#10243d" stroke-width="6" stroke-linecap="round"/><path d="M26 68c14 9 34 9 48 0" stroke="#10243d" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="url(#g-mail)"/><rect x="18" y="28" width="64" height="44" rx="6" fill="#fff"/><path d="M20 32l30 22 30-22" fill="none" stroke="#2a85f2" stroke-width="5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#fff"/><text x="50" y="33" text-anchor="middle" font-family="Inter" font-weight="700" font-size="19" fill="#f0463a">FRI</text><text x="50" y="82" text-anchor="middle" font-family="Inter" font-weight="400" font-size="50" fill="#1a1a1a" letter-spacing="-2">18</text></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-ondaico" viewBox="0 0 48 40"><g stroke="#ff7a3d" stroke-width="3.6" stroke-linecap="round"><path d="M4 16v8M11 10v20M18 4v32M25 12v16M32 7v26M39 14v12M45 18v4"/></g></symbol>
+    <symbol id="i-candado" viewBox="0 0 24 24"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h1c.8 0 1.5.7 1.5 1.5v8c0 .8-.7 1.5-1.5 1.5H6c-.8 0-1.5-.7-1.5-1.5v-8c0-.8.7-1.5 1.5-1.5zm2.6 0h4.8V7.5a2.4 2.4 0 0 0-4.8 0z" fill="#f6c443"/></symbol>
+  </defs>
+</svg>
+
+<div class="raiz" data-composition-id="reel-freefall" data-width="1080" data-height="1920" data-duration="28.4">
+  <div class="cuadricula"></div>
+  <svg class="marca-agua" id="marca" viewBox="0 0 24 24" style="color:#ecdcd0"><use href="#i-openai"/></svg>
+
+  <section class="escena" id="s1"><div class="lienzo">
+    <div class="titulo" style="top:114px">OpenAI Skydive</div>
+    <div class="blanca abrir sombra" id="abrir"><div class="franja"></div><div class="panel"></div>
+      <div class="boton" id="boton">Open Skydive</div>
+      <div class="marca"><svg width="58" height="58" style="color:#111"><use href="#i-openai"/></svg>OpenAI</div>
+      <svg class="gris"><use href="#i-sky"/></svg></div>
+  </div></section>
+
+  <section class="escena" id="s2"><div class="lienzo">
+    <div class="titulo" style="top:114px">OpenAI Skydive</div>
+    <div class="blanca cambio sombra" id="cambio">
+      <div class="tile" style="left:101px;top:111px;width:228px;height:228px;background:linear-gradient(160deg,#eef4ff,#dfe9fb)"><svg class="sky"><use href="#i-sky"/></svg></div>
+      <svg style="position:absolute;left:390px;top:200px;width:92px;height:46px;z-index:1" viewBox="0 0 92 46" fill="none" stroke="#1a1a1a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 23h82M66 5l20 18-20 18"/></svg>
+      <div class="tile" id="t-free" style="left:542px;top:107px;width:234px;height:234px"><svg><use href="#i-gota"/></svg></div>
+      <div class="etq" style="left:101px;width:228px;top:380px;z-index:1">Skydive</div>
+      <div class="etq" style="left:542px;width:234px;top:383px;z-index:1">Freefall</div>
+    </div>
+  </div></section>
+  <div class="brocha" id="alt" style="top:800px;z-index:5;visibility:hidden">Open-Source Alternative</div>
+  <div id="gratis" style="position:absolute;left:0;right:0;top:800px;height:110px;z-index:5;visibility:hidden">
+    <div class="resalte" id="gratis-res" style="left:274px;width:532px;top:4px;height:104px"></div>
+    <div class="brocha" style="top:10px;transform:rotate(-2deg)">Free to Install</div>
+  </div>
+
+  <section class="escena" id="s3"><div class="lienzo">
+    <div class="titulo" style="top:106px">Skydive Access</div>
+    <div class="blanca acceso sombra" id="acceso">
+      <div class="txt" style="left:66px">OpenAI</div>
+      <svg style="position:absolute;left:337px;top:110px;width:188px;height:188px;z-index:1"><use href="#i-sky"/></svg>
+      <div class="txt" style="right:66px">Skydive</div>
+    </div>
+    <div class="blanca plan sombra" id="plan"><svg width="98" height="98" style="color:#111;flex:none"><use href="#i-openai"/></svg><span class="nom" id="plan-nom">ChatGPT</span><div class="ver" id="ver">View Plan</div><div class="candado" id="candado"><svg width="50" height="50"><use href="#i-candado"/></svg></div></div>
+    <div class="blanca precio sombra" id="precio"><b id="cien">$100</b><span>/ month</span></div>
+  </div></section>
+
+  <section class="escena" id="s5"><div class="lienzo">
+    <div class="tit-git"><svg width="128" height="128" style="color:#111"><use href="#i-git"/></svg>GitHub</div>
+    <div class="blanca nav sombra" id="nav">
+      <div class="barra"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><div class="url">github.com</div><div class="mas">+</div></div>
+      <div class="pagina" id="pagina">
+      <div class="miga"><div class="ava"></div>walidboulanouar <i>/</i> <b>freefall</b></div>
+      <div class="pestanas">
+        <div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Code</div>
+        <div><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.6" fill="#444"/></svg>Issues <em>176</em></div>
+        <div><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="M6 7.2v9.6M18 16.8V9a3 3 0 0 0-3-3h-4M13 3.5 10.5 6l2.5 2.5"/></svg></div>
+        <div class="linea"></div>
+      </div>
+      <div class="repo" id="repo"><div class="ava"></div><b>freefall</b><small>Public</small></div>
+      <div class="ramas"><span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg>main<svg width="30" height="30" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6z" fill="#444"/></svg></span><span><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M6 7.2v9.6M18 9.2c0 5-12 3-12 7.6"/></svg>Branches</span><span><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4h8l10 10-7 7z"/><circle cx="7.5" cy="8" r="1.3" fill="#444"/></svg>Tags</span></div>
+      <div class="archivos"><div class="cab"><div class="ava"></div><b>walidboulanouar</b><span>Initial release</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>.github</b><span>ci: build workflow</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>app</b><span>voice loop + screen agent</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>assets</b><span>icons</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>docs</b><span>setup guide</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>scripts</b><span>install script</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2.2h9.5A1.5 1.5 0 0 1 22 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5z" fill="#54aeff"/></svg><b>src</b><span>hold-to-talk hotkey</span></div><div class="arch"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.6"><path d="M6 2.8h8l4 4v14.4H6z"/><path d="M14 2.8v4h4"/></svg><b>README.md</b><span>Update README.md</span></div></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="escena" id="s6"><div class="lienzo">
+    <div class="carpeta-atras" id="c-atras"></div>
+    <div class="papel-atras" id="c-papel"></div>
+    <div class="blanca ficha sombra" id="ficha">
+      <svg style="position:absolute;left:300px;top:50px;width:100px;height:100px;color:#111"><use href="#i-git"/></svg>
+      <div class="usuario">walidboulanouar</div>
+      <div class="nombre"><svg width="118" height="118"><use href="#i-gota"/></svg><b><i id="c-res"></i>Freefall</b></div>
+    </div>
+    <div class="carpeta-frente" id="c-frente"><svg width="60" height="60" style="color:#fff;margin-top:2px"><use href="#i-git"/></svg>GitHub</div>
+  </div></section>
+
+  <section class="escena" id="s7"><div class="lienzo">
+    <div class="titulo" style="top:248px">Voice Control</div>
+    <div class="blanca voz sombra" id="v1" style="top:540px"><div class="tile"><svg><use href="#i-gota"/></svg></div><div class="medio"><div class="nom">Freefall</div><div class="onda" id="o1" data-color="#ec5a26" data-n="30"></div></div><div class="check" id="k1"><svg><use href="#i-ok"/></svg></div></div>
+    <div class="blanca voz sombra" id="v2" style="top:927px"><div class="tile" style="background:linear-gradient(160deg,#eef4ff,#dfe9fb)"><svg class="sky"><use href="#i-sky"/></svg></div><div class="medio"><div class="nom">Skydive</div><div class="onda" id="o2" data-color="#2f7df0" data-n="30"></div></div><div class="check" id="k2"><svg><use href="#i-ok"/></svg></div></div>
+  </div></section>
+
+  <section class="escena" id="s8"><div class="lienzo">
+    <div class="titulo" style="top:114px">Run It Locally</div>
+    <div class="blanca local sombra" id="loc">
+      <div class="cab"><svg width="64" height="64"><use href="#i-gota"/></svg>Freefall<div class="interruptor" id="sw"><i></i></div></div>
+      <div class="fila" id="f1" style="top:187px"><div class="radio"><div class="check"><svg><use href="#i-ok"/></svg></div></div><span id="f1t">App Usage Cap</span></div>
+      <div class="fila" id="f2" style="top:319px"><div class="radio"><div class="check"><svg><use href="#i-ok"/></svg></div></div><span id="f2t">Subscription</span></div>
+    </div>
+    <div class="nota">Cloud model fees may apply</div>
+  </div></section>
+
+  <section class="escena" id="s9"><div class="lienzo">
+    <div class="titulo" style="top:130px">Hold to Talk</div>
+    <div class="tecla" style="left:181px;width:218px"><div class="cara"><div><svg width="40" height="24" viewBox="0 0 20 12" fill="none" stroke="#222" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 7-7 7 7"/></svg><div style="font:450 37px Inter;margin-top:4px">Control</div></div></div></div>
+    <div style="position:absolute;left:428px;top:420px;font:300 64px Inter;color:#444">+</div>
+    <div class="tecla" style="left:505px;width:391px"><div class="cara"><div style="font:450 52px Inter">Space</div></div></div>
+    <div class="barra-voz" id="pide" style="top:709px"><svg width="74" height="62" style="flex:none"><use href="#i-ondaico"/></svg><span id="pide-t">Book a Call for 3 PM</span><b id="caret" style="display:inline-block;width:5px;height:58px;background:#fff;margin-left:-14px;border-radius:3px;opacity:0"></b></div>
+  </div></section>
+
+  <section class="escena" id="s10"><div class="lienzo">
+    <div class="titulo" style="top:136px">Voice to Action</div>
+    <div class="blanca escritorio sombra" id="esc">
+      <svg viewBox="0 0 931 818" preserveAspectRatio="none">
+        <defs><linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f86e2"/><stop offset=".45" stop-color="#a9c6ee"/><stop offset=".6" stop-color="#f1d2c4"/></linearGradient>
+          <linearGradient id="duna1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3a26e"/><stop offset="1" stop-color="#f5b083"/></linearGradient>
+          <linearGradient id="duna2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d98bb4"/><stop offset=".6" stop-color="#b38ad6"/><stop offset="1" stop-color="#e39b8a"/></linearGradient>
+          <linearGradient id="duna3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f8fe0"/><stop offset="1" stop-color="#3d5fc4"/></linearGradient></defs>
+        <rect width="931" height="818" fill="url(#cielo)"/>
+        <path d="M0 420C160 380 300 470 470 430S760 360 931 410V818H0z" fill="url(#duna1)"/>
+        <path d="M0 540C180 470 330 560 520 520S800 470 931 520V818H0z" fill="url(#duna2)" opacity=".92"/>
+        <path d="M0 640C200 590 380 660 560 620S840 600 931 630V818H0z" fill="url(#duna3)"/>
+      </svg>
+      <div class="escucha" id="escucha"><div class="tile"><svg><use href="#i-gota"/></svg></div><div><b>Freefall</b><div class="onda" data-color="#ec5a26" data-n="44" data-sim="1" style="height:56px"></div></div></div>
+      <div class="dock" id="dock"><div class="tile"><svg style="width:100%;height:100%"><use href="#i-finder"/></svg></div><div class="tile"><svg style="width:100%;height:100%"><use href="#i-mail"/></svg></div><div class="tile" id="dock-cal"><svg style="width:100%;height:100%"><use href="#i-cal"/></svg></div><div class="tile"><svg><use href="#i-gota"/></svg></div></div>
+      <div class="calendario" id="cal">
+        <div class="cab"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840;margin-right:90px"></i><svg width="56" height="56"><use href="#i-cal"/></svg>Calendar</div>
+        <h4>Friday, Dec 18</h4>
+        <div class="hora"><span>1 PM</span><div class="evento" style="background:#e3ecfa;border-color:#2b5bd0;color:#2852b5">Design Review</div></div>
+        <div class="hora"><span>2 PM</span><div class="evento" style="background:#f1e7f8;border-color:#7c3fc6;color:#7339bd">Product Sync</div></div>
+        <div class="hora"><span>3 PM</span><div class="evento" id="libre" style="border-color:transparent;color:#9a9a9a;font-weight:450"><span id="libre-t">Available</span><span class="check" id="libre-ok" style="width:62px;height:62px"><svg><use href="#i-ok"/></svg></span></div></div>
+        <div class="hora"><span>4 PM</span></div>
+      </div>
+    </div>
+    <div class="barra-voz" style="top:1067px"><svg width="74" height="62" style="flex:none"><use href="#i-ondaico"/></svg>Book a Call for 3 PM</div>
+  </div></section>
+
+  <section class="escena" id="s11"><div class="lienzo">
+    <div class="titulo" style="top:112px;font-size:88px">Choose Your Model</div>
+    <div class="modelo" id="m1"><div class="tile" style="background:linear-gradient(#f08a5d,#db6a40)"><svg><use href="#i-claude"/></svg></div><div class="etq">Claude</div></div>
+    <div class="modelo" id="m2"><div class="tile" style="background:linear-gradient(#2b2b2e,#111113)"><svg style="color:#fff;width:70%;height:70%"><use href="#i-openai"/></svg></div><div class="etq">ChatGPT</div></div>
+    <div class="modelo" id="m3"><div class="tile"><svg style="width:62%;height:62%"><use href="#i-gem"/></svg></div><div class="etq">Gemini</div></div>
+    <div class="blanca local-mod sombra" id="lm">
+      <svg width="170" height="118" viewBox="0 0 170 118" style="flex:none"><rect x="20" y="6" width="130" height="90" rx="8" fill="#1c1c1e" stroke="#fff" stroke-width="7"/><path d="M4 108h162" stroke="#fff" stroke-width="8" stroke-linecap="round"/><svg x="58" y="22" width="58" height="58"><use href="#i-gota"/></svg></svg>
+      <div><b>Local Model</b><small>Ollama or LM Studio</small></div>
+      <div class="ok" id="lm-ok"><svg width="52" height="52" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2L18.5 8" fill="none" stroke="#14512f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+  </div></section>
+
+  <div class="comenta" id="comenta" style="visibility:hidden">Comment</div>
+  <div class="palabra" id="palabra" style="visibility:hidden">“OPEN”</div>
+
+  <div class="pantalla-completa" id="completa">
+    <div class="silueta" style="left:90px;top:300px;width:900px;height:1620px"><svg viewBox="0 0 300 540"><circle cx="150" cy="150" r="100" fill="#9aa3b0"/><path d="M-10 540c0-170 70-270 160-270s160 100 160 270z" fill="#9aa3b0"/></svg></div>
+    <div class="rotulo" style="left:64px;top:100px">TU TOMA · pantalla completa · cara arriba del centro</div>
+  </div>
+  <div class="camara" id="camara"><div class="hueco-fondo"></div></div>
+  <div class="silueta" id="silueta" style="left:250px;top:1150px;width:580px;height:800px"><svg viewBox="0 0 300 414"><circle cx="150" cy="100" r="88" fill="#9aa3b0"/><path d="M-30 414c0-150 75-220 180-220s180 70 180 220z" fill="#9aa3b0"/></svg></div>
+  <div class="rotulo" id="rotulo" style="left:150px;top:1480px">TU TOMA · recortada · la cabeza sale del marco</div>
+
+  <div class="pildora" id="sub"></div>
+  <svg class="cursor" id="cursor" viewBox="0 0 26 32"><path d="M2 2v24l6.5-6 4.4 9.5 4.4-2-4.3-9.3H22z" fill="#111" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg>
+  <div id="flota" style="position:absolute;left:0;top:0;width:295px;height:192px;z-index:25;pointer-events:none"><svg class="mascota" id="mascota" viewBox="-6 -6 23 15" width="295" height="192" shape-rendering="crispEdges" style="left:0;top:0"></svg></div>
+  <div id="rip" style="position:absolute;left:0;top:0;width:84px;height:84px;border-radius:50%;border:6px solid rgba(25,25,25,.45);box-shadow:0 0 0 3px rgba(255,255,255,.7);z-index:29;opacity:0"></div>
+</div>
+<script src="../../kit/estilos/comun/gsap.min.js"></script>
+<script src="../../kit/estilos/comun/pieza.js"></script>
+<script>
+if (location.hash.includes('final')) document.documentElement.classList.add('final');
+// mascota pixelada (11×8) y sus accesorios por escena
+const C = '#da7455', LUZ = '#e98b6c', SOMBRA = '#c25e3f', TINTA = '#231009';
+// silueta como el original: cuerpo 9×5,6, brazos a media altura, 4 patas; luz arriba y sombra abajo (volumen de vóxel)
+const cuerpo = `<g fill="${C}"><rect x="1" y="0" width="9" height="5.6"/><rect x="-.2" y="2" width="1.3" height="1.9"/><rect x="9.9" y="2" width="1.3" height="1.9"/>`
+  + [1.2, 3.2, 6.65, 8.65].map(x => `<rect x="${x}" y="5.5" width="1.15" height="2.35"/>`).join('') + `</g>`
+  + `<g fill="${LUZ}"><rect x="1" y="0" width="9" height=".32"/><rect x="-.2" y="2" width="1.3" height=".25"/><rect x="9.9" y="2" width="1.3" height=".25"/></g>`
+  + `<g fill="${SOMBRA}"><rect x="1" y="5.25" width="9" height=".35"/><rect x="-.2" y="3.65" width="1.3" height=".25"/><rect x="9.9" y="3.65" width="1.3" height=".25"/>`
+  + [1.2, 3.2, 6.65, 8.65].map(x => `<rect x="${x + .85}" y="5.6" width=".3" height="2.25"/>`).join('') + `</g>`;
+const OJOS = {
+  normal: `<g fill="${TINTA}"><rect x="2.45" y="1.45" width="1.1" height="1.1"/><rect x="7.45" y="1.45" width="1.1" height="1.1"/></g>`,
+  cerrado: `<g fill="${TINTA}"><rect x="2.3" y="1.95" width="1.4" height=".38"/><rect x="7.3" y="1.95" width="1.4" height=".38"/></g>`,
+  feliz: `<g fill="none" stroke="${TINTA}" stroke-width=".36" stroke-linecap="round" shape-rendering="geometricPrecision"><path d="M2.3 2.5Q3 1.3 3.7 2.5M7.3 2.5Q8 1.3 8.7 2.5"/></g>`,
+  bizco: `<g fill="none" stroke="${TINTA}" stroke-width=".42" stroke-linejoin="miter" shape-rendering="geometricPrecision"><path d="M2.5 1.35 3.5 2 2.5 2.65M8.5 1.35 7.5 2 8.5 2.65"/></g>` };
+const NEGRO = '#1d0e09', T = 'shape-rendering="geometricPrecision"';
+const ACC = {
+  // resaltador amarillo con contorno negro, capuchón negro y punta biselada (no lápiz blanco)
+  lapiz: `<g transform="rotate(22 1 3.5) translate(1 3.5) scale(1.15) translate(-1 -3.5)" ${T}><rect x="-3.7" y="2.55" width="4.7" height="1.8" fill="#f6d93b" stroke="${NEGRO}" stroke-width=".38"/><rect x="-3.3" y="2.95" width="3.8" height=".42" fill="#fff08a"/><rect x="-4.85" y="2.7" width="1.15" height="1.5" fill="${NEGRO}"/><path d="M-4.85 2.98H-5.75V3.95H-4.85Z" fill="#f5c518"/></g>`,
+  // gafas pixel "deal with it": barra superior, lentes escalonados y brillos en diagonal
+  gafas: `<g fill="${NEGRO}"><rect x=".7" y="1" width="9.9" height=".55"/><rect x="1.35" y="1" width="3.4" height="1.75"/><rect x="1.75" y="2.7" width="2.7" height=".45"/><rect x="6.15" y="1" width="3.4" height="1.75"/><rect x="6.55" y="2.7" width="2.7" height=".45"/></g><g fill="#e4e9ee"><rect x="1.85" y="1.45" width=".8" height=".38"/><rect x="2.65" y="1.83" width=".4" height=".38"/><rect x="3.05" y="2.21" width=".4" height=".38"/><rect x="6.65" y="1.45" width=".8" height=".38"/><rect x="7.45" y="1.83" width=".4" height=".38"/><rect x="7.85" y="2.21" width=".4" height=".38"/></g>`,
+  // moneda dorada con estrella de 4 puntas y canto
+  estrella: `<g transform="translate(.45 -.2)" ${T}><circle cx="-.12" cy=".14" r="1.62" fill="#c9891c"/><circle r="1.6" fill="#f7cd43" stroke="#dca12e" stroke-width=".2"/><circle r="1.15" fill="none" stroke="#fbe07c" stroke-width=".14"/><path d="M0-.95.2-.2.95 0 .2.2 0 .95-.2.2-.95 0-.2-.2Z" fill="#9c5c08"/></g>`,
+  // lentes de nerd: marco grueso, cristal con brillo y pupila
+  lentes: `<g ${T}><rect x="1.45" y=".8" width="2.95" height="2.65" fill="#e88d72" stroke="${NEGRO}" stroke-width=".4"/><rect x="6.6" y=".8" width="2.95" height="2.65" fill="#e88d72" stroke="${NEGRO}" stroke-width=".4"/><path d="M4.4 2.1H6.6" stroke="${NEGRO}" stroke-width=".32"/><rect x="2.3" y="1.85" width=".95" height=".95" fill="${NEGRO}"/><rect x="7.4" y="1.85" width=".95" height=".95" fill="${NEGRO}"/><rect x="3.45" y="1.25" width=".42" height=".3" fill="#fff"/><rect x="8.55" y="1.25" width=".42" height=".3" fill="#fff"/></g>`,
+  libro: `<g transform="rotate(-7 -2.4 3.6)" ${T}><rect x="-4.5" y="2.2" width="3.9" height="2.75" fill="#fff" stroke="${NEGRO}" stroke-width=".36"/><path d="M-2.55 2.3V4.85" stroke="${NEGRO}" stroke-width=".3"/><path d="M-4.1 2.8H-2.9M-4.1 3.35H-2.9M-4.1 3.9H-2.9M-4.1 4.45H-2.9M-2.2 2.8H-1M-2.2 3.35H-1M-2.2 3.9H-1M-2.2 4.45H-1" stroke="#7b7b7b" stroke-width=".2"/></g>`,
+  // casco de obra plano (pixel) con cresta, y martillo de madera con cabeza de acero
+  casco: `<g><rect x="1.3" y="-1.9" width="8.4" height="2.2" fill="#f6c823"/><rect x="1.3" y="-1.9" width="8.4" height=".35" fill="#ffe37a"/><rect x=".75" y="-.05" width="9.5" height=".55" fill="#e4a913"/><rect x="5" y="-2.75" width="1" height=".9" fill="#f6c823"/><rect x="5" y="-2.75" width="1" height=".3" fill="#ffe37a"/></g>`
+    + `<g transform="rotate(22 11.1 4.3)" ${T}><rect x="11.1" y="4.0" width="3.4" height=".62" fill="#8a5c36" stroke="${NEGRO}" stroke-width=".22"/><rect x="14.35" y="3.05" width=".95" height="2.55" fill="#bcc3cc" stroke="${NEGRO}" stroke-width=".26"/><rect x="14.5" y="3.2" width=".3" height="2.25" fill="#e3e8ee"/></g>` };
+ACC.libro_d = ACC.libro.replace('rotate(-7 -2.4 3.6)', 'translate(15.8 0) rotate(7 -2.4 3.6)');
+// contorno tipo sticker crema y grueso, como el original (dilatación del alfa, no sombras en cruz)
+const DEFS = '<defs><filter id="pegat" x="-25%" y="-25%" width="150%" height="150%"><feMorphology in="SourceAlpha" operator="dilate" radius=".5" result="d"/><feFlood flood-color="#fffaf1"/><feComposite in2="d" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+const mascota = (acc = [], cara = 'normal') => DEFS + '<g filter="url(#pegat)">' + cuerpo + (acc.includes('gafas') || acc.includes('lentes') ? '' : OJOS[cara]) + acc.map(a => ACC[a]).join('') + '</g>';
+
+// ondas de voz repetibles
+const az = Pieza.azar(7);
+document.querySelectorAll('.onda').forEach(o => { const n = +o.dataset.n || 30, c = o.dataset.color, sim = o.dataset.sim;
+  o.innerHTML = Array.from({ length: n }, (_, i) => { const h = sim ? 12 + Math.sin(Math.PI * i / (n - 1)) * (30 + az() * 58) : 22 + az() * 78; return `<i style="height:${h}%;background:${c}"></i>`; }).join(''); });
+
+const tl = gsap.timeline({ paused: true });
+gsap.set(['#sub', '#palabra'], { xPercent: -50 });
+// cortes medidos en el original (detección de escena, ±1 fotograma)
+const ESC = { s1: [0, 1.45], s2: [1.0, 3.03], s3: [3.03, 6.97], s5: [9.47, 10.87], s6: [10.87, 12], s7: [12, 13.33], s8: [13.33, 16.07], s9: [16.07, 17.9], s10: [17.9, 21.3], s11: [21.3, 25.23] };
+// s1 y s2 comparten el mismo acercamiento (0–3,03) para que el título no salte durante el empuje lateral
+const ZOOM = { s1: [0, 3.03], s2: [0, 3.03] };
+for (const [k, [a, b]] of Object.entries(ESC)) { const [za, zb] = ZOOM[k] || [a, b]; tl.set('#' + k, { visibility: 'visible' }, a); tl.set('#' + k, { visibility: 'hidden' }, b); if (ZOOM[k] || k === 's5') tl.fromTo(`#${k} .lienzo`, { scale: 1 }, { scale: 1.035, duration: zb - za, ease: 'none' }, za);
+  else { tl.fromTo(`#${k} .lienzo`, { scale: 1.05 }, { scale: 1, duration: .32, ease: 'expo.out' }, a); tl.to(`#${k} .lienzo`, { scale: 1.03, duration: b - a - .32, ease: 'none' }, a + .32); } }
+gsap.set('#marca', { visibility: 'hidden' }); tl.set('#marca', { visibility: 'visible' }, 0); tl.set('#marca', { visibility: 'hidden' }, 6.97);
+const PARTIDA = [[0, 6.97], [13.33, 17.9], [21.3, 25.23]], COMPLETA = [[6.97, 9.47], [25.23, 28.4]], VIS = ['#camara', '#silueta', '#rotulo'];
+gsap.set([...VIS, '#completa', '#mascota', '#cursor'], { visibility: 'hidden' });
+// el recuadro de la cámara crece desde su esquina inferior izquierda (109, 2005), como en el original
+const ORIG = { '#camara': '0px 700px', '#silueta': '-141px 855px', '#rotulo': '-41px 525px' };
+for (const [a, b] of PARTIDA) { tl.set(VIS, { visibility: 'visible' }, a); VIS.forEach(v => tl.fromTo(v, { scale: .2, transformOrigin: ORIG[v] }, { scale: 1, duration: .42, ease: 'power2.out' }, a)); tl.set(VIS, { visibility: 'hidden' }, b); }
+for (const [a, b] of COMPLETA) { tl.set('#completa', { visibility: 'visible' }, a); tl.set('#completa', { visibility: 'hidden' }, b); }
+
+// subtítulos: bloques y tiempos leídos del original cada 0,1 s (se cambian por los de tu toma)
+const SUBS = [[0, 'Someone just'], [.5, 'open-sourced'], [.93, "OpenAI's"], [1.27, 'Skydive'], [1.7, 'and made it'], [2.07, 'completely'], [2.67, 'free'],
+  [3.03, 'OpenAI just'], [3.5, 'launched'], [3.8, 'Skydive'], [4.27, "but it's also"], [4.7, 'locked behind'], [5.17, "ChatGPT's"], [5.77, '$100 a month'], [6.5, 'plan'],
+  [6.97, 'So within'], [7.45, 'one day'], [8.0, 'a developer'], [8.5, 'reverse-engineered'], [9.3, 'it'], [9.47, 'and put a'], [9.8, 'free version'], [10.3, 'out on'], [10.57, 'GitHub'],
+  [11.03, 'This is'], [11.37, 'Freefall'], [12.0, 'and it does'], [12.37, 'everything'], [12.67, 'Skydive does'], [13.37, 'except'], [13.87, 'there are'], [14.2, 'no usage limits'], [15.03, 'and no'], [15.4, 'subscriptions'],
+  [16.07, 'Just hold'], [16.4, 'one key'], [16.7, 'and tell it'], [17.23, 'what you want'], [17.6, 'done'], [17.9, "and it'll watch"], [18.47, 'your screen'], [18.97, 'open your apps'], [19.67, 'and do all'], [20.0, 'the clicking'], [20.43, 'and typing'], [20.9, 'for you'],
+  [21.3, 'And it works'], [21.7, 'with Claude'], [22.17, 'ChatGPT'], [22.8, 'Gemini'], [23.2, 'or even'], [23.57, 'any free models'], [24.3, 'that run on'], [24.63, 'your computer'],
+  [25.23, 'Want to try it'], [25.8, 'for yourself?'], [26.33, 'Just']];
+const alto = t => PARTIDA.some(([a, b]) => t >= a && t < b) ? 965 : 1286;
+SUBS.forEach(([t, txt]) => { tl.set('#sub', { textContent: txt, top: alto(t), visibility: 'visible' }, t); tl.fromTo('#sub', { scale: .84 }, { scale: 1, duration: .18, ease: 'back.out(2.6)' }, t); });
+[0, 6.97, 9.47, 13.33, 17.9, 21.3, 25.23].forEach(t => tl.set('#sub', { top: alto(t + .01) }, t));
+tl.set('#sub', { visibility: 'hidden' }, 26.47);
+
+// nada aparece con fundido: crece, se desliza o ya está al corte (como en el original)
+const pop = (el, t, d = .3, de = .5) => { gsap.set(el, { autoAlpha: 0 }); tl.set(el, { autoAlpha: 1 }, t); tl.fromTo(el, { scale: de }, { scale: 1, duration: d, ease: 'back.out(1.7)' }, t); };
+let cx = 0, cy = 0;
+// el cursor hace un arco (x e y con curvas distintas) y cada clic deja una onda
+const cur = (t, x, y, d = .5) => { cx = x; cy = y; tl.set('#cursor', { visibility: 'visible' }, t); tl.to('#cursor', { left: x, duration: d, ease: 'power3.inOut' }, t); tl.to('#cursor', { top: y, duration: d, ease: 'power1.inOut' }, t); };
+const clic = t => { tl.to('#cursor', { scale: .82, duration: .07, yoyo: true, repeat: 1, transformOrigin: '10% 10%' }, t); tl.set('#rip', { left: cx - 39, top: cy - 39 }, t); tl.fromTo('#rip', { scale: .25, opacity: .95 }, { scale: 1.35, opacity: 0, duration: .38, ease: 'power2.out', immediateRender: false }, t + .04); };
+const fuera = t => tl.set('#cursor', { visibility: 'hidden' }, t);
+// mascota 28 % más grande (como el original). #flota la ubica, flota y se ladea a saltos (animación viva, como el original);
+// #mascota cae, se aplasta y cambia de cara. Se anotan los estados para poner parpadeos donde no hay lentes.
+const ESTADOS = [];
+const masc = (t, x, y, acc = [], cara = 'normal', giro = 0, cae = true) => { ESTADOS.push([t, acc, cara]);
+  tl.set('#flota', { left: x - 32, top: y - 28 }, t); tl.set('#mascota', { rotation: giro, visibility: 'visible', innerHTML: mascota(acc, cara) }, t);
+  if (cae) { tl.fromTo('#mascota', { y: -60 }, { y: 0, duration: .26, ease: 'power2.in' }, t); tl.fromTo('#mascota', { scaleX: 1.18, scaleY: .78, transformOrigin: '50% 75%' }, { scaleX: 1, scaleY: 1, duration: .4, ease: 'elastic.out(1.1,.45)' }, t + .26); }
+  else tl.fromTo('#mascota', { scale: .86, transformOrigin: '50% 75%' }, { scale: 1, duration: .3, ease: 'back.out(3)' }, t); };
+gsap.set('#flota', { transformOrigin: '50% 85%' });
+tl.to('#flota', { y: -8, duration: .34, ease: 'sine.inOut', yoyo: true, repeat: 83 }, 0);
+{ const az2 = Pieza.azar(31); let sg = 1; for (let t = .05; t < 28.2; t += .2 + az2() * .12) { sg = -sg; tl.to('#flota', { rotation: sg * (2.5 + az2() * 5), duration: .09, ease: 'power2.out' }, t); } }
+const parpadeos = () => { ESTADOS.sort((a, b) => a[0] - b[0]);
+  for (let tb = .9; tb < 25; tb += 1.55) { const i = ESTADOS.findLastIndex(e => e[0] <= tb); if (i < 0) continue; const [t0, acc, cara] = ESTADOS[i];
+    if (acc.includes('gafas') || acc.includes('lentes') || cara !== 'normal' || tb - t0 < .45 || (ESTADOS[i + 1] && ESTADOS[i + 1][0] - tb < .25)) continue;
+    tl.set('#mascota', { innerHTML: mascota(acc, 'cerrado') }, tb); tl.set('#mascota', { innerHTML: mascota(acc, cara) }, tb + .1); } };
+const barrido = (els, t, d = .38, fuerza = 20) => { tl.set(els, { filter: 'url(#mb)' }, t); tl.to('#mbg', { attr: { stdDeviation: fuerza + ' 0' }, duration: d / 2, ease: 'power1.in' }, t); tl.to('#mbg', { attr: { stdDeviation: '0 0' }, duration: d / 2, ease: 'power1.out' }, t + d / 2); tl.set(els, { filter: 'none' }, t + d); };
+const nomasc = t => tl.set('#mascota', { visibility: 'hidden' }, t);
+const teclea = (sel, txt, a, b) => { for (let i = 0; i <= txt.length; i++) tl.set(sel, { textContent: txt.slice(0, i) }, a + (b - a) * i / txt.length); };
+
+// 1 · tarjeta inclinada (ya está al empezar), clic en «Open Skydive», brocha
+gsap.set('#abrir', { transformPerspective: 1600, transformOrigin: '50% 50%', rotationY: -11, rotationX: 5, rotationZ: 1.2 });
+tl.to('#abrir', { rotationY: -4, rotationX: 2, rotationZ: .5, duration: 1.0, ease: 'sine.inOut' }, 0);
+masc(.25, 770, 225, ['lapiz']);
+tl.set('#cursor', { left: 650, top: 600 }, 0); cur(0, 710, 345, .55); clic(.75); tl.to('#boton', { scale: .95, duration: .08, yoyo: true, repeat: 1 }, .8);
+tl.set('#alt', { visibility: 'visible' }, .2); tl.fromTo('#alt', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .38, ease: 'none' }, .2); fuera(1.0);
+// 2 · empuje lateral: la tarjeta sale a la izquierda y entra Skydive → Freefall
+tl.to('#abrir', { x: -1150, duration: .38, ease: 'power2.inOut' }, 1.0);
+tl.fromTo('#cambio', { x: 1150 }, { x: 0, duration: .38, ease: 'power2.inOut' }, 1.0); barrido(['#abrir', '#cambio'], 1.0);
+tl.fromTo('#cambio .tile', { scale: .8 }, { scale: 1, duration: .4, ease: 'back.out(2.2)', stagger: .06 }, 1.28);
+tl.set('#alt', { visibility: 'hidden' }, 2.07); tl.set('#gratis', { visibility: 'visible' }, 2.07); tl.fromTo('#gratis', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .32, ease: 'none' }, 2.07); tl.fromTo('#gratis-res', { scaleX: 0, transformOrigin: 'left' }, { scaleX: 1, duration: .32, ease: 'none' }, 2.07);
+masc(2.2, 780, 210, ['lapiz', 'gafas'], 'normal', 0, false); tl.set('#gratis', { visibility: 'hidden' }, 3.03);
+// 3 · Skydive Access: entra inclinada y se endereza; View Plan → ChatGPT Pro con candado → $100
+gsap.set('#acceso', { transformPerspective: 1600, transformOrigin: '50% 60%' });
+tl.fromTo('#acceso', { rotationY: -24, rotationX: 10, rotationZ: -2 }, { rotationY: 0, rotationX: 0, rotationZ: 0, duration: .3, ease: 'power2.out' }, 3.03);
+gsap.set('#candado', { display: 'none' });
+masc(3.13, 770, 246, ['estrella'], 'bizco'); masc(4.45, 770, 246, ['estrella'], 'normal', 0, false);
+tl.set('#cursor', { left: 1010, top: 1000 }, 3.6); cur(3.65, 760, 690, .6); clic(4.3); tl.to('#ver', { scale: .94, duration: .07, yoyo: true, repeat: 1 }, 4.3);
+tl.set('#ver', { display: 'none' }, 4.4); tl.set('#candado', { display: 'grid' }, 4.4); tl.set('#plan-nom', { textContent: 'ChatGPT Pro' }, 4.4);
+pop('#precio', 4.43, .3, .6); cur(4.5, 300, 845, .45); cur(5.15, 420, 830, .3); clic(5.5); tl.fromTo('#cien', { backgroundColor: 'rgba(248,216,74,0)' }, { backgroundColor: 'rgba(248,216,74,1)', duration: .12 }, 5.55); fuera(6.97); nomasc(6.97);
+// 5 · GitHub: la página entra alejada y hace zoom al repo; al final todo se aleja hacia la carpeta
+masc(9.53, 735, 432, ['lentes', 'libro']);
+gsap.set('#pagina', { transformOrigin: '0px 92px' });
+tl.fromTo('#pagina', { scale: .55, y: 0 }, { scale: .58, duration: .4, ease: 'none' }, 9.47);
+tl.to('#pagina', { scale: 1, y: -58, duration: .14, ease: 'power2.out' }, 9.87); tl.fromTo('#pagina', { filter: 'blur(0px)' }, { filter: 'blur(5px)', duration: .07, ease: 'none', yoyo: true, repeat: 1 }, 9.87);
+tl.to('#pagina', { scale: 1.05, duration: .7, ease: 'none' }, 10.01);
+tl.to('#s5 .lienzo', { scale: .8, y: -30, filter: 'blur(4px)', duration: .16, ease: 'power2.in' }, 10.71);
+// 6 · carpeta: ya está al corte; la ficha sube desde dentro
+tl.fromTo('#ficha', { y: 380, rotation: 3 }, { y: 0, rotation: 0, duration: .3, ease: 'back.out(1.4)' }, 10.87);
+tl.fromTo('#c-res', { scaleX: 0 }, { scaleX: 1, duration: .3, ease: 'power2.out' }, 11.37); masc(11.0, 215, 830, ['lentes', 'libro_d']);
+// 7 · Voice Control
+masc(12.07, 712, 448, ['lapiz']); gsap.set(['#o1', '#o2'], { clipPath: 'inset(0 100% 0 0)' }); gsap.set(['#k1', '#k2'], { scale: 0 });
+tl.to('#o1', { clipPath: 'inset(0 0% 0 0)', duration: .15, ease: 'none' }, 12.05);
+gsap.set('#v2', { autoAlpha: 0 }); tl.set('#v2', { autoAlpha: 1 }, 12.17); nomasc(12);
+tl.fromTo('#v2', { x: 420, rotation: 7 }, { x: 0, rotation: 0, duration: .2, ease: 'back.out(1.6)' }, 12.17); barrido('#v2', 12.17, .2, 18);
+tl.to('#o2', { clipPath: 'inset(0 0% 0 0)', duration: .15, ease: 'none' }, 12.27);
+tl.fromTo('#k1', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 12.33); masc(12.47, 712, 448, ['lapiz', 'gafas'], 'normal', 0, false);
+tl.fromTo('#k2', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 12.73);
+// 8 · Run It Locally (ya está al corte)
+masc(13.43, 2, 160, ['casco'], 'bizco', -8);
+tl.set('#cursor', { left: 980, top: 760 }, 13.33); cur(13.4, 850, 380, .4); clic(14.05);
+tl.to('#sw', { backgroundColor: '#18794e', duration: .12 }, 14.1); tl.to('#sw i', { x: 82, duration: .2, ease: 'back.out(2.2)' }, 14.1); tl.fromTo('#sw i', { scaleX: 1 }, { scaleX: 1.3, duration: .08, yoyo: true, repeat: 1, transformOrigin: '50% 50%' }, 14.1);
+[['f1', 14.23, 'No App Usage Cap'], ['f2', 15.05, 'No Subscription']].forEach(([f, t, txt]) => {
+  tl.set('#' + f, { backgroundColor: '#e4f2e8', color: '#151515' }, t); tl.set(`#${f}t`, { textContent: txt }, t); tl.set(`#${f} .radio`, { borderColor: 'transparent' }, t);
+  tl.fromTo(`#${f} .check`, { scale: 0, opacity: 1 }, { scale: 1, opacity: 1, duration: .25, ease: 'back.out(3)' }, t); });
+cur(14.3, 940, 520, .5); fuera(16.07); nomasc(16.07);
+// 9 · Hold to Talk: la barra se abre y se escribe letra por letra
+masc(16.17, 660, 270, [], 'bizco', 4); masc(16.9, 660, 270, [], 'normal', 4, false);
+gsap.set('#pide', { autoAlpha: 0 }); tl.set('#pide', { autoAlpha: 1 }, 16.55); tl.set('#pide-t', { textContent: '' }, 16.55); tl.fromTo('#pide', { scaleX: .45 }, { scaleX: 1, duration: .12, ease: 'power2.out' }, 16.55);
+teclea('#pide-t', 'Book a Call for 3 PM', 16.7, 17.6); tl.set('#caret', { opacity: 1 }, 16.68); tl.to('#caret', { opacity: 0, duration: .01, yoyo: true, repeat: 3, repeatDelay: .22 }, 17.62);
+// 10 · Voice to Action: el cursor va al dock, la tarjeta se recoge y se abre el calendario
+gsap.set('#cal', { autoAlpha: 0 }); masc(17.97, 795, 255, ['lentes', 'libro']);
+tl.set('#cursor', { left: 190, top: 810 }, 17.9); cur(17.95, 600, 1000, .55); clic(18.6); tl.to('#dock-cal', { y: -16, duration: .15, yoyo: true, repeat: 1 }, 18.6);
+tl.to('#escucha', { scale: .2, y: 380, duration: .16, ease: 'power2.in' }, 18.72); tl.set(['#escucha', '#dock'], { autoAlpha: 0 }, 18.88);
+pop('#cal', 18.88, .28, .45); tl.fromTo('#cal', { y: 260 }, { y: 0, duration: .28, ease: 'back.out(1.4)' }, 18.88);
+cur(19.2, 1000, 930, .4); cur(19.55, 790, 1000, .4); clic(20.0);
+tl.set('#libre', { color: '#1d6b3d', fontWeight: 650, backgroundColor: '#e6f4ea', borderLeftColor: '#1f8a4c', boxShadow: 'inset 0 0 0 3px #1f8a4c' }, 20.1);
+tl.set('#libre-t', { textContent: '' }, 20.1); teclea('#libre-t', 'Client Call', 20.2, 20.6);
+gsap.set('#libre-ok', { autoAlpha: 0 }); tl.set('#libre-ok', { autoAlpha: 1 }, 20.7); tl.fromTo('#libre-ok', { scale: 0 }, { scale: 1, duration: .25, ease: 'back.out(3)' }, 20.7);
+cur(20.75, 1000, 1030, .35); fuera(21.3); nomasc(21.3);
+// 11 · Choose Your Model: cada logo crece al nombrarlo, la mascota salta encima
+gsap.set(['#m1', '#m2', '#m3'], { autoAlpha: 0 }); gsap.set('#lm-ok', { scale: 0 });
+masc(21.4, 150, 252);
+tl.set('#m1', { left: 164, top: 377, width: 193, height: 193 }, 21.6); pop('#m1', 21.6, .38, .2); tl.fromTo('#m1', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 21.6); masc(21.6, 165, 234, [], 'normal', 0, false);
+tl.set('#m2', { left: 443, top: 377, width: 193, height: 193 }, 22.1); pop('#m2', 22.1, .38, .2); tl.fromTo('#m2', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 22.1); masc(22.15, 440, 234, [], 'normal', 0, false);
+tl.set('#m3', { left: 719, top: 377, width: 193, height: 193 }, 22.72); pop('#m3', 22.72, .38, .2); tl.fromTo('#m3', { rotation: -18 }, { rotation: 0, duration: .45, ease: 'back.out(2.4)' }, 22.72); masc(22.77, 715, 234, [], 'normal', 0, false);
+['#m1', '#m2', '#m3'].forEach((m, i) => tl.to(m, { left: [186, 463, 740][i], top: 307, width: 151, height: 151, duration: .3, ease: 'power2.inOut' }, 23.5));
+tl.to('#flota', { left: 700 - 32, top: 165 - 28, duration: .3, ease: 'power2.inOut' }, 23.5); masc(23.8, 700, 165, [], 'feliz', 0, false);
+pop('#lm', 23.5, .38, .45); tl.fromTo('#lm', { y: 60 }, { y: 0, duration: .38, ease: 'back.out(1.8)' }, 23.5); tl.fromTo('#lm-ok', { rotation: -40 }, { scale: 1, rotation: 0, duration: .32, ease: 'back.out(3)' }, 24.45); nomasc(25.23);
+// 12 · llamada
+tl.set(['#comenta', '#palabra'], { visibility: 'visible' }, 26.47);
+tl.fromTo('#comenta', { y: 24, scale: .9 }, { y: 0, scale: 1, duration: .2, ease: 'power2.out' }, 26.47); pop('#palabra', 26.6, .36, .3); tl.fromTo('#palabra', { rotation: -6 }, { rotation: 0, duration: .5, ease: 'elastic.out(1,.5)' }, 26.6);
+parpadeos();
+tl.set({}, {}, 28.4);
+Pieza.registrar(tl);
+</script>
+</body></html>
