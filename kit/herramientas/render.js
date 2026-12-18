@@ -8,44 +8,61 @@
 //   --frames a-b       render parcial de prueba (fotogramas a..b)
 //   --cpu              dibuja sin GPU, por si la GPU da problemas
 //   --crf N            calidad H.264 (16 por defecto; menor = mejor)
+//   --fps 24|30|60     fotogramas por segundo (30 por defecto). A 60 se piden 60 instantes reales a la línea de tiempo,
+//                      no se duplican cuadros; el nivel H.264 sube solo a 4.2 cuando 4.0 no alcanza (1080×1920 a 60)
+//   --workers N        cuántos Chrome dibujan a la vez (por defecto, según núcleos y memoria libre)
+//   --doble            captura de control: repite cada fotograma hasta que dos capturas seguidas salgan idénticas
+//                      (lo de antes; unas 3 veces más lento). Úsalo si ves un fotograma con ruido o piezas corridas
+//   --png              captura sin pérdida en vez de JPEG 95 (más lento; --alfa ya lo usa)
+//   --sin-camara       sin los zooms propios de la escena (.cam)
+//   --escenas f.json --destino dir   después corta escenas: [["01_Hook", inicio, duracion], ...]
+//   --portada t f.png  guarda el fotograma del segundo t como imagen
+//
+// Cómo va rápido: varios Chrome se reparten el video en bloques cortos de fotogramas seguidos, cada captura viaja por
+// la tubería (nada en disco) y un solo ffmpeg las codifica en orden. Chrome dibuja sin esperar al refresco de pantalla.
+// Mediciones y lo que se descartó: docs/08-herramientas.md.
 //
 // Variables de entorno:
 //   CHROME=/ruta/a/chrome   si Chrome no está en la ruta de siempre
 //   ESPERA=300              segundos que se espera a que la página termine de armarse (60 por defecto)
 //   GPU_VULKAN=1            (Linux con AMD vieja) dibuja por Vulkan; en el resto se usa la GPU por defecto
+//   VOLCAR=dir              además guarda cada captura en dir (para comparar dos renders fotograma a fotograma)
+//   CPU_SWIFTSHADER=1       con --cpu, emula la GPU con SwiftShader como antes (2 a 3 veces más lento)
 //
 // Sirve la RAÍZ del repo en un servidor local, así una composición en proyectos/<p>/ puede usar ../../kit/...
-// Salida: H.264 High nivel 4.0, yuv420p, BT.709, 30 fps, +faststart (compatible con todo: Instagram, celulares, editores).
+// Salida: H.264 High, nivel 4.0 (4.2 si los fps lo piden), yuv420p, BT.709, +faststart (compatible con todo: Instagram, celulares, editores).
 const puppeteer = require('puppeteer-core');
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
 const argv = process.argv.slice(2);
-const VALUED = ['workers', 'frames', 'escenas', 'destino', 'portada', 'crf', 'fotos', 'carpeta'];
+const VALUED = ['workers', 'frames', 'escenas', 'destino', 'portada', 'crf', 'fotos', 'carpeta', 'fps'];
 const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 ? argv[i + 1] : d; };
 const flag = n => argv.includes('--' + n);
 const pos = argv.filter((a, i) => !a.startsWith('--') && !VALUED.includes((argv[i - 1] || '').slice(2)) && argv[i - 2] !== '--portada');
 const [PROJ, COMP, OUT] = pos;
 const FOTOS = opt('fotos');
 const ESPERA = 1000 * (+process.env.ESPERA || 60);
-if (!PROJ || !COMP || (!OUT && !FOTOS)) { console.error('Uso: node kit/herramientas/render.js <proyecto> <composicion.html> <salida.mp4> [--alfa] [--fotos t1,t2 --carpeta dir] [--frames a-b] [--cpu]'); process.exit(1); }
+if (!PROJ || !COMP || (!OUT && !FOTOS)) { console.error('Uso: node kit/herramientas/render.js <proyecto> <composicion.html> <salida.mp4> [--alfa] [--fotos t1,t2 --carpeta dir] [--frames a-b] [--fps 24|30|60] [--workers N] [--cpu] [--doble]'); process.exit(1); }
 const ROOT = path.resolve(__dirname, '..', '..');   // raíz del repo
 const REL = path.relative(ROOT, path.resolve(PROJ, COMP)).split(path.sep).join('/');
 // tamaño de la composición (data-width/data-height del root): 1920x1080 las clases, 1080x1920 las capas de reels
 const _html = fs.readFileSync(path.resolve(PROJ, COMP), 'utf8');
 const VW = +((_html.match(/data-width="(\d+)"/) || [])[1] || 1920), VH = +((_html.match(/data-height="(\d+)"/) || [])[1] || 1080);
-const FPS = 30;
-// 1 proceso por defecto: con 2 o más Chrome a la vez, a veces uno compone una franja de mosaicos de otra zona (piezas
-// duplicadas y corridas por unos fotogramas; Día 3, v2_21 a los 23,6 s), incluso sin GPU. Más rápido no vale si sale roto.
-// procesos en paralelo: 3 si sobra memoria (cada Chrome usa ~1,5 GB), 1 si no. --workers N lo fija a mano.
-const WORKERS = +opt('workers', require('os').freemem() > 8e9 ? 3 : 1);
-const RAPIDO = process.argv.includes('--rapido');   // sin doble captura (solo pruebas)
+const FPS = +opt('fps', 30);
+if (![24, 30, 60].includes(FPS)) { console.error(`--fps ${opt('fps')}: solo 24, 30 o 60`); process.exit(1); }
+const CORES = os.cpus().length;
+// Nivel H.264: el más bajo en el que caben el tamaño y los fps (macrobloques por fotograma y por segundo).
+// 1080×1920 a 30 fps son 244 800 MB/s y entra en 4.0 (245 760); a 60 fps son 489 600 y hace falta 4.2 (522 240).
+const MBS = Math.ceil(VW / 16) * Math.ceil(VH / 16);
+const [NIVEL, NIVEL_N] = ([['4.0', 40, 245760, 8192], ['4.2', 42, 522240, 8704], ['5.1', 51, 983040, 36864]]
+  .find(([, , mbps, fs]) => MBS * FPS <= mbps && MBS <= fs) || ['5.2', 52]);
+const DOBLE = flag('doble');   // --rapido (sin doble captura) se sigue aceptando: ahora es lo normal
 const GPU = !flag('cpu');
 const ALFA = flag('alfa');   // capa transparente (subtítulos, flechas, callouts): PNG con alfa en .mov, para montarla en kit/editor
 const PNG = flag('png') || ALFA;
 const SIN_CAMARA = flag('sin-camara');   // versión para reels: sin los zooms propios de la escena; el encuadre lo hace kit/editor según el formato
 const CRF = opt('crf', '16');
-const CORES = os.cpus().length;
 // Chrome del sistema
 const CHROME = process.env.CHROME || ({
   darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -53,17 +70,21 @@ const CHROME = process.env.CHROME || ({
 }[process.platform] || ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(f => fs.existsSync(f)) || 'google-chrome');
 if (!fs.existsSync(CHROME)) { console.error(`No encuentro Chrome en "${CHROME}". Instálalo o indica la ruta con CHROME=/ruta/a/chrome`); process.exit(1); }
 
+// --disable-frame-rate-limit y --disable-gpu-vsync: sin ellos cada captura espera unos tres refrescos de una pantalla
+// de 60 Hz que no existe (85 ms por captura aunque la página esté vacía; con ellos, unos 35).
+// Sin GPU (--cpu) compone Skia por software (--disable-gpu): el doble de rápido que emular una GPU con SwiftShader,
+// que solo queda para el WebGL de la página, si lo hay.
 const CHROME_ARGS = ['--no-sandbox', '--mute-audio', '--no-first-run', '--disable-extensions', '--hide-scrollbars',
   '--force-color-profile=srgb', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-  '--disable-backgrounding-occluded-windows',
+  '--disable-backgrounding-occluded-windows', '--disable-frame-rate-limit', '--disable-gpu-vsync',
   ...(GPU ? (process.env.GPU_VULKAN ? ['--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu-rasterization']
       : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'])
-    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])];
+    : process.env.CPU_SWIFTSHADER ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu', '--enable-unsafe-swiftshader'])];
 
-// Codificación final: la única que reproduce sin problemas la RX 560 (nivel 4.0, no 5.0).
+// Codificación final: la que reproduce sin problemas la RX 560 (nivel 4.0 o 4.2, no 5.0). Un punto de corte cada 2 s.
 // capa alfa: PNG dentro de MOV (sin pérdida, RGBA). MLT 7.22 no lee el alfa de ProRes 4444 (lo pinta negro).
-const ENC = threads => ALFA ? ['-c:v', 'png', '-pix_fmt', 'rgba', '-threads', String(threads)] : ['-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-preset', 'medium', '-refs', '3', '-bf', '2',
-  '-g', '60', '-keyint_min', '60', '-sc_threshold', '0', '-crf', CRF, '-threads', String(threads),
+const ENC = threads => ALFA ? ['-c:v', 'png', '-pix_fmt', 'rgba', '-threads', String(threads)] : ['-c:v', 'libx264', '-profile:v', 'high', '-level:v', NIVEL, '-preset', 'medium', '-refs', '3', '-bf', '2',
+  '-g', String(2 * FPS), '-keyint_min', String(2 * FPS), '-sc_threshold', '0', '-crf', CRF, '-threads', String(threads),
   '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv'];
 // setparams: los JPEG/PNG de Chrome no traen transferencia ni primarios, y ffmpeg usa los del fotograma antes que -color_trc.
 // Sin esto el MP4 sale con trc/primaries "unknown" y el reproductor de la RX 560 (Celluloid/mpv) colgó la GPU (Día 2).
@@ -100,84 +121,49 @@ async function prepare(page, url) {
       tl.seek(t + 1e-4, true);   // +0,1 ms: GSAP no aplica los set() del instante exacto si ya está parado ahí
       if (window.__sinCamara) document.querySelectorAll('.cam').forEach(c => { c.style.transform = 'none'; });
     };
-    // foco de la acción en px de salida (1920x1080): punta del cursor visible; si no hay, el caret visible donde se escribe.
-    // Lo usa el editor (kit/editor/mlt.py) para recortar en vertical siguiendo la acción.
-    const visible = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length;
-    // zona de interés: el bloque (fila, tarjeta, diálogo, línea) bajo el punto, subiendo hasta el más grande que siga siendo "una pieza"
-    const zona = (x, y) => {
-      const el = document.elementsFromPoint(x, y).find(e => !e.closest('.cursor') && visible(e));   // páginas apiladas invisibles no cuentan
-      const cam = el && el.closest('.cam');
-      const sc = cam ? cam.getBoundingClientRect().width / window.innerWidth : 1;   // zoom de la cámara de la escena: los límites van en tamaño real
-      // cadena de piezas de menor a mayor (botón → fila → lista → tarjeta); el editor elige la más grande que quepa en su ventana
-      const cadena = [];
-      for (let e = el; e && e !== document.body; e = e.parentElement) {
-        const r = e.getBoundingClientRect();
-        if (r.width / sc > 1400 || r.height / sc > 800) break;
-        const z = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
-        const prev = cadena[cadena.length - 1];
-        if (r.width / sc >= 60 && !(prev && Math.abs(prev[2] - z[2]) < 8 && Math.abs(prev[3] - z[3]) < 8)) cadena.push(z);
-      }
-      return cadena.length ? cadena : null;
-    };
-    window.__foco = () => {
-      const cur = [...document.querySelectorAll('.cursor')].filter(visible).pop();
-      if (cur) {   // flecha o mano (M.mano oculta una de las dos): la punta de la que se vea
-        const forma = [...cur.querySelectorAll('.c-arrow, .c-hand')].find(e => e.getClientRects().length) || cur;
-        const r = forma.getBoundingClientRect(), mano = forma.classList.contains('c-hand');
-        const p = [Math.round(r.left + (mano ? r.width * 0.35 : 2)), Math.round(r.top + 2)];
-        return { p, z: zona(p[0], p[1]) };
-      }
-      const car = [...document.querySelectorAll('.caret, .icaret')].filter(visible).pop();
-      if (car) { const r = car.getBoundingClientRect(); const p = [Math.round(r.left), Math.round(r.top + r.height / 2)]; return { p, z: zona(p[0] - 4, p[1]) }; }
-      return null;
-    };
     return { dur: +root.dataset.duration || tl.duration() };
   });
 }
 
-// Progreso: en la terminal, una línea que se reescribe; en un registro (segundo plano), una línea nueva cada 10 s para poder seguirlo.
+// Progreso: en la terminal, una línea que se reescribe; en un registro (segundo plano), una línea nueva cada 5 s para poder seguirlo.
 let ultimoAviso = -1;
 function avance(n, total, seg) {
   const falta = n ? Math.round((total - n) * seg / n) : 0;
-  const txt = `  ${n}/${total} fotogramas · ${Math.round(100 * n / total)} % · ${(n / seg).toFixed(2)} fps · van ${Math.floor(seg / 60)}m${String(Math.floor(seg % 60)).padStart(2, '0')}s` + (n ? ` · faltan ~${falta < 60 ? falta + ' s' : Math.ceil(falta / 60) + ' min'}` : '');
+  const txt = `  ${n}/${total} fotogramas · ${Math.round(100 * n / total)} % · ${(n / seg).toFixed(1)} fotogramas/s · van ${Math.floor(seg / 60)}m${String(Math.floor(seg % 60)).padStart(2, '0')}s` + (n ? ` · faltan ~${falta < 60 ? falta + ' s' : Math.ceil(falta / 60) + ' min'}` : '');
   if (process.stdout.isTTY) return '\r' + txt + '   ';
-  const k = Math.floor(seg / 10);
+  const k = Math.floor(seg / 5);
   if (k === ultimoAviso) return '';
   ultimoAviso = k;
   return txt + '\n';
 }
 
-const FOCO = [];   // foco por fotograma (índice = fotograma de la línea de tiempo)
-async function renderChunk(page, cdp, a, b, file, threads, prog) {
-  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', PNG ? 'png' : 'mjpeg', '-i', '-',
-    '-vf', SCALE_IN, ...ENC(threads), '-r', String(FPS), file], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const done = new Promise((ok, ko) => ff.on('close', c => (c === 0 ? ok() : ko(new Error(`ffmpeg salió con ${c}`)))));
-  const shot = () => cdp.send('Page.captureScreenshot', PNG ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 95, optimizeForSpeed: true });
-  // fotograma de sacrificio: la primera captura tras cargar puede salir incompleta
-  await page.evaluate(t => window.__seek(t), a / FPS); await shot();
-  // Captura estable: la RX 560 a veces pinta un fotograma con ruido o bloques de otro instante. Tras cada seek se esperan
-  // dos requestAnimationFrame y se captura hasta que dos capturas seguidas salgan idénticas (máx. 6). --rapido la salta.
-  const pintado = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  for (let f = a; f < b; f++) {
-    FOCO[f] = await page.evaluate(t => { window.__seek(t); return window.__foco(); }, f / FPS);
-    await pintado();
-    let { data } = await shot();
-    if (!RAPIDO) {
-      for (let k = 0; k < 5; k++) {
-        await pintado();
-        const otra = (await shot()).data;
-        if (otra === data) break;
-        data = otra; prog.reintentos = (prog.reintentos || 0) + 1;
+// Un Chrome dibuja los bloques que va sacando de la cola. Dentro del bloque los fotogramas van seguidos.
+const BLOQUE = 16;
+async function dibujar(page, cdp, cola, entregar, prog) {
+  const shot = async () => (await cdp.send('Page.captureScreenshot', PNG ? { format: 'png', optimizeForSpeed: true } : { format: 'jpeg', quality: 95, optimizeForSpeed: true })).data;
+  const raf = () => page.evaluate(() => new Promise(r => requestAnimationFrame(r)));
+  for (let blq; (blq = await cola());) {
+    for (let f = blq[0]; f < blq[1]; f++) {
+      // Tras el seek se espera un requestAnimationFrame: Chrome ya calculó estilos y pintura del instante nuevo. Sin esa
+      // espera, 1 de cada 850 capturas salió con un mosaico sin dibujar (cuadritos) y la mitad con diferencias mínimas.
+      await page.evaluate(t => new Promise(r => { window.__seek(t); requestAnimationFrame(r); }), f / FPS);
+      let data = await shot();
+      // Captura de control: se repite hasta que dos seguidas salgan idénticas (máx. 6). Siempre en el primer fotograma
+      // de cada bloque (la página viene de otro instante, o recién cargada); con --doble, en todos.
+      if (DOBLE || f === blq[0]) {
+        for (let k = 0; k < 5; k++) {
+          await raf();
+          const otra = await shot();
+          if (otra === data) break;
+          data = otra; if (DOBLE) prog.reintentos = (prog.reintentos || 0) + 1;
+        }
       }
+      entregar(f, Buffer.from(data, 'base64'));
     }
-    if (!ff.stdin.write(Buffer.from(data, 'base64'))) await new Promise(r => ff.stdin.once('drain', r));
-    prog.n++;
   }
-  ff.stdin.end();
-  await done;
 }
 
-// Control de salida: cada MP4 debe ser H.264 High nivel 4.0, yuv420p, BT.709 completo (sin "unknown") y con los fotogramas exactos.
+// Control de salida: cada MP4 debe ser H.264 High del nivel que toca (4.0; 4.2 a 60 fps), yuv420p, BT.709 completo (sin "unknown") y con los fotogramas exactos.
 function verificar(file, frames) {
   if (ALFA) {
     const v = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries',
@@ -187,17 +173,18 @@ function verificar(file, frames) {
     return console.log(`\n  ✓ verificado: capa PNG/MOV con alfa · ${VW}x${VH} · ${v.nb_read_packets} fotogramas`);
   }
   const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_packets', '-show_entries',
-    'stream=codec_name,profile,level,pix_fmt,width,height,color_primaries,color_transfer,color_space,nb_read_packets', '-of', 'json', file]).toString();
+    'stream=codec_name,profile,level,pix_fmt,width,height,r_frame_rate,color_primaries,color_transfer,color_space,nb_read_packets', '-of', 'json', file]).toString();
   const v = JSON.parse(out).streams[0];
   const mal = [];
   if (v.codec_name !== 'h264' || v.profile !== 'High') mal.push(`códec ${v.codec_name} ${v.profile}`);
-  if (v.level !== 40) mal.push(`nivel ${v.level} (debe ser 40)`);
+  if (v.level !== NIVEL_N) mal.push(`nivel ${v.level} (debe ser ${NIVEL_N} a ${FPS} fps)`);
+  if (v.r_frame_rate !== `${FPS}/1`) mal.push(`${v.r_frame_rate} fps (deben ser ${FPS})`);
   if (v.pix_fmt !== 'yuv420p') mal.push(`pix_fmt ${v.pix_fmt}`);
   if (v.width !== VW || v.height !== VH) mal.push(`tamaño ${v.width}x${v.height} (debe ser ${VW}x${VH})`);
   for (const k of ['color_primaries', 'color_transfer', 'color_space']) if (v[k] !== 'bt709') mal.push(`${k}=${v[k] || 'unknown'}`);
   if (frames && Number(v.nb_read_packets) !== frames) mal.push(`${v.nb_read_packets} fotogramas (deben ser ${frames})`);
   if (mal.length) { console.error(`\n✗ ${file} NO cumple: ${mal.join(', ')}`); process.exit(3); }
-  console.log(`\n  ✓ verificado: H.264 High 4.0 · yuv420p · BT.709 · ${v.nb_read_packets} fotogramas`);
+  console.log(`\n  ✓ verificado: H.264 High ${NIVEL} · yuv420p · BT.709 · ${FPS} fps · ${v.nb_read_packets} fotogramas`);
 }
 
 function cutScenes(master, list, dest) {
@@ -247,12 +234,12 @@ async function fotos(url) {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/${REL}`;
   if (FOTOS) return fotos(url);
-  // un Chrome por proceso: las pestañas en segundo plano no pintan y la captura se cuelga
   const browsers = [];
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'render-rapido-'));
   const T = Date.now();
+  let ff;
   try {
-    const pages = await Promise.all(Array.from({ length: WORKERS }, async () => {
+    // un Chrome por proceso: las pestañas en segundo plano no pintan y la captura se cuelga
+    const abrir = async () => {
       const br = await puppeteer.launch({ executablePath: CHROME, headless: true, args: CHROME_ARGS, protocolTimeout: 120000 });
       browsers.push(br);
       const p = (await br.pages())[0] || await br.newPage();
@@ -260,40 +247,70 @@ async function fotos(url) {
       const cdp = await p.createCDPSession();
       if (ALFA) await cdp.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
       return { p, cdp, info };
-    }));
+    };
+    // Procesos: uno por cada dos núcleos (x264 necesita la otra mitad), sin pasar de la memoria libre (~1 GB por Chrome)
+    // ni abrir uno para menos de 40 fotogramas. --workers N lo fija a mano.
+    const cuantos = n => Math.max(1, Math.min(+opt('workers', 0) || Math.min(Math.max(1, Math.floor(CORES / 2)), Math.floor(os.freemem() / 1.2e9)), Math.ceil(n / 40)));
+    // Si la duración está escrita en la página (data-duration) se abren todos los Chrome a la vez; si no, el primero la dice.
+    const durHtml = +((_html.match(/data-composition-id[^>]*data-duration="([\d.]+)"/) || _html.match(/data-duration="([\d.]+)"[^>]*data-composition-id/) || [])[1] || 0);
+    const tramo = total => (opt('frames') || `0-${total}`).split('-').map(Number);
+    const previsto = durHtml ? tramo(Math.round(durHtml * FPS)) : null;
+    const pages = await Promise.all(Array.from({ length: previsto ? cuantos(previsto[1] - previsto[0]) : 1 }, abrir));
     const total = Math.round(pages[0].info.dur * FPS);
-    var cues = await pages[0].p.evaluate(() => window.__sonidos || []);
-    const [fa, fb] = (opt('frames') || `0-${total}`).split('-').map(Number);
-    const per = Math.ceil((fb - fa) / WORKERS), threads = Math.max(1, Math.round(CORES / WORKERS));
-    console.log(`${COMP} · ${(fb - fa)} fotogramas · ${WORKERS} procesos · ${GPU ? (process.env.GPU_VULKAN ? 'GPU (Vulkan)' : 'GPU') : 'CPU'} · ${PNG ? 'PNG' : 'JPEG 95'}`);
+    const [fa, fb] = tramo(total);
+    const N = fb - fa;
+    const W = cuantos(N);
+    if (pages.length < W) pages.push(...await Promise.all(Array.from({ length: W - pages.length }, abrir)));
+    console.log(`${COMP} · ${N} fotogramas a ${FPS} fps · ${W} ${W > 1 ? 'procesos' : 'proceso'} · ${GPU ? (process.env.GPU_VULKAN ? 'GPU (Vulkan)' : 'GPU') : 'CPU'} · ${PNG ? 'PNG' : 'JPEG 95'}${DOBLE ? ' · doble captura' : ''}`);
+    fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
+    ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', PNG ? 'png' : 'mjpeg', '-i', '-',
+      '-vf', SCALE_IN, ...ENC(CORES), '-r', String(FPS), '-movflags', '+faststart', OUT], { stdio: ['pipe', 'inherit', 'inherit'] });
+    let ffError = null;
+    const codificado = new Promise(ok => ff.on('close', c => { if (c !== 0) ffError = new Error(`ffmpeg salió con ${c}`); ok(); }));
+    ff.stdin.on('error', e => { ffError = ffError || e; });
+
+    // Cola de bloques y entrega en orden: los fotogramas llegan desordenados y se escriben a ffmpeg del primero al último.
+    // Quien se adelanta demasiado espera, para no llenar la memoria si ffmpeg se queda atrás.
     const prog = { n: 0 };
+    const listos = new Map(), esperan = [];
+    let sig = fa, pedido = fa, lleno = false;
+    const VOLCAR = process.env.VOLCAR;
+    if (VOLCAR) fs.mkdirSync(VOLCAR, { recursive: true });
+    const soltar = () => { while (esperan.length) esperan.shift()(); };
+    const cola = async () => {
+      while (!ffError && (lleno || pedido - sig > W * BLOQUE * 4)) await new Promise(r => esperan.push(r));
+      if (ffError || pedido >= fb) return null;
+      const a = pedido; pedido = Math.min(fb, a + BLOQUE);
+      return [a, pedido];
+    };
+    const entregar = (f, buf) => {
+      listos.set(f, buf);
+      if (VOLCAR) fs.writeFileSync(path.join(VOLCAR, `f${String(f).padStart(5, '0')}.${PNG ? 'png' : 'jpg'}`), buf);
+      while (listos.has(sig) && !ffError) {
+        if (!ff.stdin.write(listos.get(sig)) && !lleno) { lleno = true; ff.stdin.once('drain', () => { lleno = false; soltar(); }); }
+        listos.delete(sig); sig++; prog.n++;
+      }
+      soltar();
+    };
     let last = -1, lastT = Date.now();
     const tick = setInterval(() => {
       if (prog.n !== last) { last = prog.n; lastT = Date.now(); }
-      else if (Date.now() - lastT > 90000) { console.error('\nSin avance en 90 s: prueba con --workers 2 o --cpu.'); process.exit(2); }
-      process.stdout.write(avance(prog.n, fb - fa, (Date.now() - T) / 1000));
+      else if (Date.now() - lastT > 90000) { console.error('\nSin avance en 90 s: prueba con --workers 1 o --cpu.'); process.exit(2); }
+      process.stdout.write(avance(prog.n, N, (Date.now() - T) / 1000));
     }, 500);
-    const chunks = [];
     try {
-      await Promise.all(pages.map(async ({ p, cdp }, wi) => {
-        const a = fa + wi * per, b = Math.min(fb, a + per);
-        if (a >= b) return;
-        chunks[wi] = path.join(tmp, `c${wi}.${ALFA ? "mov" : "mp4"}`);
-        await renderChunk(p, cdp, a, b, chunks[wi], threads, prog);
-      }));
-    } finally { clearInterval(tick); }
-    const list = path.join(tmp, 'list.txt');
-    fs.writeFileSync(list, chunks.filter(Boolean).map(c => `file '${c}'`).join('\n'));
-    fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', OUT]);
-    verificar(OUT, fb - fa);
+      await Promise.all(pages.slice(0, W).map(({ p, cdp }) => dibujar(p, cdp, cola, entregar, prog)));
+      ff.stdin.end();
+      await codificado;
+      if (ffError) throw ffError;
+      if (sig !== fb) throw new Error(`se entregaron ${sig - fa} fotogramas de ${N}`);
+    } finally { clearInterval(tick); soltar(); }
+    verificar(OUT, N);
     const secs = (Date.now() - T) / 1000;
-    console.log(`\r  ${fb - fa} fotogramas en ${secs.toFixed(1)} s (${((fb - fa) / secs).toFixed(1)} fps) → ${OUT}${prog.reintentos ? ` · ${prog.reintentos} capturas inestables repetidas` : ""}          `);
+    console.log(`\r  ${N} fotogramas en ${secs.toFixed(1)} s (${(N / secs).toFixed(1)} fotogramas/s) → ${OUT}${prog.reintentos ? ` · ${prog.reintentos} capturas inestables repetidas` : ''}          `);
   } finally {
+    if (ff && ff.exitCode === null) ff.kill();
     await Promise.all(browsers.map(b => b.close().catch(() => {}))); server.close();
-    // en Windows Chrome puede tardar en soltar los archivos: reintentar y no tapar el error real del render
-    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); }
-    catch (e) { console.error(`  (no se pudo borrar ${tmp}: ${e.code})`); }
   }
   if (opt('escenas')) cutScenes(OUT, JSON.parse(fs.readFileSync(opt('escenas'))), opt('destino'));
   const pi = argv.indexOf('--portada');

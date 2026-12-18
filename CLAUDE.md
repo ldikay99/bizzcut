@@ -40,6 +40,12 @@ Los gráficos (todos hasta isometrico) van sin 3D y se arman igual, en HTML: `do
 2. Mira el ejemplo del estilo: para caso-cliente, `proyectos/fede/`. Es el estándar aprobado: subtítulos (`capa_subs.html`) y tres escenas.
 3. Si el entorno no está instalado (falta `.venv/` o `kit/herramientas/node_modules/`), corre `./instalar.sh`.
 
+## Cuando llega solo un enlace, o un video pesado
+- **Si te pasan solo un enlace** a un video de una red (YouTube, Instagram, Facebook, X, Threads, TikTok…), **primero se baja** con `descargar.py` y después se trabaja con el archivo: nunca se analiza, se copia ni se describe un video a partir de la página. Queda en `material/descargas/` (no va al repo) con su `.json` de datos y sus subtítulos si los hay. Si el sitio pide sesión, la herramienta explica cómo usar `--cookies-from-browser`; las cookies nunca se guardan en el repo.
+- **Si un video pesa demasiado** para enviarlo o subirlo, `comprimir.py` lo deja liviano sin pérdida visible, o por debajo de un tamaño (`--mb 16` para WhatsApp). Nunca pisa el original.
+- Un video bajado de una red ya está editado: sirve de **referencia**, no de base para un reel (ver «Solo tomas en crudo»).
+- Detalle, opciones y mediciones: `docs/08-herramientas.md`.
+
 ## Cuando llega mucho material
 Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al principio no tiene sentido, y es normal.
 1. `inventario.py` sobre la carpeta (`material/<sesión>/`). Transcribe una vez y queda en caché.
@@ -81,6 +87,9 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 | Imagen con foto o meme: sacar y revisar | `node kit/imagenes/imagen.mjs proyectos/<p>/pieza.html` |
 | Editar una foto (fondo, borrar, luz, formato) | `python kit/imagenes/foto.py` (solo explica sus opciones) |
 | Escena | `node kit/herramientas/render.js proyectos/<r> escena_x.html proyectos/<r>/salida/escena_x.mp4` |
+| Escena a 60 fps (o 24) | Lo mismo con `--fps 60`: pide 60 instantes reales y sube solo el nivel H.264 a 4.2 |
+| Bajar un video de un enlace | `python kit/herramientas/descargar.py <enlace>` → `material/descargas/` |
+| Comprimir un video | `python kit/herramientas/comprimir.py <video>` (calidad) o `… --mb 16` (tamaño máximo) |
 | Armar | `python kit/herramientas/armar.py proyectos/<r>/montaje.json [--rapido]` |
 | Revisar | `python kit/herramientas/revisar.py proyectos/<r>/salida/final.mp4 [--uniones t1,t2] [--en t --grande]` |
 
@@ -91,7 +100,7 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona, m
 - `kit/estilos/caso-cliente/`: `caso.css` y `caso.js` (`CC.subtitulos`, `CC.insignia`, `CC.ICONOS`). API en `docs/02-subtitulos.md`.
 - `kit/estilos/<estilo>/`: CSS, JS, fuentes, ejemplos y referencias de cada estilo gráfico; lo común, en `kit/estilos/comun/` (`pieza.js`, `pieza.css`, GSAP, licencias).
 - `kit/imagenes/`: composiciones, looks, memes, edición de fotos, ejemplos y referencias.
-- `kit/herramientas/`: `render.js`, `turno.sh`, `armar.py`, `transcribir.py`, `revisar.py`, `sonido.py`.
+- `kit/herramientas/`: `render.js`, `turno.sh`, `armar.py`, `transcribir.py`, `revisar.py`, `sonido.py`, `descargar.py`, `comprimir.py`. Render, descarga y compresión: `docs/08-herramientas.md`. Diseño de sonido copiado de una referencia: `kit/oido/LEEME.md`.
 - `proyectos/_plantilla/`: `capa_subs.html`, `escena_plantilla.html` y `montaje.json`.
 - `referencia/`: mediciones del reel original (tokens, análisis, fotogramas). Son de consulta: no hay que editarlas.
 

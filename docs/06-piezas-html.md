@@ -52,7 +52,7 @@ kit/herramientas/turno.sh foto node kit/herramientas/render.js proyectos/<p> pie
 # 2. render (es una cola: espera su turno)
 kit/herramientas/turno.sh video node kit/herramientas/render.js proyectos/<p> pieza.html proyectos/<p>/salida/pieza.mp4 --cpu --workers 1
 ```
-`render.js` comprueba solo el formato (H.264 nivel 4.0, yuv420p, BT.709, fotogramas exactos) y falla si no cumple.
+`render.js` comprueba solo el formato (H.264 nivel 4.0, yuv420p, BT.709, fotogramas exactos) y falla si no cumple. Por defecto sale a 30 fps; con `--fps 60` pide 60 instantes reales y el nivel pasa a 4.2. Tiempos y opciones: `docs/08-herramientas.md`.
 
 ## Zonas seguras
 **Esta es la única tabla del repo.** Los demás documentos, las skills y el código la citan; si cambia, cambia aquí.
