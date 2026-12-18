@@ -1,0 +1,28 @@
+{
+  "name": "lead-priority",
+  "title": "Conversation analysis to a prioritised lead",
+  "purpose": "A chat is scanned by a light beam while the key phrases get highlighted, the phrases fly into a lead profile as tags, a priority bar fills, and the lead card lands in the 'high priority' column of a three-column board.",
+  "use_when": "AI that reads conversations, detects intent or interest, scores or qualifies leads, routes work to a team",
+  "avoid_when": "answering clients (omnichannel-booking), connecting systems (node-graph)",
+  "design": [1080, 1920],
+  "base": 6.367,
+  "duration": { "min": 5, "typical": 6.4, "max": 9 },
+  "fonts": ["ui", "display"],
+  "beats": [0.0, 2.45, 3.9, 4.75],
+  "beat_names": ["the conversation is analysed", "the interests become tags", "the priority fills", "the lead lands in the team's column"],
+  "params": {
+    "channel": { "type": "string", "max": 8, "default": "wa", "help": "icon of the chat header" },
+    "chat_header": { "type": "string", "max": 40, "default": "Valentina - WhatsApp" },
+    "messages": { "type": "list", "min": 3, "max": 3, "itemMax": 120, "default": ["Hi, I would like information about [[the treatment]]", "Sure! Let me tell you how it works and how the first visit goes.", "[[How long does it last]]? [[I would like to book this week]]"], "help": "client, reply, client; [[...]] marks the phrases the AI highlights (3 in total)" },
+    "scan": { "type": "string", "max": 40, "default": "AI analysing the conversation" },
+    "lead_name": { "type": "string", "max": 30, "default": "Valentina R." },
+    "initial": { "type": "string", "max": 2, "default": "V" },
+    "meta": { "type": "string", "max": 50, "default": "New lead - WhatsApp - 1 min ago" },
+    "tags": { "type": "list", "min": 3, "max": 3, "itemMax": 36, "default": ["Interest: the treatment", "Asks about results", "Wants to book this week"], "help": "the last one is highlighted" },
+    "priority_label": { "type": "string", "max": 14, "default": "Priority" },
+    "priority_value": { "type": "string", "max": 12, "default": "High" },
+    "priority": { "type": "number", "min": 0.1, "max": 1, "default": 0.94, "help": "how full the bar gets" },
+    "columns": { "type": "list", "min": 3, "max": 3, "itemMax": 18, "default": ["New", "High priority", "Booked"], "help": "the lead lands in the middle one" },
+    "team": { "type": "string", "max": 26, "default": "Sales team" }
+  }
+}

@@ -1,0 +1,26 @@
+# keep the build context small: sources only (models, music and media come in as volumes)
+**/node_modules
+**/dist
+**/.vite
+**/*.tsbuildinfo
+.git
+.venv
+**/__pycache__
+**/*.pyc
+*.studio
+**/*.mp4
+**/*.mov
+**/*.wav
+!studio/sound/bank/*.wav
+**/*.mp3
+vendor/models/*
+# fallback fonts fetched at setup: the image fetches its own (python -m studio.fonts setup)
+vendor/fonts/cache
+!vendor/models/yunet.onnx
+!vendor/models/selfie_segmenter.tflite
+!vendor/models/NOTICE.md
+library/music/**/*.mp3
+.env
+docker-compose*.yml
+scripts
+docs

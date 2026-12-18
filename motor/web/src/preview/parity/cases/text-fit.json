@@ -1,0 +1,12 @@
+[
+  { "fx": "text", "text": "Everything you need to know today", "pos": "custom", "x": 0.96, "y": 0.5, "anim": "fade", "dur": 2 },
+  { "fx": "text", "text": "Everything you need to know today", "pos": "custom", "x": 0.03, "y": 0.35, "anim": "fade", "dur": 2 },
+  { "fx": "text", "text": "The biggest launch|of the whole year", "pos": "custom", "x": 0.5, "y": 0.01, "anim": "fade", "size": 0.12, "dur": 2 },
+  { "fx": "text", "text": "The biggest launch|of the whole year", "pos": "custom", "x": 0.5, "y": 0.99, "anim": "fade", "size": 0.12, "dur": 2 },
+  { "fx": "text", "text": "Three simple steps to build a much better morning routine", "pos": "custom", "x": 0.98, "y": 0.97, "fit": "wrap", "size": 0.1, "anim": "fade", "dur": 2 },
+  { "fx": "text", "text": "Всё, что нужно знать сегодня", "pos": "custom", "x": 0.97, "y": 0.08, "anim": "fade", "dur": 2 },
+  { "fx": "text", "text": "Три простых шага к гораздо лучшему утру", "pos": "custom", "x": 0.02, "y": 0.93, "fit": "wrap", "size": 0.1, "anim": "fade", "dur": 2 },
+  { "fx": "counter", "to": "1,250,000", "pos": "custom", "x": 0.97, "y": 0.04, "dur": 2 },
+  { "fx": "lower-third", "style": "bar", "name": "Maria Fernanda Gonzalez Restrepo", "title": "Directora de Operaciones Comerciales para Latinoamerica", "dur": 2 },
+  { "fx": "lower-third", "style": "glass", "side": "right", "name": "Александра Константиновна Воронцова", "title": "Руководитель отдела коммерческих операций", "dur": 2 }
+]

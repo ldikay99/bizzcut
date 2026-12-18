@@ -1,0 +1,58 @@
+{
+ "name": "chapter-title",
+ "label": "Chapter title",
+ "duration": 2.4,
+ "desc": "Chapter card for long videos: a light leak on the cut, the background softens and a big title wipes in with a subtitle.",
+ "clips": [
+  {
+   "fx": "light-leak",
+   "track": "transitions",
+   "start": 0,
+   "end": 0.6,
+   "params": {
+    "at": 0.15,
+    "style": "golden",
+    "amount": 0.6
+   }
+  },
+  {
+   "fx": "blur",
+   "track": "grade",
+   "start": 0,
+   "end": 2.4,
+   "params": {
+    "mode": "background",
+    "radius": 14,
+    "fade_in": 0.3,
+    "fade_out": 0.3
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0.1,
+   "end": 2.4,
+   "params": {
+    "text": "CHAPTER 2",
+    "anim": "reveal",
+    "font": "anton",
+    "size": 0.16,
+    "pos": "above-head",
+    "behind": true
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0.5,
+   "end": 2.4,
+   "params": {
+    "text": "The plan",
+    "anim": "fade",
+    "font": "serif",
+    "size": 0.09,
+    "pos": "bottom"
+   }
+  }
+ ]
+}

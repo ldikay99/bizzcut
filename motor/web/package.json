@@ -1,0 +1,39 @@
+{
+  "name": "@reel-studio/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reel Studio web editor: timeline, player, inspector, history, export.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "parity:all": "node src/preview/parity/allfx.mjs",
+    "parity:sweep": "node src/preview/parity/sweep.mjs",
+    "parity:stack": "node src/preview/parity/stack.mjs",
+    "parity:audio": "node src/preview/parity/audio.mjs",
+    "check:cuts": "node scripts/cuts-check.mjs",
+    "check:broll": "node scripts/broll-check.mjs",
+    "check:reopen": "node scripts/reopen-check.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.62.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}

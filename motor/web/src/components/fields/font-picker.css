@@ -1,0 +1,245 @@
+/* ---------- font picker (FontPicker.tsx) ---------- */
+.fp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fp-trigger-name {
+  font-size: 13px;
+}
+.fp-tag {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--fg-3);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 15px;
+}
+.fp-inline-style {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.fp-style {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+}
+.fp-style .fp-weight {
+  flex: 1 1 auto;
+  max-width: 150px;
+  min-width: 0;
+}
+.fp-italic {
+  flex: none;
+  height: 24px;
+  min-width: 24px;
+}
+
+.fp-pop {
+  position: fixed;
+  z-index: 190;
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.fp-search {
+  flex: none;
+  margin: 8px 8px 6px;
+}
+.fp-clear {
+  min-width: 20px;
+  height: 20px;
+}
+.fp-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin: 0 8px 6px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+}
+.fp-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.fp-tab:hover {
+  color: var(--fg);
+}
+.fp-tab.on {
+  background: var(--bg-4);
+  color: var(--fg);
+}
+.fp-tab:focus-visible {
+  outline: 1px solid var(--blue);
+}
+.fp-count {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--fg-3);
+}
+.fp-tab.on .fp-count {
+  color: var(--accent);
+}
+.fp-filters {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 0 8px 6px;
+}
+.fp-filters .select {
+  width: 100%;
+}
+.fp-drop {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 8px 6px;
+  padding: 8px;
+  border: 1px dashed var(--line-2);
+  border-radius: 6px;
+}
+.fp-drop.over {
+  border-color: var(--accent);
+  background: rgba(255, 214, 10, 0.06);
+}
+.fp-drop-hint {
+  min-width: 0;
+}
+.fp-uploads {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 8px 6px;
+  max-height: 96px;
+  overflow: auto;
+}
+.fp-upload {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.fp-upload.bad {
+  color: var(--err);
+}
+.fp-progress {
+  flex: 0 0 64px;
+}
+.fp-list {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow: auto;
+  padding: 0 4px 4px;
+  outline: none;
+}
+.fp-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+}
+.fp-row.active {
+  background: var(--bg-4);
+}
+.fp-row.selected .fp-name {
+  color: var(--accent);
+}
+.fp-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.fp-sample {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: 13px;
+}
+.fp-meta {
+  flex: none;
+  margin-left: auto;
+  max-width: 45%;
+  padding-left: 6px;
+  color: var(--fg-3);
+  font-size: 11px;
+}
+.fp-del {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  opacity: 0;
+}
+.fp-row.active .fp-del,
+.fp-del:focus-visible {
+  opacity: 1;
+}
+.fp-row-confirm {
+  cursor: default;
+  background: rgba(255, 91, 91, 0.08);
+}
+.fp-row-confirm.active {
+  background: rgba(255, 91, 91, 0.12);
+}
+.fp-row-cta {
+  color: var(--blue);
+  gap: 8px;
+  padding-left: 8px;
+}
+.fp-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+.fp-err {
+  color: var(--err);
+}
+.fp-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-1);
+}

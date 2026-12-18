@@ -1,0 +1,3675 @@
+[
+ {
+  "name": "every-mapping",
+  "plan": {
+   "version": 2,
+   "effects": [
+    {
+     "fx": "whip",
+     "start": 1,
+     "end": 1.3,
+     "at": 1.15,
+     "dir": "left",
+     "track": "transitions"
+    },
+    {
+     "fx": "whip",
+     "start": 2,
+     "end": 2.3,
+     "dir": "right",
+     "track": "transitions"
+    },
+    {
+     "fx": "zoom-in",
+     "start": 3,
+     "end": 3.4,
+     "at": 3.2,
+     "track": "transitions"
+    },
+    {
+     "fx": "zoom-through",
+     "start": 4,
+     "end": 4.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "spin-zoom",
+     "start": 5,
+     "end": 5.4,
+     "at": 5.1,
+     "track": "transitions"
+    },
+    {
+     "fx": "zoom-out",
+     "start": 6,
+     "end": 6.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "crash-zoom",
+     "start": 7,
+     "end": 7.4,
+     "at": "7.2",
+     "track": "transitions"
+    },
+    {
+     "fx": "zoom-blur",
+     "start": 8,
+     "end": 8.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "flash",
+     "start": 9,
+     "end": 9.4,
+     "at": 9.2,
+     "track": "transitions"
+    },
+    {
+     "fx": "refs",
+     "start": 10,
+     "end": 12,
+     "labels": "a|b|c",
+     "stagger": "0.2",
+     "track": "overlay"
+    },
+    {
+     "fx": "refs",
+     "start": 12.5,
+     "end": 13,
+     "images": "@1|@2",
+     "track": "overlay"
+    },
+    {
+     "fx": "refs",
+     "start": 13.2,
+     "end": 13.8,
+     "track": "overlay"
+    },
+    {
+     "fx": "orbit",
+     "start": 14,
+     "end": 16,
+     "track": "overlay"
+    },
+    {
+     "fx": "messages",
+     "start": 16,
+     "end": 18,
+     "text": "hi|there|you",
+     "track": "overlay"
+    },
+    {
+     "fx": "split-headline",
+     "start": 18,
+     "end": 19,
+     "track": "text"
+    },
+    {
+     "fx": "spotlight",
+     "start": 19,
+     "end": 20,
+     "track": "text"
+    },
+    {
+     "fx": "todo",
+     "start": 20,
+     "end": 22,
+     "ticks": "20.5||21.2",
+     "track": "overlay"
+    },
+    {
+     "fx": "tap",
+     "start": 22,
+     "end": 23,
+     "track": "overlay"
+    },
+    {
+     "fx": "tap",
+     "start": 23,
+     "end": 24,
+     "at": 23.6,
+     "track": "overlay"
+    },
+    {
+     "fx": "headline-box",
+     "start": 24,
+     "end": 25,
+     "track": "text"
+    },
+    {
+     "fx": "lean-in",
+     "start": 25,
+     "end": 26,
+     "track": "camera"
+    },
+    {
+     "fx": "lean-in",
+     "start": 26,
+     "end": 27,
+     "speed": 2,
+     "track": "camera"
+    },
+    {
+     "fx": "reject-stamp",
+     "start": 27,
+     "end": 28,
+     "track": "overlay"
+    },
+    {
+     "fx": "kinetic",
+     "start": 28,
+     "end": 29,
+     "times": "28.2|28.6",
+     "track": "text"
+    },
+    {
+     "fx": "kinetic",
+     "start": 29,
+     "end": 30,
+     "track": "text"
+    },
+    {
+     "fx": "phone-fan",
+     "start": 30,
+     "end": 31,
+     "track": "overlay"
+    },
+    {
+     "fx": "noise",
+     "start": 31,
+     "end": 32,
+     "track": "overlay"
+    },
+    {
+     "fx": "carousel-spin",
+     "start": 32,
+     "end": 33,
+     "track": "overlay"
+    },
+    {
+     "fx": "lineup",
+     "start": 33,
+     "end": 34,
+     "track": "overlay"
+    },
+    {
+     "fx": "place-in-grid",
+     "start": 34,
+     "end": 35,
+     "track": "overlay"
+    },
+    {
+     "fx": "warp-zoom",
+     "start": 35,
+     "end": 35.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "shake-cut",
+     "start": 36,
+     "end": 36.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "speed-ramp",
+     "start": 37,
+     "end": 38,
+     "track": "camera"
+    },
+    {
+     "fx": "film-burn",
+     "start": 38,
+     "end": 38.6,
+     "track": "transitions"
+    },
+    {
+     "fx": "rgb-split",
+     "start": 39,
+     "end": 39.3,
+     "track": "transitions"
+    },
+    {
+     "fx": "blur-dissolve",
+     "start": 40,
+     "end": 40.6,
+     "track": "transitions"
+    },
+    {
+     "fx": "punch-in",
+     "start": 41,
+     "end": 42,
+     "track": "camera"
+    },
+    {
+     "fx": "text",
+     "start": 42,
+     "end": 43,
+     "text": "no sound",
+     "track": "text"
+    }
+   ]
+  },
+  "events": [
+   [
+    0.898,
+    "whoosh",
+    {
+     "pan": [
+      -0.7,
+      0.7
+     ]
+    },
+    -3.0
+   ],
+   [
+    1.898,
+    "whoosh",
+    {
+     "pan": [
+      0.7,
+      -0.7
+     ]
+    },
+    -3.0
+   ],
+   [
+    2.732,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    3.673,
+    "zoom_through",
+    {},
+    -4.0
+   ],
+   [
+    4.575,
+    "spin_zoom",
+    {},
+    -4.0
+   ],
+   [
+    6.188,
+    "zoom_out",
+    {},
+    -5.0
+   ],
+   [
+    7.04,
+    "crash_zoom",
+    {},
+    -4.0
+   ],
+   [
+    8.08,
+    "swish",
+    {
+     "dur": 0.3,
+     "f0": 400,
+     "f1": 3500
+    },
+    -5.0
+   ],
+   [
+    8.2,
+    "thump",
+    {
+     "dur": 0.35,
+     "f0": 120,
+     "f1": 60
+    },
+    -12.0
+   ],
+   [
+    8.4,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    9.2,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    10.0,
+    "swish",
+    {},
+    -6.0
+   ],
+   [
+    10.18,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -5.0
+   ],
+   [
+    10.38,
+    "pop",
+    {
+     "f0": 990,
+     "seed": 1
+    },
+    -5.0
+   ],
+   [
+    10.58,
+    "pop",
+    {
+     "f0": 1080,
+     "seed": 2
+    },
+    -5.0
+   ],
+   [
+    12.5,
+    "swish",
+    {},
+    -6.0
+   ],
+   [
+    12.68,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -5.0
+   ],
+   [
+    12.84,
+    "pop",
+    {
+     "f0": 990,
+     "seed": 1
+    },
+    -5.0
+   ],
+   [
+    13.2,
+    "swish",
+    {},
+    -6.0
+   ],
+   [
+    13.38,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -5.0
+   ],
+   [
+    14.0,
+    "whoosh",
+    {
+     "dur": 0.6,
+     "f0": 250,
+     "f1": 1800,
+     "pan": [
+      -0.8,
+      0.8
+     ]
+    },
+    -6.0
+   ],
+   [
+    16.13,
+    "ding",
+    {
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    16.53,
+    "bubble",
+    {
+     "seed": 1
+    },
+    -6.0
+   ],
+   [
+    16.93,
+    "bubble",
+    {
+     "seed": 2
+    },
+    -6.0
+   ],
+   [
+    18.0,
+    "sweep",
+    {},
+    -6.0
+   ],
+   [
+    18.42,
+    "tick",
+    {},
+    -6.0
+   ],
+   [
+    19.04,
+    "impact",
+    {},
+    -4.0
+   ],
+   [
+    20.0,
+    "pop",
+    {},
+    -6.0
+   ],
+   [
+    20.5,
+    "tick",
+    {
+     "f": 2000,
+     "seed": 0
+    },
+    -3.0
+   ],
+   [
+    21.2,
+    "tick",
+    {
+     "f": 2000,
+     "seed": 2
+    },
+    -3.0
+   ],
+   [
+    22.0,
+    "pop",
+    {
+     "f0": 800,
+     "f1": 400
+    },
+    -8.0
+   ],
+   [
+    22.45,
+    "tick",
+    {
+     "f": 1600
+    },
+    -2.0
+   ],
+   [
+    23.0,
+    "pop",
+    {
+     "f0": 800,
+     "f1": 400
+    },
+    -8.0
+   ],
+   [
+    23.6,
+    "tick",
+    {
+     "f": 1600
+    },
+    -2.0
+   ],
+   [
+    24.0,
+    "swish",
+    {
+     "dur": 0.28,
+     "f0": 900,
+     "f1": 5000
+    },
+    -7.0
+   ],
+   [
+    25.0,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -14.0
+   ],
+   [
+    27.16,
+    "thump",
+    {
+     "dur": 0.45,
+     "f0": 160,
+     "f1": 55
+    },
+    -4.0
+   ],
+   [
+    28.2,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    28.6,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    29.0,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    30.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    31.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    32.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    33.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    34.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    34.732,
+    "zoom_in",
+    {},
+    -5.0
+   ],
+   [
+    36.2,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    36.2,
+    "sub_drop",
+    {},
+    -10.0
+   ],
+   [
+    36.7,
+    "reverse_cymbal",
+    {},
+    -11.0
+   ],
+   [
+    37.2644,
+    "swoosh_up",
+    {},
+    -6.0
+   ],
+   [
+    39.1,
+    "glitch",
+    {},
+    -9.0
+   ],
+   [
+    39.94,
+    "whoosh",
+    {
+     "dur": 0.6,
+     "f0": 200,
+     "f1": 1400,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -15.0
+   ],
+   [
+    41.0,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -13.0
+   ]
+  ]
+ },
+ {
+  "name": "overrides",
+  "plan": {
+   "version": 2,
+   "effects": [
+    {
+     "fx": "whip",
+     "start": 1,
+     "end": 1.3,
+     "at": 1.15,
+     "track": "transitions",
+     "sfx": "shutter"
+    },
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "at": 3.2,
+     "track": "transitions",
+     "sfx_gain": -4
+    },
+    {
+     "fx": "flash",
+     "start": 5,
+     "end": 5.4,
+     "track": "transitions",
+     "sfx": "off"
+    },
+    {
+     "fx": "zoom-in",
+     "start": 6,
+     "end": 6.4,
+     "track": "transitions",
+     "sfx": false
+    },
+    {
+     "fx": "refs",
+     "start": 7,
+     "end": 8,
+     "labels": "a|b",
+     "track": "overlay",
+     "sfx_gain": "-2.5"
+    },
+    {
+     "fx": "tap",
+     "start": 9,
+     "end": 10,
+     "track": "overlay",
+     "sfx": "swoosh-up",
+     "at": 9.5
+    },
+    {
+     "fx": "punch-in",
+     "start": 11,
+     "end": 12,
+     "track": "camera",
+     "sfx": "notify"
+    },
+    {
+     "fx": "spotlight",
+     "start": 12,
+     "end": 13,
+     "track": "text",
+     "enabled": false
+    },
+    {
+     "fx": "headline",
+     "start": 14,
+     "end": 15,
+     "track": "text"
+    },
+    {
+     "fx": "stamp",
+     "start": 15,
+     "end": 16,
+     "track": "overlay"
+    },
+    {
+     "fx": "fan",
+     "start": 16,
+     "end": 17,
+     "track": "overlay"
+    }
+   ]
+  },
+  "events": [
+   [
+    1.15,
+    "shutter",
+    {},
+    -6.0
+   ],
+   [
+    2.4,
+    "riser",
+    {},
+    -10.0
+   ],
+   [
+    3.2,
+    "impact",
+    {},
+    -9.0
+   ],
+   [
+    7.0,
+    "swish",
+    {},
+    -8.5
+   ],
+   [
+    7.18,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -7.5
+   ],
+   [
+    7.34,
+    "pop",
+    {
+     "f0": 990,
+     "seed": 1
+    },
+    -7.5
+   ],
+   [
+    9.2644,
+    "swoosh_up",
+    {},
+    -6.0
+   ],
+   [
+    11.0,
+    "notify",
+    {},
+    -6.0
+   ],
+   [
+    14.0,
+    "swish",
+    {
+     "dur": 0.28,
+     "f0": 900,
+     "f1": 5000
+    },
+    -7.0
+   ],
+   [
+    15.16,
+    "thump",
+    {
+     "dur": 0.45,
+     "f0": 160,
+     "f1": 55
+    },
+    -4.0
+   ],
+   [
+    16.0,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ]
+  ]
+ },
+ {
+  "name": "rows",
+  "plan": {
+   "version": 2,
+   "tracks": {
+    "overlay": {
+     "mute": true
+    },
+    "text-2": {
+     "kind": "text",
+     "order": 1
+    },
+    "camera": {
+     "hidden": true
+    }
+   },
+   "effects": [
+    {
+     "fx": "refs",
+     "start": 1,
+     "end": 2,
+     "labels": "a",
+     "track": "overlay"
+    },
+    {
+     "fx": "kinetic",
+     "start": 2,
+     "end": 3,
+     "times": "2.1",
+     "track": "text-2"
+    },
+    {
+     "fx": "kinetic",
+     "start": 2,
+     "end": 3,
+     "times": "2.1",
+     "track": "text"
+    },
+    {
+     "fx": "punch-in",
+     "start": 4,
+     "end": 5,
+     "track": "camera"
+    },
+    {
+     "fx": "zoom-in",
+     "start": 6,
+     "end": 6.4,
+     "track": "transitions"
+    },
+    {
+     "fx": "speed-ramp",
+     "start": 7,
+     "end": 8,
+     "track": "camera-2"
+    }
+   ]
+  },
+  "events": [
+   [
+    2.1,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    2.1,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    5.732,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    7.2644,
+    "swoosh_up",
+    {},
+    -6.0
+   ]
+  ]
+ },
+ {
+  "name": "solo",
+  "plan": {
+   "version": 2,
+   "tracks": {
+    "text": {
+     "solo": true
+    }
+   },
+   "effects": [
+    {
+     "fx": "kinetic",
+     "start": 1,
+     "end": 2,
+     "track": "text"
+    },
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "track": "transitions"
+    }
+   ]
+  },
+  "events": [
+   [
+    1.0,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ]
+  ]
+ },
+ {
+  "name": "sfx-bed-muted",
+  "plan": {
+   "version": 2,
+   "tracks": {
+    "sfx": {
+     "mute": true
+    }
+   },
+   "effects": [
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "track": "transitions"
+    }
+   ],
+   "audio": {
+    "sounds": [
+     {
+      "t": 1,
+      "sound": "pop"
+     }
+    ]
+   }
+  },
+  "events": []
+ },
+ {
+  "name": "sfx-off",
+  "plan": {
+   "version": 2,
+   "sfx": false,
+   "effects": [
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "track": "transitions"
+    }
+   ],
+   "audio": {
+    "sounds": [
+     {
+      "t": 1,
+      "sound": "pop"
+     }
+    ]
+   }
+  },
+  "events": [
+   [
+    1.0,
+    "pop",
+    {},
+    -6.0
+   ]
+  ]
+ },
+ {
+  "name": "placed",
+  "plan": {
+   "version": 2,
+   "effects": [],
+   "audio": {
+    "sounds": [
+     {
+      "t": 2,
+      "sound": "swoosh-up",
+      "dur": "0.5"
+     },
+     {
+      "t": 1,
+      "sound": "unknown"
+     },
+     {
+      "t": 3,
+      "sound": "typing",
+      "align": "start",
+      "dur": 1.5,
+      "gain_db": -10
+     },
+     {
+      "at": 4,
+      "sound": "whoosh",
+      "pan": [
+       0.2,
+       -0.2
+      ],
+      "seed": "2"
+     },
+     {
+      "t": "x",
+      "sound": "pop"
+     }
+    ]
+   }
+  },
+  "events": [
+   [
+    1.69,
+    "swoosh_up",
+    {
+     "dur": 0.5
+    },
+    -6.0
+   ],
+   [
+    3.0,
+    "typing",
+    {
+     "dur": 1.5
+    },
+    -10.0
+   ],
+   [
+    3.748,
+    "whoosh",
+    {
+     "pan": [
+      0.2,
+      -0.2
+     ],
+     "seed": 2
+    },
+    -6.0
+   ]
+  ]
+ },
+ {
+  "name": "riser",
+  "plan": {
+   "version": 2,
+   "music": {
+    "file": "song.mp3",
+    "riser": true
+   },
+   "effects": [
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "at": 3.2,
+     "track": "transitions"
+    },
+    {
+     "fx": "spotlight",
+     "start": 3.6,
+     "end": 5,
+     "track": "text"
+    },
+    {
+     "fx": "spotlight",
+     "start": 8,
+     "end": 9,
+     "track": "text"
+    }
+   ]
+  },
+  "events": [
+   [
+    1.6,
+    "reverse_cymbal",
+    {},
+    -9.0
+   ],
+   [
+    2.4,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    3.2,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    3.2,
+    "sub_drop",
+    {},
+    -7.0
+   ],
+   [
+    3.64,
+    "impact",
+    {},
+    -4.0
+   ],
+   [
+    6.4,
+    "reverse_cymbal",
+    {},
+    -9.0
+   ],
+   [
+    8.0,
+    "sub_drop",
+    {},
+    -7.0
+   ],
+   [
+    8.04,
+    "impact",
+    {},
+    -4.0
+   ]
+  ]
+ },
+ {
+  "name": "riser-hits",
+  "plan": {
+   "version": 2,
+   "music": {
+    "file": "song.mp3",
+    "riser": "yes",
+    "hits": [
+     2.5
+    ]
+   },
+   "effects": [
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "at": 3.2,
+     "track": "transitions"
+    }
+   ]
+  },
+  "events": [
+   [
+    0.9,
+    "reverse_cymbal",
+    {},
+    -9.0
+   ],
+   [
+    2.4,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    2.5,
+    "sub_drop",
+    {},
+    -7.0
+   ],
+   [
+    3.2,
+    "impact",
+    {},
+    -5.0
+   ]
+  ]
+ },
+ {
+  "name": "riser-music-muted",
+  "plan": {
+   "version": 2,
+   "music": {
+    "file": "song.mp3",
+    "riser": true
+   },
+   "tracks": {
+    "music": {
+     "mute": true
+    }
+   },
+   "effects": [
+    {
+     "fx": "flash",
+     "start": 3,
+     "end": 3.4,
+     "at": 3.2,
+     "track": "transitions"
+    }
+   ]
+  },
+  "events": [
+   [
+    2.4,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    3.2,
+    "impact",
+    {},
+    -5.0
+   ]
+  ]
+ },
+ {
+  "name": "scene-sounds",
+  "plan": {
+   "version": 2,
+   "effects": [
+    {
+     "fx": "media",
+     "start": 2,
+     "end": 6,
+     "src": "take.mp4",
+     "track": "video-2",
+     "scene_sounds": [
+      {
+       "t": 0.4,
+       "event": "message_in"
+      },
+      {
+       "t": 1.2,
+       "event": "typing",
+       "dur": 0.8,
+       "gain_db": -2
+      },
+      {
+       "t": 2.5,
+       "event": "counter_tick",
+       "serie": true,
+       "pan": 0.3
+      },
+      {
+       "t": 9,
+       "event": "success"
+      },
+      {
+       "t": 1,
+       "nope": 1
+      }
+     ]
+    },
+    {
+     "fx": "media",
+     "start": 8,
+     "end": 10,
+     "src": "take2.mp4",
+     "track": "video-2",
+     "in": 1.0,
+     "speed": 2,
+     "sfx_gain": -3,
+     "scene_sounds": "[{\"t\": 0.5, \"event\": \"pop\"}, {\"t\": 2.0, \"event\": \"tick\"}, {\"t\": 4.5, \"event\": \"whoosh\"}, {\"t\": 6, \"event\": \"success\"}]"
+    },
+    {
+     "fx": "media",
+     "start": 11,
+     "end": 12,
+     "src": "take3.mp4",
+     "track": "video-2",
+     "sfx": "off",
+     "scene_sounds": [
+      {
+       "t": 0.2,
+       "event": "pop"
+      }
+     ]
+    },
+    {
+     "fx": "media",
+     "start": 13,
+     "end": 14,
+     "src": "take4.mp4",
+     "track": "video-2",
+     "scene_sounds": "not json"
+    }
+   ],
+   "audio": {
+    "sounds": [
+     {
+      "t": 1.5,
+      "event": "notify",
+      "gain_db": -3
+     },
+     {
+      "at": 3,
+      "event": "call_ring",
+      "pan": "-0.4"
+     },
+     {
+      "t": 4,
+      "event": "pop",
+      "sound": "pop"
+     }
+    ]
+   }
+  },
+  "events": [
+   [
+    1.5,
+    "bank",
+    {
+     "event": "notify"
+    },
+    -3.0
+   ],
+   [
+    2.4,
+    "bank",
+    {
+     "event": "message_in"
+    },
+    0.0
+   ],
+   [
+    3.0,
+    "bank",
+    {
+     "event": "call_ring",
+     "pan": -0.4
+    },
+    0.0
+   ],
+   [
+    3.2,
+    "bank",
+    {
+     "event": "typing",
+     "dur": 0.8
+    },
+    -2.0
+   ],
+   [
+    4.0,
+    "pop",
+    {},
+    -6.0
+   ],
+   [
+    4.5,
+    "bank",
+    {
+     "event": "counter_tick",
+     "pan": 0.3,
+     "serie": 1
+    },
+    0.0
+   ],
+   [
+    8.5,
+    "bank",
+    {
+     "event": "tick"
+    },
+    -3.0
+   ],
+   [
+    9.75,
+    "bank",
+    {
+     "event": "whoosh"
+    },
+    -3.0
+   ]
+  ]
+ },
+ {
+  "name": "ties",
+  "plan": {
+   "version": 2,
+   "effects": [
+    {
+     "fx": "kinetic",
+     "start": 2,
+     "end": 3,
+     "times": "2.5",
+     "track": "text"
+    },
+    {
+     "fx": "punch-in",
+     "start": 2.5,
+     "end": 3,
+     "track": "camera"
+    },
+    {
+     "fx": "speed-ramp",
+     "start": 1,
+     "end": 3,
+     "at": 2.5,
+     "track": "camera"
+    },
+    {
+     "fx": "flash",
+     "start": 2.3,
+     "end": 2.7,
+     "at": 3.3,
+     "track": "transitions"
+    }
+   ]
+  },
+  "events": [
+   [
+    2.2644,
+    "swoosh_up",
+    {},
+    -6.0
+   ],
+   [
+    2.5,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -13.0
+   ],
+   [
+    2.5,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    2.5,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    3.3,
+    "impact",
+    {},
+    -5.0
+   ]
+  ]
+ },
+ {
+  "name": "project-11",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "effects": []
+  },
+  "events": []
+ },
+ {
+  "name": "project-12",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "music": {
+    "under_voice": 9,
+    "duck": 4,
+    "carve": 4,
+    "build": true,
+    "ending": "fade",
+    "file": "song.mp3"
+   },
+   "effects": [
+    {
+     "id": "c_0ca7",
+     "fx": "refs",
+     "start": 0,
+     "end": 3.85,
+     "images": "C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@15.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@17.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@9.5",
+     "labels": "Edici\u00f3n|Efectos|Transcripci\u00f3n",
+     "track": "overlay"
+    },
+    {
+     "id": "c_f529",
+     "fx": "zoom-in",
+     "start": 3.7,
+     "end": 4.1,
+     "at": 3.9,
+     "track": "transitions"
+    },
+    {
+     "id": "c_0af7",
+     "fx": "captions",
+     "start": 4,
+     "end": 7.8,
+     "track": "captions"
+    },
+    {
+     "id": "c_8fc9",
+     "fx": "kinetic",
+     "start": 7.85,
+     "end": 10.45,
+     "text": "EDITAR VIDEOS|CONSUME TIEMPO",
+     "times": "8.12|9.16",
+     "track": "text"
+    },
+    {
+     "id": "c_faed",
+     "fx": "noise",
+     "start": 10.5,
+     "end": 13.15,
+     "images": "@1.5|@6|@15|@19|@23.5|@33|@37|@40.5|@11|@26",
+     "track": "overlay"
+    },
+    {
+     "id": "c_2ca5",
+     "fx": "zoom-through",
+     "start": 13.008,
+     "end": 13.458,
+     "at": 13.233,
+     "track": "transitions"
+    },
+    {
+     "id": "c_502e",
+     "fx": "captions",
+     "start": 13.3,
+     "end": 16.3,
+     "track": "captions"
+    },
+    {
+     "id": "c_ed10",
+     "fx": "split-headline",
+     "start": 16.35,
+     "end": 20.95,
+     "text": "Creamos|nuestro propio|editor.",
+     "track": "text"
+    },
+    {
+     "id": "c_4124",
+     "fx": "crash-zoom",
+     "start": 21.517,
+     "end": 21.817,
+     "at": 21.667,
+     "track": "transitions"
+    },
+    {
+     "id": "c_d9af",
+     "fx": "kinetic",
+     "start": 21.8,
+     "end": 24.3,
+     "text": "ESTE VIDEO|EST\u00c1 EDITADO",
+     "times": "22.51|23.3",
+     "track": "text"
+    },
+    {
+     "id": "c_13aa",
+     "fx": "captions",
+     "start": 24.32,
+     "end": 27.75,
+     "track": "captions"
+    },
+    {
+     "id": "c_b3c1",
+     "fx": "zoom-out",
+     "start": 27.833,
+     "end": 28.233,
+     "at": 28.033,
+     "track": "transitions"
+    },
+    {
+     "id": "c_db5f",
+     "fx": "lean-in",
+     "start": 28.15,
+     "end": 31.8,
+     "speed": 3,
+     "track": "camera"
+    },
+    {
+     "id": "c_9fe5",
+     "fx": "flash",
+     "start": 31.775,
+     "end": 32.025,
+     "at": 31.9,
+     "track": "transitions"
+    },
+    {
+     "id": "c_5d71",
+     "fx": "captions",
+     "start": 32,
+     "end": 34.2,
+     "track": "captions"
+    },
+    {
+     "id": "c_42d2",
+     "fx": "zoom-in",
+     "start": 34.117,
+     "end": 34.417,
+     "at": 34.267,
+     "track": "transitions"
+    },
+    {
+     "id": "c_1dd6",
+     "fx": "crash-zoom",
+     "start": 34.617,
+     "end": 34.917,
+     "at": 34.767,
+     "track": "transitions"
+    },
+    {
+     "id": "c_eed3",
+     "fx": "captions",
+     "start": 34.95,
+     "end": 38.3,
+     "track": "captions"
+    },
+    {
+     "id": "c_8267",
+     "fx": "comment-box",
+     "start": 38.35,
+     "end": 41.76,
+     "text": "EDITOR",
+     "track": "overlay"
+    }
+   ]
+  },
+  "events": [
+   [
+    0.0,
+    "swish",
+    {},
+    -6.0
+   ],
+   [
+    0.18,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -5.0
+   ],
+   [
+    0.34,
+    "pop",
+    {
+     "f0": 990,
+     "seed": 1
+    },
+    -5.0
+   ],
+   [
+    0.5,
+    "pop",
+    {
+     "f0": 1080,
+     "seed": 2
+    },
+    -5.0
+   ],
+   [
+    3.432,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    8.12,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    9.16,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    10.5,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    12.706,
+    "zoom_through",
+    {},
+    -4.0
+   ],
+   [
+    16.35,
+    "sweep",
+    {},
+    -6.0
+   ],
+   [
+    16.77,
+    "tick",
+    {},
+    -6.0
+   ],
+   [
+    21.507,
+    "crash_zoom",
+    {},
+    -4.0
+   ],
+   [
+    22.51,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    23.3,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    28.021,
+    "zoom_out",
+    {},
+    -5.0
+   ],
+   [
+    31.1,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    31.9,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    33.799,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    34.607,
+    "crash_zoom",
+    {},
+    -4.0
+   ]
+  ]
+ },
+ {
+  "name": "project-13",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "music": {
+    "under_voice": 11,
+    "duck": 4,
+    "carve": 4,
+    "ending": "fade",
+    "file": "song.mp3"
+   },
+   "effects": [
+    {
+     "id": "c_8a2c",
+     "fx": "refs",
+     "start": 0,
+     "end": 3.85,
+     "images": "C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@15.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@17.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@9.5",
+     "labels": "Edici\u00f3n|Efectos|Transcripci\u00f3n",
+     "track": "overlay"
+    },
+    {
+     "id": "c_c8e8",
+     "fx": "light-leak",
+     "start": 3.5,
+     "end": 4.3,
+     "at": 3.9,
+     "track": "transitions"
+    },
+    {
+     "id": "c_8fb3",
+     "fx": "lower-third",
+     "start": 4,
+     "end": 7.75,
+     "track": "text"
+    },
+    {
+     "id": "c_e24c",
+     "fx": "text",
+     "start": 7.85,
+     "end": 10.45,
+     "text": "Editar videos|consume tiempo",
+     "track": "text"
+    },
+    {
+     "id": "c_1877",
+     "fx": "captions",
+     "start": 10.5,
+     "end": 13.15,
+     "track": "captions"
+    },
+    {
+     "id": "c_dcb7",
+     "fx": "blur-dissolve",
+     "start": 12.933,
+     "end": 13.533,
+     "at": 13.233,
+     "track": "transitions"
+    },
+    {
+     "id": "c_93c3",
+     "fx": "captions",
+     "start": 13.3,
+     "end": 16.3,
+     "track": "captions"
+    },
+    {
+     "id": "c_6b12",
+     "fx": "headline-box",
+     "start": 16.35,
+     "end": 19.2,
+     "text": "Nuestro propio|editor de videos",
+     "track": "text"
+    },
+    {
+     "id": "c_f7bc",
+     "fx": "captions",
+     "start": 19.25,
+     "end": 21.6,
+     "track": "captions"
+    },
+    {
+     "id": "c_3f06",
+     "fx": "zoom-in",
+     "start": 21.467,
+     "end": 21.867,
+     "at": 21.667,
+     "track": "transitions"
+    },
+    {
+     "id": "c_d1e7",
+     "fx": "slow-push",
+     "start": 21.75,
+     "end": 27.75,
+     "track": "camera"
+    },
+    {
+     "id": "c_c7db",
+     "fx": "captions",
+     "start": 21.75,
+     "end": 27.75,
+     "track": "captions"
+    },
+    {
+     "id": "c_278b",
+     "fx": "zoom-out",
+     "start": 27.833,
+     "end": 28.233,
+     "at": 28.033,
+     "track": "transitions"
+    },
+    {
+     "id": "c_a2ff",
+     "fx": "flash",
+     "start": 31.775,
+     "end": 32.025,
+     "at": 31.9,
+     "track": "transitions"
+    },
+    {
+     "id": "c_ba2b",
+     "fx": "spotlight",
+     "start": 31.95,
+     "end": 34.2,
+     "text": "As\u00ed qued\u00f3.",
+     "track": "text"
+    },
+    {
+     "id": "c_dbfb",
+     "fx": "blur-dissolve",
+     "start": 34.117,
+     "end": 34.417,
+     "at": 34.267,
+     "track": "transitions"
+    },
+    {
+     "id": "c_a432",
+     "fx": "zoom-in",
+     "start": 34.617,
+     "end": 34.917,
+     "at": 34.767,
+     "track": "transitions"
+    },
+    {
+     "id": "c_5305",
+     "fx": "captions",
+     "start": 34.95,
+     "end": 40.25,
+     "track": "captions"
+    },
+    {
+     "id": "c_d23c",
+     "fx": "text",
+     "start": 40.3,
+     "end": 41.76,
+     "text": "Comenta|EDITOR",
+     "track": "text"
+    }
+   ]
+  },
+  "events": [
+   [
+    0.0,
+    "swish",
+    {},
+    -6.0
+   ],
+   [
+    0.18,
+    "pop",
+    {
+     "f0": 900,
+     "seed": 0
+    },
+    -5.0
+   ],
+   [
+    0.34,
+    "pop",
+    {
+     "f0": 990,
+     "seed": 1
+    },
+    -5.0
+   ],
+   [
+    0.5,
+    "pop",
+    {
+     "f0": 1080,
+     "seed": 2
+    },
+    -5.0
+   ],
+   [
+    12.873,
+    "whoosh",
+    {
+     "dur": 0.6,
+     "f0": 200,
+     "f1": 1400,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -15.0
+   ],
+   [
+    16.35,
+    "swish",
+    {
+     "dur": 0.28,
+     "f0": 900,
+     "f1": 5000
+    },
+    -7.0
+   ],
+   [
+    21.199,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    28.021,
+    "zoom_out",
+    {},
+    -5.0
+   ],
+   [
+    31.1,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    31.9,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    31.99,
+    "impact",
+    {},
+    -4.0
+   ],
+   [
+    33.907,
+    "whoosh",
+    {
+     "dur": 0.6,
+     "f0": 200,
+     "f1": 1400,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -15.0
+   ],
+   [
+    34.299,
+    "zoom_in",
+    {},
+    -4.0
+   ]
+  ]
+ },
+ {
+  "name": "project-14",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "tracks": {
+    "text-2": {
+     "kind": "text",
+     "name": "Text 2",
+     "order": 1
+    },
+    "camera-2": {
+     "kind": "camera",
+     "name": "Camera 2",
+     "order": 1
+    },
+    "camera-3": {
+     "kind": "camera",
+     "name": "Camera 3",
+     "order": 2
+    }
+   },
+   "music": {
+    "under_voice": 10,
+    "duck": 4,
+    "carve": 4,
+    "file": "song.mp3"
+   },
+   "effects": [
+    {
+     "id": "d_vig",
+     "track": "grade",
+     "fx": "vignette",
+     "start": 0,
+     "end": 41.767,
+     "enabled": true
+    },
+    {
+     "id": "d_cold",
+     "track": "grade",
+     "fx": "film-look",
+     "start": 3.9,
+     "end": 13.233,
+     "enabled": true
+    },
+    {
+     "id": "d_warm",
+     "track": "grade",
+     "fx": "film-look",
+     "start": 13.233,
+     "end": 21.667,
+     "enabled": true
+    },
+    {
+     "id": "d_push0",
+     "track": "camera",
+     "fx": "lean-in",
+     "start": 0,
+     "end": 3.85,
+     "enabled": true,
+     "speed": 3
+    },
+    {
+     "id": "d_gl0",
+     "track": "camera-3",
+     "fx": "glitch",
+     "start": 0,
+     "end": 0.45,
+     "enabled": true,
+     "at": 0.08
+    },
+    {
+     "id": "d_kin0",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 0.3,
+     "end": 3.85,
+     "enabled": true,
+     "text": "CONSTRUYENDO|SOLUCIONES|CON IA",
+     "times": "0.42|0.98|1.58"
+    },
+    {
+     "id": "d_part",
+     "track": "text-2",
+     "fx": "text",
+     "start": 2.9,
+     "end": 3.85,
+     "enabled": true,
+     "text": "PARTE 1"
+    },
+    {
+     "id": "d_cap1",
+     "track": "captions",
+     "fx": "captions",
+     "start": 4,
+     "end": 8.08,
+     "enabled": true
+    },
+    {
+     "id": "d_kin1",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 8.08,
+     "end": 10.3,
+     "enabled": true,
+     "text": "EDITAR VIDEOS|CONSUME TIEMPO",
+     "times": "8.12|9.16"
+    },
+    {
+     "id": "d_noise",
+     "track": "overlay",
+     "fx": "noise",
+     "start": 10.35,
+     "end": 13.15,
+     "enabled": true,
+     "images": "C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@7.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@9.8|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@12.0|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@14.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@21.0|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@28.5|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@32.0|C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@34.5"
+    },
+    {
+     "id": "d_cap2",
+     "track": "captions",
+     "fx": "captions",
+     "start": 13.3,
+     "end": 16.3,
+     "enabled": true
+    },
+    {
+     "id": "d_broll",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 16.3,
+     "end": 19.35,
+     "enabled": true,
+     "images": "C:/Users/Jonathan Paredes/AppData/Local/Temp/rs_audio/videos/uploads/IMG_9749.studio/assets/editor_promo.mp4@13.6"
+    },
+    {
+     "id": "d_agents",
+     "track": "text",
+     "fx": "text",
+     "start": 19.4,
+     "end": 21.55,
+     "enabled": true,
+     "text": "CONECTADO A|NUESTROS AGENTES DE IA"
+    },
+    {
+     "id": "d_spot",
+     "track": "text",
+     "fx": "spotlight",
+     "start": 22.45,
+     "end": 25.68,
+     "enabled": true,
+     "text": "ESTE VIDEO"
+    },
+    {
+     "id": "d_cap3",
+     "track": "captions",
+     "fx": "captions",
+     "start": 25.7,
+     "end": 27.95,
+     "enabled": true
+    },
+    {
+     "id": "d_s1zoom",
+     "track": "camera",
+     "fx": "punch-in",
+     "start": 28.38,
+     "end": 29.72,
+     "enabled": true
+    },
+    {
+     "id": "d_s1gl",
+     "track": "camera-3",
+     "fx": "glitch",
+     "start": 28.3,
+     "end": 28.62,
+     "enabled": true,
+     "at": 28.38
+    },
+    {
+     "id": "d_s2zoom",
+     "track": "camera",
+     "fx": "punch-in",
+     "start": 29.74,
+     "end": 31.3,
+     "enabled": true
+    },
+    {
+     "id": "d_s3zoom",
+     "track": "camera",
+     "fx": "punch-in",
+     "start": 31.32,
+     "end": 31.88,
+     "enabled": true
+    },
+    {
+     "id": "d_cap4",
+     "track": "captions",
+     "fx": "captions",
+     "start": 32,
+     "end": 34.25,
+     "enabled": true
+    },
+    {
+     "id": "d_hl",
+     "track": "text",
+     "fx": "headline-box",
+     "start": 35.15,
+     "end": 39.8,
+     "enabled": true,
+     "text": "Soluciones con IA|que resuelven problemas reales"
+    },
+    {
+     "id": "d_cta",
+     "track": "overlay",
+     "fx": "comment-box",
+     "start": 39.85,
+     "end": 41.767,
+     "enabled": true,
+     "text": "EDITOR"
+    },
+    {
+     "id": "d_t1",
+     "track": "transitions",
+     "fx": "zoom-in",
+     "start": 3.73,
+     "end": 4.07,
+     "enabled": true,
+     "at": 3.9
+    },
+    {
+     "id": "d_t2",
+     "track": "transitions",
+     "fx": "zoom-through",
+     "start": 13.063,
+     "end": 13.403,
+     "enabled": true,
+     "at": 13.2333
+    },
+    {
+     "id": "d_t3",
+     "track": "transitions",
+     "fx": "crash-zoom",
+     "start": 21.517,
+     "end": 21.817,
+     "enabled": true,
+     "at": 21.6667
+    },
+    {
+     "id": "d_t4",
+     "track": "transitions",
+     "fx": "zoom-through",
+     "start": 27.833,
+     "end": 28.233,
+     "enabled": true,
+     "at": 28.0333
+    },
+    {
+     "id": "d_t5",
+     "track": "transitions",
+     "fx": "flash",
+     "start": 31.73,
+     "end": 32.07,
+     "enabled": true,
+     "at": 31.9
+    },
+    {
+     "id": "d_t6",
+     "track": "transitions",
+     "fx": "zoom-in",
+     "start": 34.147,
+     "end": 34.387,
+     "enabled": true,
+     "at": 34.2667
+    },
+    {
+     "id": "d_t7",
+     "track": "transitions",
+     "fx": "crash-zoom",
+     "start": 34.647,
+     "end": 34.887,
+     "enabled": true,
+     "at": 34.7667
+    },
+    {
+     "id": "d_bg0",
+     "track": "camera-2",
+     "fx": "bg-replace",
+     "start": 0,
+     "end": 3.9,
+     "enabled": true
+    },
+    {
+     "id": "d_s1bg",
+     "track": "camera-2",
+     "fx": "bg-replace",
+     "start": 28.38,
+     "end": 29.74,
+     "enabled": true
+    },
+    {
+     "id": "d_s2bg",
+     "track": "camera-2",
+     "fx": "bg-replace",
+     "start": 29.74,
+     "end": 31.32,
+     "enabled": true
+    },
+    {
+     "id": "d_s3bg",
+     "track": "camera-2",
+     "fx": "bg-replace",
+     "start": 31.32,
+     "end": 31.9,
+     "enabled": true
+    }
+   ]
+  },
+  "events": [
+   [
+    0.42,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    0.98,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    1.58,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 2
+    },
+    -9.0
+   ],
+   [
+    3.432,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    8.12,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    9.16,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    10.35,
+    "whoosh",
+    {
+     "dur": 0.4,
+     "pan": [
+      0,
+      0
+     ]
+    },
+    -7.0
+   ],
+   [
+    12.7063,
+    "zoom_through",
+    {},
+    -4.0
+   ],
+   [
+    21.5067,
+    "crash_zoom",
+    {},
+    -4.0
+   ],
+   [
+    22.49,
+    "impact",
+    {},
+    -4.0
+   ],
+   [
+    27.5063,
+    "zoom_through",
+    {},
+    -4.0
+   ],
+   [
+    28.38,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -13.0
+   ],
+   [
+    29.74,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -13.0
+   ],
+   [
+    31.1,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    31.32,
+    "thump",
+    {
+     "dur": 0.3,
+     "f0": 140,
+     "f1": 70
+    },
+    -13.0
+   ],
+   [
+    31.9,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    33.7987,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    34.6067,
+    "crash_zoom",
+    {},
+    -4.0
+   ],
+   [
+    35.15,
+    "swish",
+    {
+     "dur": 0.28,
+     "f0": 900,
+     "f1": 5000
+    },
+    -7.0
+   ]
+  ]
+ },
+ {
+  "name": "project-15",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "music": {
+    "under_voice": 9,
+    "duck": 4,
+    "carve": 4,
+    "file": "song.mp3"
+   },
+   "effects": [
+    {
+     "id": "l_g1",
+     "track": "grade",
+     "fx": "film-look",
+     "start": 0,
+     "end": 30.367,
+     "enabled": true
+    },
+    {
+     "id": "l_g2",
+     "track": "grade",
+     "fx": "vignette",
+     "start": 0,
+     "end": 30.367,
+     "enabled": true
+    },
+    {
+     "id": "l_cam0",
+     "track": "camera",
+     "fx": "lean-in",
+     "start": 0,
+     "end": 3.5,
+     "enabled": true,
+     "speed": 3
+    },
+    {
+     "id": "l_cam1",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 22.95,
+     "end": 23.8,
+     "enabled": true
+    },
+    {
+     "id": "l_cam2",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 26.95,
+     "end": 27.85,
+     "enabled": true
+    },
+    {
+     "id": "l_hook",
+     "track": "text",
+     "fx": "text",
+     "start": 0.05,
+     "end": 3.5,
+     "enabled": true,
+     "text": "More bid invites|than one estimator can handle"
+    },
+    {
+     "id": "l_cap1",
+     "track": "captions",
+     "fx": "captions",
+     "start": 3.6,
+     "end": 8.3,
+     "enabled": true
+    },
+    {
+     "id": "l_clock",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 5.6,
+     "end": 8.25,
+     "enabled": true,
+     "text": "no time"
+    },
+    {
+     "id": "l_cap2",
+     "track": "captions",
+     "fx": "captions",
+     "start": 8.3,
+     "end": 8.9,
+     "enabled": true
+    },
+    {
+     "id": "l_inbox",
+     "track": "overlay",
+     "fx": "messages",
+     "start": 8.95,
+     "end": 10.6,
+     "enabled": true,
+     "text": "New invitation to bid|Drawings attached - due Friday"
+    },
+    {
+     "id": "l_split1",
+     "track": "overlay",
+     "fx": "split-screen",
+     "start": 10.6,
+     "end": 13.68,
+     "enabled": true,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@9.0",
+     "labels": "BidFlow reads every sheet"
+    },
+    {
+     "id": "l_split2",
+     "track": "overlay",
+     "fx": "split-screen",
+     "start": 13.85,
+     "end": 17.1,
+     "enabled": true,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@69.5",
+     "labels": "Estimator-ready overview"
+    },
+    {
+     "id": "l_kin1",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 17.65,
+     "end": 20.35,
+     "enabled": true,
+     "text": "YOUR ESTIMATOR|MAKES THE CALLS",
+     "times": "17.76|19.7"
+    },
+    {
+     "id": "l_cap3",
+     "track": "captions",
+     "fx": "captions",
+     "start": 20.45,
+     "end": 23.8,
+     "enabled": true
+    },
+    {
+     "id": "l_call",
+     "track": "overlay",
+     "fx": "callout",
+     "start": 21.2,
+     "end": 22.9,
+     "enabled": true,
+     "text": "organized"
+    },
+    {
+     "id": "l_kin2",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 23.9,
+     "end": 26.8,
+     "enabled": true,
+     "text": "MORE BIDS OUT|NO NEW HIRE",
+     "times": "24.59|25.63"
+    },
+    {
+     "id": "l_comment",
+     "track": "overlay",
+     "fx": "comment-box",
+     "start": 26.95,
+     "end": 29,
+     "enabled": true,
+     "text": "BidFlow"
+    },
+    {
+     "id": "l_end",
+     "track": "overlay",
+     "fx": "split-screen",
+     "start": 29.05,
+     "end": 30.367,
+     "enabled": true,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@76.0",
+     "labels": "Read every sheet"
+    },
+    {
+     "id": "l_tr3",
+     "track": "transitions",
+     "fx": "push-transition",
+     "start": 13.57,
+     "end": 13.83,
+     "enabled": true,
+     "at": 13.7,
+     "dir": "up"
+    },
+    {
+     "id": "l_tr4",
+     "track": "transitions",
+     "fx": "zoom-blur",
+     "start": 17.18,
+     "end": 17.52,
+     "enabled": true,
+     "at": 17.35
+    },
+    {
+     "id": "l_tr5",
+     "track": "transitions",
+     "fx": "slide",
+     "start": 20.27,
+     "end": 20.53,
+     "enabled": true,
+     "at": 20.4,
+     "dir": "left"
+    },
+    {
+     "id": "l_tr6",
+     "track": "transitions",
+     "fx": "dissolve",
+     "start": 23.65,
+     "end": 23.95,
+     "enabled": true,
+     "at": 23.8
+    },
+    {
+     "id": "l_tr7",
+     "track": "transitions",
+     "fx": "flash",
+     "start": 26.7,
+     "end": 26.97,
+     "enabled": true,
+     "at": 26.8333
+    },
+    {
+     "id": "c_6543bc",
+     "track": "transitions",
+     "fx": "spin-zoom",
+     "start": 8.067,
+     "end": 8.417,
+     "enabled": true,
+     "at": "8.3"
+    },
+    {
+     "id": "c_62b979",
+     "track": "transitions",
+     "fx": "zoom-blur",
+     "start": 3.433,
+     "end": 3.733,
+     "enabled": true,
+     "at": "3.5667"
+    }
+   ]
+  },
+  "events": [
+   [
+    3.4467,
+    "swish",
+    {
+     "dur": 0.3,
+     "f0": 400,
+     "f1": 3500
+    },
+    -5.0
+   ],
+   [
+    3.5667,
+    "thump",
+    {
+     "dur": 0.35,
+     "f0": 120,
+     "f1": 60
+    },
+    -12.0
+   ],
+   [
+    7.775,
+    "spin_zoom",
+    {},
+    -4.0
+   ],
+   [
+    9.08,
+    "ding",
+    {
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    9.48,
+    "bubble",
+    {
+     "seed": 1
+    },
+    -6.0
+   ],
+   [
+    17.23,
+    "swish",
+    {
+     "dur": 0.3,
+     "f0": 400,
+     "f1": 3500
+    },
+    -5.0
+   ],
+   [
+    17.35,
+    "thump",
+    {
+     "dur": 0.35,
+     "f0": 120,
+     "f1": 60
+    },
+    -12.0
+   ],
+   [
+    17.76,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    19.7,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    24.59,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    25.63,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    26.0333,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    26.8333,
+    "impact",
+    {},
+    -5.0
+   ]
+  ]
+ },
+ {
+  "name": "project-16",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "tracks": {
+    "music": {
+     "mute": true
+    }
+   },
+   "audio": {},
+   "effects": [
+    {
+     "id": "b_g1",
+     "track": "grade",
+     "fx": "film-look",
+     "start": 0,
+     "end": 30.47
+    },
+    {
+     "id": "b_g2",
+     "track": "grade",
+     "fx": "vignette",
+     "start": 0,
+     "end": 30.47
+    },
+    {
+     "id": "b_cam0",
+     "track": "camera",
+     "fx": "lean-in",
+     "start": 0.0,
+     "end": 3.5,
+     "speed": 3.0
+    },
+    {
+     "id": "b_cam1",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 23.05,
+     "end": 24.6
+    },
+    {
+     "id": "b_cam2",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 27.05,
+     "end": 27.95
+    },
+    {
+     "id": "b_hook",
+     "track": "text",
+     "fx": "text",
+     "start": 0.05,
+     "end": 3.5,
+     "text": "More bid invites|than one estimator can handle"
+    },
+    {
+     "id": "b_pow",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 2.95,
+     "end": 3.55
+    },
+    {
+     "id": "b_cap1",
+     "track": "captions",
+     "fx": "captions",
+     "start": 3.6,
+     "end": 8.3
+    },
+    {
+     "id": "b_cross",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 4.15,
+     "end": 5.6
+    },
+    {
+     "id": "b_clock",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 5.6,
+     "end": 8.25,
+     "text": "no time"
+    },
+    {
+     "id": "b_cap2",
+     "track": "captions",
+     "fx": "captions",
+     "start": 8.35,
+     "end": 9.0
+    },
+    {
+     "id": "b_inbox",
+     "track": "overlay",
+     "fx": "messages",
+     "start": 9.05,
+     "end": 10.7,
+     "text": "New invitation to bid|Drawings attached - due Friday"
+    },
+    {
+     "id": "b_broll1",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 10.7,
+     "end": 12.35,
+     "speed": 1.6,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@9.0"
+    },
+    {
+     "id": "b_tag1",
+     "track": "text",
+     "fx": "text",
+     "start": 10.8,
+     "end": 12.3,
+     "text": "BidFlow reads every sheet"
+    },
+    {
+     "id": "b_cap3",
+     "track": "captions",
+     "fx": "captions",
+     "start": 12.4,
+     "end": 13.78
+    },
+    {
+     "id": "b_broll2",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 13.95,
+     "end": 17.85,
+     "speed": 1.4,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@68.0"
+    },
+    {
+     "id": "b_tag2",
+     "track": "text",
+     "fx": "text",
+     "start": 14.05,
+     "end": 17.75,
+     "text": "Estimator-ready overview"
+    },
+    {
+     "id": "b_kin1",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 17.9,
+     "end": 20.45,
+     "text": "YOUR ESTIMATOR|MAKES THE CALLS",
+     "times": "17.95|19.80"
+    },
+    {
+     "id": "b_check",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 19.8,
+     "end": 20.45
+    },
+    {
+     "id": "b_cap4",
+     "track": "captions",
+     "fx": "captions",
+     "start": 20.55,
+     "end": 23.9
+    },
+    {
+     "id": "b_call",
+     "track": "overlay",
+     "fx": "callout",
+     "start": 21.3,
+     "end": 23.0,
+     "text": "organized"
+    },
+    {
+     "id": "b_spark",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 22.1,
+     "end": 23.0
+    },
+    {
+     "id": "b_kin2",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 24.0,
+     "end": 26.9,
+     "text": "MORE BIDS OUT|NO NEW HIRE",
+     "times": "24.69|25.73"
+    },
+    {
+     "id": "b_comment",
+     "track": "overlay",
+     "fx": "comment-box",
+     "start": 27.05,
+     "end": 29.1,
+     "text": "BidFlow"
+    },
+    {
+     "id": "b_end",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 29.15,
+     "end": 30.47,
+     "speed": 1.0,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@76.0"
+    },
+    {
+     "id": "b_tr1",
+     "track": "transitions",
+     "fx": "whip",
+     "start": 3.45,
+     "end": 3.69,
+     "at": 3.5667,
+     "dir": "left"
+    },
+    {
+     "id": "b_tr2",
+     "track": "transitions",
+     "fx": "light-leak",
+     "start": 8.1,
+     "end": 8.5,
+     "at": 8.3
+    },
+    {
+     "id": "b_tr3",
+     "track": "transitions",
+     "fx": "flash",
+     "start": 13.67,
+     "end": 13.93,
+     "at": 13.8
+    },
+    {
+     "id": "b_tr4",
+     "track": "transitions",
+     "fx": "whip",
+     "start": 20.38,
+     "end": 20.62,
+     "at": 20.5,
+     "dir": "right"
+    },
+    {
+     "id": "b_tr5",
+     "track": "transitions",
+     "fx": "light-leak",
+     "start": 26.75,
+     "end": 27.1,
+     "at": 26.9333
+    }
+   ]
+  },
+  "events": [
+   [
+    3.3147,
+    "whoosh",
+    {
+     "pan": [
+      -0.7,
+      0.7
+     ]
+    },
+    -3.0
+   ],
+   [
+    9.18,
+    "ding",
+    {
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    9.58,
+    "bubble",
+    {
+     "seed": 1
+    },
+    -6.0
+   ],
+   [
+    13.0,
+    "riser",
+    {},
+    -6.0
+   ],
+   [
+    13.8,
+    "impact",
+    {},
+    -5.0
+   ],
+   [
+    17.95,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    19.8,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    20.248,
+    "whoosh",
+    {
+     "pan": [
+      0.7,
+      -0.7
+     ]
+    },
+    -3.0
+   ],
+   [
+    24.69,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    25.73,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ]
+  ]
+ },
+ {
+  "name": "project-17",
+  "plan": {
+   "version": 2,
+   "sfx": true,
+   "tracks": {
+    "music": {
+     "mute": true
+    }
+   },
+   "audio": {},
+   "effects": [
+    {
+     "id": "b_g1",
+     "track": "grade",
+     "fx": "film-look",
+     "start": 0,
+     "end": 30.47
+    },
+    {
+     "id": "b_g2",
+     "track": "grade",
+     "fx": "vignette",
+     "start": 0,
+     "end": 30.47
+    },
+    {
+     "id": "b_cam0",
+     "track": "camera",
+     "fx": "lean-in",
+     "start": 0,
+     "end": 3.5,
+     "speed": 3
+    },
+    {
+     "id": "b_cam1",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 23.05,
+     "end": 23.9
+    },
+    {
+     "id": "b_cam2",
+     "track": "camera",
+     "fx": "zoom-point",
+     "start": 27.05,
+     "end": 27.95
+    },
+    {
+     "id": "b_hook",
+     "track": "text",
+     "fx": "text",
+     "start": 0.05,
+     "end": 3.5,
+     "text": "More bid invites|than one estimator can handle"
+    },
+    {
+     "id": "b_pow",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 2.95,
+     "end": 3.55
+    },
+    {
+     "id": "b_cap1",
+     "track": "captions",
+     "fx": "captions",
+     "start": 3.6,
+     "end": 8.3
+    },
+    {
+     "id": "b_cross",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 4.15,
+     "end": 5.6
+    },
+    {
+     "id": "b_clock",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 5.6,
+     "end": 8.25,
+     "text": "no time"
+    },
+    {
+     "id": "b_cap2",
+     "track": "captions",
+     "fx": "captions",
+     "start": 8.35,
+     "end": 9
+    },
+    {
+     "id": "b_inbox",
+     "track": "overlay",
+     "fx": "messages",
+     "start": 9.05,
+     "end": 10.7,
+     "text": "New invitation to bid|Drawings attached - due Friday"
+    },
+    {
+     "id": "b_broll1",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 10.7,
+     "end": 12.35,
+     "speed": 1.6,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@9.0"
+    },
+    {
+     "id": "b_tag1",
+     "track": "text",
+     "fx": "text",
+     "start": 10.8,
+     "end": 12.3,
+     "text": "BidFlow reads every sheet"
+    },
+    {
+     "id": "b_cap3",
+     "track": "captions",
+     "fx": "captions",
+     "start": 12.4,
+     "end": 13.78
+    },
+    {
+     "id": "b_broll2",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 13.95,
+     "end": 17.85,
+     "speed": 1.4,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@68.0"
+    },
+    {
+     "id": "b_tag2",
+     "track": "text",
+     "fx": "text",
+     "start": 14.05,
+     "end": 17.75,
+     "text": "Estimator-ready overview"
+    },
+    {
+     "id": "b_kin1",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 17.9,
+     "end": 20.45,
+     "text": "YOUR ESTIMATOR|MAKES THE CALLS",
+     "times": "17.95|19.80"
+    },
+    {
+     "id": "b_check",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 19.8,
+     "end": 20.45
+    },
+    {
+     "id": "b_cap4",
+     "track": "captions",
+     "fx": "captions",
+     "start": 20.55,
+     "end": 23.9
+    },
+    {
+     "id": "b_call",
+     "track": "overlay",
+     "fx": "callout",
+     "start": 21.3,
+     "end": 23,
+     "text": "organized"
+    },
+    {
+     "id": "b_spark",
+     "track": "overlay",
+     "fx": "sticker",
+     "start": 22.1,
+     "end": 23
+    },
+    {
+     "id": "b_kin2",
+     "track": "text",
+     "fx": "kinetic",
+     "start": 24,
+     "end": 26.9,
+     "text": "MORE BIDS OUT|NO NEW HIRE",
+     "times": "24.69|25.73"
+    },
+    {
+     "id": "b_comment",
+     "track": "overlay",
+     "fx": "comment-box",
+     "start": 27.05,
+     "end": 29.1,
+     "text": "BidFlow"
+    },
+    {
+     "id": "b_end",
+     "track": "overlay",
+     "fx": "cutaway",
+     "start": 29.15,
+     "end": 30.47,
+     "speed": 1,
+     "images": "C:/Users/Jonathan Paredes/Documents/OpusVideos/engine-film/out/BidFlow engine - en (vertical).mp4@76.0"
+    },
+    {
+     "id": "b_tr1",
+     "track": "transitions",
+     "fx": "zoom-in",
+     "start": 3.367,
+     "end": 3.767,
+     "at": 3.5667
+    },
+    {
+     "id": "b_tr2",
+     "track": "transitions",
+     "fx": "light-leak",
+     "start": 8.1,
+     "end": 8.5,
+     "at": 8.3
+    },
+    {
+     "id": "b_tr3",
+     "track": "transitions",
+     "fx": "zoom-through",
+     "start": 13.575,
+     "end": 14.025,
+     "at": 13.8
+    },
+    {
+     "id": "b_tr4",
+     "track": "transitions",
+     "fx": "zoom-out",
+     "start": 20.3,
+     "end": 20.7,
+     "at": 20.5
+    },
+    {
+     "id": "b_tr5",
+     "track": "transitions",
+     "fx": "light-leak",
+     "start": 26.75,
+     "end": 27.1,
+     "at": 26.9333
+    },
+    {
+     "id": "c_tr6",
+     "track": "transitions",
+     "fx": "crash-zoom",
+     "at": 23.9,
+     "start": 23.75,
+     "end": 24.05
+    }
+   ]
+  },
+  "events": [
+   [
+    3.0987,
+    "zoom_in",
+    {},
+    -4.0
+   ],
+   [
+    9.18,
+    "ding",
+    {
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    9.58,
+    "bubble",
+    {
+     "seed": 1
+    },
+    -6.0
+   ],
+   [
+    13.273,
+    "zoom_through",
+    {},
+    -4.0
+   ],
+   [
+    17.95,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    19.8,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ],
+   [
+    20.488,
+    "zoom_out",
+    {},
+    -5.0
+   ],
+   [
+    23.74,
+    "crash_zoom",
+    {},
+    -4.0
+   ],
+   [
+    24.69,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 0
+    },
+    -9.0
+   ],
+   [
+    25.73,
+    "thump",
+    {
+     "dur": 0.32,
+     "f0": 150,
+     "f1": 70,
+     "seed": 1
+    },
+    -9.0
+   ]
+  ]
+ }
+]

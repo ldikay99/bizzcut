@@ -1,0 +1,37 @@
+# VPS behind Traefik v3 (HTTPS + basic auth in front). The container is not published on a host port: Traefik
+# reaches it over the shared Docker network. See docs/DOCKER.md "VPS behind Traefik" for the Traefik side
+# (entry point timeouts) and the .env values (REEL_DOMAIN, REEL_BASIC_AUTH, REEL_ALLOWED_ORIGINS, ...).
+#   docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d
+services:
+  reel-studio:
+    ports: !reset []
+    environment:
+      REEL_PUBLIC_URL: https://${REEL_DOMAIN:?set REEL_DOMAIN in .env}
+      REEL_ALLOWED_ORIGINS: ${REEL_ALLOWED_ORIGINS:-https://${REEL_DOMAIN}}
+      REEL_ALLOWED_HOSTS: ${REEL_ALLOWED_HOSTS:-${REEL_DOMAIN},localhost,127.0.0.1}
+    networks: [default, traefik]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik}
+      # the editor, API, media (range requests) and the events WebSocket: one router, same origin
+      traefik.http.routers.reel.rule: Host(`${REEL_DOMAIN}`)
+      traefik.http.routers.reel.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.reel.tls: "true"
+      traefik.http.routers.reel.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.routers.reel.middlewares: reel-auth,reel-headers
+      traefik.http.middlewares.reel-auth.basicauth.users: ${REEL_BASIC_AUTH:?set REEL_BASIC_AUTH (htpasswd line) in .env}
+      # basic auth is the outer gate; the app still needs REEL_TOKEN (it refuses forwarded calls without one): the
+      # editor signs in once (httpOnly cookie), scripts send X-Reel-Token. The basic auth header is dropped here
+      traefik.http.middlewares.reel-auth.basicauth.removeheader: "true"
+      traefik.http.middlewares.reel-headers.headers.stsSeconds: "31536000"
+      traefik.http.middlewares.reel-headers.headers.contentTypeNosniff: "true"
+      traefik.http.middlewares.reel-headers.headers.referrerPolicy: same-origin
+      # no buffering / compress middleware: uploads stream 8 MB chunks, media answers byte ranges
+      traefik.http.services.reel.loadbalancer.server.port: "5178"
+      # /mcp is behind the same basic auth (MCP clients send "Authorization: Basic ..." and "X-Reel-Token: ...").
+      # A bearer-only MCP router for REEL_MCP_TOKENS is shown in docs/DOCKER.md - never expose /mcp without either.
+
+networks:
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETWORK:-traefik}

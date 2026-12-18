@@ -1,0 +1,336 @@
+/* ---------- Media tab: the project bin ---------- */
+.bin .bin-top {
+  gap: 6px;
+  align-items: center;
+}
+.bin .bin-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.bin-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+}
+.bin-canvas {
+  position: relative;
+  width: 100%;
+}
+.bin-pos {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-width: 0;
+}
+
+/* section headers */
+.bin-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-1);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-align: left;
+}
+.bin-head:hover {
+  color: var(--fg);
+}
+.bin-head:focus-visible,
+.bin-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.bin-n {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-3);
+  color: var(--fg-2);
+  font-size: 10.5px;
+  line-height: 17px;
+  letter-spacing: 0;
+}
+.bin-note {
+  padding: 7px 14px;
+}
+
+/* entries */
+.bin-row {
+  position: relative;
+  height: 100%;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.bin-row:hover {
+  background: var(--bg-2);
+}
+.bin-row.on {
+  background: rgba(255, 214, 10, 0.08);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.bin-row.off .bin-text,
+.bin-row.off .bin-thumb,
+.bin-row.off .bin-lane {
+  opacity: 0.5;
+}
+.bin-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.bin-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.bin-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 0;
+}
+.bin-name.txt {
+  font-weight: 600;
+}
+.bin-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--fg-3);
+  min-width: 0;
+}
+.bin-sub.dim {
+  opacity: 0.75;
+}
+.bin-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--fg-2);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 15px;
+  vertical-align: 1px;
+}
+.bin-tag.main {
+  background: rgba(91, 140, 255, 0.18);
+  color: var(--blue);
+}
+.bin-tag.warn {
+  background: rgba(255, 176, 32, 0.16);
+  color: var(--warn);
+}
+
+/* thumbnails of files */
+.bin-thumb {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 44px;
+  border-radius: 5px;
+  background: var(--bg-3);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--fg-3);
+}
+.bin-thumb > img,
+.bin-thumb > .asset-strip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bin-thumb > img {
+  background: var(--bg-3);
+}
+.bin-thumb > .file-icon:not(:only-child) {
+  opacity: 0.55;
+}
+.bin-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 14px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.66);
+}
+.bin-file.unused .bin-thumb {
+  outline: 1px dashed var(--line-2);
+  outline-offset: -1px;
+}
+
+/* actions: on hover, focus and for the entry picked; always on touch screens */
+.bin-actions {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: none;
+  gap: 1px;
+  padding: 2px;
+  max-width: calc(100% - 8px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-radius: 7px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-3);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+.bin-file:hover .bin-actions,
+.bin-file:focus-within .bin-actions {
+  display: flex;
+}
+@media (hover: none) {
+  .bin-file .bin-actions {
+    display: flex;
+  }
+}
+
+/* where a file is used */
+.bin-use .bin-hit {
+  padding-left: 76px;
+  gap: 8px;
+}
+.bin-when {
+  flex: none;
+  min-width: 52px;
+  color: var(--accent);
+  font-size: 11px;
+}
+.bin-use .bin-text {
+  font-size: 11.5px;
+  color: var(--fg-2);
+}
+.bin-ats {
+  flex: none;
+  max-width: 40%;
+  color: var(--fg-3);
+  font-size: 10.5px;
+}
+.bin-use {
+  background: color-mix(in srgb, var(--bg-1) 70%, transparent);
+}
+
+/* placed clips */
+.bin-lane {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--lane);
+  background: color-mix(in srgb, var(--lane) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lane) 38%, transparent);
+}
+.bin-time {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11px;
+  color: var(--fg-2);
+}
+.bin-time i {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--fg-3);
+}
+
+/* frames of the main video */
+.bin-frames {
+  margin: 8px 0 0;
+  padding: 0 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.bin-frames > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-2);
+  list-style: none;
+}
+.bin-frames > summary::-webkit-details-marker {
+  display: none;
+}
+.bin-frames .frame-grid {
+  margin-top: 8px;
+}
+.bin-frames .thumb {
+  display: block;
+  overflow: hidden;
+}
+.bin-frames .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* narrow panels: the second line of the clip rows gives way to the name */
+@container (max-width: 250px) {
+  .bin-time i {
+    display: none;
+  }
+}
+.bin-scroll {
+  container-type: inline-size;
+}
+
+/* the whole-video colour look: first row of the Grade section */
+.bin-look {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  min-width: 0;
+}
+.bin-look .bin-text {
+  flex: 1 1 auto;
+}
+.bin-look > .select,
+.bin-look > button:not(.icon-btn) {
+  flex: 0 0 auto;
+  min-width: 104px;
+}

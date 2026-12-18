@@ -1,0 +1,100 @@
+# Reel Studio as a service: editor + API + MCP on one port, the engine inside the same container.
+#   scripts/up.ps1 (Windows) or scripts/up.sh      build + start        docs/DOCKER.md for everything else
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d   NVIDIA GPU
+# Settings come from .env (copy .env.example). Defaults below are safe for a single-user laptop.
+name: ${REEL_PROJECT:-reel-studio}
+
+services:
+  reel-studio:
+    image: reel-studio:${REEL_IMAGE_TAG:-latest}
+    build:
+      context: .
+      target: runtime
+      args:
+        VARIANT: cpu
+        WITH_OPENVINO: ${REEL_WITH_OPENVINO:-1}
+        WITH_CHROMIUM: ${REEL_WITH_CHROMIUM:-1}
+        UID: ${REEL_UID:-1000}
+        GID: ${REEL_GID:-1000}
+    # fixed hostname: the machine profile (~/.reel-studio/hw-<hostname>.json) survives container re-creation
+    hostname: ${REEL_HOSTNAME:-reel-studio}
+    restart: unless-stopped
+    ports:
+      # loopback only by default; a VPS behind a reverse proxy keeps it that way (docs/DOCKER.md)
+      - "${REEL_BIND:-127.0.0.1}:${REEL_PORT:-5178}:5178"
+    environment:
+      MEDIA_ROOTS: /media
+      REEL_PATH_MAP: ${REEL_PATH_MAP:-}
+      REEL_TOKEN: ${REEL_TOKEN:-}
+      REEL_MCP_TOKENS: ${REEL_MCP_TOKENS:-}
+      REEL_MCP_PROJECTS: ${REEL_MCP_PROJECTS:-}
+      # tenants of a shared server: "acme=<token>;beta=sha256:<hex>" (docs/MULTITENANT.md); their default quotas
+      REEL_TENANTS: ${REEL_TENANTS:-}
+      REEL_QUOTAS: ${REEL_QUOTAS:-}
+      REEL_OWNER_QUOTAS: ${REEL_OWNER_QUOTAS:-}
+      # calls through the host's published loopback port arrive from the container's gateway: they count as this
+      # machine (no token needed while REEL_TOKEN is unset); anything a proxy forwards needs a token
+      REEL_LOCAL_PEERS: ${REEL_LOCAL_PEERS:-gateway}
+      REEL_LOCAL_OPEN: ${REEL_LOCAL_OPEN:-}
+      REEL_PROXY_SECRET: ${REEL_PROXY_SECRET:-}
+      REEL_SESSION_HOURS: ${REEL_SESSION_HOURS:-168}
+      # calls per hour per token of the scene tools (empty = build_scene=30,scene_brief=60,get_scene_guide=120,list_scene_templates=120)
+      REEL_SCENE_LIMITS: ${REEL_SCENE_LIMITS:-}
+      REEL_FX_THUMBS: ${REEL_FX_THUMBS:-1}
+      # the editor's AI chat (docs/AI.md "AI chat in the editor"): the key stays on the server, the engine never sees it;
+      # empty key = the chat says it is not set up. Provider gemini (default) or vertex; model default gemini-4-argon
+      REEL_AI_API_KEY: ${REEL_AI_API_KEY:-}
+      REEL_AI_PROVIDER: ${REEL_AI_PROVIDER:-}
+      REEL_AI_MODEL: ${REEL_AI_MODEL:-}
+      # its limits (empty = defaults: 20 tool steps and 400000 tokens per turn, 16384 output tokens per step,
+      # 30 turns per user per hour, the last 6 turns kept); REEL_AI_THINKING = a Gemini thinking level (default low for
+      # the default model); REEL_AI_RESEARCH_MODEL = the model of web research; REEL_YTDLP = yt-dlp for a linked video
+      REEL_AI_MAX_STEPS: ${REEL_AI_MAX_STEPS:-}
+      REEL_AI_TURN_TOKENS: ${REEL_AI_TURN_TOKENS:-}
+      REEL_AI_MAX_OUTPUT_TOKENS: ${REEL_AI_MAX_OUTPUT_TOKENS:-}
+      REEL_AI_TURNS_PER_HOUR: ${REEL_AI_TURNS_PER_HOUR:-}
+      REEL_AI_HISTORY_TURNS: ${REEL_AI_HISTORY_TURNS:-}
+      REEL_AI_THINKING: ${REEL_AI_THINKING:-}
+      REEL_AI_RESEARCH_MODEL: ${REEL_AI_RESEARCH_MODEL:-}
+      REEL_YTDLP: ${REEL_YTDLP:-}
+      # bind mounts from Windows / macOS raise no inotify events for edits made on the host: poll (ms)
+      REEL_WATCH_POLL: ${REEL_WATCH_POLL:-1000}
+      REEL_ALLOWED_HOSTS: ${REEL_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}
+      # public deployment (behind a reverse proxy): https://reel.example.com - browser calls from other origins are refused
+      REEL_ALLOWED_ORIGINS: ${REEL_ALLOWED_ORIGINS:-}
+      REEL_PUBLIC_URL: ${REEL_PUBLIC_URL:-}
+      UPLOAD_MAX: ${UPLOAD_MAX:-20GB}
+      # the engine sizes its process pools from os.cpu_count(): make it see the CPU limit, not the whole VM
+      PYTHON_CPU_COUNT: ${REEL_CPUS:-8}
+      REEL_FETCH_MODELS: ${REEL_FETCH_MODELS:-1}
+      REEL_FETCH_MUSIC: ${REEL_FETCH_MUSIC:-1}
+      TZ: ${TZ:-UTC}
+    volumes:
+      # the videos: projects are <video>.studio folders next to them (read-write)
+      - ${REEL_MEDIA_DIR:-./media}:/media
+      # optional extra folder plans reference (B-roll, screenshots), read-only; add it to REEL_PATH_MAP too
+      - ${REEL_EXTRA_DIR:-./docker/empty}:/host/extra:ro
+      # server state + engine machine profile + compiled kernels + fx thumbnails (~/.reel-studio)
+      - state:/home/reel/.reel-studio
+      # whisper models (Hugging Face cache), downloaded on the first transcription
+      - cache:/home/reel/.cache
+      # matting / face / voice models (models.json): a volume filled on first start, or a host folder
+      - ${REEL_MODELS:-models}:/app/vendor/models
+      # music library (downloaded on first start; add your own tracks here)
+      - ${REEL_MUSIC:-music}:/app/library/music
+    cpus: ${REEL_CPUS:-8}
+    mem_limit: ${REEL_MEMORY:-10g}
+    memswap_limit: ${REEL_MEMORY:-10g}
+    pids_limit: 4096
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  state:
+  cache:
+  models:
+  music:

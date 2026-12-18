@@ -1,0 +1,174 @@
+{
+ "_note": "Internal licence record of the recorded (non-synthesised) files of the bank. CC0 1.0: no attribution is required and none is shown anywhere in the product. Each source was verified CC0 1.0 on its own page (for a pack: the pack page and its licence file); sha256 = the stored take, source_sha256 = the file it was cut from. Every other bank file is synthesised in code (studio/sound/takes.py).",
+ "key_1.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/rylandbrooks/sounds/387930",
+  "title": "Laptop Keyboard",
+  "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"
+ },
+ "key_2.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/rylandbrooks/sounds/387930",
+  "title": "Laptop Keyboard",
+  "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"
+ },
+ "key_3.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/rylandbrooks/sounds/387930",
+  "title": "Laptop Keyboard",
+  "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"
+ },
+ "key_4.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/rylandbrooks/sounds/387930",
+  "title": "Laptop Keyboard",
+  "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"
+ },
+ "key_5.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/rylandbrooks/sounds/387930",
+  "title": "Laptop Keyboard",
+  "made": "one isolated key of the recording, high-pass 320 Hz, low-pass 9 kHz, dried, levelled"
+ },
+ "typing_bed.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/univ_lyon3/sounds/612007",
+  "title": "MacBook Air keyboard",
+  "made": "the whole recording, high-pass 320 Hz, low-pass 7.5 kHz, gentle gate, levelled (a continuous typing bed)"
+ },
+ "shutter_1.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/yfjesse/sounds/579883/",
+  "title": "Pentax K1000 Camera Shutter.wav",
+  "source_sha256": "42f30f75bd5bf046c5d0b387649b03a90a3e1c60ba07d5fbc9332874e2bf60c2",
+  "sha256": "fbd7680251a5449bbe0ccd5ca5db572cda36ebb6056869de4f607471d56e6ffe",
+  "made": "the take from 0.00 s to 0.30 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "shutter_2.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/igorzets/sounds/661279/",
+  "title": "Real Canon T5i camera shutter",
+  "source_sha256": "6cd39b5191950184bdca4280d95503665a15fede45bf9dc90dba5a0a0c9bd350",
+  "sha256": "b01c96836314db5607749134ae212e0eafba9c337abc7750beedf444ac62b1e7",
+  "made": "the take from 0.00 s to 0.52 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "shutter_3.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/mywhats/sounds/175517/",
+  "title": "camera shutter.wav",
+  "source_sha256": "cb80a67b758146a264780d261c092808e19a2176a839145f45803687572da565",
+  "sha256": "b26de96436a4dbc0024704b6d21cf81aa622b1312e4689bf00a593033d868a93",
+  "made": "the take from 0.00 s to 0.25 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "shutter_4.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/Tonik1105/sounds/520684/",
+  "title": "Contarex camera shutter.wav",
+  "source_sha256": "2e4c87257ecb48b3e2865c154fc5836274d69bdd691355850a6e46aff7d14278",
+  "sha256": "d573ae925aeb0d405ade1a9a04f8a720d8333b284911e67679a129f46a29f94d",
+  "made": "the take from 0.79 s to 1.25 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "shutter_5.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/Kodack/sounds/271010/",
+  "title": "Camera Shutter Click",
+  "source_sha256": "10061237570384a21fb285cce2f6411cc53f6779ee079cfb840b3cfa077b46dc",
+  "sha256": "8a40fd9ef8de12081c3f8871c6e54e3fc0a8a2f93ecb64947af73fc80186bd73",
+  "made": "the take from 0.66 s to 0.88 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "card_1.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/eggdeng/sounds/502661/",
+  "title": "deal_five_cards.mp3",
+  "source_sha256": "70c29bb1ead0e6d98f2812600cab3bbf7cf76a37c24ad6add581bb170ab125b3",
+  "sha256": "da53fcedc69fc4dcecd78eb795f1614d9fb9373e2e255799129a25c14e42749f",
+  "made": "the take from 0.06 s to 0.36 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "card_2.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/eggdeng/sounds/502661/",
+  "title": "deal_five_cards.mp3",
+  "source_sha256": "70c29bb1ead0e6d98f2812600cab3bbf7cf76a37c24ad6add581bb170ab125b3",
+  "sha256": "7ab17d76fcffbecaf315c5225d9373ab8bc4a44af4aadac6674d41056ebf1b49",
+  "made": "the take from 0.38 s to 0.66 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "card_3.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/eggdeng/sounds/502661/",
+  "title": "deal_five_cards.mp3",
+  "source_sha256": "70c29bb1ead0e6d98f2812600cab3bbf7cf76a37c24ad6add581bb170ab125b3",
+  "sha256": "776bfac15fff7cfa8dfcd52bf15b248d7d795607bb4fed68eb04e42a58c8a6ea",
+  "made": "the take from 0.68 s to 0.98 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "card_4.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/eggdeng/sounds/502658/",
+  "title": "place_card.mp3",
+  "source_sha256": "dd0a7319b97e7adc943e9a7b7878301588dee60bf012dd814100345f911df785",
+  "sha256": "ad00abbe7b5770663dffff6e08bff630fc9ae8e4f22daf2a58728c550fb40e9f",
+  "made": "the take from 0.94 s to 1.30 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "card_5.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/eggdeng/sounds/502661/",
+  "title": "deal_five_cards.mp3",
+  "source_sha256": "70c29bb1ead0e6d98f2812600cab3bbf7cf76a37c24ad6add581bb170ab125b3",
+  "sha256": "d02f5600399c1170c0bcdc02725de373ed130257a17e6923f6cfbe3f92d6b687",
+  "made": "the take from 1.42 s to 1.76 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "paper_1.flac": {
+  "licence": "cc0",
+  "source": "https://kenney.nl/assets/rpg-audio",
+  "title": "bookFlip2.ogg (pack audio, License.txt: CC0 1.0)",
+  "source_sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c",
+  "sha256": "859c696572bd5c9b8f5ddbafccda81af29f20a453303fc8c93bdea416f6f1215",
+  "made": "the take from 0.00 s to 0.45 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "paper_2.flac": {
+  "licence": "cc0",
+  "source": "https://kenney.nl/assets/rpg-audio",
+  "title": "bookFlip3.ogg (pack audio, License.txt: CC0 1.0)",
+  "source_sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be",
+  "sha256": "213533f048eabea5864e26c097ac81c9784bcc825658efd7f4afc8ae43e1a365",
+  "made": "the take from 0.00 s to 0.25 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "paper_3.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/partheeban/sounds/457767/",
+  "title": "turnPage.mp3",
+  "source_sha256": "4b6a190512b8181d88e90b3127babf6742de317883ea33c29c9a3665c286f2d6",
+  "sha256": "7f15f15de6d83e876a1391581dc42fe7c78ddf51ad421b2cc4bd6186a44085f9",
+  "made": "the take from 0.00 s to 0.42 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "paper_4.flac": {
+  "licence": "cc0",
+  "source": "https://kenney.nl/assets/rpg-audio",
+  "title": "bookFlip1.ogg (pack audio, License.txt: CC0 1.0)",
+  "source_sha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d",
+  "sha256": "2412ff442ec0efd1f5c2f6bfab9f57afe0281a209755dc92147a8d91a8d6b1aa",
+  "made": "the take from 0.26 s to 0.74 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ },
+ "paper_5.flac": {
+  "licence": "cc0",
+  "source": "https://freesound.org/people/LilMati/sounds/397549/",
+  "title": "Page Turn 02",
+  "source_sha256": "cc9ee14e8a7ef9da04a35bc32bedc5c91a1331b00be40c39ad9b198fdae5df69",
+  "sha256": "a7a833290b3e32178e124a1a4d5b6c87aad67fc440245a7c81f978e794e75b05",
+  "made": "the take from 0.00 s to 0.70 s of the source, 48 kHz mono, otherwise unmodified",
+  "verified": "2026-10-31"
+ }
+}

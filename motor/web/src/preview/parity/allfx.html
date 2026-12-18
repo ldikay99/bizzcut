@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Live preview - every effect</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #111214; color: #e8e8ea; font: 13px/1.45 system-ui, 'Segoe UI', sans-serif; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      table { border-collapse: collapse; margin: 12px 0; }
+      td, th { padding: 3px 10px; border-bottom: 1px solid #2a2b30; text-align: left; font-variant-numeric: tabular-nums; vertical-align: top; }
+      th { color: #9a9ba3; font-weight: 600; }
+      .bad { color: #ff8a7a; }
+      .warn { color: #f0c674; }
+      .ok { color: #7adf9a; }
+      #live { position: fixed; left: -4000px; top: 0; }
+      #status { color: #9a9ba3; }
+    </style>
+  </head>
+  <body>
+    <h1>Live preview - every effect</h1>
+    <div id="status">starting</div>
+    <canvas id="live" width="16" height="16"></canvas>
+    <div id="out"></div>
+    <script type="module" src="./allfx.ts"></script>
+  </body>
+</html>

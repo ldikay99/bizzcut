@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- maskable app icon: full-bleed tile, mark inside the 80% safe zone -->
+  <rect width="64" height="64" fill="#FFD60A"/>
+  <rect x="22.4" y="12.8" width="19.2" height="38.4" rx="5" fill="#141418"/>
+  <path d="M28.6 22.4v12.4L38.8 28.6z" fill="#FFD60A"/>
+  <rect x="26.6" y="39.2" width="10.8" height="3" rx="1.5" fill="#FFD60A"/>
+</svg>

@@ -1,0 +1,130 @@
+/* ---------- Suggested cuts (under the transcript) ---------- */
+.retakes {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 46%;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg-1);
+}
+.retakes-head {
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.retakes-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.retakes-body {
+  gap: 6px;
+  padding: 8px 10px;
+  overflow: auto;
+  min-height: 0;
+}
+.retakes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.retake {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+}
+.retake.on {
+  border-color: var(--line-2);
+  background: var(--bg-3);
+}
+.retake-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.retake-pick input {
+  accent-color: var(--accent);
+}
+.retake-kind {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-4);
+  color: var(--fg-2);
+}
+.retake-kind.k-retake,
+.retake-kind.k-false_start {
+  color: var(--accent);
+}
+.retake-kind.k-alt_hook {
+  color: var(--blue);
+}
+.retake-conf {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg-3);
+}
+.retake-conf.c-high {
+  background: var(--ok);
+}
+.retake-conf.c-medium {
+  background: var(--warn);
+}
+.retake-time {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.retake-time:hover {
+  color: var(--accent);
+}
+.retake-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.retake-text {
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+.retake-note {
+  overflow-wrap: anywhere;
+}
+.retakes-joins {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+}
+.retake-join {
+  overflow-wrap: anywhere;
+}
+.retakes-actions {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+}
+.word.struck {
+  text-decoration: line-through;
+  color: var(--fg-3);
+  background: rgba(255, 91, 91, 0.12);
+}

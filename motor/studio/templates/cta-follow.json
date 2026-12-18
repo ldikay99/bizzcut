@@ -1,0 +1,42 @@
+{
+ "name": "cta-follow",
+ "label": "CTA: follow",
+ "duration": 3.0,
+ "desc": "Closing call to action: a headline, a Follow button that gets tapped and a stream of hearts.",
+ "clips": [
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0,
+   "end": 3.0,
+   "params": {
+    "text": "Follow for part 2",
+    "anim": "pop",
+    "pos": "above-head",
+    "size": 0.1
+   }
+  },
+  {
+   "fx": "tap",
+   "track": "overlay",
+   "start": 0.3,
+   "end": 3.0,
+   "params": {
+    "at": 1.6
+   }
+  },
+  {
+   "fx": "sticker",
+   "track": "overlay",
+   "start": 1.6,
+   "end": 3.0,
+   "params": {
+    "icon": "heart",
+    "anim": "burst",
+    "anchor": "bottom-right",
+    "count": 10,
+    "size": 0.16
+   }
+  }
+ ]
+}

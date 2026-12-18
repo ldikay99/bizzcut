@@ -1,0 +1,337 @@
+/* ---------- Styles panel (left): live look thumbnails of the selected clip ---------- */
+.styles-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.styles-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.styles-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-weight: 600;
+}
+.styles-title .dot {
+  flex: none;
+}
+.styles-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.styles-fx {
+  flex: none;
+  margin-left: auto;
+  font-weight: 400;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* section chips: wrap onto a second line instead of scrolling */
+.styles-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.styles-chips .style-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.styles-chips .style-chip:hover {
+  color: var(--fg);
+  border-color: var(--fg-3);
+}
+.styles-chips .style-chip.on {
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.styles-chips .style-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.chip-n {
+  font-size: 10px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the virtualised grid */
+.styles-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  overscroll-behavior: contain;
+}
+.styles-canvas {
+  position: relative;
+  width: 100%;
+}
+.styles-sec {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 12px 12px 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-2);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.styles-cell {
+  position: absolute;
+}
+
+.style-card {
+  position: relative;
+  min-width: 0;
+  color: var(--fg-2);
+}
+.style-card[draggable='true'] {
+  cursor: grab;
+}
+.style-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.style-card[draggable='true'] .style-hit {
+  cursor: inherit;
+}
+.style-action {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.style-card:hover .style-action,
+.style-action:focus-within {
+  opacity: 1;
+}
+.style-action .icon-btn {
+  background: rgba(14, 14, 17, 0.82);
+  border-radius: 6px;
+}
+.style-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2b2b33;
+  box-shadow: 0 0 0 1px var(--line-2);
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+.style-thumb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* engine loop of an effect the live renderer can't draw: fades in once its first frame is decoded */
+.style-loop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: #16161b;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.style-loop.on {
+  opacity: 1;
+}
+.style-loop video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.style-loop.contain video {
+  object-fit: contain;
+}
+/* the loop is being rendered: a quiet shimmer instead of a static placeholder */
+.style-gen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  color: var(--fg-3);
+  background: linear-gradient(110deg, #26262d 30%, #30303a 50%, #26262d 70%) 0 0 / 260% 100%;
+  animation: style-gen-shimmer 1.8s linear infinite;
+}
+.style-gen-ring {
+  color: var(--fg-2, var(--fg-3));
+  animation: style-gen-spin 1.1s linear infinite;
+}
+@keyframes style-gen-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -160% 0;
+  }
+}
+@keyframes style-gen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .style-gen,
+  .style-gen-ring {
+    animation: none;
+  }
+}
+.style-card:hover .style-thumb {
+  box-shadow: 0 0 0 1px var(--fg-3);
+}
+.style-card:hover {
+  color: var(--fg);
+}
+.style-hit:focus-visible {
+  outline: none;
+}
+.style-hit:focus-visible .style-thumb {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.style-hit:active .style-thumb {
+  transform: scale(0.97);
+}
+.style-card.selected .style-thumb {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.style-card.selected {
+  color: var(--accent);
+}
+.style-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.style-label {
+  display: block;
+  height: 16px;
+  line-height: 16px;
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+/* effects the live preview cannot draw: a labelled card */
+.style-ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  color: var(--fg-3);
+  background:
+    repeating-conic-gradient(#2b2b33 0% 25%, #33333c 0% 50%) 0 0 / 16px 16px;
+}
+.style-ph-name {
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.style-ph-note {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* the Styles tab says when the selected clip has looks to pick from */
+.tab .tab-dot {
+  position: absolute;
+  top: 5px;
+  right: calc(50% - 13px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-1);
+}
+.tab {
+  position: relative;
+}
+
+/* effects the live preview does not draw yet */
+.style-export-only {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(14, 14, 17, 0.85);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}

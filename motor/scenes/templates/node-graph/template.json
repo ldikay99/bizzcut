@@ -1,0 +1,23 @@
+{
+  "name": "node-graph",
+  "title": "Connected operation",
+  "purpose": "A lonely chat card is crossed out and folds into one module of a node graph: a glowing core in the centre, up to 8 modules in two groups light up group by group, then everything flows into the core.",
+  "use_when": "the speaker says the product is not one tool but connects the whole operation / several systems / several teams; integrations, a platform, 'everything in one place'",
+  "avoid_when": "a single feature or a step-by-step flow (use omnichannel-booking or lead-priority)",
+  "design": [1080, 1920],
+  "base": 8,
+  "duration": { "min": 5, "typical": 8, "max": 12 },
+  "fonts": ["ui", "display"],
+  "beats": [0.05, 2.85, 4.6, 5.45, 6.15],
+  "beat_names": ["the lonely chat appears", "the core appears and the modules connect", "the left group lights up", "the right group lights up", "everything flows into the core"],
+  "params": {
+    "chat_title": { "type": "string", "max": 40, "default": "Support chat", "help": "header of the lonely chat card" },
+    "chat_message": { "type": "string", "max": 80, "default": "Hi, do you have time this week?", "help": "the one message in that card" },
+    "tag": { "type": "string", "max": 30, "default": "Just a chat", "help": "label that gets crossed out" },
+    "core": { "type": "string", "max": 6, "default": "AI", "help": "big word in the core (display font)" },
+    "core_sub": { "type": "string", "max": 18, "default": "YOUR BRAND", "help": "small caps line under it" },
+    "left_label": { "type": "string", "max": 20, "default": "SALES" },
+    "right_label": { "type": "string", "max": 20, "default": "OPERATIONS" },
+    "nodes": { "type": "list", "min": 4, "max": 8, "itemMax": 24, "default": ["wa:WhatsApp", "ig:Instagram", "cal:Calendar", "crm:CRM", "phone:Calls", "team:Team", "clock:Schedules", "chart:Dashboard"], "help": "icon:label, first half = left group, second half = right group. Icons: chat wa ig msg web mail cal crm loop phone team clock chart check moon spark user mic target cart doc bolt heart gear star pin" }
+  }
+}

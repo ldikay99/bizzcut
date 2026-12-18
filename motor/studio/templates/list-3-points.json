@@ -1,0 +1,103 @@
+{
+ "name": "list-3-points",
+ "label": "List: 3 points",
+ "duration": 6.0,
+ "desc": "A title, then three numbered points that slide up one after another, each ticked with a check, over a 3-segment progress bar.",
+ "clips": [
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 0,
+   "end": 1.4,
+   "params": {
+    "text": "3 things|to check first",
+    "anim": "pop",
+    "font": "anton",
+    "size": 0.12,
+    "upper": true
+   }
+  },
+  {
+   "fx": "progress-bar",
+   "track": "overlay",
+   "start": 1.4,
+   "end": 6.0,
+   "params": {
+    "style": "segments",
+    "segments": 3,
+    "pos": "top",
+    "margin": 24,
+    "height": 8
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 1.4,
+   "end": 2.95,
+   "params": {
+    "text": "1. The drawings",
+    "anim": "slide",
+    "bg": "pill",
+    "pos": "bottom"
+   }
+  },
+  {
+   "fx": "sticker",
+   "track": "overlay",
+   "start": 1.7,
+   "end": 2.95,
+   "params": {
+    "icon": "check",
+    "anchor": "face-right",
+    "size": 0.14
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 2.95,
+   "end": 4.5,
+   "params": {
+    "text": "2. The budget",
+    "anim": "slide",
+    "bg": "pill",
+    "pos": "bottom"
+   }
+  },
+  {
+   "fx": "sticker",
+   "track": "overlay",
+   "start": 3.25,
+   "end": 4.5,
+   "params": {
+    "icon": "check",
+    "anchor": "face-right",
+    "size": 0.14
+   }
+  },
+  {
+   "fx": "text",
+   "track": "text",
+   "start": 4.5,
+   "end": 6.0,
+   "params": {
+    "text": "3. The schedule",
+    "anim": "slide",
+    "bg": "pill",
+    "pos": "bottom"
+   }
+  },
+  {
+   "fx": "sticker",
+   "track": "overlay",
+   "start": 4.8,
+   "end": 6.0,
+   "params": {
+    "icon": "check",
+    "anchor": "face-right",
+    "size": 0.14
+   }
+  }
+ ]
+}
