@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" class="guia"><head><meta charset="utf-8"><title>Editor en vivo · réplica del formato</title>
+<!-- Réplica construida en código del formato «editor en vivo» (ref/original.mp4, 15,6 s).
+     Un comentario de un seguidor, y debajo la ventana de un editor: PROGRAM (el video ya editado), CLAUDE CODE (el pedido,
+     el código y el render), SOURCE (la toma cruda) y la línea de tiempo.
+     La persona es UNA toma cruda (material/hojas/persona: pantalla verde o recorte con IA, hecho con hoja_video.py) que se pone
+     recortada en cada estación, delante de la palabra grande. Fondos: imágenes generadas (gen/). Carrusel: nuestros reels.
+     Variantes: class="guia" = siluetas en vez de la toma · class="guia final" = huecos vacíos. -->
+<link rel="stylesheet" href="../../kit/estilos/comun/pieza.css">
+<style>
+@font-face { font-family: Inter; src: url(../../kit/estilos/explicador-tarjetas/fuentes/inter-var.woff2); font-weight: 100 900; }
+@font-face { font-family: Mono; src: url(../../kit/estilos/datos-historia/fuentes/plex-mono-500.woff2); font-weight: 500; }
+@font-face { font-family: Cond; src: url(../../kit/estilos/semitono-retro/fuentes/barlow-condensed-800.woff2); font-weight: 800; }
+:where(.raiz) *, :where(.raiz) *::before { box-sizing: border-box; }
+.raiz { background: #0b0f15; font-family: Inter, sans-serif; color: #e8ebef; overflow: hidden; }
+/* fondo: cortina oscura + pétalos que suben */
+.cortina { position: absolute; inset: 0; background:
+  linear-gradient(180deg, rgba(8,11,16,0) 0%, rgba(8,11,16,.25) 55%, rgba(8,11,16,.6) 100%),
+  repeating-linear-gradient(90deg, #0d1219 0 22px, #1a2430 40px, #2c3a4a 52px, #18212c 66px, #0c1118 92px, #121a24 118px, #27333f 134px, #101720 160px); }
+.cortina::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 40% at 50% 8%, rgba(120,150,180,.18), transparent 70%); }
+.petalos { position: absolute; left: -380px; top: 1060px; width: 1800px; height: 1200px; transform-origin: 70% 80%; }
+.luz-diag { position: absolute; right: -40px; top: 280px; width: 3px; height: 1700px; background: linear-gradient(transparent, rgba(150,170,200,.35) 30%, transparent); transform: rotate(32deg); transform-origin: top; }
+/* comentario */
+.comentario { position: absolute; left: 369px; top: 151px; width: 342px; height: 90px; border-radius: 16px; border: 2px solid #8b93a0; background: rgba(14,16,20,.92); display: flex; gap: 14px; padding: 14px 16px; z-index: 5; }
+.comentario .ava { width: 34px; height: 34px; border-radius: 50%; background: #c9ccd1; display: grid; place-items: center; flex: none; margin-top: 2px; }
+.comentario b { font: 700 15px Inter; color: #fff; } .comentario b span { font-weight: 400; color: #8d929a; }
+.comentario p { margin: 2px 0 3px; font: 500 20px Inter; color: #fff; letter-spacing: -.01em; }
+.comentario small { font: 600 13px Inter; color: #8d929a; }
+.comentario svg.cor { position: absolute; right: 16px; top: 22px; }
+/* ventana */
+.app { position: absolute; left: 40px; top: 290px; width: 1000px; height: 1438px; border-radius: 22px; background: #0d0f13; border: 1px solid #262a31; box-shadow: 0 40px 80px rgba(0,0,0,.6); z-index: 4; }
+.cab { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; padding: 0 18px; gap: 16px; font: 500 15px Inter; color: #d6d9de; }
+.cab .marca { display: flex; align-items: center; gap: 8px; font: 650 19px Inter; color: #fff; margin-right: 6px; } .cab .marca span { font-weight: 350; color: #8f949c; }
+.cab .titulo { position: absolute; left: 540px; font: 650 16px Inter; color: #e6e8eb; }
+.cab .listo { position: absolute; right: 18px; top: 10px; height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #1f7a45; background: #0f2a1b; color: #3ddc84; font: 650 15px/28px Inter; }
+.panel { position: absolute; border: 1px solid #23272e; border-radius: 10px; background: #111318; }
+.etq { position: absolute; font: 700 14px Inter; letter-spacing: .01em; color: #e9ebee; } .etq em { font-style: normal; color: #ff5a4a; }
+.mono { font-family: Mono, monospace; }
+.tc { position: absolute; font: 500 14px Mono; color: #9aa0a8; letter-spacing: .02em; }
+.insignia { position: absolute; z-index: 9; padding: 3px 10px; border-radius: 5px; font: 800 13px Inter; letter-spacing: .08em; }
+/* monitor de programa: un mundo de 1920×1080 escalado */
+.monitor { position: absolute; left: 36px; top: 47px; width: 910px; height: 511px; overflow: hidden; background: #000; border-radius: 3px; }
+.mundo { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform: scale(.473958); }
+.cam { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.est { position: absolute; inset: 0; overflow: hidden; visibility: hidden; transform-origin: 50% 50%; }
+.fondo { position: absolute; inset: -60px; }
+.persona { position: absolute; z-index: 3; filter: drop-shadow(0 22px 34px rgba(0,0,0,.30)); }
+.persona .vid { position: absolute; inset: 0; }
+.persona .sil { position: absolute; inset: 0; display: none; } .persona .sil svg { width: 100%; height: 100%; display: block; }
+html.guia .persona .vid, html.guia .fuente .vid { display: none; } .hueco { display: none; } html.guia .hueco { display: block; } html.guia .persona .sil { display: block; }
+.fondo img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.anillo { position: absolute; left: 960px; top: 560px; width: 0; height: 0; transform-style: preserve-3d; }
+.item { position: absolute; backface-visibility: hidden; }
+.rcard { width: 250px; height: 444px; left: -125px; top: -222px; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.65); outline: 2px solid rgba(255,255,255,.14); background: #111; }
+.rcard .vid { position: absolute; inset: 0; }
+.wid { width: 240px; height: 280px; left: -120px; top: -140px; border-radius: 12px; background: linear-gradient(#142a47, #0b1728); outline: 2px solid #2f5f99; box-shadow: 0 30px 60px rgba(0,0,0,.6); padding: 20px 16px; }
+.wid .f { display: flex; gap: 6px; margin-bottom: 12px; } .wid .f i { height: 34px; border-radius: 4px; background: #5ea7ea; } .wid .f i.cl { background: #dcecfc; }
+.wid .onda { height: 40px; display: flex; gap: 3px; align-items: center; margin-top: 6px; } .wid .onda i { flex: 1; background: #7fbaf0; border-radius: 2px; }
+.wid .cab2 { position: absolute; top: 10px; bottom: 10px; width: 3px; background: #fff; box-shadow: 0 0 8px #fff; }
+.guia-txt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); white-space: nowrap; font: 700 34px Inter; color: #fff; background: rgba(30,30,30,.6); padding: 6px 18px; border-radius: 10px; }
+html.final .persona .sil, html.final .guia-txt, html.final .hueco { visibility: hidden !important; }
+html:not(.guia) .guia-txt { display: none; }
+.gran { position: absolute; z-index: 2; font: 660 400px/.86 Inter; letter-spacing: -.045em; white-space: nowrap; color: transparent; background: linear-gradient(180deg, #7cc2f6 0%, #4a9fe8 45%, #2f7fd0 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(6px 8px 0 #1c4f86) drop-shadow(0 22px 30px rgba(0,0,0,.4)); transform-origin: 50% 70%; visibility: hidden; }
+.chica { position: absolute; z-index: 4; font: 300 44px Inter; color: #fff; letter-spacing: -.01em; white-space: nowrap; text-shadow: 0 2px 10px rgba(0,0,0,.45); visibility: hidden; }
+.chica.osc { color: #3c3c3c; text-shadow: none; font-weight: 400; }
+.rotulo-rojo { position: absolute; z-index: 4; background: #c8202b; color: #fff; font: 600 74px/1 Inter; letter-spacing: -.02em; padding: 18px 24px 16px; transform: rotate(-1.5deg); visibility: hidden; }
+/* claude code */
+.pedido { position: absolute; right: 12px; top: 42px; height: 40px; border-radius: 9px; background: #23262c; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 6px; font: 500 14.5px Inter; color: #e9ebee; }
+.pedido .chip { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 3px; border-radius: 6px; background: #15171b; color: #c4c8ce; font-size: 13px; }
+.pedido .chip i { width: 26px; height: 26px; border-radius: 4px; background: linear-gradient(#cfd2d6, #6d7178); }
+.skills { position: absolute; left: 12px; top: 90px; display: flex; gap: 5px; }
+.skill { width: 75px; height: 75px; border-radius: 5px; overflow: hidden; position: relative; background: linear-gradient(160deg, #1c2c48, #0b1220); border: 1px solid #2c3a52; }
+.skill b { position: absolute; left: 0; right: 0; top: 6px; text-align: center; font: 800 13px/.95 Cond; color: #fff; letter-spacing: .01em; text-shadow: 0 1px 2px #000; }
+.skill i { position: absolute; bottom: 6px; width: 17px; height: 26px; border-radius: 3px; background: linear-gradient(#8fa6c2, #3d4f69); border: 1px solid #c9d4e2; }
+.codigo { position: absolute; left: 12px; right: 12px; top: 173px; height: 172px; border-radius: 6px; background: #0b0d11; border: 1px solid #1d2026; }
+.codigo .tabs { height: 26px; display: flex; gap: 12px; padding: 6px 10px; font: 500 11.5px Inter; color: #c9ccd2; border-bottom: 1px solid #1d2026; }
+.linea { position: relative; height: 23px; display: flex; align-items: center; gap: 12px; padding-left: 14px; font: 450 11.4px Inter; color: #d8dbe0; white-space: nowrap; }
+.linea u { text-decoration: none; color: #6c727b; width: 8px; text-align: right; font-size: 10.5px; }
+.linea .f { color: #4bc3c3; } .linea .t { color: #6aa6ff; } .linea .n { color: #e8eaed; }
+.linea .vivo { position: absolute; right: 10px; font: 750 9.5px Inter; color: #ff8a5c; letter-spacing: .06em; opacity: 0; }
+.resalte-linea { position: absolute; left: 0; right: 0; height: 23px; background: rgba(255,110,70,.13); border-left: 3px solid #ff6a3c; }
+.render-l { position: absolute; left: 12px; top: 357px; font: 750 13px Inter; letter-spacing: .06em; }
+.render-r { position: absolute; right: 12px; top: 356px; font: 500 13px Mono; color: #d6d9de; }
+.barra-r { position: absolute; left: 12px; right: 12px; top: 377px; height: 7px; border-radius: 4px; background: #1d2128; overflow: hidden; } .barra-r i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #ff7a52, #f2a184); border-radius: 4px; }
+.cpu-l { position: absolute; left: 12px; top: 393px; font: 750 13px Inter; letter-spacing: .06em; } .cpu-r { position: absolute; right: 12px; top: 393px; font: 500 12px Mono; color: #3ddc84; }
+.cpu { position: absolute; left: 12px; right: 12px; top: 412px; height: 44px; display: flex; gap: 4px; align-items: flex-end; } .cpu i { flex: 1; height: 80%; background: linear-gradient(#f4a688, #e8805e); border-radius: 2px 2px 0 0; }
+/* fuente */
+.fuente { position: absolute; left: 12px; top: 46px; width: 306px; height: 230px; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #d9d9d9, #8f8f8f); filter: grayscale(1); }
+/* línea de tiempo */
+.regla { position: absolute; left: 127px; right: 22px; top: 33px; height: 22px; font: 500 11px Mono; color: #9aa0a8; border-bottom: 2px solid #6e6a3a; }
+.regla span { position: absolute; top: 3px; padding-left: 4px; border-left: 1px solid #4a4f57; height: 19px; }
+.pista { position: absolute; left: 0; right: 0; height: 21px; }
+.pista .nom { position: absolute; left: 10px; width: 22px; height: 19px; border-radius: 3px; font: 700 11px/19px Inter; text-align: center; color: #c9ccd2; }
+.pista .nom.az { background: #1f3b66; color: #dbe7ff; }
+.pista .ico { position: absolute; left: 42px; top: 3px; font: 600 10px Inter; color: #8d929a; letter-spacing: 6px; }
+.clip { position: absolute; top: 2px; height: 17px; border-radius: 3px; font: 600 10.5px/17px Inter; padding: 0 5px; white-space: nowrap; overflow: hidden; }
+.clip.cap { background: #3a3f47; color: #e6e8eb; font-weight: 500; }
+.clip.gr { background: #e8eaee; color: #1a2230; } .clip.az { background: #9ec5f3; color: #0f2440; } .clip.az2 { background: #4f8fe0; color: #fff; }
+.clip .fx { position: absolute; right: 2px; top: 2px; height: 13px; padding: 0 3px; border-radius: 2px; background: #f2c94c; color: #3a2a00; font: 700 9px/13px Inter; }
+.rombo { position: absolute; top: 3px; height: 15px; padding: 0 9px; background: #d9dde3; color: #333; font: 600 10px/15px Inter; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
+.cabezal { position: absolute; top: 30px; width: 2px; height: 270px; background: #5aa2ff; z-index: 5; } .cabezal::before { content: ''; position: absolute; left: -6px; top: 0; border: 7px solid transparent; border-top: 10px solid #5aa2ff; }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <filter id="mbx" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur id="mbxg" stdDeviation="0 0"/></filter>
+  <symbol id="i-claude" viewBox="0 0 24 24"><path fill="#e0764f" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
+  <!-- silueta guía de frente y de espaldas -->
+  <symbol id="sil" viewBox="0 0 300 400"><circle cx="150" cy="105" r="72" fill="#9aa3b0"/><path d="M-10 400c0-150 70-215 160-215s160 65 160 215z" fill="#9aa3b0"/></symbol>
+  <symbol id="sil-esp" viewBox="0 0 300 600"><circle cx="150" cy="185" r="52" fill="#3a3a3a"/><path d="M60 600c0-160 30-330 90-330s90 170 90 330z" fill="#3a3a3a"/><path d="M196 300 250 120l18 6-44 190z" fill="#3a3a3a"/></symbol>
+  <symbol id="billete" viewBox="0 0 156 66"><rect width="156" height="66" rx="3" fill="#cfd6c6"/><rect x="5" y="5" width="146" height="56" fill="none" stroke="#6f7f66" stroke-width="2"/><ellipse cx="78" cy="33" rx="17" ry="21" fill="#9aa88e"/><circle cx="78" cy="29" r="8" fill="#6f7f66"/><text x="14" y="24" font-family="Inter" font-weight="800" font-size="16" fill="#55654d">1</text><text x="132" y="58" font-family="Inter" font-weight="800" font-size="16" fill="#55654d">1</text><path d="M110 22h30M110 30h26M16 44h30M16 52h24" stroke="#8c9a82" stroke-width="3"/></symbol>
+</defs></svg>
+<div class="raiz" data-composition-id="editor-vivo" data-width="1080" data-height="1920" data-duration="15.6">
+  <div class="cortina"></div>
+  <svg class="petalos" id="petalos" viewBox="0 0 1500 1000">
+    <defs><linearGradient id="gp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe3e8"/><stop offset=".45" stop-color="#8d98a6"/><stop offset="1" stop-color="#2a3442"/></linearGradient>
+      <linearGradient id="gp2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3ccd8"/><stop offset=".5" stop-color="#5d6d82"/><stop offset="1" stop-color="#1b2433"/></linearGradient></defs>
+    <path d="M760 980C640 760 650 520 860 380c150-100 330-60 420 40-120 10-220 70-280 200-60 130-110 270-240 360z" fill="url(#gp)" opacity=".92"/>
+    <path d="M900 1000c40-220 170-380 400-420 120-20 190 10 200 40-150 30-260 120-320 240-50 100-110 140-280 140z" fill="url(#gp2)" opacity=".9"/>
+    <path d="M420 1000c-30-180 40-360 230-430 110-40 200-20 240 20-140 40-230 120-280 240-30 80-80 140-190 170z" fill="url(#gp2)" opacity=".75"/>
+    <path d="M1060 640c60-170 210-270 380-250-90 60-150 150-180 260-20 70-90 90-200-10z" fill="url(#gp)" opacity=".7"/>
+  </svg>
+  <div class="luz-diag"></div>
+
+  <div class="comentario"><div class="ava"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#5b6068"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" fill="#5b6068"/></svg></div>
+    <div><b>follower <span>· 2h</span></b><p>Claude can't edit videos.</p><small>Reply</small></div>
+    <svg class="cor" width="26" height="24" viewBox="0 0 24 22"><path d="M12 20.5S2 14.4 2 7.6A5 5 0 0 1 12 5a5 5 0 0 1 10 2.6c0 6.8-10 12.9-10 12.9z" fill="none" stroke="#fff" stroke-width="1.8"/></svg></div>
+
+  <div class="app">
+    <div class="cab"><div class="marca"><svg width="22" height="22"><use href="#i-claude"/></svg>claude <span>studio</span></div><span>File</span><span>Edit</span><span>Clip</span><span>Text</span><span>Agents</span>
+      <div class="titulo">claude_video_editor</div><div class="listo">✓ edit complete</div></div>
+
+    <!-- PROGRAM -->
+    <div class="panel" style="left:10px;top:62px;width:980px;height:570px">
+      <div class="etq" style="left:12px;top:9px">PROGRAM <em>● LIVE</em></div><div class="tc" id="tc1" style="right:12px;top:10px">00:00:00:00</div>
+      <div style="position:absolute;left:0;right:0;top:34px;border-top:1px solid #23272e"></div>
+      <div class="monitor"><div class="mundo"><div class="cam" id="cam">
+
+        <!-- 1 · pared de azulejos -->
+        <div class="est" id="e1"><div class="fondo"><img class="foto" src="gen/s1_pared.png"></div>
+          <div class="gran" id="w-claude" style="left:70px;top:330px">Claude</div>
+          <div class="persona" style="left:-60px;top:40px;width:1098px;height:1130px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA · recortada</div></div>
+          <div class="rotulo-rojo" id="w-design" style="left:790px;top:610px">DESIGN VIDEOS</div></div>
+        <!-- 2 · estudio de podcast -->
+        <div class="est" id="e2"><div class="fondo"><img class="foto" src="gen/s2_estudio.png"></div>
+          <div class="chica" id="w-likea" style="left:1500px;top:250px">like a</div>
+          <div class="gran" id="w-pro" style="left:1220px;top:330px">Pro</div>
+          <div class="persona" style="left:260px;top:30px;width:1117px;height:1150px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div>
+          <img src="gen/microfono_rec.png" style="position:absolute;left:1010px;top:470px;width:1000px;z-index:5;filter:drop-shadow(0 30px 40px rgba(0,0,0,.6)) brightness(.8)"></div>
+        <!-- 3 · fondo blanco con billetes -->
+        <div class="est" id="e3"><div class="fondo"><img class="foto" src="gen/s3_blanco.png"><div style="position:absolute;right:120px;top:160px;font:900 760px/1 Inter;color:rgba(110,150,100,.10)">$</div></div>
+          <div class="chica osc" id="w-now" style="left:1150px;top:230px">now,</div>
+          <div class="gran" id="w-instead" style="left:420px;top:330px;font-size:330px">Instead</div>
+          <div class="chica osc" id="w-waiting" style="left:1230px;top:300px">waiting a few</div>
+          <div class="gran" id="w-days" style="left:980px;top:380px;font-size:360px">Days</div>
+          <div class="persona" style="left:500px;top:100px;width:991px;height:1020px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div>
+          <div id="lluvia" style="position:absolute;inset:0;z-index:5;perspective:1200px"></div></div>
+        <!-- 4 · estudio azul -->
+        <div class="est" id="e4"><div class="fondo"><img class="foto" src="gen/s4_azul2.png"></div>
+          <div class="chica" id="w-fora" style="left:300px;top:330px">for a</div>
+          <div class="gran" id="w-generic" style="left:300px;top:380px">Generic</div>
+          <div class="chica" id="w-edit" style="left:1430px;top:640px">edit</div>
+          <div class="persona" style="left:560px;top:250px;width:816px;height:840px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div>
+          <div id="barras" style="position:absolute;left:180px;top:800px;z-index:4"><div style="width:1560px;height:44px;background:#5ea7ea;margin-bottom:16px;box-shadow:0 0 30px rgba(94,167,234,.5)"></div><div style="width:760px;height:44px;background:#e9f2fb;display:inline-block"></div><div style="width:620px;height:44px;background:#5ea7ea;display:inline-block;margin-left:180px"></div><div style="width:120px;height:44px;background:#5ea7ea;margin-top:16px"></div></div></div>
+        <!-- 5 · concierto -->
+        <div class="est" id="e5"><div class="fondo"><img class="foto" src="gen/s5_concierto.png" style="filter:grayscale(1) contrast(1.1)"><div id="luces" style="position:absolute;inset:0"></div></div>
+          <div class="chica" id="w-youcan" style="left:1120px;top:520px">you can use</div>
+          <div class="gran" id="w-claude2" style="left:520px;top:500px">Claude</div>
+          <div class="persona" style="left:1010px;top:560px;width:544px;height:560px;filter:grayscale(1) brightness(.85) drop-shadow(0 20px 30px rgba(0,0,0,.5))"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div></div>
+        <!-- 6 · oficina cálida -->
+        <div class="est" id="e6"><div class="fondo"><img class="foto" src="gen/s6_oficina.png"></div>
+          <div class="gran" id="w-editor" style="left:280px;top:110px;font-size:430px">Editor</div>
+          <div class="chica" id="w-asyour" style="left:1260px;top:140px">as your</div>
+          <div class="persona" style="left:470px;top:130px;width:972px;height:1000px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div></div>
+        <!-- 7 · primer plano -->
+        <div class="est" id="e7"><div class="fondo"><img class="foto" src="gen/s7_oscuro.png" style="filter:blur(3px)"></div>
+          <div class="chica" id="w-oneraw" style="left:1420px;top:470px">one raw</div>
+          <div class="gran" id="w-clip" style="left:1300px;top:290px;font-size:300px">Clip</div>
+          <div class="persona" style="left:180px;top:-60px;width:1555px;height:1600px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA · primer plano</div></div></div>
+        <!-- 8 · carrusel de reels -->
+        <div class="est" id="e8" style="perspective:1500px"><div class="fondo" style="background:radial-gradient(ellipse at 50% 45%,#1d2027,#0a0b0e 70%)"></div>
+          <div class="anillo" id="anillo"></div>
+          <div class="chica" id="w-itadds" style="left:1150px;top:400px">it adds the</div>
+          <div class="gran" id="w-motion" style="left:520px;top:440px;font-size:330px">Motion</div>
+          <div class="chica" id="w-the" style="left:1060px;top:420px">the</div>
+          <div class="gran" id="w-sound" style="left:620px;top:440px;font-size:330px">Sound</div>
+          <div class="chica" id="w-effects" style="left:1120px;top:770px">effects</div>
+          <div class="chica" id="w-andthe" style="left:680px;top:420px">and the</div>
+          <div class="gran" id="w-music" style="left:420px;top:500px;font-size:330px">Music</div></div>
+        <!-- 9 · paneles inclinados -->
+        <div class="est" id="e9" style="perspective:1600px"><div class="fondo" style="background:#0b0c0e"></div>
+          <div id="pan1" style="position:absolute;left:1000px;top:70px;width:1000px;height:560px;transform:rotateY(-14deg) rotateZ(-6deg);overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.6)"><img class="foto" src="gen/s9_b.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div class="persona" style="left:300px;top:60px;width:505px;height:520px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div></div>
+          <div id="pan2" style="position:absolute;left:150px;top:440px;width:1000px;height:560px;transform:rotateY(12deg) rotateZ(-6deg);overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.6)"><img class="foto" src="gen/s9_a.png" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><div class="persona" style="left:420px;top:50px;width:505px;height:520px;"><div class="vid"></div><div class="sil"><svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMax meet"><use href="#sil"/></svg></div><div class="guia-txt">TU TOMA</div></div></div>
+          <div class="chica" id="w-theright" style="left:120px;top:300px">the right</div>
+          <div class="gran" id="w-skill" style="left:370px;top:90px;font-size:320px">Skill</div></div>
+      </div></div>
+      <div class="insignia" style="left:12px;top:12px;background:#d9603e;color:#fff">AFTER</div></div>
+    </div>
+
+    <!-- CLAUDE CODE -->
+    <div class="panel" style="left:10px;top:644px;width:640px;height:468px">
+      <div class="etq" style="left:41px;top:10px;font-size:14px">CLAUDE CODE</div><svg style="position:absolute;left:13px;top:8px" width="20" height="20"><use href="#i-claude"/></svg>
+      <div class="pedido"><div class="chip"><i></i>raw.mp4</div>Edit my raw clip with my skill.</div>
+      <div class="skills" id="skills"></div>
+      <div class="codigo"><div class="tabs"><span>edit.py</span><span>plan.json</span><span>sfx.json</span></div>
+        <div style="position:relative;padding-top:4px" id="lineas">
+          <div class="resalte-linea" id="resalte" style="top:4px"></div>
+          <div class="linea"><u>1</u><span>world <span class="n">=</span> <span class="f">Camera3D</span>(stations=9, parallax=<span class="t">True</span>, motion_blur=<span class="t">True</span>)</span><span class="vivo">● LIVE</span></div>
+          <div class="linea"><u>2</u><span>words <span class="n">=</span> <span class="f">Bounce</span>(whole_word=<span class="t">True</span>, spring=1.3, wobble=<span class="t">True</span>)</span><span class="vivo">● LIVE</span></div>
+          <div class="linea"><u>3</u><span>accent<span class="n">=</span> <span class="f">BlueDifference</span>("Generic", "Claude", "Editor")</span><span class="vivo">● LIVE</span></div>
+          <div class="linea"><u>4</u><span>ui <span class="n">=</span> <span class="f">Timeline</span>(tracks=3) reels <span class="n">=</span> <span class="f">Carousel</span>(cards=8)</span><span class="vivo">● LIVE</span></div>
+          <div class="linea"><u>5</u><span>sfx <span class="n">=</span> <span class="f">SFX</span>(signature=<span class="t">True</span>, music=-28, lufs=-14)</span><span class="vivo">● LIVE</span></div>
+          <div class="linea"><u>6</u><span><span class="f">render</span>(1920, 1080, fps=25)</span><span class="vivo">● LIVE</span></div>
+        </div></div>
+      <div class="render-l">RENDER</div><div class="render-r" id="frame">frame 001 / 468 · 30 fps</div>
+      <div class="barra-r"><i id="progreso"></i></div>
+      <div class="cpu-l">CPU · 10 CORES</div><div class="cpu-r" id="cpu-p">90%</div>
+      <div class="cpu" id="cpu"></div>
+    </div>
+
+    <!-- SOURCE -->
+    <div class="panel" style="left:660px;top:644px;width:330px;height:468px">
+      <div class="etq" style="left:12px;top:10px">SOURCE <em>● LIVE</em></div><div class="tc" style="right:12px;top:10px">raw.mp4</div>
+      <div class="fuente" style="filter:none;background:#222"><div class="vid" style="position:absolute;inset:0"></div><div class="hueco" style="position:absolute;left:40px;top:30px;width:226px;height:260px"><svg width="100%" height="100%" viewBox="0 0 300 400"><use href="#sil"/></svg></div></div>
+      <div class="insignia" style="left:24px;top:58px;background:#2a2e35;color:#fff">BEFORE</div>
+    </div>
+
+    <!-- LÍNEA DE TIEMPO -->
+    <div class="panel" style="left:10px;top:1124px;width:980px;height:306px" id="tl">
+      <div style="position:absolute;left:12px;top:8px;font:650 14px Inter;color:#fff">claude_video_editor <span style="color:#777;margin:0 14px">×</span><span style="font-weight:450;color:#9aa0a8">Sequence 01</span></div>
+      <div class="tc" id="tc2" style="left:12px;top:38px;font-size:16px;color:#5aa2ff">00:00:00:00</div>
+      <div class="regla" id="regla"></div>
+      <div id="pistas" style="position:absolute;left:0;right:0;top:62px"></div>
+      <div class="cabezal" id="cabezal" style="left:127px"></div>
+      <div style="position:absolute;left:127px;right:22px;bottom:12px;height:8px;border-radius:4px;background:#2a2e35"></div>
+    </div>
+  </div>
+</div>
+<script src="../../kit/estilos/comun/gsap.min.js"></script>
+<script src="../../kit/estilos/comun/pieza.js"></script>
+<script src="../../kit/estilos/comun/hoja_video.js"></script>
+<script src="material/hojas/persona.js"></script><script src="material/hojas/fuente.js"></script>
+<script src="material/hojas/reel0.js"></script><script src="material/hojas/reel1.js"></script><script src="material/hojas/reel2.js"></script><script src="material/hojas/reel3.js"></script>
+<script src="material/hojas/reel4.js"></script><script src="material/hojas/reel5.js"></script><script src="material/hojas/reel6.js"></script><script src="material/hojas/reel7.js"></script>
+<script>
+const DUR = 15.6, FPS = 30, X0 = 128, PX = 53.4;   // línea de tiempo: x del segundo 0 y px por segundo (medidos)
+const az = Pieza.azar(11);
+const tx = t => X0 + PX * t;
+// palabras con tiempo (whisper sobre el original)
+const PAL = [['Claude',0,.4],['can',.4,.54],['now',.54,.74],['design',.74,1.06],['videos',1.06,1.58],['like',1.58,1.84],['a',1.84,1.96],['pro.',1.96,2.4],['Now,',2.72,3.4],['instead',3.5,3.74],['of',3.74,3.92],['waiting',3.92,4.16],['a',4.16,4.34],['few',4.34,4.52],['days',4.52,4.74],['for',4.74,4.98],['a',4.98,5.08],['generic',5.08,5.46],['edit,',5.46,5.8],['you',6.18,6.3],['can',6.3,6.44],['use',6.44,6.62],['Claude',6.62,7.08],['as',7.08,7.22],['your',7.22,7.34],['editor.',7.34,7.62],['Drop',8.1,8.38],['in',8.38,8.58],['one',8.58,8.82],['raw',8.82,9.04],['clip,',9.04,9.5],['and',9.5,9.72],['it',9.72,9.84],['adds',9.84,10.06],['the',10.06,10.22],['motion',10.22,10.48],['graphics,',10.48,10.9],['the',11.26,11.4],['sound',11.4,11.58],['effects,',11.58,12.14],['and',12.14,12.36],['the',12.36,12.48],['music.',12.48,12.76],['All',13.06,13.54],['it',13.54,13.64],['needs',13.64,13.94],['is',13.94,14.26],['the',14.26,14.4],['right',14.4,14.6],['skill.',14.6,14.94]];
+
+// ── línea de tiempo: regla, pistas y clips (salen de las palabras y de las estaciones) ──
+document.getElementById('regla').innerHTML = [0,2,4,6,8,10,12,14].map(s => `<span style="left:${PX*s}px">00:00:${String(s).padStart(2,'0')}:00</span>`).join('');
+const PISTAS = ['C1','V5','V4','V3','V2','V1','A1','A2','A3'];
+const clip = (cls, a, b, txt, fx) => `<div class="clip ${cls}" style="left:${tx(a)}px;width:${Math.max(8, PX*(b-a)-2)}px">${txt}${fx ? '<span class="fx">fx</span>' : ''}</div>`;
+const fila = {};
+fila.C1 = PAL.map(([w,a,b]) => clip('cap', a, b, w.replace(/[.,]/g,''))).join('');
+fila.V5 = clip('az', 4.95, 6.0, 'timeline', 1) + clip('az', 6.55, 7.05, 'claude', 0) + clip('az', 9.5, 12.95, 'reels carousel', 1) + clip('az', 13.1, 15.5, 'edit cards', 1);
+const GR = [['CLAUDE',.25,1.45],['PRO',1.96,2.55],['DAYS',3.5,4.85],['GENERIC',5.08,6.0],['CLAUDE',6.62,7.05],['EDIT',7.34,8.0],['CLIP',9.04,9.5],['MOTION',10.22,11.2],['SOUND',11.4,12.1],['MUSIC',12.48,13.0],['SKILL',14.6,15.5]];
+fila.V4 = GR.map(([w,a,b]) => clip('gr', a, b, w, 1)).join('');
+fila.V3 = clip('az2', .25, 1.45, 'bounce', 1) + clip('az2', 1.96, 2.5, 'blue', 1) + clip('az2', 5.08, 6.0, 'blue', 1) + clip('az2', 6.62, 7.05, 'blue', 0) + clip('az2', 7.34, 8.0, 'bounce', 0) + clip('az2', 9.04, 9.5, 'bounce', 0) + clip('az2', 10.22, 13.0, 'blue difference', 1) + clip('az2', 14.6, 15.5, 'blue', 1);
+const EST = [0, 1.45, 2.55, 4.85, 6.05, 7.05, 8.0, 9.5, 13.05, DUR];
+fila.V2 = EST.slice(1, -1).map(t => `<div class="rombo" style="left:${tx(t) - 12}px">para</div>`).join('');
+fila.V1 = `<div class="clip" style="left:${tx(0)}px;width:${PX*DUR}px;background:#1a3561;border:2px solid #e9eef6;color:#fff;height:19px;top:1px">raw.mp4 [V]</div>`;
+{ let h = ''; for (let t = 0; t < DUR; t += .1) { const hab = PAL.some(([,a,b]) => t >= a - .05 && t <= b); const v = hab ? 3 + az() * 10 : 1 + az() * 1.5; h += `<i style="position:absolute;left:${tx(t)}px;top:${10.5 - v/2}px;width:4px;height:${v}px;background:#8fd0ff"></i>`; }
+  fila.A1 = `<div class="clip" style="left:${tx(0)}px;width:${PX*DUR}px;background:#163a6b;color:#cfe3ff">voice</div>` + h; }
+fila.A2 = clip('cap', 0, .45, 'sig') + EST.slice(1, -1).map(t => clip('cap', t - .05, t + .17, '')).join('');
+fila.A3 = `<div class="clip" style="left:${tx(10.8)}px;width:${PX*4.7}px;background:#2a2e35;color:#666">music</div>`;
+document.getElementById('pistas').innerHTML = PISTAS.map((p, i) => `<div class="pista" style="top:${i * 21 + (i > 5 ? (i - 5) * 5 : 0)}px"><div class="nom ${['V1','A1'].includes(p) ? 'az' : ''}">${p}</div><div class="ico">${p[0] === 'A' ? '🔒M S' : '🔒◉'}</div>${fila[p] || ''}</div>`).join('');
+
+// ── skills (tarjetas de la biblioteca), CPU, billetes, luces, carrusel ──
+document.getElementById('skills').innerHTML = ['8 STYLES','COLLAGE','GLOW CAPTION','REEL PROMO','CASE STUDY','EXPLAINER','3D OBJECT'].map((n, i) =>
+  `<div class="skill"><b>${n.split(' ').join('<br>')}</b><i style="left:${10 + i % 3 * 4}px"></i><i style="left:30px;bottom:5px;height:34px"></i><i style="left:51px"></i></div>`).join('');
+document.getElementById('cpu').innerHTML = Array.from({ length: 10 }, () => '<i></i>').join('');
+{ const ll = document.getElementById('lluvia'); let h = '';
+  for (let i = 0; i < 18; i++) { const w = 220 + az() * 150; h += `<img class="bill" src="gen/${i % 3 ? 'billete_a' : 'billete_r'}.jpg" style="position:absolute;left:${-150 + (i * 137) % 2000}px;top:0;width:${w}px;height:${w * 410 / 960}px;box-shadow:0 18px 26px rgba(0,0,0,.25);transform-origin:50% 50%">`; }
+  ll.innerHTML = h; }
+{ const L = document.getElementById('luces'); let h = '';
+  for (let i = 0; i < 70; i++) { const y = 520 + az() * 520, s = 4 + az() * 7; h += `<i style="position:absolute;left:${az() * 1920}px;top:${y}px;width:${s}px;height:${s}px;border-radius:50%;background:#fff;box-shadow:0 0 ${s * 3}px ${s}px rgba(255,255,255,.6)"></i>`; }
+  L.innerHTML = h; }
+// carrusel: anillo 3D de reels que se reproducen y mini líneas de tiempo, girando
+const ITEMS = ['r0','w','r1','r2','w','r3','r4','w','r5','r6','w','r7','r2','w','r0','r5','w','r1','r3','w'];
+{ const A = document.getElementById('anillo'); let h = '';
+  ITEMS.forEach((it, i) => { const ang = i * 18, dy = [-290, 250, -20][i % 3];
+    h += it === 'w'
+      ? `<div class="item wid" style="transform:rotateY(${ang}deg) translateZ(1500px) translateY(${dy}px)">${[[2,3,1],[1,2,2],[3,1,2]].map(r => `<div class="f">${r.map((k, j) => `<i class="${(i + j) % 3 ? '' : 'cl'}" style="flex:${k}"></i>`).join('')}</div>`).join('')}<div class="onda">${Array.from({ length: 22 }, () => `<i style="height:${15 + az() * 85}%"></i>`).join('')}</div><div class="cab2" style="left:${30 + az() * 150}px"></div></div>`
+      : `<div class="item rcard" style="transform:rotateY(${ang}deg) translateZ(1500px) translateY(${dy}px)"><div class="vid" data-reel="reel${it[1]}"></div></div>`; });
+  A.innerHTML = h; }
+
+const tl = gsap.timeline({ paused: true });
+// ── relojes: timecode, frame del render, barra, línea viva del código, CPU ──
+const tcod = t => { const f = Math.round(t * FPS), s = Math.floor(f / FPS); return `00:00:${String(s).padStart(2,'0')}:${String(f % FPS).padStart(2,'0')}`; };
+for (let f = 0; f < DUR * FPS; f++) { const t = f / FPS; tl.set(['#tc1','#tc2'], { textContent: tcod(t) }, t); tl.set('#frame', { textContent: `frame ${String(f + 1).padStart(3,'0')} / 468 · 30 fps` }, t); }
+tl.fromTo('#progreso', { width: '0%' }, { width: '100%', duration: DUR, ease: 'none' }, 0);
+tl.fromTo('#cabezal', { left: tx(0) }, { left: tx(DUR), duration: DUR, ease: 'none' }, 0);
+const VIVAS = [[0, 0], [2.6, 1], [4.85, 2], [8.0, 3], [12.0, 4], [14.0, 5]], LIN = [...document.querySelectorAll('.linea .vivo')];
+VIVAS.forEach(([t, k]) => { tl.set('#resalte', { top: 4 + k * 23 }, t); tl.set(LIN, { opacity: 0 }, t); tl.set(LIN[k], { opacity: 1 }, t); });
+{ const barras = [...document.querySelectorAll('#cpu i')]; for (let t = 0; t < DUR; t += .2) { barras.forEach(b => tl.to(b, { height: (62 + az() * 38) + '%', duration: .18, ease: 'sine.inOut' }, t)); tl.set('#cpu-p', { textContent: (88 + Math.floor(az() * 10)) + '%' }, t); } }
+// fondo: los pétalos suben y giran despacio
+tl.fromTo('#petalos', { y: 170, x: 160, rotation: -6, scale: .9 }, { y: 0, x: 0, rotation: 4, scale: 1.05, duration: DUR, ease: 'sine.inOut' }, 0);
+
+// ── cámara entre estaciones: cada cambio es un vuelo con desenfoque de movimiento ──
+const ids = ['#e1','#e2','#e3','#e4','#e5','#e6','#e7','#e8','#e9'];
+ids.forEach((id, i) => { tl.set(id, { visibility: 'visible' }, EST[i]); tl.set(id, { visibility: 'hidden' }, EST[i + 1]); tl.fromTo(`${id} .fondo`, { scale: 1.08 }, { scale: 1, duration: EST[i + 1] - EST[i], ease: 'none' }, EST[i]); });
+// llegada: la pared entra inclinada desde lejos (cámara 3D)
+gsap.set('#cam', { transformPerspective: 2200 });
+tl.fromTo('#cam', { rotationX: 14, rotationY: -8, scale: .72, y: -40 }, { rotationX: 0, rotationY: 0, scale: 1, y: 0, duration: .5, ease: 'power3.out' }, 0);
+const blur = (t, eje, f = 40, d = .34) => { const a = eje === 'x' ? `${f} 0` : eje === 'y' ? `0 ${f}` : `${f/2} ${f/2}`;
+  tl.set('#cam', { filter: 'url(#mbx)' }, t - d / 2); tl.to('#mbxg', { attr: { stdDeviation: a }, duration: d / 2, ease: 'power1.in' }, t - d / 2); tl.to('#mbxg', { attr: { stdDeviation: '0 0' }, duration: d / 2, ease: 'power1.out' }, t); tl.set('#cam', { filter: 'none' }, t + d / 2); };
+const vuelo = (i, tipo) => { const t = EST[i], sale = ids[i - 1], entra = ids[i], d = .36;
+  tl.set(sale, { visibility: 'visible' }, t - d / 2); tl.set(entra, { visibility: 'visible' }, t - d / 2);
+  if (tipo === 'izq') { tl.fromTo(sale, { x: 0 }, { x: -1920, duration: d, ease: 'power2.inOut' }, t - d / 2); tl.fromTo(entra, { x: 1920 }, { x: 0, duration: d, ease: 'power2.inOut' }, t - d / 2); blur(t, 'x', 60, d); }
+  if (tipo === 'abajo') { tl.fromTo(sale, { y: 0 }, { y: -1080, duration: d, ease: 'power2.inOut' }, t - d / 2); tl.fromTo(entra, { y: 1080 }, { y: 0, duration: d, ease: 'power2.inOut' }, t - d / 2); blur(t, 'y', 60, d); }
+  if (tipo === 'zoom') { tl.fromTo(sale, { scale: 1, autoAlpha: 1 }, { scale: 2.4, autoAlpha: 0, duration: d, ease: 'power2.in' }, t - d / 2); tl.fromTo(entra, { scale: .55 }, { scale: 1, duration: d + .1, ease: 'power3.out' }, t - d / 2); blur(t, 'z', 30, d); }
+  if (tipo === 'empuje') { tl.fromTo(sale, { scale: 1, x: 0 }, { scale: 1.3, x: -500, duration: d, ease: 'power2.in' }, t - d / 2); tl.fromTo(entra, { scale: 1.25, x: 400 }, { scale: 1, x: 0, duration: d + .1, ease: 'power3.out' }, t - d / 2); blur(t, 'x', 45, d); }
+  tl.set(sale, { visibility: 'hidden' }, t + d / 2); };
+[[1, 'izq'], [2, 'abajo'], [3, 'izq'], [4, 'zoom'], [5, 'izq'], [6, 'empuje'], [7, 'izq'], [8, 'zoom']].forEach(([i, tp]) => vuelo(i, tp));
+
+// ── palabras: la grande rebota entera (resorte con bamboleo), la chica aparece suave; detrás de la persona ──
+const grande = (sel, t, hasta) => { tl.set(sel, { visibility: 'visible' }, t);
+  tl.fromTo(sel, { scale: .35, y: 120, rotation: -7 }, { scale: 1, y: 0, rotation: 0, duration: .75, ease: 'elastic.out(1.1,.42)' }, t);
+  tl.to(sel, { x: '-=40', duration: (hasta || t + 1) - t, ease: 'none' }, t);   // paralaje: la palabra viaja más que el fondo
+  if (hasta) { tl.to(sel, { scale: 1.25, autoAlpha: 0, duration: .16, ease: 'power2.in' }, hasta - .16); } };
+const chica = (sel, t, hasta) => { tl.set(sel, { visibility: 'visible' }, t); tl.fromTo(sel, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: .22, ease: 'power2.out' }, t); if (hasta) tl.to(sel, { opacity: 0, duration: .12 }, hasta - .12); };
+grande('#w-claude', .25); tl.set('#w-design', { visibility: 'visible' }, .74); tl.fromTo('#w-design', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .22, ease: 'power2.out' }, .74);
+chica('#w-likea', 1.58); grande('#w-pro', 1.96);
+chica('#w-now', 2.72, 3.5); grande('#w-instead', 3.5, 4.5); chica('#w-waiting', 3.92); grande('#w-days', 4.52);
+chica('#w-fora', 4.98); grande('#w-generic', 5.08); chica('#w-edit', 5.46);
+tl.fromTo('#barras > div', { scaleX: 0, transformOrigin: 'left' }, { scaleX: 1, duration: .4, ease: 'power3.out', stagger: .06 }, 5.2);
+chica('#w-youcan', 6.18); grande('#w-claude2', 6.62);
+chica('#w-asyour', 7.08); grande('#w-editor', 7.34);
+chica('#w-oneraw', 8.58); grande('#w-clip', 9.04);
+chica('#w-itadds', 9.72, 11.2); grande('#w-motion', 10.22, 11.22); chica('#w-the', 11.26, 12.1); grande('#w-sound', 11.4, 12.12); chica('#w-effects', 11.58, 12.1);
+chica('#w-andthe', 12.14); grande('#w-music', 12.48);
+chica('#w-theright', 14.26); grande('#w-skill', 14.6);
+// estaciones con vida propia
+document.querySelectorAll('#lluvia .bill').forEach((b, i) => { const t0 = 2.3 + (i % 9) * .17, x = (az() - .5) * 260;
+  tl.fromTo(b, { y: -300 - az() * 250 + (i % 3 === 0 ? 500 : 0), rotation: -50 + az() * 100, rotationX: az() * 70, rotationY: -30 + az() * 60 },
+    { y: 1250, x, rotation: `+=${-160 + az() * 320}`, rotationX: `+=${200 + az() * 200}`, rotationY: `+=${-90 + az() * 180}`, duration: 1.7 + az() * .7, ease: 'power1.in' }, t0); });
+tl.fromTo('#luces', { scale: 1.04 }, { scale: 1.1, duration: 1.3, ease: 'none' }, 5.9);
+document.querySelectorAll('#luces i').forEach((l, i) => tl.fromTo(l, { opacity: .2 + az() * .5 }, { opacity: 1, duration: .12 + az() * .2, yoyo: true, repeat: 5, ease: 'sine.inOut' }, 5.9 + az() * .3));
+// carrusel: el anillo gira (los reels pasan por delante), la cámara se acerca y se inclina un poco
+gsap.set('#anillo', { rotationX: -6 });
+tl.fromTo('#anillo', { rotationY: 38 }, { rotationY: -42, duration: 3.9, ease: 'none' }, 9.3);
+tl.fromTo('#anillo', { z: -1500 }, { z: -1280, duration: 3.9, ease: 'sine.out' }, 9.3);
+document.querySelectorAll('#anillo .cab2').forEach(c => tl.to(c, { x: 60, duration: 3.6, ease: 'none' }, 9.4));
+document.querySelectorAll('#anillo .rcard .vid').forEach((v, i) => HV.video(v, v.dataset.reel, tl, { desde: 9.25, hasta: 13.2, inicio: i * .3, bucle: true }));
+// la toma: la misma toma cruda, en su tiempo real, en cada estación donde aparece la persona
+if (window.HOJAS && HOJAS.persona) {
+  const VENT = { e1: [0, 1.65], e2: [1.25, 2.75], e3: [2.35, 5.05], e4: [4.65, 6.25], e5: [5.85, 7.25], e6: [6.85, 8.2], e7: [7.8, 9.7], e9: [12.85, DUR] };
+  Object.entries(VENT).forEach(([id, [a, b]]) => document.querySelectorAll(`#${id} .persona .vid`).forEach(v => HV.video(v, 'persona', tl, { desde: a, hasta: b, inicio: a, bucle: false })));
+  HV.video(document.querySelector('.fuente .vid'), 'fuente', tl, { desde: 0, hasta: DUR, inicio: 0, bucle: false });
+}
+tl.fromTo('#pan1', { x: 300, rotationY: -30 }, { x: 0, rotationY: -14, duration: .8, ease: 'power3.out' }, 13.05);
+tl.fromTo('#pan2', { x: -300, rotationY: 30 }, { x: 0, rotationY: 12, duration: .9, ease: 'power3.out' }, 13.15);
+tl.to(['#pan1', '#pan2'], { y: '-=30', duration: 2.4, ease: 'none' }, 13.2);
+tl.set({}, {}, DUR);
+Pieza.registrar(tl);
+</script>
+</body></html>

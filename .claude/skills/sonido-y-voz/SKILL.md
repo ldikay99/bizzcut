@@ -16,7 +16,16 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 - Si los golpes secos no dejan subir el conjunto, pon `"limitador": true` en la partitura.
 - Las librerías comerciales no están en el repo ni se pueden redistribuir: lo que se entrega o se vende sale del banco propio. Cambia `librerias` por tus carpetas solo para trabajo interno.
 
+## Copiar el diseño de sonido de una referencia (el oído)
+`kit/oido/oido.py` (entorno `~/.cache/bizzcut/oido/bin/python`, guía en `kit/oido/LEEME.md`) escucha como un editor de sonido:
+1. `separa ref.mp4 oido/`: Demucs separa voz o coro de efectos (`sin_voz.wav`).
+2. `escucha oido/sin_voz.wav --hoja oido/efectos.png`: cada efecto con tiempo, forma (golpe, crece, cola), qué es (whoosh, riser, impacto, glitch, pop, click…), banda y nivel. La hoja muestra el espectrograma marcado.
+3. Hoja de cues `sonido/cues.json`: un cue por golpe de imagen, con familia y el trozo de la referencia que imita. La batería de la música también da golpes: los cues salen de la imagen, no de cada ataque.
+4. `disena sonido/cues.json oido/sin_voz.wav sonido/receta.json`: en las librerías del usuario (índice de huellas, `oido.py indexa` una vez) busca el más parecido de esa familia, sin repetir, al nivel medido.
+5. `mezcla sonido/receta.json salida/sfx.wav` y `compara salida/sfx.wav oido/sin_voz.wav --hoja c.png`: bandas, densidad, cresta y acentos que faltan.
+
 ## Música
+- **Ante la duda, sin música.** Unos stems synthwave pegados por capas sin oírlos salieron «pésimos y muy fuertes»: si va música, bajita y medida contra la referencia.
 - **Un solo archivo final.** Si la música está pedida o aprobada, se entrega con efectos y música ya unidos; no se sacan además la muda ni la versión sin música.
 - Piezas originales en `kit/sonidos/musica/` (lista con carácter, tempo y uso en `LISTA.txt`; datos en `catalogo.json`): entera, corte de 30 s y de 15 s con final, bucle y versión `_voz` despejada para ir debajo de una voz.
 - Todas a −14 LUFS. Debajo de una voz, usa la versión `_voz` y bájala unos 12 a 16 dB.

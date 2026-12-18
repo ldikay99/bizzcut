@@ -27,7 +27,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
 | Reel donde alguien explica algo con tarjetas y mascota | `reel-explicador` | `kit/estilos/explicador-tarjetas/plantilla.html`, `proyectos/skydive-estilo/` |
-| Solo un enlace de video (IG, TikTok, YouTube, X…) o «copia este formato» | `copiar-formato` | `proyectos/ig-dg8c/`, `proyectos/skydive-estilo/` |
+| Solo un enlace de video (IG, TikTok, YouTube, X…) o «copia este formato» | `copiar-formato` | `proyectos/ig-dg8c/`, `proyectos/ig-dg5c/`, `proyectos/skydive-estilo/` |
 | Video 16:9 que vende un software | `video-producto` | `proyectos/producto-constructora/` |
 | Tutorial de un repo o producto | `tutorial-producto` | `proyectos/tutorial-crm/`, `proyectos/tutorial-bizzcut/` |
 | Clase: guion, apoyos y montaje | `clase-con-apoyos` | `challenge/kit/ejemplos/dia-01/` |
@@ -41,6 +41,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Texto de la publicación y llamada a la acción | `texto-publicacion` |
 | Varios formatos a partir de una pieza | `multiplicar-pieza` |
 | Efectos, voz o mezcla | `sonido-y-voz` |
+| Copiar el diseño de sonido de un reel (separar, reconocer, buscar en librerías, comparar) | `sonido-y-voz` + `kit/oido/LEEME.md` |
 | Revisar antes de entregar, **siempre** | `revision-final` |
 
 ## Los estilos

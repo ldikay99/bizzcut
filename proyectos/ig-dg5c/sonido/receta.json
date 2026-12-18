@@ -1,0 +1,1897 @@
+{
+ "dur": 33.1,
+ "eventos": [
+  {
+   "t": 0.05,
+   "familia": "impacto",
+   "desde": 0.0,
+   "hasta": 0.8,
+   "que": "brochazo amarillo revela la toma",
+   "largo": 1.2,
+   "pico_t": 0.05,
+   "pico_dbfs": -3.7,
+   "dura_ms": 800,
+   "parecidos": [
+    [
+     0.716,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_2.wav"
+    ],
+    [
+     0.688,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/FX/Impacts/MOONBOY - Chaos Impact 17.wav"
+    ],
+    [
+     0.669,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Leather_UI_Hit_1.wav"
+    ],
+    [
+     0.659,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/FX/Impacts/MOONBOY - Chaos Impact 2.wav"
+    ],
+    [
+     0.64,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 8.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_2.wav"
+  },
+  {
+   "t": 0.12,
+   "familia": "glitch",
+   "desde": 0.0,
+   "hasta": 0.5,
+   "que": "trama de puntos",
+   "db": -6,
+   "largo": 0.5,
+   "pico_t": 0.12,
+   "pico_dbfs": -3.7,
+   "dura_ms": 500,
+   "parecidos": [
+    [
+     0.819,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 189.wav"
+    ],
+    [
+     0.77,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 187.wav"
+    ],
+    [
+     0.757,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 142.wav"
+    ],
+    [
+     0.707,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 227.wav"
+    ],
+    [
+     0.695,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 39.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 189.wav"
+  },
+  {
+   "t": 0.4,
+   "familia": "whoosh",
+   "desde": 0.36,
+   "hasta": 0.8,
+   "que": "entra HERRAMIENTAS",
+   "db": -3,
+   "pico_t": 0.4,
+   "pico_dbfs": -5.4,
+   "dura_ms": 440,
+   "parecidos": [
+    [
+     0.751,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_01.wav"
+    ],
+    [
+     0.687,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_02.wav"
+    ],
+    [
+     0.672,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_03.wav"
+    ],
+    [
+     0.653,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_1.wav"
+    ],
+    [
+     0.647,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_01.wav"
+  },
+  {
+   "t": 0.48,
+   "familia": "pop",
+   "desde": 0.43,
+   "hasta": 0.7,
+   "que": "salta el +",
+   "db": -4,
+   "pico_t": 0.48,
+   "pico_dbfs": -5.8,
+   "dura_ms": 269,
+   "parecidos": [
+    [
+     0.587,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_3.wav"
+    ],
+    [
+     0.586,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_3.wav"
+    ],
+    [
+     0.584,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_3.wav"
+    ],
+    [
+     0.578,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_1.wav"
+    ],
+    [
+     0.561,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_3.wav"
+  },
+  {
+   "t": 0.62,
+   "familia": "pop",
+   "desde": 0.56,
+   "hasta": 0.8,
+   "que": "salta la ×",
+   "db": -6,
+   "pico_t": 0.62,
+   "pico_dbfs": -5.8,
+   "dura_ms": 240,
+   "parecidos": [
+    [
+     0.664,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_3.wav"
+    ],
+    [
+     0.654,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_1.wav"
+    ],
+    [
+     0.653,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_3.wav"
+    ],
+    [
+     0.641,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_2.wav"
+    ],
+    [
+     0.615,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_3.wav"
+  },
+  {
+   "t": 1.26,
+   "familia": "whoosh_aire",
+   "desde": 1.2,
+   "hasta": 1.7,
+   "que": "aparece la píldora",
+   "db": -2,
+   "pico_t": 1.26,
+   "pico_dbfs": -6.2,
+   "dura_ms": 500,
+   "parecidos": [
+    [
+     0.322,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_3.wav"
+    ],
+    [
+     0.319,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ],
+    [
+     0.316,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_2.wav"
+    ],
+    [
+     0.282,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_5.wav"
+    ],
+    [
+     0.271,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_1.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_3.wav"
+  },
+  {
+   "t": 1.88,
+   "familia": "click",
+   "desde": 1.84,
+   "hasta": 1.98,
+   "que": "clic de la barra",
+   "pico_t": 1.88,
+   "pico_dbfs": -6.8,
+   "dura_ms": 139,
+   "parecidos": [
+    [
+     0.318,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_7.wav"
+    ],
+    [
+     0.273,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Switch_with_Ding_1.wav"
+    ],
+    [
+     0.245,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Button_03.wav"
+    ],
+    [
+     0.232,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Switch_with_Ding_2.wav"
+    ],
+    [
+     0.232,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Item_Click_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_7.wav"
+  },
+  {
+   "t": 2.4,
+   "familia": "impacto",
+   "desde": 2.35,
+   "hasta": 3.0,
+   "que": "se van los signos",
+   "db": -2,
+   "pico_t": 2.4,
+   "pico_dbfs": -4.6,
+   "dura_ms": 649,
+   "parecidos": [
+    [
+     0.667,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_5.wav"
+    ],
+    [
+     0.666,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/FX/Impacts/MOONBOY - Chaos Impact 17.wav"
+    ],
+    [
+     0.662,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics x Henry Fong - Artist Pack/Drum One Shots/Toms/Cymatics - Tom (Boom).wav"
+    ],
+    [
+     0.662,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 1.wav"
+    ],
+    [
+     0.644,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 8.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_5.wav"
+  },
+  {
+   "t": 2.75,
+   "familia": "whoosh",
+   "desde": 2.7,
+   "hasta": 3.1,
+   "que": "sale HERRAMIENTAS",
+   "db": -4,
+   "pico_t": 2.75,
+   "pico_dbfs": -4.6,
+   "dura_ms": 399,
+   "parecidos": [
+    [
+     0.715,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_5.wav"
+    ],
+    [
+     0.692,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_1.wav"
+    ],
+    [
+     0.671,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_1.wav"
+    ],
+    [
+     0.667,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_4.wav"
+    ],
+    [
+     0.656,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_5.wav"
+  },
+  {
+   "t": 3.36,
+   "familia": "impacto",
+   "desde": 3.3,
+   "hasta": 3.9,
+   "que": "aparece 19 000",
+   "db": -2,
+   "pico_t": 3.36,
+   "pico_dbfs": -8.0,
+   "dura_ms": 600,
+   "parecidos": [
+    [
+     0.56,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_3.wav"
+    ],
+    [
+     0.443,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Venus/SFX/Impacts/MNBOY Venus Impact Large.wav"
+    ],
+    [
+     0.432,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_7.wav"
+    ],
+    [
+     0.427,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_02.wav"
+    ],
+    [
+     0.425,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 3.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_3.wav"
+  },
+  {
+   "t": 3.8,
+   "familia": "cuenta",
+   "desde": 3.78,
+   "hasta": 3.95,
+   "que": "contador",
+   "db": -6,
+   "pico_t": 3.8,
+   "pico_dbfs": -12.5,
+   "dura_ms": 170,
+   "parecidos": [
+    [
+     0.097,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_2.wav"
+    ],
+    [
+     -0.106,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_1.wav"
+    ],
+    [
+     -0.237,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_1.wav"
+    ],
+    [
+     -0.27,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_2.wav"
+    ],
+    [
+     -0.345,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_3.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_2.wav"
+  },
+  {
+   "t": 3.95,
+   "familia": "cuenta",
+   "desde": 3.92,
+   "hasta": 4.0,
+   "que": "contador",
+   "db": -8,
+   "pico_t": 3.95,
+   "pico_dbfs": -17.3,
+   "dura_ms": 80,
+   "parecidos": [
+    [
+     -0.178,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_1.wav"
+    ],
+    [
+     -0.264,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_1.wav"
+    ],
+    [
+     -0.288,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_2.wav"
+    ],
+    [
+     -0.339,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Coins_Pile_Small_3.wav"
+    ],
+    [
+     -0.361,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_5.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_1.wav"
+  },
+  {
+   "t": 4.62,
+   "familia": "riser",
+   "desde": 4.3,
+   "hasta": 4.7,
+   "que": "sube a un millón",
+   "db": -4,
+   "largo": 0.6,
+   "pico_t": 4.62,
+   "pico_dbfs": -18.0,
+   "dura_ms": 400,
+   "parecidos": [
+    [
+     0.772,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 004.wav"
+    ],
+    [
+     0.718,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 005.wav"
+    ],
+    [
+     0.589,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 002.wav"
+    ],
+    [
+     0.585,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 003.wav"
+    ],
+    [
+     0.562,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 001.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 004.wav"
+  },
+  {
+   "t": 4.92,
+   "familia": "sub",
+   "desde": 4.64,
+   "hasta": 5.7,
+   "que": "1 000 000",
+   "largo": 1.4,
+   "pico_t": 4.92,
+   "pico_dbfs": -5.3,
+   "dura_ms": 1060,
+   "parecidos": [
+    [
+     0.591,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics x Henry Fong - Artist Pack/Drum One Shots/Toms/Cymatics - Tom (Boom).wav"
+    ],
+    [
+     0.541,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 02 D#.wav"
+    ],
+    [
+     0.528,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 06 D#.wav"
+    ],
+    [
+     0.496,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 07 D.wav"
+    ],
+    [
+     0.492,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Nexus Project Files/MOONBOY - Come Over - 174BPM G#Min/Ableton 11/Genesis - Come Over Project/Samples/Imported/MOONBOY - Trap Sub Impact.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics x Henry Fong - Artist Pack/Drum One Shots/Toms/Cymatics - Tom (Boom).wav"
+  },
+  {
+   "t": 5.05,
+   "familia": "impacto",
+   "desde": 5.0,
+   "hasta": 5.6,
+   "que": "golpe del millón",
+   "db": -3,
+   "pico_t": 5.05,
+   "pico_dbfs": -7.0,
+   "dura_ms": 599,
+   "parecidos": [
+    [
+     0.694,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_01.wav"
+    ],
+    [
+     0.679,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_4.wav"
+    ],
+    [
+     0.662,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_02.wav"
+    ],
+    [
+     0.569,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_03.wav"
+    ],
+    [
+     0.558,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Impact FX/Cymatics - Galaxy Rush Impact FX 13.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_01.wav"
+  },
+  {
+   "t": 6.06,
+   "familia": "pop",
+   "desde": 6.03,
+   "hasta": 6.2,
+   "que": "texto en un solo",
+   "db": -3,
+   "pico_t": 6.06,
+   "pico_dbfs": -12.2,
+   "dura_ms": 169,
+   "parecidos": [
+    [
+     0.794,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_4.wav"
+    ],
+    [
+     0.622,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_4.wav"
+    ],
+    [
+     0.538,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_C_1.wav"
+    ],
+    [
+     0.519,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ],
+    [
+     0.519,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_1.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_4.wav"
+  },
+  {
+   "t": 6.4,
+   "familia": "whoosh_aire",
+   "desde": 6.3,
+   "hasta": 7.3,
+   "que": "barrido",
+   "db": -2,
+   "pico_t": 6.4,
+   "pico_dbfs": -11.9,
+   "dura_ms": 1000,
+   "parecidos": [
+    [
+     0.544,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/soplo_5.wav"
+    ],
+    [
+     0.458,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/soplo_3.wav"
+    ],
+    [
+     0.433,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH SMALL SLOW Data Stream.wav"
+    ],
+    [
+     0.395,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Whoosh/Puzzle_Game_Whoosh_01.wav"
+    ],
+    [
+     0.373,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Whoosh/Puzzle_Game_Whoosh_02.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/soplo_5.wav"
+  },
+  {
+   "t": 7.22,
+   "familia": "pop",
+   "desde": 7.2,
+   "hasta": 7.3,
+   "que": "Reels",
+   "db": 0,
+   "pico_t": 7.22,
+   "pico_dbfs": -13.2,
+   "dura_ms": 99,
+   "parecidos": [
+    [
+     0.505,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_4.wav"
+    ],
+    [
+     0.477,
+     "/media/dikay/Archivos/Samples & Pressets/Moonboy INFINITE Production Suite/Infinite - Production Suite Pt. 1/FX/Various/MOONBOY - Infinite FX 19 - Blip.wav"
+    ],
+    [
+     0.46,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_C_2.wav"
+    ],
+    [
+     0.433,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_C_3.wav"
+    ],
+    [
+     0.421,
+     "/media/dikay/Archivos/Samples & Pressets/Moonboy INFINITE Production Suite/Infinite - Production Suite Pt. 1/FX/Various/MOONBOY - Infinite FX 18 - Blip.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_4.wav"
+  },
+  {
+   "t": 7.8,
+   "familia": "whoosh",
+   "desde": 7.5,
+   "hasta": 7.95,
+   "que": "corte al naranja",
+   "db": -2,
+   "pico_t": 7.8,
+   "pico_dbfs": -18.0,
+   "dura_ms": 450,
+   "parecidos": [
+    [
+     0.38,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_5.wav"
+    ],
+    [
+     0.371,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Impact FX/Cymatics - Galaxy Rush Impact FX 7.wav"
+    ],
+    [
+     0.347,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH SMALL SLOW Swirling Projectiles.wav"
+    ],
+    [
+     0.32,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_3.wav"
+    ],
+    [
+     0.306,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_1.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_5.wav"
+  },
+  {
+   "t": 7.95,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 2.0,
+   "largo": 2.35,
+   "entra_s": 0.25,
+   "sale_s": 0.3,
+   "pico_dbfs": -24,
+   "desde": 7.95,
+   "hasta": 10.25,
+   "que": "aire de la escena naranja (1)",
+   "pico_t": 7.95,
+   "dura_ms": 2300
+  },
+  {
+   "t": 7.97,
+   "familia": "impacto",
+   "desde": 7.85,
+   "hasta": 8.9,
+   "que": "corte al naranja",
+   "largo": 1.2,
+   "pico_t": 7.97,
+   "pico_dbfs": -6.6,
+   "dura_ms": 1050,
+   "parecidos": [
+    [
+     0.651,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/FX/Impacts/MOONBOY - Chaos Impact 17.wav"
+    ],
+    [
+     0.641,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Impact FX/Cymatics - Galaxy Rush Impact FX 15.wav"
+    ],
+    [
+     0.63,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Project Files/FL Studio/MOONBOY - Chaos FL Project File/MOONBOY - Chaos Impact 1 [2022-10-10 181916].aif"
+    ],
+    [
+     0.621,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Venus/SFX/Impacts/MNBOY Venus Impact Large 2.wav"
+    ],
+    [
+     0.619,
+     "/media/dikay/Archivos/Sounds/Matter [Boom Library]/SCIImpt_IMPACT LARGE-Energy Collapse_B00M_MATTER.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/FX/Impacts/MOONBOY - Chaos Impact 17.wav"
+  },
+  {
+   "t": 8.3,
+   "familia": "whoosh",
+   "desde": 8.25,
+   "hasta": 8.7,
+   "que": "entra el icono y el cursor",
+   "db": -4,
+   "pico_t": 8.3,
+   "pico_dbfs": -10.5,
+   "dura_ms": 449,
+   "parecidos": [
+    [
+     0.693,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_1.wav"
+    ],
+    [
+     0.642,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_2.wav"
+    ],
+    [
+     0.623,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ],
+    [
+     0.598,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_4.wav"
+    ],
+    [
+     0.594,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_largo_4.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_1.wav"
+  },
+  {
+   "t": 8.96,
+   "familia": "click",
+   "desde": 8.93,
+   "hasta": 9.05,
+   "que": "clic en el icono",
+   "pico_t": 8.96,
+   "pico_dbfs": -17.2,
+   "dura_ms": 120,
+   "parecidos": [
+    [
+     0.68,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_Tab_Click_2_Soft.wav"
+    ],
+    [
+     0.597,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_Tab_Click_1.wav"
+    ],
+    [
+     0.573,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_UI_Bass_Tap_Button.wav"
+    ],
+    [
+     0.565,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_UI_Button_Click_2.wav"
+    ],
+    [
+     0.519,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_12.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_Tab_Click_2_Soft.wav"
+  },
+  {
+   "t": 9.05,
+   "familia": "brillo",
+   "desde": 8.99,
+   "hasta": 9.8,
+   "que": "aparecen las chispas",
+   "db": -2,
+   "largo": 1.0,
+   "pico_t": 9.05,
+   "pico_dbfs": -3.5,
+   "dura_ms": 810,
+   "parecidos": [
+    [
+     0.618,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Shift_Large_Bell_01.wav"
+    ],
+    [
+     0.616,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Shift_Large_Bell_03.wav"
+    ],
+    [
+     0.567,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_A_2.wav"
+    ],
+    [
+     0.555,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Status/Puzzle_Game_Unlock_Mechanical_Large_03.wav"
+    ],
+    [
+     0.547,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Buff_Shield_7.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Shift_Large_Bell_01.wav"
+  },
+  {
+   "t": 9.22,
+   "familia": "glitch",
+   "desde": 9.15,
+   "hasta": 9.5,
+   "que": "trama blanca",
+   "db": -6,
+   "pico_t": 9.22,
+   "pico_dbfs": -3.5,
+   "dura_ms": 349,
+   "parecidos": [
+    [
+     0.783,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 227.wav"
+    ],
+    [
+     0.761,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 253.wav"
+    ],
+    [
+     0.757,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 52.wav"
+    ],
+    [
+     0.746,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 106.wav"
+    ],
+    [
+     0.731,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 187.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 227.wav"
+  },
+  {
+   "t": 10.25,
+   "familia": "glitch",
+   "desde": 10.2,
+   "hasta": 10.6,
+   "que": "rayos x a la persona",
+   "largo": 0.45,
+   "pico_t": 10.25,
+   "pico_dbfs": -18.0,
+   "dura_ms": 400,
+   "parecidos": [
+    [
+     0.695,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 96.wav"
+    ],
+    [
+     0.693,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 37.wav"
+    ],
+    [
+     0.637,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 4.wav"
+    ],
+    [
+     0.582,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 175.wav"
+    ],
+    [
+     0.568,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 20.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 96.wav"
+  },
+  {
+   "t": 10.62,
+   "familia": "texto",
+   "desde": 10.6,
+   "hasta": 11.0,
+   "que": "se escribe la cita (1)",
+   "db": -14,
+   "largo": 0.6,
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_1.wav",
+   "pico_t": 10.62,
+   "pico_dbfs": -16.4,
+   "dura_ms": 400
+  },
+  {
+   "t": 11.25,
+   "familia": "texto",
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_3.wav",
+   "desde": 11.2,
+   "hasta": 11.8,
+   "que": "se escribe la cita (2)",
+   "db": -15,
+   "largo": 0.6,
+   "pico_dbfs": -16,
+   "pico_t": 11.25,
+   "dura_ms": 600
+  },
+  {
+   "t": 11.9,
+   "familia": "texto",
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_2.wav",
+   "desde": 11.85,
+   "hasta": 12.4,
+   "que": "se escribe la cita (3)",
+   "db": -16,
+   "largo": 0.6,
+   "pico_dbfs": -16,
+   "pico_t": 11.9,
+   "dura_ms": 550
+  },
+  {
+   "t": 15.05,
+   "familia": "whoosh_aire",
+   "desde": 15.0,
+   "hasta": 15.5,
+   "que": "corte al icono 2",
+   "pico_t": 15.05,
+   "pico_dbfs": -4.2,
+   "dura_ms": 500,
+   "parecidos": [
+    [
+     0.358,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_02.wav"
+    ],
+    [
+     0.315,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_03.wav"
+    ],
+    [
+     0.248,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH SMALL SLOW Buzzy Swarm.wav"
+    ],
+    [
+     0.238,
+     "/media/dikay/Archivos/Sounds/Boom Library - Casual UI/Designed/UIMvmt_WHOOSH POSITIVE-Incanto_B00M_CUDS.wav"
+    ],
+    [
+     0.219,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_02.wav"
+  },
+  {
+   "t": 15.05,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 6.0,
+   "largo": 6.45,
+   "entra_s": 0.3,
+   "sale_s": 0.25,
+   "pico_dbfs": -24,
+   "desde": 15.05,
+   "hasta": 21.5,
+   "que": "aire de la escena naranja (2)",
+   "pico_t": 15.05,
+   "dura_ms": 6449
+  },
+  {
+   "t": 15.3,
+   "familia": "click",
+   "desde": 15.27,
+   "hasta": 15.4,
+   "que": "asienta el 2",
+   "db": -4,
+   "pico_t": 15.3,
+   "pico_dbfs": -4.2,
+   "dura_ms": 130,
+   "parecidos": [
+    [
+     0.359,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_1.wav"
+    ],
+    [
+     0.346,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Wood_UI_Switch_Click.wav"
+    ],
+    [
+     0.324,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Button_02.wav"
+    ],
+    [
+     0.273,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Button_01.wav"
+    ],
+    [
+     0.265,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Button_03.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_1.wav"
+  },
+  {
+   "t": 15.95,
+   "familia": "riser",
+   "desde": 15.5,
+   "hasta": 16.0,
+   "que": "destello amarillo",
+   "db": -3,
+   "largo": 0.6,
+   "pico_t": 15.95,
+   "pico_dbfs": -12.3,
+   "dura_ms": 500,
+   "parecidos": [
+    [
+     0.525,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 006.wav"
+    ],
+    [
+     0.457,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Effect/Puzzle_Game_Effect_Mechanical_Reverse_07.wav"
+    ],
+    [
+     0.38,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Effect/Puzzle_Game_Effect_Mechanical_Reverse_08.wav"
+    ],
+    [
+     0.335,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Notification/Puzzle_Game_Notification_Reverse_09.wav"
+    ],
+    [
+     0.33,
+     "/media/dikay/Archivos/Samples & Pressets/Moonboy INFINITE Production Suite/Infinite - Production Suite Pt. 1/FX/Risers/MOONBOY - Infinite Tonal Riser 019 - 126 A.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Havok Production Suite/MOONBOY - Havok Production Suite Pt. 1/FX/Short/MOONBOY - Havok Short Riser 006.wav"
+  },
+  {
+   "t": 16.15,
+   "familia": "brillo",
+   "desde": 16.1,
+   "hasta": 16.6,
+   "que": "aparece el guion",
+   "db": -2,
+   "pico_t": 16.15,
+   "pico_dbfs": -7.1,
+   "dura_ms": 500,
+   "parecidos": [
+    [
+     0.45,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Buff_Electricity_1.wav"
+    ],
+    [
+     0.438,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Fire_Work_3.wav"
+    ],
+    [
+     0.419,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Break/Puzzle_Game_Break_Magic_05.wav"
+    ],
+    [
+     0.372,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Status/Puzzle_Game_Secret_Unlock_06.wav"
+    ],
+    [
+     0.372,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Lock_Magic_A_01.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Buff_Electricity_1.wav"
+  },
+  {
+   "t": 16.2,
+   "familia": "glitch",
+   "desde": 16.1,
+   "hasta": 16.4,
+   "que": "píxeles",
+   "db": -8,
+   "pico_t": 16.2,
+   "pico_dbfs": -7.1,
+   "dura_ms": 299,
+   "parecidos": [
+    [
+     0.668,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 20.wav"
+    ],
+    [
+     0.635,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 37.wav"
+    ],
+    [
+     0.573,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 4.wav"
+    ],
+    [
+     0.57,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 53.wav"
+    ],
+    [
+     0.567,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 32.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 20.wav"
+  },
+  {
+   "t": 17.23,
+   "familia": "click",
+   "desde": 17.2,
+   "hasta": 17.3,
+   "que": "cambia al 3",
+   "db": -3,
+   "pico_t": 17.23,
+   "pico_dbfs": -8.9,
+   "dura_ms": 100,
+   "parecidos": [
+    [
+     0.444,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Item_Click_2.wav"
+    ],
+    [
+     0.406,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Switch_with_Ding_2.wav"
+    ],
+    [
+     0.392,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Switch_with_Ding_1.wav"
+    ],
+    [
+     0.138,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Item_Click_1.wav"
+    ],
+    [
+     0.132,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Affirmation_Negative_UI_Button_1.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Item_Click_2.wav"
+  },
+  {
+   "t": 17.54,
+   "familia": "pop",
+   "desde": 17.52,
+   "hasta": 17.66,
+   "que": "insignia C",
+   "pico_t": 17.54,
+   "pico_dbfs": -11.9,
+   "dura_ms": 140,
+   "parecidos": [
+    [
+     0.693,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_3.wav"
+    ],
+    [
+     0.679,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_1.wav"
+    ],
+    [
+     0.643,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ],
+    [
+     0.63,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_1.wav"
+    ],
+    [
+     0.625,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_2.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_3.wav"
+  },
+  {
+   "t": 17.63,
+   "familia": "pop",
+   "desde": 17.6,
+   "hasta": 17.72,
+   "que": "insignia B",
+   "db": -2,
+   "pico_t": 17.63,
+   "pico_dbfs": -4.5,
+   "dura_ms": 119,
+   "parecidos": [
+    [
+     0.653,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_1.wav"
+    ],
+    [
+     0.645,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ],
+    [
+     0.538,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_1.wav"
+    ],
+    [
+     0.523,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_2.wav"
+    ],
+    [
+     0.511,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_2.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_1.wav"
+  },
+  {
+   "t": 18.42,
+   "familia": "impacto",
+   "desde": 18.38,
+   "hasta": 18.9,
+   "que": "trama y anzuelo",
+   "largo": 1.0,
+   "pico_t": 18.42,
+   "pico_dbfs": -3.0,
+   "dura_ms": 519,
+   "parecidos": [
+    [
+     0.674,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_02.wav"
+    ],
+    [
+     0.655,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_03.wav"
+    ],
+    [
+     0.595,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_4.wav"
+    ],
+    [
+     0.549,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Organic_UI/Puzzle_Game_Organic_Metal_Tile_Hit_1.wav"
+    ],
+    [
+     0.532,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Impact FX/Cymatics - Galaxy Rush Impact FX 13.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Impact_02.wav"
+  },
+  {
+   "t": 18.46,
+   "familia": "glitch",
+   "desde": 18.4,
+   "hasta": 18.7,
+   "que": "trama",
+   "db": -5,
+   "pico_t": 18.46,
+   "pico_dbfs": -3.0,
+   "dura_ms": 300,
+   "parecidos": [
+    [
+     0.648,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 188.wav"
+    ],
+    [
+     0.62,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 110.wav"
+    ],
+    [
+     0.597,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 66.wav"
+    ],
+    [
+     0.585,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 35.wav"
+    ],
+    [
+     0.579,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 214.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 188.wav"
+  },
+  {
+   "t": 21.22,
+   "familia": "glitch",
+   "desde": 21.1,
+   "hasta": 21.5,
+   "que": "cajas amarilla y cian",
+   "db": -2,
+   "pico_t": 21.22,
+   "pico_dbfs": -13.4,
+   "dura_ms": 399,
+   "parecidos": [
+    [
+     0.59,
+     "/media/dikay/Archivos/Samples & Pressets/Black Octopus Sound - WB x MB Mid Tempo and Hybrid Dubstep Vol 2/Glitch/MTHD2_Glitch_012.wav"
+    ],
+    [
+     0.55,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 181.wav"
+    ],
+    [
+     0.452,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 66.wav"
+    ],
+    [
+     0.434,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 18.wav"
+    ],
+    [
+     0.396,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 27.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Black Octopus Sound - WB x MB Mid Tempo and Hybrid Dubstep Vol 2/Glitch/MTHD2_Glitch_012.wav"
+  },
+  {
+   "t": 21.5,
+   "familia": "whoosh",
+   "desde": 21.45,
+   "hasta": 21.8,
+   "que": "corte a la persona",
+   "db": -4,
+   "pico_t": 21.5,
+   "pico_dbfs": -15.0,
+   "dura_ms": 350,
+   "parecidos": [
+    [
+     0.437,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_1.wav"
+    ],
+    [
+     0.398,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Impact FX/Cymatics - Galaxy Rush Impact FX 6.wav"
+    ],
+    [
+     0.386,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whip_3.wav"
+    ],
+    [
+     0.374,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_3.wav"
+    ],
+    [
+     0.368,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_1.wav"
+  },
+  {
+   "t": 22.2,
+   "familia": "pop",
+   "desde": 22.18,
+   "hasta": 22.3,
+   "que": "combo",
+   "db": 0,
+   "pico_t": 22.2,
+   "pico_dbfs": -12.8,
+   "dura_ms": 120,
+   "parecidos": [
+    [
+     0.559,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_2.wav"
+    ],
+    [
+     0.513,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_4.wav"
+    ],
+    [
+     0.462,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ],
+    [
+     0.44,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_1.wav"
+    ],
+    [
+     0.44,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_2.wav"
+  },
+  {
+   "t": 23.1,
+   "familia": "click",
+   "desde": 23.06,
+   "hasta": 23.15,
+   "que": "irreal",
+   "db": -4,
+   "pico_t": 23.1,
+   "pico_dbfs": -13.8,
+   "dura_ms": 89,
+   "parecidos": [
+    [
+     0.53,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_UI_Button_Click_2.wav"
+    ],
+    [
+     0.525,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Switch_Tiny_12.wav"
+    ],
+    [
+     0.492,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_Tab_Click_1.wav"
+    ],
+    [
+     0.412,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_UI_Bass_Tap_Button.wav"
+    ],
+    [
+     0.388,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_UI_Button_Click.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Builder_Game_Metal_UI_Button_Click_2.wav"
+  },
+  {
+   "t": 23.3,
+   "familia": "impacto",
+   "desde": 23.25,
+   "hasta": 23.8,
+   "que": "RESULTADO",
+   "largo": 0.9,
+   "pico_t": 23.3,
+   "pico_dbfs": -7.4,
+   "dura_ms": 550,
+   "parecidos": [
+    [
+     0.607,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 3.wav"
+    ],
+    [
+     0.55,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 5.wav"
+    ],
+    [
+     0.538,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_4.wav"
+    ],
+    [
+     0.535,
+     "/media/dikay/Archivos/Sounds/SoundMorph - Intervention/4. Gear Movements/Gear - hits_impacts_1.wav"
+    ],
+    [
+     0.534,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 7.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Project Genesis Pt. 1/Drum - One Shots/Percussion/Hits/MOONBOY - Genesis Hit 3.wav"
+  },
+  {
+   "t": 24.47,
+   "familia": "whoosh_aire",
+   "desde": 24.4,
+   "hasta": 25.0,
+   "que": "primer plano y rayas de luz",
+   "db": -1,
+   "pico_t": 24.47,
+   "pico_dbfs": -13.1,
+   "dura_ms": 600,
+   "parecidos": [
+    [
+     0.654,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_03.wav"
+    ],
+    [
+     0.373,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH LARGE FAST Magnetic Fly By.wav"
+    ],
+    [
+     0.297,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_2.wav"
+    ],
+    [
+     0.254,
+     "/media/dikay/Archivos/Sounds/Matter [Boom Library]/WHSH_WHOOSH MEDIUM-Fluid Force_B00M_MATTER.wav"
+    ],
+    [
+     0.237,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH LARGE FAST Stuttered Particles.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Menu_Whoosh_03.wav"
+  },
+  {
+   "t": 24.6,
+   "familia": "glitch",
+   "desde": 24.5,
+   "hasta": 24.9,
+   "que": "cuadros de luz",
+   "db": -8,
+   "pico_t": 24.6,
+   "pico_dbfs": -13.1,
+   "dura_ms": 399,
+   "parecidos": [
+    [
+     0.606,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 37.wav"
+    ],
+    [
+     0.536,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 4.wav"
+    ],
+    [
+     0.519,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 119.wav"
+    ],
+    [
+     0.512,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 66.wav"
+    ],
+    [
+     0.51,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 175.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 37.wav"
+  },
+  {
+   "t": 26.2,
+   "familia": "riser",
+   "desde": 25.6,
+   "hasta": 26.3,
+   "que": "sube a GRABAR",
+   "db": -3,
+   "largo": 0.8,
+   "pico_t": 26.2,
+   "pico_dbfs": -3.0,
+   "dura_ms": 699,
+   "parecidos": [
+    [
+     0.585,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Effect/Puzzle_Game_Effect_Mechanical_Reverse_07.wav"
+    ],
+    [
+     0.558,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Venus/SFX/Risers & Downlifters/MNBOY Venus Riser 3 8Bar 140 D#.wav"
+    ],
+    [
+     0.492,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Effect/Puzzle_Game_Effect_Mechanical_Reverse_02.wav"
+    ],
+    [
+     0.472,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Notification/Puzzle_Game_Notification_Reverse_09.wav"
+    ],
+    [
+     0.436,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Notification/Puzzle_Game_Notification_Reverse_05.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Effect/Puzzle_Game_Effect_Mechanical_Reverse_07.wav"
+  },
+  {
+   "t": 26.37,
+   "familia": "sub",
+   "desde": 26.3,
+   "hasta": 27.0,
+   "que": "GRABAR",
+   "largo": 0.75,
+   "db": -3,
+   "sale_s": 0.3,
+   "pico_t": 26.37,
+   "pico_dbfs": -3.2,
+   "dura_ms": 699,
+   "parecidos": [
+    [
+     0.68,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 06 D#.wav"
+    ],
+    [
+     0.674,
+     "/media/dikay/Archivos/Samples & Pressets/MOONBOY - Project Genesis/MOONBOY - Nexus Project Files/MOONBOY - Come Over - 174BPM G#Min/Ableton 11/Genesis - Come Over Project/Samples/Imported/MOONBOY - Trap Sub Impact.wav"
+    ],
+    [
+     0.651,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 01 D#.wav"
+    ],
+    [
+     0.651,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 07 D.wav"
+    ],
+    [
+     0.637,
+     "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 02 D#.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/MoonBoy The Ultimate Production Suite For Bass Music! WAV ALS Serum Presets [UPDATE added FL Project Files]/MOONBOY - Chaos Dubstep Sample Pack/Bass - Subs/MOONBOY - Chaos Sub 06 D#.wav"
+  },
+  {
+   "t": 27.5,
+   "familia": "whoosh",
+   "desde": 27.3,
+   "hasta": 27.65,
+   "que": "corte al cerebro",
+   "db": -3,
+   "pico_t": 27.5,
+   "pico_dbfs": -12.4,
+   "dura_ms": 349,
+   "parecidos": [
+    [
+     0.377,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_4.wav"
+    ],
+    [
+     0.347,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Shift_Large_Whoosh_03.wav"
+    ],
+    [
+     0.338,
+     "/media/dikay/Archivos/Sounds/Cymatics.Video.Game.Sample.Pack.Vol.1.WAV/Booster Sounds/Cymatics - Galaxy Rush Booster Sounds FX 2.wav"
+    ],
+    [
+     0.323,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH LARGE SLOW Energy Drain.wav"
+    ],
+    [
+     0.319,
+     "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON WHOOSH LARGE SLOW Stuttered Particles.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_4.wav"
+  },
+  {
+   "t": 27.6,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 14.0,
+   "largo": 4.9,
+   "entra_s": 0.3,
+   "sale_s": 0.4,
+   "pico_dbfs": -24,
+   "desde": 27.6,
+   "hasta": 32.5,
+   "que": "aire de la escena amarilla",
+   "pico_t": 27.6,
+   "dura_ms": 4899
+  },
+  {
+   "t": 27.8,
+   "familia": "brillo",
+   "desde": 27.75,
+   "hasta": 28.3,
+   "que": "aparece el cerebro",
+   "db": -2,
+   "pico_t": 27.8,
+   "pico_dbfs": -6.2,
+   "dura_ms": 550,
+   "parecidos": [
+    [
+     0.628,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Unlock_1.wav"
+    ],
+    [
+     0.559,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_A_3.wav"
+    ],
+    [
+     0.518,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Unlock_2.wav"
+    ],
+    [
+     0.513,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Movement/Puzzle_Game_Lock_Magic_A_05.wav"
+    ],
+    [
+     0.508,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Unlock_5.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Unlock_1.wav"
+  },
+  {
+   "t": 27.93,
+   "familia": "pop",
+   "desde": 27.9,
+   "hasta": 28.1,
+   "que": "burbuja",
+   "db": -3,
+   "pico_t": 27.93,
+   "pico_dbfs": -6.2,
+   "dura_ms": 200,
+   "parecidos": [
+    [
+     0.323,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Drop/Puzzle_Game_Drop_Bubble_02.wav"
+    ],
+    [
+     0.303,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Puzzle_Game_UI_Bubble_01.wav"
+    ],
+    [
+     0.3,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_A_2.wav"
+    ],
+    [
+     0.247,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_2.wav"
+    ],
+    [
+     0.242,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Menu/Puzzle_Game_Select_Bubble_03.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Drop/Puzzle_Game_Drop_Bubble_02.wav"
+  },
+  {
+   "t": 28.48,
+   "familia": "pop",
+   "desde": 28.44,
+   "hasta": 28.6,
+   "que": "emoji ojos",
+   "db": -2,
+   "pico_t": 28.48,
+   "pico_dbfs": -16.3,
+   "dura_ms": 160,
+   "parecidos": [
+    [
+     0.573,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_A_2.wav"
+    ],
+    [
+     0.529,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_C_1.wav"
+    ],
+    [
+     0.514,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_B_3.wav"
+    ],
+    [
+     0.475,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_2.wav"
+    ],
+    [
+     0.461,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Magic/Builder_Game_Magic_Enchant_Bubble_A_2.wav"
+  },
+  {
+   "t": 29.22,
+   "familia": "pop",
+   "desde": 29.18,
+   "hasta": 29.35,
+   "que": "emoji foco",
+   "db": -3,
+   "pico_t": 29.22,
+   "pico_dbfs": -11.9,
+   "dura_ms": 170,
+   "parecidos": [
+    [
+     0.505,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_1.wav"
+    ],
+    [
+     0.501,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/interfaz/pop_suave_2.wav"
+    ],
+    [
+     0.465,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Item_Bubble_1.wav"
+    ],
+    [
+     0.413,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_4.wav"
+    ],
+    [
+     0.392,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Puzzle.Game.(SCENE)-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_UI/Puzzle_Game_UI_Pop_B_05.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Water_Bubble_1.wav"
+  },
+  {
+   "t": 29.32,
+   "familia": "cuenta",
+   "desde": 29.3,
+   "hasta": 29.5,
+   "que": "emoji moneda",
+   "db": -4,
+   "pico_t": 29.32,
+   "pico_dbfs": -4.7,
+   "dura_ms": 199,
+   "parecidos": [
+    [
+     0.016,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_1.wav"
+    ],
+    [
+     -0.01,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_2.wav"
+    ],
+    [
+     -0.266,
+     "/media/dikay/Archivos/Sounds/Epic.Stock.Media.Builder.Game.WAV-DISCOVER/_(WAVs)_16-Bit/_(WAVs)_Items_And_Collections/Builder_Game_Coins_Pile_Small_3.wav"
+    ],
+    [
+     -0.334,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_3.wav"
+    ],
+    [
+     -0.418,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/moneda_vaso_2.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/dinero/caja_registradora_1.wav"
+  },
+  {
+   "t": 29.55,
+   "familia": "whoosh_aire",
+   "desde": 29.45,
+   "hasta": 29.9,
+   "que": "texto en curva",
+   "db": -8,
+   "pico_t": 29.55,
+   "pico_dbfs": -9.9,
+   "dura_ms": 449,
+   "parecidos": [
+    [
+     0.572,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+    ],
+    [
+     0.539,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_2.wav"
+    ],
+    [
+     0.501,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_largo_4.wav"
+    ],
+    [
+     0.494,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_suave_2.wav"
+    ],
+    [
+     0.482,
+     "/media/dikay/Archivos/Samples & Pressets/Moonboy INFINITE Production Suite/MOONBOY - Elements (Ableton & FL Project Files)/FL Studio 20/MOONBOY - DESTRUCTOID (Bass House) Project/MOONBOY - Infinite FX 17 - Breath.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_4.wav"
+  },
+  {
+   "t": 32.48,
+   "familia": "whoosh",
+   "desde": 32.3,
+   "hasta": 32.6,
+   "que": "vuelta a la persona",
+   "db": -3,
+   "pico_t": 32.48,
+   "pico_dbfs": -15.3,
+   "dura_ms": 300,
+   "parecidos": [
+    [
+     0.498,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whip_3.wav"
+    ],
+    [
+     0.468,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whip_1.wav"
+    ],
+    [
+     0.403,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_corto_1.wav"
+    ],
+    [
+     0.386,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whip_4.wav"
+    ],
+    [
+     0.374,
+     "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whoosh_medio_2.wav"
+    ]
+   ],
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/aire/whip_3.wav"
+  },
+  {
+   "t": 32.88,
+   "familia": "glitch",
+   "desde": 32.85,
+   "hasta": 33.05,
+   "que": "destello invertido",
+   "db": 0,
+   "pico_t": 32.88,
+   "pico_dbfs": -4.5,
+   "dura_ms": 199,
+   "parecidos": [
+    [
+     0.312,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 181.wav"
+    ],
+    [
+     0.289,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 134.wav"
+    ],
+    [
+     0.283,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 92.wav"
+    ],
+    [
+     0.267,
+     "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 86.wav"
+    ],
+    [
+     0.253,
+     "/media/dikay/Archivos/Samples & Pressets/Black Octopus Sound - WB x MB Mid Tempo and Hybrid Dubstep Vol 2/Glitch/MTHD2_Glitch_014.wav"
+    ]
+   ],
+   "usar": "/media/dikay/Archivos/Samples & Pressets/Cymatics - Nightmares Vol 2 for SERUM/Bonuses/Cymatics - Glitch Percussion Vol 1/Cymatics - Glitch Percussion 181.wav"
+  }
+ ]
+}

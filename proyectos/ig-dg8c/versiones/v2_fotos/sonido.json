@@ -1,0 +1,35 @@
+{
+ "_": "Efectos de la réplica «editor en vivo». Boom Library Casual UI (licencia del usuario, no va al repo) + banco propio. La música va aparte (musica.py).",
+ "duracion": 15.6,
+ "salida": "salida/sfx.wav",
+ "librerias": {"boom": "/media/dikay/Archivos/Sounds/Boom Library - Casual UI/Designed"},
+ "agachar_db": 0,
+ "ganancia_db": 2,
+ "limitador": true,
+ "sonidos": {
+  "llega":  {"archivo": "boom:UIMvmt_WHOOSH POSITIVE-Reward Reveal_B00M_CUDS.wav", "db": -10, "ancla": "pico", "max": 1.0},
+  "vuelo":  {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL-Swiftrush_B00M_CUDS.wav", "db": -11, "ancla": "pico", "hp": 140, "max": 0.7},
+  "vuelo2": {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL -Speedster_B00M_CUDS.wav", "db": -11, "ancla": "pico", "hp": 140, "max": 0.7},
+  "vuelo3": {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL-Wind Slash_B00M_CUDS.wav", "db": -11, "ancla": "pico", "hp": 140, "max": 0.7},
+  "zoom":   {"archivo": "boom:UIMvmt_WHOOSH NEUTRAL-Rush Ripple_B00M_CUDS.wav", "db": -10, "ancla": "pico", "max": 0.9},
+  "pop":    {"archivo": "boom:UIMvmt_POP UP-Upfront_B00M_CUDS.wav", "db": -9},
+  "pop2":   {"archivo": "boom:UIMvmt_POP UP-Short Appearance_B00M_CUDS.wav", "db": -10},
+  "rotulo": {"archivo": "boom:UIMvmt_POP UP-Turn The Page_B00M_CUDS.wav", "db": -12},
+  "dinero": {"archivo": "boom:UIClick_CONFIRM-Money Pot_B00M_CUDS.wav", "db": -12},
+  "papel":  {"archivo": "banco:papel/hoja", "db": -20},
+  "barras": {"archivo": "boom:UIMisc_ZAP-Fast Flip_B00M_CUDS.wav", "db": -15},
+  "gira":   {"archivo": "boom:UIMvmt_WHOOSH POSITIVE-Swift Swoop_B00M_CUDS.wav", "db": -12, "ancla": "pico"},
+  "brillo": {"archivo": "boom:UIMvmt_POP UP-TwinkleTide_B00M_CUDS.wav", "db": -14}
+ },
+ "cues": [
+  [0.18, "llega", "la cámara llega a la pared"], [0.3, "pop", "Claude"], [0.76, "rotulo", "DESIGN VIDEOS"],
+  [1.45, "vuelo", "estudio"], [1.98, "pop2", "Pro"],
+  [2.55, "vuelo2", "billetes"], [2.7, "dinero", ""], [3.0, "papel", ""], [3.52, "pop", "Instead"], [3.9, "papel", ""], [4.54, "pop2", "Days"],
+  [4.85, "vuelo3", "estudio azul"], [5.1, "pop", "Generic"], [5.22, "barras", "barras"],
+  [6.05, "zoom", "concierto"], [6.1, "brillo", "luces"], [6.64, "pop2", "Claude"],
+  [7.05, "vuelo", "oficina"], [7.36, "pop", "Editor"],
+  [8.0, "zoom", "primer plano"], [9.06, "pop2", "Clip"],
+  [9.5, "vuelo2", "carrusel"], [9.7, "gira", "giran los reels"], [10.24, "pop", "Motion"], [11.42, "pop2", "Sound"], [12.5, "pop", "Music"],
+  [13.05, "zoom", "paneles"], [14.62, "pop2", "Skill"]
+ ]
+}

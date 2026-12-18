@@ -1,0 +1,507 @@
+{
+ "dur": 33.1,
+ "nota": "Cada cue = un golpe de imagen de reel.html. t = pico del sonido; desde/hasta = trozo de la referencia (oido/sin_voz.wav) que imita; familia = qué tipo de sonido buscar. db ajusta; largo corta; mover_ms adelanta (-) o atrasa.",
+ "cues": [
+  {
+   "t": 0.05,
+   "familia": "impacto",
+   "desde": 0.0,
+   "hasta": 0.8,
+   "que": "brochazo amarillo revela la toma",
+   "largo": 1.2
+  },
+  {
+   "t": 0.12,
+   "familia": "glitch",
+   "desde": 0.0,
+   "hasta": 0.5,
+   "que": "trama de puntos",
+   "db": -6,
+   "largo": 0.5
+  },
+  {
+   "t": 0.4,
+   "familia": "whoosh",
+   "desde": 0.36,
+   "hasta": 0.8,
+   "que": "entra HERRAMIENTAS",
+   "db": -3
+  },
+  {
+   "t": 0.48,
+   "familia": "pop",
+   "desde": 0.43,
+   "hasta": 0.7,
+   "que": "salta el +",
+   "db": -4
+  },
+  {
+   "t": 0.62,
+   "familia": "pop",
+   "desde": 0.56,
+   "hasta": 0.8,
+   "que": "salta la ×",
+   "db": -6
+  },
+  {
+   "t": 1.26,
+   "familia": "whoosh_aire",
+   "desde": 1.2,
+   "hasta": 1.7,
+   "que": "aparece la píldora",
+   "db": -2
+  },
+  {
+   "t": 1.88,
+   "familia": "click",
+   "desde": 1.84,
+   "hasta": 1.98,
+   "que": "clic de la barra"
+  },
+  {
+   "t": 2.4,
+   "familia": "impacto",
+   "desde": 2.35,
+   "hasta": 3.0,
+   "que": "se van los signos",
+   "db": -2
+  },
+  {
+   "t": 2.75,
+   "familia": "whoosh",
+   "desde": 2.7,
+   "hasta": 3.1,
+   "que": "sale HERRAMIENTAS",
+   "db": -4
+  },
+  {
+   "t": 3.36,
+   "familia": "impacto",
+   "desde": 3.3,
+   "hasta": 3.9,
+   "que": "aparece 19 000",
+   "db": -2
+  },
+  {
+   "t": 3.8,
+   "familia": "cuenta",
+   "desde": 3.78,
+   "hasta": 3.95,
+   "que": "contador",
+   "db": -6
+  },
+  {
+   "t": 3.95,
+   "familia": "cuenta",
+   "desde": 3.92,
+   "hasta": 4.0,
+   "que": "contador",
+   "db": -8
+  },
+  {
+   "t": 4.62,
+   "familia": "riser",
+   "desde": 4.3,
+   "hasta": 4.7,
+   "que": "sube a un millón",
+   "db": -4,
+   "largo": 0.6
+  },
+  {
+   "t": 4.92,
+   "familia": "sub",
+   "desde": 4.64,
+   "hasta": 5.7,
+   "que": "1 000 000",
+   "largo": 1.4
+  },
+  {
+   "t": 5.05,
+   "familia": "impacto",
+   "desde": 5.0,
+   "hasta": 5.6,
+   "que": "golpe del millón",
+   "db": -3
+  },
+  {
+   "t": 6.06,
+   "familia": "pop",
+   "desde": 6.03,
+   "hasta": 6.2,
+   "que": "texto en un solo",
+   "db": -3
+  },
+  {
+   "t": 6.4,
+   "familia": "whoosh_aire",
+   "desde": 6.3,
+   "hasta": 7.3,
+   "que": "barrido",
+   "db": -2
+  },
+  {
+   "t": 7.22,
+   "familia": "pop",
+   "desde": 7.2,
+   "hasta": 7.3,
+   "que": "Reels",
+   "db": 0
+  },
+  {
+   "t": 7.8,
+   "familia": "whoosh",
+   "desde": 7.5,
+   "hasta": 7.95,
+   "que": "corte al naranja",
+   "db": -2
+  },
+  {
+   "t": 7.95,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 2.0,
+   "largo": 2.35,
+   "entra_s": 0.25,
+   "sale_s": 0.3,
+   "pico_dbfs": -24,
+   "desde": 7.95,
+   "hasta": 10.25,
+   "que": "aire de la escena naranja (1)"
+  },
+  {
+   "t": 7.97,
+   "familia": "impacto",
+   "desde": 7.85,
+   "hasta": 8.9,
+   "que": "corte al naranja",
+   "largo": 1.2
+  },
+  {
+   "t": 8.3,
+   "familia": "whoosh",
+   "desde": 8.25,
+   "hasta": 8.7,
+   "que": "entra el icono y el cursor",
+   "db": -4
+  },
+  {
+   "t": 8.96,
+   "familia": "click",
+   "desde": 8.93,
+   "hasta": 9.05,
+   "que": "clic en el icono"
+  },
+  {
+   "t": 9.05,
+   "familia": "brillo",
+   "desde": 8.99,
+   "hasta": 9.8,
+   "que": "aparecen las chispas",
+   "db": -2,
+   "largo": 1.0
+  },
+  {
+   "t": 9.22,
+   "familia": "glitch",
+   "desde": 9.15,
+   "hasta": 9.5,
+   "que": "trama blanca",
+   "db": -6
+  },
+  {
+   "t": 10.25,
+   "familia": "glitch",
+   "desde": 10.2,
+   "hasta": 10.6,
+   "que": "rayos x a la persona",
+   "largo": 0.45
+  },
+  {
+   "t": 10.62,
+   "familia": "texto",
+   "desde": 10.6,
+   "hasta": 11.0,
+   "que": "se escribe la cita (1)",
+   "db": -14,
+   "largo": 0.6,
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_1.wav"
+  },
+  {
+   "t": 11.25,
+   "familia": "texto",
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_3.wav",
+   "desde": 11.2,
+   "hasta": 11.8,
+   "que": "se escribe la cita (2)",
+   "db": -15,
+   "largo": 0.6,
+   "pico_dbfs": -16
+  },
+  {
+   "t": 11.9,
+   "familia": "texto",
+   "usar": "/home/dikay/Documentos/bizzcut/kit/sonidos/teclado/rafaga_corta_2.wav",
+   "desde": 11.85,
+   "hasta": 12.4,
+   "que": "se escribe la cita (3)",
+   "db": -16,
+   "largo": 0.6,
+   "pico_dbfs": -16
+  },
+  {
+   "t": 15.05,
+   "familia": "whoosh_aire",
+   "desde": 15.0,
+   "hasta": 15.5,
+   "que": "corte al icono 2"
+  },
+  {
+   "t": 15.05,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 6.0,
+   "largo": 6.45,
+   "entra_s": 0.3,
+   "sale_s": 0.25,
+   "pico_dbfs": -24,
+   "desde": 15.05,
+   "hasta": 21.5,
+   "que": "aire de la escena naranja (2)"
+  },
+  {
+   "t": 15.3,
+   "familia": "click",
+   "desde": 15.27,
+   "hasta": 15.4,
+   "que": "asienta el 2",
+   "db": -4
+  },
+  {
+   "t": 15.95,
+   "familia": "riser",
+   "desde": 15.5,
+   "hasta": 16.0,
+   "que": "destello amarillo",
+   "db": -3,
+   "largo": 0.6
+  },
+  {
+   "t": 16.15,
+   "familia": "brillo",
+   "desde": 16.1,
+   "hasta": 16.6,
+   "que": "aparece el guion",
+   "db": -2
+  },
+  {
+   "t": 16.2,
+   "familia": "glitch",
+   "desde": 16.1,
+   "hasta": 16.4,
+   "que": "píxeles",
+   "db": -8
+  },
+  {
+   "t": 17.23,
+   "familia": "click",
+   "desde": 17.2,
+   "hasta": 17.3,
+   "que": "cambia al 3",
+   "db": -3
+  },
+  {
+   "t": 17.54,
+   "familia": "pop",
+   "desde": 17.52,
+   "hasta": 17.66,
+   "que": "insignia C"
+  },
+  {
+   "t": 17.63,
+   "familia": "pop",
+   "desde": 17.6,
+   "hasta": 17.72,
+   "que": "insignia B",
+   "db": -2
+  },
+  {
+   "t": 18.42,
+   "familia": "impacto",
+   "desde": 18.38,
+   "hasta": 18.9,
+   "que": "trama y anzuelo",
+   "largo": 1.0
+  },
+  {
+   "t": 18.46,
+   "familia": "glitch",
+   "desde": 18.4,
+   "hasta": 18.7,
+   "que": "trama",
+   "db": -5
+  },
+  {
+   "t": 21.22,
+   "familia": "glitch",
+   "desde": 21.1,
+   "hasta": 21.5,
+   "que": "cajas amarilla y cian",
+   "db": -2
+  },
+  {
+   "t": 21.5,
+   "familia": "whoosh",
+   "desde": 21.45,
+   "hasta": 21.8,
+   "que": "corte a la persona",
+   "db": -4
+  },
+  {
+   "t": 22.2,
+   "familia": "pop",
+   "desde": 22.18,
+   "hasta": 22.3,
+   "que": "combo",
+   "db": 0
+  },
+  {
+   "t": 23.1,
+   "familia": "click",
+   "desde": 23.06,
+   "hasta": 23.15,
+   "que": "irreal",
+   "db": -4
+  },
+  {
+   "t": 23.3,
+   "familia": "impacto",
+   "desde": 23.25,
+   "hasta": 23.8,
+   "que": "RESULTADO",
+   "largo": 0.9
+  },
+  {
+   "t": 24.47,
+   "familia": "whoosh_aire",
+   "desde": 24.4,
+   "hasta": 25.0,
+   "que": "primer plano y rayas de luz",
+   "db": -1
+  },
+  {
+   "t": 24.6,
+   "familia": "glitch",
+   "desde": 24.5,
+   "hasta": 24.9,
+   "que": "cuadros de luz",
+   "db": -8
+  },
+  {
+   "t": 26.2,
+   "familia": "riser",
+   "desde": 25.6,
+   "hasta": 26.3,
+   "que": "sube a GRABAR",
+   "db": -3,
+   "largo": 0.8
+  },
+  {
+   "t": 26.37,
+   "familia": "sub",
+   "desde": 26.3,
+   "hasta": 27.0,
+   "que": "GRABAR",
+   "largo": 0.75,
+   "db": -3,
+   "sale_s": 0.3
+  },
+  {
+   "t": 27.5,
+   "familia": "whoosh",
+   "desde": 27.3,
+   "hasta": 27.65,
+   "que": "corte al cerebro",
+   "db": -3
+  },
+  {
+   "t": 27.6,
+   "familia": "cama",
+   "usar": "/media/dikay/Archivos/Sounds/Boom Library Neon/NEON AMBIENCE HIGH Shimmering Space.wav",
+   "ancla": "inicio",
+   "desde_s": 14.0,
+   "largo": 4.9,
+   "entra_s": 0.3,
+   "sale_s": 0.4,
+   "pico_dbfs": -24,
+   "desde": 27.6,
+   "hasta": 32.5,
+   "que": "aire de la escena amarilla"
+  },
+  {
+   "t": 27.8,
+   "familia": "brillo",
+   "desde": 27.75,
+   "hasta": 28.3,
+   "que": "aparece el cerebro",
+   "db": -2
+  },
+  {
+   "t": 27.93,
+   "familia": "pop",
+   "desde": 27.9,
+   "hasta": 28.1,
+   "que": "burbuja",
+   "db": -3
+  },
+  {
+   "t": 28.48,
+   "familia": "pop",
+   "desde": 28.44,
+   "hasta": 28.6,
+   "que": "emoji ojos",
+   "db": -2
+  },
+  {
+   "t": 29.22,
+   "familia": "pop",
+   "desde": 29.18,
+   "hasta": 29.35,
+   "que": "emoji foco",
+   "db": -3
+  },
+  {
+   "t": 29.32,
+   "familia": "cuenta",
+   "desde": 29.3,
+   "hasta": 29.5,
+   "que": "emoji moneda",
+   "db": -4
+  },
+  {
+   "t": 29.55,
+   "familia": "whoosh_aire",
+   "desde": 29.45,
+   "hasta": 29.9,
+   "que": "texto en curva",
+   "db": -8
+  },
+  {
+   "t": 32.48,
+   "familia": "whoosh",
+   "desde": 32.3,
+   "hasta": 32.6,
+   "que": "vuelta a la persona",
+   "db": -3
+  },
+  {
+   "t": 32.88,
+   "familia": "glitch",
+   "desde": 32.85,
+   "hasta": 33.05,
+   "que": "destello invertido",
+   "db": 0
+  }
+ ]
+}

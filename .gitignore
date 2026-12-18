@@ -78,3 +78,8 @@ proyectos/lanzamiento/videos/*/versiones/final_con_sonido/
 # renders intermedios y material de referencia de terceros: no van
 proyectos/*/trabajo/
 proyectos/*/ref/
+
+# imágenes generadas (Nano Banana) y análisis de audio de referencias: se quedan en el computador
+proyectos/**/gen/
+proyectos/**/oido/
+proyectos/**/material/

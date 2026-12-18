@@ -1,62 +1,44 @@
 # Réplica del formato «editor en vivo» (enlace de Instagram)
 
-**Referencia:** `ref/original.mp4` (1080×1920, 15,6 s, 30 fps), bajada del enlace. Metadatos en `ref/original.info.json` y transcripción por palabra en `ref/palabras.json`. `ref/` no va al repo.
+**Referencia:** `ref/original.mp4` (1080×1920, 15,6 s, 30 fps). Metadatos en `ref/original.info.json`; la transcripción por palabra, en `ref/palabras.json`. `ref/` no va al repo.
 
 ## Qué es el formato
-El video completo es una **ventana de editor** que muestra cómo la IA editó una toma cruda:
-- **Gancho:** el comentario de un seguidor arriba («Claude can't edit videos.»).
-- **PROGRAM** (AFTER): el video editado.
-  - Una cámara 3D vuela entre 9 «estaciones», con desenfoque de movimiento.
-  - En cada estación, la palabra clave grande en azul rebota entera detrás de la persona; las palabras de enlace salen chicas y blancas.
-- **CLAUDE CODE:**
-  - el pedido («Edit my raw clip with my skill.»);
-  - la biblioteca de skills;
-  - el código, con la línea viva que avanza;
-  - el render (frame N / 468) y la CPU.
-- **SOURCE** (BEFORE): la toma cruda en blanco y negro.
-- **Línea de tiempo:** pistas de subtítulos, palabras grandes, efectos, paralaje, video, voz, efectos de sonido y música, con el cabezal sincronizado.
-- **Fondo:** cortina oscura y pétalos que suben.
+Todo el video es la **ventana de un editor** que muestra cómo la IA editó una toma cruda.
+- **Gancho:** arriba, el comentario de un seguidor.
+- **PROGRAM (AFTER):** el video editado. Una cámara 3D vuela entre 9 estaciones con desenfoque de movimiento. En cada una, la persona va recortada sobre otro fondo y la palabra clave grande, en azul, rebota entera **detrás** de ella; las palabras de enlace salen chicas y blancas. En la estación 8 hay un **carrusel**: tarjetas de video que giran alrededor, como un carrusel de caballitos, intercaladas con mini líneas de tiempo.
+- **CLAUDE CODE:** el pedido, las skills, el código con la línea viva, el render y la CPU.
+- **SOURCE (BEFORE):** la toma cruda, en blanco y negro.
+- **Línea de tiempo:** pistas y cabezal sincronizados.
 
-## Medidas
-**Cortes de estación (s):** 0 · 1,45 · 2,55 · 4,85 · 6,05 · 7,05 · 8,0 · 9,5 · 13,05.
+## Cómo está hecho (v2)
+- **Fondos:**
+  - `gen/s1…s9`: generados con Nano Banana (`kit/imagenes/generar.py`).
+  - `gen/microfono_rec.png`: micrófono generado y recortado con `foto.py recorta`.
+  - Billetes: el billete de un dólar de EE. UU., de dominio público (Wikimedia Commons).
+- **Persona:**
+  - `material/hojas/persona*`: la toma pasada a hojas con `kit/estilos/comun/hoja_video.py`. Va en todas las estaciones, en su tiempo real, porque es una sola toma.
+  - `material/hojas/fuente*`: la misma toma en blanco y negro para el panel SOURCE.
+- **Carrusel:** `material/hojas/reel0…7`, trozos de nuestros reels (sin personas) que corren dentro de las tarjetas.
+- **Música:** `musica.py`, un arreglo propio con stems de Synthwave Flashback 3, Kit 03 (105 BPM). Las capas entran con la historia, y la melodía principal justo en «music».
+- **Efectos:** `sonido.json`, con Boom Library Casual UI más el banco propio.
+- **Licencias:** las librerías de sonido son licencias del usuario y no van al repo.
 
-**Vuelos:**
-| Corte (s) | Vuelo |
-|---|---|
-| 0 | Llegada 3D inclinada |
-| 1,45 | Látigo a la izquierda |
-| 2,55 | Hacia abajo |
-| 4,85 | Izquierda |
-| 6,05 | Zoom a través |
-| 7,05 | Izquierda |
-| 8,0 | Empuje |
-| 9,5 | Izquierda |
-| 13,05 | Zoom |
+## Toma de prueba
+«Man talking head-on on a chroma background», de Mixkit (Mixkit Stock Video Free License, uso comercial sin crédito): https://mixkit.co/free-stock-video/man-talking-head-on-on-a-chroma-background-28287/. Solo demuestra el recorte; en la pieza real va la toma propia.
 
-**Palabras grandes:** al tiempo exacto de la palabra hablada (whisper). Son Claude, Pro, Instead/Days, Generic, Claude, Editor, Clip, Motion, Sound, Music y Skill.
+## Meter tu toma
+```
+python3 ../../kit/estilos/comun/hoja_video.py TU_TOMA.mp4 material/hojas/persona --recorte W:H:X:Y --ancho 480 --dur 15.6 [--croma 0xRRGGBB | --ia]
+python3 ../../kit/estilos/comun/hoja_video.py TU_TOMA.mp4 material/hojas/fuente --recorte 4:3 --ancho 306 --gris --dur 15.6 --por-hoja 120
+```
+- `--croma` si es pantalla verde (el color se mide en un cuadro); `--ia` para quitar cualquier fondo.
+- El recorte deja a la persona de la cintura para arriba, en un cuadro de proporción 480:494.
+- Después se cambian los textos: el comentario, la marca de la app (`.cab .marca`), el pedido y las palabras con sus tiempos (`PAL`, `grande()` y `chica()`). Las palabras se sacan con `transcribir.py`.
 
-**Posiciones** (sobre 1080×1920):
-- comentario en (369, 151);
-- ventana en (40, 290), de 1000×1438;
-- monitor de programa en (86, 399), de 910×511;
-- Claude Code en (50, 934);
-- Source en (700, 934);
-- línea de tiempo en (50, 1414), con el segundo 0 en x 178 y 53,4 px por segundo.
+## Salida (`salida/`)
+- `editor_en_vivo_demo_v2.mp4`: con la toma de prueba.
+- `editor_en_vivo_guia_v2.mp4`: con siluetas.
+- `editor_en_vivo_huecos_v2.mp4`: con los huecos vacíos.
+- `comparativa_v2.mp4`: al lado del original.
 
-## Archivos
-- `reel.html`: todo en código (HTML + GSAP), incluidas las 9 estaciones, los billetes, las luces del concierto y el carrusel de reels. La persona es una silueta guía.
-- `reel_final.html`: igual, sin las guías. Se genera así:
-  ```
-  sed 's/<html lang="en">/<html lang="en" class="final">/' reel.html > reel_final.html
-  ```
-- `sonido.json`: efectos del banco propio. La música es `kit/sonidos/musica/buen_pulso` (propia) desde 10,8 s, a −24 dB.
-- **Salida:**
-  - `salida/editor_en_vivo_v1.mp4`: sin guías;
-  - `salida/editor_en_vivo_guia_v1.mp4`: con las siluetas;
-  - `salida/comparativa_v1.mp4`: al lado del original.
-- `versiones/v1_replica/`: congelada.
-
-## Para usarlo con tu toma
-- **Persona recortada:** en cada estación del PROGRAM va recortada sobre el fondo, delante de la palabra grande. Se recorta con reel-studio y se pone en el hueco `.persona` de cada estación.
-- **SOURCE:** va la misma toma en blanco y negro.
-- **Textos que cambian con cada toma:** el comentario, la marca de la app («claude studio» en `.cab .marca`), el pedido y las tarjetas de skills.
+v1 (todo dibujado con CSS) queda en `versiones/v1_replica/`.
