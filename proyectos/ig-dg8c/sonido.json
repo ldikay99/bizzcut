@@ -1,0 +1,30 @@
+{
+ "_": "Efectos de la réplica del formato editor en vivo (banco propio BizzCut). Sin voz: al montar la toma se agachan bajo ella.",
+ "duracion": 15.6,
+ "salida": "salida/sfx.wav",
+ "agachar_db": 0,
+ "ganancia_db": 3,
+ "limitador": true,
+ "sonidos": {
+  "sig":    {"archivo": "banco:aire/whoosh_largo", "db": -13, "ancla": "pico"},
+  "golpe":  {"archivo": "banco:golpes/suave", "db": -12},
+  "whip":   {"archivo": "banco:aire/whip", "db": -13, "ancla": "pico", "hp": 160},
+  "zin":    {"archivo": "banco:movimiento/zoom_entra", "db": -14, "ancla": "pico"},
+  "rebote": {"archivo": "banco:rebotes/pelota", "db": -17},
+  "pop":    {"archivo": "banco:interfaz/pop", "db": -14},
+  "marca":  {"archivo": "banco:escritura/rotulador", "db": -17, "max": 0.3},
+  "monedas":{"archivo": "banco:dinero/moneda", "db": -20},
+  "barra":  {"archivo": "banco:movimiento/deslizar", "db": -18, "max": 0.4}
+ },
+ "cues": [
+  [0.05, "sig", "la cámara llega a la pared"], [0.25, "pop", "Claude"], [0.3, "rebote", ""], [0.74, "marca", "DESIGN VIDEOS"],
+  [1.45, "whip", "estudio"], [1.96, "pop", "Pro"], [2.0, "rebote", ""],
+  [2.55, "whip", "billetes"], [2.75, "monedas", ""], [3.3, "monedas", ""], [3.5, "pop", "Instead"], [4.52, "pop", "Days"],
+  [4.85, "whip", "cuadrícula azul"], [5.08, "pop", "Generic"], [5.2, "barra", "barras azules"],
+  [6.05, "zin", "concierto"], [6.62, "pop", "Claude"],
+  [7.05, "whip", "oficina"], [7.34, "pop", "Editor"], [7.38, "rebote", ""],
+  [8.0, "zin", "primer plano"], [9.04, "pop", "Clip"],
+  [9.5, "whip", "carrusel"], [10.22, "pop", "Motion"], [11.4, "pop", "Sound"], [12.48, "pop", "Music"], [12.52, "rebote", ""],
+  [13.05, "zin", "paneles"], [13.1, "golpe", ""], [14.6, "pop", "Skill"], [14.65, "rebote", ""]
+ ]
+}
