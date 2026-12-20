@@ -1,0 +1,19 @@
+/* Base de toda pieza: raíz a tamaño exacto, sin márgenes, sin desbordes. */
+html, body { margin: 0; background: #fff; }
+[data-composition-id] { position: relative; overflow: hidden; }
+[data-composition-id][data-width="1080"][data-height="1920"] { width: 1080px; height: 1920px; }
+[data-composition-id][data-width="1080"][data-height="1350"] { width: 1080px; height: 1350px; }
+[data-composition-id][data-width="1080"][data-height="1080"] { width: 1080px; height: 1080px; }
+[data-composition-id][data-width="1920"][data-height="1080"] { width: 1920px; height: 1080px; }
+/* La máscara lleva aire arriba y abajo para no cortar tildes ni descendentes (g, y, p, q, j); el margen negativo lo compensa.
+   Por eso las líneas entran desde yPercent 140 o más, no desde 100. */
+.pz-mascara { display: block; overflow: hidden; padding: .12em .06em .26em; margin: -.12em -.06em -.26em; }
+.pz-linea { display: block; will-change: transform; }
+/* Guías de zona segura 9:16 (tabla única en docs/06-piezas-html.md): 270 arriba, 480 abajo, 140 a la derecha, 64 a la izquierda.
+   Añade class="pz-guias" a la raíz para verlas; quítala antes de renderizar. */
+.pz-guias::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 999;
+  background:
+    linear-gradient(rgba(255,0,80,.18), rgba(255,0,80,.18)) 0 0 / 100% 270px no-repeat,
+    linear-gradient(rgba(255,0,80,.18), rgba(255,0,80,.18)) 0 100% / 100% 480px no-repeat,
+    linear-gradient(rgba(255,0,80,.18), rgba(255,0,80,.18)) 100% 0 / 140px 100% no-repeat,
+    linear-gradient(rgba(255,0,80,.18), rgba(255,0,80,.18)) 0 0 / 64px 100% no-repeat; }
