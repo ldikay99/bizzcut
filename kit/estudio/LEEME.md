@@ -47,6 +47,7 @@ Se manejan con las mismas órdenes y también se cambia solo `pieza.json`; sus c
 | `fuego-que-pasa-la-pagina` | Un fósforo se apaga porque nadie contestó; el papel se quema y detrás aparece tu producto atendiendo. Fuego, humo y papel quemado, también como piezas sueltas |
 | `te-escribio-de-noche` | Un cliente escribe de noche, nadie contesta y se va con otro; entra el producto y ese mismo cliente queda atendido. Después, qué más hace, cómo se conecta con un QR y la palabra para comentar. Para negocios que atienden por chat. 20 a 30 s, vertical, dos variantes |
 | `varias-en-una` | De 2 a 5 cosas que hoy se pagan o se hacen por separado caen como bloques de vidrio; una línea de luz dibuja la solución, se ve funcionando y todo se recoge en el bloque de la marca. Programas, servicios, oficios o planes. Vertical, horizontal y cuadrado |
+| `persona-que-explica` | Una persona explica un problema y su solución, con textos y tarjetas alrededor. Viene con un avatar y se cambia por tu grabación desde `pieza.json`. Solo vertical |
 | `anuncio-en-minutos` | Un producto o evento sale a la venta, se compra y se agota. Vertical y horizontal |
 | `pantallas-en-movimiento` | Letras de puntos, pantallas y luz sobre negro, para lanzamientos. Vertical y horizontal |
 

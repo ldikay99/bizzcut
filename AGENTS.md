@@ -34,6 +34,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Fuego, papel que se quema o clientes que se enfrían | `reel-estudio`, plantilla `fuego-que-pasa-la-pagina` | `kit/estudio/plantillas/fuego-que-pasa-la-pagina/referencia.jpg` |
 | Vender un asistente o servicio que contesta el chat: el cliente que se pierde de noche y cómo queda atendido | `reel-estudio`, plantilla `te-escribio-de-noche` | `kit/estudio/plantillas/te-escribio-de-noche/referencia.jpg` |
 | Varias herramientas, gastos o servicios separados que se vuelven una sola solución | `reel-estudio`, plantilla `varias-en-una` | `kit/estudio/plantillas/varias-en-una/referencia.jpg` |
+| Una persona que explica un problema y su solución, con avatar o con su propia grabación | `reel-estudio`, plantilla `persona-que-explica` | `kit/estudio/plantillas/persona-que-explica/referencia.jpg` |
 | Anuncio de un producto o evento que se vende y se agota | `reel-estudio`, plantilla `anuncio-en-minutos` | `kit/estudio/plantillas/anuncio-en-minutos/referencia.jpg` |
 | Lanzamiento con letras en movimiento y pantallas, sobre negro | `reel-estudio`, plantilla `pantallas-en-movimiento` | `kit/estudio/plantillas/pantallas-en-movimiento/referencia.jpg` |
 | Un personaje 3D cuenta el problema y la solución (o la persona, con su foto o su video) | `reel-estudio`, plantilla `editar-videos` | `kit/estudio/plantillas/editar-videos/referencia.jpg` |
