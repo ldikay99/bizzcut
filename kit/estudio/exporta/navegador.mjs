@@ -20,11 +20,11 @@ const banderas = cpu => ['--mute-audio', '--no-first-run', '--no-default-browser
 
 export async function abreChrome({ cpu = false } = {}) {
   vigila();
-  const programa = buscaChrome(), perfil = fs.mkdtempSync(path.join(temporal(), 'perfil-'));
+  const pptr = puppeteer(), programa = buscaChrome(), perfil = fs.mkdtempSync(path.join(temporal(), 'perfil-'));
   let br;
   try {
     // Por tubería: si este programa muere de golpe, la tubería se cierra y Chrome se cierra solo.
-    br = await puppeteer().launch({ executablePath: programa, headless: true, pipe: true, userDataDir: perfil, args: banderas(cpu), protocolTimeout: 0,
+    br = await pptr.launch({ executablePath: programa, headless: true, pipe: true, userDataDir: perfil, args: banderas(cpu), protocolTimeout: 0,
       defaultViewport: { width: 640, height: 640 }, handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false });
   } catch (e) { throw new ErrorExporta(`Chrome no arrancó (${programa}): ${String(e.message).split('\n')[0]}`, 'cierra programas si falta memoria, o indica otro navegador con la variable CHROME.', { fatal: false, causa: e }); }
   const proceso = br.process();
