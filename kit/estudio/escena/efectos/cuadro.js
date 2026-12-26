@@ -4,6 +4,10 @@ import { THREE, VS, pasa, motor, lienzo } from '../tres.js';
 import { halton } from '../tiempo.js';
 import { contraste, legibleEn, tintaSobre, mez } from '../color.js';
 import { GLSL_LIN } from './base.js';
+import { imagen as abre } from '../recursos.js';
+const fijas = new Map();
+/** La foto en un lienzo a su tamaño. El navegador abre un JPG a distinta escala según lo que tenga en memoria, y el mismo segundo saldría distinto. */
+export const imagen = src => { if (!fijas.has(src)) fijas.set(src, abre(src).then(i => { if (/\.svg($|\?)|^data:/i.test(src)) return i; const w = i.naturalWidth, h = i.naturalHeight; return lienzo(w, h, x => x.drawImage(i, 0, 0, w, h)); })); return fijas.get(src); };
 const rts = {};
 /** Destino del tamaño del cuadro, guardado por nombre. `tipo`: 'luz' (media precisión) o 'color' (8 bits). */
 export function destino(n, { tipo = 'luz', z = false, muestras = 0, tono = false } = {}) { const { R } = motor(), w = R.domElement.width, h = R.domElement.height, k = n + w + 'x' + h; if (rts[k]) return rts[k]; const r = rts[k] = new THREE.WebGLRenderTarget(w, h, { type: tipo === 'color' ? THREE.UnsignedByteType : THREE.HalfFloatType, depthBuffer: z, samples: muestras }); if (tono) { r.isXRRenderTarget = true; r.texture.colorSpace = THREE.LinearSRGBColorSpace; } /* cada material aplica su propio revelado: así un icono conserva su color exacto */ return r; }

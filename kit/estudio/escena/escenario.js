@@ -64,7 +64,7 @@ export class Escenario {
   }
   coloca(t, br = 1) { this.mov.forEach(f => f(t)); this.f?.mueve(t, br); if (br !== this._br) { brillo(this.p, br); this._br = br; } }
   /** Si en t la capa de textos no cambia, una clave que dice cuáles se ven; si algo entra o sale, nada. */
-  quieta(t) { let k = '|'; for (const i of this.textos) { if (t < i.desde || t > i.hasta) k += 0; else if (t > i.fin + .35) k += 1; else return ''; } for (const d of this.dibujos) { if (d.que !== 'logo' || t < 1) return ''; k += 'L'; } return k; }
+  quieta(t) { let k = '|'; for (const i of this.textos) { if (t < i.desde || t > i.hasta) k += 0; else if (t > Math.max(i.fin + .35, i.desde + 1)) k += 1; else return ''; } for (const d of this.dibujos) { if (d.que !== 'logo' || t < 1) return ''; k += 'L'; } return k; }
   imprime(t) { this.tarjetas.forEach(c => c.pon?.(t - 0)); }
   capa(x, t, opts = {}) { this.dibujos.forEach(d => !d.encima && !opts.mascara && d.f(x, t)); this.textos.forEach(i => { if (t >= i.desde && t <= i.hasta) if (i.pinta) i.pinta(x, t); else pinta(x, i.B, i.x, i.y, { t: t - i.desde, entra: i.entra, fondo: i.fondo, tinta: i.tinta, luz: this.luz, trazo: i.trazo, cursor: true, ...opts }); }); this.dibujos.forEach(d => d.encima && d.f(x, t)); }
 }

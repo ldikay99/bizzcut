@@ -80,6 +80,7 @@ Textos: titular: la palabra que se queda quieta (opcional).
 |---|---|
 | `fotos` | ["foto.jpg", …] o [{ imagen, x, y, zoom }], de 3 a 12; x e y de 0 a 1 dicen qué parte se ve |
 | `por_foto` | true: cada palabra de textos cambia con las fotos |
+| `lugar` | arriba, medio (por defecto) o abajo: dónde va la frase, para no tapar una cara |
 
 ```json
 { "tipo": "fotos", "composicion": "A", "textos": ["Todo *cambia*"], "datos": { "fotos": ["cafe-azul.jpg", "escenario.jpg", "taco.jpg", "publico.jpg", "perro-ventana.jpg"] } },

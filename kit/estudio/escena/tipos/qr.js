@@ -1,5 +1,5 @@
 // Un código QR de verdad (se puede escanear en el video) y el celular que lo lee. A: con celular. B: el código solo, enorme.
-import { qr as cuadricula } from '../efectos/qr.js'; import { imagen } from '../recursos.js'; import { limita, sale, tramo, suave, resorte } from '../tiempo.js'; import { mez, tintaSobre, legibleEn, alfa } from '../color.js';
+import { imagen } from '../efectos/cuadro.js'; import { qr as cuadricula } from '../efectos/qr.js'; import { limita, sale, tramo, suave, resorte } from '../tiempo.js'; import { mez, tintaSobre, legibleEn, alfa } from '../color.js';
 const chulo = (g, x, y, r, col, tin, k = 1) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r * k, 0, 7); g.fill(); g.strokeStyle = tin; g.lineWidth = r * .2; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - r * .42 * k, y + r * .04 * k); g.lineTo(x - r * .1 * k, y + r * .36 * k); g.lineTo(x + r * .46 * k, y - r * .32 * k); g.stroke(); };
 export default {
   async crea(e, comp) {

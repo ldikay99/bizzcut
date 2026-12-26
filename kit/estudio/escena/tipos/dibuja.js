@@ -1,5 +1,5 @@
 // Una línea de luz dibuja tu imagen y la vuelve real. A: la imagen queda flotando, con la frase arriba. B: se abre hasta llenar la pantalla, con la frase abajo.
-import { foto3d, hoja, une, viste, claves, acentoDe } from '../efectos/cuadro.js'; import { THREE as T, lienzo, textura } from '../tres.js'; import { imagen } from '../recursos.js'; import { llenaDibuja } from '../efectos/catalogo.js'; import { limita, mezcla, suave, sale, tramo } from '../tiempo.js';
+import { foto3d, hoja, une, viste, claves, acentoDe, imagen } from '../efectos/cuadro.js'; import { THREE as T, lienzo, textura } from '../tres.js'; import { llenaDibuja } from '../efectos/catalogo.js'; import { limita, mezcla, suave, sale, tramo } from '../tiempo.js';
 const FOV = 34, TAN = Math.tan(FOV / 2 * Math.PI / 180), L = Math.log, MAR = .22, VS = 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 /** Los bordes de la imagen: en rojo la línea fina, en verde su resplandor. Una foto se suaviza antes, para que salgan las formas y no la textura. */
 function bordes(c, foto) {
