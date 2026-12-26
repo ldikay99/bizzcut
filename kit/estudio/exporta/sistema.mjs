@@ -8,6 +8,21 @@ import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 export const RAIZ = path.resolve(AQUI, '..', '..', '..');
+/** Otra carpeta de la que también se sirven páginas, si los proyectos viven fuera del repo. */
+export let EXTRA = process.env.EXPORTA_RAIZ ? path.resolve(process.env.EXPORTA_RAIZ) : null;
+const dentro = (base, f) => { const r = path.relative(base, f); return r.startsWith('..') || path.isAbsolute(r) ? null : r; };
+/** Ruta web de un archivo del repo o de EXPORTA_RAIZ; null si está en otra parte. */
+export function rutaWeb(archivo) {
+  const r = dentro(RAIZ, archivo), x = r === null && EXTRA ? dentro(EXTRA, archivo) : null, web = v => v.split(path.sep).map(encodeURIComponent).join('/');
+  return r !== null ? '/' + web(r) : x !== null ? '/__extra/' + web(x) : null;
+}
+/** Permite servir estas carpetas aunque estén fuera del repo: abre la que las contiene a todas, nunca un disco entero. */
+export function sirveTambien(carpetas) {
+  const fuera = carpetas.map(c => path.resolve(c)).filter(c => dentro(RAIZ, c) === null); if (!fuera.length || process.env.EXPORTA_RAIZ) return;
+  let base = fuera[0]; while (fuera.some(c => dentro(base, c) === null) && path.dirname(base) !== base) base = path.dirname(base);
+  if (path.dirname(base) === base) throw new ErrorExporta('Estas carpetas no tienen ninguna en común.', 'sácalas en órdenes separadas.');
+  EXTRA = base;
+}
 const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 
 /** Error con la causa y el arreglo. `fatal`: repetir el tramo no serviría de nada. */

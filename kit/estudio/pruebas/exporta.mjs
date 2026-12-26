@@ -76,6 +76,16 @@ test('«final» pesa bastante menos que «maxima» y se ve igual', async t => {
   t.diagnostic(`${(f.bytes / 1e6).toFixed(2)} MB frente a ${(m.bytes / 1e6).toFixed(2)} MB · SSIM ${ssim}`); assert.ok(f.bytes < .7 * m.bytes); assert.ok(ssim > .98);
 });
 
+test('un proyecto fuera de BizzCut se exporta con EXPORTA_RAIZ, y sin ella se explica', () => {
+  const fuera = path.join(D, 'mis videos'), pagina = path.join(fuera, 'uno', 'pieza.html'), salida = path.join(D, 'fuera.mp4');
+  fs.mkdirSync(path.dirname(pagina), { recursive: true }); fs.copyFileSync(P + 'dibujo2d.html', pagina); fs.writeFileSync(path.join(fuera, '.env'), 'x');
+  const corre = (raiz, js) => { try { return execFileSync(process.execPath, ['--input-type=module', '-e', js], { env: { ...process.env, EXPORTA_RAIZ: raiz }, encoding: 'utf8', stdio: 'pipe', windowsHide: true }); } catch (e) { return String(e.stderr); } };
+  const saca = `import { exportar, cerrar } from './kit/estudio/exporta/index.mjs'; await exportar([{ pagina: ${JSON.stringify(pagina)}, consulta: { escala: .5 }, salida: ${JSON.stringify(salida)}, tramo: [0, .5] }], { alAvanzar: null }); await cerrar();`;
+  assert.match(corre('', saca), /EXPORTA_RAIZ/); assert.ok(!fs.existsSync(salida));
+  assert.equal(corre(fuera, saca), ''); assert.ok(fs.existsSync(salida));
+  assert.equal(corre(fuera, `import { abreServidor } from './kit/estudio/exporta/servidor.mjs'; const s = await abreServidor(); for (const r of ['.env', '..%2Ftramo.mp4']) process.stdout.write((await fetch(s.origen + '/__extra/' + r)).status + ' '); await s.cierra();`), '403 403 ');
+});
+
 test('nunca pisa un archivo', async () => {
   const f = path.join(D, 'mio.mp4'); fs.writeFileSync(f, 'original');
   const [r] = await exportar([{ pagina: P + 'colores.html', consulta: {}, salida: f, tramo: [0, .2] }], sin);

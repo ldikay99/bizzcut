@@ -24,7 +24,7 @@ description: Hace un video corto 100 % generado, sin personas y sin programar, a
 Una escena que no existe se escribe en un `.js` propio con el tipo `propia` (`kit/estudio/LEEME.md`). Si sirve para otras piezas, pásala después a `kit/estudio/escena/`, con su prueba y su línea en la guía. No copies el motor dentro del proyecto ni escribas otro exportador.
 
 ## Cuándo no es esta
-- Alguien habla o aparece: `reel-promo`, `reel-caso-cliente` o `reel-explicador`.
+- Alguien habla o aparece: `reel-promo`, `reel-caso-cliente` o `reel-explicador`. La excepción es mostrar la misma toma cruda y editada: esa sí va aquí, con `--plantilla antes-y-despues`.
 - Objetos que caen con peso, algo que se arma por partes o una cámara que no corta: `reel-cine-producto`.
 - Papel, collage, afiche o solo letra: `pieza-grafica` o `collage-fotos`.
 - Fuego, agua, humo o tela de verdad: se hace la toma aparte y se prueba sola (`docs/criterio.md`, sección 5).

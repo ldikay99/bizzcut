@@ -1,6 +1,6 @@
 # Exporta: del lienzo al MP4, sin capturar la pantalla
 
-Vale para cualquier página que cumpla `kit/estudio/CONTRATO.md`. Las rutas de página se cuentan desde la raíz del repo.
+Vale para cualquier página que cumpla `kit/estudio/CONTRATO.md`. Las rutas de página se cuentan desde la raíz del repo. Si tus proyectos viven en otra carpeta, ponla en la variable `EXPORTA_RAIZ` y pasa la ruta completa de la página.
 
 ```js
 import { exportar, cuadros, evaluar, medir, cerrar } from './exporta/index.mjs';
@@ -43,7 +43,7 @@ a.salida;   // ruta real: si final.mp4 ya existía, es final_2.mp4, final_3.mp4�
 
 Si un video falla, los demás terminan. Al final se lanza un `ErrorExporta` con la causa y el arreglo en `message`, y todos los resultados en `error.resultados`.
 
-Variables: `CHROME`, `FFMPEG` y `FFPROBE` (rutas), `ESPERA` (segundos de paciencia), `EXPORTA_DETALLE=1` (anota cuándo termina cada paso).
+Variables: `EXPORTA_RAIZ` (carpeta de proyectos fuera del repo), `CHROME`, `FFMPEG` y `FFPROBE` (rutas), `ESPERA` (segundos de paciencia), `EXPORTA_DETALLE=1` (anota cuándo termina cada paso).
 
 ## Cómo viaja un cuadro
 1. La pieza dibuja. La tarjeta gráfica convierte el lienzo a I420 BT.709 con nuestra propia cuenta, para que el color no dependa del codificador.

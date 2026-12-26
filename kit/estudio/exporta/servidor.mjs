@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { RAIZ } from './sistema.mjs';
+import { EXTRA, RAIZ, rutaWeb } from './sistema.mjs';
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.gif': 'image/gif', '.svg': 'image/svg+xml',
@@ -23,8 +23,8 @@ export async function abreServidor() {
       if (!recibe) { req.resume(); return fin(410, 'el tramo ya se cerró'); }
       return recibe(req).then(() => fin(204), e => { req.resume(); fin(500, String(e?.message || e)); });
     }
-    const archivo = path.join(RAIZ, ruta), rel = path.relative(RAIZ, archivo);
-    // Nada fuera del repo ni archivos ocultos (.env, .git).
+    const deExtra = EXTRA && ruta.startsWith('/__extra/'), base = deExtra ? EXTRA : RAIZ, archivo = path.join(base, deExtra ? ruta.slice(9) : ruta), rel = path.relative(base, archivo);
+    // Nada fuera del repo o de EXPORTA_RAIZ, ni archivos ocultos (.env, .git).
     if (rel.startsWith('..') || path.isAbsolute(rel) || rel.split(path.sep).some(p => p.startsWith('.'))) return fin(403);
     fs.stat(archivo, (e, s) => {
       if (e || !s.isFile()) return fin(404);
@@ -43,11 +43,10 @@ export async function abreServidor() {
 
   return {
     origen,
-    /** Dirección de una página del repo. */
+    /** Dirección de una página del repo o de EXPORTA_RAIZ. */
     direccion(pagina, consulta = {}) {
-      const rel = path.relative(RAIZ, path.resolve(RAIZ, pagina)).split(path.sep).map(encodeURIComponent).join('/');
       const q = new URLSearchParams(Object.entries(consulta || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
-      return `${origen}/${rel}${q ? '?' + q : ''}`;
+      return `${origen}${rutaWeb(path.resolve(RAIZ, pagina))}${q ? '?' + q : ''}`;
     },
     /** Abre un buzón: `recibe(req)` se llama con cada envío. */
     buzon(recibe) {

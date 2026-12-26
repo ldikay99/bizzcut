@@ -29,6 +29,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Reel de temporada o campaña con historia | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/navidad_video.jpg` |
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)** | `reel-estudio` | `kit/estudio/plantillas/*/referencia.jpg` |
+| La misma toma de una persona, cruda y editada, con estilos de texto | `reel-estudio`, plantilla `antes-y-despues` | `kit/estudio/plantillas/antes-y-despues/referencia.jpg` |
 | Reel cinematográfico de un negocio, sin personas: varios problemas y una solución, o algo que se arma solo | `reel-cine-producto` | `kit/estilos/cine-producto/referencia.jpg`, `referencia_etapas.jpg` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |

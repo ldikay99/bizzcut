@@ -48,6 +48,7 @@ Para crear, tres cosas que casi siempre se responden con lo que ya dijeron:
 | Imagen de un producto como objeto 3D | `imagen-producto` |
 | Imagen de temporada o campaña; letras de nieve, fuego, fruta | `imagen-temporada` |
 | **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)**: se escribe en datos, no en código | `reel-estudio` |
+| **La misma toma, antes y después de editarla**, con estilos de texto y una vitrina | `reel-estudio`, plantilla `antes-y-despues` |
 | Reel cinematográfico de cualquier negocio, sin personas: varios problemas y una solución, o algo que se arma solo por partes | `reel-cine-producto` |
 | Promo animada 3D sin personas | `promo-animada` |
 | Reel promocional con alguien a cámara | `reel-promo` |

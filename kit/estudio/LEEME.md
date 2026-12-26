@@ -3,7 +3,7 @@
 Una pieza es una carpeta con `pieza.json` (y su logo o sus fotos). Se escriben datos, no programas; corregir es cambiar un dato. Funciona igual en Windows, Linux y macOS. El contrato con el exportador está en `CONTRATO.md` y lo que se exige, en `docs/criterio.md`.
 
 ## El camino, si es tu primera pieza
-1. **Crea la carpeta** a partir de la plantilla más parecida (`salon-de-belleza`, `tienda-en-linea` o `taller-de-confianza`; son negocios inventados). Cada una tiene su `referencia.jpg`: así se ve una hoja buena:
+1. **Crea la carpeta** a partir de la plantilla más parecida (`salon-de-belleza`, `tienda-en-linea` o `taller-de-confianza`; son negocios inventados; con una persona grabada, `antes-y-despues`). Cada una tiene su `referencia.jpg`: así se ve una hoja buena:
    ```bash
    node kit/estudio/estudio.mjs nueva proyectos/mi-video --plantilla salon-de-belleza
    ```
@@ -36,7 +36,7 @@ El video sale mudo. Para Instagram, 30 s como máximo: los tiempos salen de lo q
 | `mide` | cuánto rinde este computador |
 | `ayuda` | todas las escenas, composiciones, datos, objetos y estilos |
 
-Todo queda en `salida/` con número (`hoja_v1`, `hoja_v2`…): nunca se pisa ni se borra nada.
+La carpeta de la pieza puede estar en cualquier parte del disco, no solo dentro de BizzCut. Todo queda en `salida/` con número (`hoja_v1`, `hoja_v2`…): nunca se pisa ni se borra nada.
 
 ## pieza.json
 Esto ya es una pieza completa:
@@ -60,6 +60,7 @@ Esto ya es una pieza completa:
 | `formato` | `9x16`, `16x9`, `1x1`, `4x5`. Cada uno se recompone, no se recorta | `9x16` |
 | `estilo` | uno de los siete | `violeta` |
 | `variantes` | qué estilos son A, B y C: `["violeta", "contraluz", "punto"]` | los elige, distintos |
+| `comun` | datos que comparten todas las escenas de un tipo: `{ "edicion": { … } }` | |
 | `marca` | `nombre`, `logo`, `icono`, `cuenta`, `colores: { principal, acento }` | nombre con icono |
 
 **Cada escena**
@@ -92,12 +93,33 @@ Si algo está mal escrito, la orden dice la escena, el campo y cómo se arregla.
 | `producto` | la pantalla | `imagen` (captura real) o `pantalla: { titulo, filas, destaca }` |
 | `rafaga` | de 3 a 6 palabras de golpe; en la hoja salen todas juntas | `iconos`, uno por palabra |
 | `cierre` | marca, frase y «Comenta PALABRA» | `palabra` |
+| `edicion` | la misma toma de una persona, cruda y editada, con textos encima y una vitrina debajo | `toma`, `texto`, `tiempos`… (ver «Con una persona») |
 | `propia` | lo nuevo | `archivo` |
 
 **Objetos:** `caja`, `bolsa`, `telefono`, `letrero`, `calendario`, `globo`, `reloj`, `cifra`, `campana`, `tijeras`, `icono`, `ficha`, `logo`, `foto`, `bombillo`, `modelo` (un `.glb` propio). Se piden con `{ "tipo": "caja", "icono": "visto" }`. Los iconos están en `kit/estilos/cine-producto/iconos/`. Un icono que encierra una figura (corazón, camión) sale con volumen; uno de puras líneas (herramienta, visto) va plano sobre una placa, porque extruido parece roto.
 
 ## Estilos
 `violeta` (estudio claro), `contraluz` (bermellón y turquesa), `punto` (noche, con un punto de luz sobre una conversación en relieve), `ventana` (sol, amarillo y azul), `brasa` (vidrio oscuro y luz cálida), `fucsia` (fucsia, cobalto y amarillo), `papel` (hojas al sol). Cambiar de estilo cambia también la composición, y vuelve a acomodar y a medir cada texto.
+
+## Con una persona: antes y después
+```bash
+node kit/estudio/estudio.mjs nueva proyectos/mi-antes --plantilla antes-y-despues
+```
+Pon tu video en la carpeta y su nombre en `comun`: vale cualquiera que abra ffmpeg (celular, cámara, horizontal, cuadros variables). Las órdenes lo preparan solas la primera vez, en `salida/_tomas/`. Pensada para `9x16`; en los demás formatos el conjunto se achica, no se recompone.
+```json
+"comun": { "edicion": { "toma": { "archivo": "toma.mp4", "desde": 0, "anclas": { "cabeza": [0.5, 0.32, 0.25], "hombros": [[0.25, 0.53], [0.76, 0.53]] } } } },
+"escenas": [
+  { "tipo": "edicion", "dur": 2.2, "textos": ["esta", "*Versión*", "usa la misma", "toma cruda"], "datos": { "texto": "seleccion", "tiempos": [0.1, 0.2, 0.5, [1.5, 1.7]] } },
+  { "tipo": "edicion", "dur": 3.4, "textos": { "titular": ["comenta", "*ESTILO*", "@tumarca"], "accion": ["comenta"] }, "datos": { "texto": "seleccion", "logo": true } }
+]
+```
+- **`comun`** son datos que comparten todas las escenas de un tipo. Cada escena puede cambiarlos. La toma y la vitrina siguen de largo al pasar de una frase a otra.
+- **Anclas** (opcionales, de 0 a 1 sobre el video: `[x, y, radio]` de la cabeza y los dos hombros): la luz de color respeta la piel y el acercamiento va a la cara.
+- **La versión editada** la hace el motor con dos luces de color; se cambian con `luz: { izq, der, arriba }`. Si ya tienes la tuya, `despues: { "archivo": "editada.mp4" }`.
+- **Tiempos:** en qué segundo de la escena entra cada línea; una lista dentro, para cada palabra. Sin ellos, los pone el estilo.
+- **Lo demás:** `pantallas` (`muestrario`, `linea`, `ajustes` o tu propio `archivo`), `iconos` (hasta 3), `destello`, `zoom`, `rotulos`, `vitrina`. `ayuda` los explica.
+
+**Estilos de texto** (`"texto"`): `seleccion`, `contorno`, `dorada`, `firma`, `ovalo`, `brasa`, `mano`, `subraya`, `acento`, `letras`, `barrido`, `sube`, `cartel`, `pluma`, `hielo`, `menuda`. La línea fuerte va entre `*asteriscos*`; las de antes y las de después toman su propia letra. `color` cambia la fuerte. Sirven en cualquier pieza: desde una escena `propia` se importan de `escena/estilos_texto.js` (`cargaLetrasTexto`, `componeTexto`, `pintaTexto`).
 
 ## Qué mide `revisa`
 Dibuja los cuadros y mide: tamaño de letra ya en perspectiva, contraste por tramos en el peor momento, tiempo de lectura, llamada quieta 2 s, texto que se mueve, textos encimados, tapados por un objeto (dice cuál) o fuera de la zona segura, símbolos de marcado a la vista y cruces entre escenas que dejen el cuadro casi vacío. No juzga si la idea es buena ni si el cuadro es bonito: eso se mira en la hoja.
@@ -119,5 +141,6 @@ Cada escena arranca un instante antes de que se vea, para que al cruzar ya traig
 ## Ampliar
 - **Estilo:** un bloque de datos en `escena/estilos.js`.
 - **Tipo de escena:** su archivo en `escena/tipos/`, una línea en `escena/tipos/index.js` y su ficha en `escena/catalogo.js`.
+- **Estilo de texto:** un bloque en `escena/estilos_texto.js` (letra, tamaño, color y entrada de cada línea) y su nombre en `ESTILOS_TEXTO`, en `escena/catalogo.js`.
 - **Objeto:** una función en `escena/objetos.js` que devuelva `{ g, w, h }`, y su nombre en `escena/catalogo.js`.
 - **Pruebas:** `node kit/estudio/pruebas/escena.mjs --navegador` (unos 3 minutos: mide 50 escenas en los siete estilos; sin `--navegador`, un segundo). Para ver todo junto: `hoja kit/estudio/pruebas/escena_todas --estilo papel`.

@@ -23,7 +23,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **temporada-video** | Reel vertical de campaña con historia: un objeto guía, letras de materiales y un mundo de color por escena, **sin personas** (skill `imagen-temporada`) | 9:16 |
 | **objeto-render** | Imágenes fijas y objetos con luz calculada en Blender. Para animar se usa objeto-3d | imagen |
 | **promo-animada** | Promo 3D de un producto, con cámara virtual, **sin personas** | 9:16 |
-| **estudio** | **Por defecto en videos generados.** Reel desde un solo archivo de datos (`pieza.json`), con siete estilos, sin programar; saca hoja, variantes y varios videos a la vez, **sin personas** (skill `reel-estudio`, guía `kit/estudio/LEEME.md`) | 9:16, 16:9, 1:1, 4:5 |
+| **estudio** | **Por defecto en videos generados.** Reel desde un solo archivo de datos (`pieza.json`), con siete estilos, sin programar; saca hoja, variantes y varios videos a la vez. Sin personas, salvo la plantilla `antes-y-despues`, que edita una toma grabada (skill `reel-estudio`, guía `kit/estudio/LEEME.md`) | 9:16, 16:9, 1:1, 4:5 |
 | **cine-producto** | Reel cinematográfico de cualquier negocio desde **un solo archivo** (`pieza.json`): objetos que caen con peso, cámara continua y mudo salvo que pidan sonido, **sin personas** (skill `reel-cine-producto`) | 9:16 |
 | **reel-promo** | Reel promocional con una persona a cámara | 9:16 |
 | **caso-cliente** (violeta) | Reel de un caso de cliente | 9:16 |

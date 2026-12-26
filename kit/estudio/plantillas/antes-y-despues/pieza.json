@@ -1,0 +1,24 @@
+{
+  "titulo": "La misma toma, editada",
+  "proposito": "Quien graba videos para su negocio ve la misma toma cruda y editada, y comenta ESTILO.",
+  "tipo": "persona",
+  "estilo": "punto",
+  "variantes": ["punto", "ventana", "fucsia"],
+  "marca": { "nombre": "Lumbre", "logo": "logo.svg", "cuenta": "@tumarca" },
+  "comun": { "edicion": { "toma": { "archivo": "toma.mp4", "anclas": { "cabeza": [0.5, 0.32, 0.25], "hombros": [[0.25, 0.53], [0.76, 0.53]] } }, "rotulos": ["Antes", "Después"] } },
+  "escenas": [
+    { "tipo": "edicion", "nota": "Caja que se abre y se escribe", "dur": 2.17, "textos": ["esta", "*Versión*", "usa la misma", "toma cruda"], "datos": { "texto": "seleccion", "tiempos": [0.1, 0.2, 0.5, [1.5, 1.7]] } },
+    { "tipo": "edicion", "nota": "Degradado con signo repetido detrás", "dur": 1.93, "textos": ["SOLO CAMBIA", "*la edición*", "nada más"], "datos": { "texto": "contorno", "tiempos": [0.02, [0.28, 0.5], [1.23, 1.42]], "destello": 1.63 } },
+    { "tipo": "edicion", "nota": "Pluma dorada tras el destello", "dur": 1.1, "textos": ["más", "*Elegante*"], "datos": { "texto": "dorada", "tiempos": [0.1, 0.06], "zoom": [1.04, 1.06] } },
+    { "tipo": "edicion", "nota": "Firma roja letra por letra", "dur": 1.3, "textos": ["le da", "*Más Cine*"], "datos": { "texto": "firma", "tiempos": [[0.06, 0.23], 0.3] } },
+    { "tipo": "edicion", "nota": "Óvalo dibujado a mano", "dur": 1.1, "textos": ["*a tu negocio*"], "datos": { "texto": "ovalo", "tiempos": [[0.08, 0.23, 0.36]] } },
+    { "tipo": "edicion", "nota": "Itálica encendida", "dur": 1.1, "textos": ["sin perder", "*Fuerza*"], "datos": { "texto": "brasa", "tiempos": [0.15, 0.05] } },
+    { "tipo": "edicion", "nota": "Barrido y escrito a mano", "dur": 1.1, "textos": ["En Ninguna", "*Frase*"], "datos": { "texto": "mano", "tiempos": [0.0, 0.34], "sale": 1 } },
+    { "tipo": "edicion", "nota": "Pantallas: muestrario, línea de tiempo y color", "dur": 4.78, "datos": { "pantallas": [{ "tipo": "muestrario", "hasta": 1.1 }, { "tipo": "linea", "hasta": 1.93 }, { "tipo": "ajustes", "palabra": "brillo" }] } },
+    { "tipo": "edicion", "nota": "Marcador que subraya", "dur": 1.78, "textos": ["*Lo mejor es que*", "sirven para"], "datos": { "texto": "subraya", "tiempos": [0.02, [0.6, 1.05]] } },
+    { "tipo": "edicion", "nota": "Tres líneas montadas y tres iconos", "dur": 1.4, "textos": ["todos", "*estos*", "negocios"], "datos": { "texto": "acento", "tiempos": [0.08, 0.18, 0.28], "iconos": ["tienda", "tijeras", "cubiertos"], "tiemposIconos": [0.03, 0.23, 0.48], "salenIconos": 1.26 } },
+    { "tipo": "edicion", "nota": "Letras que giran; la persona señala abajo", "dur": 1.3, "textos": ["Mira abajo", "*los estilos*"], "datos": { "texto": "letras", "tiempos": [0.02, 0.32] } },
+    { "tipo": "edicion", "nota": "Neón con signo detrás", "dur": 1.33, "textos": ["ELIGE HOY", "*tu favorito*"], "datos": { "texto": "contorno", "tiempos": [0.08, [0.23, 0.45]], "color": "#d8ff2e" } },
+    { "tipo": "edicion", "nota": "Llamada, cuenta y logo, quietos 2 s", "dur": 3.35, "textos": { "titular": ["comenta", "*ESTILO*", "@tumarca"], "accion": ["comenta"] }, "datos": { "texto": "seleccion", "tiempos": [0.07, 0.2, 0.4], "color": "#1a5ff2", "logo": true } }
+  ]
+}

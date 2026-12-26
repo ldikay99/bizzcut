@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ErrorExporta, RAIZ, adopta, borra, buscaChrome, mata, puppeteer, temporal, vigila } from './sistema.mjs';
+import { ErrorExporta, RAIZ, rutaWeb, adopta, borra, buscaChrome, mata, puppeteer, temporal, vigila } from './sistema.mjs';
 import { abreServidor } from './servidor.mjs';
 
 const CLIENTE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'cliente.js'), 'utf8');
@@ -43,7 +43,7 @@ export async function abreChrome({ cpu = false } = {}) {
 /** Abre una página del repo, espera a que esté lista y devuelve sus datos. */
 export async function abrePieza(chrome, servidor, pagina, consulta) {
   const archivo = path.resolve(RAIZ, pagina);
-  if (path.relative(RAIZ, archivo).startsWith('..')) throw new ErrorExporta(`«${pagina}» está fuera del repo.`, 'pon la página dentro de la carpeta de BizzCut.');
+  if (!rutaWeb(archivo)) throw new ErrorExporta(`«${pagina}» está fuera de BizzCut.`, 'pon la página dentro de esa carpeta, o la carpeta de tus proyectos en la variable EXPORTA_RAIZ.');
   if (!fs.existsSync(archivo)) throw new ErrorExporta(`No existe la página «${pagina}».`, 'revisa la ruta; se cuenta desde la raíz del repo.');
   const p = await conPlazo(chrome.br.newPage(), ESPERA, () => { mata(chrome.proceso); return new Error('no responde'); }).catch(e => { throw new ErrorExporta(`Chrome no abrió otra pestaña: ${e.message}`, 'suele ser falta de memoria.', { fatal: false, causa: e }); });
   const avisos = []; let alCerrar;
