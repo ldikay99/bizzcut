@@ -1,0 +1,34 @@
+{
+  "pagina": "video.html",
+  "titulo": "La casa que se construye",
+  "proposito": "Quien piensa en construir ve que su idea, escrita en un mensaje, se vuelve una casa terminada delante de sus ojos, y comenta la palabra. Casa Nogal es un negocio inventado, de ejemplo.",
+  "formato": "9x16",
+  "marca": { "nombre": "Casa Nogal", "logo": "logo.svg", "logo_con_nombre": false, "cuenta": "" },
+  "colores": { "acento": "#c9602f", "resalte": "#ffb98a", "fondo_chat": "#faf9f5", "caja_chat": "#ffffff", "burbuja": "#f0eee6", "tinta_chat": "#23221f", "fondo_plano": "#161b22", "linea_plano": "#ffffff" },
+  "tipografia": {},
+  "chat": {
+    "asistente": "Asistente",
+    "saludo": "¿Qué construimos hoy?",
+    "pedido": ["Diseña una casa moderna de dos pisos en un lote de 15 × 30 m.", "Abajo: sala a doble altura, comedor, cocina con isla y garaje.", "Arriba: habitación principal con balcón.", "Atrás: terraza con pérgola y piscina.", "Hazla por etapas, desde la cimentación hasta los muebles."],
+    "respuesta": "Empiezo por el plano.",
+    "responder": "Responder…",
+    "modelo": "",
+    "herramienta": { "nombre": "Casa Nogal", "accion": "plano", "detalle": "Dibujando los muros" }
+  },
+  "tiempos": { "escribir": 2.44 },
+  "plano": { "archivo": "casa-de-ejemplo", "espacios": ["SALA", "COCINA", "GARAJE", "PISCINA"], "medida": "15,00" },
+  "textos": {
+    "plano": "Tu idea se vuelve un plano.",
+    "modelo": "Del plano sale la casa completa.",
+    "recorrido": "Recorres tu casa antes de construirla.",
+    "lema": "Diseño, planos y obra con un solo equipo.",
+    "llamada": "Comenta *«CASA»* y te escribo por mensaje."
+  },
+  "obra": { "pisos": 2, "ancho": 12, "interior": "vivienda", "patio": "piscina", "revestimiento": "listones", "piso": "porcelanato", "vecinos": true, "piezas": [] },
+  "colores_obra": { "fachada": "#e9e6df", "revestimiento": "#6c4a36", "interior": "#ece8e0", "piso": "#dcd6ca", "tela": "#cfc6b6", "sillon": "#c4652f", "cojin_1": "#b5482a", "cojin_2": "#2f4a38", "tapete": "#a8957c", "madera": "#9a6a43", "cocina": "#a5673c", "meson": "#f0eee9", "metal": "#17181b", "agua": "#4fb9c4", "tierra": "#8a6852", "pasto": "#44522d", "follaje": "#42522a", "tejas": "#8f665a", "vecinas": "#dcd9d1" },
+  "brillo": 1,
+  "variantes": {
+    "B": { "obra": { "revestimiento": "ladrillo" }, "colores_obra": { "revestimiento": "#a5553a", "fachada": "#f0ece4", "sillon": "#2f5d62", "cojin_1": "#d9a441", "cocina": "#5d6b5a" } },
+    "C": { "obra": { "revestimiento": "piedra", "piso": "entablado" }, "colores_obra": { "revestimiento": "#8f8779", "fachada": "#dcd9d2", "piso": "#b08560", "sillon": "#3d4a5c", "cojin_1": "#c98a5a", "cocina": "#2f3a40" } }
+  }
+}

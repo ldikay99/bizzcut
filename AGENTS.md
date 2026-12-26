@@ -30,6 +30,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)** | `reel-estudio` | `kit/estudio/plantillas/*/referencia.jpg` |
 | Lo repetitivo de un negocio, resuelto: fondo blanco y objetos 3D | `reel-estudio`, plantilla `lo-mismo-todo-el-dia` | `kit/estudio/plantillas/lo-mismo-todo-el-dia/referencia.jpg` |
+| Una casa, un local o algo que se construye por etapas en 3D | `reel-estudio`, plantilla `se-construye` | `kit/estudio/plantillas/se-construye/referencia.jpg` |
 | Fuego, papel que se quema o clientes que se enfrían | `reel-estudio`, plantilla `fuego-que-pasa-la-pagina` | `kit/estudio/plantillas/fuego-que-pasa-la-pagina/referencia.jpg` |
 | Anuncio de un producto o evento que se vende y se agota | `reel-estudio`, plantilla `anuncio-en-minutos` | `kit/estudio/plantillas/anuncio-en-minutos/referencia.jpg` |
 | Lanzamiento con letras en movimiento y pantallas, sobre negro | `reel-estudio`, plantilla `pantallas-en-movimiento` | `kit/estudio/plantillas/pantallas-en-movimiento/referencia.jpg` |
