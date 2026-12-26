@@ -16,7 +16,11 @@ La frase dice quién mira, qué se lleva y qué hace después: «El dueño de un
 
 **Si la pieza vende algo:**
 - **La solución se ve funcionando y en grande,** no contada en una línea pequeña al final. Dale una escena propia, donde se vea qué cambia.
+- **La historia va en este orden:** a quién le pasa algo y qué pierde (antes del segundo 5); el producto, con su nombre y qué es, en grande (antes del 8); la solución sobre ese mismo caso; qué más hace; cómo se empieza a usar; cierre.
+- **Instalar, conectar o escanear un código no es un gancho.** Eso dice lo fácil que es y va hacia el final.
 - **Cada afirmación se comprueba en el producto** antes de escribirla. Si algo solo avisa a una persona, no digas que lo hace solo. Si viene apagado de fábrica, dilo al entregar.
+
+Rechazado: un video muy bien hecho que abría escaneando un QR y presentaba el producto en el cierre: «no entiendo el problema ni la solución ni el producto».
 
 Rechazado: dos videos que se veían bien y «no resuelven nada». Uno hablaba de su propia animación; el otro nombraba las partes del objeto que salía en pantalla.
 
@@ -87,6 +91,7 @@ Contesta mirando los fotogramas, no de memoria. **Un solo «no» y no se muestra
 **Propósito**
 - [ ] ¿Puedo decir el propósito en una frase, y cada escena le sirve?
 - [ ] ¿Alguien que no conoce la marca entiende, sin sonido, qué es y qué hacer?
+- [ ] Si vende: con solo las cuatro primeras escenas, ¿se entiende a quién le pasa, qué pierde, qué producto es y qué resuelve?
 - [ ] Si vende: ¿la solución se ve en grande, funcionando?
 - [ ] ¿Comprobé en el producto cada afirmación, y no hay cifras ni clientes inventados?
 
