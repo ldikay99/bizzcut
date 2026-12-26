@@ -17,6 +17,7 @@ Todas se descargaron de Google Fonts (subconjunto latino, `.woff2`) y permiten u
 | interfaz-ampliada | `inter-400…700.woff2` | Inter (Rasmus Andersson) | SIL OFL 1.1 |
 | isometrico | `outfit-var.woff2` | Outfit (Rodrigo Fuenzalida) | SIL OFL 1.1 |
 | cine-producto | `jakarta-600.woff2`, `jakarta-800.woff2` | Plus Jakarta Sans (Tokotype) | SIL OFL 1.1 |
+| objeto-3d | `jbmono-600.woff2` | JetBrains Mono (JetBrains) | SIL OFL 1.1 |
 | explicador-tarjetas | `inter-var.woff2`, `poppins-600.woff2`, `caveat-brush.ttf` | Inter (Rasmus Andersson), Poppins (Indian Type Foundry), Caveat Brush (Impallari Type) | SIL OFL 1.1 |
 
 **Imágenes (`kit/imagenes/fuentes/`):** Anton, Big Shoulders Display, Bodoni Moda, Jost, Fraunces, Unbounded, Dela Gothic One, Work Sans y DM Mono, todas SIL OFL 1.1; Special Elite, Apache 2.0. Fotos de muestra: CC0, ver `kit/imagenes/fotos/CREDITOS.md`.

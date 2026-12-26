@@ -1,0 +1,41 @@
+{
+  "pagina": "video.html",
+  "titulo": "Anuncio en minutos",
+  "proposito": "Quien vende boletas ve su anuncio completo, de la salida a la venta al agotado, y comenta la palabra.",
+  "nota": "Palco y «Luna Nueva» son inventados. Cambia todos los datos por los tuyos y usa solo cifras reales.",
+  "formato": "9x16",
+  "formatos": ["9x16", "16x9"],
+  "estilo": "fucsia",
+  "variantes": ["fucsia", "electrico", "naranja"],
+  "estilos": {
+    "fucsia":    { "principal": "#E3008C", "segundo": "#1F35FF", "acento": "#FFE500", "fondo": "#F5F5F3", "tinta": "#0B0D1A" },
+    "electrico": { "principal": "#0A50FF", "segundo": "#FF5A14", "acento": "#FFE500", "fondo": "#F5F5F3", "tinta": "#0B0D1A", "noche": "#0A2AB0" },
+    "naranja":   { "principal": "#FF3D0A", "segundo": "#00A9D6", "acento": "#FFE500", "fondo": "#F5F5F3", "tinta": "#0B0D1A" }
+  },
+  "marca": { "nombre": "Palco", "logo": "logo.svg" },
+  "tipografia": { "familia": "Inter" },
+  "objeto": { "forma": "flor" },
+  "gancho": "Ya a la venta.",
+  "tarjeta": {
+    "nombre": "Luna Nueva",
+    "izquierda": "BOGOTÁ",
+    "derecha": "12 OCT",
+    "pie": "Entrada general",
+    "pie_derecha": "20:30",
+    "precio": "$60.000",
+    "serie": ["LN", "000127", "BOG"]
+  },
+  "compra": {
+    "lugar": "Bogotá · 12 oct",
+    "cantidad": "Boletas",
+    "total": "Total",
+    "boton": "Pagar",
+    "una": "$60.000",
+    "dos": "$120.000"
+  },
+  "conteo": { "hasta": 500, "texto": "Boletas vendidas" },
+  "agotado": "Se agotó.",
+  "papelito": { "izquierda": "BOG", "derecha": "12  OCT", "grande": ["ENTRA", "UNO"] },
+  "cierre": { "frase": "Un anuncio así, para tu negocio.", "llamada": "Comenta", "palabra": "ANUNCIO" },
+  "tiempos": { "gancho": 0, "agotado": 0, "cierre": 0, "final": 0 }
+}

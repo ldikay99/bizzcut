@@ -1,0 +1,74 @@
+{
+  "titulo": "Lo mismo todo el día",
+  "proposito": "Quien vende por chat se reconoce respondiendo siempre lo mismo, ve cómo lo hace un asistente con IA y comenta la palabra.",
+  "ejemplo": "«Tienda Lumo» es un negocio inventado. Nombre, precios, existencias, pedido y guía son de muestra.",
+  "pagina": "video.html",
+  "formato": "9x16",
+  "estilo": "A",
+  "variantes": ["A", "C"],
+  "marca": {
+    "nombre": "Tienda Lumo",
+    "logo": "logo.svg",
+    "simbolo": "simbolo.svg",
+    "cuenta": "@tumarca",
+    "colores": {
+      "A": { "principal": "#6A16FF", "acento": "#C8F31D" },
+      "C": { "principal": "#CB2700", "acento": "#2FE0D0" }
+    }
+  },
+  "tipografia": {
+    "A": { "titulo": "inter", "cursiva": "instrument-serif", "golpe": "anton" },
+    "C": { "titulo": "archivo" }
+  },
+  "objetos": {
+    "cuatro": ["telefono", "bolsa", "despertador", "arena"],
+    "espera": "arena",
+    "cinta": "caja",
+    "producto": { "tipo": "vestido" },
+    "listo": "caja",
+    "donde": "pin",
+    "camino": "camion",
+    "mesa": ["camion", "rollo", "caja", "telefono"],
+    "venta": "bolsa",
+    "remate": "toldo"
+  },
+  "textos": {
+    "gancho": { "lineas": ["Si sigues", "respondiendo…"] },
+    "repetido": {
+      "lineas": ["Respondiendo", "lo mismo", "todo el día"],
+      "preguntas": [
+        { "texto": "¿Precio?", "icono": "precio" },
+        { "texto": "¿Talla M?", "icono": "camiseta" },
+        { "texto": "¿Envíos?", "icono": "envio" },
+        { "texto": "¿Mi pedido?", "icono": "lugar" }
+      ]
+    },
+    "golpe": { "antes": "TE ESCRIBEN", "despues": "SE CANSAN." },
+    "cinta": { "lineas": ["Responder", "lo mismo", "no es vender."], "caja": "¿PRECIO?", "chat": "¿Precio?" },
+    "horas": { "lineas": ["Te quita", "el día."], "filas": [["9:00 a. m.", "¿Precio?"], ["3:00 p. m.", "¿Precio?"], ["9:00 p. m.", "¿Precio?"]] },
+    "letrero": { "lineas": ["Hasta que", "cambias", "quién responde."], "opciones": [["Seguir", "igual"], ["Que responda", "la IA"]] },
+    "asistente": { "lineas": ["Ahora responde", "la IA"] },
+    "pregunta": { "lineas": ["¿Tienen", "talla M", "en el vestido", "negro?"], "datos": ["Negro", "M"], "color": "#16111F" },
+    "respuesta": {
+      "lineas": ["Sí, quedan", "5 en negro."],
+      "frente": ["Talla M", "Quedan 5"],
+      "otras": [["Talla S", "Quedan 2"], ["Talla L", "Quedan 6"]],
+      "pie": ["Stock real,", "por talla y color."],
+      "cifra": "5",
+      "tras": "en negro.",
+      "corto": "Talla M · Stock real"
+    },
+    "suma": {
+      "filas": [
+        { "accion": "Calcula", "resto": "el envío.", "dato": "A tu ciudad", "valor": "$10.000", "desde": "$0" },
+        { "accion": "Suma", "resto": "el total.", "dato": "Total", "valor": "$149.900", "desde": "$139.900" }
+      ]
+    },
+    "creado": { "lineas": ["Pedido", "creado."], "detalle": "Vestido de lino · Negro · M" },
+    "seguimiento": { "lineas": ["¿Dónde está", "mi pedido?"] },
+    "estado": { "titulo": "Pedido #0042", "estado": "Va en camino", "etiqueta": "Guía", "valor": "0000123456", "avance": 0.65 },
+    "importa": { "lineas": ["A ti solo te llega", "lo que", "IMPORTA"], "mensaje": ["Quiero", "un cambio"] },
+    "remate": { "lineas": ["La IA responde.", "Tú vendes."] },
+    "cierre": { "invita": "Comenta", "palabra": "TIENDA", "cinta": "PEDIDO" }
+  }
+}

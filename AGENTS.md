@@ -29,6 +29,9 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Reel de temporada o campaña con historia | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/navidad_video.jpg` |
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
 | **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)** | `reel-estudio` | `kit/estudio/plantillas/*/referencia.jpg` |
+| Lo repetitivo de un negocio, resuelto: fondo blanco y objetos 3D | `reel-estudio`, plantilla `lo-mismo-todo-el-dia` | `kit/estudio/plantillas/lo-mismo-todo-el-dia/referencia.jpg` |
+| Anuncio de un producto o evento que se vende y se agota | `reel-estudio`, plantilla `anuncio-en-minutos` | `kit/estudio/plantillas/anuncio-en-minutos/referencia.jpg` |
+| Lanzamiento con letras en movimiento y pantallas, sobre negro | `reel-estudio`, plantilla `pantallas-en-movimiento` | `kit/estudio/plantillas/pantallas-en-movimiento/referencia.jpg` |
 | Un personaje 3D cuenta el problema y la solución (o la persona, con su foto o su video) | `reel-estudio`, plantilla `editar-videos` | `kit/estudio/plantillas/editar-videos/referencia.jpg` |
 | La misma toma de una persona, cruda y editada, con estilos de texto | `reel-estudio`, plantilla `antes-y-despues` | `kit/estudio/plantillas/antes-y-despues/referencia.jpg` |
 | Reel cinematográfico de un negocio, sin personas: varios problemas y una solución, o algo que se arma solo | `reel-cine-producto` | `kit/estilos/cine-producto/referencia.jpg`, `referencia_etapas.jpg` |

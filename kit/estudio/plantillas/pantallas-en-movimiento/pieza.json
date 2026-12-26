@@ -1,0 +1,49 @@
+{
+  "pagina": "video.html",
+  "titulo": "Pantallas en movimiento",
+  "proposito": "Quien acaba de hacer una app o un producto entiende por qué necesita un buen video de lanzamiento, y comenta la palabra.",
+  "nota": "«Debut» y todas las pantallas son inventadas. Cambia los textos por los tuyos y pon tus propias capturas.",
+  "formato": "9x16",
+  "formatos": ["9x16", "16x9"],
+  "estilo": "violeta",
+  "variantes": ["violeta", "verde", "ambar"],
+  "estilos": {
+    "violeta": { "palabra": "#1270E4", "medida": "#D23C4E", "punto": "#17C41D", "guia": "#5FE0DC", "llama": "#5B45E8", "fuego": "#B8401C", "papel": "#ECECEC", "tinta": "#0E0F12" },
+    "verde":   { "palabra": "#0B7A4B", "medida": "#E2592B", "punto": "#F2C230", "guia": "#7DF0B0", "llama": "#12A56B", "fuego": "#B07A10", "papel": "#EDEEE8", "tinta": "#0C1410" },
+    "ambar":   { "palabra": "#B8430A", "medida": "#2F6BFF", "punto": "#FFB020", "guia": "#FFD27A", "llama": "#E0701A", "fuego": "#B02A2A", "papel": "#F1ECE4", "tinta": "#17110C" }
+  },
+  "marca": { "nombre": "Debut", "logo": "logo.svg" },
+  "tipografia": { "familia": "Inter" },
+  "anio": { "antes": "En", "numero": "2027" },
+  "frases": {
+    "caja": "Todos pueden crear una app",
+    "cada": "Cada día nacen productos nuevos.",
+    "giro": "PERO",
+    "muchos": "muchos pasan sin que nadie los vea.",
+    "clave": "nadie",
+    "producto": "todo gran producto",
+    "empieza": "empieza con",
+    "un": "un",
+    "buen": "buen",
+    "lanzamiento": "lanzamiento",
+    "y_todo": "y todo gran lanzamiento",
+    "empieza_2": "empieza con",
+    "video": "un gran video"
+  },
+  "cierre": { "llamada": "Comenta", "palabra": "DEBUT", "frase": "y te contamos cómo sería el video del tuyo" },
+  "pantallas": [
+    { "nombre": "Ruta Larga",     "titulo": "Viaja sin afán",         "apoyo": "Arma el recorrido parada por parada",     "color": "#1F7AE0", "segundo": "#FF7A3C", "tipo": "portada", "icono": "mapa",       "botones": ["Rutas", "Paradas", "Mapas"] },
+    { "nombre": "Caja Clara",     "titulo": "Cuentas al día",         "apoyo": "Lo que entra y lo que sale, sin enredos", "color": "#15A06A", "segundo": "#8CE05A", "tipo": "panel",   "icono": "grafica",    "botones": ["Ventas", "Gastos", "Facturas", "Clientes"] },
+    { "nombre": "Media Tarde",    "titulo": "Un café y un libro",     "apoyo": "Historias cortas para leer despacio",     "color": "#B4532A", "segundo": "#D9A441", "tipo": "lectura", "icono": "libro",      "botones": ["Cuentos", "Crónicas", "Autores", "Guardados"] },
+    { "nombre": "Buen Turno",     "titulo": "Tu agenda se llena sola", "apoyo": "Citas, avisos y cambios en un lugar",    "color": "#5A4BE8", "segundo": "#FF8FB0", "tipo": "agenda", "fondo": "oscuro",  "icono": "calendario", "botones": ["Citas", "Avisos", "Clientes"] },
+    { "nombre": "Dos Orillas",    "titulo": "Responde en minutos",    "apoyo": "Te esperamos, trae tu documento",         "color": "#0E8F8A", "segundo": "#F2A03D", "tipo": "chat",    "icono": "chat",       "botones": ["Elegir equipo", "Avisos"] },
+    { "nombre": "Marea Alta",     "titulo": "Suena distinto",         "apoyo": "Música nueva cada viernes",               "color": "#C2298A", "segundo": "#FFC24A", "tipo": "musica",  "icono": "video",      "botones": ["Listas", "Radio"] },
+    { "nombre": "Mano a Mano",    "titulo": "El equipo, en orden",    "apoyo": "Cada tarea con su dueño y su fecha",      "color": "#E0483A", "segundo": "#3A7DE0", "tipo": "tablero", "icono": "equipo",     "botones": ["Por hacer", "En curso", "Listo"] },
+    { "nombre": "Casa Mínima",    "titulo": "Objetos que duran",      "apoyo": "Hechos en tandas pequeñas",               "color": "#3D6B5C", "segundo": "#D98B4A", "tipo": "tienda",  "icono": "bolsa",      "botones": ["Mesa", "Luz", "Regalos", "Taller"] },
+    { "nombre": "Kilómetro Uno",  "titulo": "Tu entrega va en camino", "apoyo": "Sigue el pedido calle por calle",        "color": "#F0641E", "segundo": "#1F9D66", "tipo": "mapa",    "icono": "camion",     "botones": ["Pedidos", "Zonas"] },
+    { "nombre": "Buen Pulso",     "titulo": "Muévete un poco más",    "apoyo": "Metas pequeñas, todos los días",          "color": "#E8365E", "segundo": "#2BB8C8", "tipo": "anillo",  "icono": "pulso",      "botones": ["Caminar", "Descansar", "Tomar agua"] },
+    { "nombre": "Taller Abierto", "titulo": "Aprende haciendo",       "apoyo": "Clases cortas con proyectos de verdad",   "color": "#2E4BC6", "segundo": "#FFB61E", "tipo": "curso",   "fondo": "oscuro", "icono": "martillo",   "botones": ["Proyectos", "Clases"] },
+    { "nombre": "Luz de Patio",   "titulo": "Fotos que respiran",     "apoyo": "Un muro para mostrar tu trabajo",         "color": "#8A5CD6", "segundo": "#F08A5D", "tipo": "galeria", "icono": "camara",     "botones": ["Series", "Retratos"] }
+  ],
+  "tiempos": { "caja": 0, "cada": 0, "giro": 0, "muchos": 0, "clave": 0, "producto": 0, "empieza": 0, "un": 0, "buen": 0, "lanzamiento": 0, "y_todo": 0, "empieza_2": 0, "video": 0, "cierre": 0 }
+}
