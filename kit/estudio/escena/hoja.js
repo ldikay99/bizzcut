@@ -18,5 +18,5 @@ function dibuja() {
 }
 /** Devuelve un lienzo con la hoja completa. `h` = { tipo, titulo, dato, proposito, cw, cols, columnas, filas, fotos }. */
 export function armaHoja(h, l, Ds) {
-  const E = Ds[0].escenas; H = { ...h, cuadros: h.fotos.map(p => { const e = p.t != null ? E.find(q => p.t < q.b) || E.at(-1) : E[p.i]; return { id: e.id, a: p.t ?? e.a, b: e.b, nota: e.nota }; }) }; imgs = l; H.ancho = l[0].width; H.alto = l[0].height; cv = document.createElement('canvas'); x = cv.getContext('2d'); medidas(); cv.width = Math.ceil(W / 2) * 2; cv.height = Math.ceil(A / 2) * 2; dibuja(); return cv;
+  const E = Ds[0].escenas; H = { ...h, cuadros: h.fotos.map(p => { const e = p.t != null ? E.find(q => p.t < q.b) || E.at(-1) : E[p.i]; return { id: e.id, a: p.t ?? e.a, b: e.b, nota: p.nota || e.nota }; }) }; imgs = l; H.ancho = l[0].width; H.alto = l[0].height; cv = document.createElement('canvas'); x = cv.getContext('2d'); medidas(); cv.width = Math.ceil(W / 2) * 2; cv.height = Math.ceil(A / 2) * 2; dibuja(); return cv;
 }

@@ -6,6 +6,7 @@ import { inicia, fotografia, lienzo, THREE, motor, compila } from './tres.js';
 import { monta } from './compone.js';
 import { Escenario, ayudas, limpio } from './escenario.js';
 import { TIPOS } from './tipos/index.js';
+import { cruza, FILTROS, PASOS_EFECTO } from './efectos/index.js';
 import { limita } from './tiempo.js';
 import { revisaPieza } from './revisa.js';
 const q = new URLSearchParams(location.search), base = new URL(q.get('pieza'), location.href), resp = await fetch(base); if (!resp.ok) throw new Error(`No encontré ${base.pathname}`);
@@ -16,7 +17,7 @@ function montaje(estilo) {
   const rutas = o => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if ((k === 'imagen' || k === 'archivo') && typeof v === 'string') o[k] = ruta(v); else rutas(v); }; D.escenas.forEach(e => rutas(e.datos));
   const escena = i => hechas[i] ||= (async () => { const d = D.escenas[i], T = tema(D.estilo, { tono: d.tono, marca: marca.colores }), e = new Escenario(T, F, d, { marca, D }, i); e.a = d.a; e.antes = i && !['rafaga', 'propia'].includes(d.tipo) && d.transicion.dur ? +(d.transicion.dur / 2 + .14).toFixed(3) : 0; /* su reloj corre desde antes de que se vea: al cruzar ya trae algo a la vista */
     if (d.tipo === 'propia') { const m = await import(ruta(d.archivo)); if (typeof m.dibuja !== 'function' && typeof m.crea !== 'function') throw new Error(`Escena ${i + 1}: «${d.archivo}» tiene que exportar dibuja(ctx, t, ayudas) o crea(escenario, ayudas).`); if (m.crea) await m.crea(e, ayudas); else await e.fondo({}); if (m.dibuja) e.dibujos.push({ f: (x, t) => { x.save(); m.dibuja(x, t, { ...ayudas, e, T, F, W: F.W, H: F.H, dur: e.dur, datos: d.datos, textos: d.textos, luz: e.luz, zona: e.zona }); x.restore(); }, que: 'propia' }); }
-    else await TIPOS[d.tipo].crea(e, d.composicion); e.momento = Math.min(e.momento ?? e.dur * .74, e.dur - .05); return e; })();
+    else await TIPOS[d.tipo].crea(e, d.composicion); if (d.filtro) e.filtro = FILTROS[d.filtro](e); e.momento = Math.min(e.momento ?? e.dur * .74, e.dur + e.antes - .05); return e; })();
   return { D, F, escena };
 }
 const M = lista.map(montaje), { D, F, escena } = M[0], par = v => Math.round(v * escala / 2) * 2, N = +q.get('pasadas') || undefined, OBT = .5 / D.fps;
@@ -24,13 +25,13 @@ const cv = inicia(F.W, F.H, par(F.W) / F.W); document.body.append(cv);
 const capas = [0, 1].map(() => { const c = lienzo(cv.width, cv.height), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return { c, x: c.getContext('2d'), t }; });
 /** Capa de textos de una escena. */
 function rotula(e, t, k, opts) { const { c, x, t: tx } = capas[k], fija = !opts && e.quieta(t); if (fija && capas[k].puesta === e.d.id + e.T.id + fija) return tx; capas[k].puesta = fija && e.d.id + e.T.id + fija; /* textos quietos: no se redibujan */ x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.scale(c.width / F.W, c.height / F.H); x.save(); e.capa(x, t, opts); x.restore(); tx.needsUpdate = true; return tx; }
-function toma(e, t, k, n = N, obturador = OBT) { e.imprime(t); return { imagen: fotografia(e.p, t, { mueve: s => e.coloca(s), encuadre: s => e.encuadre(s), N: n, obturador, destino: k }), texto: rotula(e, t, k) }; }
+function toma(e, t, k, n = N, obturador = OBT) { e.imprime(t); if (e.efecto || e.filtro) { const r = { imagen: e.efecto ? e.efecto(t, { n, obturador, destino: k }) : fotografia(e.p, t, { mueve: s => e.coloca(s), encuadre: s => e.encuadre(s), N: n, obturador, destino: k }), texto: rotula(e, t, k) }; return e.filtro ? e.filtro(r, t, k) : r; } return { imagen: fotografia(e.p, t, { mueve: s => e.coloca(s), encuadre: s => e.encuadre(s), N: n, obturador, destino: k }), texto: rotula(e, t, k) }; }
 const cual = t => { let i = 0; while (i < D.escenas.length - 1 && t >= D.escenas[i].b) i++; return i; };
 async function dibuja(t, o = {}) {
   t = limita(t, 0, D.dur - 1e-4); const i = cual(t), d = D.escenas[i], e = await escena(i), sig = D.escenas[i + 1], ant = D.escenas[i - 1]; let A, B, tr;
   if (!o.sola && sig && sig.transicion.tipo !== 'corte' && t > d.b - sig.transicion.dur / 2) tr = { i: i, j: i + 1, d: sig }; else if (!o.sola && ant && d.transicion.tipo !== 'corte' && t < d.a + d.transicion.dur / 2) tr = { i: i - 1, j: i, d };
   if (!tr) { A = toma(e, t - d.a + e.antes, 0, o.pasadas); monta(A, null, null, o); return; }
-  const p = await escena(tr.i), s = await escena(tr.j), w = tr.d.transicion.dur, k = (t - tr.d.a + w / 2) / w, ta = t - D.escenas[tr.i].a + p.antes, tb = t - tr.d.a + s.antes, usaA = !(tr.d.transicion.tipo === 'zoom' && k > .55), usaB = !(tr.d.transicion.tipo === 'zoom' && k < .45); A = usaA ? toma(p, ta, 0, o.pasadas) : null; B = usaB ? toma(s, tb, 1, o.pasadas) : null; A ||= B; B ||= A;
+  const p = await escena(tr.i), s = await escena(tr.j), w = tr.d.transicion.dur, k = (t - tr.d.a + w / 2) / w, ta = t - D.escenas[tr.i].a + p.antes, tb = t - tr.d.a + s.antes; if (PASOS_EFECTO[tr.d.transicion.tipo]) return cruza(tr.d.transicion, { A: () => toma(p, ta, 0, o.pasadas), B: () => toma(s, tb, 1, o.pasadas), s: k * w, w, t, fps: D.fps, id: tr.j }, o.destino); const usaA = !(tr.d.transicion.tipo === 'zoom' && k > .55), usaB = !(tr.d.transicion.tipo === 'zoom' && k < .45); A = usaA ? toma(p, ta, 0, o.pasadas) : null; B = usaB ? toma(s, tb, 1, o.pasadas) : null; A ||= B; B ||= A;
   monta(A, B, { tipo: tr.d.transicion.tipo, k, dk: OBT / w, T: s.T.id === 'x' ? p.T : p.T, foco: tr.d.transicion.tipo === 'zoom' ? p.foco : p.luz[0] > 0 && p.luz[0] < F.W && p.luz[1] > 0 ? p.luz : p.foco, sentido: tr.j % 2 ? 1 : -1 });
 }
 // Fotos para la hoja: dibuja(-k) es la foto k de la lista `hoja` ({ i: escena, j: estilo } o { t }), quieta y sin transición; dibuja(-1000) arma la hoja con ellas.

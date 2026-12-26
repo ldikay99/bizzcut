@@ -1,0 +1,26 @@
+// El logo se arma con piezas que llegan girando. A: metal sobre negro. B: con sus colores, sobre claro.
+import { camara, entorno, foto3d, hoja, une, viste, destino } from '../efectos/cuadro.js'; import { dibujoDe, piezas, llegada } from '../efectos/logo3d.js'; import { THREE, lienzo } from '../tres.js'; import { limita, mezcla, suave, sale, tramo } from '../tiempo.js'; import { mez, alfa } from '../color.js';
+const LUCES = [[16, 7, 0, 14, 6, 5.2, '#ffffff'], [22, 2.2, 0, 4.4, 14, 2.6, '#f2f4ff'], [22, 1.1, 0, -1.6, 15, 1.4, '#cfd8f5'], [3, 16, -13, 2, 5, 3.2, '#ffffff'], [3, 16, 13, 0, 5, 1.8, '#c8d4ff']];
+const METAL = { plata: { c: '#e9ebf2', r: .13, suelo: '#4b78d8', arriba: [.42, .42, .46], abajo: [.03, .035, .06] }, oro: { c: '#f2c266', r: .16, suelo: '#c2622a', arriba: [.46, .42, .34], abajo: [.07, .04, .015] } };
+export default {
+  async crea(e, comp) {
+    const { d, W, H } = e, z = e.zona, v = e.vertical, an = e.ancho, claro = comp === 'B', marca = e.T.color.principal, ac = d.datos.acabado || (claro ? 'color' : 'plata'), M = METAL[ac] || METAL.plata, fondo = d.datos.fondo || (claro ? '#f5f5f3' : '#050407'), fondo2 = d.datos.fondo ? mez(fondo, claro ? '#000000' : '#ffffff', .07) : claro ? '#e6e6e8' : '#19181e', c = viste(e, { fondo, fondo2 }); void c;
+    const env = entorno([...LUCES, [20, 5, 0, -13, 5, claro ? 2.4 : 1.7, claro ? '#ffffff' : M.suelo]], claro ? [[.8, .8, .82], [.5, .5, .52]] : [M.arriba, M.abajo]), L = piezas(await dibujoDe(e), (n, p) => (ac === 'color' ? new THREE.MeshPhysicalMaterial({ color: p.color, metalness: .25, roughness: .3, clearcoat: 1, clearcoatRoughness: .1, envMap: env, envMapIntensity: claro ? .85 : 1, normalMap: n }) : new THREE.MeshStandardMaterial({ color: p.dentro ? new THREE.Color(marca).lerp(new THREE.Color(M.c), .12) : M.c, metalness: 1, roughness: M.r, envMap: env, normalMap: n })));
+    const s = new THREE.Scene(), cam = camara(30), T = new THREE.Group(), pon = llegada(L, +(d.datos.semilla ?? 1)); T.add(L.G); s.add(T); if (ac === 'color') { const a = new THREE.DirectionalLight('#ffffff', claro ? 1.5 : 1.1); a.position.set(-3, 5, 6); s.add(a); }
+    const x = d.textos, hay = x.titular.length + x.abajo.length, CY = v ? hay ? 740 : 880 : hay ? H * .385 : H / 2, CX = v ? 520 : W / 2, esc = Math.min((v ? 8.2 : an ? 9.6 : 7.4) / L.w, (v ? 6.6 : hay ? 4.7 : 6) / L.h) * (d.datos.tamano || 1), t0 = Math.max(0, e.antes - .1), ini = t0 + .19, fin = ini + (d.datos.arma || 1.2), G = hoja(), F = hoja();
+    if (hay) { const ty = CY + esc * L.h * 50 + (v ? 96 : 64), caja = { x: z.x, y: ty, w: v ? 876 : z.w, h: z.y + z.h - ty }, a = e.titular(x.titular, { ...caja, h: caja.h * (x.abajo.length ? .66 : 1) }, { desde: fin + .05, entra: 'foco', max: v ? 128 : 120 }); if (x.abajo.length) e.titular(x.abajo, { ...caja, y: a.y + a.h + 30, h: caja.h - a.h - 30 }, { desde: fin + .3, rol: 'apoyo', clase: 'apoyo', entra: 'foco' }); }
+    // sombra en la pared clara: la silueta borrosa, corrida hacia el lado contrario de la luz
+    const sil = claro && (() => { const m = new THREE.MeshBasicMaterial({ color: '#000000' }), g = T.clone(); g.traverse(o => { if (o.isMesh) o.material = [m, m]; }); const q = new THREE.Scene(); q.add(g); return { q, g }; })();
+    const sombra = claro ? lienzo(W / 4, H / 4) : null; let hecha = false; void sil; void destino;
+    const coloca = t => { const k = limita(tramo(t, ini, fin)); pon(k); T.scale.setScalar(esc * mezcla(1, 1.05, suave(limita((t - fin) / 2.4)))); T.position.set((CX - W / 2) / 100, (H / 2 - CY) / 100, 0); T.rotation.set(0, mezcla(-.16, .14, sale(tramo(t, ini, fin + 1.6))) * (claro ? .8 : 1), 0); };
+    if (claro) { const c0 = await dibujoDe(e), k = esc * 5.6 / 1080 * 100 / 4; const x = sombra.getContext('2d'); x.filter = 'blur(9px) brightness(0)'; x.translate(CX / 4 + 9, CY / 4 + 14); x.scale(k, k); x.drawImage(c0, -c0.width / 2, -c0.height / 2); hecha = true; }
+    e.efecto = (t, o) => {
+      const mov = t < fin + .05, n = Math.max(mov ? 20 : 6, o.n || 0), D = foto3d({ s, c: cam }, t, { n: o.n && o.n < 6 ? o.n * (mov ? 3 : 1) : n, obturador: o.obturador ? .55 / 30 : 0, pon: coloca, nombre: 'arma' + o.destino }), g = G.limpia(), tinta = claro ? '#14161c' : '#ffffff', q = t - t0;
+      if (q > 0 && q < .3) { const p = q < .12; g.globalAlpha = 1 - tramo(q, .24, .3); g.fillStyle = g.strokeStyle = tinta; g.beginPath(); if (p) { g.arc(CX, CY, 54 * sale(tramo(q, 0, .1)), 0, 7); g.fill(); } else { const k = sale(tramo(q, .12, .24)); g.lineWidth = mezcla(48, 9, k); g.arc(CX, CY, mezcla(30, 60, k), 0, 7); g.stroke(); } }
+      const a = t - fin + .12; if (a > 0 && a < .95) { const k = sale(a / .95), r0 = Math.hypot(L.w, L.h) * esc * 50; g.globalAlpha = (1 - tramo(a, .15, .95)) * (claro ? .5 : .55); g.strokeStyle = claro ? marca : '#ffffff'; g.lineWidth = mezcla(7, 1.5, k); g.beginPath(); g.arc(CX, CY, mezcla(r0 * .7, Math.max(W, H) * .62, k), 0, 7); g.stroke(); }
+      if (claro && hecha) { const f = F.limpia(), k = suave(tramo(t, fin - .45, fin)); f.globalAlpha = .3 * k; f.imageSmoothingQuality = 'high'; f.drawImage(sombra, 0, 0, W, H); F.lista(); }
+      return une({ F: claro ? F.t : null, D, G: G.lista(), ca: fondo, cb: fondo2, vin: claro ? 0 : .12, t, hombro: claro ? .9 : .82 }, o.destino);
+    };
+    e.momento = fin + Math.min(.7, (e.dur + e.antes - fin) * .6); void alfa;
+  },
+};

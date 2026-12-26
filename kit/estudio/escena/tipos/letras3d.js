@@ -1,0 +1,24 @@
+// La frase se lee quieta; después sus letras se sueltan con volumen y la cámara las atraviesa. A: noche, como en un televisor viejo. B: limpio, sobre el color de la marca.
+import { camara, foto3d, hoja, une, viste, V3 } from '../efectos/cuadro.js'; import { filtroTele } from '../efectos/televisor.js'; import { THREE, lienzo } from '../tres.js'; import { volumen } from '../traza.js'; import { letra } from '../texto.js'; import { h2 } from '../efectos/base.js'; import { limita, mezcla, suave } from '../tiempo.js'; import { mez, tintaSobre, contraste } from '../color.js';
+/** Cada letra de un bloque ya compuesto, con su sitio exacto en el cuadro. */
+export function sitios(B, x, y) {
+  const c = lienzo(4, 4).getContext('2d'), R = []; for (const l of B.lineas) for (const r of l.runs) { const cl = r.ac ? 'acento' : r.c, L = letra(c, B.T, B.rol, cl, l.px), S = [...r.s]; S.forEach((ch, i) => { if (!ch.trim()) return; const a = c.measureText(S.slice(0, i).join('')).width; R.push({ ch, x: x + l.x + r.x + a, y: y + l.y, px: l.px, clase: cl, w: c.measureText(ch).width - (L.esp || 0) * L.px }); }); } return R;
+}
+export default {
+  async crea(e, comp) {
+    const { d, W, H } = e, z = e.zona, v = e.vertical, A = comp === 'A', marca = d.datos.fondo || e.T.color.principal, fondo = A ? '#0a070b' : marca, c = viste(e, { fondo, fondo2: A ? '#0a070b' : mez(marca, '#000000', .3), tinta: A ? '#efe7cf' : tintaSobre(marca, ['#ffffff', '#0d0b12']), acento: A ? '#ffc163' : undefined }); e.T.texto.sombra = 'no';
+    const caja = { x: z.x, y: v ? 520 : z.y, w: v ? 876 : z.w, h: v ? 760 : z.h }, t1 = e.antes + e.dur, va = Math.min(d.datos.vuela || .8, e.dur * .6), t0 = t1 - va, B = e.titular(d.textos.titular, caja, { ancla: 'medio', entra: 'nada', desde: -1, max: v ? 190 : 210, hasta: t0 - 1e-3 }); if (B.nada) return; const it = B.it, col = { normal: c.tinta, acento: c.letraAcento, suave: c.tinta, resalte: c.tinta };
+    const s = new THREE.Scene(), cam = camara(62), M = {}, ls = []; s.add(new THREE.AmbientLight('#ffffff', .5)); const a = new THREE.DirectionalLight(A ? '#fff3da' : '#ffffff', 2.5); a.position.set(-1.6, 3.4, 5); s.add(a); const b = new THREE.DirectionalLight('#d9d2c4', .5); b.position.set(4, -2, 1); s.add(b);
+    const mats = k => M[k] ||= [new THREE.MeshLambertMaterial({ color: col[k] }), new THREE.MeshLambertMaterial({ color: A ? '#9c957f' : contraste(col[k], '#ffffff') < 2 ? mez(marca, '#ffffff', .55) : mez(marca, '#000000', .45) })], K = 2;
+    sitios(it.B, it.x, it.y).forEach((q, i) => {
+      const w = Math.ceil(q.w * K + 80), h = Math.ceil(q.px * 1.9 * K), pinta = x => { letra(x, it.B.T, it.B.rol, q.clase, q.px * K); x.letterSpacing = '0px'; x.textBaseline = 'alphabetic'; x.fillText(q.ch, 40, h * .7); }, g0 = volumen(w, h, pinta, { alto: 1, grosor: 1, bisel: 0, tol: .3 }); if (!g0.w) return; const g = volumen(w, h, pinta, { alto: g0.h / g0.k / K / 100, grosor: q.px / 100 * .75, bisel: .014, tol: .3 }); g.g.translate(0, 0, -q.px / 200 * .75);
+      const m = new THREE.Mesh(g.g, mats(q.clase)); m.userData = { x: (q.x + (g.cx - 40) / K - W / 2) / 100, y: (H / 2 - q.y - (g.cy - h * .7) / K) / 100, r: h2(i, 3) - .5, r2: h2(i, 40) - .5, r3: h2(i, 77) - .5 }; s.add(m); ls.push(m);
+    });
+    // la cámara apunta al hueco entre dos letras del centro: pasa entre ellas, no contra una
+    const cx0 = ls.reduce((q, m) => q + m.userData.x, 0) / ls.length, cy0 = ls.reduce((q, m) => q + m.userData.y, 0) / ls.length, cen = ls.map(m => m.userData).sort((p, q) => Math.hypot(p.x - cx0, p.y - cy0) - Math.hypot(q.x - cx0, q.y - cy0))[0], mx = cen.x, my = cen.y, D = cam.userData.d, brillo = A ? .3 : .42;
+    const pon = t => { const k = limita((t - t0) / va), f = suave(limita(k / .45)), q = suave(limita(k / .35)), en = Math.pow(limita((k - .18) / .82), 2.3), h = suave(limita(en * 1.6)); for (const [n, [cara]] of Object.entries(M)) { cara.color.set(col[n]).multiplyScalar(q * (1 - brillo * .5)); cara.emissive.set(col[n]).multiplyScalar(mezcla(1, brillo, q)); } cam.position.set(mezcla(0, mx, h), mezcla(0, my, h), D * Math.pow(.052, en)); cam.rotation.z = -.05 * en; for (const m of ls) { const u = m.userData, w = 1 + .16 * f; m.position.set(mx + (u.x - mx) * w, my + (u.y - my) * w + u.r * .42 * f, u.r3 * 1.6 * en); m.rotation.set(u.r2 * .5 * f, u.r * .75 * f, u.r3 * .22 * f); m.scale.z = Math.max(.01, suave(limita(k / .4))); } };
+    const kk = t => limita((t - t0) / va), F = hoja(); F.limpia(); F.lista(); void V3;
+    e.efecto = (t, o) => { const k = kk(t), D3 = t >= t0 - 1e-3 ? foto3d({ s, c: cam }, t, { n: (o.n && o.n < 6 ? o.n * 2 : k > .35 ? 26 : 12), obturador: o.obturador ? .55 / 30 : 0, pon, nombre: 'letras' + o.destino }) : null; return une({ D: D3, ca: c.fondo, cb: c.fondo2, t, hombro: .96, croma: A ? 0 : k * 3 }, o.destino); };
+    if (A) e.filtro = filtroTele(e, t => ({ destello: 0, croma: kk(t) * 5 })); e.momento = t0 + va * .42;
+  },
+};
