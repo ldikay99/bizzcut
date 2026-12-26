@@ -75,6 +75,8 @@ Publicaciones, carruseles, historias, afiches, memes y anuncios, en [estilos muy
 - [Guía para la IA](AGENTS.md): qué usar para cada pedido.
 - [Criterio de calidad](docs/criterio.md): lo que se revisa antes de entregar.
 - [Estudio de video](kit/estudio/LEEME.md): cómo se cambia una plantilla y se exporta.
+- [Efectos listos](kit/estudio/EFECTOS.md): fuego, metal, vidrio, letras con volumen y más, para copiar y pegar.
+- [Banco de fotos](kit/fotos/LEEME.md): fotos libres por tema, con buscador.
 - [Instalación completa](INSTALAR.md): qué se instala y para qué.
 
 <p align="center"><sub>Creado por <a href="https://github.com/ldikay99">Dikay</a></sub></p>

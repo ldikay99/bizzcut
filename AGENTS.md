@@ -77,6 +77,8 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | temporada-video | Reel vertical de campaña con historia | `temporada-video.md` |
 | promo-animada | Promo 3D con cámara | `promo-animada.md` |
 | estudio | Cualquier video generado desde datos: gancho, chat, antes y después, producto, cierre | `../../kit/estudio/LEEME.md` |
+| efectos listos | Fuego, papel que se quema, fotos en ráfaga, logo de metal o vidrio, letras 3D, QR, televisor viejo: van en `pieza.json` | `../../kit/estudio/EFECTOS.md` |
+| fotos libres | 519 fotos por tema, con buscador | `../../kit/fotos/LEEME.md` |
 | cine-producto | Reel cinematográfico de cualquier negocio desde un solo archivo | `cine-producto.md` |
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
 | explicador-tarjetas | Alguien explica algo y cada idea es una tarjeta viva | `explicador-tarjetas.md` |

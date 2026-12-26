@@ -133,6 +133,8 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona (*
 - `kit/estilos/caso-cliente/`: `caso.css` y `caso.js` (`CC.subtitulos`, `CC.insignia`, `CC.ICONOS`). API en `docs/02-subtitulos.md`.
 - `kit/estilos/<estilo>/`: CSS, JS, fuentes, ejemplos y referencias de cada estilo gráfico; lo común, en `kit/estilos/comun/` (`pieza.js`, `pieza.css`, GSAP, licencias).
 - `kit/estudio/`: el motor de videos generados: escenas listas, estilos, plantillas y exportador. **No escribas otro motor ni otro exportador dentro de un proyecto;** si falta una escena, amplía este.
+- `kit/estudio/EFECTOS.md`: efectos listos que se escriben en `pieza.json` (muestra: `kit/estudio/efectos.jpg`). Míralos antes de programar una escena.
+- `kit/fotos/`: 519 fotos libres con buscador (`node kit/fotos/fotos.mjs busca "…"`). Búscalas aquí antes que en internet.
 - `kit/imagenes/`: composiciones, looks, memes, edición de fotos, ejemplos y referencias.
 - `kit/herramientas/`: `render.js`, `turno.sh`, `armar.py`, `transcribir.py`, `revisar.py`, `sonido.py`, `descargar.py`, `comprimir.py`. Render, descarga y compresión: `docs/08-herramientas.md`. Diseño de sonido copiado de una referencia: `kit/oido/LEEME.md`. Sonido de un video sin voz: `docs/sonido-por-capas.md`.
 - `proyectos/_plantilla/`: `capa_subs.html`, `escena_plantilla.html` y `montaje.json`.

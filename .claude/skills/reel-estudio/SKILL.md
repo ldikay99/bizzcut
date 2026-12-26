@@ -33,6 +33,8 @@ Si hay voz o una persona hablando, dilo: eso sigue en el idioma original. Si `re
 ## Que el storyboard no tarde
 Lo que demora no es dibujar la hoja, que sale en segundos: es buscar fotos y programar escenas una detrás de otra.
 1. **Haz la lista antes de empezar:** escenas, fotos, objetos 3D, logo y voz. Marca qué sale con datos y qué hay que programar. Lo que ya existe en una plantilla o en el motor se usa, no se vuelve a escribir.
+   - **Efectos ya hechos** (fuego, papel que se quema, ráfaga de fotos, televisor viejo, logo de metal, vidrio, letras con volumen, código QR…): mira `kit/estudio/efectos.jpg` y copia el fragmento de `kit/estudio/EFECTOS.md`.
+   - **Fotos:** `node kit/fotos/fotos.mjs busca "tema 1" "tema 2" --vertical` busca en 519 fotos libres y muestra una hoja en segundos. Solo si no hay, `consigue`.
 2. **Escribe primero `pieza.json`** con todos los textos y tiempos, y saca la hoja con recuadros donde falten fotos o escenas. Así la historia se corrige antes de gastar tiempo en el dibujo.
 3. **Reparte lo que falta y que avance a la vez,** si tu IA maneja varios agentes: uno las fotos, uno cada escena programada, uno el logo 3D y otro la voz. A cada uno dale sus archivos (`imagenes/`, `escenas/<nombre>.js`, `logo.js`), los segundos que le tocan y el tamaño del cuadro. Nadie edita el archivo de otro ni `pieza.json`.
 4. **Uno solo junta,** saca la hoja, la mira completa y corrige. Los renders pesados van de a uno: dos escenas 3D a la vez no terminan antes.
