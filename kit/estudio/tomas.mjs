@@ -4,8 +4,8 @@ import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } fro
 import { buscaPrograma } from './exporta/sistema.mjs'; import { nombreToma, esVideo } from './escena/toma_nombre.js';
 /** Todos los videos que nombran los datos de las escenas (cualquier campo «archivo» que sea un video). */
 const videos = o => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => (k === 'archivo' && typeof v === 'string' ? (esVideo(v) ? [v] : []) : videos(v))) : []);
-export function preparaTomas(dir, D) {
-  for (const v of new Set(D.escenas.flatMap(e => videos(e.datos)))) {
+export function preparaTomas(dir, D, sirve = () => true) {
+  for (const v of new Set(D.escenas.flatMap(e => videos(e.datos)).filter(sirve))) {
     const de = path.join(dir, v), a = path.join(dir, 'salida/_tomas', nombreToma(v, D.fps)), ficha = path.join(a, 'toma.json'); if (fs.existsSync(ficha) && fs.statSync(ficha).mtimeMs >= fs.statSync(de).mtimeMs) continue;
     const t = `${a}.${process.pid}`, trozo = D.fps, falla = m => { fs.rmSync(t, { recursive: true, force: true }); throw Object.assign(new Error(`No pude leer el video «${v}»: ${m}`), { name: 'ErrorExporta' }); }; fs.mkdirSync(t, { recursive: true });
     const r = spawnSync(buscaPrograma('ffmpeg'), ['-v', 'error', '-y', '-i', de, '-an', '-vf', `fps=${D.fps},scale='min(1080,iw)':-2:out_color_matrix=bt601:out_range=pc,format=yuvj420p`, '-c:v', 'mjpeg', '-q:v', '3', path.join(t, '%06d.jpg')], { encoding: 'utf8' }), l = fs.readdirSync(t).sort(); if (r.status || !l.length) falla((r.stderr || '').trim().split('\n').at(-1) || 'no trae imagen.');

@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Hoja</title></head>
+<body><script type="module">
+// Arma la hoja de una pieza con página propia, a partir de sus cuadros ya guardados: ?hoja={…armaHoja, escenas, imagenes:[rutas]}
+import { cargaLetras } from "./estilos.js";
+import { armaHoja } from "./hoja.js";
+const H = JSON.parse(new URLSearchParams(location.search).get("hoja")), lienzo = document.createElement("canvas");
+window.pieza = { ancho: 2, alto: 2, fps: 1, dur: 1, lienzo, listo: () => cargaLetras(), async dibuja() {
+  const l = await Promise.all(H.imagenes.map(async r => { const i = new Image(); i.src = r; await i.decode(); return i; })); window.pieza.lienzo = armaHoja(H, l, [{ escenas: H.escenas }]);
+} };
+</script></body></html>

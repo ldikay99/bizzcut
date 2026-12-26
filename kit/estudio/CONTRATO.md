@@ -38,6 +38,13 @@ window.pieza = {
 - La página acepta en la dirección `?estilo=B`, `?formato=9x16|16x9|1x1|4x5` y `?escala=0.5`.
 - Las composiciones viejas de HTML y GSAP siguen con `kit/herramientas/render.js`.
 
+### Una pieza con su propia página
+Si el dibujo no cabe en las escenas del motor, `pieza.json` lleva `"pagina": "video.html"` y esa página, con sus módulos, vive en la misma carpeta. Todas las órdenes funcionan igual. La página además:
+- lee los datos de `?pieza=<ruta>` y, si falta, del `pieza.json` de al lado; las rutas de ese archivo se cuentan desde él;
+- toma de `"variantes"` lo que cambia en cada letra (objeto `{ "B": {…} }`, con la A de base, o lista de nombres) y de `"formatos"` los que admite, si no son los cuatro;
+- puede poner en cada escena `foto`: el segundo que sale en la hoja. Si falta, es a tres cuartos de la escena;
+- importa del kit con rutas desde la raíz (`/kit/estudio/escena/color.js`), para no repetirlo.
+
 ## Quién hace qué
 | Carpeta | Contenido |
 |---|---|

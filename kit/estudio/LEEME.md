@@ -36,6 +36,15 @@ El video sale mudo. Para Instagram, 30 s como máximo: los tiempos salen de lo q
 | `mide` | cuánto rinde este computador |
 | `ayuda` | todas las escenas, composiciones, datos, objetos y estilos |
 
+### Plantillas con dibujo propio
+Se manejan con las mismas órdenes y también se cambia solo `pieza.json`; sus campos están en el `LEEME.md` de cada una.
+
+| Plantilla | Qué es |
+|---|---|
+| `editar-videos` | Un personaje 3D (o tu foto o tu video) pasa de una tarde de tomas malas a un video listo |
+
+Para hacer una nueva: `CONTRATO.md`, «Una pieza con su propia página».
+
 La carpeta de la pieza puede estar en cualquier parte del disco, no solo dentro de BizzCut. Todo queda en `salida/` con número (`hoja_v1`, `hoja_v2`…): nunca se pisa ni se borra nada.
 
 ## pieza.json

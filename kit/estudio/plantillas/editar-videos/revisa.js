@@ -1,0 +1,28 @@
+// Revisión: dibuja un cuadro de cada escena con todo ya puesto y mide sus textos de verdad: tamaño, contraste, si algo los tapa y si se salen.
+import * as THREE from 'three';
+import { R } from './motor.js';
+import { lumRGB, contrasteL } from '/kit/estudio/escena/color.js';
+const CUANDO = { gancho: [.3, 1.2], tropiezo: [1.2], olvido: [1.2], cansancio: [1.4], cuenta: [1.5], pedido: [1.85], revisa: [1.6], elige: [1.55], silencios: [.45, 2], subtitulos: [1.4], escena: [1, 1.6], revision: [1.4], resultado: [1.4], cierre: [2.9] };
+const CTA = 1.2, cm = v => v.toFixed(1).replace('.', ','), negro = new THREE.MeshBasicMaterial({ color: '#000' }), blanco = new THREE.MeshBasicMaterial({ color: '#fff' }), silueta = new THREE.MeshBasicMaterial({ color: '#000', alphaTest: .5, side: 2 });
+export async function revisaPieza({ ESCENAS, F, D, dibuja, ancho: W, alto: H }) {
+  const A = [], flojos = {}, di = (nivel, escena, que) => { if (!A.some(a => a.escena === escena && a.que === que)) A.push({ nivel, escena, que }); }, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), lee = () => { g.drawImage(R.domElement, 0, 0); return g.getImageData(0, 0, W, H).data; }, k = W / F.vista.w, k0 = F.k;
+  const zona = { '9x16': [40, 250, 1010, 1560], '4x5': [10, 250, 1070, 1600], '1x1': [-120, 250, 1200, 1600], '16x9': [-640, 250, 1720, 1600] }[F.id];
+  for (const e of ESCENAS) for (const t0 of CUANDO[e.id]) {
+    const t = e.a + (t0 > e.espera ? t0 + e.dur - e.d0 : t0), s = await dibuja(t, { pasadas: 8, obturador: 0 }), foto = lee(), todos = []; s.e.traverse(o => { if (o.isMesh) todos.push([o, o.material]); });
+    const vistos = new Map(todos.map(([o]) => [o, o.visible])), mascara = (mia, solo) => { for (const [o, m] of todos) { const q = o === mia ? blanco : negro, rec = [].concat(m)[0].clippingPlanes; o.visible = vistos.get(o); q.clippingPlanes = o === mia ? rec : null; if (o !== mia && solo) { o.visible = true; o.layers.set(1); } else o.layers.set(0); const r = [].concat(m)[0]; o.material = r.alphaTest ? (silueta.map = r.map, silueta) : q; } R.shadowMap.enabled = false; R.setRenderTarget(null); R.setClearColor(0, 1); R.clear(); s.cam.setViewOffset(1080 * k, 1920 * k, F.vista.x * k, F.vista.y * k, W, H); R.render(s.e, s.cam); s.cam.clearViewOffset(); return lee(); };
+    const env = s.e.environment; s.e.environment = null;
+    for (const x of s.textos) {
+      let v = true, o = x.m; while (o) { v &&= o.visible; o = o.parent; } if (!v || x.t === '·') continue; const M = mascara(x.m, false), S = new Uint8Array(W * H); let x0 = W, x1 = -1, y0 = H, y1 = -1, n = 0; for (let i = 0; i < W * H; i++) if (M[i * 4] > 127) { S[i] = 1; n++; const a = i % W, b = (i / W) | 0; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+      const N = mascara(x.m, true); let libre = 0; for (let i = 0; i < W * H; i++) libre += N[i * 4] > 127; if (!libre) { di('error', e.id, `«${x.t}» queda fuera del cuadro.`); continue; } if (n < libre * .9) { di('error', e.id, `Algo tapa «${x.t}» (${Math.round(100 - 100 * n / libre)} %). Acorta el texto, o baja "persona.tamano" o cambia "persona.posicion".`); continue; }
+      const tam = x.tam * k0, min = x.min * Math.min(1, k0 * 1.02); if (tam < min - .5) di('error', e.id, `«${x.t}» sale a ${Math.round(tam)} px y el mínimo es ${Math.round(min)}. Acórtalo o pártelo en dos líneas.`);
+      const X = v => v / k + F.vista.x, Y = v => v / k + F.vista.y, z = Math.max(zona[0] - X(x0), zona[1] - Y(y0), X(x1) - zona[2], Y(y1) - zona[3]); if (z > 14) di('aviso', e.id, `«${x.t}» se sale ${Math.round(z)} px de la zona segura.`);
+      // la tinta es el centro de cada letra; el fondo, lo que la rodea de cerca. Se compara por tramos y manda el peor
+      const d = Math.max(3, Math.round((y1 - y0) * .1)), tr = Math.max(1, Math.round((x1 - x0) / ((y1 - y0) * 2.2))), L = i => lumRGB(foto[i * 4], foto[i * 4 + 1], foto[i * 4 + 2]); let peor = 99; for (let q = 0; q < tr; q++) { const a = [], b = [], de = Math.round(x0 + (x1 - x0) * q / tr), hasta = Math.round(x0 + (x1 - x0) * (q + 1) / tr); for (let y = Math.max(d, y0 - d); y < Math.min(H - d, y1 + d); y++) for (let xx = Math.max(d, de); xx < Math.min(W - d, hasta); xx++) { const i = y * W + xx, u = Math.max(1, Math.round(d * .22)); if (S[i]) { if (S[i - u] && S[i + u] && S[i - u * W] && S[i + u * W]) a.push(L(i)); } else if ((S[i - d] || S[i + d] || S[i - d * W] || S[i + d * W]) && !S[i - 1] && !S[i + 1] && !S[i - W] && !S[i + W]) b.push(L(i)); } if (a.length < 12 || b.length < 12) continue; a.sort((p, r) => p - r); b.sort((p, r) => p - r); peor = Math.min(peor, contrasteL(a[a.length >> 1], b[b.length >> 1])); }
+      const color = [e.placa, D.palabra].includes(x.t) ? 'acento' : 'pared', id = e.id + color; if (peor < 4.5 && !(flojos[id]?.peor <= peor)) flojos[id] = { peor, color, e: e.id, t: x.t }; 
+      (revisaPieza.medidas ||= []).push([e.id, x.t, Math.round(tam), +peor.toFixed(1), [X(x0), Y(y0), X(x1), Y(y1)].map(Math.round), +(n / libre).toFixed(2)]);
+    }
+    for (const [o, m] of todos) { o.material = m; o.layers.set(0); o.visible = vistos.get(o); } blanco.clippingPlanes = null; s.e.environment = env; R.shadowMap.enabled = true;
+  }
+  for (const v of Object.values(flojos)) di(v.peor < 3 ? 'error' : 'aviso', v.e, `«${v.t}» tiene contraste ${cm(v.peor)}:1 y conviene 4,5. Cambia "colores.${v.color}" por uno más claro o más oscuro.`);
+  const c14 = ESCENAS.at(-1); if (c14.dur - CTA < 2) di('error', 'cierre', `La llamada queda quieta ${cm(c14.dur - CTA)} s y necesita 2. Sube "dur".`); return A;
+}

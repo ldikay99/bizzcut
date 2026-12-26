@@ -1,0 +1,47 @@
+{
+  "titulo": "Este video está sin editar",
+  "proposito": "Quien graba videos para su negocio ve cómo una tarde de tomas malas se vuelve un video listo, y comenta la palabra.",
+  "ejemplo": "Toma Lima es un negocio inventado. Cambia todo por lo tuyo.",
+  "pagina": "video.html",
+  "formato": "9x16",
+  "estilo": "A",
+
+  "marca": { "nombre": "Toma Lima", "logo": "logo.svg", "cuenta": "@tumarca" },
+  "palabra": "EDITA",
+
+  "colores": { "pared": "#ffb800", "acento": "#0a2af0", "tinta": "#17110a", "claro": "#fff9ea", "carpeta": "#960a42", "sello": "#ff2f7e", "visto": "#0a8f4b", "maquina": "#0a2350" },
+  "letra": { "archivo": "", "peso": 800 },
+
+  "persona": {
+    "tipo": "avatar",
+    "avatar": { "piel": "#c98458", "pelo": "#2b1610", "peinado": "moño", "ropa": "#1230e0", "delantal": "#fbf7ee", "aretes": "#ffd21a" },
+    "archivo": "",
+    "posicion": [0, 0],
+    "tamano": 1
+  },
+  "objeto": { "tipo": "cactus", "maceta": "#ff3d8b", "cactus": "#0f9d58", "flor": "#ff3d8b", "gota": "#58c4ff" },
+  "maquina": { "figura": "" },
+
+  "escenas": [
+    { "id": "gancho", "titulo": ["Este video", "está"], "placa": "sin editar" },
+    { "id": "tropiezo", "etiqueta": "Toma 4", "grito": "¡Ay!" },
+    { "id": "olvido", "etiqueta": "Toma 8", "frase": "Este… eh…" },
+    { "id": "cansancio", "etiqueta": "Toma 12", "titulo": ["Se te fue", "la tarde"] },
+    { "id": "cuenta", "titulo": ["12 tomas.", "Ningún video."] },
+    { "id": "pedido", "carpeta": "Tomas", "mensaje": ["Edita mi video.", "Las tomas están", "en esta carpeta."] },
+    { "id": "revisa", "titulo": ["La IA revisa", "todas las tomas"] },
+    { "id": "elige", "titulo": ["Elige", "la buena"], "etiqueta": "Toma 3" },
+    { "id": "silencios", "titulo": ["Corta los", "silencios"], "cinta": "silencio", "dice": ["Este cactus", "casi no", "pide agua"] },
+    { "id": "subtitulos", "titulo": "Pone subtítulos", "subtitulo": ["casi no pide", "agua"] },
+    { "id": "escena", "etiqueta": "Arma las escenas", "frase": ["Casi", "sin agua"] },
+    { "id": "revision", "titulo": "Y revisa todo", "placa": "Todo se lee" },
+    { "id": "resultado", "titulo": ["Este video", "ya está"], "placa": "editado" },
+    { "id": "cierre", "titulo": ["Tú grabas.", "La IA edita."], "llamada": "Comenta" }
+  ],
+
+  "variantes": {
+    "A": {},
+    "B": { "colores": { "pared": "#2fd0b5", "acento": "#a3125f", "carpeta": "#0b4f6c", "sello": "#ff5a36", "maquina": "#0d2b45" }, "persona": { "avatar": { "ropa": "#c2185b" } }, "objeto": { "maceta": "#ff7a1a", "flor": "#ff7a1a" } },
+    "C": { "colores": { "pared": "#ff8fb1", "acento": "#1b3a2f", "carpeta": "#7a1f3d", "sello": "#e8452c", "maquina": "#1b3a2f" }, "persona": { "avatar": { "ropa": "#1f6b4f" } }, "objeto": { "maceta": "#ffd21a", "flor": "#ffd21a" } }
+  }
+}
