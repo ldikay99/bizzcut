@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -133,6 +134,31 @@ export function otrosExportadores() {
     }
   } catch { /* no hay nadie */ }
   return otros;
+}
+
+// ---------- sombreadores ya compilados ----------
+// Cada corrida abre Chrome con un perfil vacío, y compilar los sombreadores de una escena 3D toma varios segundos. Aquí se guarda solo esa parte del perfil
+// para la corrida siguiente. Se mueve, no se copia: copiar cien archivos con un antivirus mirando tarda más que compilar. Quien la mueve se la queda
+// hasta que termina, así que dos corridas a la vez nunca usan la misma: la otra toma una de repuesto o compila. Si algo falla, se compila y ya.
+const PARTES = [['Default', 'GPUCache'], ['GrShaderCache'], ['ShaderCache']], TOPE = 96 * 1024 ** 2, REPUESTOS = 3;
+const pesa = d => { try { return fs.readdirSync(d, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? pesa(path.join(d, f.name)) : fs.statSync(path.join(d, f.name)).size), 0); } catch { return 0; } };
+/** Una carpeta por navegador y versión: si Chrome se actualiza, empieza otra. */
+function casaSombreadores(programa) { const s = fs.statSync(programa); return path.join(BASE, 'sombreadores', createHash('sha1').update(`${programa}|${s.size}|${s.mtimeMs}`).digest('hex').slice(0, 12)); }
+const guardados = d => { try { return fs.readdirSync(d).filter(n => /^c\d+-\d+$/.test(n)).sort((a, b) => parseInt(b.slice(1)) - parseInt(a.slice(1))); } catch { return []; } };
+function mueve(de, a) { for (const p of PARTES) { const x = path.join(de, ...p), y = path.join(a, ...p); if (fs.existsSync(x)) { fs.mkdirSync(path.dirname(y), { recursive: true }); fs.renameSync(x, y); } } }
+/** Pone en `perfil`, que está vacío, los de la última corrida que los haya soltado. */
+export function traeSombreadores(programa, perfil) {
+  if (process.env.EXPORTA_SIN_CACHE) return;
+  try { const d = casaSombreadores(programa); for (const c of guardados(d)) { const mio = path.join(perfil, 'traidos'); fs.mkdirSync(perfil, { recursive: true }); try { fs.renameSync(path.join(d, c), mio); } catch { continue; /* otra corrida se adelantó */ } mueve(mio, perfil); return; } } catch { for (const p of PARTES) borra(path.join(perfil, ...p)); }
+}
+/** Con Chrome ya cerrado, los deja para la corrida siguiente. */
+export function guardaSombreadores(programa, perfil) {
+  if (process.env.EXPORTA_SIN_CACHE) return;
+  try {
+    const n = PARTES.reduce((s, p) => s + pesa(path.join(perfil, ...p)), 0); if (!n || n > TOPE) return;   // si creció demasiado, la próxima empieza de cero
+    const d = casaSombreadores(programa), listo = path.join(perfil, 'listos'); fs.mkdirSync(d, { recursive: true }); mueve(perfil, listo);
+    fs.renameSync(listo, path.join(d, `c${Date.now()}-${process.pid}`)); guardados(d).slice(REPUESTOS).forEach(c => borra(path.join(d, c)));
+  } catch { /* solo ahorra tiempo */ }
 }
 
 export function lanza(programa, args, opciones = {}) {

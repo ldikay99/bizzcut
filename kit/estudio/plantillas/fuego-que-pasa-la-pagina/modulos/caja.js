@@ -1,6 +1,6 @@
 // CAJA DE FÓSFOROS. La funda es una hoja impresa que dobla en aristas redondeadas: tinta, fibra y desgaste cruzan los pliegues sin cortes.
 // La etiqueta sale de pieza.json: nombre de la caja, símbolo del negocio y colores.
-import { THREE, V, toma, luzClave, entornoProducto, sombraEn } from './lente.js'; import { azar, fbm, lienzo as lz, una, W as AN1, H as AL1, S as E1 } from './base.js';
+import { pasadas, recorrido } from '/kit/estudio/escena/pasadas.js'; import { THREE, V, toma, luzClave, entornoProducto, sombraEn } from './lente.js'; import { azar, fbm, lienzo as lz, una, W as AN1, H as AL1, S as E1 } from './base.js';
 import { materiales, cabezaFina } from './fosforo.js'; import { letra, ancho, medidas } from './letra.js'; import { mez } from '/kit/estudio/escena/color.js';
 const L = 5.2, A = 3.4, H = 1.25, S = 440; // medidas de la caja y píxeles por unidad de la hoja impresa
 const P = [0, H, H + A, 2 * H + A, 2 * H + 2 * A].map(x => x * S), AL = L * S, AN = Math.round(P[4]);
@@ -64,12 +64,14 @@ export function creaCaja(E) { const f = E.color; return una('caja', () => { cons
  * Foto de la caja abierta. `pose(n)` = { x, y, k, giro, ix, iy, brillo } en la base de 720×1280, para el cuadro `n`.
  * Con `solo` devuelve únicamente la sombra que deja en la pared. La foto trae `punta`: dónde está la cabeza de un fósforo, para prenderlo.
  */
-export function fotoCaja(o, pose, n, { N = 44, sombra = 0, solo = false } = {}) {
+export function fotoCaja(o, pose, n, { N = 0, sombra = 0, solo = false } = {}) {
   const s = new THREE.Scene(), a = new THREE.Group(), g = new THREE.Group(), u = 1 / (60 * E1); a.add(o); g.add(a); s.add(g);
   s.environment = una('envP', () => entornoProducto()); s.environmentIntensity = .5; const l = luzClave(-7, 8, 9, 3.7, '#FFF6EC', 10); l.shadow.mapSize.set(4096, 4096); l.shadow.radius = 2; s.add(l, l.target);
   const mueve = f => { const p = pose(n + f * .5); o.userData.cajon.position.x = 2.1; o.position.x = -1; a.rotation.z = Math.PI / 2 + p.giro; g.rotation.set(p.ix, p.iy, 0); g.scale.setScalar(p.k / 60); g.position.set((p.x * E1 - AN1 / 2) * u, (AL1 / 2 - p.y * E1) * u, 0); s.environmentRotation.set(0, p.brillo, 0); }, orig = [];
   if (solo) { const m = una('nada', () => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); o.traverse(q => { if (q.isMesh) { orig.push([q, q.material]); q.material = m; } }); const p = sombraEn('pared', sombra); p.position.z = -1.5; s.add(p); }
   const cam = new THREE.PerspectiveCamera(20, 1, .1, 200); cam.position.z = AL1 * u / 2 / Math.tan(Math.PI / 18); mueve(0); let punta = null;
   if (!solo) { s.updateMatrixWorld(true); cam.aspect = AN1 / AL1; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); const cs = []; o.traverse(q => q.userData.cabeza && cs.push(q)); const w = cs[2 * 12 + 4].getWorldPosition(V(0, 0, 0)).project(cam); punta = [(w.x + 1) * AN1 / 2, (1 - w.y) * AL1 / 2]; }
-  const r = toma(AN1, AL1, s, cam, { N, luz: l, radio: solo ? 6 : 2.6, apertura: .05 * cam.position.z * .05, foco: V(0, 0, .3), mueve }); orig.forEach(([q, m]) => { q.material = m; }); r.punta = punta; return r;
+  // la sombra suelta se desenfoca después: sale igual a un cuarto del tamaño
+  const z = solo ? 4 : 1; N ||= solo ? 10 : pasadas(recorrido({ raiz: g, cam, mueve, a: 0, b: 1, ancho: AN1, alto: AL1 }), { minimo: 14, tope: 32 });
+  const r = toma(AN1 / z, AL1 / z, s, cam, { N, luz: l, radio: solo ? 6 : 2.6, apertura: .05 * cam.position.z * .05, foco: V(0, 0, .3), mueve }); orig.forEach(([q, m]) => { q.material = m; }); r.punta = punta; return r;
 }

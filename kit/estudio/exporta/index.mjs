@@ -23,10 +23,10 @@ export function evaluar(pagina, consulta, expresion, opciones = {}) {
   return conPieza(pagina, consulta, opciones, pz => pz.llama(x => (0, eval)(`(${x})`), expresion));
 }
 
-/** Imágenes de esos segundos: [{ t, ancho, alto, tipo, datos: Buffer }]. `segundos` también puede ser una expresión que la página resuelve, con números u objetos { t, … } cuyos datos vuelven con la foto. */
+/** Imágenes de esos segundos: [{ t, ancho, alto, tipo, datos: Buffer }]. `segundos` también puede ser una expresión que la página resuelve, con números u objetos { t, … } cuyos datos vuelven con la foto; o una función que da cualquiera de las dos cuando estén: la página se abre mientras tanto. */
 export function cuadros(pagina, consulta, segundos, { ancho, tipo = 'image/png', ...opciones } = {}) {
   return conPieza(pagina, consulta, opciones, async (pz, s) => {
-    const fotos = [];
+    const fotos = []; if (typeof segundos === 'function') segundos = await segundos();
     for (const s_ of typeof segundos === 'string' ? await pz.llama(x => (0, eval)(`(${x})`), segundos) : segundos) {
       const { t, ...mas } = typeof s_ === 'object' ? s_ : { t: s_ };
       let datos; const b = s.servidor.buzon(async req => { datos = await junta(req); });

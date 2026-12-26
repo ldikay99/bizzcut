@@ -220,5 +220,5 @@ async function toma(n) {
   else if (tipo === 'ancha') { p = P({ ...BUENA(), manos: [undefined, BUENA().manos[1]], pos: [m.marco ? .86 : .66, .02, .55], k: 1, ...CARAS[cara] }); [x, k] = [m.marco ? .34 : .24, .62]; [w, h] = [1314, 1098]; cam = { alto: 2.2, y: 1.36, foco: .6 }; }
   else { p = P({ ...BUENA(), pos: [.20, .42, .62], k: 1.26, ...CARAS[cara] }); [x, k] = [-.62, 1.25]; [w, h] = [909, 1616]; cam = { alto: 4.2, y: 2.1, foco: .4 }; }
   await GENTE.pon(seg_ + ['habla', 'cierra', 'parpadea', 'feliz'].indexOf(cara) * .3 + .3); c.position.x = x + aparta(m, p) * (tipo === 'ancha' ? .6 : 1); c.scale.setScalar(k); m.set(p); S.dia(hora_, tipo === 'final' ? {} : { camY: 1.4 }); [w, h] = [w, h].map(v => Math.round(v * FINA)); const q = new THREE.PerspectiveCamera(2 * Math.atan(cam.alto / 2 / (11 - cam.foco)) * 180 / Math.PI, w / h, .5, 60); q.position.set(0, cam.y, 11); q.rotation.z = cam.rol ?? 0;
-  const t = retrata(S.e, q, j => { S.luz.mueve(j); return q; }, { w, h, n: FINA < .7 ? 16 : 28 }); hechas.set(n, t); marcas.lista = antes; PAUSA.x = pausa; return t;
+  const t = retrata(S.e, q, (j, n) => { S.luz.mueve(j, n); return q; }, { w, h, n: FINA < .7 ? 8 : 12 }); hechas.set(n, t); marcas.lista = antes; PAUSA.x = pausa; return t;
 }

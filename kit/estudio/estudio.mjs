@@ -77,7 +77,7 @@ const propia = o => abrePropia(libres[0], o, mal), datoPropia = P => `${P.F.W}×
     console.log(`✓ ${rel(f)}  (${n} cuadros, ${seg()})\n  Cuadros sueltos: ${rel(D)}/`); P.avisos.forEach(a => console.log(`  · ${a.escena}: ${a.que}`)); } if (op('variantes')) await PROPIA.variantes(op('variantes'));
   },
   async variantes(cuales) {
-    for (const idioma of idiomasDe(libres[0])) { const P0 = propia({ idioma }), formato = op('formato'), Ps = (cuales ? lista(cuales) : letras(P0.j)).map(estilo => propia({ estilo, formato, idioma })), n = (await (await exporta()).evaluar(P0.pag, await P0.consulta({ escala: .1 }), 'pieza.escenas.length')), cual = op('escenas') ? lista(op('escenas')).map(v => +v - 1) : [...new Set([0, Math.round((n - 1) * .35), Math.round((n - 1) * .7), n - 1])]; if (cual.some(i => !(i >= 0 && i < n))) mal(`--escenas: la pieza tiene ${n} escenas.`);
+    for (const idioma of idiomasDe(libres[0])) { const P0 = propia({ idioma }), formato = op('formato'), Ps = (cuales ? lista(cuales) : letras(P0.j)).map(estilo => propia({ estilo, formato, idioma })), cual = op('escenas') ? `n => ${JSON.stringify(lista(op('escenas')).map(v => +v - 1))}` : 'n => [...new Set([0, Math.round((n - 1) * .35), Math.round((n - 1) * .7), n - 1])]';
     const { f } = await hojaPropia(Ps, 'variantes' + sufijo(idioma), { tipo: 'variantes', cw: +op('ancho', Ps[0].F.W > Ps[0].F.H ? 560 : 400), cual, cols: k => k, dato: 'Elige una o combina' }, { carpetaLibre, ...await exporta() }); console.log(`✓ ${rel(f)}  (${Ps.length} variantes, ${seg()})`); }
   },
 };

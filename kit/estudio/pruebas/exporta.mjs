@@ -9,7 +9,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { cerrar, cuadros, evaluar, exportar, reparto } from '../exporta/index.mjs';
 import { procesoChrome } from '../exporta/navegador.mjs';
-import { buscaPrograma } from '../exporta/sistema.mjs';
+import { buscaPrograma, guardaSombreadores, traeSombreadores } from '../exporta/sistema.mjs';
 
 const P = 'kit/estudio/pruebas/exporta/', D = fs.mkdtempSync(path.join(os.tmpdir(), 'prueba exportación ñ ')), sin = { alAvanzar: null };
 after(async () => { await cerrar(); fs.rmSync(D, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
@@ -25,6 +25,14 @@ for (const [modo, camino] of [['2d', 'web'], ['webgl', 'web'], ['2d', 'hardware'
   let peor = 0; const cuadro = primero(r.salida);
   colores.forEach((k, i) => { const n = parseInt(k.slice(1), 16), p = ((Math.floor(i / 3) * 320 + 160) * 720 + i % 3 * 240 + 120) * 3, v = [...cuadro.subarray(p, p + 3)], d = Math.max(...[n >> 16, n >> 8 & 255, n & 255].map((x, j) => Math.abs(x - v[j]))); peor = Math.max(peor, d); assert.ok(d <= 4, `${k} salió ${v}`); });
   t.diagnostic(`diferencia máxima: ${peor} de 255`);
+});
+
+test('los sombreadores compilados pasan a la corrida siguiente y dos corridas nunca usan los mismos', () => {
+  const programa = path.join(D, 'navegador falso'), dato = n => path.join(D, n, 'Default', 'GPUCache', 'data_1'), lee = n => { traeSombreadores(programa, path.join(D, n)); return fs.existsSync(dato(n)) ? fs.readFileSync(dato(n), 'utf8') : null; }; fs.writeFileSync(programa, 'x');
+  assert.equal(lee('primera'), null);
+  for (const v of ['uno', 'dos', 'tres', 'cuatro']) { const n = 'de ' + v; fs.mkdirSync(path.dirname(dato(n)), { recursive: true }); fs.writeFileSync(dato(n), v); guardaSombreadores(programa, path.join(D, n)); assert.ok(!fs.existsSync(dato(n))); const fin = Date.now() + 5; while (Date.now() < fin); }
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(lee), ['cuatro', 'tres', 'dos', null]);                    // se guardan tres; el que ya se tomó no se repite
+  const casa = path.join(os.tmpdir(), 'bizzcut-exporta', 'sombreadores'); for (const d of fs.readdirSync(casa)) try { fs.rmdirSync(path.join(casa, d)); } catch { /* las que tienen algo se quedan */ }
 });
 
 test('mismo segundo, misma imagen, en cualquier orden', async () => {

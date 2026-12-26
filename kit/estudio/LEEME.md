@@ -203,6 +203,26 @@ Con usar una de las dos basta. `e.zona` es la zona segura; `e.mueve(t => …)` a
 ## Cuánto tarda
 Cada cuadro se dibuja según lo que se mueve: si está quieto, con las pasadas mínimas; si algo cruza rápido, con una por cada 3,5 píxeles de recorrido, para que el desenfoque salga liso y sin copias. Depende solo del segundo, así que el mismo cuadro sale siempre igual. Los textos quietos no se vuelven a dibujar. `borrador` va a 540 px y con 2 pasadas como máximo: en los movimientos rápidos se ven copias que en `final` no están.
 
+La primera vez que se abre una pieza en 3D se compilan sus sombreadores; quedan guardados en la carpeta temporal del sistema y las siguientes hojas arrancan antes. Las cifras de antes y después están en `exporta/LEEME.md`.
+
+### Una página propia que no tarde
+Si tu página arma sombras y desenfoque sumando muchas fotos con la luz corrida, casi todo el tiempo se va ahí. `escena/pasadas.js` trae lo que usa el motor. Con eso, 40 o 56 fotos por cuadro quedan en 12 o 14 cuando nada corre:
+```js
+import { conRebajas, recorrido, pasadas, disco, abre, turno, corre } from '/kit/estudio/escena/pasadas.js';
+conRebajas(R);   // una vez, con tu renderizador y sombras PCFShadowMap: leer sombras abiertas cuesta la mitad
+const n = pasadas(recorrido({ raiz: escena, cam, mueve, a: t, b: t + obturador, ancho, alto }));   // mueve(t) coloca las cosas
+for (let i = 0; i < n; i++) {
+  mueve(t + obturador * i / n);
+  const q = disco(i, n); luz.position.copy(centro).addScaledVector(X, q.x * radio).addScaledVector(Y, q.y * radio);
+  abre(luz, radio * q.abre / distancia); turno([luz], i, n);   // cada foto trae abierta su parte de la sombra
+  const [x, y] = corre(i); cam.setViewOffset(ancho, alto, x, y, ancho, alto);   // borde limpio
+  /* dibuja en un destino con samples: 4 y súmalo × 1/n */
+}
+```
+- Todo sale de lo que recibe: el mismo segundo da el mismo dibujo.
+- Lo que después se desenfoca (un resplandor, una sombra suelta) se calcula a un cuarto del tamaño: sale igual.
+- Ejemplos: `plantillas/editar-videos/motor.js` y `plantillas/fuego-que-pasa-la-pagina/modulos/lente.js`.
+
 Cada escena arranca un instante antes de que se vea, para que al cruzar ya traiga algo. `rafaga` y `propia` no: empiezan en su segundo 0.
 
 ## Ampliar

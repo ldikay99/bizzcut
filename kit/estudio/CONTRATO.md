@@ -43,7 +43,8 @@ Si el dibujo no cabe en las escenas del motor, `pieza.json` lleva `"pagina": "vi
 - lee los datos de `?pieza=<ruta>` y, si falta, del `pieza.json` de al lado; las rutas de ese archivo se cuentan desde él;
 - toma de `"variantes"` lo que cambia en cada letra (objeto `{ "B": {…} }`, con la A de base, o lista de nombres) y de `"formatos"` los que admite, si no son los cuatro;
 - puede poner en cada escena `foto`: el segundo que sale en la hoja. Si falta, es a tres cuartos de la escena;
-- importa del kit con rutas desde la raíz (`/kit/estudio/escena/color.js`), para no repetirlo.
+- importa del kit con rutas desde la raíz (`/kit/estudio/escena/color.js`), para no repetirlo;
+- si dibuja en 3D sumando fotos, usa `escena/pasadas.js` para no tardar de más: `LEEME.md`, «Una página propia que no tarde».
 
 **Para que salga en otro idioma**, lee sus datos y prepara sus letras con el kit, y no escribe ningún texto en el código:
 ```js

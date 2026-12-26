@@ -43,7 +43,7 @@ a.salida;   // ruta real: si final.mp4 ya existía, es final_2.mp4, final_3.mp4�
 
 Si un video falla, los demás terminan. Al final se lanza un `ErrorExporta` con la causa y el arreglo en `message`, y todos los resultados en `error.resultados`.
 
-Variables: `EXPORTA_RAIZ` (carpeta de proyectos fuera del repo), `CHROME`, `FFMPEG` y `FFPROBE` (rutas), `ESPERA` (segundos de paciencia), `EXPORTA_DETALLE=1` (anota cuándo termina cada paso).
+Variables: `EXPORTA_RAIZ` (carpeta de proyectos fuera del repo), `CHROME`, `FFMPEG` y `FFPROBE` (rutas), `ESPERA` (segundos de paciencia), `EXPORTA_DETALLE=1` (anota cuándo termina cada paso), `EXPORTA_SIN_CACHE=1` (compila los sombreadores de cero).
 
 ## Cómo viaja un cuadro
 1. La pieza dibuja. La tarjeta gráfica convierte el lienzo a I420 BT.709 con nuestra propia cuenta, para que el color no dependa del codificador.
@@ -73,6 +73,40 @@ x264 con CRF 20. Las tres plantillas completas, 1080×1920, recomprimidas con es
 - **Bandas:** se miraron a tamaño real cuadros de las tres, con sus degradados y sombras, y no se ve diferencia con la pesada. VMAF casi no las castiga: si cambias el ajuste, míralas.
 - **Por qué no basta con bajarle los Mb/s a Chrome:** a 5 Mb/s pesa de 1,6 a 2,8 veces lo que x264 y deja bloques a la vista en el fondo violeta.
 - CRF 22 y 24 pesan de 20 a 45 % menos, pero en el taller bajan de 95.
+
+### Antes y después, 26 de diciembre de 2026
+El mismo portátil (Core Ultra 7 155U, gráfica integrada), Windows 11, **con otros programas exportando a la vez**: los tiempos absolutos son altos y varían hasta el doble; lo que vale es la comparación, siempre alternada. Mediana si hubo tres corridas, promedio si hubo dos, y el dato solo si hubo una de cada versión.
+
+| `final`, 1080×1920 | Tramo | Antes | Ahora | ms por cuadro |
+|---|---|---|---|---|
+| `fuego-que-pasa-la-pagina` (página propia) | 3-6 s | 126,3 s | **53,1 s** | 1288 → 426 |
+| `editar-videos` (página propia) | 12-15 s | 47,3 s | **35,4 s** | 437 → 298 |
+| `editar-videos` | 1-2 s | 25,0 s | **20,4 s** | 588 → 300 |
+| `lo-mismo-todo-el-dia` (página propia) | 2-5 s | 23,3 s | **19,3 s** | 152 → 120 |
+| `tienda-en-linea` (motor) | 4-7 s | 19,4 s | **16,9 s** | 139 → 112 |
+| `taller-de-confianza` (motor) | 8-11 s | 22,9 s | **19,8 s** | 167 → 137 |
+| `anuncio-en-minutos` (ligera) | 4-6 s | 27,4 s | 28,0 s | sin cambio |
+
+| Orden | Pieza | Antes | Ahora |
+|---|---|---|---|
+| `borrador` | fuego, 3-6 s | 134,0 s | **52,9 s** |
+| | editar-videos, 12-15 s | 19,6 s | **12,5 s** |
+| | tienda-en-linea, 4-8 s | 16,0 s | **14,1 s** |
+| `variantes` | tienda-en-linea | 16,1 s | **10,7 s** |
+| | lo-mismo-todo-el-dia | 17,0 s | **12,4 s** |
+| | editar-videos | 28,4 s | **23,7 s** |
+| `hoja` | lo-mismo-todo-el-dia | 21,3 s | **14,5 s** |
+| | editar-videos | 27,2 s | **21,0 s** |
+| | tienda-en-linea | 11,3 s | **9,6 s** |
+| | se-construye | 20,2 s | **17,0 s** |
+| | anuncio-en-minutos | 9,5 s | 8,1 s, dentro de lo que varía |
+| | fuego | de 30 a 49 s | de 29 a 65 s: sin mejora |
+
+- **Las sombras eran de 60 a 85 % del dibujo en las escenas 3D del motor.** Cuando la sombra está muy abierta se lee ahora de una copia reducida del mapa (`conRebajas`, en `escena/tres.js`).
+- **Página propia:** `editar-videos` sumaba 40 fotos por cuadro y la caja de `fuego`, 80. Ahora van según lo que se mueve (`escena/pasadas.js`).
+- **Hojas:** los sombreadores compilados pasan de una corrida a la siguiente (`sombreadores/`, dentro de `bizzcut-exporta`; hasta tres juegos, y si uno pasa de 96 MB no se guarda). Se mueven, no se copian: con antivirus, copiarlos tardaba de 3 a 5 s, más que la ganancia. `EXPORTA_SIN_CACHE=1` lo apaga. La primera hoja de una pieza, sin nada guardado, no gana esta parte.
+- **Calidad:** cuadros sueltos, SSIM de 0,992 a 1,000 contra la versión anterior; en los videos, el peor cuadro quedó en 0,968, en un cruce rápido donde antes se veían ocho copias y ahora el desenfoque sale liso.
+- **Lo que no mejoró:** `se-construye` al exportar (casi todo va con sus 10 pasadas mínimas, y con 8 el pasto cambia), `anuncio-en-minutos`, y la hoja de `fuego`, que simula la quema desde el principio para llegar a cada foto.
 
 ### Mediciones
 Velocidades tomadas sin el paso a x264, o sea con lo que hoy es `maxima`. Ese paso toma unos 20 ms por cuadro con el procesador libre y va a la vez que el dibujo; con él, `tienda-en-linea` completa (27 s, 809 cuadros, 1080×1920) sale en **74,0 s**, y `salon-de-belleza` y `taller-de-confianza` juntas (29,9 y 28,7 s) en 214,6 s. Una corrida de cada una, con las plantillas ya corregidas: no es la misma carga que en las cifras de abajo.
@@ -112,7 +146,7 @@ Con otros programas exportando a la vez (procesador al 77-86 %), `web` tardó ca
 
 Un solo video de 16 s: 6,3 s con una página, 5,4 y 4,9 con dos, 5,3 y 4,9 con cuatro. Por eso aquí se queda en dos.
 
-**La ventaja de sacar varios a la vez es de las escenas ligeras.** En las 3D manda la gráfica: una plantilla completa (809 cuadros) tardó 89,2 s, y dos a la vez, 178,4, lo mismo que seguidas. Aun así salen con una sola orden y sin vigilar. Para que tarden menos hay que aligerar la escena.
+**La ventaja de sacar varios a la vez es de las escenas ligeras.** En las 3D manda la gráfica: una plantilla completa (809 cuadros) tardó 89,2 s, y dos a la vez, 178,4, lo mismo que seguidas. Aun así salen con una sola orden y sin vigilar. Para que tarden menos hay que aligerar la escena: con el sombreado nuevo, 3 s de `tienda-en-linea` y 3 s de `taller-de-confianza` a la vez bajaron de 47,1 a 39,0 s (dos corridas de cada una), pero siguen costando lo mismo que seguidos.
 
 ## Si algo falla
 - **Nada se queda esperando.** Un cuadro que pasa de 60 s reinicia esa página y se sigue desde ahí, sin repetir lo hecho (en `puente` y `crudo` se repite el tramo). Si ni la pestaña responde, se reinicia Chrome. Tres fallos seguidos en el mismo punto detienen ese video y se dice cerca de qué segundo fue.
@@ -121,7 +155,7 @@ Un solo video de 16 s: 6,3 s con una página, 5,4 y 4,9 con dos, 5,3 y 4,9 con c
 - Con Ctrl+C se cierra lo abierto y se borra su carpeta temporal. Si matan el programa de golpe, Chrome se cierra solo, pero queda una carpeta en `bizzcut-exporta`, dentro de la carpeta temporal del sistema. No se borra sola: puede haber otra corrida usando las de al lado.
 
 ## Límites conocidos
-- Dibujar es idéntico byte a byte entre corridas. El H.264 por procesador de Chrome no: varía un poco (el peor cuadro, 52 dB entre dos corridas). `hardware`, `puente` y `crudo` salieron idénticos.
+- Dibujar es idéntico byte a byte dentro de una página, en cualquier orden. Entre dos páginas, en 3D, algunos cuadros cambian en unas decenas de píxeles, 1 o 2 niveles de 255: redondeo de la tarjeta, no se ve. El H.264 por procesador de Chrome no: varía un poco (el peor cuadro, 52 dB entre dos corridas). `hardware`, `puente` y `crudo` salieron idénticos.
 - Colores: diferencia máxima de 3 sobre 255 en doce colores conocidos.
 - En los prototipos, con el equipo muy cargado, algunas corridas de `web` se pausaron varios segundos al enviar, sin causa encontrada. No se ha vuelto a ver; si pasa, el tope de 60 s lo recupera.
 - **Sin probar:** NVIDIA, AMD, Edge, Brave y un Chromium que de verdad no traiga H.264 (`puente` se probó obligándolo). Tampoco hay prueba con la memoria realmente agotada; el cálculo sí tiene prueba.
@@ -135,4 +169,4 @@ Si algo falla allí, mira en este orden:
 5. **Abre muy pocos videos a la vez en Mac.** La memoria se lee con `vm_stat`: compárala con el Monitor de Actividad. Mientras tanto, usa `simultaneos`.
 6. **Dónde se queda:** `EXPORTA_DETALLE=1` anota cada paso.
 
-Pruebas: `node kit/estudio/pruebas/exporta.mjs` (18 pruebas, de 2 a 4 minutos).
+Pruebas: `node kit/estudio/pruebas/exporta.mjs` (20 pruebas, de 2 a 4 minutos).
