@@ -1,6 +1,6 @@
 // De un dibujo cualquiera (texto, icono, logo) a contornos con volumen: recorre el borde de la mancha y lo vuelve forma vectorial.
 import { THREE, extruye, lienzo } from './tres.js';
-function contornos(A, W, H, tol) {
+export function contornos(A, W, H, tol) {
   const a = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : A[y * W + x]), sig = new Map(), pt = new Map(), N = W + 3, id = (x, y, v) => ((y + 1) * N + x + 1) * 2 + v;
   const h = (x, y) => { const k = id(x, y, 0); if (!pt.has(k)) { const p = a(x, y), q = a(x + 1, y); pt.set(k, [x + (.5 - p) / (q - p), y]); } return k; }, v = (x, y) => { const k = id(x, y, 1); if (!pt.has(k)) { const p = a(x, y), q = a(x, y + 1); pt.set(k, [x, y + (.5 - p) / (q - p)]); } return k; };
   // para cada casilla: de qué lado entra y por cuál sale el borde, con el interior siempre del mismo lado (A arriba, B abajo, I izquierda, D derecha)
