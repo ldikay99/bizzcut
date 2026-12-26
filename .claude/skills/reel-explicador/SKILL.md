@@ -5,6 +5,8 @@ description: (Bizzcut) Edita un reel vertical donde una persona explica algo (un
 
 # Reel explicador con tarjetas
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Ficha: `docs/estilos/explicador-tarjetas.md`. Código y plantilla: `kit/estilos/explicador-tarjetas/`. Muestra: `proyectos/skydive-estilo/` (réplica de un reel ajeno: sirve para ver el nivel, **no** es el formato que hay que repetir).
 
 Se copian **las ideas** del estilo, adaptadas a quien graba: su tema, sus tarjetas, su orden, su duración, su color y, si quiere, su propia mascota.
@@ -26,7 +28,7 @@ Se copian **las ideas** del estilo, adaptadas a quien graba: su tema, sus tarjet
    - Luego una hoja cada 0,2 s del video. Busca la lista de errores de la ficha (sección 7): la mascota tapando títulos, textos que se salen, cosas que aparecen antes de tiempo, la mascota tiesa.
 5. **Exporta.**
    - Versión sin guías con `class="final"`.
-   - Efectos con `kit/herramientas/sonido.py`.
+   - Efectos, solo si los piden, con `kit/herramientas/sonido.py`.
    - Un solo video en `proyectos/<p>/salida/`.
    - Congela en `versiones/vN_…/` lo que guste antes de cambiarlo.
 6. **La persona:** la toma va en el hueco. El recuadro crece desde su esquina en 0,42 s y la toma debe seguir ese movimiento. Para que la cabeza salga del marco hace falta recortarla (reel-studio).

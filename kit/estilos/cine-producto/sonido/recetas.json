@@ -1,0 +1,27 @@
+{
+  "_": "Qué suena con cada cosa. PENDIENTE DE APROBACIÓN. Una sola grabación por suceso y, como mucho, un grave de apoyo (sin/grave). s = sonido del banco (kit/sonidos/catalogo.json) · db = nivel · st = semitonos (negativo = más grande) · lp/hp = filtros · max = segundos · f = tono del grave en Hz.",
+  "materiales": {
+    "vidrio": [{"s": "vidrio/vaso_mesa", "db": 0, "st": -3}, {"s": "sin/grave", "f": 92, "db": -7, "max": 0.2}],
+    "ceramica": [{"s": "vidrio/vaso_mesa", "db": 0, "st": -6, "lp": 7000}, {"s": "sin/grave", "f": 88, "db": -7, "max": 0.2}],
+    "metal": [{"s": "metal/barra", "db": 0, "st": -2, "max": 0.7}, {"s": "sin/grave", "f": 74, "db": -6, "max": 0.24}],
+    "madera": [{"s": "madera/tabla", "db": 0}, {"s": "sin/grave", "f": 78, "db": -6, "max": 0.22}],
+    "piedra": [{"s": "caidas/piedra", "db": 0, "st": -3}, {"s": "sin/grave", "f": 58, "db": -3, "max": 0.32}],
+    "plastico": [{"s": "movimiento/soltar", "db": 0}, {"s": "sin/grave", "f": 104, "db": -9, "max": 0.16}],
+    "carton": [{"s": "papel/libro", "db": 0, "st": -2}, {"s": "sin/grave", "f": 84, "db": -8, "max": 0.18}],
+    "tela": [{"s": "tela/sacudida", "db": -3, "max": 0.3}],
+    "pan": [{"s": "golpes/suave", "db": 0, "st": -2, "lp": 5000}, {"s": "sin/grave", "f": 86, "db": -8, "max": 0.18}],
+    "carne": [{"s": "golpes/cuerpo", "db": 0, "st": 2, "lp": 6000, "max": 0.35}, {"s": "sin/grave", "f": 70, "db": -6, "max": 0.22}],
+    "blando": [{"s": "golpes/suave", "db": -3, "st": 2, "lp": 6000}],
+    "liquido": [{"s": "agua/gota", "db": 0, "st": -3}]
+  },
+  "sucesos": {
+    "papel": [{"s": "papel/hoja", "db": -10, "max": 0.35}],
+    "interruptor": [{"s": "interfaz/interruptor", "db": -3}],
+    "enciende": [{"s": "interfaz/interruptor", "db": -8, "st": 3}],
+    "fila": [{"s": "interfaz/tic", "db": -9}],
+    "llega": [{"s": "movimiento/soltar", "db": -6}],
+    "desliza": [{"s": "movimiento/deslizar", "db": -9, "lp": 6000, "max": 0.3}],
+    "levanta": [{"s": "madera/tabla", "db": -3, "st": -2}, {"s": "sin/grave", "f": 78, "db": -10, "max": 0.2}],
+    "luces": [{"s": "interfaz/interruptor", "db": -6, "st": 2}]
+  }
+}

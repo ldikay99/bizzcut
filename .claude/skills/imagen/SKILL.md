@@ -5,6 +5,8 @@ description: Crea una imagen fija a partir de fotos, recortes o texto, con 12 co
 
 # Imagen
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Guía completa: `docs/07-imagenes.md`. Qué preguntar: `docs/preguntas.md`.
 
 ## Pasos

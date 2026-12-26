@@ -16,9 +16,12 @@ Todas se descargaron de Google Fonts (subconjunto latino, `.woff2`) y permiten u
 | interfaz-ampliada | `instrument-serif.woff2`, `instrument-serif-italic.woff2` | Instrument Serif (Instrument) | SIL OFL 1.1 |
 | interfaz-ampliada | `inter-400…700.woff2` | Inter (Rasmus Andersson) | SIL OFL 1.1 |
 | isometrico | `outfit-var.woff2` | Outfit (Rodrigo Fuenzalida) | SIL OFL 1.1 |
+| cine-producto | `jakarta-600.woff2`, `jakarta-800.woff2` | Plus Jakarta Sans (Tokotype) | SIL OFL 1.1 |
 | explicador-tarjetas | `inter-var.woff2`, `poppins-600.woff2`, `caveat-brush.ttf` | Inter (Rasmus Andersson), Poppins (Indian Type Foundry), Caveat Brush (Impallari Type) | SIL OFL 1.1 |
 
 **Imágenes (`kit/imagenes/fuentes/`):** Anton, Big Shoulders Display, Bodoni Moda, Jost, Fraunces, Unbounded, Dela Gothic One, Work Sans y DM Mono, todas SIL OFL 1.1; Special Elite, Apache 2.0. Fotos de muestra: CC0, ver `kit/imagenes/fotos/CREDITOS.md`.
+
+**cine-producto:** three.js (MIT, `vendor/three/LICENSE`) e iconos de Lucide 1.96.0 (ISC, con partes MIT de Feather, `iconos/LICENSE`). Blender (`bpy`, GPL) se descarga al instalarse, no va en el repo; los videos que salen de él son tuyos.
 
 **Modelos de `foto.py`** (se descargan al usarse, no van en el repo): BiRefNet, MIT; IS-Net (DIS), Apache 2.0; LaMa, Apache 2.0.
 
@@ -45,4 +48,4 @@ Lo que dice, según esa lectura:
 
 No se debe borrar ni editar la cabecera del archivo.
 
-Los negocios de los ejemplos (Barro Lento, La Huerta de Lola, Verde Vivo, La Espiga, Café Cometa, Turnito, Barbería Don Filo, Envíos Colibrí) son inventados. Sus datos y nombres de personas también.
+Los negocios de los ejemplos (Barro Lento, La Huerta de Lola, Verde Vivo, La Espiga, Café Cometa, Turnito, Barbería Don Filo, Envíos Colibrí, Agenda Ejemplo, Brasa Ejemplo, Obra Ejemplo) son inventados. Sus datos y nombres de personas también.

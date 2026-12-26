@@ -5,6 +5,8 @@ description: Crea memes para una marca o una persona con su propia foto o una li
 
 # Meme
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Un meme es una situación que la gente reconoce, contada en dos segundos. El diseño casi no importa; **el chiste lo es todo**. Muestras: `kit/imagenes/referencia_memes.jpg`.
 
 ## 1. Encuentra la situación

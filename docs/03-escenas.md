@@ -4,12 +4,12 @@ Son las partes violetas del reel. Cada una tapa la imagen durante un tramo mient
 
 ## Qué hace buena a una escena
 
-1. **Muestra, no simboliza.** En vez de "un robot en anillos", va Laura escribiendo "¿Tienen cita el jueves?" y el agente respondiendo y agendando. Se usan nombres, mensajes, horas y canales del caso real. **Nunca se inventan los datos del cliente:** si faltan, se le preguntan a Dayanne.
+1. **Muestra, no simboliza.** En vez de "un robot en anillos", va Laura escribiendo "¿Tienen cita el jueves?" y el agente respondiendo y agendando. Se usan nombres, mensajes, horas y canales del caso real. **Nunca se inventan los datos del cliente:** si faltan, se le preguntan a la persona que pidió el video.
 2. **El agente es el protagonista.** Se le ve trabajar, con estado (en línea → leyendo… → escribiendo… → ✓ cita agendada), y llegando a cada canal.
-3. **Nunca más de 2,5 s sin un cambio visible.** Algo entra, avanza, se llena o cambia de estado. El fondo también se mueve: la luz gira despacio.
+3. **Nunca más de 2,5 s sin un cambio visible.** Algo entra, avanza, se llena o cambia de estado. El fondo también se mueve: la luz gira despacio. La frase que se está leyendo, no (`docs/criterio.md`, sección 2).
 4. **Cada cosa entra cuando se nombra.** Los tiempos salen de `palabras.json`.
 5. **Una sola franja de subtítulos**, arriba (`y: 0.15`, `modo: "tenue"`). Nunca dos textos encimados.
-6. **Sin brillos gratuitos.** Nada de filas que se "iluminan", destellos en paneles o fondos verdes de éxito: se ve barato. El éxito se marca con un chip ("✓ Cita agendada").
+6. **Sin brillos gratuitos.** Nada de filas que se "iluminan", destellos en paneles o fondos verdes de éxito: se ve barato. El éxito se marca con un chip ("✓ Cita agendada"). Dónde sí va un glow: `docs/criterio.md`, sección 4.
 7. **Un solo sistema de íconos:** los de `CC.ICONOS`, los logos de las apps y emoji. No se mezclan estilos.
 
 ## Las escenas del ejemplo (`proyectos/fede/`)

@@ -1,6 +1,6 @@
 ---
 name: sonidista
-description: Diseña los efectos de sonido de una pieza, los sincroniza al fotograma, encaja la voz real y deja la mezcla. Úsalo cuando la animación ya tenga tiempos.
+description: Diseña los efectos de sonido de una pieza, los sincroniza al fotograma, encaja la voz real y deja la mezcla. Úsalo solo si piden sonido y cuando la animación ya tenga tiempos.
 tools: Read, Glob, Grep, Write, Edit, Bash
 ---
 

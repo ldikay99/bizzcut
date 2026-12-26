@@ -1,0 +1,25 @@
+{
+  "formato": "caidas",
+  "aviso": "Negocio de ejemplo",
+  "marca": { "nombre": "Agenda Ejemplo", "logo": "icono:calendario", "color": "#12a594", "color_texto": "#5fe3d0" },
+  "textos": {
+    "inicio": ["¿Las citas de tu", "clínica viven en", "cuatro sitios?"],
+    "cierre": ["Todas tus citas,", "en un solo lugar."],
+    "accion": ["Comenta «AGENDA»", "y te escribo al DM."]
+  },
+  "objetos": [
+    { "palabra": "Cuaderno.", "dibujo": "icono:cuaderno", "color": "#c8643c" },
+    { "palabra": "Chat.", "dibujo": "icono:chat", "color": "#3f9b5c" },
+    { "palabra": "Llamadas.", "dibujo": "icono:telefono", "color": "#3b6fd4" },
+    { "palabra": "Notas.", "dibujo": "icono:nota", "color": "#d49a1f" }
+  ],
+  "tomas": [
+    { "texto": ["El paciente reserva", "y la cita entra sola."],
+      "lista": { "titulo": "Lunes", "filas": [["8:00", "Paciente 1", "Control"], ["9:00", "Paciente 2", "Primera cita"], ["10:30", "Paciente 3", "Limpieza"], ["11:30", "Paciente 4", "Control"]] } },
+    { "texto": ["¿Alguien canceló?", "Ves el hueco al momento."],
+      "lista": { "titulo": "Lunes · cambios", "llega": 2, "filas": [["8:00", "Paciente 1", "Confirmada"], ["9:00", "Hueco libre", "Paciente 2 canceló", "#e5484d"], ["10:30", "Paciente 3", "Confirmada"], ["11:30", "Paciente 4", "Por confirmar", "#e5a50a"]] } }
+  ],
+  "mesa": { "material": "madera-clara", "lapiz": true },
+  "hoja": { "dibujo": "semana" },
+  "maqueta": "local"
+}

@@ -1,5 +1,9 @@
 # Flujo completo: de las tomas en crudo al reel terminado
 
+> **Antes de esto van los tres pasos** (`CLAUDE.md`, «Tres pasos, en este orden»): storyboard, variantes que elige la persona y video. Este documento es la parte de **video con persona**, y sirve también para los tramos grabados de una pieza mixta. Una pieza 100 % generada se construye con `docs/06-piezas-html.md` y la ficha de su estilo.
+>
+> **¿Todavía no hay tomas?** No se espera a nadie: se arma la plantilla con el avatar reemplazable que describe esa sección. Cuando llegue la grabación, entra por el paso 0.
+
 Los comandos se corren desde la raíz del repo. Los de Python, con el entorno activado (`source .venv/bin/activate`).
 
 ```
@@ -45,7 +49,7 @@ Con el inventario se arma el **mapa del material**:
 - cuál versión usar de cada frase repetida;
 - qué tomas son B-roll.
 
-Ese mapa se le muestra a Dayanne antes de cortar: así se acuerda qué reel sale de qué parte.
+Ese mapa se le muestra a la persona que pidió el video antes de cortar: así se acuerda qué reel sale de qué parte.
 
 ## 0b. Crear el reel
 
@@ -76,7 +80,7 @@ Hay tres caminos. Todos terminan en `salida/corte.mp4`.
 - Si hace falta ajustar, van en la raíz del `montaje.json` o en cada bloque: `"pausa_max"`, `"aire_antes"` (0,06) y `"aire_despues"` (0,14).
 
 **Cómo leer el material (lo que se aprendió con el primer cliente):**
-- **Tomas a cámara:** Dayanne habla mirando a la cámara. Su imagen y su voz van juntas.
+- **Tomas a cámara:** quien presenta habla mirando a la cámara. Su imagen y su voz van juntas.
 - **Tomas de voz en off:** la cámara apunta a la pared o al techo, pero la voz es buena. Se reconocen en `tomas.jpg` (no aparece nadie) y por el % de voz alto. Su imagen **nunca** se ve: se cubre entera con B-roll o con un gráfico (`"cubrir"`).
 - **B-roll** (pantallas, celular, manos): su audio **nunca** se usa, porque suele traer comentarios de quien graba. Ojo: el inventario transcribe esos comentarios como si fueran frases.
 - **Huecos:** si una voz en off habla de algo que no se grabó (por ejemplo, el CRM), se cubre con una escena de gráficos del estilo, o se pide la captura de pantalla.
@@ -91,7 +95,7 @@ Para conservar un movimiento se usa `"extender": [0, 0.9]`, que deja 0,9 s despu
 - **Corte seco** siempre, por defecto.
 - **Salto dentro del mismo plano** (se quitó una pausa): `armar.py` alterna solo el encuadre, con un punch-in de 1,12×. Es un corte, no un efecto.
 - **Dos tomas seguidas con el mismo encuadre:** `"zoom": 1.12` en la segunda.
-- **A cámara ↔ B-roll:** corte seco. El giro de Dayanne hacia la pantalla ya es la transición: se corta sobre el movimiento.
+- **A cámara ↔ B-roll:** corte seco. El giro de quien presenta hacia la pantalla ya es la transición: se corta sobre el movimiento.
 - **Destello:** como máximo 1 o 2 en todo el reel, al entrar a un acto nuevo. Nunca en cada corte.
 
 **B-roll pegado al bloque.** Con `"cubrir"`, el B-roll se mueve con su frase si se cambia el orden:
@@ -140,13 +144,13 @@ Si el corte salió por frases (camino A), al final **compara lo que se oye con l
 - `✓ El corte dice exactamente las frases elegidas`: el corte está bien;
 - `⚠ … se esperaba «las citas» y se oye «la cita»`: en ese segundo se comió o se coló algo. Se revisa y se ajusta `aire_despues`, `aire_antes` o los ids. Algunas diferencias son solo errores de transcripción.
 
-Corrige lo que Whisper entienda mal, sobre todo nombres y términos.
+Corrige lo que Whisper entienda mal, sobre todo nombres y términos, **antes** de hacer los subtítulos. Cómo, y qué agregar según lo que pida la persona: [voz.md](voz.md), sección 2.
 
 **Siempre se transcribe el corte, no las tomas.** Los tiempos de los subtítulos son los del reel final.
 
 ## 3. Guion visual: qué se ve en cada tramo
 
-Antes de dibujar nada, se escribe una tabla con lo que se ve en cada tramo, mirando la transcripción. Ejemplo (el de Fede):
+Es el **storyboard** de un reel con persona. Antes de dibujar nada, se escribe una tabla con lo que se ve en cada tramo, mirando la transcripción. Se enseña con una foto por escena; aprobada, se sacan de 2 a 4 variantes de las escenas clave y elige la persona. Solo entonces se sigue con el paso 4. Ejemplo (el de Fede):
 
 | Tramo | Qué se dice | Qué se ve |
 |---|---|---|
@@ -156,7 +160,7 @@ Antes de dibujar nada, se escribe una tabla con lo que se ve en cada tramo, mira
 | 43,4–54 | "un agente de voz lo llamará" | **escena:** llamada con transcripción en vivo |
 | 67,2–76 | "deja de perder pacientes… de principio a fin" | **escena:** sin vs. con agente + recorrido |
 
-- **Escena de gráficos:** cuando se explica **cómo funciona** algo, se **muestra el caso concreto**, con nombres, mensajes y horas reales del cliente. Nunca íconos genéricos ni datos inventados: si faltan, se le preguntan a Dayanne.
+- **Escena de gráficos:** cuando se explica **cómo funciona** algo, se **muestra el caso concreto**, con nombres, mensajes y horas reales del cliente. Nunca íconos genéricos ni datos inventados: si faltan, se le preguntan a la persona que pidió el video.
 - **Cámara:** cuando habla una persona y su cara importa.
 - **B-roll:** cuando se nombra algo que se puede filmar (el celular, el dashboard).
 
@@ -221,7 +225,7 @@ El resultado queda en `salida/final.mp4`:
 
 ## 7. Revisión
 
-Ver [04-revision.md](04-revision.md). En corto:
+Primero la lista de sí o no de [criterio.md](criterio.md); después, [04-revision.md](04-revision.md). En corto:
 
 ```bash
 python kit/herramientas/revisar.py proyectos/clinica-sonrisa/salida/final.mp4                 # hoja cada 2 s

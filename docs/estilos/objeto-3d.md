@@ -5,7 +5,7 @@ Imágenes de producto para Instagram y TikTok (1080×1920). El producto aparece 
 Las piezas aprobadas están en `proyectos/editor-imagenes-ig/salida/` (`bizzcut_ig_1_reel_en_minutos_amarillo`, `_2_tomas_a_reel_violeta`, `_3_tu_lo_pides_coral`) y el objeto solo en PNG transparente en `bizzcut_consola_pieza_amarilla.png`.
 
 ## Reglas (lo que se aprendió en 5 rondas)
-- **Nunca personas.** Ni Dayanne ni nadie: ni fotos, ni fotogramas de tomas, ni celulares con alguien adentro. Tampoco promos ya editadas como relleno.
+- **Nunca personas:** ni fotos, ni fotogramas de tomas, ni celulares con alguien adentro. Tampoco promos ya editadas como relleno.
 - **El protagonista es el producto, como objeto.** BizzCut es una consola de edición: pantalla con línea de tiempo (pistas VIDEO, TEXTO, FX y AUDIO, clips en degradé, palabras con una resaltada, silencios recortados en rojo rayado y el cabezal), LEDs, 4 perillas (CORTAR, SUBTÍTULOS, EFECTOS, RITMO) y 8 pads (CORTE, ZOOM, SUBS, FX, B-ROLL, SFX, MÚSICA, EXPORTAR), con 1 o 2 pads encendidos con brillo.
 - **Una idea por pieza, y que sea un beneficio concreto:** «Tu reel listo en minutos.», «De 14 tomas a 1 reel.», «Tú lo pides. BizzCut edita.». Va en Jakarta 800 de 136 a 150 px con tracking negativo, y la segunda línea en un bloque de color girado unos −2° o en el color de acento.
 - **Colores saturados, un fondo por pieza:** amarillo `#FFD60A` con consola negra y naranja `#FF7A1A`; violeta `#5B2BFF→#2A0E8F` con consola blanca y violeta `#6E3BFF`; coral `#FF7A3D→#F2295F` con consola crema y rosa `#F2295F`. El acento de la consola sale del fondo.

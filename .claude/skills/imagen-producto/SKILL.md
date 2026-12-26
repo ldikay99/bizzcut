@@ -5,6 +5,8 @@ description: Crea imágenes 9:16 de un producto para redes (posts, historias, po
 
 # Imagen de producto
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Ficha: `docs/estilos/objeto-3d.md`. Con Blender: `docs/estilos/objeto-render.md`. Muestras: `proyectos/editor-imagenes-ig/salida/` (tres imágenes y su hoja; su fuente está en `proyectos/editor-imagenes-ig/fuente/`).
 
 **Antes de empezar:** ¿de verdad pide un objeto? Si la pieza es una frase, un dato, un consejo o una pantalla, es otra skill: `pieza-grafica`. Si tiene **foto real** del producto, casi siempre es mejor `imagen` (ver `docs/cual-estilo.md`, «Cuándo NO usar 3D»).

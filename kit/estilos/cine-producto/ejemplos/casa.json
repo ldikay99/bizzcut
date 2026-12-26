@@ -1,0 +1,36 @@
+{
+  "formato": "etapas",
+  "aviso": "Negocio de ejemplo",
+  "marca": { "nombre": "Obra Ejemplo", "color": "#3f7fd9", "color_texto": "#8dbcff" },
+  "textos": {
+    "inicio": ["Así levantamos", "una casa."],
+    "cierre": ["Del primer bloque", "a la última luz."],
+    "accion": ["Comenta «OBRA»", "y hablamos de la tuya."]
+  },
+  "materiales": {
+    "cesped": { "receta": "mate", "color": "#7a8f4a", "tostado": "#4f6b2c", "manchas": 0.8, "relieve": 1, "relieve_esc": 14, "rug": 0.95, "fisico": "piedra" },
+    "concreto": { "receta": "mate", "color": "#a5a29b", "tostado": "#8b8780", "manchas": 0.7, "relieve": 0.35, "relieve_esc": 9, "rug": 0.85, "fisico": "piedra" },
+    "muro": { "receta": "mate", "color": "#ebe5d9", "tostado": "#cfc6b6", "manchas": 0.35, "relieve": 0.12, "relieve_esc": 16, "rug": 0.8, "fisico": "piedra" },
+    "teja": { "receta": "mate", "color": "#a35a3e", "tostado": "#74331f", "manchas": 0.9, "relieve": 0.6, "relieve_esc": 7, "rug": 0.75, "fisico": "ceramica" },
+    "puerta": { "receta": "madera", "color": "#8a5a34", "fisico": "madera" },
+    "ventana": { "receta": "luz", "color": "#ffb765", "fuerza": 2.4 }
+  },
+  "etapas": [
+    { "piezas": [ { "nombre": "terreno", "forma": "caja", "material": "cesped", "tam": [6.4, 5.4, 0.3], "canto": 0.1, "alto_caida": 1.4, "peso": 0.8, "t": 0.1 } ] },
+    { "texto": ["Primero, la base."],
+      "piezas": [ { "nombre": "base", "forma": "caja", "material": "concreto", "tam": [5, 4, 0.28], "peso": 1.0 } ] },
+    { "texto": ["Después, los muros."],
+      "piezas": [ { "nombre": "muro de atrás", "forma": "caja", "material": "muro", "tam": [4.6, 0.25, 2], "pos": [0, 1.7, 0.58], "peso": 0.8 },
+                  { "nombre": "muro izquierdo", "forma": "caja", "material": "muro", "tam": [0.25, 3.4, 2], "pos": [-2.2, 0, 0.58], "peso": 0.7 },
+                  { "nombre": "muro derecho", "forma": "caja", "material": "muro", "tam": [0.25, 3.4, 2], "pos": [2.2, 0, 0.58], "peso": 0.7 },
+                  { "nombre": "muro de frente", "forma": "caja", "material": "muro", "tam": [4.6, 0.25, 2], "pos": [0, -1.7, 0.58], "peso": 0.8 } ] },
+    { "texto": ["El techo la cierra."],
+      "piezas": [ { "nombre": "techo", "forma": "techo", "material": "teja", "tam": [5.6, 4.7, 1.5], "pos": [0, 0, 2.58], "peso": 1.1 },
+                  { "nombre": "puerta", "forma": "caja", "material": "puerta", "tam": [0.8, 0.1, 1.45], "pos": [-0.9, -1.87, 0.58], "entra": "sube", "t": 1.0 } ] },
+    { "texto": ["Y se enciende."],
+      "piezas": [ { "nombre": "ventana de frente", "forma": "caja", "material": "ventana", "tam": [1.3, 0.08, 0.9], "pos": [0.95, -1.84, 1.15], "entra": "enciende", "aparece": 3 },
+                  { "nombre": "ventana de lado", "forma": "caja", "material": "ventana", "tam": [0.08, 1.4, 0.9], "pos": [2.34, 0, 1.15], "entra": "enciende", "aparece": 3 },
+                  { "nombre": "ventana del otro lado", "forma": "caja", "material": "ventana", "tam": [0.08, 1.4, 0.9], "pos": [-2.34, 0, 1.15], "entra": "enciende", "aparece": 3 } ] }
+  ],
+  "escena": { "mesa": "madera", "color_mesa": "#6b4a30", "fondo": "#1a2233", "horas": ["mañana", "mediodia", "tarde", "noche"] }
+}

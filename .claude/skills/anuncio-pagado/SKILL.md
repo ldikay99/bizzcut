@@ -5,6 +5,8 @@ description: Prepara las piezas y los textos de un anuncio pagado para Instagram
 
 # Anuncio pagado
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Un anuncio llega a gente que **no conoce la marca** y que no pidió verlo. Tiene que entenderse solo, sin sonido y en dos segundos.
 
 ## En qué se diferencia de una publicación

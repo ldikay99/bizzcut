@@ -5,6 +5,8 @@ description: Prepara una clase en video (guion, escenas de apoyo 16:9 y montaje 
 
 # Clase con apoyos
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Todo vive en `challenge/`, con su propio kit. Lee `challenge/CLAUDE.md` y la skill que toque:
 
 | Parte | Skill |

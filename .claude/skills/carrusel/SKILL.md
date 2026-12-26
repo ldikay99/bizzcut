@@ -5,6 +5,8 @@ description: Diseña un carrusel de Instagram o LinkedIn (láminas 1080×1350) c
 
 # Carrusel
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Un carrusel es una promesa en la portada y su cumplimiento lámina a lámina. Si la portada no promete nada, nadie desliza.
 
 ## Estructura

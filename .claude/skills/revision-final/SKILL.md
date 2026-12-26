@@ -7,6 +7,8 @@ description: Control de calidad obligatorio antes de entregar cualquier imagen o
 
 No se entrega con "detalles menores". Si lo ves, lo arreglas.
 
+**Empieza por la lista de sí o no de `docs/criterio.md`, sección 7.** Un solo «no» y la pieza no se muestra. Lo de abajo es lo que esa lista no cubre.
+
 ## Imagen
 0. Si se hizo con la skill `imagen` o `meme`: `node kit/imagenes/imagen.mjs <pieza.html>` sin avisos. Eso revisa medidas; lo de abajo lo revisas tú con los ojos.
 1. Tamaño exacto y un solo archivo.
@@ -21,19 +23,28 @@ No se entrega con "detalles menores". Si lo ves, lo arreglas.
 1. Hoja de fotogramas (`source .venv/bin/activate && python kit/herramientas/revisar.py <video.mp4>`, con `--uniones t1,t2`, `--en <segundo> --grande` y `--zonas`) y, a tamaño real: cada transición, cada clic, cada final de escena. Sin Python: `ffmpeg -v error -i <video.mp4> -vf fps=2 <carpeta>/f_%03d.png`.
 2. Busca texto cortado, elementos cruzados, sombras repetidas, colores sucios al mezclar y destellos de un fotograma.
 3. Técnico: H.264 nivel 4.0, yuv420p, BT.709, 30 fps y los fotogramas exactos. `render.js` lo comprueba solo al terminar; para un archivo armado aparte: `ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,level,pix_fmt,color_space,r_frame_rate,nb_frames -of default=nw=1 <video.mp4>` (nivel 40 = 4.0).
-4. Audio: volumen, picos y desfase de cada efecto (skill `sonido-y-voz`). Si no puedes oír, dilo y da las medidas.
+4. Audio, si lleva: volumen, picos y desfase de cada efecto (skill `sonido-y-voz`). Si no puedes oír, dilo y da las medidas.
 
 **Nunca abras el video en un reproductor para revisarlo:** en algunos equipos cuelga la gráfica.
 
 ## Contenido
-- ¿Vende o enseña? ¿Sobra algún texto?
+- ¿Cumple el propósito escrito al empezar? ¿Sobra algún texto?
 - Sin claves, datos de clientes reales, URL que anule la llamada a comentar ni nombres internos.
 - **Verdad:** ninguna cifra, testimonio, cliente ni resultado inventado. Los datos de demostración dicen que lo son. Sin precios que nadie dio.
 - Una sola llamada a la acción.
 - Español real, con tildes.
 
 ## Al entregar
-Ruta completa, qué cambió, qué revisaste y **qué no pudiste comprobar**. "Lo vi por fotogramas, no de corrido" es una respuesta correcta.
+Quien recibe tiene poco tiempo y varias piezas abiertas:
+- **Lista corta y numerada,** con todo lo que debe mirar, en un solo mensaje. Sin tablas ni historia de cómo se hizo.
+- **Ruta completa** de cada archivo y su número de versión.
+- **Lo flojo se dice de frente,** antes de que lo encuentre.
+- **Una pregunta clara al final:** «¿A, B o una mezcla?». Puedes recomendar en una línea; elige la persona.
+
+Di también qué cambió, qué revisaste y **qué no pudiste comprobar**. "Lo vi por fotogramas, no de corrido" es una respuesta correcta.
+
+## Versiones: ninguna se reemplaza
+Todo lo que alguien ya vio lleva número (v1, v2, v2b…) y se guarda con su fuente, también lo rechazado y los storyboards: a veces se prefiere el anterior. Un cambio es siempre un archivo nuevo.
 
 ## Cuando la aprueban: congélala
 Una pieza que gustó no se vuelve a tocar. Antes de cualquier cambio:

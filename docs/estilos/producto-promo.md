@@ -23,7 +23,7 @@ El texto se escribe en español real, con los términos que se dicen en inglés 
 
 ## Producción
 1. **Guion y storyboard:** el agente arma `guion.md` y el storyboard (una foto por frase). El coordinador los revisa con las reglas de arriba y los aprueba.
-2. **Render mudo con voz guía:** el video se renderiza **mudo**, con los tiempos de una voz guía de ElevenLabs. La voz es la de Dayanne, `AhekHjUBPLXe4SvccrQL`, modelo `eleven_multilingual_v2`, y no se entrega. Lleva 0,3 s de aire al inicio de cada bloque. Las escenas animan sobre las palabras (`w("palabra")` en `video/tiempos.json`).
+2. **Render mudo con voz guía:** el video se renderiza **mudo**, con los tiempos del guion o de una voz guía. Qué voz se usa, gratis o de pago, lo elige la persona que pidió el video (`docs/voz.md`); la guía no se entrega. Lleva 0,3 s de aire al inicio de cada bloque. Las escenas animan sobre las palabras (`w("palabra")` en `video/tiempos.json`).
 3. **Guiones al usuario:** se le pasan por bloques, un párrafo por bloque, con nombre `<producto>_NN`. El usuario genera la voz real en `~/Música/<producto>/NN.mp3`.
 4. **Encajar la voz real:** con `kit/herramientas/voz_real/`, ver su `LEEME.md`. Se transcribe, las animaciones se amarran a las palabras reales, se vuelven a renderizar solo las escenas que cambiaron y se une todo a −14 LUFS. La voz real suele ir entre un 10 y un 20 % más rápida que la guía, y el video se acorta.
 5. **Revisión antes de entregar:** hoja a 1 fps, fotogramas a resolución completa en las transiciones y en los clics, y que el cursor haga clic en la fila que muestra el diálogo.

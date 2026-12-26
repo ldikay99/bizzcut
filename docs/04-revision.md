@@ -22,6 +22,14 @@ Las imágenes quedan en `salida/final_revision/`.
 
 ## Qué mirar
 
+**Primero, si la pieza merece mostrarse:** la lista de sí o no de [criterio.md](criterio.md), sección 7. Lo de aquí abajo es lo técnico.
+
+**Cuántos fotogramas:** en los cambios, de 6 a 10 por segundo; una hoja cada 2 s no enseña un parpadeo ni un texto que salta. Hoja a tamaño de celular (vertical 200 px de ancho por cuadro; horizontal, 400):
+
+```bash
+ffmpeg -v error -y -ss 4 -t 4 -i proyectos/<p>/salida/video.mp4 -vf "fps=8,scale=200:-1,tile=8x4" -frames:v 1 proyectos/<p>/salida/hoja.jpg
+```
+
 **En cada escena (fotos en los instantes de cambio y en el último fotograma):**
 - [ ] Ningún texto cortado, desbordado ni encimado: chats, chips, etiquetas, filas.
 - [ ] Nunca dos subtítulos a la vez. La franja de arriba queda libre de otros elementos.

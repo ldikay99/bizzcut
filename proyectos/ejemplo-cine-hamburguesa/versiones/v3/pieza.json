@@ -1,0 +1,32 @@
+{
+  "formato": "etapas",
+  "aviso": "Negocio de ejemplo",
+  "marca": { "nombre": "Brasa Ejemplo", "color": "#f2a33a", "color_texto": "#ffc56b" },
+  "textos": {
+    "inicio": ["Tu hamburguesa", "se arma así."],
+    "cierre": ["Recién hecha,", "capa por capa."],
+    "accion": ["Comenta «BRASA»", "y te paso el menú."]
+  },
+  "materiales": {
+    "queso": { "receta": "goma", "color": "#eda21c", "fisico": "blando" },
+    "lechuga": { "receta": "mate", "color": "#7fae3e", "tostado": "#3f7a1f", "manchas": 0.6, "relieve": 0.35, "relieve_esc": 5, "rug": 0.45, "sss": 0.15, "fisico": "blando" },
+    "tomate": { "receta": "brillante", "color": "#c22a1c", "sss": 0.25, "fisico": "blando" },
+    "cebolla": { "receta": "brillante", "color": "#b56a9c", "sss": 0.4, "fisico": "blando" },
+    "ajonjoli": { "receta": "goma", "color": "#f3dfb4", "fisico": "plastico" }
+  },
+  "etapas": [
+    { "piezas": [ { "nombre": "tabla", "forma": "cilindro", "material": "madera", "radio": 2.9, "alto": 0.28, "canto": 0.1, "alto_caida": 1.5, "peso": 0.7, "t": 0.1 },
+                  { "nombre": "pan de abajo", "forma": "cilindro", "material": "pan", "radio": 1.95, "alto": 0.62, "canto": 0.26, "t": 0.7 } ] },
+    { "texto": ["Carne a la brasa."],
+      "piezas": [ { "nombre": "carne", "forma": "cilindro", "material": "carne", "radio": 2.08, "alto": 0.6, "canto": 0.26, "peso": 1.0 },
+                  { "nombre": "queso", "forma": "lamina", "material": "queso", "radio": 2.35, "lados": 4, "ondas": 0, "alto": 0.09, "caida": 0.42, "giro": [0, 0, 20], "peso": 0.3, "t": 1.0 } ] },
+    { "texto": ["Verduras frescas."],
+      "piezas": [ { "nombre": "tomate", "forma": "cilindro", "material": "tomate", "radio": 0.95, "alto": 0.2, "canto": 0.07, "peso": 0.35, "repite": { "n": 3, "modo": "circulo", "radio": 0.98, "lapso": 0.34 } },
+                  { "nombre": "cebolla", "forma": "cilindro", "material": "cebolla", "radio": 1.5, "alto": 0.12, "canto": 0.05, "peso": 0.2, "t": 0.95 },
+                  { "nombre": "lechuga", "forma": "lamina", "material": "lechuga", "radio": 2.3, "ondas": 11, "amplitud": 0.2, "alto": 0.07, "peso": 0.2, "hunde": -0.05, "t": 1.25 } ] },
+    { "texto": ["Y el pan, tostado."],
+      "piezas": [ { "nombre": "pan de arriba", "forma": "domo", "material": "pan", "radio": 2.08, "alto": 1.25, "peso": 0.9 },
+                  { "nombre": "ajonjolí", "forma": "esfera", "material": "ajonjoli", "radio": 0.075, "escala": [1.5, 0.9, 0.5], "apila": false, "alto_caida": 1.3, "peso": 0.2, "t": 0.75, "repite": { "n": 60, "modo": "regado", "radio": 1.5, "domo": 1.02, "radio_domo": 2.08, "lapso": 0.5 } } ] }
+  ],
+  "escena": { "mesa": "madera", "color_mesa": "#6e452a", "fondo": "#3f6358", "horas": ["tarde", "tarde"] }
+}

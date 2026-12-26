@@ -227,8 +227,13 @@ async function fotos(url) {
       '-vf', `scale=640:-1,tile=${cols}x${rows}:padding=6:color=0x222222`, '-frames:v', '1', path.join(dir, 'hoja.jpg')]);
     fs.rmSync(seq, { recursive: true, force: true });
     console.log(`  hoja de contacto → ${path.join(dir, 'hoja.jpg')} (orden de izquierda a derecha, arriba a abajo)`);
-  } finally { await br.close(); server.close(); }
+  } finally { await cerrar(br); server.close(); }
 }
+
+// A veces, en Windows, Chrome termina pero la librería nunca se entera y el comando se queda esperando con el archivo ya hecho.
+// Se le dan 15 s para cerrar; solo si no cierra, el programa sale por su cuenta al acabar lo que falte.
+let colgado = false;
+const cerrar = br => { let t; return Promise.race([br.close().catch(() => {}), new Promise(ok => { t = setTimeout(() => { colgado = true; ok(); }, 15000); })]).finally(() => clearTimeout(t)); };
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -310,7 +315,7 @@ async function fotos(url) {
     console.log(`\r  ${N} fotogramas en ${secs.toFixed(1)} s (${(N / secs).toFixed(1)} fotogramas/s) → ${OUT}${prog.reintentos ? ` · ${prog.reintentos} capturas inestables repetidas` : ''}          `);
   } finally {
     if (ff && ff.exitCode === null) ff.kill();
-    await Promise.all(browsers.map(b => b.close().catch(() => {}))); server.close();
+    await Promise.all(browsers.map(cerrar)); server.close();
   }
   if (opt('escenas')) cutScenes(OUT, JSON.parse(fs.readFileSync(opt('escenas'))), opt('destino'));
   const pi = argv.indexOf('--portada');
@@ -318,4 +323,4 @@ async function fotos(url) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', argv[pi + 1], '-i', OUT, '-frames:v', '1', argv[pi + 2]]);
     console.log(`  → ${argv[pi + 2]} (portada)`);
   }
-})().catch(e => { console.error('\n' + (e.stack || e)); process.exit(1); });
+})().then(() => { if (colgado) process.exit(process.exitCode || 0); }).catch(e => { console.error('\n' + (e.stack || e)); process.exit(1); });

@@ -5,6 +5,8 @@ description: (Bizzcut) Edita un reel vertical de caso de cliente con el estilo c
 
 # Editar un reel de caso de cliente
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Ficha: `docs/estilos/caso-cliente.md`. Muestra: `proyectos/fede/` (subtítulos y tres escenas). Sigue `docs/01-flujo.md` en orden. Los comandos van desde la raíz del repo, con `source .venv/bin/activate` para los de Python (si falta `.venv/`, corre `./instalar.sh`).
 
 «Quien pidió el reel» es la persona que graba o encarga: se le muestran el mapa y la tabla antes de construir. Lo esencial:

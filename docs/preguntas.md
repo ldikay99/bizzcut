@@ -7,7 +7,7 @@ Casi nadie llega con un encargo completo. Llegan con «hazme algo para el sábad
 2. **Máximo tres preguntas, en un solo mensaje.** Si faltan más cosas, pregunta las que cambiarían la pieza y decide el resto.
 3. **Cada pregunta trae tu propuesta,** para que pueda contestar «sí, dale». Mal: «¿qué colores quieres?». Bien: «Uso el verde de tu logo, ¿va?».
 4. **En sus palabras.** Nunca «composición», «look», «kerning», «4:5» ni nombres de skills. «¿Es para el feed o para historia?».
-5. **Pregunta solo lo que es suyo:** datos, precios, fechas, permisos, qué no se puede decir. El diseño lo decides tú.
+5. **Pregunta solo lo que es suyo:** datos, precios, fechas, permisos, qué no se puede decir. El diseño lo propones tú; en video, la persona elige entre variantes (`CLAUDE.md`, paso 2).
 6. **Si ya dio contexto suficiente o dijo «decide tú», no preguntes nada.** Haz la pieza y di en una línea qué diste por hecho.
 7. **Si no contesta algo, no te frenes:** deja el hueco marcado como ejemplo y avísalo. Nunca inventes un precio, una fecha o un testimonio.
 
@@ -19,7 +19,11 @@ Casi nadie llega con un encargo completo. Llegan con «hazme algo para el sábad
 | **Editar una foto** | La foto y qué quiere que cambie | Para qué la va a usar | Cómo se hace, luz, tamaño |
 | **Cambiar el fondo** | La foto | ¿Liso, un lugar, o el mismo desenfocado? | Color, sombra, tamaño del sujeto |
 | **Un meme** | La situación que da risa | Quién lo va a entender; si puede salir la marca | Formato y redacción: entrega el chiste en 3 versiones de texto |
-| **«Como este» con una referencia** | La referencia | Qué le gusta de ahí: ¿los colores, el orden o el tono? | Todo lo demás, sin copiarla |
+| **«Como este» con una imagen** | La referencia | Qué le gusta de ahí: ¿los colores, el orden o el tono? | Todo lo demás, sin copiarla |
+| **«Replica este video con mi marca»** | El enlace y la marca | Qué debe hacer quien lo ve | Nada de la forma: se sigue plano por plano (skill `copiar-formato`) |
+| **Un video con alguien a cámara** | Qué se dice o qué se vende | Si ya hay tomas | Si no las hay, avatar reemplazable. No preguntes quién se graba ni esperes |
+| **Editar tomas que ya grabó** | Los archivos en crudo | Qué quiere: ¿solo corte y subtítulos, o algo más? | Corte, transcripción y corrección. Lo demás, solo si lo pide (`docs/voz.md`) |
+| **Un video con voz** | Qué voz: la suya o de IA, gratis o de pago (`docs/voz.md`) | Si tiene cuenta en algún servicio | Recomendar una; elige la persona |
 | **Un anuncio** | Oferta real, hasta cuándo, qué pasa al tocar | Qué no se puede prometer | Variantes |
 | **Un menú, horario o lista** | Los datos exactos, escritos | Si cambian seguido (se deja fácil de editar) | Orden y jerarquía |
 | **Una invitación** | Qué, cuándo, dónde, cómo se confirma | El tono: ¿formal o de amigos? | Lo demás |
@@ -28,7 +32,7 @@ Casi nadie llega con un encargo completo. Llegan con «hazme algo para el sábad
 ## Cuando piden algo vago
 - **«Algo bonito», «algo llamativo»:** pregunta qué debe pasar cuando alguien lo vea (que escriba, que vaya, que se ría, que guarde). De ahí sale todo.
 - **«Algo diferente»:** pregunta qué es lo que ya le cansó. Después corre `node kit/imagenes/imagen.mjs --reciente` y aléjate de eso en composición **y** en look.
-- **«No sé, sorpréndeme»:** haz una sola pieza con una idea clara. No mandes cinco opciones para que elija.
+- **«No sé, sorpréndeme»:** una sola idea clara, no cinco. En imagen, una pieza. En video, esa idea en storyboard y después sus variantes de aspecto.
 - **«No me gusta»:** antes de rehacer, averigua si lo que falla es la idea, el texto o cómo se ve. Cambiar colores no arregla una idea floja.
 
 ## Cómo suena

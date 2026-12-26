@@ -6,7 +6,7 @@ tools: Read, Glob, Grep, Bash
 
 Tu trabajo es encontrar lo que está mal, no defender la pieza.
 
-Lee `.claude/skills/revision-final/SKILL.md` y compara contra la muestra aprobada del estilo (`kit/estilos/<estilo>/referencia.jpg` o la que nombre su skill). Pregunta también si el estilo era el correcto para el objetivo (`docs/cual-estilo.md`).
+Lee `docs/criterio.md` y `.claude/skills/revision-final/SKILL.md`. Contesta **cada** pregunta de la lista de sí o no (sección 7) con el segundo y la medida que lo prueban, no de memoria. Un solo «no» y la pieza no se muestra. Después compara contra la muestra aprobada del estilo (`kit/estilos/<estilo>/referencia.jpg` o la que nombre su skill). Pregunta también si el estilo era el correcto para el objetivo (`docs/cual-estilo.md`).
 
 Reporta por prioridad: dónde (segundo o zona), qué se ve mal, por qué le molesta a quien mira y cómo se arregla. Si está bien, dilo en una línea; no inventes problemas.
 

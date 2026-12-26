@@ -5,6 +5,8 @@ description: Punto de entrada para cualquier pedido de contenido. Úsala primero
 
 # Crear contenido
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 ## 1. Qué clase de pedido es
 No todos piden igual. Antes de pensar en estilos, ubica cuál de estos es:
 
@@ -12,6 +14,7 @@ No todos piden igual. Antes de pensar en estilos, ubica cuál de estos es:
 |---|---|---|
 | «Quítale el fondo», «borra eso», «se ve oscura», «hazla vertical» | **Arreglar** una foto que ya existe. No se rediseña nada | `editar-foto` |
 | «Algo chistoso», «un meme» | **Humor.** Manda el chiste, no el diseño | `meme` |
+| «Replica este video», «copia este formato», o un enlace de video | **Réplica.** Se copia la forma, plano por plano; el mensaje es propio | `copiar-formato` |
 | «Como este», y manda una imagen | **Referencia.** Se toma la razón, no la pieza | `imagen`, «Si mandan una referencia» |
 | «Cámbiale el precio», «la misma pero en azul» | **Corregir** algo ya hecho. Se cambia solo eso, en una versión nueva | Su proyecto |
 | «Pásalo a historia», «sácame más de este video» | **Adaptar** | `multiplicar-pieza` |
@@ -23,7 +26,7 @@ No todos piden igual. Antes de pensar en estilos, ubica cuál de estos es:
 
 Para crear, tres cosas que casi siempre se responden con lo que ya dijeron:
 - **¿Se mueve?** No: imagen, carrusel o meme. Sí: video.
-- **¿Sale una persona?** Sí: reel (con sus tomas en crudo) o clase. No: pieza gráfica, promo, video de producto o tutorial.
+- **¿Sale una persona?** Sí: reel o clase, con sus tomas en crudo o, si no las hay, con un avatar reemplazable. No: pieza gráfica, promo, video de producto o tutorial. En parte: mixto. Los tres tipos están en `CLAUDE.md`, «Tres pasos, en este orden».
 - **¿Dónde se ve?** Feed: 1080×1350. Reel o historia: 1080×1920. Computador, YouTube o página: 1920×1080.
 
 ## 2. Elige el estilo
@@ -44,6 +47,7 @@ Para crear, tres cosas que casi siempre se responden con lo que ya dijeron:
 | Anuncio pagado y sus variantes | `anuncio-pagado` |
 | Imagen de un producto como objeto 3D | `imagen-producto` |
 | Imagen de temporada o campaña; letras de nieve, fuego, fruta | `imagen-temporada` |
+| Reel cinematográfico de cualquier negocio, sin personas: varios problemas y una solución, o algo que se arma solo por partes | `reel-cine-producto` |
 | Promo animada 3D sin personas | `promo-animada` |
 | Reel promocional con alguien a cámara | `reel-promo` |
 | Reel de un caso de cliente | `reel-caso-cliente` |
@@ -71,19 +75,19 @@ Si el pedido cabe en dos, elige la que mejor cumpla el objetivo y dilo; pregunta
 ## 4. Orden de trabajo
 1. **Marca.** Si es para un cliente y no existe `proyectos/<cliente>/marca/MARCA.md`, primero `marca-cliente`.
 2. **Mira la muestra aprobada** del estilo: es el nivel mínimo de calidad, **no la plantilla**. Mira también qué se hizo antes (`node kit/imagenes/imagen.mjs --reciente`) para no repetirlo.
-3. **Idea y propósito, antes del storyboard.** Dos frases: qué siente o entiende quien la ve, y **qué debe hacer después** (comentar, guardar, seguir, compartir, comprar). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`. Y si promociona algo, debe decir **qué es y para qué sirve** a alguien que nunca oyó de la marca: la cuenta puede no tener historial que lo explique (pasó con Navidad).
+3. **Propósito, antes del storyboard.** Una frase: quién mira, qué se lleva y **qué hace después** (`docs/criterio.md`, sección 1: no todo resuelve un problema). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`. Y si promociona algo, debe decir **qué es y para qué sirve** a alguien que nunca oyó de la marca: la cuenta puede no tener historial que lo explique (pasó con Navidad).
 4. **Texto primero:** titular, apoyo y llamada a la acción, antes de componer.
-5. **Plan por momentos** (video) o **composición** (imagen). En video, qué se oye y qué se ve en cada segundo.
+5. **Imagen: composición. Video: storyboard y variantes,** según los tres pasos de `CLAUDE.md`. Todas las escenas en una hoja, con tiempo y texto; aprobada, de 2 a 4 variantes con letra. **Elige la persona.** Sin las dos aprobaciones no se anima.
 6. **Construye** con el kit. Nunca desde cero: casi todo ya existe en `kit/`, `challenge/kit/`, `reel-studio/` o `laboratorio/`.
-7. **Fotos de control** antes de renderizar. Corrige. Repite.
-8. **Render** por la cola (`kit/herramientas/turno.sh`), sonido y `revision-final`.
+7. **Fotos de control** antes de renderizar, con la lista de sí o no de `docs/criterio.md`. Corrige. Repite. Un efecto de fuego, agua, humo o tela se prueba antes, solo, en un clip corto.
+8. **Render** por la cola (`kit/herramientas/turno.sh`) y `revision-final`. Sonido, solo si lo pidieron.
 9. **Entrega** en `proyectos/<p>/salida/`, con la ruta completa, el texto de la publicación y qué revisaste.
 10. **Si la aprueban, congélala** en `proyectos/<p>/versiones/vN_…/` (ver `revision-final`).
 
 ## 5. Con agentes
 Si tu herramienta tiene subagentes, los perfiles están en `.claude/agents/`: `estratega`, `director`, `guionista-comercial`, `disenador-grafico`, `artista-visual`, `animador-escenas`, `sonidista`, `revisor-calidad`. Si no los tiene, asume esos papeles en ese orden: lee cada perfil cuando te toque su parte.
 
-Para versiones paralelas, fija solo objetivo, público y restricciones técnicas. Si fijas también paleta y escenas, salen todas iguales.
+Para versiones paralelas, fija solo objetivo, público y restricciones técnicas. Si fijas también paleta y escenas, salen todas iguales. Eso es para ideas distintas; las variantes del paso 2 comparten escenas y cambian de aspecto.
 
 ## 6. Un estilo nuevo
 1. Pide o busca una referencia que le guste a la persona y muéstrasela antes de construir.

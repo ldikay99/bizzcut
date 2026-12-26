@@ -4,7 +4,7 @@
 
 <p align="center">Imágenes, reels, promos, videos de producto, clases y tutoriales.<br>Tú escribes una frase. La IA dirige, construye, revisa y entrega.</p>
 
-<p align="center"><b>30 skills</b> &nbsp;·&nbsp; <b>11 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
+<p align="center"><b>31 skills</b> &nbsp;·&nbsp; <b>11 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
 
 <br>
 
@@ -74,9 +74,11 @@ gh repo clone ldikay99/bizzcut && cd bizzcut
 ./instalar.sh
 ```
 
+En Windows: `powershell -ExecutionPolicy Bypass -File instalar.ps1`. ¿Primera vez con una terminal? [Guía paso a paso](docs/guia-equipo.md).
+
 Abre tu IA en la carpeta y dile:
 
-> **Lee AGENTS.md. Quiero una promo animada de mi cafetería para Instagram.**
+> **Lee AGENTS.md y docs/criterio.md. Quiero una promo animada de mi cafetería para Instagram.**
 
 Pensado para Claude, Codex, Gemini, Cursor o cualquier IA que lea archivos y ejecute comandos. El conocimiento está escrito en el repo, no en la memoria de un modelo.
 
@@ -102,6 +104,7 @@ Pensado para Claude, Codex, Gemini, Cursor o cualquier IA que lea archivos y eje
 
 <p align="center">
 <a href="AGENTS.md"><b>Guía para la IA</b></a> &nbsp;·&nbsp;
+<a href="docs/criterio.md"><b>Criterio de calidad</b></a> &nbsp;·&nbsp;
 <a href=".claude/skills"><b>Skills</b></a> &nbsp;·&nbsp;
 <a href=".claude/agents"><b>Agentes</b></a> &nbsp;·&nbsp;
 <a href="docs/estilos"><b>Estilos</b></a> &nbsp;·&nbsp;

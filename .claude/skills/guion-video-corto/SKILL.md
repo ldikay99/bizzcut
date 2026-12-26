@@ -5,6 +5,8 @@ description: Escribe ganchos y guiones de video corto (reel, TikTok, Short de 10
 
 # Gancho y guion de video corto
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 ## El gancho (primer segundo)
 Tiene que ser verdad, concreto y de quien mira, no de la marca. Seis moldes:
 
@@ -31,11 +33,11 @@ Escribe **cinco** ganchos distintos y elige uno. El primero que sale casi nunca 
 Unas 2,5 palabras por segundo: 30 s son 75 palabras. Mide leyendo en voz alta.
 
 ## Pasos
-1. **Una frase:** qué debe pensar o hacer quien lo ve. Si no sale en una frase, hay dos videos.
+1. **El propósito en una frase** (`docs/criterio.md`, sección 1). Si no sale en una frase, hay dos videos.
 2. **Cinco ganchos.** Elige.
 3. **Guion en tabla:** `segundo | se dice | se ve | texto en pantalla`. Si una fila no tiene «se ve», se quita.
 4. **Léelo en voz alta** y corta todo lo que suene escrito.
-5. Si lo graba una persona, entrega además el texto corrido, sin tabla. Si es animado, la tabla es el plan para `pieza-grafica` o `promo-animada`.
+5. Si lo graba una persona, entrega además el texto corrido, sin tabla. Si es animado, la tabla es la base del **storyboard**: con ella no se anima todavía (`CLAUDE.md`, «Tres pasos, en este orden»).
 
 ## Ejemplo
 **Bien:**
@@ -49,7 +51,8 @@ No lleva ninguna cifra: «el doble de rápido» o «hasta tres días» solo entr
 ## Revisión
 - [ ] El gancho funciona sin sonido (hay texto o imagen que lo dice).
 - [ ] No empieza con saludo, nombre de la marca ni «hoy les quiero hablar de».
-- [ ] Cada frase se puede mostrar.
+- [ ] Cada frase se puede mostrar y da tiempo de leerla (`docs/criterio.md`, sección 2).
+- [ ] Si vende: la solución tiene su propia escena, no una línea al final.
 - [ ] Nada inventado: cifras, plazos y resultados son comprobables.
 - [ ] Una sola llamada a la acción.
 - [ ] Palabras contadas contra la duración.

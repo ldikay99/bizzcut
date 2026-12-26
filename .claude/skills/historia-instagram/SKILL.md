@@ -5,6 +5,8 @@ description: Diseña historias de Instagram (1080×1920): una sola o una secuenc
 
 # Historia de Instagram
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Una historia se ve durante pocos segundos, casi siempre sin sonido, y desaparece en 24 horas. Una idea, una acción, letra grande.
 
 ## Medidas (1080×1920)

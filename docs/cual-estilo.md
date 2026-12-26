@@ -1,6 +1,6 @@
 # ¿Cuál estilo uso?
 
-No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por lo que se ve más impresionante. Lee esto antes de construir y elige **uno**.
+No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por lo que se ve más impresionante. Lee esto antes de construir y elige **uno**. El propósito de la pieza ya tiene que estar escrito en una frase: `docs/criterio.md`, sección 1.
 
 **¿Con foto o recorte?** Entonces se eligen dos cosas: composición y look, en `docs/07-imagenes.md`. Los estilos de abajo son para piezas dibujadas, escritas, en 3D o en video. Editar una foto y los memes no llevan estilo: skills `editar-foto` y `meme`.
 
@@ -10,6 +10,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 | Que **se antojen, confíen o se emocionen** con algo que ya tiene buena foto | `imagen` con un look | La foto real convence más que un dibujo |
 | Que **se rían** y lo manden a alguien | `meme` | Se comparte lo que uno reconoce |
 | Que **deseen** un producto físico o de marca | `objeto-3d` / `objeto-render` | El objeto con luz real provoca antojo |
+| Que **se queden mirando** un problema que se resuelve, o cómo se arma lo que vendes, sin persona ni foto | `cine-producto` | Objetos con peso, una cámara que no corta y un final que cierra |
 | Que **paren el dedo** con una frase | `editorial-suizo` | Letra enorme, nada compite con ella |
 | Que **aprendan** algo y lo guarden | `cuaderno-marcador` | Parece el apunte de alguien que sabe |
 | Que **crean** un resultado | `datos-historia` | Un número con su fuente convence más que un adjetivo |
@@ -26,12 +27,13 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 ## 2. Afina con el negocio
 | Negocio | Va bien | Evita |
 |---|---|---|
-| Comida, bebida, mercado | imagen (cine, brutal), collage-fotos, papel-recortado, semitono-retro, objeto-3d | datos-historia |
+| Comida, bebida, mercado | imagen (cine, brutal), collage-fotos, papel-recortado, semitono-retro, objeto-3d, cine-producto (se arma por capas) | datos-historia |
 | Café, bar, barbería, ropa urbana, música | imagen (brutal, noche), semitono-retro, editorial-suizo | cuaderno-marcador |
-| Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo, explicador-tarjetas | papel-recortado, semitono-retro |
+| Software, apps, automatización | interfaz-ampliada, datos-historia, producto-promo, explicador-tarjetas, cine-producto (varios problemas, una solución) | papel-recortado, semitono-retro |
 | Salud, legal, finanzas, consultoría | editorial-suizo, datos-historia, cuaderno-marcador | semitono-retro |
 | Educación, cursos, quien enseña | cuaderno-marcador, editorial-suizo, clases | objeto-3d |
 | Envíos, servicios a domicilio, inmobiliaria | isometrico, interfaz-ampliada | semitono-retro |
+| Constructora, muebles, regalos: lo que se arma por partes | cine-producto (por etapas), isometrico | semitono-retro |
 | Niños, plantas, mascotas, manualidades | collage-fotos, papel-recortado, cuaderno-marcador | editorial-suizo |
 | Lujo, joyería, perfumería | imagen (lujo), objeto-render, editorial-suizo | papel-recortado, cuaderno-marcador |
 
@@ -52,6 +54,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 ## 5. Cuándo NO usar 3D
 - La pieza es una frase, un dato o una explicación: el objeto distrae.
 - El producto es un servicio sin objeto que lo represente.
+- Tienes una buena foto o un video real de eso mismo: lo real convence más.
 - Hay prisa: una imagen en `editorial-suizo` o `cuaderno-marcador` sale en minutos.
 - El texto no necesita ser un material. Letras infladas para decir un horario es disfrazar.
 

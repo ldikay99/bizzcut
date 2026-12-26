@@ -1,0 +1,27 @@
+{
+  "_": "Una casa moderna con piscina, para inmobiliaria, constructora, decoración o turismo. pos = [derecha, hacia la cámara, altura]; tam = [ancho, fondo, alto].",
+  "piezas": [
+    { "tam": [3.5, 2.7, 0.05], "color": "#64803f", "material": "planta" },
+    { "tam": [2.7, 1.25, 0.06], "pos": [0.25, 0.62], "color": "#cfc8ba", "material": "piedra" },
+    { "tam": [2.3, 1.2, 0.66], "pos": [0.25, -0.5, 0.05], "color": "#efebe3" },
+    { "tam": [0.55, 0.06, 0.66], "pos": [-0.58, 0.125, 0.05], "material": "madera" },
+    { "tam": [1.45, 0.03, 0.52], "pos": [0.55, 0.115, 0.10], "luz": true },
+    { "tam": [0.70, 0.03, 0.40], "pos": [-0.915, -0.5, 0.18], "lado": "izquierda", "luz": true },
+    { "tam": [2.5, 1.6, 0.06], "pos": [0.2, -0.35, 0.71], "color": "#d8d1c4" },
+    { "tam": [1.75, 1.15, 0.62], "pos": [-0.15, -0.30, 0.77], "color": "#f6f3ec" },
+    { "tam": [1.15, 0.03, 0.42], "pos": [0.02, 0.29, 0.87], "luz": true },
+    { "tam": [0.60, 0.03, 0.36], "pos": [-1.04, -0.30, 0.90], "lado": "izquierda", "luz": true },
+    { "tam": [1.95, 1.4, 0.06], "pos": [-0.15, -0.25, 1.39], "color": "#57534d" },
+    { "tam": [0.24, 0.24, 0.24], "pos": [0.42, -0.5, 1.45], "color": "#8a6a4c", "material": "piedra" },
+    { "tam": [0.72, 0.62, 0.02], "pos": [1.15, 0.05, 0.77], "material": "madera" },
+    { "tam": [1.35, 0.52, 0.02], "pos": [0.62, 0.92, 0.055], "material": "agua", "brilla": true },
+    { "tam": [0.42, 0.15, 0.05], "pos": [-0.55, 0.78, 0.06], "color": "#f3efe6" },
+    { "tam": [0.42, 0.15, 0.05], "pos": [-0.55, 1.03, 0.06], "color": "#f3efe6" },
+    { "tam": [0.9, 0.14, 0.16], "pos": [1.15, 1.26, 0.05], "color": "#4f7a37", "material": "planta" },
+    { "forma": "arbol", "alto": 1.15, "pos": [-1.45, 0.62, 0.05] },
+    { "forma": "arbol", "alto": 0.8, "pos": [1.58, 0.35, 0.05] },
+    { "forma": "arbol", "alto": 0.6, "pos": [-1.30, -0.95, 0.05] },
+    { "forma": "cilindro", "radio": 0.012, "alto": 0.26, "pos": [-0.95, 1.18, 0.05], "color": "#26262a", "material": "metal" },
+    { "forma": "esfera", "radio": 0.035, "pos": [-0.95, 1.18, 0.30], "brilla": true }
+  ]
+}

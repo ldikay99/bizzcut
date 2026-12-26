@@ -1,6 +1,6 @@
 # Estilo caso-cliente (violeta)
 
-**Referencia:** el reel "Fede" (9:16, 81 s): un caso de cliente en un consultorio odontológico, con Dayanne y Fede. El video original no está en el repo; sus fotogramas sí, en `referencia/img/`.
+**Referencia:** el reel "Fede" (9:16, 81 s): un caso de cliente en un consultorio odontológico, con la presentadora y Fede. El video original no está en el repo; sus fotogramas sí, en `referencia/img/`.
 
 **Objetivo:** replicar el sistema visual y **mejorarlo**, sobre todo los ejemplos gráficos.
 
@@ -19,12 +19,12 @@ Los colores salen de píxeles del video. Las tipografías se identificaron compa
 
 | Tiempo | Qué se ve | Qué se oye | Función |
 |---|---|---|---|
-| 0,0–4,8 | Dayanne en vlog, cámara en mano y punch-in a los 3,2 s. Insignias: 🦷 y el mapa de Colombia | "Acompáñame a automatizar un consultorio de uno de los mejores odontólogos del país" | Gancho |
-| 4,8–16,0 | Entra con un flash de 0,17 s. Plano a dos: Dayanne entrevista a Fede en el sillón. Insignias: WhatsApp "+99" y un robot con "?" | Fede: el tiempo se le va en WhatsApp y en agendar | Problema |
+| 0,0–4,8 | La presentadora en vlog, cámara en mano y punch-in a los 3,2 s. Insignias: 🦷 y el mapa de Colombia | "Acompáñame a automatizar un consultorio de uno de los mejores odontólogos del país" | Gancho |
+| 4,8–16,0 | Entra con un flash de 0,17 s. Plano a dos: la presentadora entrevista a Fede en el sillón. Insignias: WhatsApp "+99" y un robot con "?" | Fede: el tiempo se le va en WhatsApp y en agendar | Problema |
 | 16,0–24,0 | B-roll: celular con WhatsApp real | Voz en off: "convierte cada mensaje en un paciente agendado" | Promesa |
 | 24,0–37,1 | **Gráficos 1:** mancha negra que barre, íconos de Instagram y WhatsApp "+99", ventana de vidrio, robot en anillos | "Todo lo que vivía disperso… en un solo lugar… agente omnicanal" | Cómo funciona |
 | 37,1–41,2 | B-roll: iPad con el dashboard | "cuánto está convirtiendo" | Prueba |
-| 41,5–43,2 | Dayanne recortada sobre violeta con una tarjeta flotante (el anuncio) | "¿Alguien dejó sus datos en un anuncio?" | Ejemplo |
+| 41,5–43,2 | La presentadora recortada sobre violeta con una tarjeta flotante (el anuncio) | "¿Alguien dejó sus datos en un anuncio?" | Ejemplo |
 | 43,4–54,0 | **Gráficos 2:** tarjeta de vidrio con robot y onda de voz. Suena la voz del agente | "un agente de voz lo llamará…" + muestra de la voz del agente | Ejemplo |
 | 54,2–62,6 | Plano a dos, de pie, con la laptop | Voz en off: seguimiento, cumpleaños, limpieza | Más funciones |
 | 62,6–67,0 | B-roll: laptop con Claude Code | "para recordarle su limpieza dental" | Prueba |
@@ -72,7 +72,7 @@ Los colores salen de píxeles del video. Las tipografías se identificaron compa
 **Sonido:**
 - No hay ninguna pausa en silencio (−30 dB): hay una cama de ambiente o música baja.
 - Más graves en los gráficos (−22 dB contra −31 dB sobre cámara).
-- Un golpe a los 41,2 s, en la transición al recorte de Dayanne.
+- Un golpe a los 41,2 s, en la transición al recorte de la presentadora.
 
 ---
 

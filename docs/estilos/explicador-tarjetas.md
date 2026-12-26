@@ -86,9 +86,9 @@ La estructura es una guía: gancho (qué es) → el problema o el precio → la 
    - cambia escenas, tiempos y tarjetas;
    - usa logos oficiales (simple-icons u oficiales) en vez de dibujarlos.
 4. **Revisa por fotos:** `node kit/herramientas/render.js proyectos/<p> pieza.html - --fotos 0.5,1.2,… --carpeta /tmp/x`. Mira una hoja cada 0,2 s antes de dar algo por bueno (sección 7).
-5. **Exporta y suma el sonido:**
+5. **Exporta:**
    - versión sin guías: `sed 's/<html lang="es">/<html lang="es" class="final">/' pieza.html > pieza_final.html`;
-   - efectos con `kit/herramientas/sonido.py` y un `sonido.json` (la muestra trae el suyo): whoosh en los empujes, clic en los clics, pop en lo que crece, interruptor, teclado al teclear, burbuja en los checks;
+   - efectos, solo si los piden, con `kit/herramientas/sonido.py` y un `sonido.json` (la muestra trae el suyo): whoosh en los empujes, clic en los clics, pop en lo que crece, interruptor, teclado al teclear, burbuja en los checks;
    - un solo video final.
 6. **La persona:**
    - el hueco queda con el papel. La toma se monta en el recuadro con el mismo crecimiento desde la esquina, o a pantalla completa en los tramos `completa`;

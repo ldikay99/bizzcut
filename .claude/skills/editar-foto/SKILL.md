@@ -5,6 +5,8 @@ description: Edita una foto que ya existe, en el computador y sin servicios de p
 
 # Editar una foto
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Muestra de lo que sale: `kit/imagenes/referencia_fotos.jpg`. Todo con `.venv/bin/python kit/imagenes/foto.py` (sin argumentos explica cada opción). **La foto original no se toca:** siempre sale un archivo nuevo en `proyectos/<p>/salida/`.
 
 ## Qué orden usar

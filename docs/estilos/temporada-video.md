@@ -34,7 +34,7 @@ Base: `proyectos/estaciones-bizzcut/versiones/navidad_v2_aprobada/fuente/`. No s
 1. **Historia y storyboard** de 6 a 8 cuadros. No se anima sin aprobación.
 2. **Se cambian** el objeto guía, los materiales, los colores de mundo y el adorno. La estructura se queda.
 3. **`tiempos.js`** manda: lo leen la imagen, los efectos y la música. A 120 pulsos por minuto, los golpes caen en múltiplos de 0,5 s.
-4. **Fotos de control,** render y sonido: órdenes en el `LEEME.md` de la versión.
+4. **Fotos de control,** render y, si lo piden, sonido: órdenes en el `LEEME.md` de la versión.
 
 | Campaña | Objeto guía | Materiales de las letras |
 |---|---|---|
@@ -59,10 +59,10 @@ Base: `proyectos/estaciones-bizzcut/versiones/navidad_v2_aprobada/fuente/`. No s
 | Golpe de cámara; asentarse con rebote | `sacude`, `asienta`, `resorte` |
 | Gorro, moño, pino, esferas, cursor | `piezas.js` |
 
-## Sonido
+## Sonido, solo si lo piden
 - **Efectos reales del banco propio** (`sonido.py`): cada material suena a lo que es, en su fotograma.
 - **Música original escrita para la pieza** (`musica.py`): los acentos caen con los cambios de escena y se agacha debajo de los efectos.
-- **Un solo render y un solo archivo:** la imagen se renderiza una vez y el audio completo se une después sin recodificar. No se entregan versiones mudas ni sin música, salvo que las pidan.
+- **Un solo render y un solo archivo:** la imagen se renderiza una vez y el audio, si lo pidieron, se une después sin recodificar.
 
 ## Lo que falló y no se repite
 - Todo sale de `cuadro(t)`, sin azar por fotograma: el mismo segundo da siempre la misma imagen.

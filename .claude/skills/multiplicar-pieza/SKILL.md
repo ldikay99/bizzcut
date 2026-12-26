@@ -5,6 +5,8 @@ description: Convierte una pieza ya hecha (un reel, un carrusel, una imagen, un 
 
 # Convertir una pieza en varios formatos
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 Se multiplica **la idea**, no el archivo. Recortar un 16:9 a vertical o encoger un post dentro de una historia no es adaptar.
 
 ## Qué sale de qué

@@ -4,6 +4,7 @@
 #   turno.sh foto  node kit/herramientas/render.js … --fotos 1,2 --carpeta dir
 set -u
 tipo="$1"; shift
+command -v flock >/dev/null || exec nice -n 12 "$@"   # macOS y Windows no traen flock: corre directo, sin cola
 if [[ "$tipo" == video ]]; then exec flock /tmp/bizzcut-rend.lock nice -n 15 ionice -c3 "$@"; fi
 while true; do
   for k in 1 2; do

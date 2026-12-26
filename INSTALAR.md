@@ -1,5 +1,7 @@
 # Instalar
 
+**¿Nunca abriste la terminal?** Sigue `docs/guia-equipo.md`, que va paso por paso y empieza por Mac.
+
 ## Lo rápido (macOS o Linux)
 
 ```bash
@@ -26,10 +28,11 @@ cd bizzcut
    - importa el estilo `st_caso-cliente-violeta`.
 
    Para saltarte este paso: `./instalar.sh --sin-motor`.
+6. **El estilo cine-producto:** Blender como paquete de Python (unos 900 MB) y su banco de sonidos, que se baja y se construye en `~/.cache/bizzcut/banco`. En macOS va incluido (`--sin-cine` para saltarlo); en Linux se pide con `--con-cine`.
 
 ## Acceso al repo
 
-Este repo es privado y personal. Todo viene en él, motor incluido. La forma más fácil de clonar:
+Todo viene en el repo, motor incluido. La forma más fácil de clonar, con tu propia cuenta de GitHub:
 
 ```bash
 brew install gh        # o https://cli.github.com
@@ -50,7 +53,19 @@ Desde entonces Claude tiene sus herramientas (`open_project`, `cut_silences`, `a
 
 ## Windows
 
-Funciona con **WSL** (Ubuntu dentro de Windows): se instala WSL, se abre la terminal de Ubuntu y se sigue la parte de Linux. El renderizador también encuentra Chrome de Windows en su ruta de siempre.
+Sin WSL, desde PowerShell, en la carpeta del repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File instalar.ps1            # todo
+powershell -ExecutionPolicy Bypass -File instalar.ps1 -Revisar   # solo dice qué falta
+```
+
+Hace los mismos pasos que `instalar.sh` e instala con winget lo que falte. Opciones: `-SinMotor`, `-SinCine`. Diferencias con Linux y macOS:
+- Python está en `.venv\Scripts\python.exe` (no en `.venv/bin/python`).
+- Los guiones `.sh` del repo se corren desde Git Bash, que viene con Git. `turno.sh` no hace cola: un render a la vez.
+- Algunos proyectos viejos traen escrita la ruta del computador donde se hicieron. `instalar.sh` la cambia; `instalar.ps1` no toca esos archivos.
+
+También funciona con **WSL** (Ubuntu dentro de Windows), siguiendo la parte de Linux.
 
 ## Si algo falla
 
@@ -61,4 +76,6 @@ Funciona con **WSL** (Ubuntu dentro de Windows): se instala WSL, se abre la term
 | Linux con tarjeta AMD vieja: imagen rota o cuelgues | `GPU_VULKAN=1 node kit/herramientas/render.js …` |
 | `pip` dice "Can not perform a '--user' install" | `PIP_USER=0 .venv/bin/pip install -r kit/herramientas/requirements.txt` |
 | Las tipografías salen distintas | El render espera a que carguen. Revisa que `kit/fuentes/` tenga los `.woff2` |
+| «Blender» o los sonidos dicen que faltan | `node kit/estilos/cine-producto/cine.mjs instala blender` · `… instala sonido` |
+| Windows: un programa de Python se queda quieto al empezar, sin gastar procesador | El servicio de Windows «Instrumental de administración» (WMI) está atascado: reinicia el computador |
 | No carga GSAP | El render necesita internet: GSAP se carga de cdn.jsdelivr.net |

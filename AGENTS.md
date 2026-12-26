@@ -3,11 +3,15 @@
 Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; si tú no lo haces, léelo completo ahora: ahí están los estilos, las reglas y los comandos.
 
 ## Cómo empezar
+**Antes que nada, abre `docs/criterio.md` y léelo entero.** Es lo que se exige en cualquier pieza y la lista de sí o no que se pasa antes de mostrar algo. Vale también para pedidos pequeños.
+
 1. **Abre `.claude/skills/crear-contenido/SKILL.md`.** Distingue si piden crear, arreglar una foto, un meme, copiar una referencia o corregir algo, y lleva a la skill correcta. Qué preguntarle a la persona: `docs/preguntas.md`.
 2. **Elige el estilo con `docs/cual-estilo.md`.** No todo es 3D: se elige por lo que la pieza tiene que lograr.
 3. **Lee la skill del formato y la ficha del estilo** (`docs/estilos/<estilo>.md`). Son texto normal: si tu herramienta no las carga sola, ábrelas tú.
 4. **Mira la muestra aprobada.** Es el nivel mínimo de calidad, no una plantilla: no entregues el ejemplo con otro texto.
-5. **Lee `docs/experiencia.md` una vez.** Qué funciona, qué se rechazó y por qué.
+5. **Lee `docs/experiencia.md` una vez:** qué se rechazó y por qué.
+6. **Todo video sigue tres pasos:** storyboard, variantes que elige la persona, video. Antes, su propósito y su tipo: 100 % generado, con persona o mixto. Reglas en `CLAUDE.md`, «Tres pasos, en este orden».
+7. **Si falta algo, se instala:** una sola lista, un solo sí de la persona, y se sigue con lo que pidió. Nada de «no hay, intento con otra cosa». Reglas en `CLAUDE.md`, «Si falta algo, se instala».
 
 ## Qué pieza
 | Si piden | Skill (`.claude/skills/`) | Muestra |
@@ -24,6 +28,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Imagen de temporada, letras de un material | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/` |
 | Reel de temporada o campaña con historia | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/navidad_video.jpg` |
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
+| Reel cinematográfico de un negocio, sin personas: varios problemas y una solución, o algo que se arma solo | `reel-cine-producto` | `kit/estilos/cine-producto/referencia.jpg`, `referencia_etapas.jpg` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
 | Reel donde alguien explica algo con tarjetas y mascota | `reel-explicador` | `kit/estilos/explicador-tarjetas/plantilla.html`, `proyectos/skydive-estilo/` |
@@ -40,7 +45,8 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Gancho y guion de video corto | `guion-video-corto` |
 | Texto de la publicación y llamada a la acción | `texto-publicacion` |
 | Varios formatos a partir de una pieza | `multiplicar-pieza` |
-| Efectos, voz o mezcla | `sonido-y-voz` |
+| Efectos, voz o mezcla, **solo si los piden** (qué voz, la elige la persona: `docs/voz.md`) | `sonido-y-voz` |
+| Sonido de un video sin voz: uno por acción, cómo elegirlo y comprobarlo (pendiente de aprobación) | `docs/sonido-por-capas.md` |
 | Copiar el diseño de sonido de un reel (separar, reconocer, buscar en librerías, comparar) | `sonido-y-voz` + `kit/oido/LEEME.md` |
 | Revisar antes de entregar, **siempre** | `revision-final` |
 
@@ -59,6 +65,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | objeto-3d, objeto-render | Producto como objeto, temporada | `objeto-3d.md`, `objeto-render.md` |
 | temporada-video | Reel vertical de campaña con historia | `temporada-video.md` |
 | promo-animada | Promo 3D con cámara | `promo-animada.md` |
+| cine-producto | Reel cinematográfico de cualquier negocio desde un solo archivo | `cine-producto.md` |
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
 | explicador-tarjetas | Alguien explica algo y cada idea es una tarjeta viva | `explicador-tarjetas.md` |
 | producto-promo, tutorial-repo | Videos 16:9 de software | `producto-promo.md`, `tutorial-repo.md` |
@@ -72,7 +79,7 @@ Los gráficos en HTML se arman igual (collage-fotos va en Python, ver su ficha):
 ## Siempre
 - **Sin claves, videos, audios ni datos de clientes** en el repo.
 - **Verdad:** ninguna cifra, testimonio, cliente ni resultado inventado. Lo que es de ejemplo lo dice. Lo que falta se pregunta.
-- **Render por la cola:** `kit/herramientas/turno.sh video …` o `turno.sh foto …`, con `--cpu --workers 1`.
+- **Render por la cola:** `kit/herramientas/turno.sh video …` o `turno.sh foto …`, con `--cpu --workers 1`. En Windows sin WSL y en macOS no hay cola: un render a la vez.
 - **Sin personas** en imágenes de producto. La app se llama **BizzCut**.
 - **No borres:** mueve a una papelera. No sobrescribas entregas.
 - **Lo aprobado se congela.** Cuando una pieza gusta, se copia a `proyectos/<p>/versiones/vN_<nota>/` con su video, su audio, su partitura de sonido, su fuente y el motor que usó, más un `LEEME.md`. Los cambios van en una versión nueva (`v2_…`), nunca encima. Ejemplo: `proyectos/ig-idea/versiones/v1_aprobada/`. A git van la fuente y la partitura; los `.mp4` y `.wav` se quedan en el computador.

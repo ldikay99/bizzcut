@@ -1,6 +1,6 @@
 # Estilo tutorial-repo (tutorial de un repo o producto, 16:9)
 
-Tutorial de PC para gente real. Se ve el producto instalándose, usándose y adaptándose a otro negocio pidiéndoselo a Claude Code. Todo pasa en una Mac real a pantalla completa y sigue la voz de Dayanne frase por frase.
+Tutorial de PC para gente real. Se ve el producto instalándose, usándose y adaptándose a otro negocio pidiéndoselo a Claude Code. Todo pasa en una Mac real a pantalla completa y sigue la voz de quien narra frase por frase.
 
 **Ejemplos aprobados:**
 - `proyectos/tutorial-crm/` (v3: `salida/tutorial_crm.mp4` y `guion.md`, con lo que se ve en cada bloque de voz).
@@ -31,7 +31,7 @@ Las primeras versiones de CRM y ARM fueron rechazadas: «están súper súper ma
   - el CI en rojo se ignora y no se menciona.
 
 ## Audio y entrega
-- **Voz:** la voz real de Dayanne, intacta y continua.
+- **Voz:** la voz real de quien narra, intacta y continua.
 - **Mezcla:** −14 LUFS, AAC a 192k.
 - **Video:** H.264 nivel 4.0 BT.709 con `render.js --workers 1`.
 - **Archivos:** `salida/<p>_tutorial.mp4`, más `tutorial_hoja_1fps.jpg` y `guion.md` con los tiempos, la voz y lo que se ve.

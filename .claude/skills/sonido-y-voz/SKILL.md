@@ -5,14 +5,18 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 
 # Sonido y voz
 
+**Solo si lo piden.** Ninguna pieza lleva efectos ni música por iniciativa propia, aunque su ficha explique cómo se hacen. Sin voz y sin pedido, se entrega muda y se dice.
+
 ## Efectos
 `python kit/herramientas/sonido.py <sonido.json>`. Lee una lista de momentos, sincroniza cada sonido por su pico o su ataque y avisa del desfase. Ejemplo completo: `kit/estilos/objeto-3d/estaciones/sonido_invierno.json`.
 
+- **Entre golpes, silencio.** Un fondo de aire o whooshes encadenados suenan a estática. Para medirlo: `node kit/estilos/cine-producto/cine.mjs siseo <video>`.
 - **Sonidos de editor de reels:** whooshes suaves, clics, pops, papel, foley. Nada cinematográfico ni futurista.
 - **Lo que se ve es lo que suena:** hielo si se congela, antorcha si prende, papel si cae una nota.
 - No repitas el mismo sonido seguido: usa variaciones.
 - Sin cama de ambiente y **sin música**, salvo que la pidan.
 - **Banco propio primero:** `"archivo": "banco:camara/obturador"` toma el sonido de `kit/sonidos/` (propio o CC0, se puede vender y redistribuir). Cada cue usa la variación siguiente; `"banco:camara/obturador_2"` fija una y `"var": [1, 3]` elige por número. El ancla ya viene puesta. Qué hay: `kit/sonidos/catalogo.json` y `kit/sonidos/hojas/`. Guía corta: `kit/sonidos/LEEME.md`.
+- **Video sin voz con objetos que caen, chocan o se arman:** un sonido por acción que el ojo mira, máximo 3 por segundo, y que lo oiga una persona antes de aprobar: `docs/sonido-por-capas.md` (pendiente de aprobación).
 - Si los golpes secos no dejan subir el conjunto, pon `"limitador": true` en la partitura.
 - Las librerías comerciales no están en el repo ni se pueden redistribuir: lo que se entrega o se vende sale del banco propio. Cambia `librerias` por tus carpetas solo para trabajo interno.
 
@@ -33,6 +37,7 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 - Música a la medida de un video ya montado: `python kit/sonidos/scripts/a_medida.py` (tabla `VIDEOS`: pieza, segundo en que entra y segundo del golpe de cierre). Graba la pieza con el largo justo, deja los efectos por encima y entrega −14 LUFS. No subas toda la mezcla de efectos contra el limitador: ese programa sube los flojos uno por uno.
 
 ## Voz
+**Qué voz, la elige la persona:** ninguna, la suya, la de sus tomas o una de IA, gratis o de pago. Opciones y qué hacer con tomas en crudo: `docs/voz.md`.
 - El guion se entrega **completo y de corrido**, listo para pegar.
 - La voz real manda: se transcribe por palabra y la animación se amarra a ella (`kit/herramientas/voz_real/LEEME.md`). Suele ir un 10 a 20 % más rápida que la guía.
 - No se usa la voz de alguien sin su permiso. Las claves van en un archivo de entorno fuera del repo.

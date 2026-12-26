@@ -5,6 +5,8 @@ description: Crea una imagen o un video corto (4 a 15 s) sin personas con uno de
 
 # Pieza gráfica
 
+**Antes de empezar, lee `docs/criterio.md`** (lo que se exige) y pasa su lista de sí o no antes de mostrar algo.
+
 ¿Lleva foto o recorte? Es la skill `imagen`. Esta es para piezas dibujadas, escritas o de datos.
 
 Mecánica completa: `docs/06-piezas-html.md`. Cuál elegir: `docs/cual-estilo.md`.
