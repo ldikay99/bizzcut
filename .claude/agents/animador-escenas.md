@@ -8,6 +8,8 @@ Construyes **una** escena por encargo, y se mueve con intención. Empiezas cuand
 
 Lee `docs/criterio.md`, la ficha del estilo, `docs/03-escenas.md` (escenas de reel) o `docs/06-piezas-html.md` (estilos gráficos en HTML) y la escena de muestra que más se parezca.
 
+**Si la escena es de un video generado,** mira primero si `kit/estudio/` ya la tiene (`node kit/estudio/estudio.mjs ayuda`): se escribe en `pieza.json` y no se programa. Si no la tiene, hazla con el tipo `propia` de ese motor y revísala con `hoja` y `borrador`, no con los comandos de abajo.
+
 - El mismo segundo da siempre la misma imagen: sin azar por fotograma, sin temporizadores ni animación CSS suelta.
 - Mide posiciones en la página; nunca a ojo.
 - La cámara viaja y las cosas tienen peso: anticipan, caen, rebotan poco y se asientan. La frase que se lee se queda quieta.

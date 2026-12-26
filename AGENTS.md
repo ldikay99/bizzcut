@@ -28,6 +28,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | Imagen de temporada, letras de un material | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/` |
 | Reel de temporada o campaña con historia | `imagen-temporada` | `kit/estilos/objeto-3d/estaciones/referencia/navidad_video.jpg` |
 | Promo animada 3D, sin personas | `promo-animada` | `proyectos/promo-open-bot-avatar/`, `proyectos/ig-idea/versiones/v1_aprobada/` |
+| **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)** | `reel-estudio` | `kit/estudio/plantillas/*/referencia.jpg` |
 | Reel cinematográfico de un negocio, sin personas: varios problemas y una solución, o algo que se arma solo | `reel-cine-producto` | `kit/estilos/cine-producto/referencia.jpg`, `referencia_etapas.jpg` |
 | Reel promocional con una persona | `reel-promo` | `proyectos/editar-con-claude/` |
 | Reel de un caso de cliente | `reel-caso-cliente` | `proyectos/fede/` |
@@ -65,6 +66,7 @@ Vale para Codex, Gemini, Cursor o la que sea. Claude Code lee `CLAUDE.md` solo; 
 | objeto-3d, objeto-render | Producto como objeto, temporada | `objeto-3d.md`, `objeto-render.md` |
 | temporada-video | Reel vertical de campaña con historia | `temporada-video.md` |
 | promo-animada | Promo 3D con cámara | `promo-animada.md` |
+| estudio | Cualquier video generado desde datos: gancho, chat, antes y después, producto, cierre | `../../kit/estudio/LEEME.md` |
 | cine-producto | Reel cinematográfico de cualquier negocio desde un solo archivo | `cine-producto.md` |
 | caso-cliente, reel-promo | Reels con personas | `caso-cliente.md`, `reel-promo.md` |
 | explicador-tarjetas | Alguien explica algo y cada idea es una tarjeta viva | `explicador-tarjetas.md` |

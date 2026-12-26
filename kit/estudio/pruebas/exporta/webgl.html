@@ -1,0 +1,14 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Prueba WebGL</title>
+<script type="importmap">{"imports":{"three":"/kit/estilos/cine-producto/vendor/three/three.module.js"}}</script><body style="margin:0"><script type="module">
+import * as T from 'three';
+import { RoomEnvironment } from '/kit/estilos/cine-producto/vendor/three/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), e = +(q.get('escala') || 1), W = Math.round(1080 * e), H = Math.round(1920 * e);
+const r = new T.WebGLRenderer({ antialias: true }); r.setSize(W, H, false); r.shadowMap.enabled = true; r.toneMapping = T.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s = new T.Scene(), cam = new T.PerspectiveCamera(35, W / H, .1, 100); s.background = new T.Color('#f3f3f1');
+s.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+const luz = new T.DirectionalLight('#fff', 3); luz.position.set(4, 8, 5); luz.castShadow = true; luz.shadow.mapSize.set(2048, 2048); s.add(luz);
+const piso = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshStandardMaterial({ color: '#d9d9e6', roughness: .8 })); piso.rotation.x = -Math.PI / 2; piso.position.y = -1.6; piso.receiveShadow = true; s.add(piso);
+const nudo = new T.Mesh(new T.TorusKnotGeometry(1, .34, 220, 32), new T.MeshPhysicalMaterial({ color: '#e3008c', roughness: .18, metalness: .2, clearcoat: 1 })); nudo.castShadow = true; s.add(nudo);
+window.pieza = { ancho: 1080, alto: 1920, fps: 30, dur: +(q.get('dur') || 4), lienzo: r.domElement, async listo() {},
+  dibuja(t) { nudo.rotation.set(t * .7, t * 1.1, 0); cam.position.set(Math.sin(t * .5) * 2, 1.2, 9); cam.lookAt(0, 0, 0); r.render(s, cam); }, escenas: [], revisa() { return []; } };
+</script></body></html>

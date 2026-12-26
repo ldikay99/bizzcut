@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Medida</title><body><canvas id="c" width="1080" height="1920"></canvas><script>
+// Escena fija para medir el computador: degradado, bordes nítidos y movimiento.
+const c = document.getElementById('c'), g = c.getContext('2d');
+window.pieza = { ancho: 1080, alto: 1920, fps: 30, dur: 4, lienzo: c, escenas: [], async listo() {}, revisa() { return []; },
+  dibuja(t) {
+    const f = g.createLinearGradient(0, 0, 1080 * Math.cos(t), 1920); f.addColorStop(0, '#e3008c'); f.addColorStop(1, '#1f35ff'); g.fillStyle = f; g.fillRect(0, 0, 1080, 1920);
+    for (let i = 0; i < 30; i++) { const a = i * 2.4 + t, r = 80 + i * 22; g.beginPath(); g.arc(540 + Math.cos(a) * r, 960 + Math.sin(a) * r * 1.3, 14 + i % 7 * 9, 0, 7); g.fillStyle = `hsl(${i * 37 % 360} 90% 60%)`; g.fill(); }
+    g.fillStyle = '#fff'; g.font = '800 120px sans-serif'; g.textAlign = 'center'; g.fillText('BizzCut', 540 + Math.sin(t * 3) * 80, 960);
+  } };
+</script></body></html>

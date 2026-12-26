@@ -1,0 +1,19 @@
+{
+  "titulo": "El taller que avisa",
+  "proposito": "El dueño de un taller ve que sus clientes dejan de llamar a preguntar, porque el taller les avisa, y comenta TALLER.",
+  "estilo": "punto",
+  "variantes": ["punto", "brasa", "papel"],
+  "marca": { "nombre": "Taller Roble", "logo": "logo.svg", "icono": "carro", "cuenta": "@tumarca" },
+  "escenas": [
+    { "tipo": "gancho", "textos": ["Todos llaman", "*a lo mismo*"], "datos": { "tarjetas": [{ "icono": "carro", "texto": "¿Listo?" }, { "icono": "etiqueta", "texto": "¿Precio?" }, { "icono": "reloj", "texto": "¿Hora?" }] } },
+    { "tipo": "titular", "textos": ["Y el trabajo", "*se detiene*"], "datos": { "objeto": { "tipo": "ficha", "icono": "herramienta" } } },
+    { "tipo": "chat", "textos": ["Mejor", "*avisa primero*"], "datos": { "nombre": "Diego", "mensajes": ["¿Cómo va mi carro?", "Listo. Ven a las 5:00"], "confirma": "Frenos nuevos" } },
+    { "tipo": "antesdespues", "datos": { "antes": { "texto": "Preguntar a todos", "icono": "telefono" }, "despues": { "texto": "Verlo en el tablero", "icono": "grafica" } } },
+    { "tipo": "lista", "textos": ["Cada carro,", "*paso a paso*"], "datos": { "items": ["Revisado", "Aprobado", "Reparado", "Entregado"] } },
+    { "tipo": "producto", "textos": ["El taller,", "*de un vistazo*"], "datos": { "pantalla": { "titulo": "Hoy", "filas": [{ "icono": "carro", "texto": "Frenos", "valor": "Listo" }, { "icono": "carro", "texto": "Aceite", "valor": "En curso" }, { "icono": "carro", "texto": "Llantas", "valor": "Espera" }], "destaca": 1 } } },
+    { "tipo": "cifra", "textos": { "titular": ["Entregas de hoy"], "abajo": ["*de 8 carros*"] }, "datos": { "cifra": "6", "de": 8 } },
+    { "tipo": "titular", "textos": ["Tu próximo cambio", "*de aceite, avisado*"], "datos": { "objeto": { "tipo": "calendario", "dia": 18, "texto": "Mayo" } } },
+    { "tipo": "rafaga", "textos": ["Avisa", "Cobra", "Agenda"], "datos": { "iconos": ["campana", "billete", "calendario"] } },
+    { "tipo": "cierre", "textos": ["Menos llamadas,", "*más carros listos*"], "datos": { "palabra": "TALLER" } }
+  ]
+}

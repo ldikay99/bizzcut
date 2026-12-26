@@ -1,0 +1,11 @@
+// Titular con objeto protagonista. A: frase arriba. B: objeto arriba. C: el objeto entre dos frases.
+export default {
+  async crea(e, comp) {
+    const { d, T, F, W, H } = e, x = d.textos, o = d.datos.objeto || { tipo: 'icono', icono: e.P.marca?.icono || 'estrella' }, rem = x.apoyo.length ? x.apoyo : x.abajo, ap = rem.length, an = e.ancho, modo = { A: 'texto-arriba', B: 'texto-abajo', C: 'partido' }[comp], R = e.reparto(modo, comp === 'C' ? (T.texto.hoja && !an ? .6 : .44) : ap ? .4 : .34), a = { ...R.objeto }, tipo = o.tipo || o, pisa = ['caja', 'bolsa', 'telefono', 'calendario', 'reloj', 'cifra'].includes(tipo) && comp !== 'B' && T.fondo.tipo !== 'relieve' && !(comp === 'C' && T.texto.hoja); /* el piso taparía la hoja de abajo */
+    let t; if (comp === 'C' && !an) { t = e.titular(x.titular, R.texto, { max: 170 }); const b = e.titular(x.abajo.length ? x.abajo : x.apoyo, R.abajo, { desde: .4, ancla: 'abajo', max: 170 }); a.y = t.y + t.h + 40; a.h = b.y - a.y - 40; }
+    else if (comp === 'C') { t = e.titular(x.titular, R.texto, { ancla: 'abajo' }); e.titular(x.abajo.length ? x.abajo : x.apoyo, R.abajo, { desde: .4 }); }
+    else { const c = { ...R.texto }, hA = ap ? 150 : 0; t = e.titular(x.titular, { ...c, h: c.h - hA }, { ancla: an ? 'medio' : comp === 'B' ? 'arriba' : 'arriba', trazo: true }); if (ap) { const u = e.titular(rem, { x: c.x, y: t.y + t.h + 34, w: c.w, h: 150 }, { desde: .35, rol: 'apoyo', clase: 'apoyo' }); t = { ...t, h: u.y + u.h - t.y }; } if (!an && comp === 'A') { const y = t.y + t.h + (e.vertical ? 90 : 40); a.h = a.y + a.h - y; a.y = y; } if (!an && comp === 'B' && e.vertical) { a.y = 170; a.h = t.y - 60 - a.y; } }
+    const suelo = pisa ? a.y + a.h * (e.vertical && comp === 'A' ? .84 : .95) : null, ob = { ...a, h: suelo ? suelo - a.y : a.h }, r = Math.min(an ? H * .42 : W * .43, ob.h * .56); await e.fondo({ suelo, alto: 3.4, foco: T.fondo.disco ? [ob.x + ob.w / 2, suelo ? suelo - ob.h * .5 : ob.y + ob.h / 2] : undefined, radio: r, punto: [Math.min(ob.x + ob.w * .82, W - 90), ob.y + ob.h * .1] });
+    await e.objeto(o, ob, { desde: .08, suelo: !!suelo, llena: T.texto.hoja && comp !== 'A' || T.texto.placas && comp === 'C' ? .8 : ['caja', 'bolsa'].includes(tipo) ? .92 : 1, z: suelo ? -.5 : 0 });
+  },
+};

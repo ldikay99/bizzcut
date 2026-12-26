@@ -10,6 +10,8 @@ Tres herramientas de `kit/herramientas/` que no dependen del estilo. Todas se co
 
 **Si llega solo un enlace** (YouTube, Instagram, Facebook, X, Threads, TikTok…), primero se baja con `descargar.py` y después se trabaja con el archivo. No se describe ni se copia un video a partir de su página.
 
+**Si el video es generado y sin personas,** no uses `render.js`: `kit/estudio/` trae su propio exportador, que codifica dentro del navegador sin capturar cada cuadro y saca varios videos a la vez (`kit/estudio/LEEME.md`). `render.js` queda para las piezas HTML, las capas transparentes y las escenas que se montan sobre una persona.
+
 ## render.js
 
 ```bash

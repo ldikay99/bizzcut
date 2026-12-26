@@ -1,0 +1,2 @@
+{ "titulo": "Avisos", "proposito": "Prueba que revisa avisa de un cruce vacío y de un objeto que tapa un texto.", "estilo": "violeta", "marca": { "nombre": "Salón Mirla", "icono": "tijeras" },
+  "escenas": [ { "tipo": "titular", "textos": ["Hoy", "*abrimos*"] }, { "tipo": "propia", "archivo": "nada.js", "dur": 2, "transicion": "luz" }, { "tipo": "propia", "archivo": "tapada.js", "dur": 2 }, { "tipo": "cierre", "textos": ["Pasa", "*cuando quieras*"], "datos": { "palabra": "HOY" } } ] }

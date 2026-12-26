@@ -1,0 +1,582 @@
+{
+ "titulo": "Todas las escenas",
+ "proposito": "Muestra cada tipo con sus tres composiciones.",
+ "estilo": "violeta",
+ "marca": {
+  "nombre": "Salón Mirla",
+  "icono": "tijeras",
+  "cuenta": "@tumarca"
+ },
+ "escenas": [
+  {
+   "tipo": "gancho",
+   "composicion": "A",
+   "textos": {
+    "titular": [
+     "Tu cliente",
+     "escribió",
+     "*anoche*"
+    ],
+    "abajo": [
+     "==*sin respuesta*=="
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "reloj",
+     "hora": "9:40"
+    },
+    "tarjetas": [
+     {
+      "icono": "reloj",
+      "texto": "¿Hora?"
+     },
+     {
+      "icono": "etiqueta",
+      "texto": "¿Precio?"
+     },
+     {
+      "icono": "calendario",
+      "texto": "¿Cita?"
+     }
+    ]
+   }
+  },
+  {
+   "tipo": "gancho",
+   "composicion": "B",
+   "textos": {
+    "titular": [
+     "Tu cliente",
+     "escribió",
+     "*anoche*"
+    ],
+    "abajo": [
+     "==*sin respuesta*=="
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "reloj",
+     "hora": "9:40"
+    },
+    "tarjetas": [
+     {
+      "icono": "reloj",
+      "texto": "¿Hora?"
+     },
+     {
+      "icono": "etiqueta",
+      "texto": "¿Precio?"
+     },
+     {
+      "icono": "calendario",
+      "texto": "¿Cita?"
+     }
+    ]
+   }
+  },
+  {
+   "tipo": "gancho",
+   "composicion": "C",
+   "textos": {
+    "titular": [
+     "Tu cliente",
+     "escribió",
+     "*anoche*"
+    ],
+    "abajo": [
+     "==*sin respuesta*=="
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "reloj",
+     "hora": "9:40"
+    },
+    "tarjetas": [
+     {
+      "icono": "reloj",
+      "texto": "¿Hora?"
+     },
+     {
+      "icono": "etiqueta",
+      "texto": "¿Precio?"
+     },
+     {
+      "icono": "calendario",
+      "texto": "¿Cita?"
+     }
+    ]
+   }
+  },
+  {
+   "tipo": "titular",
+   "composicion": "A",
+   "textos": {
+    "titular": [
+     "Pedido",
+     "*creado*"
+    ],
+    "abajo": [
+     "Listo para enviar"
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "caja",
+     "icono": "visto"
+    }
+   }
+  },
+  {
+   "tipo": "titular",
+   "composicion": "B",
+   "textos": {
+    "titular": [
+     "Pedido",
+     "*creado*"
+    ],
+    "abajo": [
+     "Listo para enviar"
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "caja",
+     "icono": "visto"
+    }
+   }
+  },
+  {
+   "tipo": "titular",
+   "composicion": "C",
+   "textos": {
+    "titular": [
+     "Pedido",
+     "*creado*"
+    ],
+    "abajo": [
+     "Listo para enviar"
+    ]
+   },
+   "datos": {
+    "objeto": {
+     "tipo": "caja",
+     "icono": "visto"
+    }
+   }
+  },
+  {
+   "tipo": "chat",
+   "composicion": "A",
+   "textos": [
+    "Contesta",
+    "*en segundos*"
+   ],
+   "datos": {
+    "nombre": "Carmen",
+    "mensajes": [
+     "¿Tienen cita mañana?",
+     "Sí. ¿A las 10:00 o a las 3:00?"
+    ],
+    "confirma": "Cita apartada"
+   }
+  },
+  {
+   "tipo": "chat",
+   "composicion": "B",
+   "textos": [
+    "Contesta",
+    "*en segundos*"
+   ],
+   "datos": {
+    "nombre": "Carmen",
+    "mensajes": [
+     "¿Tienen cita mañana?",
+     "Sí. ¿A las 10:00 o a las 3:00?"
+    ],
+    "confirma": "Cita apartada"
+   }
+  },
+  {
+   "tipo": "chat",
+   "composicion": "C",
+   "textos": [
+    "Contesta",
+    "*en segundos*"
+   ],
+   "datos": {
+    "nombre": "Carmen",
+    "mensajes": [
+     "¿Tienen cita mañana?",
+     "Sí. ¿A las 10:00 o a las 3:00?"
+    ],
+    "confirma": "Cita apartada"
+   }
+  },
+  {
+   "tipo": "antesdespues",
+   "composicion": "A",
+   "textos": [
+    "Tu agenda"
+   ],
+   "datos": {
+    "antes": {
+     "texto": "Un cuaderno rayado",
+     "icono": "cuaderno"
+    },
+    "despues": {
+     "texto": "Se llena sola",
+     "icono": "calendario"
+    }
+   }
+  },
+  {
+   "tipo": "antesdespues",
+   "composicion": "B",
+   "textos": [
+    "Tu agenda"
+   ],
+   "datos": {
+    "antes": {
+     "texto": "Un cuaderno rayado",
+     "icono": "cuaderno"
+    },
+    "despues": {
+     "texto": "Se llena sola",
+     "icono": "calendario"
+    }
+   }
+  },
+  {
+   "tipo": "antesdespues",
+   "composicion": "C",
+   "textos": [
+    "Tu agenda"
+   ],
+   "datos": {
+    "antes": {
+     "texto": "Un cuaderno rayado",
+     "icono": "cuaderno"
+    },
+    "despues": {
+     "texto": "Se llena sola",
+     "icono": "calendario"
+    }
+   }
+  },
+  {
+   "tipo": "lista",
+   "composicion": "A",
+   "textos": [
+    "Ella sola",
+    "*lo hace*"
+   ],
+   "datos": {
+    "items": [
+     {
+      "texto": "Corte",
+      "valor": "$40.000",
+      "icono": "tijeras"
+     },
+     {
+      "texto": "Color",
+      "valor": "$90.000",
+      "icono": "pincel"
+     },
+     {
+      "texto": "Peinado",
+      "valor": "$35.000",
+      "icono": "estrella"
+     }
+    ],
+    "total": "$165.000"
+   }
+  },
+  {
+   "tipo": "lista",
+   "composicion": "B",
+   "textos": [
+    "Ella sola",
+    "*lo hace*"
+   ],
+   "datos": {
+    "items": [
+     {
+      "texto": "Corte",
+      "valor": "$40.000",
+      "icono": "tijeras"
+     },
+     {
+      "texto": "Color",
+      "valor": "$90.000",
+      "icono": "pincel"
+     },
+     {
+      "texto": "Peinado",
+      "valor": "$35.000",
+      "icono": "estrella"
+     }
+    ],
+    "total": "$165.000"
+   }
+  },
+  {
+   "tipo": "lista",
+   "composicion": "C",
+   "textos": [
+    "Ella sola",
+    "*lo hace*"
+   ],
+   "datos": {
+    "items": [
+     {
+      "texto": "Corte",
+      "valor": "$40.000",
+      "icono": "tijeras"
+     },
+     {
+      "texto": "Color",
+      "valor": "$90.000",
+      "icono": "pincel"
+     },
+     {
+      "texto": "Peinado",
+      "valor": "$35.000",
+      "icono": "estrella"
+     }
+    ],
+    "total": "$165.000"
+   }
+  },
+  {
+   "tipo": "cifra",
+   "composicion": "A",
+   "textos": {
+    "titular": [
+     "Quedan"
+    ],
+    "abajo": [
+     "*citas hoy*"
+    ]
+   },
+   "datos": {
+    "cifra": "3",
+    "de": 10
+   }
+  },
+  {
+   "tipo": "cifra",
+   "composicion": "B",
+   "textos": {
+    "titular": [
+     "Quedan"
+    ],
+    "abajo": [
+     "*citas hoy*"
+    ]
+   },
+   "datos": {
+    "cifra": "3",
+    "de": 10
+   }
+  },
+  {
+   "tipo": "cifra",
+   "composicion": "C",
+   "textos": {
+    "titular": [
+     "Quedan"
+    ],
+    "abajo": [
+     "*citas hoy*"
+    ]
+   },
+   "datos": {
+    "cifra": "3",
+    "de": 10
+   }
+  },
+  {
+   "tipo": "producto",
+   "composicion": "A",
+   "textos": [
+    "Todo",
+    "*en un lugar*"
+   ],
+   "datos": {
+    "pantalla": {
+     "titulo": "Citas de hoy",
+     "filas": [
+      {
+       "icono": "usuario",
+       "texto": "Carmen",
+       "valor": "10:00"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Marta",
+       "valor": "11:30"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Inés",
+       "valor": "3:00"
+      }
+     ],
+     "destaca": 2
+    }
+   }
+  },
+  {
+   "tipo": "producto",
+   "composicion": "B",
+   "textos": [
+    "Todo",
+    "*en un lugar*"
+   ],
+   "datos": {
+    "pantalla": {
+     "titulo": "Citas de hoy",
+     "filas": [
+      {
+       "icono": "usuario",
+       "texto": "Carmen",
+       "valor": "10:00"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Marta",
+       "valor": "11:30"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Inés",
+       "valor": "3:00"
+      }
+     ],
+     "destaca": 2
+    }
+   }
+  },
+  {
+   "tipo": "producto",
+   "composicion": "C",
+   "textos": [
+    "Todo",
+    "*en un lugar*"
+   ],
+   "datos": {
+    "pantalla": {
+     "titulo": "Citas de hoy",
+     "filas": [
+      {
+       "icono": "usuario",
+       "texto": "Carmen",
+       "valor": "10:00"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Marta",
+       "valor": "11:30"
+      },
+      {
+       "icono": "usuario",
+       "texto": "Inés",
+       "valor": "3:00"
+      }
+     ],
+     "destaca": 2
+    }
+   }
+  },
+  {
+   "tipo": "rafaga",
+   "composicion": "A",
+   "textos": [
+    "Precio",
+    "Hora",
+    "Cita",
+    "Color"
+   ],
+   "datos": {
+    "iconos": [
+     "etiqueta",
+     "reloj",
+     "calendario",
+     "pincel"
+    ]
+   }
+  },
+  {
+   "tipo": "rafaga",
+   "composicion": "B",
+   "textos": [
+    "Precio",
+    "Hora",
+    "Cita",
+    "Color"
+   ],
+   "datos": {
+    "iconos": [
+     "etiqueta",
+     "reloj",
+     "calendario",
+     "pincel"
+    ]
+   }
+  },
+  {
+   "tipo": "rafaga",
+   "composicion": "C",
+   "textos": [
+    "Precio",
+    "Hora",
+    "Cita",
+    "Color"
+   ],
+   "datos": {
+    "iconos": [
+     "etiqueta",
+     "reloj",
+     "calendario",
+     "pincel"
+    ]
+   }
+  },
+  {
+   "tipo": "cierre",
+   "composicion": "A",
+   "textos": [
+    "Tu agenda,",
+    "*siempre abierta*"
+   ],
+   "datos": {
+    "palabra": "CITA"
+   }
+  },
+  {
+   "tipo": "cierre",
+   "composicion": "B",
+   "textos": [
+    "Tu agenda,",
+    "*siempre abierta*"
+   ],
+   "datos": {
+    "palabra": "CITA"
+   }
+  },
+  {
+   "tipo": "cierre",
+   "composicion": "C",
+   "textos": [
+    "Tu agenda,",
+    "*siempre abierta*"
+   ],
+   "datos": {
+    "palabra": "CITA"
+   }
+  }
+ ]
+}

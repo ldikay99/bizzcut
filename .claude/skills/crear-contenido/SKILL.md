@@ -47,6 +47,7 @@ Para crear, tres cosas que casi siempre se responden con lo que ya dijeron:
 | Anuncio pagado y sus variantes | `anuncio-pagado` |
 | Imagen de un producto como objeto 3D | `imagen-producto` |
 | Imagen de temporada o campaña; letras de nieve, fuego, fruta | `imagen-temporada` |
+| **Reel, anuncio o video de un negocio, app o servicio, sin personas (por defecto)**: se escribe en datos, no en código | `reel-estudio` |
 | Reel cinematográfico de cualquier negocio, sin personas: varios problemas y una solución, o algo que se arma solo por partes | `reel-cine-producto` |
 | Promo animada 3D sin personas | `promo-animada` |
 | Reel promocional con alguien a cámara | `reel-promo` |
@@ -78,7 +79,7 @@ Si el pedido cabe en dos, elige la que mejor cumpla el objetivo y dilo; pregunta
 3. **Propósito, antes del storyboard.** Una frase: quién mira, qué se lleva y **qué hace después** (`docs/criterio.md`, sección 1: no todo resuelve un problema). Si es para publicar, el storyboard ya trae la llamada a la acción y la idea conduce a ella. Un video bonito sin propósito no sirve para publicar: ya pasó con `que-hay-adentro`. Y si promociona algo, debe decir **qué es y para qué sirve** a alguien que nunca oyó de la marca: la cuenta puede no tener historial que lo explique (pasó con Navidad).
 4. **Texto primero:** titular, apoyo y llamada a la acción, antes de componer.
 5. **Imagen: composición. Video: storyboard y variantes,** según los tres pasos de `CLAUDE.md`. Todas las escenas en una hoja, con tiempo y texto; aprobada, de 2 a 4 variantes con letra. **Elige la persona.** Sin las dos aprobaciones no se anima.
-6. **Construye** con el kit. Nunca desde cero: casi todo ya existe en `kit/`, `challenge/kit/`, `motor/` o `laboratorio/`.
+6. **Construye** con el kit. Un video generado empieza en `kit/estudio/` (skill `reel-estudio`): datos, no código. Nunca desde cero: casi todo ya existe en `kit/`, `challenge/kit/`, `motor/` o `laboratorio/`.
 7. **Fotos de control** antes de renderizar, con la lista de sí o no de `docs/criterio.md`. Corrige. Repite. Un efecto de fuego, agua, humo o tela se prueba antes, solo, en un clip corto.
 8. **Render** por la cola (`kit/herramientas/turno.sh`) y `revision-final`. Sonido, solo si lo pidieron.
 9. **Entrega** en `proyectos/<p>/salida/`, con la ruta completa, el texto de la publicación y qué revisaste.

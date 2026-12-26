@@ -1,0 +1,11 @@
+{
+  "titulo": "Prueba mínima",
+  "proposito": "La dueña de una peluquería ve que sus clientas reciben respuesta de noche, y comenta la palabra.",
+  "estilo": "violeta",
+  "marca": { "nombre": "Salón Mirla", "icono": "tijeras", "cuenta": "@tumarca" },
+  "escenas": [
+    { "tipo": "gancho", "composicion": "C", "textos": { "titular": ["Todas preguntan", "*lo mismo*"], "abajo": ["==*todo el día*=="] }, "datos": { "tarjetas": [{ "icono": "ubicacion", "texto": "¿Dónde?" }, { "icono": "reloj", "texto": "¿Hora?" }, { "icono": "etiqueta", "texto": "¿Precio?" }, { "icono": "calendario", "texto": "¿Cita?" }, { "icono": "tijeras", "texto": "¿Corte?" }] } },
+    { "tipo": "chat", "composicion": "A", "textos": ["Ahora contesta", "*en segundos*"], "datos": { "mensajes": [{ "texto": "¿Tienen cita mañana?" }, { "texto": "Sí. ¿A las 10:00 o a las 3:00?" }, { "texto": "A las 3:00" }] } },
+    { "tipo": "cierre", "composicion": "A", "textos": ["Tu agenda,", "*siempre abierta*"], "datos": { "palabra": "CITA" } }
+  ]
+}

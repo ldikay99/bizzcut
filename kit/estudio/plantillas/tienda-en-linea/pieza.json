@@ -1,0 +1,19 @@
+{
+  "titulo": "El pedido que no se pierde",
+  "proposito": "Quien vende por mensajes ve que un chat puede terminar en pedido pagado y enviado, y comenta PEDIDO.",
+  "estilo": "contraluz",
+  "variantes": ["contraluz", "fucsia", "ventana"],
+  "marca": { "nombre": "Tienda Lumo", "logo": "logo.svg", "icono": "tienda", "cuenta": "@tumarca" },
+  "escenas": [
+    { "tipo": "gancho", "textos": ["¿Cuántas ventas", "*se te enfrían?*"], "datos": { "objeto": { "tipo": "bolsa", "icono": "corazon" } } },
+    { "tipo": "titular", "textos": ["Si tardas,", "*compra en otra*"], "datos": { "objeto": { "tipo": "reloj", "hora": "3:20" } }, "tono": "noche" },
+    { "tipo": "chat", "composicion": { "contraluz": "A" }, "datos": { "nombre": "Andrés", "mensajes": ["¿Tienen talla M?", "Sí, en negro y en azul", "¡La azul!"] } },
+    { "tipo": "titular", "textos": { "titular": ["Pedido", "*creado*"], "abajo": ["Sin escribir nada"] }, "datos": { "objeto": { "tipo": "caja", "icono": "visto" } } },
+    { "tipo": "lista", "textos": ["La cuenta,", "*clara*"], "datos": { "items": [{ "texto": "Camiseta", "valor": "$45.000" }, { "texto": "Envío", "valor": "$8.000" }], "total": "$53.000" } },
+    { "tipo": "antesdespues", "textos": ["El pago"], "datos": { "antes": { "texto": "Buscar el recibo", "icono": "lupa" }, "despues": { "texto": "Queda anotado", "icono": "recibo" } } },
+    { "tipo": "producto", "textos": ["Todo pedido", "*tiene su lugar*"], "datos": { "pantalla": { "titulo": "Pedidos", "filas": [{ "icono": "caja", "texto": "Andrés", "valor": "Pagado" }, { "icono": "caja", "texto": "Sofía", "valor": "Enviado" }, { "icono": "caja", "texto": "Julián", "valor": "Nuevo" }], "destaca": 1 } } },
+    { "tipo": "rafaga", "textos": ["Pide", "Paga", "Recibe"], "datos": { "iconos": ["bolsa", "billete", "casa"] } },
+    { "tipo": "titular", "textos": ["Y el cliente", "*sabe dónde va*"], "datos": { "objeto": { "tipo": "icono", "icono": "camion" } } },
+    { "tipo": "cierre", "textos": ["Vende por chat", "*sin perder uno*"], "datos": { "palabra": "PEDIDO" } }
+  ]
+}

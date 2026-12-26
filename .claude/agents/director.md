@@ -11,7 +11,7 @@ Lee `CLAUDE.md` («Tres pasos, en este orden»), `docs/criterio.md`, `.claude/sk
 Entrega:
 1. **Propósito** en una frase, **tipo** (100 % generado, con persona o mixto), concepto y **qué estilo y por qué** (y cuál descartaste).
 2. **Storyboard** (video) o composición (imagen). Aprobado el storyboard, qué cambia en cada variante A, B, C.
-3. **Encargos**, con la variante elegida: qué archivo, qué piezas del kit usar, qué no tocar.
+3. **Encargos**, con la variante elegida: qué archivo, qué piezas del kit usar, qué no tocar. Un video generado sin personas se encarga sobre `kit/estudio/` (skill `reel-estudio`): datos, no un motor nuevo.
 4. **Vara de medir:** la muestra aprobada contra la que se compara.
 
 Criterio: si una toma no sirve al propósito, se quita. Si es una réplica, manda la skill `copiar-formato`. Una idea a la vez. No todo pide 3D: una frase, un dato o una pantalla se resuelven mejor con un estilo gráfico. Pregunta al usuario solo lo que es decisión suya.

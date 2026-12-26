@@ -108,7 +108,7 @@ Pensado para Claude, Codex, Gemini, Cursor o cualquier IA que lea archivos y eje
 <a href=".claude/skills"><b>Skills</b></a> &nbsp;·&nbsp;
 <a href=".claude/agents"><b>Agentes</b></a> &nbsp;·&nbsp;
 <a href="docs/estilos"><b>Estilos</b></a> &nbsp;·&nbsp;
-<a href="reel-studio/conocimiento/recipes"><b>Recetas</b></a> &nbsp;·&nbsp;
+<a href="motor/knowledge/recipes"><b>Recetas</b></a> &nbsp;·&nbsp;
 <a href="docs/01-flujo.md"><b>Flujo de un reel</b></a> &nbsp;·&nbsp;
 <a href="INSTALAR.md"><b>Instalación</b></a>
 </p>

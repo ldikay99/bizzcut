@@ -155,6 +155,9 @@ Cambia lo que está entre corchetes.
 **Software**
 > Reel para [nombre], un sistema de inventario. Hoy el cliente lo lleva en hojas de cálculo, papel, fotos y memoria. Te paso la grabación de la pantalla cuando entra una venta y el inventario baja solo. Que comenten «STOCK». Usa solo datos de demostración.
 
+**Anuncio sin personas, en varias versiones**
+> Quiero un video corto para [nombre], un salón de belleza. El problema: escriben de noche a pedir cita y nadie contesta. La solución: se les responde al momento y la cita queda apartada. Muéstrame tres versiones distintas antes de hacer el video. Que comenten «CITA». Lo necesito vertical y horizontal.
+
 **¿Otra cosa que no sea cine?** Pídela igual: BizzCut también hace imágenes, carruseles, historias, memes y reels con personas. Hay 72 ideas en `docs/ideas/`.
 
 ## Si algo sale mal

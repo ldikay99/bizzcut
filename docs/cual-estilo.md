@@ -10,6 +10,7 @@ No todo es 3D. Un estilo se elige por lo que la pieza tiene que lograr, no por l
 | Que **se antojen, confíen o se emocionen** con algo que ya tiene buena foto | `imagen` con un look | La foto real convence más que un dibujo |
 | Que **se rían** y lo manden a alguien | `meme` | Se comparte lo que uno reconoce |
 | Que **deseen** un producto físico o de marca | `objeto-3d` / `objeto-render` | El objeto con luz real provoca antojo |
+| Que **entiendan un servicio y escriban**, en un video sin persona, rápido y en varias versiones | `estudio` (`kit/estudio/LEEME.md`) | Escenas listas con chat, antes y después, producto y cierre; siete estilos desde los mismos datos |
 | Que **se queden mirando** un problema que se resuelve, o cómo se arma lo que vendes, sin persona ni foto | `cine-producto` | Objetos con peso, una cámara que no corta y un final que cierra |
 | Que **paren el dedo** con una frase | `editorial-suizo` | Letra enorme, nada compite con ella |
 | Que **aprendan** algo y lo guarden | `cuaderno-marcador` | Parece el apunte de alguien que sabe |

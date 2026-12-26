@@ -1,0 +1,7 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Página que se cuelga a propósito</title><body><canvas id="c" width="320" height="320"></canvas><script>
+// La primera vez (la cuenta la lleva la prueba, en ?aviso=) que llega al segundo 1 se queda: ?modo=bucle congela la página; si no, dibuja() no termina nunca. ?siempre=1 se cuelga cada vez.
+const q = new URLSearchParams(location.search), g = document.getElementById('c').getContext('2d');
+const cuelga = async () => { if (!q.get('siempre')) { const r = await fetch(q.get('aviso'), { cache: 'no-store' }); if ((await r.text()) !== 'cuélgate') return; } if (q.get('modo') === 'bucle') for (;;); await new Promise(() => {}); };
+window.pieza = { ancho: 320, alto: 320, fps: 30, dur: 2, lienzo: g.canvas, escenas: [], async listo() {}, revisa() { return []; },
+  async dibuja(t) { if (Math.abs(t - 1) < .001) await cuelga(); g.fillStyle = `hsl(${t * 180} 80% 50%)`; g.fillRect(0, 0, 320, 320); } };
+</script></body></html>

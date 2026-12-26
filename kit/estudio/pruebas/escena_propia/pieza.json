@@ -1,0 +1,2 @@
+{ "titulo": "Escena propia", "proposito": "Prueba el tipo propia dentro de una pieza normal.", "estilo": "ventana", "marca": { "nombre": "Salón Mirla", "icono": "tijeras" },
+  "escenas": [ { "tipo": "propia", "archivo": "persiana.js", "dur": 2.6, "textos": ["Hoy", "*sí abrimos*"] }, { "tipo": "cierre", "textos": ["Pasa", "*cuando quieras*"], "datos": { "palabra": "HOY" } } ] }

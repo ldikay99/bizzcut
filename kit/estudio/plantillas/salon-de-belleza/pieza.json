@@ -1,0 +1,19 @@
+{
+  "titulo": "Citas que se agendan solas",
+  "proposito": "La dueña de un salón ve que cada mensaje se vuelve una cita, aunque ella esté ocupada, y comenta CITA.",
+  "estilo": "violeta",
+  "variantes": ["violeta", "contraluz", "punto"],
+  "marca": { "nombre": "Salón Mirla", "logo": "logo.svg", "icono": "tijeras", "cuenta": "@tumarca" },
+  "escenas": [
+    { "tipo": "gancho", "textos": ["Te escribieron", "*a las 9:40*"], "datos": { "objeto": { "tipo": "reloj", "hora": "9:40" } } },
+    { "tipo": "rafaga", "textos": ["¿Precio?", "¿Hora?", "¿Color?", "¿Corte?"], "datos": { "iconos": ["etiqueta", "reloj", "pincel", "tijeras"] } },
+    { "tipo": "titular", "textos": ["Y tú, con las", "*manos ocupadas*"], "datos": { "objeto": "tijeras" }, "tono": "vivo" },
+    { "tipo": "chat", "textos": ["Ahora contesta", "*en segundos*"], "datos": { "nombre": "Carmen", "mensajes": ["¿Tienen cita mañana?", "Sí. ¿10:00 o 3:00?", "A las 3:00"], "confirma": "Cita apartada" } },
+    { "tipo": "antesdespues", "textos": ["Tu agenda"], "datos": { "antes": { "texto": "Un cuaderno rayado", "icono": "cuaderno" }, "despues": { "texto": "Se llena sola", "icono": "calendario" } } },
+    { "tipo": "producto", "textos": ["Tu día,", "*en una pantalla*"], "datos": { "pantalla": { "titulo": "Citas de mañana", "filas": [{ "icono": "usuario", "texto": "Marta", "valor": "10:00" }, { "icono": "usuario", "texto": "Inés", "valor": "11:30" }, { "icono": "usuario", "texto": "Carmen", "valor": "3:00" }], "destaca": 3 } } },
+    { "tipo": "lista", "textos": ["Ella sola", "*se encarga*"], "datos": { "items": ["Responde", "Agenda", "Recuerda"] } },
+    { "tipo": "titular", "textos": { "titular": ["Un aviso", "*antes de la cita*"], "abajo": ["Nadie la olvida"] }, "datos": { "objeto": { "tipo": "icono", "icono": "campana" } } },
+    { "tipo": "cifra", "textos": { "titular": ["Contesta"], "abajo": ["*todos los días*"] }, "datos": { "cifra": "24 h" }, "tono": "vivo" },
+    { "tipo": "cierre", "textos": ["Tu agenda,", "*siempre abierta*"], "datos": { "palabra": "CITA" } }
+  ]
+}

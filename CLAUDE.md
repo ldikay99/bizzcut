@@ -23,6 +23,7 @@ BizzCut es un estudio de contenido que maneja cualquier IA: imágenes, carrusele
 | **temporada-video** | Reel vertical de campaña con historia: un objeto guía, letras de materiales y un mundo de color por escena, **sin personas** (skill `imagen-temporada`) | 9:16 |
 | **objeto-render** | Imágenes fijas y objetos con luz calculada en Blender. Para animar se usa objeto-3d | imagen |
 | **promo-animada** | Promo 3D de un producto, con cámara virtual, **sin personas** | 9:16 |
+| **estudio** | **Por defecto en videos generados.** Reel desde un solo archivo de datos (`pieza.json`), con siete estilos, sin programar; saca hoja, variantes y varios videos a la vez, **sin personas** (skill `reel-estudio`, guía `kit/estudio/LEEME.md`) | 9:16, 16:9, 1:1, 4:5 |
 | **cine-producto** | Reel cinematográfico de cualquier negocio desde **un solo archivo** (`pieza.json`): objetos que caen con peso, cámara continua y mudo salvo que pidan sonido, **sin personas** (skill `reel-cine-producto`) | 9:16 |
 | **reel-promo** | Reel promocional con una persona a cámara | 9:16 |
 | **caso-cliente** (violeta) | Reel de un caso de cliente | 9:16 |
@@ -116,6 +117,7 @@ Lo normal: decenas de tomas, repeticiones, arranques falsos y silencios. Al prin
 | Capa de subtítulos | `node kit/herramientas/render.js proyectos/<r> capa_subs.html proyectos/<r>/salida/capa_subs.mov --alfa` |
 | Imagen con foto o meme: sacar y revisar | `node kit/imagenes/imagen.mjs proyectos/<p>/pieza.html` |
 | Editar una foto (fondo, borrar, luz, formato) | `python kit/imagenes/foto.py` (solo explica sus opciones) |
+| **Video generado desde datos** (nueva, revisa, hoja, variantes, borrador, final, mide, ayuda) | `node kit/estudio/estudio.mjs <orden> proyectos/<p>` |
 | Reel cinematográfico (nueva, revisa, fotos, mide, borrador, final) | `node kit/estilos/cine-producto/cine.mjs <orden> proyectos/<p>` |
 | Escena | `node kit/herramientas/render.js proyectos/<r> escena_x.html proyectos/<r>/salida/escena_x.mp4` |
 | Escena a 60 fps (o 24) | Lo mismo con `--fps 60`: pide 60 instantes reales y sube solo el nivel H.264 a 4.2 |
@@ -130,6 +132,7 @@ Para cortar mucho material, punch-ins, transiciones, el recorte de la persona (*
 ## Dónde está cada cosa
 - `kit/estilos/caso-cliente/`: `caso.css` y `caso.js` (`CC.subtitulos`, `CC.insignia`, `CC.ICONOS`). API en `docs/02-subtitulos.md`.
 - `kit/estilos/<estilo>/`: CSS, JS, fuentes, ejemplos y referencias de cada estilo gráfico; lo común, en `kit/estilos/comun/` (`pieza.js`, `pieza.css`, GSAP, licencias).
+- `kit/estudio/`: el motor de videos generados: escenas listas, estilos, plantillas y exportador. **No escribas otro motor ni otro exportador dentro de un proyecto;** si falta una escena, amplía este.
 - `kit/imagenes/`: composiciones, looks, memes, edición de fotos, ejemplos y referencias.
 - `kit/herramientas/`: `render.js`, `turno.sh`, `armar.py`, `transcribir.py`, `revisar.py`, `sonido.py`, `descargar.py`, `comprimir.py`. Render, descarga y compresión: `docs/08-herramientas.md`. Diseño de sonido copiado de una referencia: `kit/oido/LEEME.md`. Sonido de un video sin voz: `docs/sonido-por-capas.md`.
 - `proyectos/_plantilla/`: `capa_subs.html`, `escena_plantilla.html` y `montaje.json`.
