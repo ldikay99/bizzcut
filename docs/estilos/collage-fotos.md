@@ -33,7 +33,7 @@ Fondos: azul `#1f4bff`/`#3d69ff`, menta `#25d0b6`/`#8df0de`, rosa `#ff2f87`/`#ff
 Letras de revista: Alfa Slab One, Bowlby One, Titan One y Chango, mezcladas. Máximo 4 palabras por línea. Lo que debe leerse de corrido (la llamada a la acción) va en una `tira` con Caveat Brush, nunca en letras sueltas.
 
 ## Cómo se hace
-Python con OpenCV (`../reel-studio/.venv/bin/python`). No usa navegador ni GPU.
+Python con OpenCV (el de `.venv`, o `motor/.venv` si ahí está instalado). No usa navegador ni GPU.
 
 **1. Recortar.** `recortar.py foto.jpg rec/cosa.png`; con `--color 140` quita la sombra pegada (súbelo si queda algo), con `--caja` o `--puntos` saca algo de una foto con fondo, con `--hueco` prepara el agujero para meter otra foto, y con `--persona inicio,duración` saca a alguien de un video. **Mira cada recorte sobre un color fuerte antes de usarlo.**
 

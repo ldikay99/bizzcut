@@ -12,7 +12,7 @@ Ficha: `docs/estilos/reel-promo.md`. Muestra: `proyectos/editar-con-claude/` (v3
 ## Antes de construir
 - **Solo tomas en crudo.** Si el video ya trae subtítulos quemados, pide el original: no se tapan ni se borran.
 - **¿No hay tomas?** Se arma con un avatar reemplazable y se entrega con el guion (`CLAUDE.md`, «Tres pasos, en este orden»).
-- **Busca el efecto en reel-studio:** `reel-studio/conocimiento/recipes/` tiene una receta por efecto (texto detrás de la persona, checklist, contador, comentario, antes y después) y `reel-studio/skills/reel-edit/` explica el flujo. Nunca desde cero. El editor en sí se instala aparte, en `../reel-studio` (`./instalar.sh`; ver `docs/05-motor.md`).
+- **Busca el efecto en el motor:** `motor/knowledge/recipes/` tiene una receta por efecto (texto detrás de la persona, checklist, contador, comentario, antes y después) y la skill `motor-reel-edit` explica el flujo. Nunca desde cero. El motor viene en el repo y se instala con `./instalar.sh` (ver `docs/05-motor.md`).
 - **Muestra referencias** y acuerda una.
 
 ## Reglas

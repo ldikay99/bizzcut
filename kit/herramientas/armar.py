@@ -56,6 +56,12 @@ import re
 import subprocess
 import sys
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 import numpy as np
 
 W, H, FPS = 1080, 1920, 30
@@ -66,12 +72,12 @@ H264 = ["-c:v", "libx264", "-profile:v", "high", "-level:v", "4.0", "-pix_fmt", 
 
 def tiene_audio(f):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(f)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     return bool(r.stdout.strip())
 
 
 def duracion(f):
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True)
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return float(r.stdout.strip())
 
 
@@ -118,7 +124,7 @@ def expandir_frases(m, base):
         return m["tomas"], []
     if "inventario" not in m:
         sys.exit('montaje.json usa "frases": falta "inventario": "inventario/frases.json"')
-    inv = json.loads((base / m["inventario"]).read_text())
+    inv = json.loads((base / m["inventario"]).read_text(encoding="utf-8"))
     por_id = {f["id"]: f for f in inv["frases"]}
     orden = {f["id"]: k for k, f in enumerate(inv["frases"])}
     tomas = []
@@ -246,7 +252,7 @@ def main():
     a = ap.parse_args()
     mj = pathlib.Path(a.montaje).resolve()
     base = mj.parent
-    m = json.loads(mj.read_text())
+    m = json.loads(mj.read_text(encoding="utf-8"))
     ruta = lambda p: str((base / p).resolve())
 
     m["tomas"], _ = expandir_frases(m, base)
@@ -280,7 +286,7 @@ def main():
     total = t
     filtros.append(f"{''.join(v + a_ for v, a_ in zip(vs, as_))}concat=n={len(vs)}:v=1:a=1[v0][voz]")
     # B-roll de cada bloque ("cubrir"): se traduce a "encima" con tiempos del reel
-    bloques_org = json.loads(mj.read_text())["tomas"]
+    bloques_org = json.loads(mj.read_text(encoding="utf-8"))["tomas"]
     inicio_pieza, acum = [], 0.0
     for tm in m["tomas"]:
         inicio_pieza.append(acum); acum += tm["hasta"] - tm["desde"]
@@ -362,10 +368,10 @@ def main():
     subprocess.run(cmd, check=True)
     print(f"listo: {salida} ({total:.2f} s)")
     mapa.sort(key=lambda l: (float(l.split("–")[0]), "↳" in l))
-    (pathlib.Path(salida).parent / "corte_mapa.txt").write_text("\n".join(mapa) + "\n")
+    (pathlib.Path(salida).parent / "corte_mapa.txt").write_text("\n".join(mapa) + "\n", encoding="utf-8")
     if a.solo_corte:   # lo que se espera oír: transcribir.py lo compara con lo que de verdad quedó
         esperado = [{"t": inicio_pieza[k], "texto": tm.get("_texto", "")} for k, tm in enumerate(m["tomas"])]
-        (pathlib.Path(salida).parent / "corte_esperado.json").write_text(json.dumps(esperado, ensure_ascii=False))
+        (pathlib.Path(salida).parent / "corte_esperado.json").write_text(json.dumps(esperado, ensure_ascii=False), encoding="utf-8")
     if a.solo_corte:
         print("Siguiente paso: transcribir este corte (kit/herramientas/transcribir.py). "
               f"La capa de subtítulos debe durar {total:.2f} s (data-duration en capa_subs.html).")

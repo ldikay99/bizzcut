@@ -15,7 +15,7 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 - **Lo que se ve es lo que suena:** hielo si se congela, antorcha si prende, papel si cae una nota.
 - No repitas el mismo sonido seguido: usa variaciones.
 - Sin cama de ambiente y **sin música**, salvo que la pidan.
-- **Banco propio primero:** `"archivo": "banco:camara/obturador"` toma el sonido de `kit/sonidos/` (propio o CC0, se puede vender y redistribuir). Cada cue usa la variación siguiente; `"banco:camara/obturador_2"` fija una y `"var": [1, 3]` elige por número. El ancla ya viene puesta. Qué hay: `kit/sonidos/catalogo.json` y `kit/sonidos/hojas/`. Guía corta: `kit/sonidos/LEEME.md`.
+- **Banco propio primero:** `"archivo": "banco:camara/obturador"` toma el sonido de `kit/sonidos/` (propio o CC0, se puede vender y redistribuir). Cada cue usa la variación siguiente; `"banco:camara/obturador_2"` fija una y `"var": [1, 3]` elige por número. El ancla ya viene puesta. Qué hay: `kit/sonidos/catalogo.json`. Guía corta: `kit/sonidos/LEEME.md`.
 - **Video sin voz con objetos que caen, chocan o se arman:** un sonido por acción que el ojo mira, máximo 3 por segundo, y que lo oiga una persona antes de aprobar: `docs/sonido-por-capas.md` (pendiente de aprobación).
 - Si los golpes secos no dejan subir el conjunto, pon `"limitador": true` en la partitura.
 - Las librerías comerciales no están en el repo ni se pueden redistribuir: lo que se entrega o se vende sale del banco propio. Cambia `librerias` por tus carpetas solo para trabajo interno.

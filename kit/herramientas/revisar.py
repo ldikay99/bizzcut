@@ -18,6 +18,12 @@ import io
 import pathlib
 import subprocess
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 from PIL import Image, ImageDraw, ImageFont
 
 
@@ -87,7 +93,7 @@ def main():
     dest = v.with_name(v.stem + "_revision")
     dest.mkdir(exist_ok=True)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(v)],
-                               capture_output=True, text=True).stdout)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace").stdout)
     if a.en:
         for t in [float(x) for x in a.en.split(",")]:
             im = fotograma(v, t, 1080 if a.grande else 540, a.zonas)

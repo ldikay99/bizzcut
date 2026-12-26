@@ -28,6 +28,12 @@ Si no hay subtítulos, la transcripción se saca con kit/herramientas/transcribi
 import argparse, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 RAIZ = Path(__file__).resolve().parents[2]
 VENV_PY = RAIZ / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
 
@@ -58,7 +64,7 @@ def _duracion(archivo):
     if not archivo or not os.path.exists(archivo) or not shutil.which('ffprobe'):
         return None
     try:
-        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', archivo], capture_output=True, text=True)
+        r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', archivo], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return round(float(r.stdout.strip()), 2)
     except ValueError:
         return None

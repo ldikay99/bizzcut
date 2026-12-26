@@ -8,6 +8,12 @@ Uso:
 Escribe salida.mp3 y salida.json ({"texto", "caracteres", "inicio", "fin"} en segundos)."""
 import base64, json, os, sys, urllib.request, urllib.error
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 argv = sys.argv[1:]
 def opt(n, d):
     return argv[argv.index("--" + n) + 1] if "--" + n in argv else d
@@ -16,7 +22,7 @@ voz, texto, salida = pos[:3]
 
 key = os.environ.get("ELEVENLABS_API_KEY")
 if not key:
-    for l in open(os.path.expanduser("~/.config/elevenlabs.env")):
+    for l in open(os.path.expanduser("~/.config/elevenlabs.env"), encoding="utf-8"):
         if l.startswith("ELEVENLABS_API_KEY="): key = l.split("=", 1)[1].strip()
 
 modelo = opt("modelo", "eleven_multilingual_v2")
@@ -34,5 +40,5 @@ except urllib.error.HTTPError as e:
 open(salida, "wb").write(base64.b64decode(r["audio_base64"]))
 al = r.get("alignment") or {}
 json.dump({"texto": texto, "caracteres": al.get("characters", []), "inicio": al.get("character_start_times_seconds", []),
-           "fin": al.get("character_end_times_seconds", [])}, open(os.path.splitext(salida)[0] + ".json", "w"), ensure_ascii=False)
+           "fin": al.get("character_end_times_seconds", [])}, open(os.path.splitext(salida)[0] + ".json", "w", encoding="utf-8"), ensure_ascii=False)
 print(f"→ {salida} ({al.get('character_end_times_seconds', [0])[-1]:.2f} s)")

@@ -32,6 +32,12 @@ import subprocess
 import sys
 import wave
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 import numpy as np
 
 EXT = {".mov", ".mp4", ".m4v", ".mkv", ".avi", ".mts", ".webm"}
@@ -41,7 +47,7 @@ MIN_PAL_GRUPO = 4        # frases más cortas no se agrupan (demasiado comunes)
 
 def probe(f):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height,r_frame_rate:stream_side_data=rotation",
-                        "-of", "json", str(f)], capture_output=True, text=True)
+                        "-of", "json", str(f)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     d = json.loads(r.stdout or "{}")
     v = next((s for s in d.get("streams", []) if s.get("codec_type") == "video"), {})
     a = any(s.get("codec_type") == "audio" for s in d.get("streams", []))
@@ -243,7 +249,7 @@ def main():
         stems[stem] = f
         cache = sal / "cache" / f"{stem}.json"
         firma = {"tam": f.stat().st_size, "mtime": int(f.stat().st_mtime), "modelo": a.modelo}
-        datos = json.loads(cache.read_text()) if cache.exists() else None
+        datos = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else None
         if not datos or datos.get("firma") != firma:
             info = probe(f)
             palabras = []
@@ -255,10 +261,10 @@ def main():
                 print(f"[{k + 1}/{len(archivos)}] transcribiendo {f.name} ({info['dur']:.0f} s)…", file=sys.stderr, flush=True)
                 palabras = transcribir(modelo, audio16k(f))
             datos = {"firma": firma, "info": info, "palabras": palabras}
-            cache.write_text(json.dumps(datos, ensure_ascii=False))
+            cache.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
         if "movimiento" not in datos:
             datos["movimiento"] = movimiento(f, datos["info"]["dur"])
-            cache.write_text(json.dumps(datos, ensure_ascii=False))
+            cache.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
         else:
             print(f"[{k + 1}/{len(archivos)}] {f.name}: ya estaba en caché", file=sys.stderr)
         tomas.append({"stem": stem, "archivo": f, "info": datos["info"], "palabras": datos["palabras"], "orden": k,
@@ -280,7 +286,7 @@ def main():
         "frases": [{"id": fr["id"], "toma": fr["id"].split("#")[0], "d": fr["d"], "h": fr["h"], "texto": fr["texto"],
                     "grupo": fr.get("grupo"), "recomendada": fr.get("recomendada", False), "arranque_falso": fr.get("arranque_falso", False),
                     "palabras": fr["palabras"]} for fr in todas],
-        "silencios": {t["stem"]: silencios_de(t) for t in tomas}}, ensure_ascii=False, indent=1))
+        "silencios": {t["stem"]: silencios_de(t) for t in tomas}}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # inventario.md
     L = [f"# Inventario de tomas · {carpeta.name}", "",
@@ -325,7 +331,7 @@ def main():
             for fr in por[g]:
                 L.append(f"- {'★' if fr.get('recomendada') else '  '} `{fr['id']}` {fr['texto']}")
             L.append("")
-    (sal / "inventario.md").write_text("\n".join(L) + "\n")
+    (sal / "inventario.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     miniaturas(tomas, sal / "tomas.jpg")
     from PIL import ImageFont
     fuentes = ["/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]

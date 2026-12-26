@@ -20,6 +20,12 @@ import sys
 import tempfile
 import wave
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 import numpy as np
 
 # palabras que casi nunca son la "clave" de un bloque
@@ -105,9 +111,9 @@ def main():
         extraer_audio(a.video, wav)
         print(f"Transcribiendo con Whisper {a.modelo} (la primera vez descarga el modelo)…", file=sys.stderr)
         frases, palabras = transcribir(wav, a.modelo, a.idioma)
-    (dest / "palabras.json").write_text(json.dumps(palabras, ensure_ascii=False, indent=0))
-    (dest / "transcripcion.txt").write_text("\n".join(f"[{d:6.2f} - {h:6.2f}] {t}" for d, h, t in frases) + "\n")
-    (dest / "bloques_borrador.js").write_text(a_js(bloques(palabras)))
+    (dest / "palabras.json").write_text(json.dumps(palabras, ensure_ascii=False, indent=0), encoding="utf-8")
+    (dest / "transcripcion.txt").write_text("\n".join(f"[{d:6.2f} - {h:6.2f}] {t}" for d, h, t in frases) + "\n", encoding="utf-8")
+    (dest / "bloques_borrador.js").write_text(a_js(bloques(palabras)), encoding="utf-8")
     print(f"{len(palabras)} palabras → {dest}/palabras.json, transcripcion.txt, bloques_borrador.js")
     comparar_con_esperado(pathlib.Path(a.video), palabras)
 
@@ -119,7 +125,7 @@ def comparar_con_esperado(video, palabras):
         return
     import difflib
     n = lambda t: re.sub(r"[^\wáéíóúñü ]", " ", t.lower()).split()
-    piezas = json.loads(esp.read_text())
+    piezas = json.loads(esp.read_text(encoding="utf-8"))
     esperado = [w for p in piezas for w in n(p["texto"])]
     oido = [(w2, x["d"]) for x in palabras for w2 in n(x["p"])]
     sm = difflib.SequenceMatcher(None, esperado, [w for w, _ in oido], autojunk=False)

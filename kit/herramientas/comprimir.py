@@ -27,6 +27,12 @@ Salida por defecto: <video>_liviano.mp4 junto al original (o _liviano_2, _3… s
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
+
 CODECS = {
     # nombre: (codificador, crf mínimo y máximo de la búsqueda, argumentos)
     'h264': ('libx264', 17, 32, ['-profile:v', 'high']),
@@ -36,8 +42,13 @@ CODECS = {
 PRESET_AV1 = {'veryslow': '3', 'slower': '4', 'slow': '5', 'medium': '7', 'fast': '9', 'faster': '10', 'veryfast': '11'}
 
 
+def ruta_en_filtro(p):
+    """Una ruta dentro de las opciones de ffmpeg: los dos puntos de C:\\ se leerían como otra opción."""
+    return str(p).replace('\\', '/').replace(':', '\\:')
+
+
 def run(cmd, **k):
-    return subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, **k)
+    return subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", **k)
 
 
 def sondear(f):
@@ -66,7 +77,7 @@ def hay_filtro(nombre):
 
 def progreso(cmd, dur, titulo):
     """Corre ffmpeg mostrando porcentaje, velocidad y tiempo restante (una línea cada 5 s en un registro)."""
-    p = subprocess.Popen([*cmd[:1], '-progress', 'pipe:1', '-nostats', *cmd[1:]], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p = subprocess.Popen([*cmd[:1], '-progress', 'pipe:1', '-nostats', *cmd[1:]], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace")
     t0 = time.time(); ultimo = -1; tty = sys.stdout.isatty()
     for linea in p.stdout:
         m = re.match(r'out_time_us=(\d+)', linea)
@@ -123,7 +134,7 @@ def args_video(a, crf=None, kbps=None, pasada=None, log=None):
         if a.codec == 'h264':
             out += ['-maxrate', f'{kbps * 1.6:.0f}k', '-bufsize', f'{kbps * 3:.0f}k']
         if a.codec == 'h265':
-            out[out.index('-x265-params') + 1] += f':pass={pasada}:stats={log}'
+            out[out.index('-x265-params') + 1] += f':pass={pasada}:stats={ruta_en_filtro(log)}'
         else:
             out += ['-pass', str(pasada), '-passlogfile', log]
     return out
@@ -147,16 +158,16 @@ def medir(ref, dist, vf_ref, dur, ss=None, t=None, titulo='calidad'):
     met = (f'libvmaf=n_threads={os.cpu_count()}:n_subsample={sub}:log_fmt=json:log_path=' + '{log}') if vmaf else 'ssim=stats_file={log}'
     with tempfile.TemporaryDirectory(prefix='comprimir-') as tmp:
         log = os.path.join(tmp, 'm.log')
-        lavfi = f"[0:v]setpts=PTS-STARTPTS[d];[1:v]{vf_ref},setpts=PTS-STARTPTS[r];[d][r]{met.format(log=log)}"
+        lavfi = f"[0:v]setpts=PTS-STARTPTS[d];[1:v]{vf_ref},setpts=PTS-STARTPTS[r];[d][r]{met.format(log=chr(39) + ruta_en_filtro(log) + chr(39))}"
         cmd = ['ffmpeg', '-v', 'error', '-i', str(dist), *corte, '-i', str(ref), '-lavfi', lavfi, '-an', '-f', 'null', '-']
         if titulo:
             progreso(cmd, t or dur, titulo)
         else:
             run(cmd)
         if vmaf:
-            d = json.load(open(log))['pooled_metrics']['vmaf']
+            d = json.load(open(log, encoding='utf-8'))['pooled_metrics']['vmaf']
             return 'VMAF', d['mean'], d.get('harmonic_mean', d['mean']), d['min']
-        vals = [float(m) for m in re.findall(r'All:([\d.]+)', open(log).read())]
+        vals = [float(m) for m in re.findall(r'All:([\d.]+)', open(log, encoding='utf-8').read())]
         return 'SSIM', sum(vals) / len(vals), sum(vals) / len(vals), min(vals)
 
 

@@ -1,8 +1,14 @@
 # Re-time tiempos.json to the real voice: original word tokens, real word times (aligned with difflib), per-block duration.
 import json, sys, re, math, subprocess, difflib, unicodedata
 import numpy as np
+
+# La consola de Windows no siempre es UTF-8: sin esto, una tilde o una flecha detiene el programa.
+for _s in (__import__("sys").stdout, __import__("sys").stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 P, AUD, ORDEN = sys.argv[1], sys.argv[2], sys.argv[3].split(",")   # project video dir, audio dir, audio file names in scene order
-T = json.load(open(f"{P}/tiempos.json"))
+T = json.load(open(f"{P}/tiempos.json", encoding="utf-8"))
 def norm(s):
     s = unicodedata.normalize("NFD", s.lower()); s = "".join(c for c in s if unicodedata.category(c) != "Mn")
     return re.sub(r"[^a-z0-9]", "", s)
@@ -13,7 +19,7 @@ def energia(f):
 out = {}; plan = []
 for esc, fa in zip(T.keys(), ORDEN):
     o = T[esc]; f = f"{AUD}/{fa}.mp3"; ini, fin_e, larg = energia(f)
-    rw = [w for seg in json.load(open(f"{P}/../voz/real/{fa}.json")) for w in seg["w"]]
+    rw = [w for seg in json.load(open(f"{P}/../voz/real/{fa}.json", encoding="utf-8")) for w in seg["w"]]
     ot = [norm(p[2]) for p in o["pal"]]; rt = [norm(w[2]) for w in rw]
     sm = difflib.SequenceMatcher(None, ot, rt, autojunk=False)
     tiempos = [None]*len(ot)
@@ -38,6 +44,6 @@ for esc, fa in zip(T.keys(), ORDEN):
     out[esc] = {"fin": fin, "dur": round(dur, 4), "pal": pal, "texto": o["texto"]}
     plan.append({"esc": esc, "audio": f, "shift": round(shift, 4), "dur": round(dur, 4)})
     print(f"{esc}: dur {o['dur']:.2f} -> {dur:.2f}  fin {o['fin']:.2f} -> {fin:.2f}  shift {shift:+.3f}  sin match: {faltan}")
-json.dump(out, open(sys.argv[4], "w"), ensure_ascii=False)
-json.dump(plan, open(sys.argv[5], "w"), indent=1)
+json.dump(out, open(sys.argv[4], "w", encoding="utf-8"), ensure_ascii=False)
+json.dump(plan, open(sys.argv[5], "w", encoding="utf-8"), indent=1)
 print("total", round(sum(p["dur"] for p in plan), 2))
