@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Varias en una</title>
+<style>html,body{margin:0;background:#050608;height:100%;overflow:hidden}canvas{display:block;margin:auto;height:100vh;max-width:100vw;object-fit:contain}</style>
+<script type="importmap">{"imports":{"three":"/kit/estilos/cine-producto/vendor/three/three.module.js"}}</script></head>
+<body><script type="module">
+import("./pieza.js").catch(e => { window.pieza = { lienzo: document.createElement("canvas"), dur: 1, listo() { throw e; }, dibuja() { throw e; } }; });
+</script></body></html>
