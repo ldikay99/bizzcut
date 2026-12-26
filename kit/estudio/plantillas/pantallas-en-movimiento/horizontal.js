@@ -1,6 +1,6 @@
 // Composición horizontal, 1920×1080. f es el cuadro del reloj (1 a 459); el cierre va aparte. Los textos y las pantallas salen de pieza.json.
 import { F, W, H, CX, CY, I, C, K, A, CI, GIRO, CLAVE, PALABRA, GU, azar, cl, mez, suave, tabla, pasa, papel, hoja, marca, texto, rect, pan, cualPantalla, muneco, chisme, icono, portada, portadaOscura, cielo, cada, anota, cajasAnio, pixel, rejilla, cajasClave, uno, mano, manoCol, letrasDe, malla, llama, logo } from './comun.js';
-import { mide, bloque } from './base.js';
+import { mide, bloque, corta, rtl } from './base.js';
 // esquinas de cada ventana, de atrás hacia delante
 const VENTANAS=[
  [[-150,-95],[224,-48],[203,112],[-150,132]],
@@ -179,10 +179,10 @@ export function publica(f){if(f==456||f==458){F.empieza(0,0,0);return F.pantalla
 /* cierre: vuelve la pantalla clara del principio. n: cuadros desde que empieza */
 export function cierre(n){const Q=C.clave??=rejilla(PALABRA,{cols:128,filas:72,x0:0,y0:26,ancho:116,alto:23,sep:2,tope:26,centro:1}),on=Q.on,e=15,[c,g]=hoja(undefined,2),k=1+n*.00022;papel();g.translate(960,540);g.scale(k,k);g.translate(-960,-540);
  if(n<3){const s=F.lienzo(W,H),q=s.getContext('2d');q.fillStyle='#e6e6e8';q.fillRect(0,0,W,H);F.empieza(0,0,0);F.plano(F.trama(s,33.1,{ruido:.12,punto:.885}));return F.pantalla({foco:.7,borde:.3,lineas:.012,vineta:.03,grano:.03})}
- const p1=132*Math.min(1,1000/mide(CI.llamada,132,600,-.022).w),X1=Math.max(74,(Q.x*e+74)/2>300?Q.x*e:98);texto(g,CI.llamada.slice(0,Math.max(0,(n-2)*1.4|0)),X1,316,p1,K.tinta,600);
+ const p1=132*Math.min(1,1000/mide(CI.llamada,132,600,-.022).w),X1=Math.max(74,(Q.x*e+74)/2>300?Q.x*e:98);texto(g,corta(CI.llamada,(n-2)*1.4|0),X1,316,p1,K.tinta,600);
  for(let j=25;j<50;j++)for(let i=0;i<128;i++){if(!on(i,j))continue;const t=n-6-azar(i>>2,j>>2)*7;if(t<0)continue;const x=i*e,y=j*e;g.strokeStyle=K.tinta;g.lineWidth=2.2;if(t<1.5){g.beginPath();g.arc(x+e/2,y+e/2,e*.34,0,7);g.stroke()}else if(t<3){g.beginPath();g.moveTo(x+2,y+2);g.lineTo(x+e-2,y+e-2);g.moveTo(x+e-2,y+2);g.lineTo(x+2,y+e-2);g.stroke()}else{g.fillStyle=K.palabra;g.fillRect(x+.7,y+.7,e-1.4,e-1.4);g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.arc(x+e/2,y+e*.76,1.5,0,7);g.fill()}}
  if(n>14){const a=cl((n-14)/6);g.globalAlpha=a;g.strokeStyle=K.medida;g.lineWidth=2.4;g.strokeRect(Math.min(74,Q.x*e-26),350,1772,424);g.fillStyle='#33363c';g.strokeStyle='#6b6f76';F.via(g,[640,262,760,170,860,190,950,340],.5,[13,9],15);F.punto(g,640,262,7.5,K.punto);F.punto(g,950,350,7.5,K.punto);g.globalAlpha=1}
- const B=C.fin??=bloque(CI.frase,{max:1720,tam:74,peso:500,esp:-.022,renglones:2,inter:1.1,alto:150});let q=Math.max(0,(n-12)*3.4|0);B.L.forEach((t,i)=>{if(q>0)texto(g,t.slice(0,q),104,876+i*B.inter,B.tam,K.tinta,500);if(q>=t.length)anota(t,'apoyo',B.tam,104,876+i*B.inter-B.tam*.73,B.w[i],B.tam*.73,K.tinta);q-=t.length+1});if(n>24){anota(CI.llamada,'cta',p1,X1,316-p1*.73,mide(CI.llamada,p1,600,-.022).w,p1*.73,K.tinta);anota(PALABRA,'cta',345/.73,Q.x*e,390,Q.ancho*e,345,K.palabra)}
+ const B=C.fin??=bloque(CI.frase,{max:1720,tam:74,peso:500,esp:-.022,renglones:2,inter:1.1,alto:150});let q=Math.max(0,(n-12)*3.4|0);B.L.forEach((t,i)=>{if(q>0)texto(g,corta(t,q),104+(rtl()?Math.max(...B.w)-mide(corta(t,q),B.tam,B.peso,B.esp).w:0),876+i*B.inter,B.tam,K.tinta,500);if(q>=t.length)anota(t,'apoyo',B.tam,104,876+i*B.inter-B.tam*.73,B.w[i],B.tam*.73,K.tinta);q-=t.length+1});if(n>24){anota(CI.llamada,'cta',p1,X1,316-p1*.73,mide(CI.llamada,p1,600,-.022).w,p1*.73,K.tinta);anota(PALABRA,'cta',345/.73,Q.x*e,390,Q.ancho*e,345,K.palabra)}
  if(n>16){g.globalAlpha=cl((n-16)/6);logo(g,1832,196,124,1);g.globalAlpha=1}
  F.plano(c,undefined,I,[0,0,-.02,0]);F.pantalla({foco:.6,borde:.8,lineas:.03,vineta:.15,desde:.75,comba:.35,grano:.01})}
 

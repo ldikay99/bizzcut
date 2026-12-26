@@ -5,19 +5,34 @@ import * as THREE from 'three';
 import { halton, limita } from './tiempo.js';
 export { THREE };
 // Sombra que nace nítida donde el objeto toca y se abre al alejarse: busca quién tapa, mide a qué distancia está y abre el filtro según eso.
-{ const S = THREE.ShaderChunk, a = S.shadowmap_pars_fragment, i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (i > 0 && j > i) S.shadowmap_pars_fragment = a.slice(0, i) + `#if defined( SHADOWMAP_TYPE_PCF )
-  bool fina = shadowIntensity > .9991; /* la intensidad trae, en sus milésimas, qué pasada es */ int nb = fina ? 12 : 7, ns_ = fina ? 26 : 10; float sesgo = shadowRadius > 1. ? .15 : 0.; /* el cielo, muy abierto, no se tapa a sí mismo en lo curvo */ // varias pasadas se reparten las muestras
-  float pa = fract((1. - shadowIntensity) * 1000. + .25), /* cada pasada, con anillos propios además del giro */ gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + pa) * 6.2832, zs = 0., ns = 0.; vec2 dn = vec2(cos(gi), sin(gi)); mat2 gm = mat2(-.7374, .6755, -.6755, -.7374);
-  for (int i = 0; i < 12; i++) { if (i >= nb) break; dn = gm * dn; float ra = sqrt((float(i) + pa) / float(nb)) * min(shadowRadius * .16, .2), zb = unpackRGBAToDepth(textureLod(shadowMap, shadowCoord.xy + dn * ra, 0.)); if (zb < shadowCoord.z - ra * sesgo) { zs += zb; ns += 1.; } }
-  if (ns > .5) { float pe = clamp((shadowCoord.z - zs / ns) * 79. * shadowRadius / 40., .7 / shadowMapSize.x, .12); shadow = 0.; for (int i = 0; i < 26; i++) { if (i >= ns_) break; dn = gm * dn; float ra = sqrt((float(i) + pa) / float(ns_)) * pe; shadow += step(shadowCoord.z - ra * sesgo, unpackRGBAToDepth(textureLod(shadowMap, shadowCoord.xy + dn * ra, 0.))); } shadow /= float(ns_); }
+// Leer el mapa a saltos largos era cuatro quintas partes del trabajo de la tarjeta: cuanto más se abre el filtro, más pequeña es la copia del mapa que se lee
+// (`conRebajas`). Con el filtro cerrado se lee el mapa entero, como siempre.
+{ const S = THREE.ShaderChunk, a = S.shadowmap_pars_fragment, i = a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), j = a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'); if (i > 0 && j > i) S.shadowmap_pars_fragment = a.slice(0, i) + `#define REBAJAS 0. // conRebajas() lo sube: quien pinta con su propio renderizador y no la llama, lee el mapa entero
+#if defined( SHADOWMAP_TYPE_PCF )
+  bool fina = shadowIntensity > .9991; /* la intensidad trae, en sus milésimas, qué pasada es */ int nb = fina ? 12 : 7, ns_ = fina ? 26 : 10; float sr = abs(shadowRadius), sesgo = shadowRadius > 1. || shadowRadius < 0. ? .15 : 0.; /* el cielo, muy abierto, no se tapa a sí mismo en lo curvo; el signo también lo pide (pasadas.js) */ // varias pasadas se reparten las muestras
+  float pa = fract((1. - shadowIntensity) * 1000. + .25), /* cada pasada, con anillos propios además del giro */ gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + pa) * 6.2832, zs = 0., ns = 0.; vec2 dn = vec2(cos(gi), sin(gi)); mat2 gm = mat2(-.7374, .6755, -.6755, -.7374); float am = min(sr * .16, .2), lb = floor(clamp(log2(am * shadowMapSize.x / 16.), 0., REBAJAS)); vec2 cb = shadowCoord.xy + (exp2(lb) - 1.) * .5 / shadowMapSize;
+  for (int i = 0; i < 12; i++) { if (i >= nb) break; dn = gm * dn; float ra = sqrt((float(i) + pa) / float(nb)) * am, zb = unpackRGBAToDepth(textureLod(shadowMap, cb + dn * ra, lb)); if (zb < shadowCoord.z - ra * sesgo) { zs += zb; ns += 1.; } }
+  if (ns > .5) { float pe = clamp((shadowCoord.z - zs / ns) * 79. * sr / 40., .7 / shadowMapSize.x, .12); float lp = floor(clamp(log2(pe * shadowMapSize.x / 16.), 0., REBAJAS)); vec2 cp = shadowCoord.xy + (exp2(lp) - 1.) * .5 / shadowMapSize; shadow = 0.;
+    for (int i = 0; i < 26; i++) { if (i >= ns_) break; dn = gm * dn; float ra = sqrt((float(i) + pa) / float(ns_)) * pe; shadow += step(shadowCoord.z - ra * sesgo, unpackRGBAToDepth(textureLod(shadowMap, cp + dn * ra, lp))); } shadow /= float(ns_); }
 ` + a.slice(j); }
 export const U = 100, LEJOS = 30; // píxeles por unidad y distancia de la cámara al plano z = 0
 export const color = c => new THREE.Color(c);
 let R, W, H, E, rts = {};
 export const motor = () => ({ R, W, H, E });
 export function inicia(w, h, escala) {
-  W = w; H = h; E = escala; if (!R) { R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; }
+  W = w; H = h; E = escala; if (!R) { R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; conRebajas(R); }
   R.setPixelRatio(1); R.setSize(Math.round(w * escala), Math.round(h * escala), false); Object.values(rts).forEach(r => r.dispose()); rts = {}; return R.domElement;
+}
+/** Cada mapa de sombra lleva copias a la mitad, al cuarto… que se rehacen con él. Se copian puntos sueltos: promediar profundidades daría una que no existe. De cada cuatro se toma siempre el de la esquina (por eso el «- 1»), y al leer se compensa ese corrimiento. Se llama una vez, antes de dibujar. */
+export function conRebajas(R) {
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('#define REBAJAS 0.', '#define REBAJAS 5.'); const S = R.shadowMap, pinta = S.render, gl = R.getContext(), HASTA = 5;
+  S.render = (luces, escena, camara) => {
+    for (const { shadow: s } of luces) if (s && !s.map && !s.isPointLightShadow) { const w = s.mapSize.x, h = s.mapSize.y; s.map = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestMipmapNearestFilter, magFilter: THREE.NearestFilter }); s.map.texture.mipmaps = Array.from({ length: Math.floor(Math.log2(Math.max(w, h))) + 1 }, () => ({})); s.camera.updateProjectionMatrix(); }
+    const nuevas = S.autoUpdate || S.needsUpdate ? luces.filter(l => l.shadow && (l.shadow.autoUpdate || l.shadow.needsUpdate)) : []; pinta.call(S, luces, escena, camara); if (!nuevas.length) return;
+    const antes = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    for (const { shadow: { map: m } } of nuevas) { const F = R.properties.get(m).__webglFramebuffer; if (!Array.isArray(F)) continue; for (let k = 1; k <= HASTA && k < F.length; k++) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F[k - 1]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F[k]); gl.blitFramebuffer(0, 0, (m.width >> k - 1) - 1, (m.height >> k - 1) - 1, 0, 0, m.width >> k, m.height >> k, gl.COLOR_BUFFER_BIT, gl.NEAREST); } }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, antes);
+  };
 }
 export const pantallaX = x => x / U + 0, X = px => (px - W / 2) / U, Y = py => (H / 2 - py) / U, D = px => px / U;
 const rt = (n, z) => rts[n] ||= new THREE.WebGLRenderTarget(R.domElement.width, R.domElement.height, { type: THREE.HalfFloatType, depthBuffer: z, samples: z ? 4 : 0 });

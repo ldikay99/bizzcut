@@ -3,6 +3,7 @@ import { THREE, losa, malla, material, lienzo, textura, extruye, motor, D } from
 import { compone, pinta, finEntrada } from './texto.js';
 import { mez, alfa, tintaSobre, contraste } from './color.js';
 import { limita } from './tiempo.js';
+import { lado } from './idioma.js';
 export function tarjeta(T, { w, h, color = T.color.papel, tinta, radio = T.material.radio * 100, grosor = T.material.grosor, vidrio = T.material.vidrio && color === T.color.papel, dibuja, clave, forma, liso = false, res = 1.5, bisel = .07, mat = {}, sobre } = {}) {
   const os = T.fondo.brasa || T.fondo.tipo === 'relieve'; tinta ||= tintaSobre(color, [T.color.tinta, '#ffffff', '#120c14', T.color.papel]);
   const k = Math.min(2, Math.max(.5, motor().E * res)), c = lienzo(w * k, h * k), x = c.getContext('2d'), tx = textura(c), s = Math.sign(T.luz.dir[0]), textos = [], g = forma ? extruye(forma, grosor, Math.min(bisel, grosor * .3), D(w), D(h), 6) : losa(D(w), D(h), grosor, D(radio), Math.min(bisel, grosor * .3));
@@ -16,7 +17,7 @@ export function tarjeta(T, { w, h, color = T.color.papel, tinta, radio = T.mater
   const o = { g: m, malla: m, w: D(w), h: D(h), pw: w, ph: h, color, tinta, textos, cara, canto,
     /** Imprime un texto dentro de la caja {x,y,w,h}. `desde` = segundo (de la escena) en que entra. */
     texto(l, { x: tx0 = 40, y = 40, w: tw = w - 80, h: th = h - 80, ancla = 'arriba', alinea = 'izq', desde = -9, entra = 'nada', clase = 'frase', fondo: fo = color, tinta: ti, adorno, hasta = 99, ...r } = {}) {
-      const B = compone(T, l, { w: tw, h: th, alinea, modo: 'parejo', max: 120, min: 56, ...r }), px = tx0 + (alinea === 'centro' ? (tw - B.w) / 2 : alinea === 'der' ? tw - B.w : 0), py = y + (ancla === 'medio' ? (th - B.h) / 2 : ancla === 'abajo' ? th - B.h : 0); B.vel = Math.max(26, B.lineas.reduce((a, q) => a + q.runs.reduce((s, z) => s + z.s.length, 0), 0) / .8); const it = { B, x: px, y: py, desde, hasta, entra, clase, fondo: fo, tinta: ti || (fo === color ? tinta : tintaSobre(fo, [T.color.tinta, '#ffffff', '#120c14'])), malla: m, w, h, adorno, fin: desde + finEntrada(B, entra) }; textos.push(it); return it; },
+      const B = compone(T, l, { w: tw, h: th, alinea, modo: 'parejo', max: 120, min: 56, ...r }), px = tx0 + (alinea === 'centro' ? (tw - B.w) / 2 : lado(alinea) === 'der' ? tw - B.w : 0), py = y + (ancla === 'medio' ? (th - B.h) / 2 : ancla === 'abajo' ? th - B.h : 0); B.vel = Math.max(26, B.lineas.reduce((a, q) => a + q.runs.reduce((s, z) => s + z.s.length, 0), 0) / .8); const it = { B, x: px, y: py, desde, hasta, entra, clase, fondo: fo, tinta: ti || (fo === color ? tinta : tintaSobre(fo, [T.color.tinta, '#ffffff', '#120c14'])), malla: m, w, h, adorno, fin: desde + finEntrada(B, entra) }; textos.push(it); return it; },
     /** Vuelve a pintar la cara solo si algo cambió en el segundo t. */
     pon(t) { const f = (clave?.(t) ?? '') + (o.claveExtra?.(t) ?? '') + textos.map(i => (t < i.desde || t > i.hasta ? 0 : t > i.fin + .35 ? 1 : (t - i.desde).toFixed(3))).join(); if (f === ultima) return; ultima = f; fondo(); o.previo?.(x, w, h, t); dibuja?.(x, w, h, t); textos.forEach(i => t <= i.hasta && pinta(x, i.B, i.x, i.y, { t: i.entra === 'nada' ? (t < i.desde ? -1 : 9) : t - i.desde, entra: i.entra, fondo: i.fondo, tinta: i.tinta, sombra: false, cursor: true })); tx.needsUpdate = true; } };
   return o;

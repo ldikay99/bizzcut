@@ -1,5 +1,5 @@
 // REVISIÓN. Mira los cuadros de verdad: textos encogidos, tiempo de lectura, archivos que faltan, colores y contraste. Devuelve [{ nivel, escena, que }].
-import { W, H, lienzo } from './base.js'; import { medidas, faltan } from './letra.js'; import { palabras, PAR, CLAVE } from './pelicula.js'; import { lumRGB, contraste, contrasteL } from '/kit/estudio/escena/color.js';
+import { W, H, lienzo } from './base.js'; import { medidas, faltan } from './letra.js'; import { EN } from '/kit/estudio/escena/idioma.js'; import { palabras, PAR, CLAVE } from './pelicula.js'; import { lumRGB, contraste, contrasteL } from '/kit/estudio/escena/color.js';
 // tamaño en pantalla, en píxeles de 1080: por debajo del primero es error; por debajo del segundo, aviso
 const MIN = { titular: [90, 110], frase: [66, 72], cta: [66, 72], apoyo: [50, 56], mensaje: [48, 58], dato: [34, 40], fondo: [22, 28], objeto: [42, 48] };
 const corto = s => `«${s.length > 36 ? s.slice(0, 34) + '…' : s}»`, NUM = Object.fromEntries(PAR.map((k, i) => [k, String(5 + i).padStart(2, '0')]));
@@ -17,7 +17,7 @@ export function revisa(D, F, estilo) {
   const p = lienzo().getContext('2d'); G.detrasA(); G.sCaja(p, T.caja + 40, T.caja + 40); G.sSin(p, T.sin + 20, T.sin + 20); G.sSin(p, T.quema - 1, T.quema - 1); G.sCierre(p, T.cta + 40); for (const k of PAR) G.producto(p, T[k] + 25, T[k] + 25);
   for (const m of medidas.values()) {
     const k = m.k ?? (/^[A-H]$/.test(m.escena) && !/^(tit|cuenta)/.test(m.id) ? 1 / (VISTA[m.escena].o.d || 1) : 1), px = m.px * k, [mal, justo] = MIN[m.rol] || MIN.dato, e = NUM[m.escena] || m.escena;
-    if (m.pedido * k > mal + .5 && px < mal) di('error', e, `${corto(m.texto)} no cabe: habría que bajarlo a ${Math.round(px)} px. Acórtalo.`); else if (m.pedido * k > justo + .5 && px < justo) di('aviso', e, `${corto(m.texto)} queda pequeño (${Math.round(px)} px). Con menos letras se lee mejor.`); if (RAROS.test(m.texto)) di('aviso', e, `${corto(m.texto)} tiene un signo que la letra no trae; se verá con otra.`);
+    if (m.pedido * k > mal + .5 && px < mal) di('error', e, `${corto(m.texto)} no cabe: habría que bajarlo a ${Math.round(px)} px. Acórtalo.`); else if (m.pedido * k > justo + .5 && px < justo) di('aviso', e, `${corto(m.texto)} queda pequeño (${Math.round(px)} px). Con menos letras se lee mejor.`); if (EN.original && RAROS.test(m.texto)) /* en otro idioma lo mira el kit, letra por letra */ di('aviso', e, `${corto(m.texto)} tiene un signo que la letra no trae; se verá con otra.`);
   }
   // tiempo: 0,3 s por palabra y al menos 1 s, contando solo lo que el texto está quieto
   const lee = (e, t, ...x) => { const n = palabras(...x), pide = Math.max(1, .3 * n); if (t + .02 < pide) di('aviso', e, `${corto(x.flat(9).join(' '))} se lee en ${t.toFixed(1)} s y pide ${pide.toFixed(1)} s. Suma tiempo en «tiempos».`); };

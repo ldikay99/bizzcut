@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ErrorExporta, RAIZ, rutaWeb, adopta, borra, buscaChrome, mata, puppeteer, temporal, vigila } from './sistema.mjs';
+import { ErrorExporta, RAIZ, rutaWeb, guardaSombreadores, traeSombreadores, adopta, borra, buscaChrome, mata, puppeteer, temporal, vigila } from './sistema.mjs';
 import { abreServidor } from './servidor.mjs';
 
 const CLIENTE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'cliente.js'), 'utf8');
@@ -14,6 +14,7 @@ function conPlazo(promesa, ms, error) { let t; return Promise.race([promesa, new
 
 const banderas = cpu => ['--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', '--disable-background-networking',
   '--force-color-profile=srgb', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+  '--gpu-disk-cache-size-kb=65536', '--gpu-program-cache-size-kb=65536',   // caben los sombreadores de varias piezas: con los 6 MB de fábrica, una borra los de la otra
   '--enable-unsafe-swiftshader',                                         // WebGL por procesador cuando no hay tarjeta
   ...(cpu ? ['--disable-gpu'] : ['--enable-gpu', '--ignore-gpu-blocklist']),
   ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [])];
@@ -21,6 +22,7 @@ const banderas = cpu => ['--mute-audio', '--no-first-run', '--no-default-browser
 export async function abreChrome({ cpu = false } = {}) {
   vigila();
   const pptr = puppeteer(), programa = buscaChrome(), perfil = fs.mkdtempSync(path.join(temporal(), 'perfil-'));
+  if (!cpu) traeSombreadores(programa, perfil);   // compilarlos es lo que más tarda en una hoja; los de la vez pasada sirven
   let br;
   try {
     // Por tubería: si este programa muere de golpe, la tubería se cierra y Chrome se cierra solo.
@@ -32,9 +34,10 @@ export async function abreChrome({ cpu = false } = {}) {
   return {
     br, proceso, vivo: () => br.connected,
     async cierra() {
-      let t; const plazo = new Promise(ok => { t = setTimeout(ok, 5000); });
-      await Promise.race([br.close().catch(() => {}), plazo]); clearTimeout(t);
+      let t; const plazo = new Promise(ok => { t = setTimeout(() => ok(false), 5000); });
+      const bien = br.connected && await Promise.race([br.close().then(() => true, () => false), plazo]); clearTimeout(t);
       mata(proceso);
+      if (bien && !cpu) guardaSombreadores(programa, perfil);
       borra(perfil);
     },
   };

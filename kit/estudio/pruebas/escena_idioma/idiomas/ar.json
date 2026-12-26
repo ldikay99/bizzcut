@@ -1,0 +1,18 @@
+{
+  "idioma": "ar",
+  "nombre": "árabe",
+  "de": "es",
+  "trata": "Una pieza corta con un texto de cada clase, para probar la traducción.",
+  "como": "Escribe en \"va\" lo que diría una persona que habla árabe, no palabra por palabra. Respeta \"cabe\". Deja *asteriscos*, ==resaltados== y saltos donde estén en \"dice\". Números así: 12,345.6. Comillas: « ». No traduzcas marcas ni cuentas. Se escribe normal: el orden de derecha a izquierda lo pone el kit.",
+  "textos": [
+    { "donde": "01 gancho", "dice": ["Te escribieron", "*a las 9:40*"], "cabe": "3 renglones de 19 letras", "partes": "las que quieras", "va": ["وصلتك رسالة", "*الساعة 9:40*"] },
+    { "donde": "02 antesdespues", "dice": "Tu agenda", "cabe": "1 renglón de 11 letras", "va": "جدولك" },
+    { "donde": "02 antesdespues", "dice": "Un cuaderno rayado", "cabe": "2 renglones de 14 letras", "va": "دفتر مبعثر" },
+    { "donde": "02 antesdespues", "dice": "Se llena sola", "cabe": "2 renglones de 16 letras", "va": "يمتلئ وحده" },
+    { "donde": "03 cierre", "dice": ["Tu agenda,", "*siempre abierta*"], "cabe": "3 renglones de 18 letras", "partes": "las que quieras", "va": ["حجوزاتك", "*مفتوحة دائمًا*"] },
+    { "donde": "03 cierre", "dice": "CITA", "cabe": "1 renglón de 5 letras", "va": "موعد" },
+    { "donde": "del kit", "dice": "Comenta", "cabe": "1 renglón de 13 letras", "va": "اكتب" },
+    { "donde": "del kit", "dice": "Antes", "cabe": "1 renglón de 23 letras", "va": "قبل" },
+    { "donde": "del kit", "dice": "Ahora", "cabe": "1 renglón de 23 letras", "va": "الآن" }
+  ]
+}

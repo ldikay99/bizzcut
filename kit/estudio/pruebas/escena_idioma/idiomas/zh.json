@@ -1,0 +1,18 @@
+{
+  "idioma": "zh",
+  "nombre": "chino",
+  "de": "es",
+  "trata": "Una pieza corta con un texto de cada clase, para probar la traducción.",
+  "como": "Escribe en \"va\" lo que diría una persona que habla chino, no palabra por palabra. Respeta \"cabe\". Deja *asteriscos*, ==resaltados== y saltos donde estén en \"dice\". Números así: 12,345.6. Comillas: “ ”. No traduzcas marcas ni cuentas.",
+  "textos": [
+    { "donde": "01 gancho", "dice": ["Te escribieron", "*a las 9:40*"], "cabe": "3 renglones de 7 letras", "partes": "las que quieras", "va": ["客人来消息了", "*晚上9:40*"] },
+    { "donde": "02 antesdespues", "dice": "Tu agenda", "cabe": "1 renglón de 5 letras", "va": "你的日程" },
+    { "donde": "02 antesdespues", "dice": "Un cuaderno rayado", "cabe": "3 renglones de 6 letras", "va": "写满的旧本子" },
+    { "donde": "02 antesdespues", "dice": "Se llena sola", "cabe": "2 renglones de 6 letras", "va": "自动排满" },
+    { "donde": "03 cierre", "dice": ["Tu agenda,", "*siempre abierta*"], "cabe": "3 renglones de 7 letras", "partes": "las que quieras", "va": ["预约通道", "*随时开放*"] },
+    { "donde": "03 cierre", "dice": "CITA", "cabe": "1 renglón de 2 letras", "va": "预约" },
+    { "donde": "del kit", "dice": "Comenta", "cabe": "1 renglón de 6 letras", "va": "评论" },
+    { "donde": "del kit", "dice": "Antes", "cabe": "1 renglón de 11 letras", "va": "以前" },
+    { "donde": "del kit", "dice": "Ahora", "cabe": "1 renglón de 11 letras", "va": "现在" }
+  ]
+}
