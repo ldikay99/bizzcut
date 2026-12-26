@@ -1,0 +1,29 @@
+{
+  "pagina": "video.html",
+  "titulo": "Cuatro programas, un solo local",
+  "proposito": "Quien tiene un café y paga varios programas ve que uno solo los reemplaza, y comenta la palabra. Tendal es un negocio inventado, de ejemplo.",
+  "formato": "9x16",
+  "marca": { "nombre": "Tendal", "logo": "logo.svg", "color": "#35d48a", "tinta": "#0b2117" },
+  "pregunta": "¿Pagas cuatro programas para manejar un solo local?",
+  "cosas": [
+    { "palabra": "Pedidos.", "icono": "recibo", "color": "#e5484d", "tinta": "#ffffff" },
+    { "palabra": "Caja.", "icono": "billete", "color": "#f4f5f7", "tinta": "#2b62d9" },
+    { "palabra": "Bodega.", "icono": "caja", "color": "#1e6e8c", "tinta": "#d8f3ff" },
+    { "palabra": "Turnos.", "icono": "calendario", "color": "#2a1f8f", "tinta": "#b9aaff" }
+  ],
+  "solucion": {
+    "se_dibuja": { "archivo": "imagenes/panel.png", "texto": "Abres Tendal y ves todo el local." },
+    "de_cerca": { "archivo": "imagenes/panel.png", "cambia": "imagenes/panel_despues.png", "focos": [[0.62, 0.38, 1.35], [0.5, 0.72, 1.14]], "toca": [0.72, 0.5], "texto": ["Cobras una mesa", "y la bodega se ajusta."] },
+    "en_uso": { "tomas": [{ "archivo": "imagenes/cafe-canela.jpg", "foco": [0.5, 0.55, 1] }, { "archivo": "imagenes/ladrillo-noche.jpg", "foco": [0.5, 0.5, 1] }], "texto": "De la primera taza al cierre de caja." },
+    "ventana": { "tipo": "navegador", "archivo": "imagenes/panel_despues.png", "titulo": "Tendal", "direccion": "Tendal", "texto": ["En tu navegador.", "Sin instalar nada."] }
+  },
+  "cierre": { "lema": "Todo tu local en un solo programa.", "llamada": ["Comenta *«TENDAL»*", "y te escribo al DM."] },
+  "mesa": { "material": "nogal", "hoja": "cuentas", "lapiz": "#1d3a5f" },
+  "tiempos": { "palabra": 0.367 },
+  "colores": {},
+  "tipografia": {},
+  "variantes": {
+    "B": { "dice": "Mesa de roble y violeta", "marca": { "color": "#a78bfa", "tinta": "#1b1033" }, "mesa": { "material": "roble", "lapiz": "#8f2f2a" } },
+    "C": { "dice": "Mesa negra y naranja", "marca": { "color": "#ff9d42", "tinta": "#2a1300" }, "mesa": { "material": "negra", "lapiz": "#d9a441" } }
+  }
+}

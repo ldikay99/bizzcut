@@ -83,3 +83,6 @@ proyectos/*/ref/
 proyectos/**/gen/
 proyectos/**/oido/
 proyectos/**/material/
+
+# letras del catálogo que se traen al usarlas
+kit/letras/bajadas/

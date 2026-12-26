@@ -1,116 +1,80 @@
-<p align="center"><img src="docs/presentacion/paneles/muro.jpg" width="100%" alt="BizzCut. Tú lo pides y sale así."></p>
+<h1 align="center">BizzCut</h1>
 
-<h3 align="center">Un estudio de contenido completo que maneja cualquier IA.</h3>
+<h3 align="center">Dile a tu IA qué quieres publicar y te entrega el video o la imagen.</h3>
 
-<p align="center">Imágenes, reels, promos, videos de producto, clases y tutoriales.<br>Tú escribes una frase. La IA dirige, construye, revisa y entrega.</p>
+<p align="center">Funciona con Claude, Codex, Gemini, Cursor o cualquier IA que pueda leer archivos y ejecutar comandos.</p>
 
-<p align="center"><b>31 skills</b> &nbsp;·&nbsp; <b>11 agentes especializados</b> &nbsp;·&nbsp; <b>72 recetas de efectos</b></p>
+<p align="center"><a href="#empieza"><b>Empieza</b></a> &nbsp;·&nbsp; <a href="kit/estudio/plantillas"><b>Plantillas</b></a> &nbsp;·&nbsp; <a href="docs/guia-equipo.md"><b>Guía paso a paso</b></a></p>
 
-<br>
+## Videos que puedes hacer hoy
 
-<p align="center"><a href="https://github.com/ldikay99/bizzcut/releases/tag/invierno"><img src="docs/presentacion/invierno.webp" width="100%" alt="Video de invierno: las letras se congelan, se encienden y derriten el hielo de la consola"></a></p>
+Cada uno es una plantilla. Tocas el que te gusta, le das tu logo, tus textos y tus fotos, y queda para tu negocio. Los que ves aquí son negocios inventados.
 
-<p align="center"><b>Diez segundos de nieve, fuego y hielo que se derrite.</b><br>Sin cámara, sin Blender y sin generador de video. <a href="https://github.com/ldikay99/bizzcut/releases/tag/invierno">Míralo con sonido</a></p>
+<table>
+<tr>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/te-escribio-de-noche"><img src="docs/presentacion/clips/te-escribio-de-noche.webp" width="100%" alt="Un cliente escribe de noche"></a><br><b>Un cliente escribe de noche</b><br><sub>Para negocios que atienden por chat</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/se-construye"><img src="docs/presentacion/clips/se-construye.webp" width="100%" alt="De la idea a la obra"></a><br><b>De la idea a la obra</b><br><sub>Casas, locales y todo lo que se arma por partes</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/fuego-que-pasa-la-pagina"><img src="docs/presentacion/clips/fuego-que-pasa-la-pagina.webp" width="100%" alt="El fósforo que se apaga"></a><br><b>El fósforo que se apaga</b><br><sub>Para mostrar un problema y su solución</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/editar-videos"><img src="docs/presentacion/clips/editar-videos.webp" width="100%" alt="Un personaje que actúa"></a><br><b>Un personaje que actúa</b><br><sub>Para explicar un servicio con humor</sub></td>
+</tr>
+<tr>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/varias-en-una"><img src="docs/presentacion/clips/varias-en-una.webp" width="100%" alt="Varias cosas en una sola"></a><br><b>Varias cosas en una sola</b><br><sub>Programas, oficios o planes que se juntan</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/anuncio-en-minutos"><img src="docs/presentacion/clips/anuncio-en-minutos.webp" width="100%" alt="Sale a la venta y se agota"></a><br><b>Sale a la venta y se agota</b><br><sub>Lanzamientos, eventos y productos</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/lo-mismo-todo-el-dia"><img src="docs/presentacion/clips/lo-mismo-todo-el-dia.webp" width="100%" alt="Lo mismo todo el día"></a><br><b>Lo mismo todo el día</b><br><sub>Para mostrar lo que se puede automatizar</sub></td>
+<td width="25%" align="center" valign="top"><a href="kit/estudio/plantillas/pantallas-en-movimiento"><img src="docs/presentacion/clips/pantallas-en-movimiento.webp" width="100%" alt="Tu app en movimiento"></a><br><b>Tu app en movimiento</b><br><sub>Para presentar una app o una página web</sub></td>
+</tr>
+</table>
 
-<br>
+## Empieza
 
-
-<p align="center"><b>Todo lo que ves en esta página se hizo con este repo.</b><br>También los títulos inflados y las notas pegadas con cinta.</p>
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/imagenes.jpg" width="100%" alt="Imágenes que no parecen código: cuatro estaciones y tres piezas para redes"></p>
-
-**La nieve tiene peso, la fruta tiene jugo y el fuego ilumina lo que toca.** No hay banco de fotos ni generador de imágenes: cada punto de luz se calcula. Las cuatro estaciones salen juntas en unos 20 segundos, sin tarjeta gráfica, y los textos quedan exactos.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/estilos.jpg" width="100%" alt="Siete estilos gráficos: isométrico, editorial, datos, cuaderno, dos tintas, papel recortado e interfaz"></p>
-
-**No todo tiene que ser 3D.** Siete estilos gráficos más, cada uno con su código, su ejemplo y una [guía para saber cuál usar](docs/cual-estilo.md) según lo que quieras contar.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/reels.jpg" width="100%" alt="Reels con personas de verdad"></p>
-
-**Entregas tus tomas en crudo y vuelve un reel.** Escoge la mejor repetición, corta los silencios, pone los subtítulos y mueve los efectos alrededor de la persona, nunca sobre su cara.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/promos.jpg" width="100%" alt="Promos animadas con vida propia"></p>
-
-**Tu producto se vuelve un objeto con vida.** La cámara viaja, las cosas pesan y cada golpe suena en su fotograma. Nadie tiene que salir a cámara.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/producto.jpg" width="100%" alt="Videos de producto funcionando de verdad"></p>
-
-**El software se vende funcionando.** Un cliente escribe por WhatsApp y el panel cambia en ese instante, con pantallas reales y datos de demostración.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/clases.jpg" width="100%" alt="Clases con apoyos visuales"></p>
-
-**Grabas la clase; los apoyos llegan solos.** Escucha lo que de verdad dijiste, aunque hayas improvisado, y pone cada gráfico en la palabra que lo necesita.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/tutoriales.jpg" width="100%" alt="Tutoriales paso a paso"></p>
-
-**Del repo al negocio andando.** Muestra la instalación completa y adapta el producto a otra empresa frente a la cámara: marca, módulos, catálogo y tono.
-
-<br>
-
-<p align="center"><img src="docs/presentacion/paneles/laboratorio.jpg" width="100%" alt="Mundos 3D: reloj, perfume y ciudad"></p>
-
-**Y cuando hace falta impresionar,** un reloj se desarma en el aire, un perfume flota y amanece sobre una ciudad entera.
-
-<br>
-
-## Empieza en tres pasos
+**1. Descárgalo e instálalo.** Necesitas [Git](https://git-scm.com/downloads).
 
 ```bash
-gh repo clone ldikay99/bizzcut && cd bizzcut
+git clone https://github.com/ldikay99/bizzcut.git
+cd bizzcut
 ./instalar.sh
 ```
 
-En Windows: `powershell -ExecutionPolicy Bypass -File instalar.ps1`. ¿Primera vez con una terminal? [Guía paso a paso](docs/guia-equipo.md).
+En Windows, la última línea es `powershell -ExecutionPolicy Bypass -File instalar.ps1`. Si nunca has usado una terminal, sigue la [guía paso a paso](docs/guia-equipo.md).
 
-Abre tu IA en la carpeta y dile:
+**2. Abre la carpeta con tu IA y pídele lo que necesitas:**
 
-> **Lee AGENTS.md y docs/criterio.md. Quiero una promo animada de mi cafetería para Instagram.**
+> Lee AGENTS.md. Quiero un video para Instagram de mi peluquería canina: la gente me escribe de noche y no alcanzo a contestar. Te dejo mi logo en la carpeta.
 
-Pensado para Claude, Codex, Gemini, Cursor o cualquier IA que lea archivos y ejecute comandos. El conocimiento está escrito en el repo, no en la memoria de un modelo.
+**3. Tú decides, la IA trabaja:**
 
-<br>
+1. **Storyboard.** Te muestra todas las escenas en una hoja. La apruebas o pides cambios.
+2. **Variantes.** Te da varias versiones. Eliges una o las combinas.
+3. **Video.** Lo exporta listo para publicar.
 
-## Por qué sale bien
+## También hace imágenes
 
-**Sabe qué hacer.** Cada formato tiene su skill, su ficha y una muestra aprobada que debe igualar.
+Publicaciones, carruseles, historias, afiches, memes y anuncios, en [estilos muy distintos](docs/cual-estilo.md).
 
-**Trabaja en equipo.** Un director define la idea; guionista, artista, animador y sonidista la construyen; un revisor con ojos frescos busca lo que está mal.
+<table>
+<tr>
+<td width="25%" align="center"><img src="docs/presentacion/img/e5.jpg" width="100%" alt="Afiche a dos tintas"><br><sub>Afiche a dos tintas</sub></td>
+<td width="25%" align="center"><img src="docs/presentacion/img/e2.jpg" width="100%" alt="Papel recortado"><br><sub>Papel recortado</sub></td>
+<td width="25%" align="center"><img src="docs/presentacion/img/e1.jpg" width="100%" alt="Editorial"><br><sub>Editorial</sub></td>
+<td width="25%" align="center"><img src="docs/presentacion/img/e7.jpg" width="100%" alt="Isométrico"><br><sub>Isométrico</sub></td>
+</tr>
+</table>
 
-**Aprendió de los errores.** [Lo que aprendimos](docs/experiencia.md) guarda cada corrección real: qué se rechazó, por qué y qué funcionó en su lugar.
+## Si ya tienes material
 
-**Se revisa antes de entregar.** Fotograma por fotograma, sonido por sonido.
+| Tienes | Te entrega |
+|---|---|
+| Tomas sin editar | Un reel con los cortes, los subtítulos y los efectos |
+| Una clase grabada | La clase con apoyos visuales en el momento justo |
+| Un programa o una app | Un video donde se ve funcionando, o un tutorial |
+| El enlace de un video que te gusta | Uno con ese formato, hecho para tu marca |
+| Una foto | La misma foto sin fondo, corregida o en otro tamaño |
 
-<br>
+## Para saber más
 
-## Nació de tres proyectos
-
-**AI Challenge** le dio las clases, las pantallas de Mac y el personaje. **reel-studio** le dio la edición con personas y las recetas de efectos. **OpusVideos** le dio el motor de cine y los mundos 3D. BizzCut los une con una sola forma de trabajar.
-
-<br>
-
-<p align="center">
-<a href="AGENTS.md"><b>Guía para la IA</b></a> &nbsp;·&nbsp;
-<a href="docs/criterio.md"><b>Criterio de calidad</b></a> &nbsp;·&nbsp;
-<a href=".claude/skills"><b>Skills</b></a> &nbsp;·&nbsp;
-<a href=".claude/agents"><b>Agentes</b></a> &nbsp;·&nbsp;
-<a href="docs/estilos"><b>Estilos</b></a> &nbsp;·&nbsp;
-<a href="motor/knowledge/recipes"><b>Recetas</b></a> &nbsp;·&nbsp;
-<a href="docs/01-flujo.md"><b>Flujo de un reel</b></a> &nbsp;·&nbsp;
-<a href="INSTALAR.md"><b>Instalación</b></a>
-</p>
+- [Guía para la IA](AGENTS.md): qué usar para cada pedido.
+- [Criterio de calidad](docs/criterio.md): lo que se revisa antes de entregar.
+- [Estudio de video](kit/estudio/LEEME.md): cómo se cambia una plantilla y se exporta.
+- [Instalación completa](INSTALAR.md): qué se instala y para qué.
 
 <p align="center"><sub>Creado por <a href="https://github.com/ldikay99">Dikay</a></sub></p>

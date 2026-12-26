@@ -1,0 +1,48 @@
+{
+  "titulo": "Una persona explica",
+  "proposito": "Quien pierde clientes por tenerlos regados ve el problema y su solución en la voz de una persona, y comenta ORDEN.",
+  "tipo": "persona",
+  "pagina": "video.html",
+  "ejemplo": "Canasto es un negocio inventado y los nombres son de muestra. Cambia todo por lo tuyo.",
+  "formato": "9x16",
+  "formatos": ["9x16"],
+  "estilo": "A",
+  "marca": { "nombre": "Canasto", "logo": "logo.svg", "cuenta": "@tumarca" },
+  "palabra": "ORDEN",
+  "persona": {
+    "tipo": "avatar",
+    "avatar": { "ropa": "#5f6636" },
+    "archivo": "",
+    "anclas": { "cabeza": [0.5, 0.32, 0.12], "hombros": [[0.24, 0.52], [0.76, 0.52]] },
+    "posicion": [0, 0],
+    "tamano": 1
+  },
+  "colores": { "acento": "#ffb800", "claro": "#ffffff", "papel": "#fffaf2", "tinta": "#2a1a10", "hecho": "#2f7d3a", "sofa": "#450d14", "cojin": "#bfa98e", "cortina": "#75685a", "placa": "#1c0f07" },
+  "variantes": {
+    "A": { "dice": "Vino y ámbar" },
+    "B": { "dice": "Oliva y mandarina", "colores": { "acento": "#ff9440", "sofa": "#3c3f1d", "cojin": "#b8623a", "cortina": "#544936" }, "persona": { "avatar": { "ropa": "#93402a" } } },
+    "C": { "dice": "Caramelo y oro claro", "colores": { "acento": "#ffd879", "sofa": "#5c3114", "cojin": "#d8c4a2", "cortina": "#5e2a2a" }, "persona": { "avatar": { "ropa": "#cdb894" } } }
+  },
+  "cliente": { "nombre": "Valentina Rojas", "icono": "chat", "color": "#18b957" },
+  "escenas": [
+    { "id": "gancho", "textos": ["Te", "lo", "digo"] },
+    { "id": "mirada", "textos": ["mirándote a los", "*OJOS*"] },
+    { "id": "falso", "textos": ["no te faltan", "clientes"] },
+    { "id": "perdida", "textos": ["Se te", "*PIERDEN*"], "tarjetas": ["Camilo Herrera", "Daniela Ospina"] },
+    { "id": "esfuerzo", "textos": ["Tienes buen", "producto", "pagas", "anuncios", "y te escriben"] },
+    { "id": "lugar-1", "textos": ["Pero uno quedó en", "*WHATSAPP*"], "dibujo": { "tipo": "icono", "icono": "chat", "color": "#18b957" } },
+    { "id": "lugar-2", "textos": ["otro en", "*INSTAGRAM*"], "dibujo": { "tipo": "icono", "icono": "camara", "color": "#ee3a6a" } },
+    { "id": "lugar-3", "textos": ["otro en un", "*EXCEL*"], "dibujo": { "tipo": "tabla", "color": "#1d7a48", "titulo": "clientes_2 (final)", "filas": [["Nombre", "Teléfono", "Llamar"], ["Valentina", "300…", "¿?"], ["Camilo", "", "ayer"], ["sin nombre", "311…", ""], ["Paula A.", "", "¿?"]] } },
+    { "id": "lugar-4", "textos": ["y otro en un", "*CUADERNO*"], "dibujo": { "tipo": "notas", "lineas": ["Santiago:", "el lunes ???", "la señora", "del anuncio"] } },
+    { "id": "enfria", "textos": ["Ahí se", "*ENFRÍA*", "la venta"] },
+    { "id": "marca", "textos": ["En", "*CANASTO*"] },
+    { "id": "solucion", "textos": ["juntamos todo en", "*UN SOLO LUGAR*"] },
+    { "id": "quien", "textos": ["*QUIÉN*", "te escribió"], "mensaje": { "linea": "Escribió por WhatsApp", "nota": "Quiere agendar una asesoría.", "estado": "Nuevo contacto", "sello": "Nuevo" } },
+    { "id": "etapa", "textos": ["en qué", "*VA*"], "columnas": [{ "nombre": "Nuevo contacto", "tarjetas": ["Camilo Herrera", "Santiago Pineda"] }, { "nombre": "En conversación", "tarjetas": ["Daniela Ospina", "Carolina Muñoz"] }] },
+    { "id": "llamada", "textos": ["y cuándo te toca", "*LLAMARLO*"], "tarea": { "titulo": "Tareas y llamadas", "sello": "Hoy", "icono": "telefono", "cuando": "Hoy, 10:30 a. m.", "detalle": "Llamar para confirmar la asesoría", "boton": "Hecha" } },
+    { "id": "ia", "textos": ["*LA IA*", "CONTESTA"], "chat": { "cliente": "Quiero agendar una asesoría", "nombre": "Asistente virtual", "icono": "robot", "responde": "Te aparto el cupo de mañana a las 12:00 p. m." } },
+    { "id": "cita", "textos": ["y te aparta la", "*CITA*"], "opciones": [{ "icono": "usuario", "texto": "Clientes" }, { "icono": "etiqueta", "texto": "Etapas" }, { "icono": "telefono", "texto": "Llamadas" }, { "icono": "calendario", "texto": "Citas" }], "ficha": { "icono": "calendario", "cuando": "Mañana, 12:00 p. m.", "detalle": "Asesoría inicial · Valentina Rojas", "estado": "Por confirmar" } },
+    { "id": "tu", "textos": ["Tú", "*CIERRAS*"] },
+    { "id": "cierre", "textos": ["Comenta"] }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "pagina": "video.html",
+  "titulo": "Te escribió de noche · restaurante",
+  "proposito": "Quien pierde clientes por no contestar de noche ve cómo ese mismo cliente queda atendido, y comenta la palabra.",
+  "nota": "Segundo ejemplo: un restaurante. Mismo dibujo, otros datos. Comanda, Fonda Brasa y las personas son inventados.",
+  "formato": "9x16",
+  "formatos": [
+    "9x16"
+  ],
+  "estilo": "A",
+  "variantes": {
+    "A": {
+      "nombre": "En el lugar"
+    }
+  },
+  "marca": {
+    "nombre": "Comanda",
+    "logo": "",
+    "cuenta": "@tumarca"
+  },
+  "producto": {
+    "nombre": "COMANDA",
+    "dice": "Atiende el chat de tu restaurante"
+  },
+  "negocio": {
+    "nombre": "Fonda Brasa",
+    "icono": "cubiertos"
+  },
+  "canal": {
+    "icono": "whatsapp",
+    "color": "#25D366"
+  },
+  "cliente": {
+    "nombre": "Marcela Quintero",
+    "color": "#8E2C6B",
+    "escribe": "¿Hay mesa para cuatro?",
+    "foto": "",
+    "encuadre": [
+      0.5,
+      0.5
+    ]
+  },
+  "problema": {
+    "hora": "22:15",
+    "hora_siguiente": "09:30",
+    "titulo": "Te pidieron *una mesa*",
+    "se_fue": "Ya comimos en otro lado",
+    "final": "Se fueron *cuatro platos*"
+  },
+  "solucion": {
+    "titulo": "Ahora *sí responde*",
+    "respuesta": "Sí, en la terraza",
+    "pregunta": "Perfecto, a las ocho",
+    "resultado": [
+      "Mesa reservada",
+      "Hoy · 8:00 p. m."
+    ]
+  },
+  "que_mas_hace": {
+    "anuncio": {
+      "titulo": "Diseña *tu menú*",
+      "pide": "Haz un anuncio de tacos",
+      "foto": "/kit/imagenes/fotos/taco.jpg",
+      "encuadre": [
+        0.5,
+        0.6
+      ],
+      "frase": "Tacos *al carbón*",
+      "dato": "Solo por la noche",
+      "boton": "Pide los tuyos"
+    },
+    "etiquetas": {
+      "titulo": "Ordena *por color*",
+      "chats": [
+        {
+          "nombre": "Marcela Quintero",
+          "mensaje": "Gracias",
+          "etiqueta": "Reserva",
+          "color": "#1E7A4C"
+        },
+        {
+          "nombre": "Pablo Uribe",
+          "mensaje": "¿Hay domicilio?",
+          "etiqueta": "Domicilio",
+          "color": "#F2D43D"
+        }
+      ]
+    },
+    "foto": {
+      "titulo": "Mejora *la foto*",
+      "pide": "Que se vea más rica",
+      "foto": "/kit/imagenes/fotos/parrilla.jpg",
+      "encuadre": [
+        0.5,
+        0.4
+      ]
+    }
+  },
+  "panel": {
+    "titulo": "Un panel *para todo*",
+    "en_vivo": "Abierto"
+  },
+  "empieza": {
+    "titulo": "Empieza *con un QR*",
+    "qr": "https://example.com/comanda",
+    "imagen_qr": "",
+    "celular": "Vincular un dispositivo",
+    "listo": "¡Ya está *conectado!*"
+  },
+  "cierre": {
+    "frase": "Comanda cuida tus mesas",
+    "invita": "Comenta",
+    "palabra": "MESA"
+  },
+  "colores": {
+    "acento": "#E8352B",
+    "punto": "#FF5A3C",
+    "principal": "#14532D",
+    "confirma": "#1E7A4C",
+    "burbuja": "#D9FDD3",
+    "noche": "#1F2A1E"
+  },
+  "fondos": {
+    "noche": "/kit/imagenes/fotos/ladrillo-noche.jpg",
+    "producto": "/kit/imagenes/fotos/parrilla.jpg",
+    "etiquetas": "/kit/imagenes/fotos/trompo.jpg",
+    "foto": "/kit/imagenes/fotos/parrilla.jpg",
+    "anuncio": "/kit/imagenes/fotos/taco.jpg",
+    "empieza": "/kit/imagenes/fotos/palitos-pan.jpg"
+  },
+  "tipografia": {
+    "titulos": "",
+    "chat": ""
+  },
+  "tiempos": {}
+}
