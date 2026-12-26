@@ -113,6 +113,8 @@ Si algo está mal escrito, la orden dice la escena, el campo y cómo se arregla.
 | `edicion` | la misma toma de una persona, cruda y editada, con textos encima y una vitrina debajo | `toma`, `texto`, `tiempos`… (ver «Con una persona») |
 | `propia` | lo nuevo | `archivo` |
 
+**Efectos listos:** fuego, papel que se quema, ráfaga de fotos, logo de metal o de vidrio, letras 3D y de oro, bloques, línea de luz, cuadritos, contador de puestos, papelitos y QR. También van en `tipo`, `transicion` y `filtro`. Míralos en `efectos.jpg` y copia el fragmento de `EFECTOS.md`.
+
 **Objetos:** `caja`, `bolsa`, `telefono`, `letrero`, `calendario`, `globo`, `reloj`, `cifra`, `campana`, `tijeras`, `icono`, `ficha`, `logo`, `foto`, `bombillo`, `modelo` (un `.glb` propio). Se piden con `{ "tipo": "caja", "icono": "visto" }`. Los iconos están en `kit/estilos/cine-producto/iconos/`. Un icono que encierra una figura (corazón, camión) sale con volumen; uno de puras líneas (herramienta, visto) va plano sobre una placa, porque extruido parece roto.
 
 ## Estilos
