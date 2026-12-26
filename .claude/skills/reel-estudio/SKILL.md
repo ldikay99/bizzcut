@@ -1,6 +1,6 @@
 ---
 name: reel-estudio
-description: Hace un video corto 100 % generado, sin personas y sin programar, a partir de un solo archivo de datos (pieza.json), con gancho, chat que responde, antes y después, listas, cifras, pantalla de producto y cierre. Saca la hoja y las variantes en un paso y exporta varios videos a la vez. Úsala por defecto cuando pidan un reel, un anuncio o un video para vender un servicio, una app o un negocio y no haya nadie a cámara, o cuando pidan "algo rápido", "varias versiones" o "el mismo video en vertical y horizontal".
+description: Hace un video corto 100 % generado, sin personas y sin programar, a partir de un solo archivo de datos (pieza.json), con gancho, chat que responde, antes y después, listas, cifras, pantalla de producto y cierre. Saca la hoja y las variantes en un paso y exporta varios videos a la vez. Úsala por defecto cuando pidan un reel, un anuncio o un video para vender un servicio, una app o un negocio y no haya nadie a cámara, o cuando pidan "algo rápido", "varias versiones" o "el mismo video en vertical y horizontal". También cuando digan "cambia el idioma a…", "tradúcelo" o "pásalo a inglés, ruso, chino…".
 ---
 
 # Reel desde datos (motor `kit/estudio`)
@@ -19,6 +19,16 @@ description: Hace un video corto 100 % generado, sin personas y sin programar, a
 - Cambia composiciones, objetos y orden de escenas; la plantilla es un punto de partida, no la pieza.
 - La historia manda: problema, por qué duele, solución funcionando en grande, qué cambia, llamada a la acción. Quita la escena que no sirva a eso.
 - Una frase, una idea. Si no cabe, se quitan palabras, no tiempo.
+
+## Cuando digan «cambia el idioma a…»
+No edites `pieza.json` ni el código, ni preguntes por el diseño: queda igual.
+1. `node kit/estudio/estudio.mjs idiomas <carpeta> --a en,ru,zh` (los que pidan, juntos).
+2. Abre cada `idiomas/<código>.json` y llena `va`. Escribe lo que diría alguien de ese país al vender eso, corto y natural, dentro de `cabe`. La palabra para comentar tiene que ser corta y fácil de escribir.
+3. `revisa <carpeta> --idiomas en,ru,zh`. Si sobra texto, acórtalo en ese archivo; los segundos los ajusta solo. Hasta que no quede ninguna ✗.
+4. `hoja <carpeta> --idiomas en,ru,zh`. Míralas: renglones, palabras sueltas y letras completas. Muéstralas.
+5. Con el visto bueno, `final <carpeta> --idiomas en,ru,zh`. Sale un archivo por idioma y no se pisa nada.
+
+Si hay voz o una persona hablando, dilo: eso sigue en el idioma original. Si `revisa` avisa que el alfabeto no está probado, dilo también. Detalle: `kit/estudio/LEEME.md`, «Otro idioma». Para cambiar la letra: «Letras», ahí mismo.
 
 ## Si falta algo
 Una escena que no existe se escribe en un `.js` propio con el tipo `propia` (`kit/estudio/LEEME.md`). Si sirve para otras piezas, pásala después a `kit/estudio/escena/`, con su prueba y su línea en la guía. No copies el motor dentro del proyecto ni escribas otro exportador.

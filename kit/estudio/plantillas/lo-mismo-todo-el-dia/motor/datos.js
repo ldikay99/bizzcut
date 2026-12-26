@@ -1,6 +1,7 @@
 // DATOS: lee pieza.json, completa lo que falte (y lo dice) y reparte el tiempo según cuánto haya que leer.
 
 /** Lo que trae la plantilla de fábrica. Sirve de medida: con estos textos cada escena dura lo que dice BASE. */
+import { EN, cuenta } from '/kit/estudio/escena/idioma.js';
 export const FABRICA = {
   textos: {
     gancho: { lineas: ['Si sigues', 'respondiendo…'] },
@@ -32,7 +33,7 @@ const NO_LEE = { icono: 1, color: 1, avance: 1, desde: 1 }; // estos campos no s
 const OPCIONAL = { icono: 1, desde: 1, color: 1 };
 const SOLO = { A: { respuesta: ['cifra', 'tras', 'corto'] }, C: { respuesta: ['otras', 'pie', 'frente'], cinta: [], cierre: ['cinta'] } }; // y estos solo salen en el otro look
 export const frases = (o, fuera = []) => (typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(v => frases(v)) : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => (NO_LEE[k] || fuera.includes(k) ? [] : frases(v))) : []);
-const palabras = l => [...new Set(l.map(s => s.toLowerCase().replace(/ [ap]\. m\./, '')))].join(' ').replaceAll('*', '').split(/[\s·]+/).filter(Boolean).length;
+const palabras = l => !EN.original ? cuenta([...new Set(l)].join(' ')) : [...new Set(l.map(s => s.toLowerCase().replace(/ [ap]\. m\./, '')))].join(' ').replaceAll('*', '').split(/[\s·]+/).filter(Boolean).length;
 
 const objeto = v => v && typeof v === 'object' && !Array.isArray(v);
 /** Rellena con lo de fábrica lo que falte y anota qué faltó. Las listas de largo fijo se completan o se recortan, también con aviso. */

@@ -1,6 +1,7 @@
 // Lo que comparten la versión vertical y la horizontal: colores, frases, letras en bloque, iconos, llama, manos, luz y reloj.
 // Los textos y las pantallas salen de pieza.json. El tiempo va en cuadros de 30 por segundo (f).
-import { P, falta, COLORES, W, H, VERT as V, nuevo, imagen, letras, bloque, mide, palabras, REG } from './base.js';
+import { P, falta, COLORES, W, H, VERT as V, nuevo, imagen, letras, bloque, borde, mide, palabras, corta, piezas, REG } from './base.js';
+import { letrasListas, voz, EN, rtl, grafemas } from '/kit/estudio/escena/datos.js';
 import * as F from './efectos.js';
 import { mez as mezcla } from '/kit/estudio/escena/color.js';
 import { pintaPantalla, cielo } from './pantallas.js';
@@ -30,7 +31,7 @@ for (const [k, v] of Object.entries(FR)) if (!String(v).trim()) falta('error', `
 export const A = { antes: '', numero: '2027', ...P.anio }, CI = { llamada: '', palabra: '', frase: '', ...P.cierre }; A.numero = String(A.numero);
 for (const k of ['llamada', 'palabra', 'frase']) if (!CI[k]) falta('error', `cierre.${k}: falta el texto.`);
 /** Palabra para dibujar en cuadros: solo letras, números y espacios. */
-const limpia = (s, k) => { const t = String(s).trim(), u = t.replace(/[^\p{L}\d ]/gu, ''); if (u !== t) falta('aviso', `${k}: en los cuadros solo caben letras y números; los signos de «${t}» no se dibujan.`); return u || '·'; };
+const limpia = (s, k) => { const t = String(s).trim(), u = t.replace(/[^\p{L}\p{M}\d ]/gu, ''); if (u !== t) falta('aviso', `${k}: en los cuadros solo caben letras y números; los signos de «${t}» no se dibujan.`); return u || '·'; };
 export const GIRO = limpia(FR.giro, 'frases.giro'), CLAVE = limpia(FR.clave, 'frases.clave'), UNO = limpia(FR.un, 'frases.un'), PALABRA = limpia(CI.palabra, 'cierre.palabra');
 export const PAN = (P.pantallas || []).map((p, i) => ({ nombre: `Pantalla ${i + 1}`, titulo: '', apoyo: '', color: '#2F6BFF', tipo: 'portada', icono: 'estrella', botones: [], ...p })); if (!PAN.length) throw new Error('pieza.json: falta la lista «pantallas».');
 if (PAN.length < 8) falta('aviso', `pantallas: hay ${PAN.length}. Con menos de 8 se repiten muy seguido; lo ideal son 12.`);
@@ -42,6 +43,7 @@ export let LOGO = null;
 export async function carga() {
   await letras(); const pon = async (n, src, o) => { const f = new FontFace(n, `url("${src}")`, o); document.fonts.add(f); await f.load(); };
   await pon('PiezaAlta', '/kit/estilos/editorial-suizo/fuentes/archivo-var.woff2', { weight: '100 900', stretch: '62% 125%' }); await pon('PiezaSerif', '/kit/imagenes/fuentes/fraunces.woff2', { weight: '100 900' });
+  await letrasListas({ PiezaAlta: { clase: 'display', pesos: [{ peso: 700 }] }, PiezaSerif: { clase: 'serif', pesos: [{ peso: 500 }] } });
   const ico = async (n, c) => { const r = await fetch(`/kit/estilos/cine-producto/iconos/${n}.svg`); if (!r.ok) { falta('error', `pantallas: no hay icono «${n}». Los que hay están en kit/estilos/cine-producto/iconos/.`); return null; } return abre('data:image/svg+xml;charset=utf-8,' + encodeURIComponent((await r.text()).replace(/currentColor/g, c).replace('width="24"', 'width="288"').replace('height="24"', 'height="288"'))); };
   for (const [i, p] of PAN.entries()) {
     if (!/^#[0-9a-f]{6}$/i.test(p.color)) { falta('error', `pantallas ${i + 1}: «${p.color}» no es un color. Escríbelo así: #2F6BFF.`); p.color = '#2F6BFF'; }
@@ -51,7 +53,7 @@ export async function carga() {
   for (const [i, p] of PAN.entries()) { p.im = pintaPantalla(p, i); p.tex = F.textura(p.im, true); }
   const im = await imagen(P.marca?.logo, 'marca.logo');
   if (im) { const w = 900, h = Math.round(w * im.height / im.width) || 300, c = nuevo(w, h), g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; let a = w, b = 0, y0 = h, y1 = 0; for (let y = 0, p = 3; y < h; y++) for (let x = 0; x < w; x++, p += 4) if (d[p] > 20) { a = Math.min(a, x); b = Math.max(b, x); y0 = Math.min(y0, y); y1 = y; } LOGO = { im: c, a, y0, w: b - a + 1, h: y1 - y0 + 1 }; }
-  else { const s = P.marca?.nombre || 'Tu marca', m = mide(s, 200, 700, -.03), c = nuevo(m.w + 8, 250); texto(c.getContext('2d'), s, 4, 190, 200, K.tinta, 700, { ls: -.03 }); LOGO = { im: c, a: 0, y0: 30, w: c.width, h: 210 }; }
+  else { const s = P.marca?.nombre || voz('Tu marca'), m = mide(s, 200, 700, -.03), c = nuevo(m.w + 8, 250); texto(c.getContext('2d'), s, 4, 190, 200, K.tinta, 700, { ls: -.03 }); LOGO = { im: c, a: 0, y0: 30, w: c.width, h: 210 }; }
   for (const k in GU) acomoda(GU[k], k);
 }
 /** Logo con la misma presencia sea ancho o cuadrado: alto h para uno de 2,5 a 1. x: borde izquierdo, o derecho si der. */
@@ -74,9 +76,9 @@ export const GU = {
   video: s_(FR.video, [62, 480, 226, 208, 2, 3, 876, 700, -.03, 0], [232, 574, 121, 128, 1, 2, 830, 700, -.024, 0]),
 };
 /** Reparte la frase en renglones, tan grande como en el diseño o lo que quepa, centrada en el mismo sitio. */
-function acomoda(o, k) { const arma = n => bloque(o.t, { max: o.max, tam: o.px, peso: o.w, esp: o.ls, renglones: n, inter: o.lh / o.px, alto: o.lh * Math.max(o.n, V ? o.n : 2) }); let b = arma(o.n); if (b.tam < o.px * .86) b = arma(o.mas); const medio = o.y + (o.n - 1) * o.lh / 2 - o.px * .36; Object.assign(o, { l: b.L, px: b.tam, lh: b.inter, y: medio + b.tam * .36 - (b.L.length - 1) * b.inter / 2, largo: b.L.reduce((a, l) => a + l.length + 1, -1), rol: k === 'caja' && !V ? 'apoyo' : 'frase' }); }
+function acomoda(o, k) { const arma = n => bloque(o.t, { max: o.max, tam: o.px, peso: o.w, esp: o.ls, renglones: n, inter: o.lh / o.px, alto: o.lh * Math.max(o.n, V ? o.n : 2) }); let b = arma(o.n); if (b.tam < o.px * .86) b = arma(o.mas); const medio = o.y + (o.n - 1) * o.lh / 2 - o.px * .36; Object.assign(o, { l: b.L, corre: b.L.map((_, i) => borde(b, i)), anchos: b.w, px: b.tam, lh: b.inter, y: medio + b.tam * .36 - (b.L.length - 1) * b.inter / 2, largo: b.L.reduce((a, l) => a + l.length + 1, -1), rol: k === 'caja' && !V ? 'apoyo' : 'frase' }); }
 /** Las primeras n letras, renglón por renglón: [texto, x, y]. */
-export const parte = (o, n) => { const R = []; o.l.forEach((t, i) => { if (n > 0) R.push([t.slice(0, n), o.x, o.y + i * o.lh]); n -= t.length + 1; }); return R; };
+export const parte = (o, n) => { const R = []; o.l.forEach((t, i) => { if (n > 0) { const s = corta(t, n); R.push([s, o.x + (rtl() ? o.corre[i] + (s === t ? 0 : o.anchos[i] - mide(s, o.px, o.w, o.ls).w) : 0), o.y + i * o.lh]); } n -= t.length + 1; }); return R; };
 const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 /** Pone una capa encima de la escena sin que la pantalla vieja la toque; calcula el sombreado mínimo para que se lea. */
 export function encima(cajas, negro, min, pinta, recorte) {
@@ -102,15 +104,15 @@ const MAT = {};
 /** Una letra en celdas: 9 de alto las minúsculas. Devuelve { m: renglones, baja: los que van bajo la línea }. */
 function matriz(l) {
   return MAT[l] ||= (() => {
-    const z = 10, c = nuevo(30 * z, 26 * z), g = c.getContext('2d', { willReadFrequently: true }); g.font = '600 100px PiezaAlta'; g.font = `600 ${9 * z / g.measureText('x').actualBoundingBoxAscent * 100}px PiezaAlta`; const m = g.measureText(l), w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, n = Math.max(2, Math.round(w / z)); g.scale(n * z / w, 1); g.fillText(l, m.actualBoundingBoxLeft, 20 * z);
+    const z = 10, c = nuevo(30 * z, 26 * z), g = c.getContext('2d', { willReadFrequently: true }); g.font = '600 100px PiezaAlta'; g.font = `600 ${9 * z / g.measureText('x').actualBoundingBoxAscent * 100}px PiezaAlta`; const m = g.measureText(l), w = m.actualBoundingBoxRight + m.actualBoundingBoxLeft, n = Math.max(2, Math.round(w / z)); if (n > 30) { const f = g.font; c.width = (n + 1) * z; g.font = f; } /* una palabra entera, donde las letras se enlazan */ g.scale(n * z / w, 1); g.fillText(l, m.actualBoundingBoxLeft, 20 * z);
     const d = g.getImageData(0, 0, n * z, 26 * z).data, R = []; for (let j = 0; j < 26; j++) { let s = ''; for (let i = 0; i < n; i++) { let t = 0; for (let y = 0; y < z; y += 2) for (let x = 0; x < z; x += 2) t += d[((j * z + y) * n * z + i * z + x) * 4 + 3]; s += t / 25 / 255 > .47 ? '1' : '0'; } R.push(s); }
     let a = R.findIndex(r => r.includes('1')), b = R.findLastIndex(r => r.includes('1')); if (a < 0) a = b = 19; return { m: R.slice(a, b + 1), baja: b - 19 };
   })();
 }
-export const columnas = (pal, sep = 1.35) => [...pal].reduce((a, l) => a + (l === ' ' ? 4 : matriz(l).m[0].length) + sep, -sep), filas = pal => Math.max(...[...pal].filter(l => l !== ' ').map(l => matriz(l).m.length - matriz(l).baja));
+export const columnas = (pal, sep = 1.35) => piezas(pal).reduce((a, l) => a + (l === ' ' ? 4 : matriz(l).m[0].length) + sep, -sep), filas = pal => Math.max(...piezas(pal).filter(l => l !== ' ').map(l => matriz(l).m.length - matriz(l).baja));
 /** Dibuja la palabra en celdas de cw×ch con la línea de base en b; n: cuántas letras. Devuelve la caja de cada letra. */
 export function bloques(g, pal, x, b, cw, ch, rell, n = 99, o = {}) {
-  const R = []; [...pal].forEach((l, k) => { if (l === ' ') { x += (4 + (o.sep ?? 1.35)) * cw; return; } const { m, baja } = matriz(l), h = m.length; if (k < n) { m.forEach((f, j) => [...f].forEach((v, i) => { if (v !== '1') return; const X = x + i * cw, Y = b - (h - baja - j) * ch, r = p => (azar(X, Y, p) - .5) * (o.tosco ?? 2), a = cw * (1 - rell) / 2, d = ch * (1 - rell) / 2; g.fillStyle = o.c || '#f1f1f1'; g.beginPath(); g.moveTo(X + a + r(1), Y + d + r(2)); g.lineTo(X + cw - a + r(3), Y + d + r(4)); g.lineTo(X + cw - a + r(5), Y + ch - d + r(6)); g.lineTo(X + a + r(7), Y + ch - d + r(8)); g.fill(); })); R.push([x, b - (h - baja) * ch, m[0].length * cw, h * ch]); } x += (m[0].length + (o.sep ?? 1.35)) * cw; }); return R;
+  const R = []; piezas(pal).forEach((l, k) => { if (l === ' ') { x += (4 + (o.sep ?? 1.35)) * cw; return; } const { m, baja } = matriz(l), h = m.length; if (k < n) { m.forEach((f, j) => [...f].forEach((v, i) => { if (v !== '1') return; const X = x + i * cw, Y = b - (h - baja - j) * ch, r = p => (azar(X, Y, p) - .5) * (o.tosco ?? 2), a = cw * (1 - rell) / 2, d = ch * (1 - rell) / 2; g.fillStyle = o.c || '#f1f1f1'; g.beginPath(); g.moveTo(X + a + r(1), Y + d + r(2)); g.lineTo(X + cw - a + r(3), Y + d + r(4)); g.lineTo(X + cw - a + r(5), Y + ch - d + r(6)); g.lineTo(X + a + r(7), Y + ch - d + r(8)); g.fill(); })); R.push([x, b - (h - baja) * ch, m[0].length * cw, h * ch]); } x += (m[0].length + (o.sep ?? 1.35)) * cw; }); return R;
 }
 export const sitioClave = () => C.sc ||= (() => { const n = columnas(CLAVE), cw = Math.min(por([20.9, 35]), por([868, 1500]) / n), ch = Math.min(por([31, 34]), cw * por([1.7, 1.15])); return { x: V ? 64 : CX - n * cw / 2, b: por([1290, 850]), cw, ch }; })();
 export const cajasClave = n => { const s = sitioClave(); return bloques(F.lienzo(8, 8).getContext('2d'), CLAVE, s.x, s.b, s.cw, s.ch, .66, n); };
@@ -118,7 +120,7 @@ export const cajasClave = n => { const s = sitioClave(); return bloques(F.lienzo
 export function uno(g, k, rell, c) { const n = columnas(UNO, 1.6), h = filas(UNO), cw = Math.min(por([41.5, 39]), por([868, 1500]) / 1.06 / n) * k, ch = cw * por([1.1, 1.025]), y = por([880, 540]) + h / 2 * ch, x = CX - n * cw / 2; if (g) bloques(g, UNO, x, y, cw, ch, rell, 99, { sep: 1.6, tosco: 1.6, c }); return [x, y - h * ch, n * cw, h * ch]; }
 /** Palabra gigante en una rejilla de celdas: cada letra se estira a su caja. Devuelve { on(i, j), ancho }. */
 export function rejilla(pal, { cols, filas: m, x0, y0, ancho, alto, sep, tope, centro, u = .44 }) {
-  const e = 10, c = F.lienzo(cols * e, m * e), g = c.getContext('2d'), f = 'condensed 700 400px PiezaAlta', L = [...pal]; if (ancho / L.length < 6.4) falta('aviso', `«${pal}» es larga para verse en cuadros. Funciona mejor con 3 a 8 letras.`); g.font = f; const w = L.map(l => l === ' ' ? 90 : Math.max(110, g.measureText(l).width)), S = w.reduce((a, b) => a + b, 0), util = Math.min(ancho - sep * (L.length - 1), tope * L.length), a = w.map(v => Math.max(3, Math.round(v / S * util))); while (a.reduce((p, q) => p + q, 0) > util && Math.max(...a) > 3) a[a.indexOf(Math.max(...a))]--; // redondear no la saca de su recuadro
+  const e = 10, c = F.lienzo(cols * e, m * e), g = c.getContext('2d'), f = 'condensed 700 400px PiezaAlta', L = piezas(pal), nl = EN.original ? L.length : grafemas(pal).length; if (ancho / nl < 6.4) falta('aviso', `«${pal}» es larga para verse en cuadros. Funciona mejor con 3 a 8 letras.`); g.font = f; const w = L.map(l => l === ' ' ? 90 : Math.max(110, g.measureText(l).width)), S = w.reduce((a, b) => a + b, 0), util = Math.min(ancho - sep * (L.length - 1), tope * nl), a = w.map(v => Math.max(3, Math.round(v / S * util))); while (a.reduce((p, q) => p + q, 0) > util && Math.max(...a) > 3) a[a.indexOf(Math.max(...a))]--; // redondear no la saca de su recuadro
   const T = a.reduce((p, q) => p + q, 0) + sep * (L.length - 1); let x = centro ? Math.round((cols - T) / 2) : x0;
   g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.fontStretch = 'condensed'; L.forEach((l, i) => { if (l !== ' ') F.letra(g, l, x * e, y0 * e, a[i] * e, (y0 + alto) * e, f); x += a[i] + sep; });
   const d = F.lienzo(cols, m), q = d.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, cols, m); const p = q.getImageData(0, 0, cols, m).data; return { on: (i, j) => i >= 0 && j >= 0 && i < cols && j < m && p[(j * cols + i) * 4] > u * 255, x: x - sep - T, ancho: T, letra: a };
@@ -128,7 +130,7 @@ export const pixel = l => MAT['p' + l] ||= (() => { const c = F.lienzo(50, 70), 
 /** Caja de cada letra del año: [letra, x, arriba, ancho, abajo]. */
 export const cajasAnio = () => C.anio ||= (() => {
   const g = F.lienzo(8, 8).getContext('2d'); g.font = '600 100px Pieza'; const alto = g.measureText('E').actualBoundingBoxAscent, med = l => { const m = g.measureText(l); return [m.actualBoundingBoxRight + m.actualBoundingBoxLeft, m.actualBoundingBoxAscent / alto]; };
-  const fila = (s, x, b, h, max, hueco, tope) => { const L = [...s], M = L.map(med), k0 = h / alto, S = M.reduce((a, m) => a + m[0], 0) * k0, k = Math.min(tope, (max - hueco * (L.length - 1)) / S) * k0; return L.map((l, i) => { const w = M[i][0] * k, o = [l, Math.round(x), Math.round(b - h * M[i][1]), Math.round(w), b]; x += w + hueco; return o; }); };
+  const fila = (s, x, b, h, max, hueco, tope) => { const L = piezas(s), M = L.map(med), k0 = h / alto, S = M.reduce((a, m) => a + m[0], 0) * k0, k = Math.min(tope, (max - hueco * (L.length - 1)) / S) * k0; return L.map((l, i) => { const w = M[i][0] * k, o = [l, Math.round(x), Math.round(b - h * M[i][1]), Math.round(w), b]; x += w + hueco; return o; }); };
   const a = String(A.antes).replace(/ /g, ''), n = A.numero; if (V) return [...fila(a, 92, 742, 272, 790, 18, .95), ...fila(n, 92, 1126, 326, 790, 16, .95)];
   const na = a.length, nn = n.length, un = 1181 / (na + nn + .4), wa = a ? un * na * .84 : 0; return [...fila(a, 377, 703, 273, wa, 21, .95), ...fila(n, 377 + (a ? wa + 89 : 0), 703, 284, 1181 - (a ? wa + 89 : 0), 21, 1.2)];
 })();
@@ -165,11 +167,12 @@ export const ASPECTOS = [
   p => ({ n: 'claro', f: ['#a9b7bf', '#d6dadd', '#ddd9dd', '#cfcacb'], caja: '#f4f1f4', tinta: '#18181c', tc: '#202226', arriba: 1, claro: 1 }),
   p => ({ n: 'marron', f: ['#1b1a18', '#242320', '#1c1b19', '#151412'].map(c => mz(c, p.color, .1)), caja: mz('#2e2d28', p.color, .1), tinta: '#e6e3dc', serif: 1, icono: 1, tc: '#e4ddcf', i: ['+', 'lapiz'], p: 1 }),
   p => ({ n: 'borde', f: ['#161617', '#1a1a1c', '#161617', '#121213'], caja: '#141416', borde: mz(p.color, '#ffffff', .1), tinta: '#e3e3e6', tc: '#ececf0', i: ['mic', 'o+'], p: 1, redondo: 1 }),
-  p => ({ n: 'muneco', f: ['#1c1c1c', '#262625', '#1f1f1e', '#181817'], caja: '#2f2f2b', tinta: '#e6e4de', muneco: 1, i: ['+', 'Preguntar'], bajo: 1 }),
+  p => ({ n: 'muneco', f: ['#1c1c1c', '#262625', '#1f1f1e', '#181817'], caja: '#2f2f2b', tinta: '#e6e4de', muneco: 1, i: ['+', voz('Preguntar')], bajo: 1 }),
   p => ({ n: 'color', f: [mz(p.color, '#ffffff', .1), p.color, mz(p.color, '#a01070', .4), mz(p.color, '#b01030', .65)], caja: '#1c1b1d', tinta: '#e9e7ea', tc: '#fff', i: ['+'], diag: 1 }),
-  p => ({ n: 'gris', f: ['#171717', '#1e1e1e', '#191919', '#131313'], caja: '#2b2b2c', tinta: '#e6e6e6', tc: '#f2f2f2', i: ['+ Adjuntar', 'Buscar'], p: 1, cuadro: 1 }),
-  p => ({ n: 'negro', f: ['#020202', '#080808', '#050505', '#020202'], caja: '#242425', tinta: '#e8e8e8', tc: '#ececec', p: 1, redondo: 1, arriba: 1, i: ['Esta semana'] }),
+  p => ({ n: 'gris', f: ['#171717', '#1e1e1e', '#191919', '#131313'], caja: '#2b2b2c', tinta: '#e6e6e6', tc: '#f2f2f2', i: [voz('+ Adjuntar'), voz('Buscar')], p: 1, cuadro: 1 }),
+  p => ({ n: 'negro', f: ['#020202', '#080808', '#050505', '#020202'], caja: '#242425', tinta: '#e8e8e8', tc: '#ececec', p: 1, redondo: 1, arriba: 1, i: [voz('Esta semana')] }),
 ];
+['Preguntar', '+ Adjuntar', 'Buscar', 'Esta semana'].forEach(voz); // se anotan todos, aunque su cuadro no se mire al sacar los textos
 // En qué cuadro entra cada una.
 const ORDEN = [[38, 0], [45, 1], [48, 2], [51, 3], [54, 4], [58, 5], [61, 6], [64, 0], [67, 7], [70, 1], [74, 2], [77, 3], [80, 4], [83, 5], [86, 6], [89, 0], [92, 7], [96, 1]];
 /** Pantalla que toca en el cuadro f: su aspecto y sus datos. */

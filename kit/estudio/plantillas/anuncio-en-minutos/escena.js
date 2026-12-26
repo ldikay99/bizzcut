@@ -1,7 +1,8 @@
 // «Anuncio en minutos»: tarjetas, compra, visto, conteo, papelitos, logo y cierre. Todo depende del segundo t.
 // Aquí no hay textos ni colores de ninguna marca: salen de pieza.json. Los tiempos van en cuadros de 30 por segundo (f).
-import { P, AVISOS, falta, COLORES, ESTILO, F, W, H, VERT as V, E, X, cv, PASADAS, lim, mix, paso, sal, sal5, ent, es, dado, nuevo, imagen, letras, mide, letra, bloque, sube, listaEn, leer, REG, caja, sombra, mezclador, revisa, vista } from './base.js';
+import { P, AVISOS, falta, COLORES, ESTILO, F, W, H, VERT as V, E, X, cv, PASADAS, lim, mix, paso, sal, sal5, ent, es, dado, nuevo, imagen, letras, mide, letra, bloque, borde, sube, listaEn, leer, REG, caja, sombra, mezclador, revisa, vista } from './base.js';
 import { contraste, mez, lumRGB } from '/kit/estudio/escena/color.js';
+import { voz, rtl, EN } from '/kit/estudio/escena/idioma.js';
 import { MOV } from './movimiento.js';
 import { paleta } from './colores.js';
 import * as O from './objetos.js';
@@ -30,7 +31,7 @@ const FOTO = await imagen(P.objeto?.imagen, 'objeto.imagen');
 // ---------- logo ----------
 const LOGO = await (async () => {
   const pasa = im => { const r = im.width / im.height || 3, w = 1600, h = Math.round(w / r), c = nuevo(w, h); c.getContext('2d').drawImage(im, 0, 0, w, h); return c; };
-  let im = await imagen(TX.marca.logo, 'marca.logo'), a; if (im) a = pasa(im); else { const s = TX.marca.nombre || 'Tu marca', m = mide(s, 300, 700, -.03); a = nuevo(m.w + 8, 330); letra(a.getContext('2d'), s, 4, 245, 300, 700, C.tinta, { esp: -.03 }); }
+  let im = await imagen(TX.marca.logo, 'marca.logo'), a; if (im) a = pasa(im); else { const s = TX.marca.nombre || voz('Tu marca'), m = mide(s, 300, 700, -.03); a = nuevo(m.w + 8, 330); letra(a.getContext('2d'), s, 4, 245, 300, 700, C.tinta, { esp: -.03 }); }
   const d = a.getContext('2d').getImageData(0, 0, a.width, a.height).data, col = new Uint8Array(a.width); let y0 = a.height, y1 = 0, llenos = 0, claros = 0; for (let y = 0, p = 3; y < a.height; y++) for (let x = 0; x < a.width; x++, p += 4) if (d[p] > 24) { col[x] = 1; llenos++; if (d[p] > 200 && lumRGB(d[p - 3], d[p - 2], d[p - 1]) > .75) claros++; if (y < y0) y0 = y; y1 = y; }
   const opaco = llenos > a.width * a.height * .97; if (opaco) falta('aviso', 'marca.logo: el logo trae fondo. Sobre los colores de la marca se verá como un recuadro; usa un PNG o SVG con fondo transparente.');
   // Recorte al dibujo y piezas de izquierda a derecha: entran una tras otra.
@@ -101,7 +102,7 @@ function principal(f) { const q = sitio(f), k = talla(q), s = es((f - 74) / 10),
 function venta(f) {
   const t = seg(f), d = TAB(f, [63, 65, 66, 67, 68, 69, 70, 71, 72, 73, 75, 78], [0, -14, -29, -50, -80, -122, -177, -246, -332, -432, -657, -980]), va = TAB(f, [64, 67, 69, 71, 73, 75, 78], [1, .88, .75, .6, .45, .3, .1]);
   X.save(); X.translate(V ? 0 : d, V ? d : 0); X.globalAlpha = sal(paso(t, seg(13), seg(17))) * va; logo(ESQ.x, ESQ.y, ESQ.w, null, va < 1 ? () => [0, va] : null); X.globalAlpha = va;
-  GA.L.forEach((s, i) => sube(s, GA.x, GA.y[i], GA.tam, GA.t0(i), AHORA, { esp: TI, paso: i ? .05 : .047, dur: i ? .42 : .36, color: C.tinta, pedido: GA.pedido })); trazo(GA.x, GA.y.at(-1) + por([24, 20]), GA.w.at(-1), paso(t, seg(26.5), seg(38.5))); X.restore();
+  GA.L.forEach((s, i) => sube(s, GA.x + borde(GA, i, por([868, 620])), GA.y[i], GA.tam, GA.t0(i), AHORA, { esp: TI, paso: i ? .05 : .047, dur: i ? .42 : .36, color: C.tinta, pedido: GA.pedido })); trazo(GA.x + borde(GA, GA.L.length - 1, por([868, 620])), GA.y.at(-1) + por([24, 20]) + (EN.aire || 0) * GA.tam, GA.w.at(-1), paso(t, seg(26.5), seg(38.5))); X.restore();
   if (abre(f) > 0) { const m = sitio(f), px = 1000 * talla(m) * E; for (const n of ['izquierda', 'derecha']) { const q = lado(n, m, f), e = largo(q[0], q[1]) / 1000; pega(tarjeta(n, giro(f), lim(e * 1.12, .35, 1.3), px), q, sombraB(Math.min(1.6, e * 2)).map(v => baja(v, lim(abre(f) * 3)))); } } principal(f);
 }
 // ---------- 2: compra ----------
@@ -119,7 +120,7 @@ const rueda = (a, b, px, py, h, u, pinta) => { X.save(); X.beginPath(); X.rect(p
 /** «Pagar $…» centrado; las cifras que cambian giran una tras otra. */
 const PAGO = (() => { const tam = 67, esp = -.02, a = String(K.una ?? ''), b = String(K.dos ?? ''), l = mide(K.boton || '', tam, 600, esp), ma = mide(a, tam, 600, esp), mb = mide(b, tam, 600, esp), hueco = 26, total = l.w + (b ? hueco + mb.w : 0), maximo = (Q.b[2] / Q.b[5]) * .88; return { tam, esp, a, b, l, ma, mb, hueco, k: Math.min(1, maximo / total) }; })();
 function pagar(f) {
-  const { tam, esp, a, b, l, ma, mb, hueco, k } = PAGO, u0 = es(paso(f, 103.4, 110)), wa = mix(ma.w, mb.w, u0), x0 = -(l.w + (b ? hueco + wa : 0)) / 2, xb = x0 + l.w + hueco; X.scale(k, k); letra(X, K.boton, x0, 24, tam, 600, C.sobre, { esp, rol: 'boton' });
+  const { tam, esp, a, b, l, ma, mb, hueco, k } = PAGO, u0 = es(paso(f, 103.4, 110)), wa = mix(ma.w, mb.w, u0), total = l.w + (b ? hueco + wa : 0), x0 = rtl() ? total / 2 - l.w : -total / 2, xb = rtl() ? -total / 2 : x0 + l.w + hueco; X.scale(k, k); letra(X, K.boton, x0, 24, tam, 600, C.sobre, { esp, rol: 'boton' });
   const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) { const ja = a.length - 1 - i, jb = b.length - 1 - i, ca = a[ja], cb = b[jb], der = (m, s, j) => m.w - (m.prefijo(s.length) - m.prefijo(j)), xa = ca && xb + wa - ma.w + der(ma, a, ja), xz = cb && xb + wa - mb.w + der(mb, b, jb), x = mix(xa ?? xz, xz ?? xa, u0), pinta = (c, dy) => c && letra(X, c, x, 24 + dy, tam, 600, C.sobre); if (ca === cb) { pinta(ca, 0); continue; }
     X.save(); X.beginPath(); X.rect(x - 6, -52, 60, 96); X.clip(); const u = paso(f, 103.4 + (n - i) * .5, 111 + (n - i) * .5); if (u < .42) pinta(ca, -u / .42 * 84); if (u > .4) pinta(cb, 80 * (1 - paso(u, .4, 1)) ** 2); X.restore(); }
 }
@@ -206,7 +207,7 @@ function agotado(f) {
   const t = seg(f), u = t - seg(271.4), A = sal5(u / 1.15), D = Math.max(0, u), na = lim((f - 272) / 9), az = dado(31337), k = por([.35 + 1.05 * na, .25 + .75 * na]);
   if (u > .02) for (let i = 0; i < 150; i++) { const an = az() * 6.283, r = (por([.2, .25]) + por([1, .95]) * Math.sqrt(az())) * 1080, c = C.confeti[az() * 6 | 0], ti = az(), g = az() * 6 + D * (az() * 8 - 4), x = W / 2 + Math.cos(an) * r * A * por([.62, 1]), y = H / 2 + Math.sin(an) * r * A * por([1, .62]) + por([90, 60]) * D * D; X.save(); X.translate(x, y); X.rotate(g); X.scale(k, k); X.globalAlpha = lim(na * 1.6); X.fillStyle = c; if (ti < .72) { const w = 5 + az() * 12; X.fillRect(-w / 2, -3, w, 3 + az() * 5); } else if (ti < .9) { X.beginPath(); X.ellipse(0, 0, 5 + az() * 5, 5 + az() * 4, 0, 0, 7); X.fill(); } else { const s = 8 + az() * 14; X.beginPath(); for (let j = 0; j < 10; j++) { const h = j * Math.PI / 5, k = j % 2 ? s * .45 : s; X.lineTo(k * Math.sin(h), -k * Math.cos(h)); } X.fill(); } X.restore(); }
   const gz = TAB(f, [273, 277, 279, 281, 283, 285, 287, 289, 291, 293, 295], [1.24, 1.19, 1.15, 1.11, 1.082, 1.07, 1.063, 1.05, 1.034, 1.013, 1]), cy = por([900, 540]); X.save(); X.translate(W / 2, cy); X.rotate(-.03 * (1 - es((f - 284) / 10))); X.scale(gz, gz); X.translate(-W / 2, -cy); if (u > 0) AG.L.forEach((s, i) => sube(s, AG.x[i], AG.y[i], AG.tam, AG.t0(i), AHORA - EG, { esp: TI, paso: .043, dur: .4, color: C.tinta, pedido: AG.pedido })); X.restore();
-  trazo(AG.sub[0], AG.y.at(-1) + 35, AG.sub[1], paso(t, seg(286), seg(298))); const im = O.dibujaPapeles(lluvia(f), W, H, E); X.save(); sombra(X, `rgba(${C.sombra},.10)`, 16, 0, 8); X.drawImage(im, 0, 0, W, H); X.restore();
+  trazo(AG.sub[0], AG.y.at(-1) + 35 + (EN.aire || 0) * AG.tam, AG.sub[1], paso(t, seg(286), seg(298))); const im = O.dibujaPapeles(lluvia(f), W, H, E); X.save(); sombra(X, `rgba(${C.sombra},.10)`, 16, 0, 8); X.drawImage(im, 0, 0, W, H); X.restore();
 }
 // ---------- 6: cinta y logo ----------
 // Degradado del mismo tono de la marca (en OKLab baja la luz sin virar a gris) con grano mínimo para que no haya bandas.
@@ -227,9 +228,9 @@ const AC = (() => { const b = bloque(CI.llamada, { max: por([872, 1010]), tam: p
 function cierre(u, B1) {
   X.fillStyle = C.fondo; X.fillRect(0, 0, W, H); const v = por([2250, 1500]) - por([5850, 3900]) * Math.min(1, u / .62), cam = ent(paso(u, B1 - .16, B1)), dentro = u >= B1, g = sal(paso(u, B1 - .1, B1 + .35)), llega = 1 - sal(paso(u, .24, .80)), x0 = por([72, 118]);
   const a = u * .9 + .4, q = FOTO ? [1, 0, Math.sin(u * 1.1 - .6) * .4, 0, 0, 0, 1] : [Math.cos(a / 2) * .93, .36 * Math.cos(a / 2), Math.sin(a / 2) * .8, .25], l = (por([930, 840]) - por([60, 250]) * g) * 1.15; X.save(); sombra(X, `rgba(${C.sombra},.30)`, 70, 0, 50); X.imageSmoothingQuality = 'high'; objeto(X, q, V ? 540 : 1505 + 1000 * llega + 70 * g, V ? 1500 + 1100 * llega - 30 * g : 540, l, 1100 * E, .6); X.restore();
-  if (!dentro) { X.save(); X.globalAlpha = 1 - cam; X.translate(-cam * por([260, 500]), 0); CB.L.forEach((s, i) => sube(s, x0, CB.y[i], CB.tam, .44 + i * .17, u, { esp: TI, color: C.tinta, pedido: CB.pedido })); trazo(x0, CB.y.at(-1) + por([46, 25]), Math.max(...CB.w) * .97, paso(u, 1.12, 1.5)); X.restore(); }
+  if (!dentro) { X.save(); X.globalAlpha = 1 - cam; X.translate(-cam * por([260, 500]), 0); CB.L.forEach((s, i) => sube(s, x0 + borde(CB, i, por([872, 1010])), CB.y[i], CB.tam, .44 + i * .17, u, { esp: TI, color: C.tinta, pedido: CB.pedido })); trazo(x0 + (rtl() ? por([872, 1010]) - Math.max(...CB.w) : 0), CB.y.at(-1) + por([46, 25]) + (EN.aire || 0) * CB.tam, Math.max(...CB.w) * .97, paso(u, 1.12, 1.5)); X.restore(); }
   else {
-    const y0 = por([604, 470]) - (AC.pedido - AC.tam) * .3; sube(AC.L[0] || '', x0, y0, AC.tam, B1, u, { esp: TI, color: C.tinta, alto: 150, rol: 'cta', pedido: AC.pedido }); const k = sal(paso(u, B1 + .22, B1 + .55)), ap = u > B1 + .98 ? 1 - .045 * Math.sin(Math.PI * paso(u, B1 + .98, B1 + 1.2)) : 1, [bx, by, bw, bh, tam, r] = por([[508, 812, 872, 256, 158, 50], [623, 690, 1010, 250, 166, 46]]);
+    const y0 = por([604, 470]) - (AC.pedido - AC.tam) * .3; sube(AC.L[0] || '', x0 + borde(AC, 0, por([872, 1010])), y0, AC.tam, B1, u, { esp: TI, color: C.tinta, alto: 150, rol: 'cta', pedido: AC.pedido }); const k = sal(paso(u, B1 + .22, B1 + .55)), ap = u > B1 + .98 ? 1 - .045 * Math.sin(Math.PI * paso(u, B1 + .98, B1 + 1.2)) : 1, [bx, by, bw, bh, tam, r] = por([[508, 812, 872, 256, 158, 50], [623, 690, 1010, 250, 166, 46]]);
     if (k > 0) { X.save(); X.globalAlpha = k; X.translate(bx, by + 90 * (1 - k)); X.scale(ap, ap); X.fillStyle = C.principal; caja(X, -bw / 2, -bh / 2, bw, bh, r); X.fill(); const m = mide(CI.palabra, tam, 700, .01), z = Math.min(tam, tam * bw * .87 / m.w); letra(X, CI.palabra, 0, z * .36, tam, 700, C.sobre, { esp: .01, al: 'cen', max: bw * .87, rol: 'cta' }); X.restore(); const c = sal(paso(u, B1 + .5, B1 + .95)); flecha(...(V ? [1140 - 290 * c, 1090 - 210 * c, 1.6] : [1180 - 150 * c, 900 - 150 * c, 1.35])); }
   }
   // La cinta de color destapa el cierre y el logo grande se encoge hasta la esquina: claro sobre la cinta, con sus colores sobre el fondo.

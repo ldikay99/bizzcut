@@ -1,0 +1,18 @@
+{
+  "idioma": "en",
+  "nombre": "inglés",
+  "de": "es",
+  "trata": "Una pieza corta con un texto de cada clase, para probar la traducción.",
+  "como": "Escribe en \"va\" lo que diría una persona que habla inglés, no palabra por palabra. Respeta \"cabe\". Deja *asteriscos*, ==resaltados== y saltos donde estén en \"dice\". Números así: 12,345.6. Comillas: “ ”. No traduzcas marcas ni cuentas.",
+  "textos": [
+    { "donde": "01 gancho", "dice": ["Te escribieron", "*a las 9:40*"], "cabe": "3 renglones de 17 letras", "partes": "las que quieras", "va": ["You got a text", "*at 9:40*"] },
+    { "donde": "02 antesdespues", "dice": "Tu agenda", "cabe": "1 renglón de 10 letras", "va": "Your calendar" },
+    { "donde": "02 antesdespues", "dice": "Un cuaderno rayado", "cabe": "3 renglones de 13 letras", "va": "A messy notebook" },
+    { "donde": "02 antesdespues", "dice": "Se llena sola", "cabe": "2 renglones de 14 letras", "va": "It fills itself" },
+    { "donde": "03 cierre", "dice": ["Tu agenda,", "*siempre abierta*"], "cabe": "3 renglones de 16 letras", "partes": "las que quieras", "va": ["Your calendar,", "*always open*"] },
+    { "donde": "03 cierre", "dice": "CITA", "cabe": "1 renglón de 4 letras", "va": "BOOK" },
+    { "donde": "del kit", "dice": "Comenta", "cabe": "1 renglón de 11 letras", "va": "Comment" },
+    { "donde": "del kit", "dice": "Antes", "cabe": "1 renglón de 21 letras", "va": "Before" },
+    { "donde": "del kit", "dice": "Ahora", "cabe": "1 renglón de 20 letras", "va": "Now" }
+  ]
+}

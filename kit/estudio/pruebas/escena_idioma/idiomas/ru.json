@@ -1,0 +1,18 @@
+{
+  "idioma": "ru",
+  "nombre": "ruso",
+  "de": "es",
+  "trata": "Una pieza corta con un texto de cada clase, para probar la traducción.",
+  "como": "Escribe en \"va\" lo que diría una persona que habla ruso, no palabra por palabra. Respeta \"cabe\". Deja *asteriscos*, ==resaltados== y saltos donde estén en \"dice\". Números así: 12 345,6. Comillas: « ». No traduzcas marcas ni cuentas.",
+  "textos": [
+    { "donde": "01 gancho", "dice": ["Te escribieron", "*a las 9:40*"], "cabe": "3 renglones de 15 letras", "partes": "las que quieras", "va": ["Вам написали", "*в 9:40*"] },
+    { "donde": "02 antesdespues", "dice": "Tu agenda", "cabe": "1 renglón de 9 letras", "va": "Ваш график" },
+    { "donde": "02 antesdespues", "dice": "Un cuaderno rayado", "cabe": "3 renglones de 11 letras", "va": "Исчёрканный блокнот" },
+    { "donde": "02 antesdespues", "dice": "Se llena sola", "cabe": "2 renglones de 12 letras", "va": "Заполняется сам" },
+    { "donde": "03 cierre", "dice": ["Tu agenda,", "*siempre abierta*"], "cabe": "3 renglones de 15 letras", "partes": "las que quieras", "va": ["Запись открыта", "*всегда*"] },
+    { "donde": "03 cierre", "dice": "CITA", "cabe": "1 renglón de 4 letras", "va": "ЗАПИСЬ" },
+    { "donde": "del kit", "dice": "Comenta", "cabe": "1 renglón de 10 letras", "va": "Напишите" },
+    { "donde": "del kit", "dice": "Antes", "cabe": "1 renglón de 19 letras", "va": "Было" },
+    { "donde": "del kit", "dice": "Ahora", "cabe": "1 renglón de 18 letras", "va": "Стало" }
+  ]
+}

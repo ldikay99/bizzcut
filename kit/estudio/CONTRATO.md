@@ -45,6 +45,22 @@ Si el dibujo no cabe en las escenas del motor, `pieza.json` lleva `"pagina": "vi
 - puede poner en cada escena `foto`: el segundo que sale en la hoja. Si falta, es a tres cuartos de la escena;
 - importa del kit con rutas desde la raíz (`/kit/estudio/escena/color.js`), para no repetirlo.
 
+**Para que salga en otro idioma**, lee sus datos y prepara sus letras con el kit, y no escribe ningún texto en el código:
+```js
+import { leePieza, letrasListas, letraPedida, voz } from '/kit/estudio/escena/datos.js';
+const { P, ruta } = await leePieza();                    // pieza.json, ya en el idioma pedido; ruta() completa las de sus archivos
+if (!await letraPedida('titulo', 'MiTitulo')) { /* carga tu letra con el nombre MiTitulo */ }   // «letras» de pieza.json
+await letrasListas({ MiTitulo: { clase: 'sans', pesos: [{ peso: 700 }] } });   // después de cargarlas y antes de medir: pone la que supla lo que falte
+voz('Entrar');                                           // un rótulo fijo del dibujo: se traduce como «del kit»
+```
+- `clase`: `sans`, `serif`, `display`, `manuscrita` o `mono`. Dice a qué se tiene que parecer la que supla.
+- Renglones: `palabras(s)` da los trozos por donde se puede partir, y se unen sin agregar espacios. `letras(s)` da las letras completas, `cuenta(s)` las palabras de lectura y `EN.une` dice si las letras se enlazan y no se pueden separar (árabe, hindi).
+- De derecha a izquierda: `rtl()`, `lado('izq')` y `espejo(ancho)(caja)`.
+- `cabe(texto, { ancho, renglones, px })` anota el sitio de cada texto, para decírselo a quien traduce.
+- Los campos que son texto se reconocen solos. Si alguno se escapa o sobra: `"traducir": { "si": ["pantallas.*.titulo"], "no": ["objeto.forma"] }` en `pieza.json`.
+- `EN.original` es verdadero en el idioma de la pieza: ahí nada de esto cambia el dibujo.
+- La página que no usa `leePieza` da error con `--idiomas`, en vez de salir en el idioma equivocado.
+
 ## Quién hace qué
 | Carpeta | Contenido |
 |---|---|
@@ -62,6 +78,7 @@ node kit/estudio/estudio.mjs hoja      <carpeta>              # storyboard compl
 node kit/estudio/estudio.mjs variantes <carpeta> --estilos A,B,C
 node kit/estudio/estudio.mjs borrador  <carpeta> [--tramo 3-8]
 node kit/estudio/estudio.mjs final     <carpeta> [<carpeta2> …] [--formato 9x16,16x9] [--estilos A,B]
+node kit/estudio/estudio.mjs idiomas   <carpeta> --a en,ru,zh   # saca los textos; después, --idiomas en,ru,zh en las demás
 node kit/estudio/estudio.mjs mide                             # cuánto rinde este computador
 ```
 Cada archivo de salida lleva número nuevo. Nunca se reemplaza ni se borra uno.

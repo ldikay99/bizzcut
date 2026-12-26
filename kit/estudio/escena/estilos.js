@@ -93,8 +93,13 @@ export function tema(id, { tono, marca } = {}) {
   c.tinta = legibleEn(c.tinta, [c.fondo, c.fondo2], 7); c.letraAcento = legibleEn(c.letraAcento || c.principal, [c.fondo, c.fondo2], 4.7);
   const sombra = c === b.color || !tono || tono === 'base' ? b.luz.colorSombra : mez(c.fondo2, '#000000', .3); return { ...b, id, sombra, tono: tono || 'base', color: c, texto: { ...b.texto, gradiente: c.gradiente || b.texto.gradiente } };
 }
-let cargadas;
-/** Carga las letras del kit. Solo en la página. */
-export function cargaLetras() {
-  return cargadas ||= Promise.all(Object.entries(FUENTES).flatMap(([fam, l]) => l.map(async ({ src, ...d }) => { const f = new FontFace(fam, `url(${new URL(src, import.meta.url)})`, d); document.fonts.add(await f.load()); })));
+/** Pone en un estilo las letras que pide la pieza: `roles` = { titulo: { familia, peso, cursiva }, apoyo, datos, acento }. Lo que no se diga queda como lo trae el estilo. */
+export function conLetras(T, roles, puesta) {
+  if (!roles || !Object.keys(roles).length) return T; const b = T.letra, pon = (L, r) => (r ? { ...L, fam: puesta(r.familia), peso: r.peso || L.peso, esp: L.esp * .4, escala: 1, ital: r.cursiva ? 'italic' : undefined, propia: r.familia, pedido: !!r.peso } : L), sigue = L => L.fam === b.titulo.fam;
+  return { ...T, id: T.id, letra: { titulo: pon(b.titulo, roles.titulo), acento: pon(b.acento, roles.acento || sigue(b.acento) && roles.titulo), apoyo: pon(b.apoyo, roles.apoyo), cifra: pon(b.cifra, roles.datos) } };
+}
+const cargadas = {};
+/** Carga las letras del kit: solo las familias de `usa`, y cada una una vez. Solo en la página. */
+export function cargaLetras(usa = Object.keys(FUENTES)) {
+  return Promise.all(Object.entries(FUENTES).filter(([n]) => usa.includes(n)).map(([fam, l]) => cargadas[fam] ||= Promise.all(l.map(async ({ src, ...d }) => { const f = new FontFace(fam, `url(${new URL(src, import.meta.url)})`, d); document.fonts.add(await f.load()); }))));
 }

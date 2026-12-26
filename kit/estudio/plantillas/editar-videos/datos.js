@@ -1,9 +1,10 @@
 // Lee pieza.json, completa lo que falte y reparte los tiempos. Aquí no se dibuja nada.
 import { contraste, mez, rgb } from '/kit/estudio/escena/color.js';
+import { leePieza, EN, cuenta } from '/kit/estudio/escena/datos.js';
 export const q = new URLSearchParams(location.search), base = new URL(q.get('pieza') || 'pieza.json', location.href);
 export const ruta = r => (!r || /^(data:|https?:|\/)/.test(r) ? r : new URL(r, base).href);
 export const avisos = []; export const avisa = (nivel, escena, que) => avisos.push({ nivel, escena, que });
-const r = await fetch(base).catch(() => ({ ok: false })); if (!r.ok) throw new Error(`No encontré ${base.pathname}`); const crudo = await r.json().catch(e => { throw new Error(`pieza.json está mal escrito: ${e.message}. Casi siempre es una coma o una comilla.`); });
+const { P: crudo } = await leePieza(); // ya en el idioma pedido
 const estilo = q.get('estilo') || crudo.estilo || 'A', V = crudo.variantes?.[estilo] ?? {}; if (crudo.variantes && !crudo.variantes[estilo]) avisa('error', 'pieza', `No hay variante «${estilo}». Hay: ${Object.keys(crudo.variantes).join(', ')}.`);
 const junta = (a = {}, b = {}) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) ? junta(a[k], v) : v; return o; };
 export const D = junta(crudo, Object.fromEntries(['colores', 'letra', 'persona', 'objeto', 'marca'].filter(k => V[k]).map(k => [k, V[k]])));
@@ -29,7 +30,7 @@ export const LETRA = { peso: D.letra?.peso ?? 800, archivo: D.letra?.archivo ? r
 
 // ---------- escenas: cuánto dura cada una y dónde espera si hay más texto que leer ----------
 export const ORDEN = [['gancho', 2.3, 5, ['titulo', 'placa']], ['tropiezo', 1.5, 3, ['etiqueta', 'grito']], ['olvido', 1.3, 4, ['etiqueta', 'frase']], ['cansancio', 1.8, 7, ['etiqueta', 'titulo']], ['cuenta', 1.8, 4, ['titulo']], ['pedido', 3.2, 10, ['carpeta', 'mensaje'], 1.9], ['revisa', 1.8, 6, ['titulo']], ['elige', 1.7, 5, ['titulo', 'etiqueta']], ['silencios', 2.2, 10, ['titulo', 'cinta', 'dice']], ['subtitulos', 1.7, 6, ['titulo', 'subtitulo']], ['escena', 1.7, 6, ['etiqueta', 'frase']], ['revision', 1.7, 6, ['titulo', 'placa']], ['resultado', 1.8, 5, ['titulo', 'placa']], ['cierre', 3.5, 9, ['titulo', 'llamada']]];
-const palabras = v => [v].flat().filter(Boolean).join(' ').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length; let a = 0, t0 = 0;
+const palabras = v => !EN.original ? Math.round(cuenta([v].flat().filter(Boolean).join(' '))) : [v].flat().filter(Boolean).join(' ').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length; let a = 0, t0 = 0;
 export const ESCENAS = ORDEN.map(([id, d0, n0, campos, espera]) => {
   const e = (D.escenas ?? []).find(x => x.id === id) ?? {}; for (const k of campos) if (!palabras(e[k]) && !String(e[k] ?? '').trim()) { avisa('error', id, `Falta "${k}".`); e[k] = '·'; }
   const n = campos.reduce((s, k) => s + palabras(e[k]), 0) + (id === 'cierre' ? 1 : 0), pide = +(d0 + .3 * Math.max(0, n - n0)).toFixed(2); let dur = e.dur ?? pide; if (dur < d0) { avisa('error', id, `"dur" es ${dur} y el movimiento necesita ${d0} s. Bórralo y se calcula solo.`); dur = d0; } if (dur < pide - .01) avisa('error', id, `Tiene ${n} palabras: necesita ${pide} s y le diste ${dur}. Quita texto o sube "dur".`);

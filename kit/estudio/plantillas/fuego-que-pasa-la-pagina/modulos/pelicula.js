@@ -1,11 +1,12 @@
 // MONTAJE. Cada escena es una función del cuadro `t` (admite decimales: así se promedian los desenfoques).
 import { W, H, S, h2, pinza, paso, sale, suave, mezcla, ruido, una, lienzo, limpia, capa, promedio, grano } from './base.js'; import { letra, cabe, parrafo, ancho } from './letra.js';
+import { EN, cuenta } from '/kit/estudio/escena/idioma.js';
 import { noche, paredClara, desde, enPantalla, ponFosforo, tuesta, fosforoNuevo, CABEZA, PUNTA, raspon, oro } from './noche.js'; import { prende } from './llama.js'; import { humo, brasa } from './humo.js'; import { incendio } from './incendio.js';
 import { creaCaja, fotoCaja } from './caja.js'; import * as M from './tarjetas.js'; import { creaPantallas } from './pantallas.js'; import { rgb, mez } from '/kit/estudio/escena/color.js';
 export const PAR = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], CLAVE = { A: 'bandeja', B: 'respuesta', C: 'agenda', D: 'recordatorio', E: 'espera_larga', F: 'interruptor', G: 'seguimiento', H: 'tablero' };
 const MX = 43, AT = 584, LIBRE = 634; // margen, ancho de los titulares y ancho libre, en la base de 720×1280
 const PQ = { x: 360, b: 990, e: 1.304 }, PC = { x: 420, b: 1254, e: 1.2 }; // el fósforo en el centro y en el cierre
-export const palabras = (...t) => t.flat(9).join(' ').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length;
+export const palabras = (...t) => !EN.original ? Math.round(cuenta(t.flat(9).join(' '))) : t.flat(9).join(' ').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length;
 
 /** Cuadro en que empieza cada escena. Las escenas duran lo del original y se alargan si el texto pide más tiempo o si `tiempos` lo dice. */
 export function reparte(D) {

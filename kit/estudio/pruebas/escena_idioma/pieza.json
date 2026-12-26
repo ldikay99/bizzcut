@@ -1,0 +1,11 @@
+{
+  "titulo": "Prueba de idiomas",
+  "proposito": "Una pieza corta con un texto de cada clase, para probar la traducción.",
+  "estilo": "violeta",
+  "marca": { "nombre": "Mirla", "cuenta": "@tumarca" },
+  "escenas": [
+    { "tipo": "gancho", "textos": ["Te escribieron", "*a las 9:40*"], "datos": { "objeto": { "tipo": "reloj", "hora": "9:40" } } },
+    { "tipo": "antesdespues", "textos": "Tu agenda", "datos": { "antes": { "texto": "Un cuaderno rayado" }, "despues": { "texto": "Se llena sola" } } },
+    { "tipo": "cierre", "textos": ["Tu agenda,", "*siempre abierta*"], "datos": { "palabra": "CITA" } }
+  ]
+}

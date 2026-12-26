@@ -1,5 +1,6 @@
 // La página: cumple kit/estudio/CONTRATO.md. Con ?ver se reproduce en el navegador; ?t=3.2 la deja quieta en ese segundo.
 import { D, F, ESCENAS, DUR, LETRA, avisa, avisos, ruta, reloj, q } from './datos.js';
+import { letrasListas, letraPedida, claseDe, soloProbada } from '/kit/estudio/escena/datos.js';
 import { inicia, pinta } from './motor.js';
 import { marcas } from './piezas.js';
 import { abrePersona } from './persona.js';
@@ -8,7 +9,7 @@ import { revisaPieza } from './revisa.js';
 const FPS = 30, escala = +q.get('escala') || 1, par = v => Math.max(2, Math.round(v * escala / 2) * 2), ancho = par(F.W), alto = par(F.H), PASADAS = +q.get('pasadas') || (escala > .8 ? 40 : 24), cv = inicia(ancho, alto); document.body.append(cv);
 let gente; const letra = new FontFace('Letra', `url("${LETRA.archivo}")`, { weight: '100 900' }), hechas = new Map(), suelta = e => e.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } if (o.isLight && o.shadow?.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
 const listo = (() => { let p; return () => p ||= (async () => {
-  await letra.load().then(f => document.fonts.add(f)).catch(() => avisa('error', 'letra', `No pude abrir la letra «${D.letra?.archivo}». Sale otra.`)); marcas.letra.peso = LETRA.peso; if (D.marca.logo) await fetch(D.marca.logo).then(r => { if (!r.ok) throw 0; }).catch(() => { avisa('error', 'marca', `No encontré el logo «${D.marca.logo.split('/').pop()}». Sale el nombre.`); D.marca.logo = null; });
+  const pedida = await letraPedida('titulo', 'Letra', [{ peso: LETRA.peso }]); if (!pedida) await letra.load().then(f => document.fonts.add(f)).catch(() => avisa('error', 'letra', `No pude abrir la letra «${D.letra?.archivo}». Sale otra.`)); marcas.letra.peso = LETRA.peso; soloProbada(); await letrasListas({ Letra: { clase: pedida ? claseDe('titulo') : 'sans', pesos: [{ peso: LETRA.peso }] } }); if (D.marca.logo) await fetch(D.marca.logo).then(r => { if (!r.ok) throw 0; }).catch(() => { avisa('error', 'marca', `No encontré el logo «${D.marca.logo.split('/').pop()}». Sale el nombre.`); D.marca.logo = null; });
   if (D.maquina?.figura) await fetch(ruta(D.maquina.figura)).then(r => { if (!r.ok) throw 0; }).catch(() => { avisa('error', 'maquina', `No encontré «${D.maquina.figura}». Sale el robot.`); D.maquina.figura = null; });
   gente = await abrePersona(D.persona, { ruta, avisa }); await traeObjeto().catch(() => { avisa('error', 'objeto', `No pude abrir «${D.objeto.archivo ?? ''}». Sale el cactus.`); D.objeto = { tipo: 'cactus' }; return traeObjeto(); }); reparte(gente, escala);
 })(); })();

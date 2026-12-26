@@ -1,8 +1,11 @@
 // Revisión: mira los cuadros de verdad y mide lo que exige docs/criterio.md. Devuelve [{ nivel: 'error' | 'aviso', escena, que }], con lo que hay que cambiar.
 import { THREE, lienzo, aPantalla, delante, D } from './tres.js';
 import { lumRGB, lum } from './color.js';
+import { EN, cuenta, letras } from './idioma.js';
 
-const cm = (v, n = 1) => v.toFixed(n).replace('.', ','), dice = i => { const s = i.B.lineas.map(l => l.runs.map(r => r.s).join('')).join(' ') || i.txt || ''; return `«${s.length > 34 ? s.slice(0, 32) + '…' : s}»`; }, nPal = i => i.B.lineas.map(l => l.runs.map(r => r.s).join('')).join(' ').split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length;
+const cm = (v, n = 1) => v.toFixed(n).replace('.', ','), dice = i => { const s = i.B.lineas.map(l => l.runs.map(r => r.s).join('')).join(' ') || i.txt || ''; return `«${s.length > 34 ? s.slice(0, 32) + '…' : s}»`; }, junto = i => i.B.lineas.map(l => l.runs.map(r => r.s).join('')).join(' '), nPal = i => (EN.original ? junto(i).split(/\s+/).filter(p => /[\p{L}\d]/u.test(p)).length : cuenta(junto(i)));
+/** En una traducción: cuántas letras le sobran a un texto que quedó chico. */
+const sobran = (i, px, min) => { if (EN.original) return ''; const n = letras(junto(i)).length, k = Math.max(1, Math.ceil(n - n * (px / min) ** 2)); return ` Le sobran unas ${k} letras de ${n}: acórtalo en idiomas/${EN.id}.json.`; };
 const LEE = new Set(['frase', 'apoyo', 'ficha', 'cta', 'cuenta', 'sola', 'golpe']); // lo que hay que alcanzar a leer; «pantalla» y «hora» son ambiente
 /** Los símbolos de marcado que quedaron a la vista: *, ~ o ==. */
 export const marcas = s => (String(s).match(/[*~]|==/g) || []).join(' ');
@@ -27,7 +30,7 @@ function mide(img, k, l, clara) {
 }
 const VACIO = 1; // % del cuadro con dibujo
 export async function revisaPieza({ D: P, F, escena, dibuja, toma, monta, cv, motor }, { cruces = true } = {}) {
-  const A = [], E = motor().E, ojos = lienzo(cv.width, cv.height), x = ojos.getContext('2d', { willReadFrequently: true });
+  const AJUSTA = {}, sube = (n, dur) => { AJUSTA[n] = Math.max(AJUSTA[n] || 0, +dur.toFixed(2)); }; revisaPieza.ajusta = AJUSTA; const A = [], E = motor().E, ojos = lienzo(cv.width, cv.height), x = ojos.getContext('2d', { willReadFrequently: true });
   for (let n = 0; n < P.escenas.length; n++) {
     const d = P.escenas[n], e = await escena(n), sig = P.escenas[n + 1], sale = e.antes + e.dur - (sig ? sig.transicion.dur / 2 : 0), entra = n ? e.antes + d.transicion.dur / 2 : 0, quien = `escena ${d.id} (${d.tipo} ${d.composicion})`, di = (nivel, que) => { if (!A.some(a => a.escena === quien && a.que === que)) A.push({ nivel, escena: quien, que }); }, T = textos(e), R = new Map(T.map(t => [t, { c: 99, px: 1e9, pos: [], fuera: 0, zona: 0 }]));
     for (const t of T) { const s = t.i.B.lineas.map(l => l.runs.map(r => r.s).join('')).join(' '), m = marcas(s); if (m) di('error', `${dice(t.i)} deja a la vista el símbolo ${m}. Ciérralo (*palabra*, ==palabra==) o quítalo.`); }
@@ -43,13 +46,13 @@ export async function revisaPieza({ D: P, F, escena, dibuja, toma, monta, cv, mo
     }
     let palabras = 0; for (const [q, r] of R) {
       const { i } = q, cl = i.clase, s = dice(i); if (cl === 'pantalla') { if (r.px < 30) di('aviso', `${s}, en la pantalla, mide ${Math.round(r.px)} px: no se lee en el celular. Pon menos texto o usa la composición C.`); continue; } if (!LEE.has(cl)) continue; if (r.px === 1e9) { if (q.hasta - q.listo > .5) di('aviso', `${s} no llegó a verse de frente.`); continue; }
-      const min = { frase: F.min.frase, apoyo: F.min.apoyo, ficha: 48, cta: F.min.cta, cuenta: 44, golpe: 56, sola: Math.min(F.min.sola, 110) }[cl]; if (r.px < min * .94) di('error', `${s} mide ${Math.round(r.px)} px y el mínimo es ${min}. Acorta el texto o pártelo en dos escenas.`);
+      const min = { frase: F.min.frase, apoyo: F.min.apoyo, ficha: 48, cta: F.min.cta, cuenta: 44, golpe: 56, sola: Math.min(F.min.sola, 110) }[cl]; if (r.px < min * .94) di('error', `${s} mide ${Math.round(r.px)} px y el mínimo es ${min}.${sobran(i, r.px, min) || ' Acorta el texto o pártelo en dos escenas.'}`);
       const pide = r.px >= 72 || cl === 'cta' || cl === 'frase' ? 4.5 : cl === 'cuenta' ? 4.5 : 7; if (r.c < pide * .93) di(r.c < 3.2 ? 'error' : 'aviso', `«${r.l}» tiene contraste ${cm(r.c)}:1 en el segundo ${cm(d.a + r.t - e.antes)} y pide ${cm(pide)}:1. Cambia el tono de la escena o el color de marca.`);
       if (r.fuera > 2) di('error', `${s} se sale del cuadro ${Math.round(r.fuera)} px.`); else if (r.zona > 20) di('aviso', `${s} se sale ${Math.round(r.zona)} px de la zona segura de ${P.formato}.`);
-      const w = nPal(i), ve = Math.min(q.hasta, sale) - Math.max(q.desde, e.antes), falta = cl === 'sola' || cl === 'golpe' ? .37 : Math.max(1, w * .3); if (cl !== 'cuenta' && ve < falta - .06) di('error', `${s} se ve ${cm(ve)} s y necesita ${cm(falta)}. Sube "dur" a ${cm(e.dur + falta - ve + .05)}.`); if (cl !== 'sola' && cl !== 'golpe' && cl !== 'cuenta') palabras += w; if (cl === 'cta') { const quieta = sale - q.listo; if (quieta < 1.95) di('error', `La llamada ${s} queda quieta ${cm(quieta)} s y necesita 2. Sube "dur" a ${cm(e.dur + 2.05 - quieta)}.`); }
+      const w = nPal(i), ve = Math.min(q.hasta, sale) - Math.max(q.desde, e.antes), falta = cl === 'sola' || cl === 'golpe' ? .37 : Math.max(1, w * .3); if (cl !== 'cuenta' && ve < falta - .06) sube(n, e.dur + falta - ve + .05), di('error', `${s} se ve ${cm(ve)} s y necesita ${cm(falta)}. Sube "dur" a ${cm(e.dur + falta - ve + .05)}.`); if (cl !== 'sola' && cl !== 'golpe' && cl !== 'cuenta') palabras += w; if (cl === 'cta') { const quieta = sale - q.listo; if (quieta < 1.95) sube(n, e.dur + 2.05 - quieta), di('error', `La llamada ${s} queda quieta ${cm(quieta)} s y necesita 2. Sube "dur" a ${cm(e.dur + 2.05 - quieta)}.`); }
       for (let a = 1; a < r.pos.length; a++) { const [t0, x0, y0] = r.pos[a - 1], [t1, x1, y1] = r.pos[a], v = Math.hypot(x1 - x0, y1 - y0) / Math.max(.1, t1 - t0); if (t0 > q.listo + .25 && v > 70) { di('aviso', `${s} se mueve ${Math.round(v)} px por segundo mientras se lee.`); break; } }
     }
-    if (palabras * .3 > sale + .15) di('error', `Trae ${palabras} palabras y dura ${cm(e.dur)} s; leerlas toma ${cm(palabras * .3)} s. Quita texto o sube "dur" a ${cm(palabras * .3 + .3)}.`);
+    if (palabras * .3 > sale + .15) sube(n, palabras * .3 + .3), di('error', `Trae ${EN.original ? palabras : cm(palabras)} palabras y dura ${cm(e.dur)} s; leerlas toma ${cm(palabras * .3)} s. Quita texto o sube "dur" a ${cm(palabras * .3 + .3)}.`);
   }
   // Cruces: ningún instante vacío (todo negro, todo blanco o un color solo). Cuenta cuánto dibujo queda a la vista.
   const w = 90, h = Math.round(w * F.H / F.W), y = lienzo(w, h).getContext('2d', { willReadFrequently: true }), hay = () => { y.drawImage(cv, 0, 0, w, h); const p = y.getImageData(0, 0, w, h).data; let c = 0; for (let i = 0; i < w * h - w - 1; i++) for (const s of [1, w]) if (Math.abs(p[i * 4] - p[(i + s) * 4]) + Math.abs(p[i * 4 + 1] - p[(i + s) * 4 + 1]) + Math.abs(p[i * 4 + 2] - p[(i + s) * 4 + 2]) > 40) { c++; break; } return c / (w * h) * 100; }; const L = [];

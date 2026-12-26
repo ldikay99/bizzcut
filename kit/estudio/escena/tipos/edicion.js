@@ -1,6 +1,7 @@
 // Edición: la misma toma cruda (antes) y editada (después), con textos por estilo sobre la editada y, abajo, la vitrina de estilos.
 // Todas las escenas `edicion` de una pieza comparten toma, vitrina y luz (se ponen una vez en «comun»): la toma y el fondo siguen de largo de una frase a la otra.
 import { componeTexto, pintaTexto, cargaLetrasTexto } from '../estilos_texto.js';
+import { voz } from '../idioma.js';
 import { abreToma, luzDeToma, pintaToma } from '../toma.js';
 import { esVideo } from '../toma_nombre.js';
 import { vitrina, queVitrina, BUCLE } from '../vitrina.js';
@@ -27,8 +28,8 @@ function fondo(e, A) {
   };
 }
 export default { async crea(e) {
-  await cargaLetrasTexto(); const { T, d, F, W, H } = e, o = d.datos, A = aire(T), D = e.P.D, k = Math.min(W / 1080, H / 1920), ox = (W - 1080 * k) / 2, oy = (H - 1920 * k) / 2, an = o.toma.anclas, LZ = { ...A.luz, ...o.luz }, L = { ...PANEL, ...A.pantalla }, a0 = d.a;
-  const trae = async (q, a = a0) => (await abreToma(q.archivo, D.fps)).trae(a + (q.desde || 0), a + (q.desde || 0) + d.dur), M = await trae(o.toma), M2 = o.despues ? await trae(o.despues) : M, luz = o.despues ? null : luzDeToma(LZ, an), pinF = fondo(e, A), mues = queVitrina(o.vitrina), pinV = o.vitrina === false ? null : vitrina(T, mues, VITRINA, A), cara = an?.cabeza ? [an.cabeza[0], an.cabeza[1] + .1] : [.5, .42], [z0, z1] = [].concat(o.zoom ?? [1, 1.03]).concat(o.zoom?.length === 1 ? o.zoom : []), rot = o.rotulos || ['Antes', 'Después'], tin = tintaSobre(A.fondo[0], ['#ffffff', T.color.tinta, '#0c0a12']);
+  await cargaLetrasTexto(e.T); const { T, d, F, W, H } = e, o = d.datos, A = aire(T), D = e.P.D, k = Math.min(W / 1080, H / 1920), ox = (W - 1080 * k) / 2, oy = (H - 1920 * k) / 2, an = o.toma.anclas, LZ = { ...A.luz, ...o.luz }, L = { ...PANEL, ...A.pantalla }, a0 = d.a;
+  const trae = async (q, a = a0) => (await abreToma(q.archivo, D.fps)).trae(a + (q.desde || 0), a + (q.desde || 0) + d.dur), M = await trae(o.toma), M2 = o.despues ? await trae(o.despues) : M, luz = o.despues ? null : luzDeToma(LZ, an), pinF = fondo(e, A), mues = queVitrina(o.vitrina), pinV = o.vitrina === false ? null : vitrina(T, mues, VITRINA, A), cara = an?.cabeza ? [an.cabeza[0], an.cabeza[1] + .1] : [.5, .42], [z0, z1] = [].concat(o.zoom ?? [1, 1.03]).concat(o.zoom?.length === 1 ? o.zoom : []), rot = o.rotulos || [voz('Antes'), voz('Después')], tin = tintaSobre(A.fondo[0], ['#ffffff', T.color.tinta, '#0c0a12']);
   const pan = await Promise.all((o.pantallas || []).map(async p => { if (!p.archivo && !p.imagen) return p; if (p.archivo && esVideo(p.archivo)) { const m = await trae(p, 0); return { ...p, medio: t => m.cuadro(t + (p.desde || 0)) }; } const i = await imagen(p.imagen || p.archivo); return { ...p, medio: () => i }; })), cor = pan.map((p, i) => p.hasta ?? d.dur * (i + 1) / pan.length), des = D.escenas.filter(q => q.tipo === 'edicion' && q.datos.destello != null).map(q => q.a + q.datos.destello);
   const lleva = f => (x, t) => { x.save(); x.translate(ox, oy); x.scale(k, k); f(x, t); x.restore(); };
   e.dibuja((x, t) => pinF(x, a0 + t)); // el fondo cubre todo el cuadro, en cualquier formato

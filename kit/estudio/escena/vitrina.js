@@ -3,10 +3,11 @@ import { lienzo } from './tres.js';
 import { componeTexto, pintaTexto } from './estilos_texto.js';
 import { limita, sale, mezcla } from './tiempo.js';
 import { alfa } from './color.js';
+import { voz } from './idioma.js';
 export const BUCLE = 2.967, PRISA = 1.35; // segundos de cada vuelta; en las teclas todo entra más rápido que en grande
 /** Lo que se muestra si la pieza no dice otra cosa: un ejemplo de cada estilo. */
 export const MUESTRAS = [['subraya', ['Texto *firme*']], ['firma', ['Una firma', '*Elegante*']], ['dorada', ['para que tu', '*Texto*', 'brille']], ['cartel', ['así se ve', '*EN GRANDE*', 'de cerca']], ['pluma', ['Estilo', '*Pluma*']], ['hielo', ['más', '*Color*', 'al texto']], ['sube', ['Palabras', 'que suben']], ['acento', ['Letras', '*vivas*', 'que juegan']], ['contorno', ['DETRÁS', '*en línea*']], ['menuda', ['una frase', '*Muy Tranquila*']], ['seleccion', ['esta', '*Selección*', 'dinámica']], ['barrido', ['*Pasa Rápido*']], ['brasa', ['la palabra', '*Fuerte*']], ['mano', ['Escrito', '*a mano*']], ['ovalo', ['*En Círculo*']]].map(([estilo, lineas]) => ({ estilo, lineas }));
-export const queVitrina = v => (Array.isArray(v) && v.length ? v : MUESTRAS).map(m => (typeof m === 'string' ? MUESTRAS.find(q => q.estilo === m) || { estilo: m, lineas: [`*${m}*`] } : m));
+export const queVitrina = v => (Array.isArray(v) && v.length ? v : MUESTRAS).map(m => (typeof m === 'string' ? MUESTRAS.find(q => q.estilo === m) || { estilo: m, lineas: [`*${m}*`] } : m)).map(m => (MUESTRAS.includes(m) ? { ...m, lineas: m.lineas.map(voz) } : m));
 /** Prepara la vitrina para una caja. L: { tecla, canto, base, sombra }. Devuelve pinta(ctx, t). */
 export function vitrina(T, muestras, caja, L, { columnas = 3 } = {}) {
   const { w, h } = caja, filas = Math.ceil(muestras.length / columnas), g = w * .0145, tw = (w - g * (columnas + 1)) / columnas, th = Math.min(tw * .66, (h * 1.1 - g * (filas - 1)) / filas), alto = th * filas + g * (filas - 1), y0 = (h - alto) / 2;

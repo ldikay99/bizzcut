@@ -1,6 +1,7 @@
 // El reel completo. Cada escena devuelve paso(t): deja el decorado como está en el segundo t de esa escena, sin depender de lo que se dibujó antes.
 import * as THREE from 'three';
 import { D, C, esc, ruta } from './datos.js';
+import { EN, palabras } from '/kit/estudio/escena/idioma.js';
 import { entorno, luces, camara, retrata } from './motor.js';
 import { OBJETOS } from './objeto.js';
 import { rotulo, placa, decorado, logo, maquina, px, u, mat, junta, marcas } from './piezas.js';
@@ -47,8 +48,8 @@ const ancho = t => texto(t, marcas.letra).ancho;
 /** Un título en sus líneas. Si caben como en lo aprobado, van igual; si no, se reparten de nuevo entre las mismas dos alturas y con la letra más grande que quepa. */
 function lineas(T, x, ys, tams, { ancho: W = 850, sube = 0, ...o } = {}) {
   const L = [T].flat(), n = ys.length, igual = L.length === n && L.every((l, i) => tams[i] * ancho(l) <= W * 1.3), alto = tams[0] * .74, y1 = ys[n - 1], hueco = y1 - ys[0] + alto; if (igual) return L.map((l, i) => tit(l, x, ys[i] + sube, tams[i], { ancho: W, ...o }));
-  const pal = L.join(' ').split(/\s+/), prueba = l => { const m = l.length; return { l, m, tam: Math.min(tams[0], W / Math.max(...l.map(ancho)), hueco / (m - 1 + .74)) }; }, op = [prueba(L)];
-  for (let m = 1; m <= Math.min(4, pal.length); m++) { let mejor = null; const corta = (i, r) => { if (r.length === m - 1) { const l = [...r, pal.slice(i).join(' ')], w = Math.max(...l.map(ancho)); if (!mejor || w < mejor.w) mejor = { l, w }; return; } for (let j = i + 1; j <= pal.length - (m - 1 - r.length); j++) corta(j, [...r, pal.slice(i, j).join(' ')]); }; if (pal.length < 14) corta(0, []); if (mejor) op.push(prueba(mejor.l)); }
+  const pal = EN.original ? L.join(' ').split(/\s+/) : palabras(L.join(EN.lee ? '' : ' ')), une = l => (EN.original ? l.join(' ') : l.join('').trim()), prueba = l => { const m = l.length; return { l, m, tam: Math.min(tams[0], W / Math.max(...l.map(ancho)), hueco / (m - 1 + .74)) }; }, op = [prueba(L)];
+  for (let m = 1; m <= Math.min(4, pal.length); m++) { let mejor = null; const corta = (i, r) => { if (r.length === m - 1) { const l = [...r, une(pal.slice(i))], w = Math.max(...l.map(ancho)); if (!mejor || w < mejor.w) mejor = { l, w }; return; } for (let j = i + 1; j <= pal.length - (m - 1 - r.length); j++) corta(j, [...r, une(pal.slice(i, j))]); }; if (pal.length < 14) corta(0, []); if (mejor) op.push(prueba(mejor.l)); }
   const { l, m, tam } = op.reduce((a, b) => (b.tam > a.tam * 1.04 ? b : a)); return l.map((s, i) => tit(s, x, y1 - (m - 1 - i) * tam * 1.02 + sube, tam, { ancho: W, ...o }));
 }
 const etiq = (t, x = 90, y = 366, tam = 104) => { const o = rotulo(t, { x, y: y + tam * .34, tam, ancho: 740, z: .13, prof: .02, color: C.tinta }), w = o.userData.ancho + 84; o.position.x = px(x + w / 2, 0, .13)[0]; return junta([o, placa({ x: x + w / 2, y, w, h: tam * 1.42, r: 40, color: C.claro, z: .05 })], x + w / 2, y); };

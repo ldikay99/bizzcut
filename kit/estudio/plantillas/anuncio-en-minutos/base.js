@@ -3,6 +3,7 @@
 import { FORMATOS } from '/kit/estudio/escena/formato.js';
 import { FUENTES } from '/kit/estudio/escena/estilos.js';
 import { lum, lumRGB } from '/kit/estudio/escena/color.js';
+import { leePieza, letrasListas, letraPedida, claseDe, cabe as anotaCabe, EN, rtl, cuenta, grafemas, palabras as trozos } from '/kit/estudio/escena/datos.js';
 
 // ---------- números ----------
 export const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, paso = (t, a, b) => lim((t - a) / (b - a));
@@ -12,12 +13,10 @@ export const dado = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 export const nuevo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 // ---------- datos ----------
-const q = new URLSearchParams(location.search), BASE = new URL(q.get('pieza') || 'pieza.json', location.href);
-const r = await fetch(BASE); if (!r.ok) throw new Error(`No encontré ${BASE.pathname}`);
-let crudo; try { crudo = JSON.parse((await r.text()).replace(/^\uFEFF/, '')); } catch (e) { throw new Error(`pieza.json está mal escrito: ${e.message}. Casi siempre es una coma o una comilla.`); }
+const q = new URLSearchParams(location.search), { P: crudo, ruta: completa } = await leePieza(); // ya en el idioma pedido
 export const P = crudo, AVISOS = [], falta = (nivel, que, escena = 'pieza.json') => { if (!AVISOS.some(a => a.que === que)) AVISOS.push({ nivel, escena, que }); };
 /** Dirección de un archivo nombrado en pieza.json: las rutas son relativas a ese archivo. */
-export const ruta = f => (/^(data:|https?:)/.test(f) ? f : new URL(f, BASE).href);
+export const ruta = completa;
 const pideE = q.get('estilo'), estilos = P.estilos || {}, nombres = P.variantes || Object.keys(estilos), porLetra = /^[A-Z]$/.test(pideE || '') && nombres[pideE.charCodeAt(0) - 65];
 export const ESTILO = porLetra || pideE || P.estilo || nombres[0]; if (!estilos[ESTILO]) throw new Error(`No hay estilo «${ESTILO}» en pieza.json. Hay: ${Object.keys(estilos).join(', ')}.`);
 export const COLORES = estilos[ESTILO], FORMATO = q.get('formato') || P.formato || '9x16', formatos = P.formatos || ['9x16', '16x9'];
@@ -38,14 +37,16 @@ export async function letras() {
   const T = P.tipografia || {}, fam = T.familia || 'Inter', L = T.archivo ? [{ src: ruta(T.archivo), weight: '100 900' }] : CORTES[fam] || FUENTES[fam]?.filter(f => !f.style)?.map(f => ({ ...f, src: new URL(f.src, new URL('/kit/estudio/escena/', location.href)).href }));
   if (!L) falta('error', `tipografia.familia: no hay «${fam}». Hay: ${Object.keys(FUENTES).join(', ')}. O pon tu archivo en tipografia.archivo.`);
   const pon = async (n, { src, ...o }) => { const f = new FontFace(n, `url("${src}")`, o); document.fonts.add(f); await f.load(); };
-  try { await Promise.all((L || CORTES.Inter).map(f => pon('Pieza', f))); } catch { falta('error', `tipografia: no se pudo abrir la letra «${T.archivo || fam}».`); await Promise.all(CORTES.Inter.map(f => pon('Pieza', f))).catch(() => {}); }
+  const pesos = [500, 600, 700].map(peso => ({ peso })), pedida = await letraPedida('titulo', 'Pieza', pesos); /* «letras.titulo» en pieza.json: cualquiera del catálogo o un archivo */
+  if (!pedida) try { await Promise.all((L || CORTES.Inter).map(f => pon('Pieza', f))); } catch { falta('error', `tipografia: no se pudo abrir la letra «${T.archivo || fam}».`); await Promise.all(CORTES.Inter.map(f => pon('Pieza', f))).catch(() => {}); }
   await pon('PiezaMono', { src: '/kit/estilos/objeto-3d/fuentes/jbmono-600.woff2' });
+  await letrasListas({ Pieza: { ...(pedida ? { clase: claseDe('titulo') } : { familia: fam }), pesos }, PiezaMono: { clase: 'mono', pesos: [{ peso: 600 }] } });
 }
 
 // ---------- texto ----------
-const mx = nuevo(8, 8).getContext('2d'), fuente = (x, tam, peso, mono, esp = 0) => { x.font = `${peso} ${tam}px ${mono ? 'PiezaMono' : 'Pieza'}`; x.letterSpacing = '0px'; x.wordSpacing = `${esp < -.03 ? .07 * tam : 0}px`; }; // con letras muy juntas, la palabra necesita más aire
+const mx = nuevo(8, 8).getContext('2d'), fuente = (x, tam, peso, mono, esp = 0) => { if (EN.escritura === 'Arab') peso = Math.min(800, peso + 100); /* el trazo árabe se ve más delgado a igual peso */ x.font = `${peso} ${tam}px ${mono ? 'PiezaMono' : 'Pieza'}`; x.letterSpacing = '0px'; x.wordSpacing = `${esp < -.03 ? .07 * tam : 0}px`; }; // con letras muy juntas, la palabra necesita más aire
 /** Ancho de tinta de un texto; `esp` es el espacio entre letras como parte del tamaño. */
-export function mide(s, tam, peso = 600, esp = 0, mono) { fuente(mx, tam, peso, mono, esp); const m = mx.measureText(s), a = m.actualBoundingBoxLeft, b = m.actualBoundingBoxRight; return { w: a + b + esp * tam * ([...s].length - 1), a, prefijo: n => { fuente(mx, tam, peso, mono, esp); return mx.measureText(s.slice(0, n)).width + esp * tam * n; } }; }
+export function mide(s, tam, peso = 600, esp = 0, mono) { esp *= EN.junta; fuente(mx, tam, peso, mono, esp); const m = mx.measureText(s), a = m.actualBoundingBoxLeft, b = m.actualBoundingBoxRight; return { w: a + b + esp * tam * ([...s].length - 1), a, prefijo: n => { fuente(mx, tam, peso, mono, esp); return mx.measureText(s.slice(0, n)).width + esp * tam * n; } }; }
 export const REG = { lista: null, solo: false }; // revisa() pone aquí una lista y cada texto se anota con lo que mide en pantalla
 const anota = (x, s, px, py, w, tam, col, rol, pedido) => {
   if (!REG.lista || x !== X || !rol) return; const m = x.getTransform(), k = Math.hypot(m.a, m.b) / E, p = (a, b) => [(m.a * a + m.c * b + m.e) / E, (m.b * a + m.d * b + m.f) / E], Q = [p(px, py - tam * .73), p(px + w, py - tam * .73), p(px + w, py), p(px, py)], xs = Q.map(v => v[0]), ys = Q.map(v => v[1]);
@@ -53,24 +54,31 @@ const anota = (x, s, px, py, w, tam, col, rol, pedido) => {
 };
 /** Escribe una línea. `max`: ancho que no puede pasar; si no cabe, baja de tamaño. al: 'izq' | 'cen' | 'der'. Devuelve { w, tam }. */
 export function letra(x, s, px, py, tam, peso, col, { esp = 0, al = 'izq', max = 0, rol, mono } = {}) {
-  s = String(s ?? ''); if (!s) return { w: 0, tam }; const pedido = tam; let m = mide(s, tam, peso, esp, mono); if (max && m.w > max) { tam *= max / m.w; m = mide(s, tam, peso, esp, mono); }
-  const x0 = al === 'der' ? px - m.w : al === 'cen' ? px - m.w / 2 : px; fuente(x, tam, peso, mono, esp); x.fillStyle = col; x.textAlign = 'left'; x.letterSpacing = `${esp * tam}px`; x.fillText(s, x0 + m.a, py); x.letterSpacing = '0px'; anota(x, s, x0, py, m.w, tam, col, rol, pedido); return { w: m.w, tam };
+  s = String(s ?? ''); if (!s) return { w: 0, tam }; if (max) anotaCabe(s, { ancho: max, px: tam * .85 }); const pedido = tam; let m = mide(s, tam, peso, esp, mono); if (max && m.w > max) { tam *= max / m.w; m = mide(s, tam, peso, esp, mono); }
+  const x0 = al === 'der' ? px - m.w : al === 'cen' ? px - m.w / 2 : px; esp *= EN.junta; fuente(x, tam, peso, mono, esp); x.fillStyle = col; x.textAlign = 'left'; x.letterSpacing = `${esp * tam}px`; x.fillText(s, x0 + m.a, py); x.letterSpacing = '0px'; anota(x, s, x0, py, m.w, tam, col, rol, pedido); return { w: m.w, tam };
 }
 const FLOJAS = /(^|\s)(a|al|con|de|del|el|en|la|las|lo|los|no|o|para|por|que|se|sin|su|tu|un|una|y)$/i; // palabras que quedan mal al final de un renglón
 /** Reparte una frase en renglones para que quede lo más grande posible. Si viene como lista, respeta los renglones. */
 export function bloque(texto, { max, tam, peso = 600, esp = 0, renglones = 3, inter = 1, alto = 1e9 }) {
+  const pedido = tam; if (EN.llena && tam > 100) tam *= .74; /* cada letra llena su cuadro: al mismo número se ve mucho más grande */ inter += EN.aire || 0;
   const cabe = L => { const a = Math.max(...L.map(l => mide(l, 100, peso, esp).w)) / 100; return Math.min(tam, max / a, alto / (inter * L.length)); };
-  let L; if (Array.isArray(texto)) L = texto.filter(Boolean); else { const p = String(texto || '').trim().split(/\s+/), sale = [[p.join(' ')]]; const parte = (i, h) => { if (h.length < renglones) for (let j = i + 1; j <= p.length; j++) { const n = [...h, p.slice(i, j).join(' ')]; j === p.length ? sale.push(n) : parte(j, n); } }; parte(0, []); const o = sale.map(l => ({ l, t: cabe(l), d: l.reduce((a, s, i) => a + (Math.max(...l.map(z => z.length)) - s.length) ** 2 + (i < l.length - 1 && FLOJAS.test(s) ? 40 : 0), 0) })).sort((a, b) => b.t - a.t || a.l.length - b.l.length || a.d - b.d); /* entre los que quedan casi igual de grandes, el mejor partido */ L = o.filter(v => v.t >= o[0].t * .94).sort((a, b) => a.d - b.d)[0].l; }
-  const t = L.length ? cabe(L) : tam; return { L, tam: t, inter: inter * t, w: L.map(l => mide(l, t, peso, esp).w), pedido: tam, peso, esp };
+  anotaCabe(texto, { ancho: max, renglones: Array.isArray(texto) ? texto.length : renglones, px: tam * .8 }); let L; if (Array.isArray(texto)) L = texto.filter(Boolean); else { const p = EN.original ? String(texto || '').trim().split(/\s+/) : trozos(String(texto || '').trim()), une = l => (EN.original ? l.join(' ') : l.join('').trim()), sale = [[une(p)]]; const parte = (i, h) => { if (h.length < renglones) for (let j = i + 1; j <= p.length; j++) { const n = [...h, une(p.slice(i, j))]; j === p.length ? sale.push(n) : parte(j, n); } }; parte(0, []); const o = sale.map(l => ({ l, t: cabe(l), d: l.reduce((a, s, i) => a + (Math.max(...l.map(z => z.length)) - s.length) ** 2 + (i < l.length - 1 && EN.id === 'es' && FLOJAS.test(s) ? 40 : 0) + (EN.llena && l.length > 1 && grafemas(s).filter(c => /\p{L}/u.test(c)).length < 2 ? 400 : 0), 0) })).sort((a, b) => b.t - a.t || a.l.length - b.l.length || a.d - b.d); /* entre los que quedan casi igual de grandes, el mejor partido */ L = o.filter(v => v.t >= o[0].t * (EN.llena ? .7 : .94)).sort((a, b) => a.d - b.d)[0].l; }
+  const t = L.length ? cabe(L) : tam; return { L, tam: t, inter: inter * t, w: L.map(l => mide(l, t, peso, esp).w), pedido, peso, esp };
 }
+/** Cuánto se corre el renglón `i` de un bloque para que todos empiecen en el mismo borde: 0, salvo en árabe y hebreo, que empiezan a la derecha. */
+export const borde = (b, i = 0, w = Math.max(...b.w)) => (rtl() ? w - b.w[i] : 0);
 /** La frase sube letra por letra. t0: segundo en que empieza. */
 export function sube(s, px, py, tam, t0, t, { peso = 600, esp = 0, paso: p = .047, dur = .36, alto = 300, color, rol = 'frase', pedido } = {}) {
   const m = mide(s, tam, peso, esp), n = [...s].length; let i = 0; fuente(X, tam, peso); X.fillStyle = color; X.textAlign = 'left';
+  if (!EN.original) { // lo que se enlaza o va de derecha a izquierda entra por palabras; lo demás, por letras completas
+    let j = 0; for (const u of EN.une || rtl() ? trozos(s) : grafemas(s)) { const v = u.trim(), a = m.prefijo(j), w = m.prefijo(j + v.length) - a, q = (t - t0 - i * p) / dur; j += u.length; i += grafemas(v).length; if (!v || q <= 0) continue; const k = 1 - sal(q); X.save(); X.globalAlpha *= lim(q * 2.1); X.translate(rtl() ? px + m.w - a - w : px + m.a + a, py + k * k * alto + k * 20); X.rotate(k * .12); X.fillText(v, 0, 0); X.restore(); fuente(X, tam, peso); }
+    if (t > t0 + n * p + dur) anota(X, s, px, py, m.w, tam, color, rol, pedido); return;
+  }
   for (let j = 0; j < s.length; j++) { if (s[j] === ' ') continue; const u = (t - t0 - i++ * p) / dur; if (u <= 0) continue; const k = 1 - sal(u); X.save(); X.globalAlpha *= lim(u * 2.1); X.translate(px + m.a + m.prefijo(j), py + k * k * alto + k * 20); X.rotate(k * .12); X.fillText(s[j], 0, 0); X.restore(); fuente(X, tam, peso); }
   if (t > t0 + n * p + dur) anota(X, s, px, py, m.w, tam, color, rol, pedido);
 }
 export const listaEn = (s, p = .047, dur = .36) => [...String(s).replace(/\s/g, '')].length * p + dur; // cuánto tarda en estar completa
-export const palabras = s => [s].flat().join(' ').split(/\s+/).filter(v => /[\p{L}\d]/u.test(v)).length, leer = s => Math.max(1, .3 * palabras(s));
+export const palabras = s => !EN.original ? cuenta([s].flat().join(' ')) : [s].flat().join(' ').split(/\s+/).filter(v => /[\p{L}\d]/u.test(v)).length, leer = s => Math.max(1, .3 * palabras(s));
 
 // ---------- dibujo ----------
 export const caja = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
@@ -101,10 +109,10 @@ export function revisa({ momentos, lecturas, pinta, lienzo = cv }) {
     REG.lista = []; pinta(t); const L = REG.lista; REG.lista = null; ojo.drawImage(lienzo, 0, 0, cv.width, cv.height);
     for (const i of L) {
       const s = `«${i.s.length > 34 ? i.s.slice(0, 32) + '…' : i.s}»`, min = MIN[i.rol]; if (i.alfa < .9) continue;
-      if (min && i.px < min * .94) di(i.px < min * .75 ? 'error' : 'aviso', escena, `${s} mide ${Math.round(i.px)} px y lo mínimo es ${min}. Acorta el texto.`);
+      if (min && i.px < min * .94) di(i.px < min * .75 ? 'error' : 'aviso', escena, `${s} mide ${Math.round(i.px)} px y lo mínimo es ${min}. ${EN.original ? 'Acorta el texto' : `Le sobran unas ${Math.max(1, Math.ceil(i.s.length * (1 - i.px / min)))} letras: acórtalo en idiomas/${EN.id}.json`}.`);
       if (i.x < -2 || i.y < -2 || i.x + i.w > W + 2 || i.y + i.h > H + 2) di('error', escena, `${s} se sale del cuadro.`);
       else { const [a, b, c, d] = F.zona, z = Math.max(a - i.x, b - i.y, i.x + i.w - c, i.y + i.h - d); if (z > 70 && i.rol !== 'ficha') di('aviso', escena, `${s} se sale ${Math.round(z)} px de la zona segura.`); }
-      const n = Math.max(1, Math.round(i.w / 160)), tinta = lum(i.col); let peor = 99; for (let j = 0; j < n; j++) { const x0 = Math.max(0, Math.round((i.x + i.w * j / n) * E)), y0 = Math.max(0, Math.round((i.y - i.h * .15) * E)), w = Math.min(cv.width - x0, Math.round(i.w / n * E)), h = Math.min(cv.height - y0, Math.round(i.h * 1.3 * E)); if (w < 3 || h < 3) continue; const D = ojo.getImageData(x0, y0, w, h).data, V = []; for (let p = 0; p < D.length; p += 16) V.push(lumRGB(D[p], D[p + 1], D[p + 2])); V.sort((p, q) => p - q); const f = V[Math.floor(V.length * (tinta > V[V.length >> 1] ? .3 : .7))]; peor = Math.min(peor, (Math.max(tinta, f) + .05) / (Math.min(tinta, f) + .05)); }
+      const n = Math.max(1, Math.round(i.w / 160)), tinta = lum(i.col); let peor = 99; for (let j = 0; j < n; j++) { const x0 = Math.max(0, Math.round((i.x + i.w * j / n) * E)), y0 = Math.max(0, Math.round((i.y - i.h * .15) * E)), w = Math.min(cv.width - x0, Math.round(i.w / n * E)), h = Math.min(cv.height - y0, Math.round(i.h * 1.3 * E)); if (w < 3 || h < 3) continue; const D = ojo.getImageData(x0, y0, w, h).data, V = []; for (let p = 0; p < D.length; p += 16) V.push(lumRGB(D[p], D[p + 1], D[p + 2])); V.sort((p, q) => p - q); const f = V[Math.floor(V.length * ((EN.llena ? tinta - V[V.length * .05 | 0] > V[V.length * .95 | 0] - tinta /* un carácter denso tapa más de la mitad */ : tinta > V[V.length >> 1]) ? .3 : .7))]; peor = Math.min(peor, (Math.max(tinta, f) + .05) / (Math.min(tinta, f) + .05)); }
       const pide = i.px >= 240 ? 3 : i.px >= 66 ? 4.5 : i.rol === 'apoyo' ? 7 : 4.5; if (peor < pide * .93) di(peor < 3 ? 'error' : 'aviso', escena, `${s} tiene contraste ${cm(peor)}:1 y pide ${cm(pide)}:1. Cambia los colores del estilo «${ESTILO}».`);
     }
     for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const p = L[a], z = L[b], w = Math.min(p.x + p.w, z.x + z.w) - Math.max(p.x, z.x), h = Math.min(p.y + p.h, z.y + z.h) - Math.max(p.y, z.y); if (w > 6 && h > 6) di('error', escena, `«${p.s}» y «${z.s}» se enciman. Acorta uno.`); }

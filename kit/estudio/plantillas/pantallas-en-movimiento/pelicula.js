@@ -1,5 +1,6 @@
 // «Pantallas en movimiento»: arma la película con la composición del formato y la expone como window.pieza.
-import { revisa as mira, vista, FORMATO, W, H, REG, VERT } from './base.js';
+import { EN } from '/kit/estudio/escena/idioma.js';
+import { palabras, revisa as mira, vista, FORMATO, W, H, REG, VERT } from './base.js';
 import { F, C, carga, guion, luz, RELOJ, ESCENAS, LECTURA, segundoDe, GU, CI, anota } from './comun.js';
 const S = await import(VERT ? './vertical.js' : './horizontal.js');
 await carga();
@@ -14,7 +15,7 @@ const pieza = window.pieza = {
   momentos: [16, 30, 56, 80, 118, 150, 172, 186, 213, 230, 246, 270, 283, 305, 340, 365, 385, 402, 436].map(segundoDe).concat(fin.a + 1.4),
   revisa() {
     const D = [[90, 'caja'], [120, 'cada'], [213, 'muchos'], [230, 'clave'], [250, 'producto'], [270, 'empieza'], [285, 'un'], [305, 'buen'], [340, 'lanzamiento'], [366, 'y_todo'], [385, 'y_todo'], [402, 'empieza_2'], [436, 'video']];
-    return mira({ lienzo: F.sal, pinta: dibuja, momentos: [...D.map(([f, escena]) => ({ t: segundoDe(f), escena })), { t: fin.b - .4, escena: 'cierre' }], lecturas: Object.entries(LECTURA).map(([id, s]) => { const e = de(id), n = e.textos[0].split(/\s+/).length; return { escena: id, s: e.textos[0], desde: 0, hasta: s, pide: .3 * n }; }) });
+    return mira({ lienzo: F.sal, pinta: dibuja, momentos: [...D.map(([f, escena]) => ({ t: segundoDe(f), escena })), { t: fin.b - .4, escena: 'cierre' }], lecturas: Object.entries(LECTURA).map(([id, s]) => { const e = de(id), n = EN.original ? e.textos[0].split(/\s+/).length : palabras(e.textos[0]); return { escena: id, s: e.textos[0], desde: 0, hasta: s, pide: .3 * n }; }) });
   },
 };
 vista(pieza);

@@ -33,6 +33,7 @@ El video sale mudo. Para Instagram, 30 s como máximo: los tiempos salen de lo q
 | `revisa` | `--estilos A,B,C` y `--formato 9x16,1x1` (o `todos`). Sale con error si queda alguna ✗; los avisos (·) se miran y se deciden |
 | `borrador`, `final` | `--tramo 0-8`, `--formato 9x16,16x9`, `--estilos A,B`; aceptan varias carpetas y las sacan a la vez |
 | `final` | `--calidad maxima`: de 4 a 5 veces más pesado, para archivar o volver a editar. Sin ella sale liviano, listo para publicar |
+| `idiomas` | `--a en,ru,zh`: saca los textos para traducirlos. Después, `--idiomas en,ru,zh` en `revisa`, `hoja`, `variantes`, `borrador` y `final` |
 | `mide` | cuánto rinde este computador |
 | `ayuda` | todas las escenas, composiciones, datos, objetos y estilos |
 
@@ -135,6 +136,55 @@ Pon tu video en la carpeta y su nombre en `comun`: vale cualquiera que abra ffmp
 
 **Estilos de texto** (`"texto"`): `seleccion`, `contorno`, `dorada`, `firma`, `ovalo`, `brasa`, `mano`, `subraya`, `acento`, `letras`, `barrido`, `sube`, `cartel`, `pluma`, `hielo`, `menuda`. La línea fuerte va entre `*asteriscos*`; las de antes y las de después toman su propia letra. `color` cambia la fuerte. Sirven en cualquier pieza: desde una escena `propia` se importan de `escena/estilos_texto.js` (`cargaLetrasTexto`, `componeTexto`, `pintaTexto`).
 
+## Otro idioma
+La misma pieza sale en los idiomas que quieras. Diseño, colores, objetos y movimiento no se tocan; `pieza.json` tampoco.
+```
+node kit/estudio/estudio.mjs idiomas proyectos/salon --a en,ru,zh          # 1. saca los textos
+#                                                                            2. la IA llena "va" en idiomas/en.json, ru.json y zh.json
+node kit/estudio/estudio.mjs revisa  proyectos/salon --idiomas en,ru,zh    # 3. mide y dice qué acortar
+node kit/estudio/estudio.mjs hoja    proyectos/salon --idiomas en,ru,zh    # 4. se mira
+node kit/estudio/estudio.mjs final   proyectos/salon --idiomas en,ru,zh    # 5. un video por idioma: final_en_v1.mp4…
+```
+El idioma se escribe por su nombre o su código (`ruso` o `ru`). Con `es,en` sale también el original. Si la pieza no está en español, ponle `"idioma": "en"`.
+
+**El archivo de traducción** trae cada texto una sola vez, dónde sale y cuánto cabe:
+```json
+{ "donde": "02 antesdespues", "dice": "Se llena sola", "cabe": "2 renglones de 12 letras", "va": "It fills itself" }
+```
+- `va`: lo que diría una persona de ese idioma, no palabra por palabra. Una frase en lista puede llevar más o menos líneas si dice «las que quieras».
+- `"igual": true` si debe quedar como el original. Un espacio (`" "`) quita ese texto en ese idioma.
+- `"del kit"`: palabras que pone el motor, como «Antes» o «Comenta».
+- Si el mismo texto debe decir algo distinto en un sitio, se agrega otra fila con `"solo": "escenas.3.*"`.
+- `cambia`, fuera de `textos`: `{ "escenas.3.dur": 3.4 }` cambia cualquier dato solo en ese idioma. `revisa` lo llena cuando tiene que alargar una escena.
+- Si cambias el original, corre `idiomas` otra vez: conserva lo traducido y pide solo lo nuevo.
+
+**Qué hace solo:** parte los renglones como manda cada escritura, deja más o menos segundos según se lee, pone las cifras como se escriben allá y, si el texto es largo, usa otro renglón, alarga la escena o baja la letra hasta el mínimo de `docs/criterio.md`. Si ni así cabe, `revisa` dice qué texto es y cuántas letras le sobran.
+
+| Idiomas | Cómo están |
+|---|---|
+| Inglés, ruso, chino, árabe | Probados en una pieza completa, en varios estilos, en vertical y horizontal |
+| Francés, polaco, vietnamita, griego, japonés, coreano, tailandés, hindi, hebreo | Probados con una pieza corta |
+| Los demás de esos alfabetos | Usan lo mismo; no se han probado uno por uno |
+| Otros alfabetos | Salen con las letras del catálogo y `revisa` avisa que no están probados |
+
+Antes de publicar en un idioma que nadie del equipo lee, pídele a alguien que lo lea.
+
+- En árabe y hebreo los textos, chats y tarjetas van de derecha a izquierda. Las pantallas de ejemplo dentro de los objetos no se voltean.
+- De las plantillas con dibujo propio, `anuncio-en-minutos` y `pantallas-en-movimiento` están probadas en chino y árabe. En las otras cuatro, `revisa` avisa que hay que mirarlas.
+- La voz y lo que diga una persona siguen en su idioma: `revisa` lo recuerda.
+- Pide todos los idiomas en la misma orden: se hacen a la vez y sale más rápido que de a uno. Cada idioma se dibuja completo; guardar los cuadros sin texto no sirve, porque el texto va impreso en los objetos, con su luz y su sombra, y las escenas cambian de duración.
+- Las monedas y los horarios no se convierten: «$60.000» pasa a «$60,000», no a otra moneda.
+- Una pieza creada antes de esto desde una plantilla con dibujo propio tiene su copia del código viejo: `revisa` lo dice.
+
+## Letras
+Cada estilo trae la suya. Para cambiarla, en `pieza.json`:
+```json
+"letras": { "titulo": "Playfair Display", "apoyo": { "archivo": "mi-letra.ttf" }, "datos": { "familia": "Oswald", "peso": 600 } }
+```
+Los papeles son `titulo`, `acento` (lo que va entre `*asteriscos*`), `apoyo` y `datos`; el que no se nombra queda como estaba. Sirve cualquier familia de `kit/letras/LEEME.md`, por su nombre, o un archivo que esté junto a `pieza.json`.
+
+Si a la letra le faltan caracteres del idioma, entra sola otra de carácter parecido (gruesa con gruesa, serif con serif) para lo que falte. Se cargan solo los archivos que se usan, con su peso real. `revisa` avisa si la familia no tiene el peso pedido y da error si ninguna trae un carácter: nunca salen cuadritos vacíos.
+
 ## Qué mide `revisa`
 Dibuja los cuadros y mide: tamaño de letra ya en perspectiva, contraste por tramos en el peor momento, tiempo de lectura, llamada quieta 2 s, texto que se mueve, textos encimados, tapados por un objeto (dice cuál) o fuera de la zona segura, símbolos de marcado a la vista y cruces entre escenas que dejen el cuadro casi vacío. No juzga si la idea es buena ni si el cuadro es bonito: eso se mira en la hoja.
 
@@ -157,4 +207,4 @@ Cada escena arranca un instante antes de que se vea, para que al cruzar ya traig
 - **Tipo de escena:** su archivo en `escena/tipos/`, una línea en `escena/tipos/index.js` y su ficha en `escena/catalogo.js`.
 - **Estilo de texto:** un bloque en `escena/estilos_texto.js` (letra, tamaño, color y entrada de cada línea) y su nombre en `ESTILOS_TEXTO`, en `escena/catalogo.js`.
 - **Objeto:** una función en `escena/objetos.js` que devuelva `{ g, w, h }`, y su nombre en `escena/catalogo.js`.
-- **Pruebas:** `node kit/estudio/pruebas/escena.mjs --navegador` (unos 3 minutos: mide 50 escenas en los siete estilos; sin `--navegador`, un segundo). Para ver todo junto: `hoja kit/estudio/pruebas/escena_todas --estilo papel`.
+- **Pruebas:** `node kit/estudio/pruebas/escena.mjs --navegador` (unos 3 minutos: mide 50 escenas en los siete estilos; sin `--navegador`, un segundo). Para ver todo junto: `hoja kit/estudio/pruebas/escena_todas --estilo papel`. Idiomas y letras: `node kit/estudio/pruebas/idioma.mjs --navegador` (un minuto).

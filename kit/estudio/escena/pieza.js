@@ -1,6 +1,6 @@
 // La página: lee pieza.json, arma cada escena cuando hace falta y cumple kit/estudio/CONTRATO.md.
 import { normaliza } from './esquema.js';
-import { tema, cargaLetras } from './estilos.js';
+import { tema, cargaLetras, conLetras, FUENTES } from './estilos.js';
 import { FORMATOS } from './formato.js';
 import { inicia, fotografia, lienzo, THREE, motor, compila } from './tres.js';
 import { monta } from './compone.js';
@@ -8,13 +8,13 @@ import { Escenario, ayudas, limpio } from './escenario.js';
 import { TIPOS } from './tipos/index.js';
 import { limita } from './tiempo.js';
 import { revisaPieza } from './revisa.js';
-const q = new URLSearchParams(location.search), base = new URL(q.get('pieza'), location.href), resp = await fetch(base); if (!resp.ok) throw new Error(`No encontré ${base.pathname}`);
-const crudo = await resp.json(), escala = +q.get('escala') || 1, ruta = r => (!r || /^(data:|https?:)/.test(r) ? r : new URL(r, base).href), lista = (q.get('estilos') || q.get('estilo') || '').split(',');
+import { leePieza, letrasListas, LETRAS, carga, avisosIdioma } from './datos.js';
+const q = new URLSearchParams(location.search), { P: crudo, original, ruta } = await leePieza(), escala = +q.get('escala') || 1, pedida = n => `Pedida ${n}`, lista = (q.get('estilos') || q.get('estilo') || '').split(',');
 /** Una pieza en un estilo: datos completos y escenas que se arman la primera vez que se piden. */
 function montaje(estilo) {
-  const { pieza: D, errores } = normaliza(crudo, { estilo, formato: q.get('formato') }); if (errores.length) throw new Error(errores.map(e => `${e.donde}: ${e.que}`).join(' · ')); const F = FORMATOS[D.formato], marca = { ...D.marca, logo: ruta(D.marca.logo) }, hechas = [];
+  const { pieza: D, errores } = normaliza(crudo, { estilo, formato: q.get('formato'), original: crudo === original ? undefined : original }); if (errores.length) throw new Error(errores.map(e => `${e.donde}: ${e.que}`).join(' · ')); const F = FORMATOS[D.formato], marca = { ...D.marca, logo: ruta(D.marca.logo) }, hechas = [];
   const rutas = o => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if ((k === 'imagen' || k === 'archivo') && typeof v === 'string') o[k] = ruta(v); else rutas(v); }; D.escenas.forEach(e => rutas(e.datos));
-  const escena = i => hechas[i] ||= (async () => { const d = D.escenas[i], T = tema(D.estilo, { tono: d.tono, marca: marca.colores }), e = new Escenario(T, F, d, { marca, D }, i); e.a = d.a; e.antes = i && !['rafaga', 'propia'].includes(d.tipo) && d.transicion.dur ? +(d.transicion.dur / 2 + .14).toFixed(3) : 0; /* su reloj corre desde antes de que se vea: al cruzar ya trae algo a la vista */
+  const escena = i => hechas[i] ||= (async () => { const d = D.escenas[i], T = conLetras(tema(D.estilo, { tono: d.tono, marca: marca.colores }), LETRAS.roles, pedida), e = new Escenario(T, F, d, { marca, D }, i); e.a = d.a; e.antes = i && !['rafaga', 'propia'].includes(d.tipo) && d.transicion.dur ? +(d.transicion.dur / 2 + .14).toFixed(3) : 0; /* su reloj corre desde antes de que se vea: al cruzar ya trae algo a la vista */
     if (d.tipo === 'propia') { const m = await import(ruta(d.archivo)); if (typeof m.dibuja !== 'function' && typeof m.crea !== 'function') throw new Error(`Escena ${i + 1}: «${d.archivo}» tiene que exportar dibuja(ctx, t, ayudas) o crea(escenario, ayudas).`); if (m.crea) await m.crea(e, ayudas); else await e.fondo({}); if (m.dibuja) e.dibujos.push({ f: (x, t) => { x.save(); m.dibuja(x, t, { ...ayudas, e, T, F, W: F.W, H: F.H, dur: e.dur, datos: d.datos, textos: d.textos, luz: e.luz, zona: e.zona }); x.restore(); }, que: 'propia' }); }
     else await TIPOS[d.tipo].crea(e, d.composicion); e.momento = Math.min(e.momento ?? e.dur * .74, e.dur - .05); return e; })();
   return { D, F, escena };
@@ -46,12 +46,17 @@ async function foto(k) {
   if (k >= 1000) { const { armaHoja } = await import('./hoja.js'); window.pieza.lienzo = armaHoja(pedido, fotos, M.map(m => m.D)); return; }
   const p = pedido.fotos[k - 1], m = M[p.j || 0]; window.pieza.lienzo = cv; if (p.t != null) await dibuja(p.t); else { const e = await m.escena(p.i); if (e.golpesHoja) { fotos[k - 1] = golpes(e); window.pieza.lienzo = fotos[k - 1]; T.dibuja += performance.now() - a; return; } monta(toma(e, e.momento, 0, N, 0)); } const c = lienzo(cv.width, cv.height, x => x.drawImage(cv, 0, 0)); fotos[k - 1] = c; T.dibuja += performance.now() - a;
 }
+/** Las letras de los estilos que se van a ver, las que pide la pieza y las que suplan en otro idioma. */
+async function cargaTodas() {
+  const U = { Inter: { pesos: [{ peso: 700 }] } }; for (const m of M) { const T_ = conLetras(tema(m.D.estilo), LETRAS.roles, pedida).letra; for (const L of Object.values(T_)) { const u = U[L.fam] ||= { pesos: [], ...(L.propia ? { familia: L.propia } : {}) }; if (L === T_.acento && L.fam !== T_.titulo.fam) u.junta = true; if (!u.pesos.some(p => p.peso === L.peso && p.ital === (L.ital === 'italic'))) u.pesos.push({ peso: L.peso, ital: L.ital === 'italic', pedido: L.pedido }); } }
+  await Promise.all([cargaLetras(Object.keys(U).filter(n => FUENTES[n])), ...Object.entries(U).filter(([, u]) => u.familia).map(([n, u]) => carga(n, LETRAS.familias[u.familia], u.pesos))]); await letrasListas(U);
+}
 window.pieza = {
   ancho: cv.width, alto: cv.height, fps: D.fps, dur: D.dur, lienzo: cv, D, tiempos: T, programas: () => motor().R.info.programs.length,
-  async listo() { await cargaLetras(); await document.fonts.ready; },
+  async listo() { await cargaTodas(); await document.fonts.ready; },
   dibuja: (t, o) => (t < 0 && pedido ? foto(Math.round(-t)) : dibuja(t, o)),
   escena, cuenta: () => [fotografia.n, fotografia.d],
   escenas: D.escenas.map(e => ({ id: e.id, a: e.a, b: e.b, tipo: e.tipo, composicion: e.composicion, nota: e.nota, textos: e.todos.map(limpio) })),
-  revisa: o => revisaPieza({ D, F, escena, dibuja, toma, rotula, capas, monta, cv, motor }, o),
+  revisa: async o => [...await revisaPieza({ D, F, escena, dibuja, toma, rotula, capas, monta, cv, motor }, o), ...await avisosIdioma()], ajusta: () => revisaPieza.ajusta || {},
 };
 if (q.has('ver')) { await window.pieza.listo(); const t0 = performance.now(), fijo = q.get('t'); const bucle = async () => { await dibuja(fijo != null ? +fijo : (performance.now() - t0) / 1000 % D.dur); requestAnimationFrame(bucle); }; bucle(); }
