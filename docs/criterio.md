@@ -42,6 +42,8 @@ Si no se lee, la pieza está mal, por bonita que sea la imagen.
 - **En parpadeos o cambios rápidos de fondo,** la frase se queda en el mismo sitio y del mismo tamaño. Lo único que cambia es su color: oscura en los cuadros claros, clara en los oscuros.
 - **Mide el contraste en el peor cuadro,** no en el promedio. Si el fondo se mueve, una sombra suave y ancha detrás ayuda; una caja solo si no alcanza.
 - **Letra limpia sobre la escena.** Las frases van planas de frente, con su sombra suave o un degradado sutil que siga la luz. Rechazado: letras 3D blancas, inclinadas, con cara y costado del mismo tono. Solo una palabra protagonista puede ser de un material, y solo si se lee igual de bien.
+- **En vertical, una palabra grande por línea.** Si dos no caben a su ancho natural, van en dos líneas o una después de la otra. Nunca se aplasta ni se estira la letra para que quepan. Rechazado: «WHATSAPP INSTAGRAM» lado a lado, tan angostas que no se leían.
+- **Ninguna letra queda tapada por la persona ni encima de otra letra.** Pasar por detrás de la cabeza vale si solo se pierde un borde.
 - **Se juzga a tamaño de celular:** el cuadro vertical a 200 px de ancho, el horizontal a 400 px. Lee primero los textos y después mira la imagen.
 
 ## 3. Color
@@ -96,7 +98,7 @@ Contesta mirando los fotogramas, no de memoria. **Un solo «no» y no se muestra
 - [ ] ¿Comprobé en el producto cada afirmación, y no hay cifras ni clientes inventados?
 
 **Texto**
-- [ ] ¿Leí todas las frases a tamaño de celular, sin esfuerzo?
+- [ ] ¿Saqué una hoja con todas las frases a 200 px de ancho y las leí una por una, a la primera?
 - [ ] ¿Medí el contraste en el peor cuadro de cada frase y cumple la tabla?
 - [ ] ¿Cada frase está quieta y dura lo que tarda en leerse?
 
