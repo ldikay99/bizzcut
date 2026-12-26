@@ -45,6 +45,7 @@ Se manejan con las mismas órdenes y también se cambia solo `pieza.json`; sus c
 | `lo-mismo-todo-el-dia` | Contestas lo mismo todo el día y la IA lo hace por ti. Fondo blanco, un color vivo y objetos 3D. Dos looks: `A` y `C` |
 | `se-construye` | De un pedido en un chat a la obra terminada, por etapas y en 3D: plano, excavación, estructura, acabados, muebles y noche. Casa, local o cualquier cosa que se arme por partes |
 | `fuego-que-pasa-la-pagina` | Un fósforo se apaga porque nadie contestó; el papel se quema y detrás aparece tu producto atendiendo. Fuego, humo y papel quemado, también como piezas sueltas |
+| `te-escribio-de-noche` | Un cliente escribe de noche, nadie contesta y se va con otro; entra el producto y ese mismo cliente queda atendido. Después, qué más hace, cómo se conecta con un QR y la palabra para comentar. Para negocios que atienden por chat. 20 a 30 s, vertical, dos variantes |
 | `anuncio-en-minutos` | Un producto o evento sale a la venta, se compra y se agota. Vertical y horizontal |
 | `pantallas-en-movimiento` | Letras de puntos, pantallas y luz sobre negro, para lanzamientos. Vertical y horizontal |
 
