@@ -43,6 +43,7 @@ Se manejan con las mismas órdenes y también se cambia solo `pieza.json`; sus c
 |---|---|
 | `editar-videos` | Un personaje 3D (o tu foto o tu video) pasa de una tarde de tomas malas a un video listo |
 | `lo-mismo-todo-el-dia` | Contestas lo mismo todo el día y la IA lo hace por ti. Fondo blanco, un color vivo y objetos 3D. Dos looks: `A` y `C` |
+| `fuego-que-pasa-la-pagina` | Un fósforo se apaga porque nadie contestó; el papel se quema y detrás aparece tu producto atendiendo. Fuego, humo y papel quemado, también como piezas sueltas |
 | `anuncio-en-minutos` | Un producto o evento sale a la venta, se compra y se agota. Vertical y horizontal |
 | `pantallas-en-movimiento` | Letras de puntos, pantallas y luz sobre negro, para lanzamientos. Vertical y horizontal |
 

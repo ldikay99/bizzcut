@@ -1,0 +1,68 @@
+{
+  "pagina": "video.html",
+  "titulo": "Fuego que pasa la página",
+  "proposito": "Quien pierde clientes por no contestar ve cómo se le apaga uno, cómo se atiende solo y comenta la palabra.",
+  "nota": "Candil, sus clientes y sus horarios son inventados. Cambia todos los datos por los tuyos.",
+  "formato": "9x16",
+  "formatos": ["9x16"],
+  "estilo": "B",
+  "variantes": ["B", "A", "C"],
+
+  "negocio": {
+    "nombre": "Candil",
+    "cuenta": "@tumarca",
+    "logo": "logo.svg",
+    "logo_en_claro": false,
+    "simbolo": "simbolo.svg",
+    "chispa": [0.186, 0.211]
+  },
+
+  "colores": {
+    "papel": "#F0ECE0",
+    "tinta": "#0A0A0A",
+    "caja": "#0B7F8A",
+    "marca": "#15475F",
+    "confirma": "#0E5A39"
+  },
+
+  "estilos": {
+    "B": { "nombre": "De noche: solo alumbra el fuego", "cielo": ["#08222E", "#030D13"], "titulo": "#FFF3DC", "titulo_fuerte": "#FFB65A" },
+    "A": { "nombre": "De día: la llama es una vela", "cielo": ["#F2F7F8", "#CBDCE1"], "cielo_oscuro": ["#17323D", "#071318"], "cielo_tarde": ["#C6D6DC", "#9BB3BC"], "titulo": "#10262E", "titulo_fuerte": "#AE3404" },
+    "C": { "nombre": "Cada pantalla es una hoja que se quema", "cielo": ["#07707D", "#044A58"], "titulo": "#FFFFFF", "titulo_fuerte": "#FFE04A" }
+  },
+
+  "tipografia": {
+    "titulos": { "fina": "letras/ancha-480.woff2", "media": "letras/ancha-590.woff2", "gruesa": "letras/ancha-820.woff2" },
+    "tarjetas": { "normal": "/kit/estilos/interfaz-ampliada/fuentes/inter-500.woff2", "fuerte": "/kit/fuentes/inter-600.woff2", "titular": "/kit/estilos/cine-producto/fuentes/jakarta-600.woff2" }
+  },
+
+  "apertura": { "hora": "9:40 P. M.", "frase": ["ALGUIEN", "TE ESCRIBIÓ"] },
+  "espera": { "ficha": ["CLIENTE: INTERESADO", "RESPUESTA: NINGUNA"], "palabra": "ESPERANDO", "caja": "TUS CLIENTES" },
+  "silencio": { "frase": ["SIN", "RESPUESTA"], "final": "SE APAGÓ" },
+
+  "clientes": [
+    { "nombre": "Elisa Montes", "mensaje": "¿Queda cupo el sábado?", "hora": "9:40 p. m.", "color": "#C9631A", "estado": "Interesada", "tono": "ambar" },
+    { "nombre": "Gabriel Soto", "mensaje": "Lo pienso y te aviso.", "hora": "3:15 p. m.", "color": "#A8405F", "estado": "Contactado", "tono": "marca" },
+    { "nombre": "Renata Gil", "mensaje": "Gracias, nos vemos.", "hora": "9:12 p. m.", "color": "#1F8F66", "estado": "Confirmada", "tono": "confirma" },
+    { "nombre": "Óscar Lara", "mensaje": "Listo, el sábado.", "hora": "8:47 p. m.", "color": "#B25AA7", "estado": "Confirmado", "tono": "confirma" },
+    { "nombre": "Irene Campo", "mensaje": "Me interesa.", "hora": "8:05 p. m.", "color": "#1B829B", "estado": "Por pagar", "tono": "ambar" },
+    { "nombre": "Darío Niño", "mensaje": "¿Llevo materiales?", "hora": "7:31 p. m.", "color": "#1F8F66", "estado": "Nuevo", "tono": "marca" },
+    { "nombre": "Violeta Roa", "mensaje": "Perfecto.", "hora": "6:58 p. m.", "color": "#C9631A", "estado": "Interesada", "tono": "ambar" },
+    { "nombre": "Pablo Uribe", "mensaje": "¿Tienen otra fecha?", "hora": "5:20 p. m.", "color": "#B25AA7", "estado": "Contactado", "tono": "marca" }
+  ],
+
+  "pantallas": {
+    "bandeja": { "titulo": ["Con tu", "asistente"], "encabezado": "Mensajes", "en_vivo": "En vivo", "filtros": ["Todos", "Sin leer", "Grupos"], "atendiendo": "Tu asistente está escribiendo…" },
+    "respuesta": { "titulo": ["Contesta", "en segundos"], "foto": "/kit/imagenes/fotos/maceta.jpg", "encuadre": [0.5, 0.42], "nombre": "Taller de suculentas", "detalle": "$ 45.000 · 2 horas", "horarios": ["Sáb 13 · 10:00 a. m.", "Sáb 13 · 11:30 a. m.", "Lun 15 · 3:00 p. m."] },
+    "agenda": { "titulo": ["Agenda", "la visita"], "dias": ["Jue 11", "Vie 12", "Sáb 13", "Dom 14", "Lun 15", "Mar 16"], "horas": ["9:00", "10:00", "11:00", "12:00", "1:00", "2:00"], "cita": { "hora": "10:00 a. m.", "estado": "Agendada" } },
+    "recordatorio": { "titulo": ["Recuerda", "la cita"], "etiqueta": "Recordatorio", "pregunta": "¿Confirmas tu asistencia?", "si": "Sí, asistiré", "no": "No podré ir", "resultado": "Confirmada" },
+    "espera_larga": { "titulo": ["¿Y si se queda", "callado?"], "cuenta": ["1 día", "2 días"], "apoyo": "sin responder" },
+    "interruptor": { "titulo": ["Enciendes", "el seguimiento"], "grupo": "Automático", "nombre": "Seguimiento de clientes fríos", "regla": ["Escribir tras", "2", "días", "sin respuesta"] },
+    "seguimiento": { "titulo": ["Y le vuelve", "a escribir"], "mensaje": "Hola, Gabriel.\n¿Te guardo el cupo del sábado?", "respuesta": "Sí, cuéntame" },
+    "tablero": { "titulo": ["Ningún cliente", "se enfría"], "encabezado": "Clientes" }
+  },
+
+  "cierre": { "antes": "Comenta", "palabra": "FUEGO", "despues": "y que no se te apague ningún cliente." },
+
+  "tiempos": { "apertura": 0, "espera": 0, "silencio": 0, "bandeja": 0, "respuesta": 0, "agenda": 0, "recordatorio": 0, "espera_larga": 0, "interruptor": 0, "seguimiento": 0, "tablero": 0, "cierre": 0 }
+}
