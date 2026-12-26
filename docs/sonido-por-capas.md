@@ -1,6 +1,6 @@
 # Sonido: uno por acción
 
-> **Pendiente de aprobación.** Este método reemplaza al de capas densas, que se rechazó. Falta que quien aprueba elija una mezcla de referencia; hasta entonces es la mejor guía que hay, no una receta probada.
+> **Aprobado el 26-dic-2026** en un video de 21 s con voz: 25 sonidos hechos con grabaciones reales. Reemplaza al método de capas densas, que se rechazó.
 
 Sirve para videos sin voz en los que caen, chocan o se arman cosas. En `cine-producto` viene automático.
 
@@ -10,6 +10,7 @@ Sirve para videos sin voz en los que caen, chocan o se arman cosas. En `cine-pro
 | Pocos sonidos, y flojos | «Faltaron muchos sonidos» |
 | Fondos de aire, viento y neón, y whooshes encadenados | Suena «como estática» |
 | Tres capas por golpe, rebotes, roces y un toque por palabra: 275 sonidos en 24,6 s | «Tiene demasiados sonidos y ninguno encaja» |
+| Golpes y transformaciones con síntesis afinada (FM, campanas, acordes, brillos) | «Puros platillos», «suena a esos videos baratos, nada moderno» |
 
 «Faltan sonidos» no se arregla añadiendo muchos. Se arregla buscando **qué acción se está mirando y no suena**.
 
@@ -21,6 +22,8 @@ Sirve para videos sin voz en los que caen, chocan o se arman cosas. En `cine-pro
 5. **Calma en la llamada a la acción.** Desde que aparece, nada nuevo: se está leyendo.
 6. **El ataque cae en el fotograma del contacto.** Más de 33 ms de diferencia ya se nota.
 7. **Entre golpes, silencio.** Sin fondos, sin aire y sin siseo.
+8. **Grabaciones, no osciladores.** El cuerpo de cada efecto sale de una grabación real: maleta, encendedor, papel, puerta de auto, teclado, aire a presión. Nada con tonos fijos de más de 150 ms: eso es lo que suena a campana o platillo. Se ve en el espectrograma como líneas horizontales.
+9. **Un morph acompaña a una figura que se convierte en otra:** un gesto continuo y elástico, de 200 a 600 ms, que sigue la curva del movimiento y se asienta al llegar. Se hace estirando y filtrando grabaciones de goma, agua, tubo o tela. Si nada se transforma en pantalla, no va.
 
 ## Cómo se hace
 1. **Mira el video sin sonido** y anota solo lo que tus ojos siguieron. Esa es la lista; no la de todo lo que se mueve.
