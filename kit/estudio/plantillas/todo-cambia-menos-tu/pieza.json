@@ -1,0 +1,41 @@
+{
+  "titulo": "Todo cambia, menos tú",
+  "proposito": "La dueña de un salón de belleza ve que contesta lo mismo todo el día, entiende que Farola lo hace por ella y sigue la cuenta.",
+  "ejemplo": "Farola, Sara Molina y las cuentas son inventadas.",
+  "pagina": "video.html",
+  "formatos": ["9x16", "16x9"],
+  "traducir": { "no": ["cierre.otras"] },
+  "marca": { "nombre": "Farola", "logo": "logo.svg", "color": "#d6127a" },
+  "entrada": {
+    "texto": ["Todo cambia.", "*Menos tú.*"],
+    "fotos": ["fotos/telegrafo-antiguo.webp", "fotos/microscopio-dorado.webp", "fotos/disquete-negro.webp", "fotos/tubos-de-ensayo.webp", "fotos/carretera-recta.webp", "fotos/celular-desarmado.webp", "fotos/mano-robotica.webp", "fotos/gafas-realidad-virtual.webp"]
+  },
+  "temas": [
+    { "palabra": "La luz.", "fotos": ["fotos/fogata-grande.webp", "fotos/vela-con-chispas.webp", "fotos/bombillo-vintage-oscuro.webp", "fotos/arcoiris-neon.webp"] },
+    { "palabra": "Los mapas.", "fotos": ["fotos/mapa-egipto-1720.webp", "fotos/globo-celeste.webp", { "archivo": "fotos/brujula-de-bolsillo.webp", "foco": [0.45, 0.5, 1.25] }, "fotos/ciudad-y-autopistas-aereas.webp"] },
+    { "palabra": "El dinero.", "fotos": ["fotos/monedas-de-oro-antiguas.webp", "fotos/caja-registradora-antigua.webp", { "archivo": "fotos/dolares-y-reloj.webp", "foco": [0.55, 0.62, 1.2] }, "fotos/patron-codigo-qr.webp"] },
+    { "palabra": "La música.", "fotos": ["fotos/laud-de-1596.webp", "fotos/gramofono-dorado.webp", "fotos/tocadiscos-de-madera.webp", "fotos/concierto-luces-azules.webp"] }
+  ],
+  "problema": {
+    "texto": ["¿Y tú?", "*Igual.*"],
+    "foto": { "archivo": "fotos/ojo-cafe-macro.webp", "foco": [0.525, 0.53], "reflejo": 0.07 },
+    "mensajes": { "texto": "¿Tienen cita hoy?", "de": ["Sara Molina", "Juan Rojas", "Luz Peña", "Iván Soto", "Eva Marín", "Leo Vargas"], "textos": ["Contestando", "lo mismo."] },
+    "hoja": { "titulo": "Citas", "color": "#17703f", "notas": ["Corte", "Uñas", "Tinte", "Cejas", "Peinado"], "desde": "8:00", "hasta": "23:30", "textos": ["Anotando", "a mano."] }
+  },
+  "solucion": {
+    "giro": ["Que lo haga", "la IA."],
+    "cliente": "Sara Molina",
+    "sello": "IA",
+    "presenta": "Eso lo hace",
+    "pasos": [
+      { "tipo": "conversacion", "texto": "Contesta.", "mensajes": [{ "cliente": "¿Tienen cita hoy?" }, { "negocio": "¡Hola, Sara! Sí: hoy a las 3:00." }, { "cliente": "¡Me sirve!" }] },
+      { "tipo": "calendario", "texto": "Agenda.", "titulo": "Agenda", "dias": ["Lun", "Mar", "Mié"], "cita": { "dia": 2, "hora": "3:00 p. m.", "nombre": "Sara · Corte" }, "confirma": "Cita lista" },
+      { "tipo": "seguimiento", "texto": "Recuerda.", "aviso": "Un mes después", "mensajes": [{ "negocio": "Sara, ¿te guardo tu corte de este mes?" }, { "cliente": "¡Sí, por favor!" }] }
+    ]
+  },
+  "cierre": { "sigue": "Síguenos", "cuenta": "@farola.citas", "otras": ["@farola.salones", "farola.example"], "llamada": "Empieza hoy." },
+  "variantes": {
+    "B": { "marca": { "color": "#1b2ce0" } },
+    "C": { "marca": { "color": "#ffb300" } }
+  }
+}
