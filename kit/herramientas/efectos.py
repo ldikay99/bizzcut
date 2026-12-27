@@ -1,5 +1,5 @@
-"""Mesa de efectos para cualquier video: solo transforma grabaciones, sin osciladores. Salió del video 11, aprobado.
-Uso: python videos/_sonido/mezcla.py <carpeta con efectos.json>
+"""Mesa de efectos para cualquier video: solo transforma grabaciones, sin osciladores.
+Uso: python kit/herramientas/efectos.py <carpeta con efectos.json>
 efectos.json: {"video": "../produccion/x.mp4", "salida": "../produccion/x_sfx_v1.mp4", "lufs": -16, "silencios": [[a, b]], "piezas": [ ... ]}
 Cada pieza: id, que, golpe (segundo del contacto), nivel (dB percibidos), pan, sala, hp, lp, serie, capas [{f, ini, dur, vel, form, env, en, db, rev, hp, lp}].
 f se busca en <carpeta>/material y luego en _sonido/material. La imagen no se recodifica. Nunca pisa una salida que ya existe."""
