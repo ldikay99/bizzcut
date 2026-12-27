@@ -1,6 +1,6 @@
 # Plantilla: una persona explica
 
-**Para qué sirve:** una persona cuenta un problema y su solución mirando a la cámara, con los gráficos alrededor. Vertical, 30 segundos, mudo. Viene con un avatar y se cambia por tu grabación.
+**Para qué sirve:** una persona cuenta un problema y su solución mirando a la cámara, con los gráficos alrededor. Vertical, 30 segundos. Viene con un avatar y se cambia por tu grabación. Sale mudo; con dos órdenes le pones tu voz y sus 67 efectos de sonido.
 
 Canasto, su logo, su cuenta y los nombres de clientes son **inventados**. Cambia todo por lo tuyo y no anuncies nada que tu servicio no haga.
 
@@ -11,6 +11,7 @@ Solo `pieza.json`. Las rutas de tus archivos se cuentan desde ese archivo.
 |---|---|
 | `marca` | `nombre`, `logo` (SVG o PNG sin fondo; si es solo un símbolo, sale con el nombre al lado) y `cuenta` |
 | `palabra` | la que la gente comenta. Corta: hasta 8 letras |
+| `promesa` | qué recibe quien comenta: «y te envío la información». Va bajo la palabra; sin ella, el cierre se queda a medias |
 | `persona` | el avatar o tu video (abajo) |
 | `cliente` | el caso que se sigue en las tarjetas: `nombre`, `icono` y `color` |
 | `escenas` | los textos y las tarjetas de cada escena. El orden y los `id` no cambian |
@@ -63,13 +64,31 @@ Cada escena dura lo que duraba con el avatar. Para que caiga con tu grabación, 
 ```json
 { "id": "lugar-2", "textos": ["otro en", "*INSTAGRAM*"], "dur": 1.4, "tiempos": [0.1, 0.5] }
 ```
-Los movimientos se estiran o se encogen solos. El video sale mudo: la voz se pone después, con la grabación empezando en `desde`.
+Los movimientos se estiran o se encogen solos.
+
+**Que lo haga solo.** Con tu voz grabada (o generada, si es tuya o tienes permiso), los textos de `pieza.json` en el mismo orden en que los dices:
+```
+python kit/herramientas/transcribir.py mi-voz.mp3 proyectos/mi-video
+python proyectos/mi-video/voz_a_tiempos.py proyectos/mi-video/palabras.json
+```
+Escribe `dur` y `tiempos` en todas las escenas. Si la voz y un texto no coinciden, dice cuál y no cambia nada.
+
+## Voz y efectos de sonido
+Con el video ya exportado:
+```
+python proyectos/mi-video/sonido/pon_sonidos.py mi-video.mp4 mi-voz.mp3
+```
+- **Son 67 sonidos, uno por cada cosa que se ve pasar:** las letras de PIERDEN que caen, la foto de Instagram, el bolígrafo del cuaderno, la tarea que se marca. Se mueven solos con `dur` y `tiempos`.
+- **Sin voz,** quita el último archivo. Con voz, los efectos quedan debajo.
+- **La primera vez baja las grabaciones** (Sonniss GDC, uso libre de regalías; unos minutos) y las guarda en tu equipo. Origen de cada una: `sonido/grabaciones.json`.
+- **Si cambias un dibujo, cambia su sonido** en `sonido/efectos.json`: una libreta no suena como un correo. En la llamada final no hay sonidos nuevos: se está leyendo.
+- La música no viene: ponla al publicar.
 
 ## Un pedido para tu IA
-> Copia la plantilla `persona-que-explica` a `proyectos/mi-video`. Mi negocio se llama ___, mi cuenta es ___ y resuelvo ___. Los lugares donde hoy se me pierden los clientes son ___. Cambia solo `pieza.json`: usa mi logo `logo.png`, mi color ___ y la palabra ___. La persona es `yo.mp4`: recórtala, mide sus anclas y pon `dur` y `tiempos` según lo que digo. No prometas nada que no te dije. Pasa `revisa`, corrige lo que avise y muéstrame la hoja antes de exportar.
+> Copia la plantilla `persona-que-explica` a `proyectos/mi-video`. Mi negocio se llama ___, mi cuenta es ___ y resuelvo ___. Los lugares donde hoy se me pierden los clientes son ___. Cambia solo `pieza.json`: usa mi logo `logo.png`, mi color ___ y la palabra ___. La persona es `yo.mp4`: recórtala, mide sus anclas y ajusta los tiempos con `voz_a_tiempos.py`. Al exportar, ponle mi voz y los sonidos. No prometas nada que no te dije. Pasa `revisa`, corrige lo que avise y muéstrame la hoja antes de exportar.
 
 ## Qué no tocar
-Los `.js`, `video.html`, `sala/`, `letras/` y `persona/`: ahí están el movimiento, la luz y el avatar. `revisa` dice qué texto queda chico, tapado, sin contraste, sin tiempo o fuera de la zona segura, y qué archivo falta.
+Los `.js`, `voz_a_tiempos.py`, `video.html`, `sala/`, `letras/` y `persona/`: ahí están el movimiento, la luz y el avatar. `revisa` dice qué texto queda chico, tapado, sin contraste, sin tiempo o fuera de la zona segura, y qué archivo falta.
 
 Formato: solo `9x16`.
 

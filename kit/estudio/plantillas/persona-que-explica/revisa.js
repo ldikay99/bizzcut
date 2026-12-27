@@ -1,6 +1,6 @@
 // Revisión: dibuja cada texto con todo ya puesto y lo mide de verdad: tamaño, contraste en su tramo más débil, si algo lo tapa y si se sale.
 import * as T from 'three';
-import { ESCENAS, aReal, E } from './datos.js';
+import { ESCENAS, aReal, E, D } from './datos.js';
 import { lumRGB, contrasteL } from '/kit/estudio/escena/color.js';
 const CUANDO = { gancho: [.72], mirada: [1.95, 2.18], falso: [2.95, 3.38], perdida: [4.44], esfuerzo: [5.85, 6.7, 7.5], 'lugar-1': [8.7], 'lugar-2': [9.75], 'lugar-3': [10.75], 'lugar-4': [11.8], enfria: [12.95, 13.4], marca: [14.3, 14.6], solucion: [15.9, 16.25], quien: [17.3, 17.75], etapa: [18.9, 19.55], llamada: [20.95, 21.25], ia: [22.4, 23], cita: [24.6, 25.0], tu: [25.85, 26.2], cierre: [28, 29.8] };
 const cm = v => v.toFixed(1).replace('.', ','), negro = new T.Vector3(), blanco = new T.Vector3(1, 1, 1), U = ['c0', 'c1', 'c2', 'lado', 'filo'];
@@ -24,5 +24,5 @@ export async function revisaPieza({ P, dibuja, ancho: W, alto: H }) {
     }
   }
   for (const { peor, x } of Object.values(flojos)) di(peor < 3 ? 'error' : 'aviso', x.e, `«${x.s}» tiene contraste ${cm(peor)}:1 en su parte más débil y conviene 4,5. ${x.dentro || x.oro ? 'Cambia "colores.acento"' : 'Cambia "colores.claro"'} u oscurece "colores.cortina".`);
-  const z = ESCENAS.at(-1), quieta = z.b - aReal(E.cierre.L[1] + .65); if (quieta < 2) di('error', 'cierre', `La llamada queda quieta ${cm(quieta)} s y necesita 2. Sube "dur".`); return A;
+  const z = ESCENAS.at(-1), quieta = z.b - aReal(E.cierre.L[D.promesa ? 2 : 1] + (D.promesa ? .4 : .65)); if (quieta < 2) di('error', 'cierre', `La llamada queda quieta ${cm(quieta)} s y necesita 2. Sube "dur".`); return A;
 }

@@ -1,0 +1,2186 @@
+{
+ "lufs": -16,
+ "piezas": [
+  {
+   "id": "01_palabras_vienen",
+   "que": "Tela que se acerca: las palabras llegan hacia la cámara",
+   "golpe": 0.05,
+   "nivel": -29,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 250,
+   "capas": [
+    {
+     "f": "t_chaqueta",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.22,
+       1
+      ],
+      [
+       0.55,
+       0
+      ]
+     ],
+     "dur": 0.55
+    }
+   ]
+  },
+  {
+   "id": "02_mirandote",
+   "que": "Hoja que se voltea: entra «mirándote»",
+   "golpe": 0.69,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "hoja_vuelta"
+    }
+   ]
+  },
+  {
+   "id": "03_pasan",
+   "que": "Cuerda que corta el aire: las palabras pasan de largo",
+   "golpe": 0.89,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 200,
+   "capas": [
+    {
+     "f": "aire_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.13,
+       1
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "dur": 0.3,
+     "vel": 1.3
+    }
+   ]
+  },
+  {
+   "id": "04_enfoque",
+   "que": "Clic de lente: corte y la sala se enfoca",
+   "golpe": 0.95,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "enfoque_tapa"
+    }
+   ]
+  },
+  {
+   "id": "05_ojos",
+   "que": "Cuatro ligas que rebotan: O, J, O, S",
+   "golpe": 1.61,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.105,
+     1.1,
+     -4,
+     -0.35,
+     0
+    ],
+    [
+     -0.07,
+     1.2,
+     -5,
+     -0.1,
+     1
+    ],
+    [
+     -0.035,
+     1.15,
+     -4,
+     0.1,
+     2
+    ],
+    [
+     0,
+     1.0,
+     0,
+     0.3,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "liga_1",
+     "turno": 0
+    },
+    {
+     "f": "liga_2",
+     "turno": 1
+    },
+    {
+     "f": "liga_3",
+     "turno": 2
+    },
+    {
+     "f": "liga_4",
+     "turno": 3
+    }
+   ]
+  },
+  {
+   "id": "06_marco",
+   "que": "Cierre de mochila: la línea punteada rodea la palabra",
+   "golpe": 1.7,
+   "nivel": -28,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 500,
+   "pan": 0.1,
+   "capas": [
+    {
+     "f": "cierre_mochila",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.05,
+       0.8
+      ],
+      [
+       0.22,
+       1
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "dur": 0.3
+    }
+   ]
+  },
+  {
+   "id": "07_ojos_sale",
+   "que": "Cuerda en el aire: la palabra sale hacia arriba",
+   "golpe": 2.14,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 220,
+   "capas": [
+    {
+     "f": "aire_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "dur": 0.32,
+     "vel": 1.45
+    }
+   ]
+  },
+  {
+   "id": "08_manos_frente",
+   "que": "Manga: las manos suben al frente con «no te faltan»",
+   "golpe": 2.33,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 250,
+   "capas": [
+    {
+     "f": "t_playera",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "dur": 0.36
+    }
+   ]
+  },
+  {
+   "id": "09_clientes",
+   "que": "Hojas de libro que pasan: las letras de «clientes» se levantan en fila",
+   "golpe": 2.5,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "hojas_rapidas",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.04,
+       1
+      ],
+      [
+       0.28,
+       0.7
+      ],
+      [
+       0.42,
+       0
+      ]
+     ],
+     "dur": 0.42,
+     "vel": 1.1
+    }
+   ]
+  },
+  {
+   "id": "10_separan",
+   "que": "Persiana que corre: las dos líneas se van a los lados",
+   "golpe": 3.54,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.4,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "persiana_baja",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.3,
+       0.5
+      ],
+      [
+       0.45,
+       0
+      ]
+     ],
+     "dur": 0.45,
+     "vel": 1.7
+    }
+   ]
+  },
+  {
+   "id": "11_arco",
+   "que": "Cuerda de reloj: el arco gira hasta su sitio",
+   "golpe": 4.03,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.35,
+     0.2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "reloj_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.6
+      ],
+      [
+       0.2,
+       1
+      ],
+      [
+       0.36,
+       0
+      ]
+     ],
+     "dur": 0.38,
+     "vel": 1.15
+    }
+   ]
+  },
+  {
+   "id": "12_clientes_salen",
+   "que": "Dos hojas: salen las tarjetas de Camilo y Daniela",
+   "golpe": 4.3,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.16,
+     1.1,
+     -1,
+     -0.5
+    ],
+    [
+     0,
+     1.25,
+     0,
+     0.5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "hoja_revista"
+    }
+   ]
+  },
+  {
+   "id": "13_letras_caen",
+   "que": "Puñado de monedas que cae: se sueltan las letras de PIERDEN",
+   "golpe": 4.57,
+   "nivel": -18,
+   "lp": 19000,
+   "sala": 0.2,
+   "pan": [
+    [
+     0,
+     -0.2
+    ],
+    [
+     0.6,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "monedas_caen",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.45,
+       0.6
+      ],
+      [
+       0.7,
+       0
+      ]
+     ],
+     "dur": 0.7
+    },
+    {
+     "f": "moneda_rueda",
+     "en": 0.42,
+     "db": -7
+    }
+   ]
+  },
+  {
+   "id": "14_producto",
+   "que": "Botella que se destapa: salta la caja de producto",
+   "golpe": 5.6,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": -0.35,
+   "hp": 160,
+   "capas": [
+    {
+     "f": "destapa_botella",
+     "vel": 2.1
+    },
+    {
+     "f": "pop_corto",
+     "vel": 1.25,
+     "db": -3
+    }
+   ]
+  },
+  {
+   "id": "15_morph",
+   "que": "Piel que se estira y se suelta: el cuadro gira y se vuelve estrella",
+   "golpe": 6.0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": -0.35,
+   "capas": [
+    {
+     "f": "piel_estira",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.1,
+       0.4
+      ],
+      [
+       0.28,
+       1
+      ],
+      [
+       0.48,
+       0
+      ]
+     ],
+     "dur": 0.5,
+     "vel": [
+      [
+       0,
+       1.3
+      ],
+      [
+       0.25,
+       2.2
+      ],
+      [
+       0.5,
+       1.2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "16_anuncios",
+   "que": "Cinta que se pega de un tirón: «anuncios» queda en la estrella",
+   "golpe": 6.4,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": -0.35,
+   "capas": [
+    {
+     "f": "cinta_pega"
+    }
+   ]
+  },
+  {
+   "id": "17_escriben",
+   "que": "Tecleo corto: y · te · escriben",
+   "golpe": 7.26,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.36,
+     1,
+     -3,
+     -0.4,
+     0
+    ],
+    [
+     -0.23,
+     1.04,
+     -3,
+     -0.2,
+     1
+    ],
+    [
+     -0.13,
+     0.97,
+     -2,
+     -0.05,
+     2
+    ],
+    [
+     -0.06,
+     1.05,
+     -3,
+     0.1,
+     3
+    ],
+    [
+     0,
+     1,
+     0,
+     0.2,
+     4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "tecla_a",
+     "turno": 0
+    },
+    {
+     "f": "tecla_b",
+     "turno": 1
+    },
+    {
+     "f": "tecla_c",
+     "turno": 2
+    },
+    {
+     "f": "tecla_d",
+     "turno": 3
+    },
+    {
+     "f": "tecla_e",
+     "turno": 4
+    }
+   ]
+  },
+  {
+   "id": "18_estrella_sale",
+   "que": "Cuerda en el aire: la estrella se va y la cámara gira",
+   "golpe": 7.69,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 200,
+   "pan": [
+    [
+     0,
+     -0.6
+    ],
+    [
+     0.4,
+     0.3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "aire_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.16,
+       1
+      ],
+      [
+       0.42,
+       0
+      ]
+     ],
+     "dur": 0.45,
+     "vel": 0.95
+    }
+   ]
+  },
+  {
+   "id": "19_mano_izq",
+   "que": "Manga: levanta la mano",
+   "golpe": 8.11,
+   "nivel": -31,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 300,
+   "pan": -0.4,
+   "capas": [
+    {
+     "f": "t_chaqueta3",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.28,
+       0
+      ]
+     ],
+     "dur": 0.28
+    }
+   ]
+  },
+  {
+   "id": "20_whatsapp",
+   "que": "Aviso de mensaje: aparece WhatsApp sobre la mano",
+   "golpe": 8.42,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": -0.45,
+   "capas": [
+    {
+     "f": "aviso_burbuja"
+    }
+   ]
+  },
+  {
+   "id": "21_whatsapp_sale",
+   "que": "Playera: WhatsApp se va",
+   "golpe": 8.84,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 220,
+   "pan": [
+    [
+     0,
+     -0.2
+    ],
+    [
+     0.2,
+     -0.8
+    ]
+   ],
+   "capas": [
+    {
+     "f": "t_playera2",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.22,
+       0
+      ]
+     ],
+     "dur": 0.24,
+     "vel": 1.15
+    }
+   ]
+  },
+  {
+   "id": "22_instagram",
+   "que": "Disparo de cámara: aparece Instagram sobre la otra mano",
+   "golpe": 9.3,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": 0.45,
+   "capas": [
+    {
+     "f": "camara_foto",
+     "dur": 0.26,
+     "sale": 0.1
+    }
+   ]
+  },
+  {
+   "id": "23_instagram_sale",
+   "que": "Playera: Instagram se va",
+   "golpe": 9.8,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 220,
+   "pan": [
+    [
+     0,
+     0.2
+    ],
+    [
+     0.25,
+     0.8
+    ]
+   ],
+   "capas": [
+    {
+     "f": "t_playera3",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.26,
+       0
+      ]
+     ],
+     "dur": 0.28,
+     "vel": 1.3
+    }
+   ]
+  },
+  {
+   "id": "24_excel_entra",
+   "que": "Papel grande que se desliza: entra la hoja de cálculo",
+   "golpe": 10.24,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     0.7
+    ],
+    [
+     0.3,
+     0
+    ]
+   ],
+   "capas": [
+    {
+     "f": "hoja_antigua",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.3
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.36,
+       0
+      ]
+     ],
+     "dur": 0.38,
+     "vel": 1.5,
+     "ini": 0.1
+    }
+   ]
+  },
+  {
+   "id": "25_excel",
+   "que": "Doble clic: «EXCEL»",
+   "golpe": 10.34,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.09,
+     1.05,
+     -2,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0
+    ]
+   ],
+   "capas": [
+    {
+     "f": "clic_mando"
+    }
+   ]
+  },
+  {
+   "id": "26_cuaderno_entra",
+   "que": "Hoja que pasa: sale el Excel y entra el cuaderno",
+   "golpe": 11.05,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.6
+    ],
+    [
+     0.3,
+     0
+    ]
+   ],
+   "capas": [
+    {
+     "f": "hoja_libro"
+    }
+   ]
+  },
+  {
+   "id": "27_cuaderno",
+   "que": "Bolígrafo que escribe: las letras de CUADERNO",
+   "golpe": 11.46,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.15,
+     1.1,
+     -2,
+     -0.2,
+     0
+    ],
+    [
+     -0.06,
+     1.25,
+     -3,
+     -0.05,
+     0
+    ],
+    [
+     0.02,
+     1.05,
+     0,
+     0.1,
+     1
+    ],
+    [
+     0.2,
+     1.2,
+     -3,
+     0.2,
+     0
+    ]
+   ],
+   "capas": [
+    {
+     "f": "pluma_a",
+     "turno": 0
+    },
+    {
+     "f": "pluma_b",
+     "turno": 1
+    }
+   ]
+  },
+  {
+   "id": "28_sillon",
+   "que": "Sillón que cede: la cámara gira y los hombros bajan",
+   "golpe": 12.05,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 90,
+   "capas": [
+    {
+     "f": "sillon_mueve",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.2,
+       1
+      ],
+      [
+       0.55,
+       0.6
+      ],
+      [
+       0.8,
+       0
+      ]
+     ],
+     "dur": 0.8
+    }
+   ]
+  },
+  {
+   "id": "29_enfria",
+   "que": "Hielo en el vaso: cae «ENFRÍA»",
+   "golpe": 12.55,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.2,
+   "pan": -0.1,
+   "capas": [
+    {
+     "f": "hielo_vaso9",
+     "dur": 0.24,
+     "sale": 0.12
+    }
+   ]
+  },
+  {
+   "id": "30_congela",
+   "que": "Hielo que se parte despacio: la palabra pierde el color",
+   "golpe": 12.95,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.2,
+   "capas": [
+    {
+     "f": "hielo_parte",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.2
+      ],
+      [
+       0.3,
+       1
+      ],
+      [
+       0.56,
+       0
+      ]
+     ],
+     "dur": 0.58,
+     "vel": 0.95
+    },
+    {
+     "f": "hielo_burbuja",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.2,
+       0.8
+      ],
+      [
+       0.5,
+       0
+      ]
+     ],
+     "dur": 0.52,
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "31_enfria_sale",
+   "que": "Playera: el bloque sale",
+   "golpe": 13.46,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 220,
+   "pan": [
+    [
+     0,
+     0
+    ],
+    [
+     0.2,
+     -0.7
+    ]
+   ],
+   "capas": [
+    {
+     "f": "t_playera2",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "dur": 0.22,
+     "vel": 1.2
+    }
+   ]
+  },
+  {
+   "id": "32_destello",
+   "que": "Luces de un salón que se encienden: destello",
+   "golpe": 13.6,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.2,
+   "capas": [
+    {
+     "f": "luces_encienden",
+     "dur": 0.5
+    },
+    {
+     "f": "flash_salta",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "33_bizz",
+   "que": "Cinta métrica que regresa: BIZZGROWTH se arma en arco",
+   "golpe": 14.13,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.5
+    ],
+    [
+     0.35,
+     0.2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "metro_vuelve",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.4
+      ],
+      [
+       0.2,
+       1
+      ],
+      [
+       0.36,
+       0
+      ]
+     ],
+     "dur": 0.38,
+     "vel": 1.5
+    }
+   ]
+  },
+  {
+   "id": "34_bizz_sale",
+   "que": "Chaqueta: el arco se va y la cámara se aleja",
+   "golpe": 14.5,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 250,
+   "pan": [
+    [
+     0,
+     -0.1
+    ],
+    [
+     0.4,
+     0.6
+    ]
+   ],
+   "capas": [
+    {
+     "f": "t_chaqueta",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.16,
+       1
+      ],
+      [
+       0.42,
+       0
+      ]
+     ],
+     "dur": 0.45,
+     "vel": 1.2,
+     "ini": 0.2
+    }
+   ]
+  },
+  {
+   "id": "35_trazo",
+   "que": "Fósforo que prende: el trazo de luz cruza",
+   "golpe": 15.21,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.7
+    ],
+    [
+     0.36,
+     0.6
+    ]
+   ],
+   "capas": [
+    {
+     "f": "fosforo_prende2",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.15,
+       0.8
+      ],
+      [
+       0.38,
+       0
+      ]
+     ],
+     "dur": 0.38
+    }
+   ]
+  },
+  {
+   "id": "36_un_solo",
+   "que": "Bloques que encajan: UN · SOLO",
+   "golpe": 15.55,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.13,
+     1.05,
+     -1,
+     -0.2,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     0.15,
+     1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "bloque_a",
+     "turno": 0
+    },
+    {
+     "f": "bloque_b",
+     "turno": 1
+    }
+   ]
+  },
+  {
+   "id": "37_lugar",
+   "que": "Broche con imán: LUGAR cierra el bloque",
+   "golpe": 15.8,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "iman_a"
+    },
+    {
+     "f": "bloque_d",
+     "db": -6,
+     "en": -0.03
+    }
+   ]
+  },
+  {
+   "id": "38_sube_camara",
+   "que": "Cuerda en el aire: el bloque sale y la cámara sube",
+   "golpe": 16.33,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 180,
+   "capas": [
+    {
+     "f": "aire_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.32,
+       0
+      ]
+     ],
+     "dur": 0.34,
+     "vel": 1.15
+    }
+   ]
+  },
+  {
+   "id": "39_cono",
+   "que": "Mecanismo que anda: el haz de luz mientras está encendido",
+   "golpe": 16.55,
+   "nivel": -32,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 300,
+   "capas": [
+    {
+     "f": "mecanismo",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.6,
+       0.8
+      ],
+      [
+       0.86,
+       0
+      ]
+     ],
+     "dur": 0.86
+    }
+   ]
+  },
+  {
+   "id": "40_lead",
+   "que": "Salto corto: aparece la tarjeta de Valentina",
+   "golpe": 17.0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "pop_corto"
+    }
+   ]
+  },
+  {
+   "id": "41_lead_texto",
+   "que": "Teclas rápidas: se escribe la nota",
+   "golpe": 17.2,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.21,
+     1.1,
+     -2,
+     -0.1,
+     0
+    ],
+    [
+     -0.14,
+     1.2,
+     -3,
+     0,
+     1
+    ],
+    [
+     -0.07,
+     1.12,
+     -3,
+     0.1,
+     2
+    ],
+    [
+     0,
+     1.15,
+     0,
+     0.2,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "tecla_d",
+     "turno": 0
+    },
+    {
+     "f": "tecla_b",
+     "turno": 1
+    },
+    {
+     "f": "tecla_a",
+     "turno": 2
+    },
+    {
+     "f": "tecla_e",
+     "turno": 3
+    }
+   ]
+  },
+  {
+   "id": "42_nuevo",
+   "que": "Aviso: etiqueta «Nuevo»",
+   "golpe": 17.4,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": 0.3,
+   "capas": [
+    {
+     "f": "aviso_medio"
+    }
+   ]
+  },
+  {
+   "id": "43_columnas",
+   "que": "Cajón de archivador que corre: entran las dos columnas",
+   "golpe": 18.0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 200,
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.4,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "archivador_corre",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.3
+      ],
+      [
+       0.14,
+       1
+      ],
+      [
+       0.4,
+       0
+      ]
+     ],
+     "dur": 0.42,
+     "vel": 1.3,
+     "ini": 0.14
+    }
+   ]
+  },
+  {
+   "id": "44_mueve",
+   "que": "Tarjetas que se deslizan: Valentina cambia de etapa",
+   "golpe": 18.54,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     -0.45
+    ],
+    [
+     0.45,
+     0.45
+    ]
+   ],
+   "capas": [
+    {
+     "f": "tarjetas_junta",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.2
+      ],
+      [
+       0.2,
+       1
+      ],
+      [
+       0.44,
+       0
+      ]
+     ],
+     "dur": 0.46,
+     "vel": 1.2
+    }
+   ]
+  },
+  {
+   "id": "45_suelta",
+   "que": "Clic seco: queda en «En conversación»",
+   "golpe": 18.97,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": 0.4,
+   "capas": [
+    {
+     "f": "clic_seco"
+    },
+    {
+     "f": "clic_mando2",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "id": "46_columnas_salen",
+   "que": "Persiana que sube: el tablero se va",
+   "golpe": 19.65,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "persiana_baja",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "dur": 0.26,
+     "vel": 2,
+     "ini": 0.1
+    }
+   ]
+  },
+  {
+   "id": "47_llamada",
+   "que": "Celular que vibra: entra la llamada de hoy",
+   "golpe": 20.12,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 170,
+   "capas": [
+    {
+     "f": "celular_zumba",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.03,
+       1
+      ],
+      [
+       0.08,
+       0.9
+      ],
+      [
+       0.11,
+       0
+      ],
+      [
+       0.15,
+       0
+      ],
+      [
+       0.18,
+       1
+      ],
+      [
+       0.23,
+       0.9
+      ],
+      [
+       0.27,
+       0
+      ]
+     ],
+     "dur": 0.28,
+     "vel": [
+      [
+       0,
+       1.3
+      ],
+      [
+       0.12,
+       1.45
+      ],
+      [
+       0.16,
+       1.3
+      ],
+      [
+       0.28,
+       1.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "48_llamarlo",
+   "que": "Disco de teléfono: las letras de LLAMARLO",
+   "golpe": 20.67,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "disco_gira",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.06,
+       1
+      ],
+      [
+       0.2,
+       0.8
+      ],
+      [
+       0.26,
+       0
+      ]
+     ],
+     "dur": 0.26
+    }
+   ]
+  },
+  {
+   "id": "49_hecha",
+   "que": "Botón: la tarea se marca «Hecha»",
+   "golpe": 21.08,
+   "nivel": -18,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "clic_boton"
+    }
+   ]
+  },
+  {
+   "id": "50_llamada_sale",
+   "que": "Chaqueta: tarjeta y palabra se van a los lados",
+   "golpe": 21.26,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 200,
+   "capas": [
+    {
+     "f": "t_chaqueta3",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.08,
+       1
+      ],
+      [
+       0.18,
+       0
+      ]
+     ],
+     "dur": 0.2,
+     "vel": 1.3
+    }
+   ]
+  },
+  {
+   "id": "51_recortes",
+   "que": "Dos tijeretazos: la cara se parte en recortes",
+   "golpe": 21.55,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.1,
+     1.1,
+     -1,
+     -0.5,
+     0
+    ],
+    [
+     0,
+     1.15,
+     0,
+     0.5,
+     1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "tijera_a",
+     "turno": 0
+    },
+    {
+     "f": "tijera_b",
+     "turno": 1
+    }
+   ]
+  },
+  {
+   "id": "52_cliente_pregunta",
+   "que": "Aviso de chat: llega el mensaje del cliente",
+   "golpe": 22.05,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": -0.3,
+   "capas": [
+    {
+     "f": "aviso_mano"
+    }
+   ]
+  },
+  {
+   "id": "53_piensa",
+   "que": "Tres puntos: el asistente escribe",
+   "golpe": 22.2,
+   "nivel": -28,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.12,
+     1,
+     -2,
+     0.2
+    ],
+    [
+     -0.06,
+     1.06,
+     -1,
+     0.25
+    ],
+    [
+     0,
+     1.12,
+     0,
+     0.3
+    ]
+   ],
+   "pan": 0.25,
+   "capas": [
+    {
+     "f": "cursor_leve"
+    }
+   ]
+  },
+  {
+   "id": "54_ia_responde",
+   "que": "Tecleo: aparece la respuesta",
+   "golpe": 22.36,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.15,
+     1.15,
+     -3,
+     0.1,
+     0
+    ],
+    [
+     -0.1,
+     1.22,
+     -3,
+     0.2,
+     1
+    ],
+    [
+     -0.05,
+     1.1,
+     -2,
+     0.3,
+     2
+    ],
+    [
+     0,
+     1.05,
+     0,
+     0.3,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "tecla_c",
+     "turno": 0
+    },
+    {
+     "f": "tecla_a",
+     "turno": 1
+    },
+    {
+     "f": "tecla_d",
+     "turno": 2
+    },
+    {
+     "f": "tecla_e",
+     "turno": 3
+    }
+   ]
+  },
+  {
+   "id": "55_contesta",
+   "que": "Página corta: CONTESTA ya está completa y las tarjetas se acomodan",
+   "golpe": 22.62,
+   "nivel": -29,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 200,
+   "capas": [
+    {
+     "f": "hojas_rapidas"
+    }
+   ]
+  },
+  {
+   "id": "56_fichas",
+   "que": "Cuatro broches de plástico: caen las cuatro tarjetas",
+   "golpe": 23.25,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.12,
+     1.1,
+     -2,
+     -0.4,
+     0
+    ],
+    [
+     -0.08,
+     1,
+     -2,
+     0.4,
+     1
+    ],
+    [
+     -0.04,
+     0.95,
+     -1,
+     -0.4,
+     2
+    ],
+    [
+     0,
+     1.05,
+     0,
+     0.4,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "bloque_c",
+     "turno": 0
+    },
+    {
+     "f": "bloque_b",
+     "turno": 1
+    },
+    {
+     "f": "bloque_d",
+     "turno": 2
+    },
+    {
+     "f": "bloque_a",
+     "turno": 3
+    }
+   ]
+  },
+  {
+   "id": "57_cursor",
+   "que": "El cursor pasa por Leads y Pipeline",
+   "golpe": 23.8,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.18,
+     1.3,
+     -1,
+     -0.3
+    ],
+    [
+     0,
+     1.4,
+     0,
+     0.3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "clic_interfaz"
+    }
+   ]
+  },
+  {
+   "id": "58_clic_cita",
+   "que": "Clic de ratón: abre Citas",
+   "golpe": 24.17,
+   "nivel": -17,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": 0.35,
+   "capas": [
+    {
+     "f": "clic_camara"
+    }
+   ]
+  },
+  {
+   "id": "59_cita_abre",
+   "que": "Hoja que se abre: la cita crece",
+   "golpe": 24.24,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "pan": [
+    [
+     0,
+     0.4
+    ],
+    [
+     0.3,
+     0
+    ]
+   ],
+   "capas": [
+    {
+     "f": "hoja_vuelta"
+    }
+   ]
+  },
+  {
+   "id": "60_por_confirmar",
+   "que": "Hebilla: etiqueta «Por confirmar»",
+   "golpe": 24.57,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "hebilla"
+    }
+   ]
+  },
+  {
+   "id": "61_destello2",
+   "que": "Flash: corte a «Tú cierras»",
+   "golpe": 25.14,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.2,
+   "capas": [
+    {
+     "f": "flash_salta",
+     "vel": 0.9
+    }
+   ]
+  },
+  {
+   "id": "62_cierras",
+   "que": "Maletín que se cierra: CIERRAS queda en su sitio",
+   "golpe": 25.7,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.2,
+   "capas": [
+    {
+     "f": "maletin_cierra"
+    }
+   ]
+  },
+  {
+   "id": "63_cierras_sale",
+   "que": "Cuerda en el aire: sale hacia arriba y la cámara se aleja",
+   "golpe": 26.27,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 180,
+   "capas": [
+    {
+     "f": "aire_cuerda",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.12,
+       1
+      ],
+      [
+       0.32,
+       0
+      ]
+     ],
+     "dur": 0.34,
+     "vel": 1.05
+    }
+   ]
+  },
+  {
+   "id": "64_manos",
+   "que": "Manga: las manos bajan y señalan",
+   "golpe": 26.42,
+   "nivel": -30,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 300,
+   "capas": [
+    {
+     "f": "t_chaqueta",
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.15,
+       1
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "dur": 0.36,
+     "ini": 0.3
+    }
+   ]
+  },
+  {
+   "id": "65_orden",
+   "que": "Cinco piezas que encajan: O, R, D, E, N",
+   "golpe": 26.99,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.12,
+   "serie": [
+    [
+     -0.16,
+     1.1,
+     -4,
+     -0.35,
+     0
+    ],
+    [
+     -0.12,
+     1.05,
+     -4,
+     -0.2,
+     1
+    ],
+    [
+     -0.08,
+     1.1,
+     -3,
+     0,
+     2
+    ],
+    [
+     -0.04,
+     1,
+     -3,
+     0.2,
+     3
+    ],
+    [
+     0,
+     0.95,
+     0,
+     0.35,
+     4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "bloque_d",
+     "turno": 0
+    },
+    {
+     "f": "bloque_b",
+     "turno": 1
+    },
+    {
+     "f": "bloque_c",
+     "turno": 2
+    },
+    {
+     "f": "bloque_a",
+     "turno": 3
+    },
+    {
+     "f": "bloque_b",
+     "turno": 4
+    }
+   ]
+  },
+  {
+   "id": "66_placa",
+   "que": "Seguro de puerta: la placa con el logo queda puesta",
+   "golpe": 27.13,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.12,
+   "capas": [
+    {
+     "f": "seguro_puerta"
+    }
+   ]
+  },
+  {
+   "id": "67_envio",
+   "que": "Mensaje que se envía: «y te envío la información»",
+   "golpe": 27.4,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.12,
+   "hp": 150,
+   "pan": [
+    [
+     0,
+     -0.2
+    ],
+    [
+     0.3,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "mensaje_sale",
+     "vel": 1.9,
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.02,
+       1
+      ],
+      [
+       0.17,
+       0.9
+      ],
+      [
+       0.25,
+       0
+      ]
+     ],
+     "dur": 0.25
+    },
+    {
+     "f": "hoja_vuelta",
+     "vel": 1.5,
+     "db": -5,
+     "ancla": "ini",
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.05,
+       0.8
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "dur": 0.22
+    }
+   ]
+  }
+ ]
+}

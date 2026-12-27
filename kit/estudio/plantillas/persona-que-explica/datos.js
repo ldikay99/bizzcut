@@ -43,7 +43,7 @@ export const BASE = [
   ['ia', 21.42, 23.12, [21.50, 21.93], 22.95, 'La cara en recortes mientras la IA responde'],
   ['cita', 23.12, 25.16, [23.24, 24.09], 24.85, 'El cursor recorre las tarjetas y abre la cita'],
   ['tu', 25.16, 26.32, [25.24, 25.40], 26.05, 'Lo que hace la persona ahora'],
-  ['cierre', 26.32, 29.9, [26.34, 26.75], 29, 'La persona señala abajo. Todo queda quieto'],
+  ['cierre', 26.32, 29.9, [26.34, 26.75, 27.2], 29, 'La persona señala abajo. Todo queda quieto'],
 ].map(([id, a, b, L, foto, nota]) => ({ id, a, b, L, foto, nota }));
 export const FIN = BASE.at(-1).b, FPS = 30;
 const dadas = new Map((D.escenas || []).map(e => [e.id, e])); for (const k of dadas.keys()) if (!BASE.some(e => e.id === k)) avisa('error', k, `No hay una escena «${k}». Hay: ${BASE.map(e => e.id).join(', ')}.`);
@@ -52,7 +52,7 @@ export const E = {}; export const ESCENAS = []; const KB = [0], KR = [0]; let re
 for (const b of BASE) {
   const d = { ...dadas.get(b.id) }; if (!dadas.has(b.id)) avisa('error', b.id, 'Falta esta escena en pieza.json. El orden y los "id" no cambian.');
   // cada texto: { s, oro }. Entre *asteriscos* sale en el color de acento.
-  const T = b.L.map((_, i) => { let s = limpio([].concat(d.textos ?? [])[i]); if (b.id === 'cierre' && i === 1) s = `*${limpio(D.palabra)}*`; if (b.id === 'marca' && i === 1 && !s) s = `*${limpio(D.marca.nombre).toUpperCase()}*`; const oro = /^\*.*\*$/.test(s); return { s: s.replace(/\*/g, ''), oro, i }; });
+  const T = b.L.map((_, i) => { let s = limpio([].concat(d.textos ?? [])[i]); if (b.id === 'cierre' && i === 1) s = `*${limpio(D.palabra)}*`; if (b.id === 'cierre' && i === 2) s = limpio(D.promesa); if (b.id === 'marca' && i === 1 && !s) s = `*${limpio(D.marca.nombre).toUpperCase()}*`; const oro = /^\*.*\*$/.test(s); return { s: s.replace(/\*/g, ''), oro, i }; });
   if ([].concat(d.textos ?? []).length > b.L.length) avisa('error', b.id, `Tiene ${[].concat(d.textos).length} textos y caben ${b.L.length}. Une o quita.`); if (!T.some(x => x.s)) avisa('error', b.id, 'No tiene ningún texto.');
   const db = b.b - b.a, palabras = T.map(x => x.s).join(' ').split(' ').filter(Boolean).length; let dur = +d.dur || Math.max(db, .205 * palabras); if (!(dur >= .5)) { avisa('error', b.id, '"dur" tiene que ser de medio segundo o más.'); dur = db; } dur = cu(dur * FPS) / FPS;
   let ti = b.L.map(l => l - b.a); const cabe = Math.min(1, (dur - .45) / (ti.at(-1) || 1)); ti = ti.map(x => x * Math.max(.2, cabe)); if (d.tiempos) [].concat(d.tiempos).forEach((x, i) => { if (i < ti.length && x != null) ti[i] = +x; });

@@ -1,0 +1,404 @@
+{
+ "aire_cuerda": {
+  "grabacion": "Whoosh_Source_Rope_03.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Tiny%20Transitions/Whoosh_Source_Rope_03.flac",
+  "desde_s": 0.38,
+  "dura_s": 0.62
+ },
+ "archivador_corre": {
+  "grabacion": "TM_MTFILCAB_Filing cabinet, wood, close, fast open and shut, bottom.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/Tone%20Manufacture%20-%20MicroTone%20Filing%20Cabinets/TM_MTFILCAB_Filing%20cabinet%2C%20wood%2C%20close%2C%20fast%20open%20and%20shut%2C%20bottom.flac",
+  "desde_s": 3.75,
+  "dura_s": 1.0
+ },
+ "aviso_burbuja": {
+  "grabacion": "User Interface Notification Bubbles 04.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/Glitchedtones%20-%20User%20Interface/User%20Interface%20Notification%20Bubbles%2004.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.2
+ },
+ "aviso_mano": {
+  "grabacion": "UIClick_Hand Pop UI Diminished 1_RogueWaves_KawaiiUI.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/Rogue%20Waves%20-%20Kawaii%20UI/UIClick_Hand%20Pop%20UI%20Diminished%201_RogueWaves_KawaiiUI.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.22
+ },
+ "aviso_medio": {
+  "grabacion": "UIClick_Select Middle 29_RSCPC_USIN.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/Rescopic%20Sound%20-%20User%20Interaction/UIClick_Select%20Middle%2029_RSCPC_USIN.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.16
+ },
+ "bloque_a": {
+  "grabacion": "Box-Lego-B_02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Rummage/Box-Lego-B_02.flac",
+  "desde_s": 1.0,
+  "dura_s": 0.09
+ },
+ "bloque_b": {
+  "grabacion": "Box-Lego-B_02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Rummage/Box-Lego-B_02.flac",
+  "desde_s": 1.13,
+  "dura_s": 0.1
+ },
+ "bloque_c": {
+  "grabacion": "Box-Lego-B_02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Rummage/Box-Lego-B_02.flac",
+  "desde_s": 2.44,
+  "dura_s": 0.12
+ },
+ "bloque_d": {
+  "grabacion": "Box-Lego-B_02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Rummage/Box-Lego-B_02.flac",
+  "desde_s": 0.16,
+  "dura_s": 0.12
+ },
+ "camara_foto": {
+  "grabacion": "Photocamera1_2.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/CB%20Sounddesign%20-%20Infographic%20SFX/Photocamera1_2.flac",
+  "desde_s": 0.34,
+  "dura_s": 0.66
+ },
+ "celular_zumba": {
+  "grabacion": "OutwardInversion,contactmic,BB,cellphone,broken,vibration,notification,long,alt3.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/Eiravaein%20Works%20-%20Outward%20Inversion/OutwardInversion%2Ccontactmic%2CBB%2Ccellphone%2Cbroken%2Cvibration%2Cnotification%2Clong%2Calt3.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.65
+ },
+ "cierre_mochila": {
+  "grabacion": "MAFX002 Backpack large coil zipper - short fast zips.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/Mindful%20Audio%20-%20%20Elements%20-%20Zippers/MAFX002%20Backpack%20large%20coil%20zipper%20-%20short%20fast%20zips.flac",
+  "desde_s": 19.02,
+  "dura_s": 0.33
+ },
+ "cinta_pega": {
+  "grabacion": "Duct Tape_mono_short rip 1.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Hear%20and%20Now%20Sound%20-%20Tape%20Tape%20Tape%21%21%20The%20Essential%20Sound%20Library%20for%20Tape%20Sounds/Duct%20Tape_mono_short%20rip%201.flac",
+  "desde_s": 0.15,
+  "dura_s": 0.2
+ },
+ "clic_boton": {
+  "grabacion": "Bluezone_BC0268_switch_button_click_high_tech_mechanical_007_01.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Bluezone%20-%20Switch%20And%20Button%20Sound%20Effects/Bluezone_BC0268_switch_button_click_high_tech_mechanical_007_01.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.4
+ },
+ "clic_camara": {
+  "grabacion": "camera 4 self timer mechanism mono 192kHz.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%204%20self%20timer%20mechanism%20mono%20192kHz.flac",
+  "desde_s": 14.38,
+  "dura_s": 0.07
+ },
+ "clic_interfaz": {
+  "grabacion": "Bluezone_BC0268_switch_button_click_high_tech_interface_001.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Bluezone%20-%20Switch%20And%20Button%20Sound%20Effects/Bluezone_BC0268_switch_button_click_high_tech_interface_001.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.25
+ },
+ "clic_mando": {
+  "grabacion": "006 Game_Controller_Buttons_1.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Controller%20Buttons/006%20Game_Controller_Buttons_1.flac",
+  "desde_s": 1.35,
+  "dura_s": 0.12
+ },
+ "clic_mando2": {
+  "grabacion": "006 Game_Controller_Buttons_1.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Controller%20Buttons/006%20Game_Controller_Buttons_1.flac",
+  "desde_s": 4.77,
+  "dura_s": 0.08
+ },
+ "clic_seco": {
+  "grabacion": "UIClick_UI Click 33_CB Sounddesign_ACTIVATION2.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/CB%20Sounddesign%20-%20Activation%202/UIClick_UI%20Click%2033_CB%20Sounddesign_ACTIVATION2.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.14
+ },
+ "cursor_leve": {
+  "grabacion": "UIClick_Operating System UI Cursor_RogueWaves_KawaiiUI.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/Rogue%20Waves%20-%20Kawaii%20UI/UIClick_Operating%20System%20UI%20Cursor_RogueWaves_KawaiiUI.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.08
+ },
+ "destapa_botella": {
+  "grabacion": "bottle_pop_003.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/SpillAudio%20-%20Bar%20and%20Coffee%20Shop/bottle_pop_003.flac",
+  "desde_s": 0.2,
+  "dura_s": 0.26
+ },
+ "disco_gira": {
+  "grabacion": "analogue_rotary_dial_telephone_dial_release_no_cover_2_418s.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/RedSonic%20-%20Analogue%20Rotary%20Telephone/analogue_rotary_dial_telephone_dial_release_no_cover_2_418s.flac",
+  "desde_s": 0.4,
+  "dura_s": 0.26
+ },
+ "enfoque_tapa": {
+  "grabacion": "PM_POS_FUJI_MKH8040_6 Camera, lesen cap on off, click.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/PMSFX%20-%20Point%20and%20Shoot%20FUJI%20Cam/PM_POS_FUJI_MKH8040_6%20Camera%2C%20lesen%20cap%20on%20off%2C%20click.flac",
+  "desde_s": 0.38,
+  "dura_s": 0.1
+ },
+ "flash_salta": {
+  "grabacion": "Camera_Flash_Open 001.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Bart%20Kamski%20-%20Clicks%20%26%20Switches/Camera_Flash_Open%20001.flac",
+  "desde_s": 0.02,
+  "dura_s": 0.3
+ },
+ "fosforo_prende2": {
+  "grabacion": "Meridian,ASMR,loop,scratching,matches,wood,flint,flicks,scrapes,snap,ignite,burn,brief,sudden,mono.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/Eiravaein%20Sound%20-%20Meridian/Meridian%2CASMR%2Cloop%2Cscratching%2Cmatches%2Cwood%2Cflint%2Cflicks%2Cscrapes%2Csnap%2Cignite%2Cburn%2Cbrief%2Csudden%2Cmono.flac",
+  "desde_s": 57.6,
+  "dura_s": 0.4
+ },
+ "hebilla": {
+  "grabacion": "seatbelt_buckle_in.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Sounds%20Great%20-%20Car%20Interiors/seatbelt_buckle_in.flac",
+  "desde_s": 0.88,
+  "dura_s": 0.12
+ },
+ "hielo_burbuja": {
+  "grabacion": "AeroratedIce,crackle,three,pulses,gurgling,dynamic,harsh,medium.M.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/Eiravaein%20Works%20-%20Vaeyan%20II/AeroratedIce%2Ccrackle%2Cthree%2Cpulses%2Cgurgling%2Cdynamic%2Charsh%2Cmedium.M.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.66
+ },
+ "hielo_parte": {
+  "grabacion": "Bluezone_BC0278_ice_crack_break_002.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/BluezoneCorp%20-%20Ice%20Cracking/Bluezone_BC0278_ice_crack_break_002.flac",
+  "desde_s": 0.4,
+  "dura_s": 0.78
+ },
+ "hielo_vaso9": {
+  "grabacion": "Ice Cube In The Glass 09.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/Membrans%20-%20Ice%20Cold%20Sound%20Pack%2001/Ice%20Cube%20In%20The%20Glass%2009.flac",
+  "desde_s": 0.46,
+  "dura_s": 0.4
+ },
+ "hoja_antigua": {
+  "grabacion": "PAPRMisc_Antique Books Slow Page Turns 6_344 Audio_Antiques - Books.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2026-game-audio-bundle-normalized/344%20Audio%20-%20Antique%20Books/PAPRMisc_Antique%20Books%20Slow%20Page%20Turns%206_344%20Audio_Antiques%20-%20Books.flac",
+  "desde_s": 4.1,
+  "dura_s": 1.65
+ },
+ "hoja_libro": {
+  "grabacion": "ORGANIC Paper Book Page Turn Short 02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/SmartSoundFX%20-%20User%20Interaction/ORGANIC%20Paper%20Book%20Page%20Turn%20Short%2002.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.5
+ },
+ "hoja_revista": {
+  "grabacion": "turn_page_thick_magazine_002.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/3maze%20-%20Books%20%26%20Magazines/turn_page_thick_magazine_002.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.38
+ },
+ "hoja_vuelta": {
+  "grabacion": "Page_Turn_14.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/CB%20Sounddesign%20-%20Infographic%20SFX/Page_Turn_14.flac",
+  "desde_s": 0.12,
+  "dura_s": 0.45
+ },
+ "hojas_rapidas": {
+  "grabacion": "PAPRMisc_Antique Books Flicking Through Pages 11_344 Audio_Antiques - Books.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2026-game-audio-bundle-normalized/344%20Audio%20-%20Antique%20Books/PAPRMisc_Antique%20Books%20Flicking%20Through%20Pages%2011_344%20Audio_Antiques%20-%20Books.flac",
+  "desde_s": 0.2,
+  "dura_s": 0.5
+ },
+ "iman_a": {
+  "grabacion": "Bag-Handbag-Clasp_01_01.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/SoundBits%20-%20Open%20%26%20Close%202/Bag-Handbag-Clasp_01_01.flac",
+  "desde_s": 2.62,
+  "dura_s": 0.2
+ },
+ "liga_1": {
+  "grabacion": "Metal Shelf Rubber Band Hits 03.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/RDGSFX008%20-%20The%20Metal%20Shelf/Metal%20Shelf%20Rubber%20Band%20Hits%2003.flac",
+  "desde_s": 0.15,
+  "dura_s": 0.1
+ },
+ "liga_2": {
+  "grabacion": "Metal Shelf Rubber Band Hits 03.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/RDGSFX008%20-%20The%20Metal%20Shelf/Metal%20Shelf%20Rubber%20Band%20Hits%2003.flac",
+  "desde_s": 1.06,
+  "dura_s": 0.16
+ },
+ "liga_3": {
+  "grabacion": "Metal Shelf Rubber Band Hits 03.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/RDGSFX008%20-%20The%20Metal%20Shelf/Metal%20Shelf%20Rubber%20Band%20Hits%2003.flac",
+  "desde_s": 11.34,
+  "dura_s": 0.2
+ },
+ "liga_4": {
+  "grabacion": "Metal Shelf Rubber Band Hits 03.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2015-game-audio-bundle-normalized/RDGSFX008%20-%20The%20Metal%20Shelf/Metal%20Shelf%20Rubber%20Band%20Hits%2003.flac",
+  "desde_s": 13.44,
+  "dura_s": 0.22
+ },
+ "luces_encienden": {
+  "grabacion": "MECHSwtch_School  Classroom - Lights - SCL02, Switching On, Middle Distance_WWA_QSRT_Schoeps MK4_ORTF.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/West%20Wolf%20-%20Quiet%20School%20Ambiences/MECHSwtch_School%20%20Classroom%20-%20Lights%20-%20SCL02%2C%20Switching%20On%2C%20Middle%20Distance_WWA_QSRT_Schoeps%20MK4_ORTF.flac",
+  "desde_s": 2.24,
+  "dura_s": 0.95
+ },
+ "maletin_cierra": {
+  "grabacion": "Briefcase,Latch,Open,Release,Close,Squeaky,Series.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/Airborne%20Sound%20-%20Office/Briefcase%2CLatch%2COpen%2CRelease%2CClose%2CSqueaky%2CSeries.flac",
+  "desde_s": 4.1,
+  "dura_s": 0.36
+ },
+ "mecanismo": {
+  "grabacion": "camera 4 self timer mechanism mono 192kHz.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%204%20self%20timer%20mechanism%20mono%20192kHz.flac",
+  "desde_s": 3.0,
+  "dura_s": 1.4
+ },
+ "mensaje_sale": {
+  "grabacion": "message_send_009.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/3maze%20-%20App%20FX/message_send_009.flac",
+  "desde_s": 0,
+  "dura_s": 1.31
+ },
+ "metro_vuelve": {
+  "grabacion": "Measuring-Tape_06.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/SoundBits%20-%20Tiny%20Transitions%202/Measuring-Tape_06.flac",
+  "desde_s": 0.05,
+  "dura_s": 0.68
+ },
+ "moneda_rueda": {
+  "grabacion": "falling_coins_rotation_1.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/CB%20Sound%20Design%20-%20Essential%20Sounds%20Vol.01%20Coins/falling_coins_rotation_1.flac",
+  "desde_s": 0.01,
+  "dura_s": 0.4
+ },
+ "monedas_caen": {
+  "grabacion": "coins_9.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/CB%20Sound%20Design%20-%20Essential%20Sounds%20Vol.01%20Coins/coins_9.flac",
+  "desde_s": 0.03,
+  "dura_s": 0.85
+ },
+ "persiana_baja": {
+  "grabacion": "Blinds-3.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/Starbrick%20Sound%20-%20Ambience%20Sound%20Library/Blinds-3.flac",
+  "desde_s": 2.38,
+  "dura_s": 0.9
+ },
+ "piel_estira": {
+  "grabacion": "Skin Peel 04.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/344%20Audio%20-%20Flesh%2C%20Bones%20%26%20Gore/Skin%20Peel%2004.flac",
+  "desde_s": 2.2,
+  "dura_s": 1.05
+ },
+ "pluma_a": {
+  "grabacion": "ballpoint_pen_4.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/CB%20Sound%20Design%20-%20Essential%20Sounds%20Vol.02%20Pencils/ballpoint_pen_4.flac",
+  "desde_s": 0.28,
+  "dura_s": 0.16
+ },
+ "pluma_b": {
+  "grabacion": "ballpoint_pen_4.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/CB%20Sound%20Design%20-%20Essential%20Sounds%20Vol.02%20Pencils/ballpoint_pen_4.flac",
+  "desde_s": 1.04,
+  "dura_s": 0.26
+ },
+ "pop_corto": {
+  "grabacion": "Interface Pop High Short.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2026-game-audio-bundle-normalized/Cinematic%20Sound%20Design%20-%20Interface%20%26%20Infographics/Interface%20Pop%20High%20Short.flac",
+  "desde_s": 0.0,
+  "dura_s": 0.15
+ },
+ "reloj_cuerda": {
+  "grabacion": "CLOCKMech_Antique Pocket Watch Winding Mechanism 03_JSE_CM_Stereo.flac",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Justsoundeffects%20-%20Clocks%20and%20Mechanics/CLOCKMech_Antique%20Pocket%20Watch%20Winding%20Mechanism%2003_JSE_CM_Stereo.flac",
+  "desde_s": 0.17,
+  "dura_s": 0.55
+ },
+ "seguro_puerta": {
+  "grabacion": "56 Interior_Front_door lock button_lock unlock_mono _position 02.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Ivo%20Vicic%20-%20Land%20Rover%20Defender%20TDI%20300/56%20Interior_Front_door%20lock%20button_lock%20unlock_mono%20_position%2002.flac",
+  "desde_s": 3.15,
+  "dura_s": 0.2
+ },
+ "sillon_mueve": {
+  "grabacion": "Body,BigComfyChair,Stand,Cloth.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/UberDuo%20-%20The%20Cabin%20Audio%20Playset/Body%2CBigComfyChair%2CStand%2CCloth.flac",
+  "desde_s": 0.4,
+  "dura_s": 1.1
+ },
+ "t_chaqueta": {
+  "grabacion": "SFX CLOTH Foley Jacket Synthetic Soft Shell Whoosh Flutter.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Systematic-Sound%20-%20Sound%20Themes%20-%20Modern%20Cloth%20Foley%2001/SFX%20CLOTH%20Foley%20Jacket%20Synthetic%20Soft%20Shell%20Whoosh%20Flutter.flac",
+  "desde_s": 0.45,
+  "dura_s": 0.85
+ },
+ "t_chaqueta3": {
+  "grabacion": "SFX CLOTH Foley Jacket Synthetic Soft Shell Whoosh Flutter.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Systematic-Sound%20-%20Sound%20Themes%20-%20Modern%20Cloth%20Foley%2001/SFX%20CLOTH%20Foley%20Jacket%20Synthetic%20Soft%20Shell%20Whoosh%20Flutter.flac",
+  "desde_s": 5.95,
+  "dura_s": 0.28
+ },
+ "t_playera": {
+  "grabacion": "swipes and whooshes tshirt fast and short swings stereo ORTF 8040.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/Soundholder%20-%20Swipes%20And%20Whooshes/swipes%20and%20whooshes%20tshirt%20fast%20and%20short%20swings%20stereo%20ORTF%208040.flac",
+  "desde_s": 4.24,
+  "dura_s": 0.42
+ },
+ "t_playera2": {
+  "grabacion": "swipes and whooshes tshirt fast and short swings stereo ORTF 8040.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/Soundholder%20-%20Swipes%20And%20Whooshes/swipes%20and%20whooshes%20tshirt%20fast%20and%20short%20swings%20stereo%20ORTF%208040.flac",
+  "desde_s": 14.2,
+  "dura_s": 0.42
+ },
+ "t_playera3": {
+  "grabacion": "swipes and whooshes tshirt fast and short swings stereo ORTF 8040.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2019-game-audio-bundle-normalized/Soundholder%20-%20Swipes%20And%20Whooshes/swipes%20and%20whooshes%20tshirt%20fast%20and%20short%20swings%20stereo%20ORTF%208040.flac",
+  "desde_s": 9.22,
+  "dura_s": 0.55
+ },
+ "tarjetas_junta": {
+  "grabacion": "Gathering a pile of small cards 05.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/Sound%20Ex%20Machina%20-%20PAPER%20%26%20CARDBOARD/Gathering%20a%20pile%20of%20small%20cards%2005.flac",
+  "desde_s": 2.3,
+  "dura_s": 1.25
+ },
+ "tecla_a": {
+  "grabacion": "0024_Typing_Keyboard_Variation.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Office/0024_Typing_Keyboard_Variation.flac",
+  "desde_s": 15.52,
+  "dura_s": 0.14
+ },
+ "tecla_b": {
+  "grabacion": "0024_Typing_Keyboard_Variation.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Office/0024_Typing_Keyboard_Variation.flac",
+  "desde_s": 15.8,
+  "dura_s": 0.12
+ },
+ "tecla_c": {
+  "grabacion": "0024_Typing_Keyboard_Variation.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Office/0024_Typing_Keyboard_Variation.flac",
+  "desde_s": 16.59,
+  "dura_s": 0.12
+ },
+ "tecla_d": {
+  "grabacion": "0024_Typing_Keyboard_Variation.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Office/0024_Typing_Keyboard_Variation.flac",
+  "desde_s": 16.77,
+  "dura_s": 0.12
+ },
+ "tecla_e": {
+  "grabacion": "0024_Typing_Keyboard_Variation.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Office/0024_Typing_Keyboard_Variation.flac",
+  "desde_s": 32.17,
+  "dura_s": 0.12
+ },
+ "tijera_a": {
+  "grabacion": "paper_scissors_cutting_004.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/SpillAudio%20-%20Paper/paper_scissors_cutting_004.flac",
+  "desde_s": 0.16,
+  "dura_s": 0.2
+ },
+ "tijera_b": {
+  "grabacion": "paper_scissors_cutting_004.flac",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/SpillAudio%20-%20Paper/paper_scissors_cutting_004.flac",
+  "desde_s": 1.84,
+  "dura_s": 0.3
+ }
+}

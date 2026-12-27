@@ -9,6 +9,7 @@
   "estilo": "A",
   "marca": { "nombre": "Canasto", "logo": "logo.svg", "cuenta": "@tumarca" },
   "palabra": "ORDEN",
+  "promesa": "y te envío la información",
   "persona": {
     "tipo": "avatar",
     "avatar": { "ropa": "#5f6636" },
