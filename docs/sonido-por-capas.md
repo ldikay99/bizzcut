@@ -4,6 +4,26 @@
 
 Sirve para videos sin voz en los que caen, chocan o se arman cosas. En `cine-producto` viene automático.
 
+## Lo último que más gustó: manda sobre lo de abajo
+> **Aprobado el 26-dic-2026** en dos videos: «que nivel de sonido, me encanta». Uno con voz (67 sonidos en 28 s) y otro sin voz (80 en 21 s).
+
+Las reglas de más abajo salieron de un video tranquilo. En uno con muchos cambios quedaron cortas: sonaba apagado, con vacíos y «como piezas de ajedrez chocando». Lo que lo arregló:
+
+1. **Todo lo que se mueve suena.** Ningún hueco de más de 0,9 s con movimiento. La cantidad la pone el video, no un tope: unos 2 a 4 sonidos por segundo si pasa mucho.
+2. **Dos planos.** Lo que el ojo sigue va delante; lo secundario, de 6 a 10 dB más bajo. Así son muchos y no estorban.
+3. **Los clics conservan su brillo, de 2 a 10 kHz.** Sin filtro de agudos por defecto. Un clic apagado suena a golpe de madera.
+4. **Dos seguidos nunca son de la misma familia:** tecla, papel, tela, metal, plástico, agua, cámara, fuego. Los golpes sordos, uno de cada cinco como mucho.
+5. **Cada video tiene su propia paleta.** Ninguna grabación se comparte con otro.
+6. **La interfaz suena a interfaz:** tecla, clic, aviso, interruptor. Lo que se escribe suena a teclas; lo que se dibuja, a bolígrafo.
+7. **Una cadena sube.** Si caen catorce ventanas, son catorce objetos distintos, cada vez más fuertes y pesados, y el golpe grande cae en la palabra que da el giro, después de un silencio mínimo.
+8. **Silencio solo donde la imagen está quieta,** y siempre en la llamada final.
+
+**Cómo se prepara cada grabación:** corte justo, bordes suaves (2 ms al entrar, hasta 30 ms al salir) y un limitador corto si el golpe pincha.
+
+**Cómo se mezcla:** `python kit/herramientas/efectos.py <carpeta con efectos.json>`. Cada sonido lleva su segundo, nivel, posición y capas; la imagen no se toca. Con voz, los efectos bajan solos mientras se habla.
+
+**Para copiar de ahí:** `kit/estudio/plantillas/pantallas-en-movimiento/sonido/` (sin voz) y `kit/estudio/plantillas/persona-que-explica/sonido/` (con voz).
+
 ## Lo que ya se rechazó
 | Qué se hizo | Qué dijeron |
 |---|---|
@@ -14,7 +34,7 @@ Sirve para videos sin voz en los que caen, chocan o se arman cosas. En `cine-pro
 
 «Faltan sonidos» no se arregla añadiendo muchos. Se arregla buscando **qué acción se está mirando y no suena**.
 
-## Las reglas
+## Las reglas para un video tranquilo
 1. **Un sonido por acción que el ojo mira.** Máximo 3 en un segundo; unos 25 a 35 en un video de 25 segundos, o menos si pasa poco. Lo que rebota, tiembla o se mueve al fondo no suena.
 2. **Suena el objeto que se ve.** Una sola grabación buena de esa cosa y, como mucho, un grave de apoyo que le dé peso. Si hay que mezclar tres para que se parezca, la grabación no es la correcta.
 3. **Objetos iguales, misma familia.** Cuatro bloques de vidrio suenan a cuatro bloques de vidrio: cambia la toma, no el material.

@@ -8,6 +8,8 @@ description: Pone efectos de sonido al fotograma, encaja una voz real con la ani
 **Solo si lo piden.** Ninguna pieza lleva efectos ni música por iniciativa propia, aunque su ficha explique cómo se hacen. Sin voz y sin pedido, se entrega muda y se dice.
 
 ## Efectos
+**Empieza por `docs/sonido-por-capas.md`, «Lo último que más gustó»:** es el método aprobado, con dos ejemplos completos, y se mezcla con `kit/herramientas/efectos.py`. Donde lo de abajo diga otra cosa, manda ese.
+
 `python kit/herramientas/sonido.py <sonido.json>`. Lee una lista de momentos, sincroniza cada sonido por su pico o su ataque y avisa del desfase. Ejemplo completo: `kit/estilos/objeto-3d/estaciones/sonido_invierno.json`.
 
 - **Entre golpes, silencio.** Un fondo de aire o whooshes encadenados suenan a estática. Para medirlo: `node kit/estilos/cine-producto/cine.mjs siseo <video>`.

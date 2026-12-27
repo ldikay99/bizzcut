@@ -1,6 +1,6 @@
 # Pantallas en movimiento
 
-Plantilla de unos 22 segundos, sin sonido, en vertical (1080×1920) y horizontal (1920×1080). Las pantallas de varios productos se apilan, se vuelven cuadros de luz y terminan en la palabra para comentar.
+Plantilla de unos 22 segundos, muda, con 80 efectos de sonido listos para ponerle, en vertical (1080×1920) y horizontal (1920×1080). Las pantallas de varios productos se apilan, se vuelven cuadros de luz y terminan en la palabra para comentar.
 
 Sirve para lanzar una app, mostrar un portafolio, presentar varias páginas web o anunciar un servicio que hace productos digitales.
 
@@ -40,6 +40,17 @@ node kit/estudio/estudio.mjs hoja   <carpeta>
 node kit/estudio/estudio.mjs final  <carpeta> --estilos verde
 node kit/estudio/estudio.mjs final  <carpeta> --formato 16x9
 ```
+
+## Ponerle los sonidos
+
+```
+node kit/estudio/estudio.mjs revisa <carpeta>
+python <carpeta>/sonido/pon_sonidos.py mi-video.mp4
+```
+
+Son 80 sonidos, uno por cada cosa que pasa: teclas, ventanas que caen cada vez más fuerte, ráfaga de cámara, fuego. Si tus frases alargan una escena, se corren solos. Se hicieron mirando la versión vertical.
+
+La primera vez baja las grabaciones y las guarda en tu equipo. De dónde sale cada una: `sonido/grabaciones.json`. La música no viene: ponla al publicar, más baja que los efectos.
 
 ## Qué no tocar
 

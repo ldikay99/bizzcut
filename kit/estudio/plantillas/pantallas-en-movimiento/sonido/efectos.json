@@ -1,0 +1,2993 @@
+{
+ "lufs": -16,
+ "calla": [
+  [
+   166,
+   0.0083,
+   167,
+   0.022
+  ],
+  [
+   1038,
+   0,
+   null,
+   0
+  ]
+ ],
+ "piezas": [
+  {
+   "id": "01_en_2027",
+   "que": "Cinco teclas de calculadora: E, n, 2, 0, 2",
+   "cuadro": 2,
+   "resto": 0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     -0.35,
+     0
+    ],
+    [
+     0.067,
+     1.0,
+     -2,
+     -0.21,
+     1
+    ],
+    [
+     0.2,
+     1.05,
+     -1,
+     -0.07,
+     2
+    ],
+    [
+     0.254,
+     0.95,
+     -4,
+     0.06,
+     3
+    ],
+    [
+     0.3,
+     1.0,
+     0,
+     0.2,
+     4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "calc_1",
+     "turno": 0
+    },
+    {
+     "f": "calc_2",
+     "turno": 1
+    },
+    {
+     "f": "calc_3",
+     "turno": 2
+    },
+    {
+     "f": "calc_4",
+     "turno": 3
+    },
+    {
+     "f": "calc_5",
+     "turno": 4
+    }
+   ]
+  },
+  {
+   "id": "02_anios_ruedan",
+   "que": "Palanca que arrastra la película: la última cifra rueda 2024, 2025, 2026",
+   "cuadro": 13,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "arrastre",
+   "pan": 0.35,
+   "capas": [
+    {
+     "f": "rueda_anio",
+     "ancla": "ini",
+     "dur": 0.23,
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.05,
+       1
+      ],
+      [
+       0.19,
+       0.6
+      ],
+      [
+       0.23,
+       0
+      ]
+     ],
+     "vel": [
+      [
+       0,
+       1.9
+      ],
+      [
+       0.23,
+       1.2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "03_corte_negro",
+   "que": "Contactor y tapa pesada: corte a negro con «En 2027» en curvas",
+   "cuadro": 20,
+   "resto": 0,
+   "nivel": -16,
+   "lp": 19000,
+   "sala": 0.2,
+   "fam": "golpe",
+   "hp": 38,
+   "capas": [
+    {
+     "f": "golpe_a"
+    },
+    {
+     "f": "contactor_a",
+     "db": -3
+    },
+    {
+     "f": "apaga_a",
+     "db": -3
+    }
+   ]
+  },
+  {
+   "id": "04_siete_sube",
+   "que": "Cajón metálico que frena: el 7 sube hasta su sitio",
+   "cuadro": 21,
+   "resto": 0.0203,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "deslizar",
+   "pan": 0.35,
+   "capas": [
+    {
+     "f": "cajon",
+     "ancla": "ini",
+     "dur": 0.3,
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.06,
+       1
+      ],
+      [
+       0.2,
+       0.6
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "vel": [
+      [
+       0,
+       1.9
+      ],
+      [
+       0.3,
+       1.1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05_nodos",
+   "que": "Dos clics de bolígrafo: los nodos quedan puestos",
+   "cuadro": 31,
+   "resto": 0,
+   "nivel": -26.6,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "boligrafo",
+   "serie": [
+    [
+     -0.067,
+     0.95,
+     -2,
+     -0.4,
+     0
+    ],
+    [
+     0.0,
+     1.0,
+     0,
+     0.3,
+     1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "nodo_a",
+     "turno": 0
+    },
+    {
+     "f": "nodo_b",
+     "turno": 1
+    }
+   ]
+  },
+  {
+   "id": "06_letras_pixel",
+   "que": "Relé que salta tres veces: las letras se vuelven bloques",
+   "cuadro": 32,
+   "resto": 0,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "rele",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     -0.3,
+     0
+    ],
+    [
+     0.067,
+     1.0,
+     -2,
+     0.0,
+     1
+    ],
+    [
+     0.167,
+     1.05,
+     -1,
+     0.3,
+     2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "rele_a",
+     "turno": 0
+    },
+    {
+     "f": "rele_b",
+     "turno": 1
+    },
+    {
+     "f": "rele_c",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "07_ciudad_puntos",
+   "que": "Impresora de agujas: la ciudad aparece hecha de puntos",
+   "cuadro": 38,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "impresora",
+   "hp": 130,
+   "capas": [
+    {
+     "f": "puntos",
+     "ancla": "ini",
+     "dur": 0.14,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.07,
+       0.8
+      ],
+      [
+       0.14,
+       0
+      ]
+     ]
+    },
+    {
+     "f": "diapo_b",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "08_se_apaga",
+   "que": "Interruptor de regleta: la pantalla cae a puntos sobre negro",
+   "cuadro": 42,
+   "resto": 0.0003,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "interruptor",
+   "capas": [
+    {
+     "f": "apaga_a"
+    }
+   ]
+  },
+  {
+   "id": "09_teclado_1",
+   "que": "Teclado de aluminio, claro: «Todos pue»",
+   "cuadro": 45,
+   "resto": 0.0203,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     -0.187,
+     0.95,
+     -2,
+     -0.35,
+     0
+    ],
+    [
+     -0.077,
+     1.0,
+     -3,
+     -0.28,
+     1
+    ],
+    [
+     0.0,
+     1.05,
+     0,
+     -0.21,
+     2
+    ],
+    [
+     0.08,
+     0.95,
+     -3,
+     -0.14,
+     3
+    ],
+    [
+     0.146,
+     1.0,
+     -1,
+     -0.07,
+     4
+    ],
+    [
+     0.246,
+     1.05,
+     -2,
+     0.0,
+     5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "imac_0",
+     "turno": 0
+    },
+    {
+     "f": "imac_1",
+     "turno": 1
+    },
+    {
+     "f": "imac_2",
+     "turno": 2
+    },
+    {
+     "f": "imac_3",
+     "turno": 3
+    },
+    {
+     "f": "imac_4",
+     "turno": 4
+    },
+    {
+     "f": "imac_5",
+     "turno": 5
+    },
+    {
+     "f": "yema_1",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "10_pantalla_1",
+   "que": "Proyector que cambia de diapositiva: entra la pantalla negra y azul",
+   "cuadro": 51,
+   "resto": 0.0003,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "proyector",
+   "pan": 0.2,
+   "capas": [
+    {
+     "f": "diapo_a"
+    }
+   ]
+  },
+  {
+   "id": "11_teclado_2",
+   "que": "Teclado de escritorio, más grueso: «den crear»",
+   "cuadro": 57,
+   "resto": 0.0003,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     -0.067,
+     0.95,
+     -2,
+     -0.2,
+     0
+    ],
+    [
+     0.0,
+     1.0,
+     0,
+     -0.13,
+     1
+    ],
+    [
+     0.066,
+     1.05,
+     -3,
+     -0.06,
+     2
+    ],
+    [
+     0.166,
+     0.95,
+     -1,
+     0.01,
+     3
+    ],
+    [
+     0.253,
+     1.0,
+     -3,
+     0.08,
+     4
+    ],
+    [
+     0.3,
+     1.05,
+     -2,
+     0.15,
+     5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "mecan_0",
+     "turno": 0
+    },
+    {
+     "f": "mecan_1",
+     "turno": 1
+    },
+    {
+     "f": "mecan_2",
+     "turno": 2
+    },
+    {
+     "f": "mecan_3",
+     "turno": 3
+    },
+    {
+     "f": "mecan_4",
+     "turno": 4
+    },
+    {
+     "f": "mecan_5",
+     "turno": 5
+    }
+   ]
+  },
+  {
+   "id": "12_pantalla_2",
+   "que": "Obturador: aparece la foto de la ciudad",
+   "cuadro": 64,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "obturador",
+   "pan": 0.2,
+   "capas": [
+    {
+     "f": "obt_a"
+    }
+   ]
+  },
+  {
+   "id": "13_teclado_3",
+   "que": "Portátil de tecla baja: «una app»",
+   "cuadro": 78,
+   "resto": 0.0003,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     -0.334,
+     0.95,
+     -2,
+     -0.1,
+     0
+    ],
+    [
+     -0.267,
+     1.0,
+     -3,
+     -0.01,
+     1
+    ],
+    [
+     -0.2,
+     1.05,
+     -1,
+     0.08,
+     2
+    ],
+    [
+     -0.134,
+     0.95,
+     -3,
+     0.17,
+     3
+    ],
+    [
+     -0.067,
+     1.0,
+     -2,
+     0.26,
+     4
+    ],
+    [
+     0.0,
+     1.05,
+     0,
+     0.35,
+     5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "macbook_0",
+     "turno": 0
+    },
+    {
+     "f": "macbook_1",
+     "turno": 1
+    },
+    {
+     "f": "macbook_2",
+     "turno": 2
+    },
+    {
+     "f": "macbook_3",
+     "turno": 3
+    },
+    {
+     "f": "macbook_4",
+     "turno": 4
+    },
+    {
+     "f": "macbook_5",
+     "turno": 5
+    }
+   ]
+  },
+  {
+   "id": "14_pantalla_3",
+   "que": "Diapositiva que cae: el robot",
+   "cuadro": 80,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "proyector",
+   "pan": -0.2,
+   "capas": [
+    {
+     "f": "diapo_c"
+    }
+   ]
+  },
+  {
+   "id": "15_pantalla_4",
+   "que": "Teléfono que se cuelga: la pantalla violeta",
+   "cuadro": 83,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "pan": 0.2,
+   "capas": [
+    {
+     "f": "cuelga_a"
+    }
+   ]
+  },
+  {
+   "id": "16_pantalla_5",
+   "que": "Proyector que avanza: la pantalla gris",
+   "cuadro": 86,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "proyector",
+   "pan": -0.1,
+   "capas": [
+    {
+     "f": "diapo_d",
+     "ancla": "ini",
+     "dur": 0.16,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.1,
+       0.7
+      ],
+      [
+       0.16,
+       0
+      ]
+     ],
+     "vel": 1.4
+    }
+   ]
+  },
+  {
+   "id": "17_pantalla_6",
+   "que": "Tapa de lata: vuelve la ciudad",
+   "cuadro": 89,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "metal",
+   "pan": 0.15,
+   "capas": [
+    {
+     "f": "lata"
+    },
+    {
+     "f": "obt_a",
+     "db": -4,
+     "vel": 1.15
+    }
+   ]
+  },
+  {
+   "id": "18_modo_clinica",
+   "que": "Interruptor grande: «Modo clínica»",
+   "cuadro": 92,
+   "resto": 0,
+   "nivel": -18.4,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "interruptor",
+   "pan": -0.1,
+   "capas": [
+    {
+     "f": "clinica_a"
+    },
+    {
+     "f": "clinica_b",
+     "db": -6,
+     "en": 0.055
+    }
+   ]
+  },
+  {
+   "id": "19_tejido",
+   "que": "Cierre de pantalón, corto, y tela: la pantalla se vuelve tejido",
+   "cuadro": 97,
+   "resto": 0.02,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tela",
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.3,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "cierre_tela"
+    },
+    {
+     "f": "tela",
+     "ancla": "ini",
+     "dur": 0.34,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.08,
+       1
+      ],
+      [
+       0.34,
+       0
+      ]
+     ],
+     "db": -7
+    }
+   ]
+  },
+  {
+   "id": "20_cada_dia",
+   "que": "Calculadora que imprime: se escribe «Cada día nacen productos nuevos»",
+   "cuadro": 102,
+   "resto": 0.0003,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "impresora",
+   "pan": [
+    [
+     0,
+     -0.35
+    ],
+    [
+     0.44,
+     0.1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "imprime",
+     "ancla": "ini",
+     "dur": 0.42,
+     "env": [
+      [
+       0.0,
+       1.0
+      ],
+      [
+       0.05,
+       0.08
+      ],
+      [
+       0.07,
+       0.94
+      ],
+      [
+       0.12,
+       0.08
+      ],
+      [
+       0.14,
+       0.88
+      ],
+      [
+       0.19,
+       0.08
+      ],
+      [
+       0.21,
+       0.8200000000000001
+      ],
+      [
+       0.26,
+       0.08
+      ],
+      [
+       0.28,
+       0.76
+      ],
+      [
+       0.33,
+       0.08
+      ],
+      [
+       0.35,
+       0.7
+      ],
+      [
+       0.4,
+       0.08
+      ]
+     ],
+     "vel": 1.3
+    }
+   ]
+  },
+  {
+   "id": "21_nuevos",
+   "que": "Tecla de casetera que salta: la frase queda completa",
+   "cuadro": 115,
+   "resto": 0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "boton",
+   "pan": 0.1,
+   "capas": [
+    {
+     "f": "salta_tecla"
+    }
+   ]
+  },
+  {
+   "id": "22_ventana_01",
+   "que": "Tapa plástica: cae la ventana 1",
+   "cuadro": 129,
+   "resto": 0,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "pan": -0.4,
+   "capas": [
+    {
+     "f": "tapa_a"
+    }
+   ]
+  },
+  {
+   "id": "23_ventana_02",
+   "que": "Rejilla: cae la ventana 2",
+   "cuadro": 131,
+   "resto": 0,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "rejilla",
+   "pan": 0.3,
+   "capas": [
+    {
+     "f": "rejilla_a"
+    }
+   ]
+  },
+  {
+   "id": "24_ventana_03",
+   "que": "Teléfono de cabina que cae en su gancho: cae la ventana 3",
+   "cuadro": 133,
+   "resto": 0.0003,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "metal",
+   "pan": -0.3,
+   "capas": [
+    {
+     "f": "cabina"
+    }
+   ]
+  },
+  {
+   "id": "25_ventana_04",
+   "que": "Paraguas que traba: cae la ventana 4",
+   "cuadro": 135,
+   "resto": 0,
+   "nivel": -25,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "resorte",
+   "pan": 0.35,
+   "capas": [
+    {
+     "f": "paraguas_a"
+    }
+   ]
+  },
+  {
+   "id": "26_ventana_05",
+   "que": "Tapa a presión: cae la ventana 5",
+   "cuadro": 137,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "pan": -0.1,
+   "capas": [
+    {
+     "f": "tapa_b"
+    }
+   ]
+  },
+  {
+   "id": "27_ventana_06",
+   "que": "Puñado de dados en fieltro: cae la ventana 6",
+   "cuadro": 139,
+   "resto": 0.0003,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "dados",
+   "pan": 0.25,
+   "capas": [
+    {
+     "f": "dados"
+    }
+   ]
+  },
+  {
+   "id": "28_ventana_07",
+   "que": "Auricular que cae: cae la ventana 7",
+   "cuadro": 142,
+   "resto": 0.0003,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "pan": -0.35,
+   "capas": [
+    {
+     "f": "cuelga_b"
+    }
+   ]
+  },
+  {
+   "id": "29_ventana_08",
+   "que": "Brida que aprieta: cae la ventana 8",
+   "cuadro": 145,
+   "resto": 0.0003,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "trinquete",
+   "pan": 0.3,
+   "capas": [
+    {
+     "f": "brida"
+    }
+   ]
+  },
+  {
+   "id": "30_ventana_09",
+   "que": "Estuche rígido y broche que se cierran: cae la ventana 9",
+   "cuadro": 148,
+   "resto": 0.0003,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "golpe",
+   "pan": -0.2,
+   "capas": [
+    {
+     "f": "estuche"
+    },
+    {
+     "f": "clinica_a",
+     "db": -3
+    }
+   ]
+  },
+  {
+   "id": "31_ventana_10",
+   "que": "Fichas de letras que caen: cae la ventana 10",
+   "cuadro": 151,
+   "resto": 0.0003,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "fichas",
+   "pan": 0.2,
+   "hp": 60,
+   "capas": [
+    {
+     "f": "fichas"
+    },
+    {
+     "f": "bajo",
+     "db": -13,
+     "vel": 1.5
+    }
+   ]
+  },
+  {
+   "id": "32_ventana_11",
+   "que": "Disquete que salta: cae la ventana 11",
+   "cuadro": 154,
+   "resto": 0.0003,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "metal",
+   "pan": -0.35,
+   "hp": 60,
+   "capas": [
+    {
+     "f": "disquete"
+    },
+    {
+     "f": "bajo",
+     "db": -12,
+     "vel": 1.5
+    }
+   ]
+  },
+  {
+   "id": "33_ventana_12",
+   "que": "Dos dados sobre madera: cae la ventana 12",
+   "cuadro": 157,
+   "resto": 0.0003,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "dados",
+   "pan": 0.3,
+   "hp": 60,
+   "capas": [
+    {
+     "f": "dos_dados"
+    },
+    {
+     "f": "bajo",
+     "db": -11,
+     "vel": 1.5
+    }
+   ]
+  },
+  {
+   "id": "34_ventana_13",
+   "que": "Casete que entra: cae la ventana 13",
+   "cuadro": 160,
+   "resto": 0.0003,
+   "nivel": -18.2,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "pan": -0.1,
+   "hp": 60,
+   "capas": [
+    {
+     "f": "casete"
+    },
+    {
+     "f": "bajo",
+     "db": -10,
+     "vel": 1.5
+    }
+   ]
+  },
+  {
+   "id": "35_ventana_14",
+   "que": "Estuche y pestillo: cae la última ventana, encima de todas",
+   "cuadro": 163,
+   "resto": 0.0003,
+   "nivel": -16.5,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "golpe",
+   "hp": 45,
+   "capas": [
+    {
+     "f": "estuche"
+    },
+    {
+     "f": "casete_cierra",
+     "db": 0
+    },
+    {
+     "f": "casete",
+     "db": -2
+    },
+    {
+     "f": "bajo",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "id": "36_pero",
+   "que": "Portón y solenoide: corte a negro, «PERO»",
+   "cuadro": 168,
+   "resto": 0,
+   "nivel": -13.3,
+   "lp": 19000,
+   "sala": 0.25,
+   "fam": "golpe_grave",
+   "hp": 32,
+   "capas": [
+    {
+     "f": "puerta_g"
+    },
+    {
+     "f": "lejos",
+     "db": -4
+    },
+    {
+     "f": "solenoide",
+     "db": -5
+    },
+    {
+     "f": "clinica_a",
+     "db": -7
+    },
+    {
+     "f": "casete",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "id": "37_simbolos",
+   "que": "Lectora de disquete: los símbolos cambian dentro de las letras",
+   "cuadro": 169,
+   "resto": 0.0203,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "lectora",
+   "pan": 0.2,
+   "capas": [
+    {
+     "f": "lee_disco",
+     "ancla": "ini",
+     "dur": 0.12,
+     "env": [
+      [
+       0,
+       0.7
+      ],
+      [
+       0.04,
+       1
+      ],
+      [
+       0.12,
+       0
+      ]
+     ],
+     "vel": 2.4
+    }
+   ]
+  },
+  {
+   "id": "38_pero_macizo",
+   "que": "Bloque de plástico que cede: las letras se llenan, enormes y torcidas",
+   "cuadro": 172,
+   "resto": 0.0103,
+   "nivel": -18.6,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "plastico",
+   "hp": 60,
+   "capas": [
+    {
+     "f": "plastico"
+    },
+    {
+     "f": "goma",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "id": "39_pero_celdas",
+   "que": "Bloques sueltos en una caja: «PERO» se arma en celdas",
+   "cuadro": 181,
+   "resto": 0.0003,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "bloques",
+   "hp": 70,
+   "capas": [
+    {
+     "f": "bloques_a",
+     "ancla": "ini",
+     "dur": 0.36,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.12,
+       0.7
+      ],
+      [
+       0.36,
+       0
+      ]
+     ]
+    },
+    {
+     "f": "tapa_c",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "id": "40_pero_chispa",
+   "que": "Chispa corta y grave: destellan celdas sueltas alrededor",
+   "cuadro": 186,
+   "resto": 0,
+   "nivel": -29,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "chispa",
+   "pan": 0.3,
+   "capas": [
+    {
+     "f": "chispas",
+     "ancla": "ini",
+     "dur": 0.32,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.2,
+       0.6
+      ],
+      [
+       0.32,
+       0
+      ]
+     ],
+     "vel": 0.5
+    },
+    {
+     "f": "pieza_a",
+     "db": -3,
+     "vel": 0.8
+    }
+   ]
+  },
+  {
+   "id": "41_alternan",
+   "que": "Ráfaga de cámara: el ojo y las ventanas se turnan cuadro a cuadro",
+   "cuadro": 191,
+   "resto": 0.0003,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "obturador",
+   "hp": 90,
+   "capas": [
+    {
+     "f": "rafaga",
+     "ancla": "ini",
+     "dur": 0.27,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.2,
+       0.7
+      ],
+      [
+       0.27,
+       0
+      ]
+     ],
+     "vel": 2.15
+    },
+    {
+     "f": "golpe_diapo",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "42_muchos_pasan",
+   "que": "Yemas sobre vidrio: se escribe «muchos pasan…»",
+   "cuadro": 194,
+   "resto": 0.0153,
+   "nivel": -28,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "yema",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     -0.35,
+     0
+    ],
+    [
+     0.085,
+     1.0,
+     -3,
+     -0.24,
+     1
+    ],
+    [
+     0.171,
+     1.05,
+     -2,
+     -0.13,
+     2
+    ],
+    [
+     0.285,
+     0.95,
+     -4,
+     -0.02,
+     3
+    ],
+    [
+     0.385,
+     1.0,
+     -3,
+     0.09,
+     4
+    ],
+    [
+     0.485,
+     1.05,
+     -2,
+     0.2,
+     5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "yema_0",
+     "turno": 0
+    },
+    {
+     "f": "yema_1",
+     "turno": 1
+    },
+    {
+     "f": "yema_2",
+     "turno": 2
+    },
+    {
+     "f": "yema_3",
+     "turno": 3
+    },
+    {
+     "f": "yema_4",
+     "turno": 4
+    },
+    {
+     "f": "yema_5",
+     "turno": 5
+    }
+   ]
+  },
+  {
+   "id": "43_parpado",
+   "que": "Humedad muy cerca: el párpado se abre",
+   "cuadro": 202,
+   "resto": 0,
+   "nivel": -24,
+   "lp": 19000,
+   "sala": 0.02,
+   "fam": "humedo",
+   "pan": 0.05,
+   "capas": [
+    {
+     "f": "boca_a",
+     "vel": 0.72
+    },
+    {
+     "f": "gel",
+     "ancla": "ini",
+     "dur": 0.3,
+     "env": [
+      [
+       0,
+       0.2
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "vel": 0.62,
+     "db": -3,
+     "en": 0.02
+    }
+   ]
+  },
+  {
+   "id": "44_enfoque",
+   "que": "Anillo de lente: el iris queda enfocado",
+   "cuadro": 214,
+   "resto": 0,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.04,
+   "fam": "lente",
+   "pan": 0.1,
+   "capas": [
+    {
+     "f": "lente"
+    }
+   ]
+  },
+  {
+   "id": "45_mira",
+   "que": "Humedad leve: la mirada se acerca",
+   "cuadro": 214.11,
+   "resto": 0.013,
+   "nivel": -33,
+   "lp": 19000,
+   "sala": 0.02,
+   "fam": "humedo",
+   "capas": [
+    {
+     "f": "boca_c",
+     "vel": 0.7
+    },
+    {
+     "f": "gel",
+     "vel": 0.8,
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "46_ojo_se_apaga",
+   "que": "Regleta que se apaga: el ojo cae a puntos",
+   "cuadro": 215,
+   "resto": 0.0003,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "interruptor",
+   "pan": -0.1,
+   "capas": [
+    {
+     "f": "apaga_b"
+    }
+   ]
+  },
+  {
+   "id": "47_negro_nadie",
+   "que": "Portazo seco: negro",
+   "cuadro": 218,
+   "resto": 0.0003,
+   "nivel": -17,
+   "lp": 19000,
+   "sala": 0.2,
+   "fam": "golpe_grave",
+   "hp": 36,
+   "capas": [
+    {
+     "f": "portazo"
+    },
+    {
+     "f": "bajo",
+     "db": -4
+    },
+    {
+     "f": "rele_c",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "48_nadie",
+   "que": "Piezas de encaje: n, a, d, ie",
+   "cuadro": 226,
+   "resto": 0,
+   "nivel": -21.3,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "bloques",
+   "serie": [
+    [
+     -0.213,
+     0.95,
+     -1,
+     -0.4,
+     0
+    ],
+    [
+     -0.166,
+     1.0,
+     -2,
+     -0.15,
+     1
+    ],
+    [
+     -0.1,
+     1.05,
+     -2,
+     0.1,
+     2
+    ],
+    [
+     0.0,
+     0.95,
+     0,
+     0.35,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "pieza_a",
+     "turno": 0
+    },
+    {
+     "f": "pieza_b",
+     "turno": 1
+    },
+    {
+     "f": "pieza_c",
+     "turno": 2
+    },
+    {
+     "f": "pieza_d",
+     "turno": 3
+    },
+    {
+     "f": "cabina",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "49_nadie_nodos",
+   "que": "Bolígrafo: la curva une las letras",
+   "cuadro": 229,
+   "resto": 0.0097,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "boligrafo",
+   "serie": [
+    [
+     -0.076,
+     0.95,
+     -2,
+     0.3,
+     0
+    ],
+    [
+     0.0,
+     1.0,
+     0,
+     -0.3,
+     1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "nodo_c",
+     "turno": 0
+    },
+    {
+     "f": "nodo_d",
+     "turno": 1
+    }
+   ]
+  },
+  {
+   "id": "50_nadie_blanco",
+   "que": "Polvo de flash: la pantalla se invierte a blanco",
+   "cuadro": 231,
+   "resto": 0,
+   "nivel": -18,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "destello",
+   "hp": 60,
+   "capas": [
+    {
+     "f": "destello"
+    }
+   ]
+  },
+  {
+   "id": "51_nadie_blanco2",
+   "que": "Obturador: segundo destello blanco",
+   "cuadro": 235,
+   "resto": 0.0003,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "obturador",
+   "pan": -0.15,
+   "capas": [
+    {
+     "f": "obt_b"
+    }
+   ]
+  },
+  {
+   "id": "52_iconos",
+   "que": "Trece botones distintos: cambia el ícono del producto",
+   "cuadro": 237,
+   "resto": 0,
+   "nivel": -21.8,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "boton",
+   "serie": [
+    [
+     0.0,
+     1,
+     0,
+     -0.4,
+     0
+    ],
+    [
+     0.067,
+     1.05,
+     -4,
+     -0.38,
+     1
+    ],
+    [
+     0.134,
+     0.96,
+     -3,
+     -0.35,
+     2
+    ],
+    [
+     0.2,
+     1.1,
+     -1,
+     -0.33,
+     3
+    ],
+    [
+     0.267,
+     1,
+     -5,
+     -0.3,
+     4
+    ],
+    [
+     0.334,
+     1.12,
+     -3,
+     -0.28,
+     5
+    ],
+    [
+     0.4,
+     0.93,
+     0,
+     -0.25,
+     6
+    ],
+    [
+     0.467,
+     1,
+     -5,
+     -0.22,
+     0
+    ],
+    [
+     0.534,
+     1.05,
+     -3,
+     -0.2,
+     1
+    ],
+    [
+     0.6,
+     0.96,
+     -1,
+     -0.18,
+     2
+    ],
+    [
+     0.667,
+     1.1,
+     -4,
+     -0.15,
+     3
+    ],
+    [
+     0.734,
+     1,
+     -3,
+     -0.12,
+     4
+    ],
+    [
+     0.8,
+     1.12,
+     0,
+     -0.1,
+     5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "bt_a",
+     "turno": 0
+    },
+    {
+     "f": "bt_d",
+     "turno": 1
+    },
+    {
+     "f": "bt_b",
+     "turno": 2
+    },
+    {
+     "f": "bt_e",
+     "turno": 3
+    },
+    {
+     "f": "bt_c",
+     "turno": 4
+    },
+    {
+     "f": "bt_d",
+     "turno": 5
+    },
+    {
+     "f": "bt_f",
+     "turno": 6
+    }
+   ]
+  },
+  {
+   "id": "53_manos",
+   "que": "Palmas y dedos: cinco cortes de manos hechas de letras",
+   "cuadro": 263,
+   "resto": 0,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "piel",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     0.35,
+     0
+    ],
+    [
+     0.1,
+     1.0,
+     -3,
+     0.17,
+     1
+    ],
+    [
+     0.233,
+     1.05,
+     -2,
+     0.0,
+     2
+    ],
+    [
+     0.3,
+     0.95,
+     -1,
+     -0.17,
+     3
+    ],
+    [
+     0.433,
+     1.0,
+     -2,
+     -0.35,
+     4
+    ]
+   ],
+   "hp": 60,
+   "capas": [
+    {
+     "f": "palma_a",
+     "turno": 0
+    },
+    {
+     "f": "palma_b",
+     "turno": 1
+    },
+    {
+     "f": "palma_c",
+     "turno": 2
+    },
+    {
+     "f": "palma_a",
+     "turno": 3
+    },
+    {
+     "f": "palma_d",
+     "turno": 4
+    },
+    {
+     "f": "tapa_c",
+     "serie": false,
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "54_un_chico",
+   "que": "Engranaje mínimo: «un» pequeño",
+   "cuadro": 278,
+   "resto": 0,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "engranaje",
+   "capas": [
+    {
+     "f": "engrane"
+    },
+    {
+     "f": "pieza_a",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "id": "55_un_crece",
+   "que": "Trinquete que tensa: «un» crece a saltos",
+   "cuadro": 284,
+   "resto": 0,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "trinquete",
+   "serie": [
+    [
+     -0.1,
+     1.2,
+     -9,
+     -0.1,
+     0
+    ],
+    [
+     -0.066,
+     1.08,
+     -6,
+     -0.03,
+     1
+    ],
+    [
+     -0.033,
+     0.96,
+     -3,
+     0.03,
+     2
+    ],
+    [
+     0.0,
+     0.85,
+     0,
+     0.1,
+     3
+    ]
+   ],
+   "hp": 80,
+   "capas": [
+    {
+     "f": "tensor_0",
+     "turno": 0
+    },
+    {
+     "f": "tensor_1",
+     "turno": 1
+    },
+    {
+     "f": "tensor_2",
+     "turno": 2
+    },
+    {
+     "f": "tensor_3",
+     "turno": 3
+    },
+    {
+     "f": "golpe_diapo",
+     "serie": false,
+     "db": -3
+    }
+   ]
+  },
+  {
+   "id": "56_un_malla",
+   "que": "Rejilla plástica: «un» se dobla en una malla",
+   "cuadro": 286,
+   "resto": 0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "rejilla",
+   "pan": [
+    [
+     0,
+     -0.3
+    ],
+    [
+     0.2,
+     0.3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "rejilla_b"
+    },
+    {
+     "f": "hojas",
+     "ancla": "ini",
+     "dur": 0.14,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.14,
+       0
+      ]
+     ],
+     "db": -8
+    }
+   ]
+  },
+  {
+   "id": "57_buen",
+   "que": "Hornilla de gas que prende: el trazo de luz",
+   "cuadro": 290,
+   "resto": 0,
+   "nivel": -16,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "fuego",
+   "hp": 42,
+   "pan": 0.05,
+   "capas": [
+    {
+     "f": "gas"
+    },
+    {
+     "f": "prende",
+     "db": -1,
+     "en": 0.05
+    }
+   ]
+  },
+  {
+   "id": "58_buen_arde",
+   "que": "Llama baja que se va calmando",
+   "cuadro": 298,
+   "resto": 0.027,
+   "nivel": -28,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "fuego_bajo",
+   "hp": 50,
+   "capas": [
+    {
+     "f": "arde_a",
+     "ancla": "ini",
+     "dur": 0.6,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.6,
+       0
+      ]
+     ],
+     "lp": 1400
+    }
+   ]
+  },
+  {
+   "id": "59_buen_blanco",
+   "que": "Contactor: corte a blanco",
+   "cuadro": 316,
+   "resto": 0,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "interruptor",
+   "hp": 70,
+   "capas": [
+    {
+     "f": "contactor_b"
+    }
+   ]
+  },
+  {
+   "id": "60_estela",
+   "que": "Cohete de feria que sale: la estela sube",
+   "cuadro": 320,
+   "resto": 0,
+   "nivel": -17,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "despegue",
+   "hp": 45,
+   "pan": [
+    [
+     0,
+     -0.5
+    ],
+    [
+     0.4,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "despega",
+     "ancla": "ini",
+     "dur": 0.34,
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.05,
+       1
+      ],
+      [
+       0.16,
+       0.5
+      ],
+      [
+       0.34,
+       0
+      ]
+     ]
+    },
+    {
+     "f": "prende",
+     "ancla": "ini",
+     "dur": 0.4,
+     "env": [
+      [
+       0,
+       1
+      ],
+      [
+       0.4,
+       0
+      ]
+     ],
+     "db": -3
+    }
+   ]
+  },
+  {
+   "id": "61_lanza_prende",
+   "que": "Fósforo y golpe de aire: prende la llama blanca",
+   "cuadro": 326,
+   "resto": 0,
+   "nivel": -16.5,
+   "lp": 19000,
+   "sala": 0.2,
+   "fam": "fuego",
+   "hp": 36,
+   "capas": [
+    {
+     "f": "fosforo_v4"
+    },
+    {
+     "f": "lejos",
+     "db": -3
+    },
+    {
+     "f": "prende",
+     "db": -4,
+     "vel": 0.85
+    }
+   ]
+  },
+  {
+   "id": "62_lanza_arde",
+   "que": "Fuego que crepita cada vez más bajo",
+   "cuadro": 330,
+   "resto": 0.0003,
+   "nivel": -26,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "fuego_bajo",
+   "hp": 50,
+   "capas": [
+    {
+     "f": "arde_b",
+     "ancla": "ini",
+     "dur": 0.72,
+     "env": [
+      [
+       0,
+       0.3
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.72,
+       0
+      ]
+     ],
+     "lp": 3800
+    },
+    {
+     "f": "arde_a",
+     "ancla": "ini",
+     "dur": 0.72,
+     "env": [
+      [
+       0,
+       0.4
+      ],
+      [
+       0.15,
+       1
+      ],
+      [
+       0.72,
+       0
+      ]
+     ],
+     "ini": 0.4,
+     "lp": 900,
+     "db": -2
+    }
+   ]
+  },
+  {
+   "id": "63_lanza_negro",
+   "que": "Portazo grave: corte a negro",
+   "cuadro": 353,
+   "resto": 0,
+   "nivel": -16.5,
+   "lp": 19000,
+   "sala": 0.2,
+   "fam": "golpe_grave",
+   "hp": 34,
+   "capas": [
+    {
+     "f": "portazo_b"
+    },
+    {
+     "f": "bajo",
+     "db": -3
+    },
+    {
+     "f": "apaga_c",
+     "db": -2
+    }
+   ]
+  },
+  {
+   "id": "64_columnas",
+   "que": "Persiana metálica corta: columnas de luz de izquierda a derecha",
+   "cuadro": 354,
+   "resto": 0.0203,
+   "nivel": -21,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "persiana",
+   "pan": [
+    [
+     0,
+     -0.7
+    ],
+    [
+     0.25,
+     0.6
+    ]
+   ],
+   "hp": 120,
+   "capas": [
+    {
+     "f": "persiana",
+     "ancla": "ini",
+     "dur": 0.27,
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.08,
+       1
+      ],
+      [
+       0.2,
+       0.6
+      ],
+      [
+       0.27,
+       0
+      ]
+     ],
+     "vel": 1.35
+    }
+   ]
+  },
+  {
+   "id": "65_alas",
+   "que": "Paraguas que se abre: la luz toma forma de alas",
+   "cuadro": 362,
+   "resto": 0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "resorte",
+   "capas": [
+    {
+     "f": "paraguas_b"
+    },
+    {
+     "f": "tela",
+     "db": -8,
+     "dur": 0.3
+    }
+   ]
+  },
+  {
+   "id": "66_aro",
+   "que": "Dos disparos de cámara: dos destellos blancos, las alas y luego el aro de luces",
+   "cuadro": 369,
+   "resto": 0.0003,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "obturador",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     -0.25,
+     0
+    ],
+    [
+     0.133,
+     1.0,
+     -2,
+     0.25,
+     1
+    ]
+   ],
+   "capas": [
+    {
+     "f": "foto_a",
+     "turno": 0
+    },
+    {
+     "f": "foto_b",
+     "turno": 1
+    },
+    {
+     "f": "golpe_diapo",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "id": "67_aro_abre",
+   "que": "Carrete que gira: el aro se ensancha",
+   "cuadro": 376,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "arrastre",
+   "pan": [
+    [
+     0,
+     -0.5
+    ],
+    [
+     0.2,
+     0.5
+    ]
+   ],
+   "capas": [
+    {
+     "f": "bobina"
+    }
+   ]
+  },
+  {
+   "id": "68_siluetas",
+   "que": "Papel de calculadora que se arranca: las columnas de luz forman gente",
+   "cuadro": 381,
+   "resto": 0.0003,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "papel",
+   "pan": [
+    [
+     0,
+     -0.5
+    ],
+    [
+     0.33,
+     0.5
+    ]
+   ],
+   "hp": 130,
+   "capas": [
+    {
+     "f": "hojas",
+     "ancla": "ini",
+     "dur": 0.33,
+     "env": [
+      [
+       0,
+       0.5
+      ],
+      [
+       0.1,
+       1
+      ],
+      [
+       0.33,
+       0
+      ]
+     ],
+     "vel": 1.2
+    }
+   ]
+  },
+  {
+   "id": "69_ojo_vuelve",
+   "que": "Puerta que asienta y párpado húmedo: vuelve el ojo, a oscuras",
+   "cuadro": 391,
+   "resto": 0,
+   "nivel": -22,
+   "lp": 19000,
+   "sala": 0.05,
+   "fam": "humedo",
+   "hp": 60,
+   "capas": [
+    {
+     "f": "boca_b",
+     "vel": 0.72,
+     "en": 0.05
+    },
+    {
+     "f": "gel",
+     "vel": 0.7,
+     "en": 0.06,
+     "db": -3
+    },
+    {
+     "f": "puerta_leve",
+     "db": -1,
+     "vel": 0.8
+    }
+   ]
+  },
+  {
+   "id": "70_empieza_con",
+   "que": "Yemas sobre vidrio: «empieza con»",
+   "cuadro": 399,
+   "resto": 0.0003,
+   "nivel": -27,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "yema",
+   "serie": [
+    [
+     -0.19,
+     0.95,
+     -2,
+     -0.3,
+     0
+    ],
+    [
+     -0.134,
+     1.0,
+     -3,
+     -0.17,
+     1
+    ],
+    [
+     -0.067,
+     1.05,
+     -1,
+     -0.03,
+     2
+    ],
+    [
+     0.0,
+     0.95,
+     0,
+     0.1,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "yema_6",
+     "turno": 0
+    },
+    {
+     "f": "yema_2",
+     "turno": 1
+    },
+    {
+     "f": "yema_7",
+     "turno": 2
+    },
+    {
+     "f": "yema_4",
+     "turno": 3
+    }
+   ]
+  },
+  {
+   "id": "71_feed_1",
+   "que": "Dedo que desliza y toca: publicaciones 1 a 3",
+   "cuadro": 408,
+   "resto": 0,
+   "nivel": -21.1,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "deslizar",
+   "serie": [
+    [
+     0.0,
+     0.94,
+     -0.0,
+     -0.15,
+     0
+    ],
+    [
+     0.133,
+     1.0,
+     -1.5,
+     0.12,
+     1
+    ],
+    [
+     0.267,
+     1.06,
+     -0.0,
+     0,
+     2
+    ]
+   ],
+   "hp": 90,
+   "capas": [
+    {
+     "f": "roce_b",
+     "ancla": "ini",
+     "dur": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.025,
+       1
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "vel": 1.7,
+     "ini": 0.0,
+     "en": -0.04,
+     "db": -5
+    },
+    {
+     "f": "yema_0",
+     "turno": 0
+    },
+    {
+     "f": "yema_5",
+     "turno": 1
+    },
+    {
+     "f": "yema_3",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "72_feed_2",
+   "que": "Dedo que desliza y botón de goma: publicaciones 4 a 6",
+   "cuadro": 420,
+   "resto": 0,
+   "nivel": -20,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "goma",
+   "serie": [
+    [
+     0.0,
+     0.94,
+     -0.0,
+     -0.15,
+     0
+    ],
+    [
+     0.133,
+     1.0,
+     -1.5,
+     0.12,
+     1
+    ],
+    [
+     0.267,
+     1.06,
+     -0.0,
+     0,
+     2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "roce_b",
+     "ancla": "ini",
+     "dur": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.025,
+       1
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "vel": 1.8199999999999998,
+     "ini": 0.12,
+     "en": -0.04,
+     "db": -5
+    },
+    {
+     "f": "bt_c",
+     "turno": 0
+    },
+    {
+     "f": "bt_f",
+     "turno": 1
+    },
+    {
+     "f": "bt_b",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "73_feed_3",
+   "que": "Dedo que desliza y tecla de caja: publicaciones 7 a 9",
+   "cuadro": 432,
+   "resto": 0,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "caja",
+   "serie": [
+    [
+     0.0,
+     0.94,
+     -0.0,
+     -0.15,
+     0
+    ],
+    [
+     0.133,
+     1.0,
+     -1.5,
+     0.12,
+     1
+    ],
+    [
+     0.267,
+     1.06,
+     -0.0,
+     0,
+     2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "roce_b",
+     "ancla": "ini",
+     "dur": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.025,
+       1
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "vel": 1.94,
+     "ini": 0.24,
+     "en": -0.04,
+     "db": -5
+    },
+    {
+     "f": "bt_d",
+     "turno": 0
+    },
+    {
+     "f": "calc_2",
+     "turno": 1
+    },
+    {
+     "f": "calc_4",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "74_feed_4",
+   "que": "Dedo que desliza y pieza plástica: publicaciones 10 a 12",
+   "cuadro": 444,
+   "resto": 0,
+   "nivel": -20.4,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "deslizar",
+   "serie": [
+    [
+     0.0,
+     0.94,
+     -0.0,
+     -0.15,
+     0
+    ],
+    [
+     0.133,
+     1.0,
+     -1.5,
+     0.12,
+     1
+    ],
+    [
+     0.267,
+     1.06,
+     -0.0,
+     0,
+     2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "roce_b",
+     "ancla": "ini",
+     "dur": 0.09,
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.025,
+       1
+      ],
+      [
+       0.09,
+       0
+      ]
+     ],
+     "vel": 2.06,
+     "ini": 0.36000000000000004,
+     "en": -0.04,
+     "db": -5
+    },
+    {
+     "f": "yema_7",
+     "turno": 0
+    },
+    {
+     "f": "pieza_c",
+     "turno": 1
+    },
+    {
+     "f": "yema_6",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "75_salto_negro",
+   "que": "Disquete que se expulsa: dos cuadros negros",
+   "cuadro": 456,
+   "resto": 0,
+   "nivel": -17,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "golpe",
+   "hp": 40,
+   "capas": [
+    {
+     "f": "disquete_in"
+    },
+    {
+     "f": "bajo",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "76_trama_clara",
+   "que": "Cierre corto: la trama clara cubre todo",
+   "cuadro": 1000,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tela",
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.15,
+     0.4
+    ]
+   ],
+   "capas": [
+    {
+     "f": "cierre_tela2"
+    },
+    {
+     "f": "paraguas_a",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "77_comenta",
+   "que": "Teclas: se escribe «Comenta»",
+   "cuadro": 1003,
+   "resto": 0,
+   "nivel": -22.1,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     0.0,
+     0.95,
+     0,
+     -0.4,
+     0
+    ],
+    [
+     0.067,
+     1.0,
+     -2,
+     -0.2,
+     1
+    ],
+    [
+     0.134,
+     1.05,
+     -1,
+     0.0,
+     2
+    ]
+   ],
+   "capas": [
+    {
+     "f": "rasp_0",
+     "turno": 0
+    },
+    {
+     "f": "rasp_1",
+     "turno": 1
+    },
+    {
+     "f": "rasp_3",
+     "turno": 2
+    }
+   ]
+  },
+  {
+   "id": "78_prompt_arma",
+   "que": "Bloques de encaje que llegan juntos: PROMPT se arma celda por celda",
+   "cuadro": 1006,
+   "resto": 0.0197,
+   "nivel": -19,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "bloques",
+   "pan": [
+    [
+     0,
+     -0.4
+    ],
+    [
+     0.35,
+     0.3
+    ]
+   ],
+   "hp": 90,
+   "capas": [
+    {
+     "f": "bloques_b",
+     "ancla": "ini",
+     "dur": 0.36,
+     "env": [
+      [
+       0,
+       0.25
+      ],
+      [
+       0.2,
+       1
+      ],
+      [
+       0.36,
+       0.2
+      ]
+     ]
+    },
+    {
+     "f": "pieza_c",
+     "db": -5,
+     "en": 0.09
+    },
+    {
+     "f": "pieza_d",
+     "db": -3,
+     "en": 0.18
+    },
+    {
+     "f": "pieza_b",
+     "db": -3,
+     "en": 0.25
+    }
+   ]
+  },
+  {
+   "id": "79_prompt_cierra",
+   "que": "Casete que encaja: PROMPT queda completo",
+   "cuadro": 1016,
+   "resto": 0.0003,
+   "nivel": -14.5,
+   "lp": 19000,
+   "sala": 0.15,
+   "fam": "golpe",
+   "hp": 45,
+   "capas": [
+    {
+     "f": "casete_cierra"
+    },
+    {
+     "f": "tapa_c",
+     "db": -4
+    },
+    {
+     "f": "estuche",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "id": "80_te_enviamos",
+   "que": "Teclado bajo: «te enviamos el prompt para hacer uno así»",
+   "cuadro": 1024,
+   "resto": 0,
+   "nivel": -23,
+   "lp": 19000,
+   "sala": 0.1,
+   "fam": "tecla",
+   "serie": [
+    [
+     -0.2,
+     0.95,
+     -3,
+     -0.3,
+     0
+    ],
+    [
+     -0.133,
+     1.0,
+     -2,
+     -0.2,
+     1
+    ],
+    [
+     -0.066,
+     1.05,
+     -3,
+     -0.1,
+     2
+    ],
+    [
+     0.0,
+     0.95,
+     0,
+     0.0,
+     3
+    ]
+   ],
+   "capas": [
+    {
+     "f": "macpro_2",
+     "turno": 0
+    },
+    {
+     "f": "macpro_0",
+     "turno": 1
+    },
+    {
+     "f": "macpro_3",
+     "turno": 2
+    },
+    {
+     "f": "macpro_1",
+     "turno": 3
+    }
+   ]
+  }
+ ]
+}

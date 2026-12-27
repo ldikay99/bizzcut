@@ -1,0 +1,836 @@
+{
+ "apaga_a": {
+  "origen": "bigsoundbank.com/switch-on-a-power-strip-s0027",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0027.wav",
+  "desde_s": 2.26,
+  "dura_s": 0.12
+ },
+ "apaga_b": {
+  "origen": "bigsoundbank.com/switch-on-a-power-strip-s0027",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0027.wav",
+  "desde_s": 5.12,
+  "dura_s": 0.12
+ },
+ "apaga_c": {
+  "origen": "bigsoundbank.com/switch-desk-lamp-s0036",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0036.wav",
+  "desde_s": 1.03,
+  "dura_s": 0.12
+ },
+ "arde_a": {
+  "origen": "bigsoundbank.com/gasoline-fire-1-s1340",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1340.wav",
+  "desde_s": 2.0,
+  "dura_s": 1.2
+ },
+ "arde_b": {
+  "origen": "bigsoundbank.com/fire-foley-s3322",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3322.wav",
+  "desde_s": 4.0,
+  "dura_s": 1.0
+ },
+ "bajo": {
+  "origen": "bigsoundbank.com/explosion-far-away-2-s1806",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1806.wav",
+  "desde_s": 0,
+  "dura_s": 0.4
+ },
+ "bloques_a": {
+  "origen": "bigsoundbank.com/lego-brick-search-s1273",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1273.wav",
+  "desde_s": 0.15,
+  "dura_s": 0.65
+ },
+ "bloques_b": {
+  "origen": "bigsoundbank.com/lego-brick-search-s1273",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1273.wav",
+  "desde_s": 8.6,
+  "dura_s": 0.54
+ },
+ "bobina": {
+  "origen": "sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder - Old Cameras 192kHz/camera 11 film rewind lever and shutter slow mono 192kHz.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%2011%20film%20rewind%20lever%20and%20shutter%20slow%20mono%20192kHz.wav",
+  "desde_s": 1.77,
+  "dura_s": 0.24
+ },
+ "boca_a": {
+  "origen": "bigsoundbank.com/mouth-open-s0720",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0720.wav",
+  "desde_s": 0.14,
+  "dura_s": 0.16
+ },
+ "boca_b": {
+  "origen": "bigsoundbank.com/mouth-open-s0720",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0720.wav",
+  "desde_s": 1.91,
+  "dura_s": 0.16
+ },
+ "boca_c": {
+  "origen": "bigsoundbank.com/mouth-open-s0720",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0720.wav",
+  "desde_s": 0.71,
+  "dura_s": 0.12
+ },
+ "brida": {
+  "origen": "bigsoundbank.com/plastic-handcuff-1-s1962",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1962.wav",
+  "desde_s": 0.12,
+  "dura_s": 0.34
+ },
+ "bt_a": {
+  "origen": "bigsoundbank.com/old-switch-s0540",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0540.wav",
+  "desde_s": 1.68,
+  "dura_s": 0.06
+ },
+ "bt_b": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - The Ultimate Phone Bundle/Flip_Phone_Keypad_0_Zero.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20The%20Ultimate%20Phone%20Bundle/Flip_Phone_Keypad_0_Zero.wav",
+  "desde_s": 0.04,
+  "dura_s": 0.06
+ },
+ "bt_c": {
+  "origen": "sonniss-gdc-2020-game-audio-bundle-normalized/Wav Junction Sound Effects - Controller Buttons/017_Game_Controller_Buttons_Various_3.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Wav%20Junction%20Sound%20Effects%20-%20Controller%20Buttons/017_Game_Controller_Buttons_Various_3.wav",
+  "desde_s": 0.3,
+  "dura_s": 0.06
+ },
+ "bt_d": {
+  "origen": "sonniss-gdc-2017-game-audio-bundle-normalized/The Soundcatcher - Electric Cash Register/Cash Register_SANYO ECR 335_UI_Button_2.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/The%20Soundcatcher%20-%20Electric%20Cash%20Register/Cash%20Register_SANYO%20ECR%20335_UI_Button_2.wav",
+  "desde_s": 4.05,
+  "dura_s": 0.1
+ },
+ "bt_e": {
+  "origen": "bigsoundbank.com/old-switch-s0540",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0540.wav",
+  "desde_s": 4.62,
+  "dura_s": 0.06
+ },
+ "bt_f": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - The Ultimate Phone Bundle/Flip_Phone_Keypad_0_Zero.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20The%20Ultimate%20Phone%20Bundle/Flip_Phone_Keypad_0_Zero.wav",
+  "desde_s": 1.17,
+  "dura_s": 0.06
+ },
+ "cabina": {
+  "origen": "bigsoundbank.com/phone-booth-hung-up-1-s3368",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3368.wav",
+  "desde_s": 0.06,
+  "dura_s": 0.22
+ },
+ "cajon": {
+  "origen": "bigsoundbank.com/metal-filing-cabinet-s0773",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0773.wav",
+  "desde_s": 0.74,
+  "dura_s": 0.58
+ },
+ "calc_1": {
+  "origen": "bigsoundbank.com/old-calculator-number-key-1-s3270",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3270.wav",
+  "desde_s": 0.268,
+  "dura_s": 0.12
+ },
+ "calc_2": {
+  "origen": "bigsoundbank.com/old-calculator-number-key-2-s3271",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3271.wav",
+  "desde_s": 0.15,
+  "dura_s": 0.12
+ },
+ "calc_3": {
+  "origen": "bigsoundbank.com/old-calculator-number-key-3-s3272",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3272.wav",
+  "desde_s": 0.288,
+  "dura_s": 0.1
+ },
+ "calc_4": {
+  "origen": "bigsoundbank.com/old-calculator-number-key-4-s3273",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3273.wav",
+  "desde_s": 0.12,
+  "dura_s": 0.17
+ },
+ "calc_5": {
+  "origen": "bigsoundbank.com/old-calculator-number-key-5-s3274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3274.wav",
+  "desde_s": 0.22,
+  "dura_s": 0.18
+ },
+ "casete": {
+  "origen": "bigsoundbank.com/vcr-cassette-insertion-s2690",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2690.wav",
+  "desde_s": 1.13,
+  "dura_s": 0.12
+ },
+ "casete_cierra": {
+  "origen": "bigsoundbank.com/vcr-cassette-insertion-s2690",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2690.wav",
+  "desde_s": 1.33,
+  "dura_s": 0.24
+ },
+ "chispas": {
+  "origen": "sonniss-gdc-2024-game-audio-bundle-normalized/BluezoneCorp - High Voltage/Bluezone_BC0299_electricity_electronic_lighter_button_click_on_off_002_02.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/BluezoneCorp%20-%20High%20Voltage/Bluezone_BC0299_electricity_electronic_lighter_button_click_on_off_002_02.wav",
+  "desde_s": 1.03,
+  "dura_s": 0.45
+ },
+ "cierre_tela": {
+  "origen": "sonniss-gdc-2016-game-audio-bundle-normalized/Mindful Audio -  Elements - Zippers/MAFX002 Jeans metal zipper - fast zips.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/Mindful%20Audio%20-%20%20Elements%20-%20Zippers/MAFX002%20Jeans%20metal%20zipper%20-%20fast%20zips.wav",
+  "desde_s": 2.12,
+  "dura_s": 0.2
+ },
+ "cierre_tela2": {
+  "origen": "sonniss-gdc-2016-game-audio-bundle-normalized/Mindful Audio -  Elements - Zippers/MAFX002 Jeans metal zipper - fast zips.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/Mindful%20Audio%20-%20%20Elements%20-%20Zippers/MAFX002%20Jeans%20metal%20zipper%20-%20fast%20zips.wav",
+  "desde_s": 4.25,
+  "dura_s": 0.2
+ },
+ "clinica_a": {
+  "origen": "bigsoundbank.com/old-switch-s0540",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0540.wav",
+  "desde_s": 3.06,
+  "dura_s": 0.12
+ },
+ "clinica_b": {
+  "origen": "bigsoundbank.com/switch-desk-lamp-s0036",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0036.wav",
+  "desde_s": 2.27,
+  "dura_s": 0.12
+ },
+ "contactor_a": {
+  "origen": "bigsoundbank.com/industrial-switch-1-s3061",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3061.wav",
+  "desde_s": 0,
+  "dura_s": 0.45
+ },
+ "contactor_b": {
+  "origen": "bigsoundbank.com/industrial-switch-3-s3063",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3063.wav",
+  "desde_s": 0,
+  "dura_s": 0.26
+ },
+ "cuelga_a": {
+  "origen": "bigsoundbank.com/phone-hung-up-1-s3353",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3353.wav",
+  "desde_s": 0.09,
+  "dura_s": 0.25
+ },
+ "cuelga_b": {
+  "origen": "bigsoundbank.com/phone-hung-up-2-s3354",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3354.wav",
+  "desde_s": 0.11,
+  "dura_s": 0.25
+ },
+ "dados": {
+  "origen": "sonniss-gdc-2017-game-audio-bundle-normalized/Articulated Sounds - Dice/DICE on Felt, Throw and Roll, Standard, 16 Sixteen Dice, v1.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/Articulated%20Sounds%20-%20Dice/DICE%20on%20Felt%2C%20Throw%20and%20Roll%2C%20Standard%2C%2016%20Sixteen%20Dice%2C%20v1.wav",
+  "desde_s": 0.01,
+  "dura_s": 0.4
+ },
+ "despega": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/InspectorJ - Essentials 03 Fireworks/FRWKComr_InsJ_Fireworks_Launch_Close_01-03.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/InspectorJ%20-%20Essentials%2003%20Fireworks/FRWKComr_InsJ_Fireworks_Launch_Close_01-03.wav",
+  "desde_s": 0.11,
+  "dura_s": 0.72
+ },
+ "destello": {
+  "origen": "bigsoundbank.com/flash-powder-1-s2685",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2685.wav",
+  "desde_s": 0.01,
+  "dura_s": 0.42
+ },
+ "diapo_a": {
+  "origen": "bigsoundbank.com/slide-projector-3-s2965",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2965.wav",
+  "desde_s": 0.53,
+  "dura_s": 0.2
+ },
+ "diapo_b": {
+  "origen": "bigsoundbank.com/slide-projector-2-s2964",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2964.wav",
+  "desde_s": 4.75,
+  "dura_s": 0.18
+ },
+ "diapo_c": {
+  "origen": "bigsoundbank.com/slide-projector-4-s2966",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2966.wav",
+  "desde_s": 0.4,
+  "dura_s": 0.24
+ },
+ "diapo_d": {
+  "origen": "bigsoundbank.com/slide-projector-s0867",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0867.wav",
+  "desde_s": 7.09,
+  "dura_s": 0.28
+ },
+ "disquete": {
+  "origen": "bigsoundbank.com/floppy-disk-3-5-output-s1397",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1397.wav",
+  "desde_s": 0.28,
+  "dura_s": 0.14
+ },
+ "disquete_in": {
+  "origen": "bigsoundbank.com/floppy-disk-3-5-input-s1395",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1395.wav",
+  "desde_s": 0.48,
+  "dura_s": 0.16
+ },
+ "dos_dados": {
+  "origen": "sonniss-gdc-2017-game-audio-bundle-normalized/Articulated Sounds - Dice/DICE on Hard Wood, Throw and Roll , Standard, 2 Two Dice, v1.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/Articulated%20Sounds%20-%20Dice/DICE%20on%20Hard%20Wood%2C%20Throw%20and%20Roll%20%2C%20Standard%2C%202%20Two%20Dice%2C%20v1.wav",
+  "desde_s": 0.05,
+  "dura_s": 0.38
+ },
+ "engrane": {
+  "origen": "sonniss-gdc-2024-game-audio-bundle-normalized/BluezoneCorp - Tiny Gears - Small Mechanism/Bluezone_BC0301_tiny_gears_small_mechanism_click_003.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/BluezoneCorp%20-%20Tiny%20Gears%20-%20Small%20Mechanism/Bluezone_BC0301_tiny_gears_small_mechanism_click_003.wav",
+  "desde_s": 0,
+  "dura_s": 0.05
+ },
+ "estuche": {
+  "origen": "bigsoundbank.com/plastic-suitcase-s0801",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0801.wav",
+  "desde_s": 0.36,
+  "dura_s": 0.34
+ },
+ "fichas": {
+  "origen": "sonniss-gdc-2024-game-audio-bundle-normalized/UberDuo - Game Night Audio Props/GAMEBoard_Scrabble, Shotgun, Tiles, Drop_UberDuo_Game.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2024-game-audio-bundle-normalized/UberDuo%20-%20Game%20Night%20Audio%20Props/GAMEBoard_Scrabble%2C%20Shotgun%2C%20Tiles%2C%20Drop_UberDuo_Game.wav",
+  "desde_s": 0.19,
+  "dura_s": 0.5
+ },
+ "fosforo_v4": {
+  "origen": "bigsoundbank.com/match-2-s1271",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1271.wav",
+  "desde_s": 4.31,
+  "dura_s": 0.2
+ },
+ "foto_a": {
+  "origen": "bigsoundbank.com/slr-camera-in-burst-mode-2-s2391",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2391.wav",
+  "desde_s": 0.02,
+  "dura_s": 0.125
+ },
+ "foto_b": {
+  "origen": "bigsoundbank.com/slr-camera-in-burst-mode-2-s2391",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2391.wav",
+  "desde_s": 0.42,
+  "dura_s": 0.125
+ },
+ "gas": {
+  "origen": "bigsoundbank.com/gas-stove-2-s0058",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0058.wav",
+  "desde_s": 1.4,
+  "dura_s": 0.18
+ },
+ "gel": {
+  "origen": "bigsoundbank.com/hydroalcoholic-gel-s1651",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1651.wav",
+  "desde_s": 0.21,
+  "dura_s": 0.2
+ },
+ "golpe_a": {
+  "origen": "bigsoundbank.com/garbage-bag-in-container-s1523",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1523.wav",
+  "desde_s": 2.34,
+  "dura_s": 0.45
+ },
+ "golpe_diapo": {
+  "origen": "bigsoundbank.com/slide-projector-2-s2964",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2964.wav",
+  "desde_s": 5.66,
+  "dura_s": 0.12
+ },
+ "goma": {
+  "origen": "bigsoundbank.com/balloon-against-wall-1-s1825",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1825.wav",
+  "desde_s": 0.05,
+  "dura_s": 0.12
+ },
+ "hojas": {
+  "origen": "bigsoundbank.com/old-calculator-ticket-2-s3286",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3286.wav",
+  "desde_s": 0.97,
+  "dura_s": 0.34
+ },
+ "imac_0": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 2.22,
+  "dura_s": 0.07
+ },
+ "imac_1": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 2.54,
+  "dura_s": 0.07
+ },
+ "imac_2": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 5.6,
+  "dura_s": 0.07
+ },
+ "imac_3": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 6.38,
+  "dura_s": 0.07
+ },
+ "imac_4": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 3.94,
+  "dura_s": 0.07
+ },
+ "imac_5": {
+  "origen": "bigsoundbank.com/slow-imac-keyboard-s1730",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1730.wav",
+  "desde_s": 1.78,
+  "dura_s": 0.07
+ },
+ "imprime": {
+  "origen": "bigsoundbank.com/calculator-printer-3-s3555",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3555.wav",
+  "desde_s": 0.69,
+  "dura_s": 0.7
+ },
+ "lata": {
+  "origen": "bigsoundbank.com/metal-box-lid-s0053",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0053.wav",
+  "desde_s": 0.24,
+  "dura_s": 0.2
+ },
+ "lee_disco": {
+  "origen": "bigsoundbank.com/floppy-disk-3-5-reading-s1396",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1396.wav",
+  "desde_s": 0.06,
+  "dura_s": 0.42
+ },
+ "lejos": {
+  "origen": "bigsoundbank.com/explosion-far-away-s1023",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1023.wav",
+  "desde_s": 0.01,
+  "dura_s": 0.5
+ },
+ "lente": {
+  "origen": "sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder - Old Cameras 192kHz/camera 11 film rewind lever and shutter slow mono 192kHz.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%2011%20film%20rewind%20lever%20and%20shutter%20slow%20mono%20192kHz.wav",
+  "desde_s": 1.2,
+  "dura_s": 0.1
+ },
+ "macbook_0": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 2.03,
+  "dura_s": 0.08
+ },
+ "macbook_1": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 3.77,
+  "dura_s": 0.08
+ },
+ "macbook_2": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 4.39,
+  "dura_s": 0.08
+ },
+ "macbook_3": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 5.71,
+  "dura_s": 0.08
+ },
+ "macbook_4": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 1.64,
+  "dura_s": 0.08
+ },
+ "macbook_5": {
+  "origen": "bigsoundbank.com/slow-macbook-keyboard-1-s1726",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1726.wav",
+  "desde_s": 2.93,
+  "dura_s": 0.08
+ },
+ "macpro_0": {
+  "origen": "bigsoundbank.com/slow-macbook-pro-keyboard-1-s1728",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1728.wav",
+  "desde_s": 0.95,
+  "dura_s": 0.09
+ },
+ "macpro_1": {
+  "origen": "bigsoundbank.com/slow-macbook-pro-keyboard-1-s1728",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1728.wav",
+  "desde_s": 1.07,
+  "dura_s": 0.09
+ },
+ "macpro_2": {
+  "origen": "bigsoundbank.com/slow-macbook-pro-keyboard-1-s1728",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1728.wav",
+  "desde_s": 1.95,
+  "dura_s": 0.09
+ },
+ "macpro_3": {
+  "origen": "bigsoundbank.com/slow-macbook-pro-keyboard-1-s1728",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1728.wav",
+  "desde_s": 3.98,
+  "dura_s": 0.09
+ },
+ "mecan_0": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 1.69,
+  "dura_s": 0.09
+ },
+ "mecan_1": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 2.02,
+  "dura_s": 0.09
+ },
+ "mecan_2": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 3.86,
+  "dura_s": 0.09
+ },
+ "mecan_3": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 5.32,
+  "dura_s": 0.09
+ },
+ "mecan_4": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 3.55,
+  "dura_s": 0.09
+ },
+ "mecan_5": {
+  "origen": "bigsoundbank.com/slow-keyboard-s1733",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1733.wav",
+  "desde_s": 0.78,
+  "dura_s": 0.09
+ },
+ "nodo_a": {
+  "origen": "bigsoundbank.com/pen-click-s0613",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0613.wav",
+  "desde_s": 1.11,
+  "dura_s": 0.06
+ },
+ "nodo_b": {
+  "origen": "bigsoundbank.com/pen-click-s0613",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0613.wav",
+  "desde_s": 1.22,
+  "dura_s": 0.07
+ },
+ "nodo_c": {
+  "origen": "bigsoundbank.com/pen-click-s0613",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0613.wav",
+  "desde_s": 2.92,
+  "dura_s": 0.08
+ },
+ "nodo_d": {
+  "origen": "bigsoundbank.com/pen-click-s0613",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0613.wav",
+  "desde_s": 4.56,
+  "dura_s": 0.09
+ },
+ "obt_a": {
+  "origen": "sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder - Old Cameras 192kHz/camera 6 shutter mechanism mono 192kHz.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%206%20shutter%20mechanism%20mono%20192kHz.wav",
+  "desde_s": 2.92,
+  "dura_s": 0.1
+ },
+ "obt_b": {
+  "origen": "sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder - Old Cameras 192kHz/camera 6 shutter mechanism mono 192kHz.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2020-game-audio-bundle-normalized/Soundholder%20-%20Old%20Cameras%20192kHz/camera%206%20shutter%20mechanism%20mono%20192kHz.wav",
+  "desde_s": 5.17,
+  "dura_s": 0.1
+ },
+ "palma_a": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - Ultimate Hand Body/Hand Skin_Fingers_Pat_Soft - Hand_Body_Foley.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20Ultimate%20Hand%20Body/Hand%20Skin_Fingers_Pat_Soft%20-%20Hand_Body_Foley.wav",
+  "desde_s": 1.42,
+  "dura_s": 0.2
+ },
+ "palma_b": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - Ultimate Hand Body/Hand Skin_Fingers_Pat_Soft - Hand_Body_Foley.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20Ultimate%20Hand%20Body/Hand%20Skin_Fingers_Pat_Soft%20-%20Hand_Body_Foley.wav",
+  "desde_s": 0.35,
+  "dura_s": 0.1
+ },
+ "palma_c": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - Ultimate Hand Body/Hand Skin_Fingers_Pat_Soft - Hand_Body_Foley.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20Ultimate%20Hand%20Body/Hand%20Skin_Fingers_Pat_Soft%20-%20Hand_Body_Foley.wav",
+  "desde_s": 6.09,
+  "dura_s": 0.1
+ },
+ "palma_d": {
+  "origen": "game-audio-gdcpart-7/Sonniss.com - GDC 2023 - Game Audio Bundle/Joshua Reinhardt - Ultimate Hand Body/Hand Skin_Fingers_Pat_Soft - Hand_Body_Foley.wav",
+  "url": "https://archive.org/download/game-audio-gdcpart-7/Sonniss.com%20-%20GDC%202023%20-%20Game%20Audio%20Bundle/Joshua%20Reinhardt%20-%20Ultimate%20Hand%20Body/Hand%20Skin_Fingers_Pat_Soft%20-%20Hand_Body_Foley.wav",
+  "desde_s": 2.62,
+  "dura_s": 0.08
+ },
+ "paraguas_a": {
+  "origen": "sonniss-gdc-2016-game-audio-bundle-normalized/Sergey Eybog - Automatic Umbrellas/Umbrella 2,Compact,Close,Slide,Fold,Snap,04.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/Sergey%20Eybog%20-%20Automatic%20Umbrellas/Umbrella%202%2CCompact%2CClose%2CSlide%2CFold%2CSnap%2C04.wav",
+  "desde_s": 0.13,
+  "dura_s": 0.22
+ },
+ "paraguas_b": {
+  "origen": "sonniss-gdc-2016-game-audio-bundle-normalized/Sergey Eybog - Automatic Umbrellas/Umbrella 1,Compact,Close,Slide,Fold,Snap,02.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/Sergey%20Eybog%20-%20Automatic%20Umbrellas/Umbrella%201%2CCompact%2CClose%2CSlide%2CFold%2CSnap%2C02.wav",
+  "desde_s": 0.61,
+  "dura_s": 0.3
+ },
+ "persiana": {
+  "origen": "bigsoundbank.com/manual-roller-shutter-closing-in-2-s2473",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2473.wav",
+  "desde_s": 0.25,
+  "dura_s": 0.42
+ },
+ "pieza_a": {
+  "origen": "bigsoundbank.com/lego-crushed-bricks-s1274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1274.wav",
+  "desde_s": 6.2,
+  "dura_s": 0.08
+ },
+ "pieza_b": {
+  "origen": "bigsoundbank.com/lego-crushed-bricks-s1274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1274.wav",
+  "desde_s": 2.84,
+  "dura_s": 0.2
+ },
+ "pieza_c": {
+  "origen": "bigsoundbank.com/lego-crushed-bricks-s1274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1274.wav",
+  "desde_s": 11.83,
+  "dura_s": 0.13
+ },
+ "pieza_d": {
+  "origen": "bigsoundbank.com/lego-crushed-bricks-s1274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1274.wav",
+  "desde_s": 5.94,
+  "dura_s": 0.22
+ },
+ "plastico": {
+  "origen": "bigsoundbank.com/lego-crushed-bricks-s1274",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1274.wav",
+  "desde_s": 7.59,
+  "dura_s": 0.22
+ },
+ "portazo": {
+  "origen": "bigsoundbank.com/door-slamming-4-s1501",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1501.wav",
+  "desde_s": 0.16,
+  "dura_s": 0.35
+ },
+ "portazo_b": {
+  "origen": "bigsoundbank.com/door-slamming-3-s1339",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1339.wav",
+  "desde_s": 0.01,
+  "dura_s": 0.35
+ },
+ "prende": {
+  "origen": "bigsoundbank.com/gasoline-fire-1-s1340",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1340.wav",
+  "desde_s": 0.03,
+  "dura_s": 0.5
+ },
+ "puerta_g": {
+  "origen": "bigsoundbank.com/door-closing-1-s2431",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2431.wav",
+  "desde_s": 0.6,
+  "dura_s": 0.85
+ },
+ "puerta_leve": {
+  "origen": "bigsoundbank.com/closet-door-s0787",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0787.wav",
+  "desde_s": 2.93,
+  "dura_s": 0.17
+ },
+ "puntos": {
+  "origen": "sonniss-gdc-2017-game-audio-bundle-normalized/Chris Skyes - Vintage Dot Matrix Printer/SFX_Dot_Matrix_Vintage_Printer_Long_Burst_27.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/Chris%20Skyes%20-%20Vintage%20Dot%20Matrix%20Printer/SFX_Dot_Matrix_Vintage_Printer_Long_Burst_27.wav",
+  "desde_s": 0.02,
+  "dura_s": 0.2
+ },
+ "rafaga": {
+  "origen": "bigsoundbank.com/slr-camera-in-burst-mode-3-s2392",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2392.wav",
+  "desde_s": 0.14,
+  "dura_s": 0.75
+ },
+ "rasp_0": {
+  "origen": "bigsoundbank.com/slow-raspberry-keyboard-s1732",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1732.wav",
+  "desde_s": 4.46,
+  "dura_s": 0.08
+ },
+ "rasp_1": {
+  "origen": "bigsoundbank.com/slow-raspberry-keyboard-s1732",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1732.wav",
+  "desde_s": 2.25,
+  "dura_s": 0.08
+ },
+ "rasp_3": {
+  "origen": "bigsoundbank.com/slow-raspberry-keyboard-s1732",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1732.wav",
+  "desde_s": 6.94,
+  "dura_s": 0.08
+ },
+ "rejilla_a": {
+  "origen": "bigsoundbank.com/plastic-ventilation-grille-1-s2440",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2440.wav",
+  "desde_s": 0.92,
+  "dura_s": 0.15
+ },
+ "rejilla_b": {
+  "origen": "bigsoundbank.com/plastic-ventilation-grille-2-s2441",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2441.wav",
+  "desde_s": 1.15,
+  "dura_s": 0.15
+ },
+ "rele_a": {
+  "origen": "bigsoundbank.com/switch-5-s0321",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0321.wav",
+  "desde_s": 0.25,
+  "dura_s": 0.09
+ },
+ "rele_b": {
+  "origen": "bigsoundbank.com/switch-5-s0321",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0321.wav",
+  "desde_s": 1.24,
+  "dura_s": 0.09
+ },
+ "rele_c": {
+  "origen": "bigsoundbank.com/switch-5-s0321",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0321.wav",
+  "desde_s": 2.33,
+  "dura_s": 0.09
+ },
+ "roce_b": {
+  "origen": "sonniss-gdc-2016-game-audio-bundle-normalized/3maze -  Scratch - Multi-Surface Fingernail Scratches/nails_on_velvet_single_002.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2016-game-audio-bundle-normalized/3maze%20-%20%20Scratch%20-%20Multi-Surface%20Fingernail%20Scratches/nails_on_velvet_single_002.wav",
+  "desde_s": 0.05,
+  "dura_s": 1.1
+ },
+ "rueda_anio": {
+  "origen": "sonniss-gdc-2017-game-audio-bundle-normalized/SoundHolder -  Cameras/camera kodak coloursnap 35 film advance lever fast mono.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2017-game-audio-bundle-normalized/SoundHolder%20-%20%20Cameras/camera%20kodak%20coloursnap%2035%20film%20advance%20lever%20fast%20mono.wav",
+  "desde_s": 0.28,
+  "dura_s": 0.45
+ },
+ "salta_tecla": {
+  "origen": "bigsoundbank.com/cassette-player-forward-and-stop-s0568",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/0568.wav",
+  "desde_s": 2.67,
+  "dura_s": 0.14
+ },
+ "solenoide": {
+  "origen": "bigsoundbank.com/pinball-free-game-sound-electronic-knocker-s3610",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/3610.wav",
+  "desde_s": 0.25,
+  "dura_s": 0.2
+ },
+ "tapa_a": {
+  "origen": "bigsoundbank.com/plastic-cover-4-s2898",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2898.wav",
+  "desde_s": 0.22,
+  "dura_s": 0.3
+ },
+ "tapa_b": {
+  "origen": "bigsoundbank.com/plastic-cover-3-s2897",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2897.wav",
+  "desde_s": 0.24,
+  "dura_s": 0.3
+ },
+ "tapa_c": {
+  "origen": "bigsoundbank.com/plastic-cover-6-s2900",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2900.wav",
+  "desde_s": 0.19,
+  "dura_s": 0.5
+ },
+ "tela": {
+  "origen": "sonniss-gdc-2018-game-audio-bundle-normalized/TheWorkRoom Audio Post - Cloths & Sponges Foley/Cloth 61.wav",
+  "url": "https://archive.org/download/sonniss-gdc-2018-game-audio-bundle-normalized/TheWorkRoom%20Audio%20Post%20-%20Cloths%20%26%20Sponges%20Foley/Cloth%2061.wav",
+  "desde_s": 0.86,
+  "dura_s": 0.5
+ },
+ "tensor_0": {
+  "origen": "bigsoundbank.com/ratchet-tensioner-s1824",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1824.wav",
+  "desde_s": 0.595,
+  "dura_s": 0.06
+ },
+ "tensor_1": {
+  "origen": "bigsoundbank.com/ratchet-tensioner-s1824",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1824.wav",
+  "desde_s": 1.465,
+  "dura_s": 0.06
+ },
+ "tensor_2": {
+  "origen": "bigsoundbank.com/ratchet-tensioner-s1824",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1824.wav",
+  "desde_s": 2.745,
+  "dura_s": 0.06
+ },
+ "tensor_3": {
+  "origen": "bigsoundbank.com/ratchet-tensioner-s1824",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/1824.wav",
+  "desde_s": 3.155,
+  "dura_s": 0.06
+ },
+ "yema_0": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 0.49,
+  "dura_s": 0.08
+ },
+ "yema_1": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 1.57,
+  "dura_s": 0.08
+ },
+ "yema_2": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 1.93,
+  "dura_s": 0.08
+ },
+ "yema_3": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 3.91,
+  "dura_s": 0.08
+ },
+ "yema_4": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 5.23,
+  "dura_s": 0.08
+ },
+ "yema_5": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 5.9,
+  "dura_s": 0.08
+ },
+ "yema_6": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 6.19,
+  "dura_s": 0.08
+ },
+ "yema_7": {
+  "origen": "bigsoundbank.com/finger-on-smartphone-s2650",
+  "url": "https://bigsoundbank.com/UPLOAD/bwf-en/2650.wav",
+  "desde_s": 7.34,
+  "dura_s": 0.08
+ }
+}

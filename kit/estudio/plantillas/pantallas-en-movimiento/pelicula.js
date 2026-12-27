@@ -11,7 +11,7 @@ function escena(f) {
 function dibuja(t) { const f = RELOJ[Math.max(0, Math.min(RELOJ.length - 1, Math.floor(t * 30 + 1e-6)))]; if (f >= 1000) return S.cierre(f - 1000); C.refl ??= S.refleja(); escena(f); guion(f); }
 const fin = ESCENAS.at(-1), de = id => ESCENAS.find(e => e.id === id);
 const pieza = window.pieza = {
-  ancho: F.sal.width, alto: F.sal.height, fps: 30, dur: +(RELOJ.length / 30).toFixed(2), lienzo: F.sal, escenas: ESCENAS, async listo() { await document.fonts.ready; }, dibuja,
+  ancho: F.sal.width, alto: F.sal.height, fps: 30, dur: +(RELOJ.length / 30).toFixed(2), lienzo: F.sal, escenas: ESCENAS, reloj: RELOJ, async listo() { await document.fonts.ready; }, dibuja,
   momentos: [16, 30, 56, 80, 118, 150, 172, 186, 213, 230, 246, 270, 283, 305, 340, 365, 385, 402, 436].map(segundoDe).concat(fin.a + 1.4),
   revisa() {
     const D = [[90, 'caja'], [120, 'cada'], [213, 'muchos'], [230, 'clave'], [250, 'producto'], [270, 'empieza'], [285, 'un'], [305, 'buen'], [340, 'lanzamiento'], [366, 'y_todo'], [385, 'y_todo'], [402, 'empieza_2'], [436, 'video']];
